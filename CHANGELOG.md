@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.180.3
+### For players
+- **WIDE NATIVE, the CONTINUE / SELECT / EXIT screen after a Free Battle:** the scrolling columns down the sides (STREET FIGHTER ALPHA3 on the left, WINNER and the name on the right) now stay at the 16:9 screen's edges, as on the win screen before it. They used to jump back to the 4:3 picture's sides as the menu faded in. NORMAL and WIDE were never affected.
+
+### Technical
+- `src/extensions/widescreen.c` (`widescreen_edge_shift`): the rule that moves the win screen's columns (kind 18 types 4 and 6) out by the margin applied only to the win screen (GAME + 2 = 2, + 4 = 4). The menu after it is a screen of its own (GAME + 2 = 3) that keeps the same columns scrolling, and is now covered too.
+- Checked: Free Battle in WIDE NATIVE (software renderer, frame dumps), the fight lost, then the win screen and the CONTINUE / SELECT / EXIT screen: the columns stay at the 16:9 edges throughout.
+
 ## 0.180.2
 ### For players
 - **WIDE NATIVE, BIRDIE's stage:** as the VS screen wiped into the stage, the railway signal and the red girders stood 48 pixels to the right of where they belong for the moment before the fighters appeared, then jumped back. They are now in place from the first frame. The same went for a piece of SODOM's stage. NORMAL and WIDE were never affected.
