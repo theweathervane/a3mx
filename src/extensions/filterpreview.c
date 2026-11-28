@@ -100,6 +100,7 @@ void f_08804A74(Cpu *c); void f_08813744(Cpu *c); void f_08805614(Cpu *c); void 
 void f_08823304(Cpu *c); void f_08822934(Cpu *c); void f_08809FC8(Cpu *c); void f_08805564(Cpu *c);
 void f_08822BD8(Cpu *c); void f_0882E0D0(Cpu *c); void f_089E0B64(Cpu *c); void f_089E0BD8(Cpu *c);
 void f_088B8078(Cpu *c);                    /* option_mode.c: a menu item's objects (item) */
+void f_088B8DFC(Cpu *c);                    /* option_mode.c: the OPTION settings into the game state */
 void rt_hold_display(int frames); void rt_hold_display_set(int frames);
 
 enum { P_OFF, P_ASKED, P_FIGHT, P_FADE, P_BACK, P_SHOW, P_FADE_IN };
@@ -111,6 +112,7 @@ static int jumped;                          /* player 1 plays fighter 1 (SELECT,
 static int to_player, to_computer;          /* SELECT asked for that, for the task (filterpreview_pad) */
 static int handing, landing;                /* handed back in the air: waiting (frames) for the fighter to land */
 static int side;                            /* player 1's fighter: 0, or 1 with PLAYER SIDE 2P (0.181.1) */
+static uint8_t present;                     /* GAME + 0x35 (the players present) as OPTION MODE had it (0.181.2) */
 static uint8_t player_cpu, player_pad;      /* that fighter's +373 / +336 as the select set them up for player 1 */
 static uint32_t edges;                      /* PSP buttons newly pressed (filterpreview_pad) */
 static unsigned blink;
@@ -140,6 +142,7 @@ static void sound(Cpu *c, int id) {
 void filterpreview_start(Cpu *c) {
     if (!FEATURE(SHADERS) || phase != P_OFF) return;
     seed ^= (uint32_t)time(NULL) * 2654435761u ^ (uint32_t)rt_vblank_count() * 40503u;   /* a new pick each time */
+    present = (uint8_t)RB(GAME + 0x35);
     phase = P_ASKED; edges = 0; jumped = to_player = to_computer = handing = unfading = again = 0;
     sound(c, 0x39);
     rt_log("filter preview: a fight with %s", filter_get(rt_filter >= 0 && rt_filter < filter_count() ? rt_filter : 0)->name);
@@ -187,6 +190,7 @@ static void start_fight(Cpu *c) {
     if (handing) jumped = handing = 0;                      /* handed back as the round ended: the computer's */
     side = RB(LOCAL_SLOT) ? 1 : 0;
     rt_hold_display(900);
+    call(c, f_088B8DFC, 0);                                 /* GAME OPTION's settings into the game, as the MODE MENU puts them (0.181.2) */
     call(c, f_08814320, 0);
     for (uint32_t off = 0; off <= 0x16; off += 2) WH(GAME + off, 0);
     call(c, f_0880A39C, GAME); call(c, f_08821FEC, 0); call(c, f_088AC618, 0); call(c, f_08804A74, 0); call(c, f_08813744, 0);
@@ -247,6 +251,8 @@ static void end_fight(Cpu *c) {
 static void leave_fight(Cpu *c) {
     phase = P_BACK; back = 0; edges = 0; waited = 0; jumped = handing = 0;
     end_fight(c);
+    call(c, f_088B8DFC, 0);                                 /* and back for GAME OPTION, which shows and edits them there (0.181.2) */
+    WB(GAME + 0x35, present);                               /* the players present back as they were (Free Battle's player 1, cleared on the way out) */
     WB(GAME + 0x72, MODE_OPTION); WH(BACK_FROM_MODE, 1);
     rt_log("filter preview: back to SCREEN SETTING");
     call(c, f_08805614, OPTION_TASK);                      /* (does not come back) */

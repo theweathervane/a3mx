@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.181.2
+### For players
+- **GAME OPTION after SCREEN SETTING > PREVIEW:** coming back from the preview fight, GAME OPTION showed DIFFICULTY and DAMAGE at one star, TIME 30, ROUNDS 1, S.C. GAUGE 0 and both volumes 0. Leaving it then saved those values over your own. Your settings now stay as you set them. The preview's fights also use them now, after the first one. If yours were reset already, set them again in GAME OPTION (or DEFAULT).
+
+### Technical
+- `src/extensions/filterpreview.c`: the preview goes from OPTION MODE to Free Battle and back without the MODE MENU, which copies the options into the game state on its way in (0x088B8DFC, `options_to_game` in option_mode.c). Leaving the fight clears that copy (GAME + 45 - 123, + 187 / 188), and GAME OPTION shows and edits it, writing it back into the options as its rows run. Both `start_fight` and `leave_fight` now make that copy as the MODE MENU does. The players present (GAME + 0x35, which the original BUTTON CONFIG reads to choose whose buttons it shows) are also put back as OPTION MODE had them; leaving the fight left them cleared.
+- Checked: headless run, PREVIEW then Circle back, out of SCREEN SETTING and into GAME OPTION: the values are the saved ones (before: all at their lowest, as in the report). SCREEN SETTING, EX. SETTING, PLAYER CONFIG (P1 CONFIG) and SAVE / LOAD after a PREVIEW match the same pages without one; they read the saved settings directly, not a copy. difftest, pacing_rules and the screen_setting parity scenario pass.
+
 ## 0.181.1
 ### For players
 - **SCREEN SETTING > PREVIEW with GAME OPTION > PLAYER SIDE on 2P:** pressing SELECT on pad 1 to jump in turned the computer off but gave you nothing to play. You now jump in on the 2P side, as a 2P-side player starts any fight, and SELECT again hands that fighter back to the computer. PLAYER SIDE 1P plays as before.
