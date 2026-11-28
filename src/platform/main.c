@@ -390,15 +390,20 @@ static long display_hold_until = -1;
  * audio queue drops what doesn't fit (250 ms, host_sdl.c): a sound started just before is cut short.
  * rt_hold_display_paced keeps those frames in real time instead, for holds where a sound is playing
  * (OPTION MODE's SAVE / LOAD rows). It lasts until the hold ends: holds asked for during it (the save
- * task's own, sysdata.c) stay paced. */
+ * task's own, sysdata.c) stay paced. Since 0.180.1 a paced hold is paced only while sound is being made
+ * (a frame with sound, or the one after it: hle_sys.c rt_audio_heard_at); once the game is silent its
+ * frames run at full speed, and their silence is not queued, so what was queued before plays out. The
+ * frames are the same either way: only how long they take changes (the auto-save on the way back to
+ * the MODE MENU: 870 ms before, now as long as the confirm sound is still being made). */
 static int hold_paced;
+extern uint64_t rt_audio_heard_at;
 void rt_hold_display(int frames) { long u = (long)rt_vblank_count() + frames; if (u > display_hold_until) display_hold_until = u; }
 void rt_hold_display_paced(int frames) { rt_hold_display(frames); hold_paced = 1; }
 void rt_hold_display_set(int frames) { display_hold_until = (long)rt_vblank_count() + frames; }   /* also shortens a hold (paced or not) */
 int rt_display_held(void) { return (long)rt_vblank_count() < display_hold_until; }
 int rt_display_held_fast(void) {             /* kernel.c: held, and not paced: run at full speed */
     if (!rt_display_held()) { hold_paced = 0; return 0; }
-    return !hold_paced;
+    return !hold_paced || rt_vblank_count() > rt_audio_heard_at + 1;
 }
 static long fast_until;   /* --fast-until: 0 = not */
 extern int rt_realtime;

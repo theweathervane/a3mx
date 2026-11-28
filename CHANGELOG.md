@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.180.1
+### For players
+- **Back to the MODE MENU from a mode, the auto-save's pause is shorter:** about a third of a second instead of 0.87 s on the RTX 4070 laptop (OpenGL 873 -> 328 ms, Direct3D 12 871 -> 341 - 374 ms). The picture is held while the game saves, as before. What is left is the time the back / cancel sound is still playing; it is no longer clipped at its end.
+
+### Technical
+- `src/platform/main.c` (`rt_display_held_fast`) / `hle_sys.c` (`audio_out`): a paced hold (`rt_hold_display_paced`) is paced only while the game is making sound: a frame where any channel has a sample above 16, or the frame after one. Once the game is silent, the held frames run at full speed. Held frames at full speed no longer queue their silence, so sound queued before them plays out instead of being skipped as late (`host_sdl.c`). The auto-save used to skip 50 ms of the cancel sound's end this way: "running late, 50 ms ... skipped".
+- The frames themselves don't change, only how long they take, so the game's state and the recorded sound are the same.
+- This covers every paced hold:
+  - the auto-save on the way back from any mode (`sysdata.c`), and the same with a failed save (it continues as before) or with F2 (no save: no hold);
+  - OPTION MODE's start (`exsetting.c`, 30 frames for the MODE MENU's confirm sound);
+  - its SAVE / LOAD rows and the EX. SETTING page switch;
+  - World Tour and ENTRY MODE's loads.
+  Each is paced while its sound plays, then fast. A hold during which music keeps playing stays paced throughout, as before.
+- Checked:
+  - `--hash-log` identical before and after (both built as 0.179.3): a run through the auto-save twice (OPTION MODE and back, twice, then ARCADE), arcade_fight, quit_to_menu;
+  - the game's own sound (`--record-audio`) byte-identical;
+  - the settings (`a3mx.dat`, `a3mx.cfg`) written byte-identically, and read back in a new run;
+  - ctest pacing_rules passed.
+  The sound as heard was not recorded: the host queue no longer reports skipping any of it.
+
 ## 0.180.0
 ### For players
 - **SCREEN SETTING > PREVIEW keeps going:** when a fight's round ends, the picture fades to black and another fight starts (two new random fighters on a new random stage), until you press Circle to go back to SCREEN SETTING. You get as long as you like to judge a filter.

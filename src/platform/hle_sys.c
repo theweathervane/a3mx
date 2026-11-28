@@ -145,10 +145,23 @@ static void record(uint32_t ch, uint32_t buf, uint32_t n, int stereo, uint32_t l
     rec_bytes[ch] += n * 4;
     wav_header(rec[ch], rec_bytes[ch]);
 }
+#define SILENT 16                           /* below this a sample is not heard */
+uint64_t rt_audio_heard_at;                 /* the last frame any channel made sound (main.c) */
+int rt_display_held_fast(void);
 static void audio_out(Cpu *c, uint32_t ch, int blocking, uint32_t lv, uint32_t rv, uint32_t buf) {
     if (ch >= 8) RET(0x80260003);
     if (buf) record(ch, buf, ch_samples[ch], ch_format[ch] == 0, lv, rv);
-    if (buf) host_audio((int)ch, (const int16_t *)HOST(buf), (int)ch_samples[ch], ch_format[ch] == 0, (int)lv, (int)rv);
+    if (buf) {
+        /* (0.180.1) whether this buffer is heard: a paced hold (main.c) is paced only while sound is being
+           made, and while a hold runs at full speed its silence is not queued, so the sound queued
+           before it is not skipped as late (host_sdl.c) but plays out */
+        const int16_t *p = (const int16_t *)HOST(buf);
+        int n = (int)ch_samples[ch] * (ch_format[ch] == 0 ? 2 : 1), heard = 0;
+        if (lv || rv) for (int i = 0; i < n && !heard; i++) heard = p[i] > SILENT || p[i] < -SILENT;
+        if (heard) rt_audio_heard_at = rt_vblank_count();
+        if (heard || !rt_display_held_fast())
+            host_audio((int)ch, p, (int)ch_samples[ch], ch_format[ch] == 0, (int)lv, (int)rv);
+    }
     uint64_t now = rt_now_us(), len = (uint64_t)ch_samples[ch] * 1000000u / 44100u;
     if (blocking && ch_busy_until[ch] > now) rt_delay(c, ch_busy_until[ch] - now);
     now = rt_now_us();
