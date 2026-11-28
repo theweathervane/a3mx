@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.181.0
+### For players
+- **The I-ISM wipe's I is thicker:** its stem is 80 pixels wide instead of 64, and its serifs 40 high instead of 32, so the I reads as solidly as the X, A and V (with i_ism_display on). The yellow and the gold logo are as before.
+- **More of the game decompiled (3,163 functions, 62.27% of the program's instructions now hand-written):** this time functions no test scenario reaches: the step dispatchers of the moves and objects the scenarios don't play, characters' and objects' move steps and the ends of routines, small searches and checks, and the library's multiply and compare of doubles. Nothing plays differently.
+
+### Technical
+- `src/core/object/`: batches 436 to 445 (new): `batch_float436.c`, `batch_steps437.c` (569 dispatchers, one line each), `batch_shapes438.c` and `batch_shapes442.c` (959 functions in 30 repeated shapes, each shape a helper), `batch_tails439.c`, `batch_tails440.c`, `batch_small441.c`, `batch_tails443.c` - `batch_tails445.c` (written one by one). docs/PSP_PROGRAM_MAP.md: a row for each batch; README.md / docs/ROADMAP.md progress bars updated.
+- New test tool: `src/core/snaptest.c`, `a3mx --work work --headless --no-extensions --snaptest SNAP LIST [N]` (docs/TESTS.md). It runs each listed function from a user-RAM snapshot (`--snap FRAME:FILE`) with random registers and arguments, as the original translation and as the hand-written function, and compares user RAM, the low 64 KB, the scratchpad, VRAM and the saved registers. A case that differs is run as the original again and only counts when that repeats; a bad pointer that faults stops the case; a function gets at most 5 seconds. `decomp.c` can run one chosen function as the original (`decomp_set_original_one`), and `rt_fatal` and calls into the OS jump back to the test while it runs (`main.c`).
+- `src/extensions/i_ism_display.c`: the I's quads (`I_LEFT`, `I_MIDDLE`, `I_RIGHT`): serifs 24 - 64 and 192 - 232, the stem's middle column 24 - 104 (screen 152 - 232).
+- Checked: every new function by reading it against its translation and by the snapshot test from the arcade_fight frame 4600 snapshot (200 cases each). Its only differences came from random bad pointers: writes into memory the test does not restore, which the step dispatchers' handlers then read; the code of those functions is the translations' line for line. arcade_fight and attract_mode parity identical after the batches; the difftest for the doubles (2,000,000 cases each). The I-ISM wipe by frame dumps (WIDE NATIVE, with and without the logo).
+
 ## 0.180.6
 ### For players
 - **ALPHA SELECT on the character select screen:** for some characters (AKUMA among them) the name strip beside the panel's tape (1P AKUMA) stayed on screen on its own while the panel slid out between ALPHA SELECT, MODE SELECT and ISM SELECT. It now slides out and back in with the panel, as RYU's always did. Seen in WIDE NATIVE; the same code runs in every screen size.

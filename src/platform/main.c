@@ -71,6 +71,8 @@
  *                        error questions)
  *   --save-questions     a failed auto-save asks the game's own questions instead of going on silently (tests)
  *   --difftest [N]       test decompiled functions against their originals on N random inputs each, then quit
+ *   --snaptest SNAP LIST [N]  test the decompiled functions in LIST against their originals from the game state in
+ *                        SNAP (a --snap file), N times each (default 200), then quit (core/snaptest.c)
  *   --decomp-report FILE how many times each decompiled function ran (tests/parity.py)
  *   --reference          run the translated original of every decompiled function (src/core) instead
  *   --reference-only A,B just these decompiled functions run as the original (hex addresses)
@@ -137,7 +139,10 @@ static int parse_log_level(const char *s) {
     for (int i = 0; i < 6; i++) if (!strcmp(s, names[i])) return i;
     return -1;
 }
+#include <setjmp.h>
+extern jmp_buf *rt_fatal_trap;   /* core/snaptest.c: while set, a stop goes back to the test */
 void rt_fatal(const char *fmt, ...) {
+    if (rt_fatal_trap) longjmp(*rt_fatal_trap, 1);
     va_list ap; char buf[2048];
     va_start(ap, fmt); vsnprintf(buf, sizeof buf, fmt, ap); va_end(ap);
     log_always("FATAL: %s", buf);   /* whatever the level: why the game stopped */
@@ -159,6 +164,7 @@ static GuestFn lookup(uint32_t addr) {
         if (rt_func_table[mid].addr < addr) lo = mid + 1; else hi = mid;
     }
     if (lo < rt_func_count && rt_func_table[lo].addr == addr) return rt_func_table[lo].fn;
+    if (rt_fatal_trap) return NULL;   /* --snaptest: no calls into the OS */
     for (unsigned i = 0; i < rt_stub_count; i++) if (rt_stub_table[i].addr == addr) return rt_stub_table[i].fn;
     return NULL;
 }
@@ -349,6 +355,7 @@ static int dump_filtered;                   /* --dump-filtered */
 static FILE *hash_log;                      /* --hash-log */
 static const char *decomp_report;            /* --decomp-report */
 static int difftest_n;                      /* --difftest [N] */
+static const char *snaptest_snap, *snaptest_list; static int snaptest_n = 200;   /* --snaptest SNAP LIST [N] */
 /* --stick "FRAME=LX,LY;...": scripted analogue stick (0-255, 128 centre) from that frame on (tests) */
 static struct { long frame; uint8_t lx, ly; } stick_script[256];
 static int nstick, stick_pos;
@@ -654,6 +661,10 @@ int main(int argc, char **argv) {
                 s += used; if (*s == ',') s++;
             }
         }
+        else if (!strcmp(argv[i], "--snaptest") && i + 2 < argc) {
+            snaptest_snap = argv[++i]; snaptest_list = argv[++i];
+            if (i + 1 < argc && argv[i + 1][0] != '-') snaptest_n = atoi(argv[++i]);
+        }
         else if (!strcmp(argv[i], "--difftest")) difftest_n = (i + 1 < argc && argv[i + 1][0] != '-') ? atoi(argv[++i]) : 20000;
         else if (!strcmp(argv[i], "--hash-log") && i + 1 < argc) { hash_log = fopen(argv[++i], "w"); if (!hash_log) rt_fatal("cannot write %s", argv[i]); }
         else if (!strcmp(argv[i], "--reference")) { void decomp_set_reference(void); decomp_set_reference(); }
@@ -897,6 +908,7 @@ int main(int argc, char **argv) {
         perf_set_renderer(name, ge_backend->gpu_name(), ge_backend->scale(), ge_backend->scale_reason());
     }
     else perf_set_renderer(want_soft ? "software" : "software (GPU unavailable)", "", 1, "");
+    if (snaptest_snap) { int decomp_snaptest(const char *, const char *, int); int failed = decomp_snaptest(snaptest_snap, snaptest_list, snaptest_n); fflush(stdout); return failed ? 1 : 0; }
     if (difftest_n > 0) { int decomp_difftest(int); int failed = decomp_difftest(difftest_n); fflush(stdout); return failed ? 1 : 0; }
     rt_kernel_init(); rt_io_init(); rt_ge_init();
     rt_net_init();

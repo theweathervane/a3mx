@@ -11,14 +11,17 @@ extern const unsigned decomp_count;
 static int all_original;
 static uint32_t only[4096];
 static int n_only;
+static uint32_t one_original;   /* --snaptest: the one function run as the original just now */
 
 int decomp_use_original(uint32_t addr) {
     if (all_original) return 1;
+    if (one_original == addr) return 1;
     for (int i = 0; i < n_only; i++) if (only[i] == addr) return 1;
     return 0;
 }
 
 void decomp_set_reference(void) { all_original = 1; }
+void decomp_set_original_one(uint32_t addr) { one_original = addr; }   /* 0: none */
 
 int decomp_set_reference_only(const char *list) {    /* "089F3430,089F3470" */
     const char *p = list;

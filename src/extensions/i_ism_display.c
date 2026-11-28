@@ -8,8 +8,9 @@
  *    plays as its ISM underneath (an A-ISM entry got A's wipe), so I-ISM had none of its own. Now an
  *    entry gets an I: the same rolling columns (A's animation) with I shapes in yellow, and a gold logo.
  *    The I was measured from Dan's WIDE NATIVE mock-up: a serifed I across the 4:3 picture (its serifs
- *    from x 0 to 384, their points on the 4:3 edges as X's are, 32 high, 8 in from the top and the bottom as X's are; its stem 160 - 224, as wide as the
- *    VS screen's middle bar behind it (the maintainer, 2026-11-27)), the
+ *    from x 0 to 384, their points on the 4:3 edges as X's are, 8 in from the top and the bottom as X's
+ *    are; 40 high, and its stem 152 - 232: thickened (the maintainer, 2026-11-28) from 32 high and a
+ *    stem 160 - 224 as wide as the VS screen's middle bar behind it), the
  *    yellow around it; the margins of WIDE NATIVE are filled by shapes.c's rule as for the other
  *    letters. NORMAL and WIDE draw the same shapes.
  *
@@ -64,16 +65,18 @@ static const uint8_t GOLD[16][3] = {
 /* Quads (4 corners: top left, top right, bottom right, bottom left) of each of the three columns, 128
    wide and 256 high like the other letters' (object/shapes.c), in yellow; what they leave open is the
    I. At rest a column's y 16 is the screen's top: like X-ISM's X, the I leaves a band of 8 at the top
-   and the bottom (24 and 232), its serifs 32 high (to 56, from 200) and its stem between. */
+   and the bottom (24 and 232), its serifs 40 high (to 64, from 192), their undersides slanting from
+   the points on the 4:3 edges 2 across for every row down, and its stem 80 wide between (thickened
+   by the maintainer, 2026-11-28: the serifs were 32 high and the stem 64). */
 #define BAND_TOP    0, 0, 128, 0, 128, 24, 0, 24
 #define BAND_BOTTOM 0, 232, 128, 232, 128, 256, 0, 256
-#define MIDDLE      0, 56, 128, 56, 128, 200, 0, 200
+#define MIDDLE      0, 64, 128, 64, 128, 192, 0, 192
 static const uint16_t I_LEFT[] = {
-    BAND_TOP, 0, 24, 0, 24, 64, 56, 0, 56, MIDDLE, 0, 200, 64, 200, 0, 232, 0, 232, BAND_BOTTOM, 0xFFFF };
+    BAND_TOP, 0, 24, 0, 24, 80, 64, 0, 64, MIDDLE, 0, 192, 80, 192, 0, 232, 0, 232, BAND_BOTTOM, 0xFFFF };
 static const uint16_t I_MIDDLE[] = {
-    BAND_TOP, 0, 56, 32, 56, 32, 200, 0, 200, 96, 56, 128, 56, 128, 200, 96, 200, BAND_BOTTOM, 0xFFFF };
+    BAND_TOP, 0, 64, 24, 64, 24, 192, 0, 192, 104, 64, 128, 64, 128, 192, 104, 192, BAND_BOTTOM, 0xFFFF };
 static const uint16_t I_RIGHT[] = {
-    BAND_TOP, 128, 24, 128, 24, 128, 56, 64, 56, MIDDLE, 64, 200, 128, 200, 128, 232, 128, 232, BAND_BOTTOM, 0xFFFF };
+    BAND_TOP, 128, 24, 128, 24, 128, 64, 48, 64, MIDDLE, 48, 192, 128, 192, 128, 232, 128, 232, BAND_BOTTOM, 0xFFFF };
 static const uint16_t *const I_SHAPES[3] = { I_LEFT, I_MIDDLE, I_RIGHT };
 
 /* ---- which fighter ---- */

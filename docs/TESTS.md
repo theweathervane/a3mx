@@ -156,6 +156,17 @@ screen; it must never change the fight. What it draws is checked by eye.
 
 `asset_pac`, `assets_in_game` and `stage_strips` need `assets/us` extracted (`python tools/extract_assets.py`).
 
+**The snapshot test** (not a ctest test, a tool for the decompilation): `a3mx --work work --headless
+--no-extensions --snaptest SNAP LIST [N]` loads a user-RAM snapshot (`--snap FRAME:FILE` writes one) and
+runs each function in LIST (one address a line) from it N times (200; at most 5 seconds a function) with
+random registers and arguments, once as the original translation and once as the hand-written function,
+and compares memory (user RAM, the low 64 KB, the scratchpad, VRAM) and the saved registers. A case that
+differs is run as the original again: if that does not repeat, the start depended on more than the
+snapshot (the OS's state, writes past guest RAM) and is counted "unsteady", not failed. A bad pointer that
+faults stops that case as a stop in the original would. It is for the functions no scenario reaches; it
+samples paths, so it is read alongside the code, not instead of it.
+
+
 ## Parity scenarios (`tests/scenarios/*.txt`, each `parity_<name>`)
 
 Parity runs have the `shaders` feature off (`tests/parity.py`): the scenarios' menu scripts count

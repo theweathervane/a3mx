@@ -1356,6 +1356,16 @@ owner at + 88, and frame data at + 296.
 | (5 functions) | (`object/batch_lib433.c`) Library: a float to a float power, a voice's bend factor |
 | (8 functions) | (`object/batch_lib434.c`) Library: a float's square root, a float scaled, one float's sign given to another |
 | (9 functions) | (`object/batch_float435.c`) Doubles added, subtracted and rounded to a whole number |
+| (11 functions) | (`object/batch_float436.c`) Library: doubles multiplied and compared |
+| (569 functions) | (`object/batch_steps437.c`) Step dispatchers no scenario reaches: the handler for a step byte, half-word or signed byte from its table |
+| (880 functions) | (`object/batch_shapes438.c`) Character and object steps in 21 repeated shapes (a framed call, a field one up, a count, a step by a flag or sign, ...) |
+| (594 functions) | (`object/batch_tails439.c`) Ends of routines and small character / object steps, by hand |
+| (288 functions) | (`object/batch_tails440.c`) More small character and object steps, by hand |
+| (167 functions) | (`object/batch_small441.c`) The smallest routines: fields set or read, routine ends, stops |
+| (79 functions) | (`object/batch_shapes442.c`) Steps in nine more repeated shapes (a count at +82, a quiet round, tables of steps) |
+| (223 functions) | (`object/batch_tails443.c`) Character and object steps, small searches, by hand |
+| (164 functions) | (`object/batch_tails444.c`) More character and object steps, by hand |
+| (188 functions) | (`object/batch_tails445.c`) Still more character and object steps, by hand |
 | (286 step dispatchers) | (0.166.0, `object/steps_fighters.c`) the step dispatchers the fighter scenarios reach, most of them characters' own move steps: run_step by a step byte (+3 - +7, +128, ...), half-word or signed byte (+194, +236, ...), and run_step_with (the owner +88 to the handler); one line each, matched to the translations' shape |
 
 **The other dispatcher shapes** (0.62.0, `step.h`): 96 run the step and then one or two fixed routines on the

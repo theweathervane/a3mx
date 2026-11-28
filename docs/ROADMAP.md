@@ -19,17 +19,17 @@ function is verified by the tests before it is merged.
 
 <!-- progress:start -->
 ```
-Overall  [█████████████████████░░░░░░░░░░░░░░░░░░░]  54.17% decompiled
+Overall  [████████████████████████░░░░░░░░░░░░░░░░]  62.27% decompiled
 
-Functions                                [████░░░░░░]  47.30%  7,038 / 14,881 functions
-Instructions                             [█████░░░░░]  54.17%  262,318 / 484,213 instructions
+Functions                                [██████░░░░]  68.54%  10,199 / 14,881 functions
+Instructions                             [██████░░░░]  62.27%  301,522 / 484,213 instructions
 
 By area (instructions):
-  game (modes, menus, fighters, battle)  [███████░░░]  70.15%  143,054 / 203,929
-  wireless (ad-hoc) VS                   [█████████░]  97.58%  3,631 / 3,721
-  game (to be mapped)                    [████░░░░░░]  40.35%  103,705 / 257,012
+  game (modes, menus, fighters, battle)  [███████░░░]  74.05%  151,004 / 203,929
+  wireless (ad-hoc) VS                   [█████████░]  98.41%  3,662 / 3,721
+  game (to be mapped)                    [█████░░░░░]  52.46%  134,832 / 257,012
   system: save data, graphics, music     [████████░░]  86.60%  2,229 / 2,574
-  system: C library, sound, OS glue      [█████░░░░░]  57.13%  9,699 / 16,977
+  system: C library, sound, OS glue      [█████░░░░░]  57.70%  9,795 / 16,977
 ```
 <!-- progress:end -->
 

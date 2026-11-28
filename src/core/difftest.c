@@ -162,6 +162,9 @@ void f_089F9F64(Cpu *); void orig_f_089F9F64(Cpu *);
 void f_089FAC88(Cpu *); void orig_f_089FAC88(Cpu *);
 void f_089FACA0(Cpu *); void orig_f_089FACA0(Cpu *);
 
+void f_089FB330(Cpu *); void orig_f_089FB330(Cpu *);
+void f_089FB8CC(Cpu *); void orig_f_089FB8CC(Cpu *);
+
 static const Case CASES[] = {
     CASE(089F3430, "memcpy", gen_memcpy),
     CASE(089F3470, "memset", gen_memset),
@@ -182,6 +185,8 @@ static const Case CASES[] = {
     CASE_AS(089FB2BC, "double subtract", gen_doubles, R_V0 | R_V1),
     CASE_AS(089F9CC0, "rint", gen_doubles, R_V0 | R_V1),
     CASE_AS(089FB6A8, "double divide", gen_doubles, R_V0 | R_V1),
+    CASE_AS(089FB330, "double multiply", gen_doubles, R_V0 | R_V1),
+    CASE(089FB8CC, "double compare", gen_doubles),
     CASE_AS(089FBAD8, "double negate", gen_doubles, R_V0 | R_V1),
     CASE_AS(089FAEC0, "float to double", gen_floats, R_V0 | R_V1),
     CASE_AS(089FBB50, "double to float", gen_doubles, R_F0),
