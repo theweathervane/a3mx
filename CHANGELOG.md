@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.181.1
+### For players
+- **SCREEN SETTING > PREVIEW with GAME OPTION > PLAYER SIDE on 2P:** pressing SELECT on pad 1 to jump in turned the computer off but gave you nothing to play. You now jump in on the 2P side, as a 2P-side player starts any fight, and SELECT again hands that fighter back to the computer. PLAYER SIDE 1P plays as before.
+- **PREVIEW, handing back in the air:** pressing SELECT to hand your fighter back to the computer while jumping left it standing in the air for a moment before it dropped. Your buttons now stop at once, the fighter falls and lands, and the computer takes over on the floor. SELECT again before it lands keeps you in.
+
+### Technical
+- `src/extensions/filterpreview.c`: Free Battle is now chosen from player 1's slot (GAME + 0x35 = 2 when 0x08AD8FE4, the local pad's slot, is 1 for PLAYER SIDE 2P), as the MODE MENU chooses it from that slot, so the select sets fighter 2 up for the player; the jump-in's computer flag (+373) and pad (+336) are kept and restored on that fighter. A hand back while the fighter's +73 (in the air) is set waits for it to clear (at most 300 frames), with player 1's buttons cut meanwhile; a round ending first hands it back as well.
+- `src/extensions/widescreen.c` (`widescreen_plain_halves`): parentheses round the first `&&` group (0.180.4's `||`), which clang flagged with -Wlogical-op-parentheses. The logic is unchanged.
+- Checked: headless frame dumps of PREVIEW with PLAYER SIDE 2P (SELECT, then down held: fighter 2 crouches and blocks), 1P (fighter 1 does, as before), and a jump with SELECT pressed mid-air (the fighter falls, lands, then the computer plays; buttons after it are ignored). Non-parity tests and the screen_setting, arcade_match and wide_fight parity scenarios pass.
+
 ## 0.181.0
 ### For players
 - **The I-ISM wipe's I is thicker:** its stem is 80 pixels wide instead of 64, and its serifs 40 high instead of 32, so the I reads as solidly as the X, A and V (with i_ism_display on). The yellow and the gold logo are as before.

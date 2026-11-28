@@ -469,8 +469,8 @@ void widescreen_plain_adjust(uint32_t ob, int *left, int *right) {
    text (step 1, type 1, 304 wide), which, widened, spans the picture exactly; carried on, it filled the
    frame's socket left of the box (screen x 0 - 48) navy */
 int widescreen_plain_halves(uint32_t ob) {
-    return RB(GAME + 2) == 2 && RH(GAME + 4) == 1 && (RB(ob + 88) & 0x3F) == 0 && RB(ob + 92) == 1
-        && (int16_t)RH(ob + 14) == 304
+    return (RB(GAME + 2) == 2 && RH(GAME + 4) == 1 && (RB(ob + 88) & 0x3F) == 0 && RB(ob + 92) == 1
+            && (int16_t)RH(ob + 14) == 304)
         /* (0.180.4) and the win screen's band under the quote (step 4, type 1): moved 48 out each side it
            spans the picture, and carried on to the screen's sides it ran behind both side columns; in two
            halves it stops at them, as on the 4:3 screen */

@@ -23,9 +23,14 @@
  *      pause is the FILTER screen over the fight (pausefilter.c), player 1's buttons going to it; Cross
  *      chooses (kept), Circle cancels, and either ends the pause. Not where no renderer here can show a
  *      filter (shader_unavailable: SCREEN SETTING's FILTER greyed, UNAVAILABLE): START does nothing then.
- *      Player 1's SELECT (0.180.0) jumps in: fighter 1 is player 1's (as the select set it up), all of
+ *      Player 1's SELECT (0.180.0) jumps in: player 1's fighter is player 1's (as the select set it up), all of
  *      player 1's buttons but SELECT go to the game, and the prompt is not drawn; SELECT again hands
- *      fighter 1 back to the computer, with the prompt. SELECT never reaches the game in the preview.
+ *      that fighter back to the computer, with the prompt. SELECT never reaches the game in the preview.
+ *      In the air (+73), the fighter lands first (0.181.1): player 1's buttons stop at once, and the
+ *      computer takes over on the floor (SELECT again before then keeps player 1 in).
+ *      Player 1's fighter is on GAME OPTION's PLAYER SIDE (0.181.1): with 2P, player 1's pad plays the
+ *      game's second slot (0x08AD8FE4, hooks.c), so Free Battle is chosen as the MODE MENU has it chosen
+ *      from that slot (GAME + 0x35 = 2) and the select sets fighter 2 up for the player.
  *   5. The round's end (the KO or the time, once shown: the round's part GAME + 6 at 5, the winner's
  *      pose; or the fight's step leaving 3): the fade to black below, the mode left as below, and
  *      straight into Free Battle again (1 - 4: a new pick), fading in from the black once it is up.
@@ -85,6 +90,9 @@
 #define PSP_SELECT  0x0001u
 #define CPU_FLAG    0x175                   /* a fighter's +373: played by the computer */
 #define PAD_OF      336                     /* a fighter's +336: the pad playing it */
+#define IN_AIR      73                      /* a fighter's +73: in the air */
+#define LAND_WAIT   300                     /* frames a hand back waits for the fighter to land, at most */
+#define LOCAL_SLOT  0x08AD8FE4u             /* u8: the game's slot player 1's pad plays, 1 with PLAYER SIDE 2P (hooks.c) */
 
 void f_0887C4CC(Cpu *c); void f_0880A6CC(Cpu *c); void f_0880A7B0(Cpu *c);
 void f_08814320(Cpu *c); void f_0880A39C(Cpu *c); void f_08821FEC(Cpu *c); void f_088AC618(Cpu *c);
@@ -101,7 +109,9 @@ static int again;                           /* the fade out is to the next fight
 static int unfading;                        /* the next fight is up: fading in from the black (16 frames) */
 static int jumped;                          /* player 1 plays fighter 1 (SELECT, 0.180.0) */
 static int to_player, to_computer;          /* SELECT asked for that, for the task (filterpreview_pad) */
-static uint8_t player_cpu, player_pad;      /* fighter 1's +373 / +336 as the select set them up for player 1 */
+static int handing, landing;                /* handed back in the air: waiting (frames) for the fighter to land */
+static int side;                            /* player 1's fighter: 0, or 1 with PLAYER SIDE 2P (0.181.1) */
+static uint8_t player_cpu, player_pad;      /* that fighter's +373 / +336 as the select set them up for player 1 */
 static uint32_t edges;                      /* PSP buttons newly pressed (filterpreview_pad) */
 static unsigned blink;
 static uint32_t seed = 0x9E3779B9u;         /* our own random numbers (xorshift): the game's are left alone */
@@ -130,7 +140,7 @@ static void sound(Cpu *c, int id) {
 void filterpreview_start(Cpu *c) {
     if (!FEATURE(SHADERS) || phase != P_OFF) return;
     seed ^= (uint32_t)time(NULL) * 2654435761u ^ (uint32_t)rt_vblank_count() * 40503u;   /* a new pick each time */
-    phase = P_ASKED; edges = 0; jumped = to_player = to_computer = unfading = again = 0;
+    phase = P_ASKED; edges = 0; jumped = to_player = to_computer = handing = unfading = again = 0;
     sound(c, 0x39);
     rt_log("filter preview: a fight with %s", filter_get(rt_filter >= 0 && rt_filter < filter_count() ? rt_filter : 0)->name);
 }
@@ -158,12 +168,13 @@ uint32_t filterpreview_pad(int i, uint32_t raw) {
             if (raw & PSP_START) select_spoilt = 1;
         } else if (select_held) {
             select_held = 0;
-            if (!select_spoilt && !paused && phase == P_FIGHT && shown) { if (jumped) to_computer = 1; else to_player = 1; }
+            if (!select_spoilt && !paused && phase == P_FIGHT && shown) { if (jumped && !handing) to_computer = 1; else to_player = 1; }
         }
     }
     if (!paused && !jumped) edges |= i == 0 ? now : now & PSP_CIRCLE;   /* (any pad's Circle leaves) */
     if (i == 0 && phase == P_FIGHT && shown) {
         if (paused) return raw & ~PSP_SELECT;
+        if (handing) return 0;                             /* handed back, still landing: no more of player 1's moves */
         if (jumped) return raw & ~(PSP_SELECT | (shader_unavailable() ? PSP_START : 0));
         return shader_unavailable() ? 0 : raw & PSP_START;
     }
@@ -173,6 +184,8 @@ uint32_t filterpreview_pad(int i, uint32_t raw) {
 /* 1: out of OPTION MODE, into Free Battle (as the MODE MENU's dispatch starts it, mode_menu.c) */
 static void start_fight(Cpu *c) {
     phase = P_FIGHT; chosen = shown = fought = over = 0; edges = 0; to_player = to_computer = 0;
+    if (handing) jumped = handing = 0;                      /* handed back as the round ended: the computer's */
+    side = RB(LOCAL_SLOT) ? 1 : 0;
     rt_hold_display(900);
     call(c, f_08814320, 0);
     for (uint32_t off = 0; off <= 0x16; off += 2) WH(GAME + off, 0);
@@ -185,7 +198,7 @@ static void start_fight(Cpu *c) {
     call(c, f_0880A39C, 0);
     WB(GAME + 35, 0); WH(GAME + 0, 0); WB(GAME + 0xBF, 0); WB(BATTLE + 90, 0); WB(GAME + 0x34, 1);
     WB(FIGHTER(0) + 337, 0); WB(FIGHTER(1) + 337, 1);
-    WB(GAME + 0x72, MODE_FREE); WB(GAME + 0x35, 1); WB(GAME + 0x88, 1);   /* Free Battle, chosen by player 1 */
+    WB(GAME + 0x72, MODE_FREE); WB(GAME + 0x35, side ? 2 : 1); WB(GAME + 0x88, 1);   /* Free Battle, chosen by player 1 (from their slot) */
     c->r[4] = 2; c->r[5] = BATTLE_TASK; c->r[31] = 0; f_088054C8(c);
     call(c, f_08805614, FIGHT_LOOP);                       /* (does not come back) */
 }
@@ -232,7 +245,7 @@ static void end_fight(Cpu *c) {
     call(c, f_0880A39C, 0);
 }
 static void leave_fight(Cpu *c) {
-    phase = P_BACK; back = 0; edges = 0; waited = 0; jumped = 0;
+    phase = P_BACK; back = 0; edges = 0; waited = 0; jumped = handing = 0;
     end_fight(c);
     WB(GAME + 0x72, MODE_OPTION); WH(BACK_FROM_MODE, 1);
     rt_log("filter preview: back to SCREEN SETTING");
@@ -276,16 +289,27 @@ static void fight_frame(Cpu *c) {
     if (screen == 0 && st == 1) { WB(KIND_CURSOR, KIND_ARCADE); WB(BATTLE + 159, KIND_ARCADE); WH(GAME + 4, 2); }
     if (screen == 1 && st == 2 && RH(GAME + 6) >= 1 && !chosen) { choose(); chosen = 1; }
     if (screen != 2) return;
-    if (!shown) { shown = 1; rt_hold_display_set(0); player_cpu = RB(FIGHTER(0) + CPU_FLAG); player_pad = RB(FIGHTER(0) + PAD_OF); }
+    uint32_t me = FIGHTER(side);                            /* player 1's fighter */
+    if (!shown) { shown = 1; rt_hold_display_set(0); player_cpu = RB(me + CPU_FLAG); player_pad = RB(me + PAD_OF); }
     if (unfading && unfade_step()) unfading = 0;           /* the next fight: in from the black */
     if ((to_player || to_computer) && phase == P_FIGHT) {
-        jumped = to_player; edges = 0;
-        rt_log(jumped ? "filter preview: player 1 jumps in" : "filter preview: fighter 1 back to the computer");
+        edges = 0;
+        if (to_player && handing) { handing = 0; rt_log("filter preview: player 1 stays in (fighter %d)", side + 1); }
+        else if (to_computer && RB(me + IN_AIR)) { handing = 1; landing = 0; rt_log("filter preview: fighter %d to the computer once landed", side + 1); }
+        else {
+            jumped = to_player;
+            if (jumped) rt_log("filter preview: player 1 jumps in (fighter %d)", side + 1);
+            else rt_log("filter preview: fighter %d back to the computer", side + 1);
+        }
         sound(c, 0x39);
     }
     to_player = to_computer = 0;
-    if (jumped) { WB(FIGHTER(0) + CPU_FLAG, player_cpu); WB(FIGHTER(0) + PAD_OF, player_pad); }   /* as the select set it up for player 1 */
-    else { WB(FIGHTER(0) + CPU_FLAG, 1); WB(FIGHTER(0) + PAD_OF, 0); }   /* player 1's fighter: the computer's too */
+    if (handing && (!RB(me + IN_AIR) || ++landing > LAND_WAIT)) {   /* on the floor: the computer's now */
+        handing = jumped = 0; edges = 0;
+        rt_log("filter preview: fighter %d landed, back to the computer", side + 1);
+    }
+    if (jumped) { WB(me + CPU_FLAG, player_cpu); WB(me + PAD_OF, player_pad); }   /* as the select set it up for player 1 */
+    else { WB(me + CPU_FLAG, 1); WB(me + PAD_OF, side ? player_pad : 0); }   /* player 1's fighter: the computer's too */
     /* the round: step 3 (screen 10), its own steps in GAME + 6: 2 - 3 the fighting, 4 the KO or the time,
        5 the winner's pose, 6 - 7 the round's end */
     int part = RH(GAME + 6);
