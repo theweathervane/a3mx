@@ -129,6 +129,7 @@ typedef struct {
     int arrow_dx, arrow_seen;           /* the game's arrow, from the list's centre (seen in the MODE panel) */
     int guard_ax, guard_ay;             /* where it goes for GUARD SELECT */
     int mode_cx, mode_cx_ok;            /* the list's centre in the MODE panel this frame */
+    uint32_t strip;                     /* the sprite that draws its name strip (pictures 244 / 280, the name's own) */
 } Player;
 static Player pl[2];
 int anthology_choice(int slot, int *version, int *sism, int *guard) {   /* (the fight, later) */
@@ -980,9 +981,13 @@ static const int8_t in_tiles[BACK_IN]   = { -88, -76, -64, -54, -44, -36, -28, -
 static const int8_t in_tape[BACK_IN]    = { -40, -35, -30, -25, -20, -16, -12, -8, -5, -2, 0, 0 };
 static const int8_t in_strip[BACK_IN]   = { -56, -49, -42, -35, -29, -24, -18, -14, -9, -6, -2, 0 };
 static const int8_t in_arrow[BACK_IN]   = { -92, -80, -68, -58, -48, -40, -32, -24, -18, -12, -8, 0 };
-static int back_offset(const Player *p, int n) {
+/* (0.180.6) the name strip is 1P / 2P (244 / 245), the strip (280 / 281) and the character's name, a
+   picture of its own for some (AKUMA's 286): every picture its sprite draws goes with it, as RYU's did
+   (its name in 280); before, a name of its own stayed where it was while the panel went out */
+static int back_offset(Player *p, int n, uint32_t sprite) {
+    if (n == 244 || n == 280 || n == 245 || n == 281) p->strip = sprite;
     int kind = (n >= PIC_FRAME && n <= PIC_NAME + 3) ? 0 : (n == PIC_ARROW || n == PIC_ARROW_P2) ? 3 : n == PIC_TAPE_MODE ? 1
-             : (n == 244 || n == 280 || n == 245 || n == 281) ? 2 : -1;
+             : (n == 244 || n == 280 || n == 245 || n == 281 || (sprite && sprite == p->strip)) ? 2 : -1;
     if (kind < 0) return 0;
     if (p->phase == P_BACK) {
         uint32_t t = frame_now() - p->back;
@@ -1058,7 +1063,7 @@ int anthology_select_tile(Cpu *c, uint32_t ds, uint32_t sprite, uint32_t pic, ui
     if (anthology_select_available() && vs_label(c, ds, sprite, pic, lst)) return 1;
     if (!screen_ok()) return 0;
     if (pic >= lst && (pic - lst) % 12u == 0) {
-        int x = (int16_t)RH(ds + 0), side = x >= 192 ? 1 : 0, off = back_offset(&pl[side], (int)((pic - lst) / 12u));
+        int x = (int16_t)RH(ds + 0), side = x >= 192 ? 1 : 0, off = back_offset(&pl[side], (int)((pic - lst) / 12u), sprite);
         if (off) WH(ds + 0, (uint32_t)(x + (side ? -off : off)));   /* (player 2's side: towards the right) */
         if (steps_panel(c, ds, sprite, pic, lst)) return 1;
     }

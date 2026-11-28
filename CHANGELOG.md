@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.180.6
+### For players
+- **ALPHA SELECT on the character select screen:** for some characters (AKUMA among them) the name strip beside the panel's tape (1P AKUMA) stayed on screen on its own while the panel slid out between ALPHA SELECT, MODE SELECT and ISM SELECT. It now slides out and back in with the panel, as RYU's always did. Seen in WIDE NATIVE; the same code runs in every screen size.
+
+### Technical
+- `src/extensions/anthology_select.c` (`back_offset`): the panel's slide-out and slide-in moved the name strip by its pictures 244 / 280 (245 / 281 for player 2). Some characters' names are a picture of their own drawn by the same sprite (AKUMA's 286; RYU's name is part of 280), which was left where it was. The strip's sprite is now remembered from 244 / 280, and every picture it draws moves with it.
+- Checked: Arcade with ALPHA SELECT and S-ISM SELECT on (your settings), player 1 as AKUMA, WIDE NATIVE (software renderer, frame dumps every 5 frames): the strip leaves and comes back with the panel at each step; RYU unchanged.
+
 ## 0.180.5
 ### For players
 - **WIDE NATIVE, the win screen in Arcade (and DRAMATIC BATTLE's story fights):** the second scrolling column on the right (THE NEXT CONFRONTATION, or GLORY? CAN YOU MATCH THE WAY OF GLORY?) now moves out to the 16:9 edge with the WINNER column, in the same order as on the 4:3 screen. It used to stay at the 4:3 picture's side, inside the moved WINNER column. NORMAL and WIDE were never affected.
