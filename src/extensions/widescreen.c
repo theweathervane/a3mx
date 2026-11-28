@@ -208,6 +208,10 @@ void widescreen_hud_text(int after) {
     }
 }
 
+/* a stage's object (core/stage/objects.c: the 16-pool, object_make_16), not a screen's piece of the same
+   kind and type (the map and VS screens': the 32-pool) */
+static int stage_piece(uint32_t sp) { return sp >= 0x09514B70u && sp < 0x09514B70u + 16u * 0xC0u; }
+
 /* the score ranking's rows: how far their place, name, score and profile move (widescreen_piece_shift) */
 static const int RANK_SHIFT[4] = { -48, 0, 12, 48 };
 int widescreen_edge_shift(uint32_t sp) {
@@ -234,6 +238,10 @@ int widescreen_edge_shift(uint32_t sp) {
     /* the portraits of the dialogue before a rival or final fight (step 3, kind 14 type 6) */
     if (RB(GAME + 2) == 2 && RH(GAME + 4) == 3 && kind == 14 && type == 6) return away_from_middle(sp, dialogue_units());
     if (RB(GAME + 2) != 2 || RH(GAME + 4) > 2) return 0;   /* the map (step 1) and VS (2) screens */
+    /* (0.180.2) their pieces are in the 32-pool; the stage drawn under the wipe that ends the VS screen
+       has objects of the same kinds in the 16-pool (BIRDIE's signal and girders, kind 19 types 4 and 5;
+       SODOM's kind 14 type 0), which were moved 48 out until the fight began */
+    if (stage_piece(sp)) return 0;
     if (kind == 14 && type == 0) return away_from_middle(sp, margin_units());
     if (kind == 19 && type == 7) return away_from_middle(sp, margin_units());   /* P1 left, P2 right */
     if (kind == 19 && type >= 4 && type <= 6) return away_from_middle(sp, margin_units());   /* the ladder, opposite */
@@ -258,7 +266,7 @@ int widescreen_edge_copy(uint32_t sp, int n) {
        earth band is 512 and needs nothing): drawn again one band to the left and one to the right, so the
        margins show half a face from the band's other end, not a copy of the face beside them */
     if (RH(GAME) == 2 && kind == 54 && type == 3 && picture_cols(sp) == 24) return px_to_units(n ? 384 : -384);
-    if (n == 0 && RB(GAME + 2) == 2 && RH(GAME + 4) <= 2 && kind == 14 && type == 2) return away_from_middle(sp, margin_units());
+    if (n == 0 && RB(GAME + 2) == 2 && RH(GAME + 4) <= 2 && kind == 14 && type == 2 && !stage_piece(sp)) return away_from_middle(sp, margin_units());
     /* the select screen's name ticker at the top (kind 16 type 5, y 232): a strip that scrolls and jumps
        back by 320 when it has gone that far, too short for the 16:9 sides: copies one period each way */
     if (RB(GAME + 2) == 1 && kind == 16 && type == 5 && (int16_t)RH(sp + 22) >= 200) return n ? -320 : 320;

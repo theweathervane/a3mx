@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.180.2
+### For players
+- **WIDE NATIVE, BIRDIE's stage:** as the VS screen wiped into the stage, the railway signal and the red girders stood 48 pixels to the right of where they belong for the moment before the fighters appeared, then jumped back. They are now in place from the first frame. The same went for a piece of SODOM's stage. NORMAL and WIDE were never affected.
+
+### Technical
+- `src/extensions/widescreen.c` (`widescreen_edge_shift`, `widescreen_edge_copy`): the map and VS screens' rule that moves their side pieces out by the margin (kind 19 types 4 - 7, kind 14 types 0 and 2) also matched stage objects of the same kind and type, which are drawn under the wipe that ends the VS screen (BIRDIE: kind 19 types 4 and 5; SODOM: kind 14 type 0). The screens' pieces are in the 32-pool; a stage's objects in the 16-pool (`core/stage/objects.c`, object_make_16), which the rule now leaves alone.
+- Checked: BIRDIE's stage in WIDE NATIVE (Free Battle, software renderer, frame dumps) has the signal and girders in place through the wipe and into the fight; `--hash-log` of arcade_fight in WIDE NATIVE (map and VS screens) identical before and after, built with the same VERSION.
+
 ## 0.180.1
 ### For players
 - **Back to the MODE MENU from a mode, the auto-save's pause is shorter:** about a third of a second instead of 0.87 s on the RTX 4070 laptop (OpenGL 873 -> 328 ms, Direct3D 12 871 -> 341 - 374 ms). The picture is held while the game saves, as before. What is left is the time the back / cancel sound is still playing; it is no longer clipped at its end.
