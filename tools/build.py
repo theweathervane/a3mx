@@ -465,7 +465,7 @@ def main():
     import librashader                            # FILTER's library: never made by a build, but say if it is out of date
     old = librashader.stale()
     if old:
-        say('Note: FILTER\'s library in %s was built with %s only, so FILTER works on OpenGL only (OPENGL ONLY on the\n'
+        say('Note: FILTER\'s library in %s was built with %s only, so FILTER works on OpenGL only (UNAVAILABLE on the\n'
             '      other renderers). To build it with %s:  %s --librashader  (or the launcher\'s "Get librashader...")'
             % (os.path.relpath(librashader.DEST, ROOT), old, librashader.BUILD_KIND, 'build.cmd' if WINDOWS else './build.sh'))
     if a.art_pack:

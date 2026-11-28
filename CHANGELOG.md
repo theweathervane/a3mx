@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.180.0
+### For players
+- **SCREEN SETTING > PREVIEW keeps going:** when a fight's round ends, the picture fades to black and another fight starts (two new random fighters on a new random stage), until you press Circle to go back to SCREEN SETTING. You get as long as you like to judge a filter.
+- **Jump in with SELECT:** in the preview, player 1's SELECT takes over fighter 1 with player 1's controls, and the PRESS (Circle) TO EXIT prompt goes away (Circle is a button of the fight then). SELECT again hands the fighter back to the computer and the prompt comes back. You stay in from fight to fight until you press SELECT again. In the preview SELECT does nothing else (whatever it is normally mapped to is not passed on). SELECT + START still goes back to the MODE MENU.
+- **PREVIEW now works where filters can't be shown:** where no renderer here can draw a filter (the Vulkan / Direct3D 12 / Metal renderers without librashader's runtime for them), PREVIEW is no longer greyed out. The fights run as usual, but START does not open the FILTER screen, since no filter could be applied.
+- **The greyed FILTER now reads UNAVAILABLE** instead of OPENGL ONLY, which wasn't true (a librashader with the other runtimes works there too). The FILTER screen's note says NO COMPATIBLE RENDERER FOUND.
+
+### Technical
+- `src/extensions/filterpreview.c`: the round's end now fades to black and calls `next_fight` (the mode left as `leave_fight` leaves it, now `end_fight`, then `start_fight` again) in place of going back to OPTION MODE; the new fight fades in from the black once it is up (`unfade_step`). Circle during that fade still goes back. Player 1's SELECT is acted on when it is let go without a START pressed while it was held, so SELECT + START (quitkey) doesn't also toggle. Jumped in: fighter 1's +373 (played by the computer) and +336 (its pad) are put back as the select set them up for player 1 (read on the fight's first frame) instead of being forced to the computer's each frame; player 1's buttons pass to the game except SELECT; Circle doesn't leave and the prompt isn't drawn. START reaches the game only when `shader_unavailable()` is NULL.
+- `src/extensions/screensetting.c`: PREVIEW is no longer `disabled()` by `shader_unavailable()`; FILTER still is. `ge_sdlgpu.c`: the reason is now "UNAVAILABLE" (fits the 11-letter value). `filterscreen.c`: "NO COMPATIBLE RENDERER FOUND."
+- The preview runs only with the shaders feature, which the parity scenarios don't turn on, so their hashes are not affected. No undecompiled code is hooked: the changes are in the extension's own logic.
+- Checked (software renderer, scripted input): 16,000 frames of PREVIEW ran four fights back to back, each fading out at the round's end and in on the next VS screen; SELECT at frame 3200 let player 1 walk fighter 1 forward, Circle while in did nothing and the prompt was gone, SELECT again brought the computer and the prompt back, and Circle then faded back to SCREEN SETTING on PREVIEW. Not run on a renderer without FILTER (the UNAVAILABLE path), which needs Vulkan / Direct3D 12 without librashader's runtime.
+
 ## 0.179.3
 ### For players
 - **WIDE NATIVE: the character select screen's "1P RYU 1P RYU ..." row is readable again for every fighter.** A name of more than three letters (BIRDIE, E.HONDA, KARIN, BLANKA ...) was drawn over copies of itself, a garbled row, from 0.166.1 on. RYU, KEN, DAN and GUY looked right, which is why it went unnoticed.

@@ -37,7 +37,9 @@
  *     in place of these rows until a filter is chosen (Cross) or Circle; left / right on the row change
  *     the filter within its category. The row shows the name cut to the bar.
  *   - PREVIEW: Cross starts a fight between two random fighters the computer plays, one round, drawn
- *     through the filter in use (filterpreview.c); Circle or the round's end come back here, on PREVIEW.
+ *     through the filter in use (filterpreview.c), then another, until Circle comes back here, on
+ *     PREVIEW. SELECT there has player 1 jump in and out. Open where FILTER is greyed too (no renderer
+ *     here can show a filter: UNAVAILABLE), then without START's FILTER screen.
  *   - FILTER and PREVIEW have the game's Cross symbol after their names: Cross is what they take.
  * With --no-extensions the game's own four rows are untouched: vsync stays ON, FRAME TIMING AUTO.
  */
@@ -93,7 +95,7 @@ int exsetting_grey_font(void);
 int host_vsync_available(void);
 static int disabled(int pos) {
     if (id_of(pos) == R_VSYNC) return !host_vsync_available();         /* the display can't sync */
-    if ((id_of(pos) == R_FILTER || id_of(pos) == R_PREVIEW) && shader_unavailable()) return 1;   /* the SDL GPU renderer: OPENGL ONLY */
+    if (id_of(pos) == R_FILTER && shader_unavailable()) return 1;      /* no renderer here can show a filter: UNAVAILABLE (PREVIEW still runs, without the FILTER screen) */
     if (id_of(pos) == R_HUD) return widescreen_value() != 2;            /* only WIDE NATIVE has margins */
     return 0;
 }

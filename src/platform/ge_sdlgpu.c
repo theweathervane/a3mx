@@ -15,7 +15,7 @@
  * into gpu_shaders.h (DXIL, SPIR-V, MSL): no compiler at build time.
  *
  * FILTER (0.176.0): shader_sdlgpu.c, librashader's Vulkan / Direct3D 12 / Metal runtime, with the native
- * objects the project's SDL patch hands out; where that can't be had, FILTER is greyed ("OPENGL ONLY")
+ * objects the project's SDL patch hands out; where that can't be had, FILTER is greyed ("UNAVAILABLE")
  * and the picture is shown plain. Not here yet: the GPU-time figure in the
  * perf log (SDL_GPU has no timer queries); mip-mapped presentation below half size. Metal is built
  * from the same code but untested. */
@@ -615,7 +615,7 @@ static int gpu_init(const GeBackendInit *in) {
         shader_gl_init(NULL, rt_work_dir);          /* (where librashader and the shaders are) */
         const char *no = shader_sdlgpu_init(dev, SDL_GetGPUDeviceDriver(dev));
         filter_on = !no;
-        if (no) { shader_set_unavailable("OPENGL ONLY"); rt_log("SDL GPU: FILTER needs the OpenGL renderer here: %s", no); }
+        if (no) { shader_set_unavailable("UNAVAILABLE"); rt_log("SDL GPU: FILTER needs the OpenGL renderer here: %s", no); }
         else rt_log("SDL GPU: FILTER through librashader's %s runtime", SDL_GetGPUDeviceDriver(dev));
     }
     ready = 1;

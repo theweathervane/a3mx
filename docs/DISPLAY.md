@@ -79,13 +79,19 @@ FAVOURITES stays on the list until you turn away from it, so a slip is easily un
 
 **PREVIEW** (the row under FILTER, Cross): a real fight, HUD and all, to see the filter in use on the
 health bars and gauges: two random fighters (random ISM and colours) on a random stage, both played by
-the computer, one round. Your buttons do nothing in it except **Circle**, which fades the fight to black
-and goes straight back to SCREEN SETTING, and **START** (player 1's, 0.173.0), which pauses the fight
+the computer, one round, then another such fight and another (0.180.0) until you leave. Your buttons do
+nothing in it except **Circle**, which fades the fight to black and goes straight back to SCREEN SETTING,
+**SELECT** (player 1's, 0.180.0), which lets player 1 jump in: fighter 1 is yours, with all of player 1's
+buttons but SELECT, and the PRESS (Circle) TO EXIT prompt goes away (Circle is a fight button then);
+SELECT again hands the fighter back to the computer and brings the prompt back. You stay in from fight
+to fight. SELECT itself never reaches the game in the preview (SELECT + START still goes back to the
+MODE MENU). And **START** (player 1's, 0.173.0), which pauses the fight
 with the FILTER screen over it (no pause menu, no hint on screen): choose another filter (Cross: in use
 and kept at once) or Circle to keep the one you had; either way the fight goes on, now drawn through
 what you chose, and it is still the filter in use when you come back to SCREEN SETTING. Circle while the
-FILTER screen is up only closes it. When the round ends (after the KO or the time) it goes back the same
-way by itself. SCREEN SETTING fades in where you left it, cursor on PREVIEW, with OPTION
+FILTER screen is up only closes it. When the round ends (after the KO or the time) the picture fades to
+black and the next fight fades in. Where no renderer can show a filter (FILTER greyed, UNAVAILABLE),
+PREVIEW still runs, but START does nothing. Back in SCREEN SETTING, it fades in where you left it, cursor on PREVIEW, with OPTION
 MODE's music. It is Free Battle underneath
 (its menus answered for you), so nothing is saved or recorded: no records, unlocks or saves change.
 
@@ -158,7 +164,7 @@ shown plain (the log and `last_run.txt`'s `filter=` line say which is missing an
    Vulkan / DirectX 12 / Metal renderer needs on the system (Vulkan and Direct3D 12 on Windows, Vulkan
    on Linux, Metal on macOS); never Direct3D 9 / 11 (no D3DX9_43 or Visual C++ runtime needed). One
    built before 0.176.0 (OpenGL only) is used until you make it again: FILTER then works on OpenGL
-   and is OPENGL ONLY on the others; the launcher's Dependencies tab offers **Get librashader...**
+   and is UNAVAILABLE on the others; the launcher's Dependencies tab offers **Get librashader...**
    again and a build ends with a note saying so (`build.sh --librashader` / `build.cmd --librashader`
    makes it again; 0.177.1). With DirectX 12, FILTER also needs
    Microsoft's shader compiler beside the game (`dxcompiler.dll`, `dxil.dll`: `build.cmd` puts them
@@ -180,8 +186,8 @@ librashader's runtime for that API, drawing into the SDL3 GPU renderer's own wor
 patch to SDL, `cmake/patches/sdl-gpu-native-handles.patch`). The eleven tuned filters draw the same on
 Vulkan and DirectX 12 as on OpenGL (checked frame against frame). Where it can't be had on that renderer
 (an SDL built without the patch, a librashader without the API's runtime, DirectX 12 without
-`dxcompiler.dll` / `dxil.dll` beside the game), SCREEN SETTING greys FILTER and PREVIEW, FILTER's value
-reads OPENGL ONLY, and the log says which; the chosen filter is kept. Metal is built from the same code
+`dxcompiler.dll` / `dxil.dll` beside the game), SCREEN SETTING greys FILTER, its value
+reads UNAVAILABLE (PREVIEW still runs, without the FILTER screen; 0.180.0), and the log says which; the chosen filter is kept. Metal is built from the same code
 but not yet tried on a Mac.
 The shader sees the picture at the game's own 480 x 272, so the scanlines are the game's rows
 whatever Resolution is set to. Implementation: `src/platform/shader_gl.c`, the list in `shader.h` and

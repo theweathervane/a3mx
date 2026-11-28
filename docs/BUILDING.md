@@ -339,7 +339,7 @@ How to decompile a function, and what to do when parity fails: [DECOMPILING.md](
 | `--custom-assets` | before 0.60.0: the `stage_extensions` feature (the project's own art in `assets/extensions/`) |
 | `--assets DIR`, `--no-assets` | load each archive that `DIR/index.json` gives a folder from it (default: `assets/<region>` beside the work folder); or everything from the disc ([ASSET_LOADING.md](ASSET_LOADING.md)) |
 | `--renderer gl\|soft\|none\|lazy` | GPU renderer (default), software reference, nothing, or only dumped frames |
-| `--renderer vulkan\|d3d12\|metal` | the GPU renderer through SDL3's GPU API with that API (0.174.0); OpenGL if it can't be had (the log says why), and always when `--headless`. FILTER too since 0.176.0 (OPENGL ONLY where it can't be had, the log says why) |
+| `--renderer vulkan\|d3d12\|metal` | the GPU renderer through SDL3's GPU API with that API (0.174.0); OpenGL if it can't be had (the log says why), and always when `--headless`. FILTER too since 0.176.0 (UNAVAILABLE where it can't be had, the log says why) |
 | `--scale N` | GPU internal resolution, N × 480×272 (1–8). Default: enough to cover the monitor's height, at most 4 (1088 rows), and 1 on a software OpenGL (llvmpipe). The GPU's work grows with N²; the game's doesn't change |
 | `--filter NAME` | overrides SCREEN SETTING > FILTER for this run (`off`, `crt-curved`, `scan-light`, `xbrz`, ...; [DISPLAY.md](DISPLAY.md)). `--librashader FILE` / `--shaders DIR` use that library / shader folder |
 | `--frame-timing auto\|smooth\|original` | overrides SCREEN SETTING > FRAME TIMING for this run ([DISPLAY.md](DISPLAY.md)) |

@@ -245,7 +245,7 @@ std::vector<Dep> deps_list(const std::string &root, const std::string &tools_dir
         if (src != pins.end()) { d.version = src->second.version; d.url = src->second.url; d.prebuilt = src->second.prebuilt; d.kind = src->second.kind; }
         /* one tools/librashader.py made with fewer runtimes than this system's (its stamp: "<commit> <kind>"; before
            0.176.0 OpenGL only) is not counted as here, so "Get librashader" is offered and makes it again. The game
-           still uses it meanwhile: FILTER works on OpenGL and is OPENGL ONLY on the other renderers. */
+           still uses it meanwhile: FILTER works on OpenGL and is UNAVAILABLE on the other renderers. */
         std::string stale;
         if (d.here && !d.kind.empty() && d.found == join(d.dest, LIBRASHADER)) {
             std::string st = read_text(join(d.dest, "a3mx-built.txt"));
