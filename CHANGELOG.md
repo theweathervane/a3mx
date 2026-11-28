@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.180.5
+### For players
+- **WIDE NATIVE, the win screen in Arcade (and DRAMATIC BATTLE's story fights):** the second scrolling column on the right (THE NEXT CONFRONTATION, or GLORY? CAN YOU MATCH THE WAY OF GLORY?) now moves out to the 16:9 edge with the WINNER column, in the same order as on the 4:3 screen. It used to stay at the 4:3 picture's side, inside the moved WINNER column. NORMAL and WIDE were never affected.
+
+### Technical
+- `src/extensions/widescreen.c` (`widescreen_edge_shift`): the win screen's and the CONTINUE / SELECT / EXIT screen's column rule (kind 18) now takes type 3 as well as types 4 and 6. Type 3 is Arcade's outer right column (x 372, outside WINNER at 356); Free Battle's win screen has no type 3.
+- Checked: arcade_match in WIDE NATIVE (software renderer, frame dumps): WINNER and the second column both at the right edge, WINNER inside; the quote and translucent bands stop at WINNER (0.180.4). DRAMATIC BATTLE's win screens (player and computer winning) checked the same way.
+
 ## 0.180.4
 ### For players
 - **WIDE NATIVE, the win screen after a fight:** the dark red band under the winner's quote now stops at the scrolling columns on each side, as it does on the 4:3 screen. It used to run on to the screen's edges behind both columns. NORMAL and WIDE were never affected.

@@ -85,7 +85,7 @@ void widescreen_bar(void) {                    /* exsetting.c: once a frame on S
      text in the same sprite tree (type 7), as on the VS screen; the ladder of stages with the next
      opponent's name bar (types 4 - 6) on the other side; the profile screen before it (kind 113): its
      scrolling columns at the sides (types 3 and 4);
-   - the win screen after a fight (step 4, kind 18): its scrolling columns at the sides (types 4, 6), and
+   - the win screen after a fight (step 4, kind 18): its scrolling columns at the sides (types 3, 4, 6), and
      the CONTINUE / SELECT / EXIT screen after it (GAME + 2 = 3), with the same columns;
    - the VS screen (kind 14): the portraits (type 0). Its name bars (type 2, at x 0 and 384) are
      drawn a second time moved out, so they reach the edges without leaving a gap in the middle.
@@ -233,7 +233,10 @@ int widescreen_edge_shift(uint32_t sp) {
     /* the win screen after a fight (GAME + 4 = 4): its scrolling columns at the sides (kind 18 types 4, 6);
        (0.180.3) and the CONTINUE / SELECT / EXIT screen that follows it (GAME + 2 = 3), where the same
        columns go on scrolling: they jumped back to the 4:3 picture's sides as it faded in */
-    if (((RB(GAME + 2) == 2 && RH(GAME + 4) == 4) || RB(GAME + 2) == 3) && kind == 18 && (type == 4 || type == 6))
+    /* (0.180.5) type 3: Arcade's second column on the right, outside WINNER (THE NEXT CONFRONTATION, or
+       before a story fight GLORY? CAN YOU MATCH THE WAY OF GLORY?), which stayed at the 4:3 side, inside
+       the moved WINNER column */
+    if (((RB(GAME + 2) == 2 && RH(GAME + 4) == 4) || RB(GAME + 2) == 3) && kind == 18 && (type == 3 || type == 4 || type == 6))
         return away_from_middle(sp, margin_units());
     if (hud_edges() && hud_message(sp, kind, type)) return hud_message_shift(sp, kind, type);
     if (round_win() && win_piece(kind, type)) return px_to_units(win_shift_px(units_x(sp)));
