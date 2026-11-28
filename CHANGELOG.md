@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.180.4
+### For players
+- **WIDE NATIVE, the win screen after a fight:** the dark red band under the winner's quote now stops at the scrolling columns on each side, as it does on the 4:3 screen. It used to run on to the screen's edges behind both columns. NORMAL and WIDE were never affected.
+
+### Technical
+- `src/extensions/widescreen.c` (`widescreen_plain_halves`): the band (a plain rectangle, step 4 type 1) is moved 48 out each side to the columns (`widescreen_plain_adjust`), which makes it span the whole 4:3 picture, so the renderer carried it on to the 16:9 sides. It is now drawn in two halves, like the profile screen's text box, so it ends where it is drawn.
+- Checked: Free Battle win screen in WIDE NATIVE (software renderer, frame dumps): the band runs from the left column's inner edge to the right column's, with nothing outside them; NORMAL's band likewise ends at the right column.
+
 ## 0.180.3
 ### For players
 - **WIDE NATIVE, the CONTINUE / SELECT / EXIT screen after a Free Battle:** the scrolling columns down the sides (STREET FIGHTER ALPHA3 on the left, WINNER and the name on the right) now stay at the 16:9 screen's edges, as on the win screen before it. They used to jump back to the 4:3 picture's sides as the menu faded in. NORMAL and WIDE were never affected.
