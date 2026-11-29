@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.189.0
+### For players
+- **More of the code made readable: how a hit is decided.** The box tests, two hits meeting, a hit landing, throws, the knock-out check, and the pass that runs them every frame. Nothing plays differently.
+
+### Technical
+- `src/core/fighter/hit_check.c` (new) replaces `object/batch_hit273.c`: 20 functions. The hit's working record at 0x09358410 and the fields the hit uses are named; the knock-out sides, the throw's damage scaling, the late block and the clash's outcomes are small functions of their own. `hit_land_full` keeps its `anthology_hit_land` wrapper.
+- `src/core/fighter/hit_pass.c` (new) replaces `object/batch_hitloop277.c`: 8 functions. The fighters' tries and the pairs whose hits can meet are tables by layout; the two projectile loops are one function.
+- Noted while rewriting, and kept: `hit_damage` and `damage_by_values` take the value as a fourth argument; several of these functions answer whatever the last function they call answers, so the calls stay in the PSP code's order.
+- docs/PSP_PROGRAM_MAP.md: the two rows point at the new files.
+- Checked: parity identical for arcade_fight, attract_mode, arcade_match, free_battle_dramatic, super_finish and the fighters scenarios 01, 03, 05 and 10, run two at a time; they run 21 of the 28 functions. Snapshot test, 200 cases each: 25 identical; the other three (`hit_land` and its two callers) differ only for a random defender pointer in memory the test does not restore, where the first run stuns the defender and the second then finds it stunned.
+
 ## 0.188.1
 ### For players
 - **The nightly download is back.** Last night's nightly wasn't published: its notes had grown too long for GitHub. Release and nightly notes are now kept to a length GitHub accepts.
