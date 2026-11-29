@@ -47,6 +47,7 @@
 #include "host.h"
 #include "ext_features.h"
 #include "shader.h"
+#include "preview.h"                    /* preview.c: the PREVIEW row's fight */
 #include <string.h>
 void inner_f_088B85BC(Cpu *c); void inner_f_088B78DC(Cpu *c); void inner_f_088BAA90(Cpu *c);   /* option_mode.c wraps them (decomp.h) */
 
@@ -97,6 +98,7 @@ static int disabled(int pos) {
     if (id_of(pos) == R_VSYNC) return !host_vsync_available();         /* the display can't sync */
     if (id_of(pos) == R_FILTER && shader_unavailable()) return 1;      /* no renderer here can show a filter: UNAVAILABLE (PREVIEW still runs) */
     if (id_of(pos) == R_HUD) return widescreen_value() != 2;            /* only WIDE NATIVE has margins */
+    if (id_of(pos) == R_PREVIEW) return !preview_ready();              /* just back from one: a second, and Cross let go (preview.c) */
     return 0;
 }
 /* Rows keep the game's spacing (0x18), and the block is centred between the title and the bottom of
@@ -172,7 +174,6 @@ static int move(Cpu *c, int r) {
 
 int filterscreen_on(void); void filterscreen_open(Cpu *c); void filterscreen_close(Cpu *c, int snd);
 void filterscreen_frame(Cpu *c); void filterscreen_text(Cpu *c); void filterscreen_bar(uint32_t o);
-#include "preview.h"                    /* preview.c: the PREVIEW row's fight */
 int screensetting_frame(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
     if (filterscreen_on()) {                /* the FILTER screen, in place of the rows */

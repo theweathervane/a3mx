@@ -809,14 +809,15 @@ static void players_screen(Cpu *c) {
     else if (preview_on()) { }                                /* (on its way to the fight) */
     else if (p & 8) { pl_row = (pl_row + N_PL - 1) % N_PL; sound(c, 0x38); }
     else if (p & 4) { pl_row = (pl_row + 1) % N_PL; sound(c, 0x38); }
-    else if (pl_row == PL_PREVIEW && ((p & B_CONFIRM) || pad >= 0)) preview_start(c, PREVIEW_PLAYER_CONFIG, pad >= 0 ? pad : 0);
+    else if (pl_row == PL_PREVIEW && ((p & B_CONFIRM) || pad >= 0)) { if (preview_ready()) preview_start(c, PREVIEW_PLAYER_CONFIG, pad >= 0 ? pad : 0); }
     else if ((p & B_CONFIRM) && pl_row == PL_CONTROLS) { pedit_open(c, 0); return; }
     else if ((p & B_CONFIRM) && pl_row == PL_EXIT) { players_close(c, 0x39); return; }
     else if (p & B_BACK) { players_close(c, 0x2F); return; }
     WB(OPT + 7, (uint32_t)pl_row); bar_y = 239 - pl_y(pl_row);
     title(c, S_PLAYER);
     for (int r = 0; r < N_PL; r++) {
-        text(c, gstr(pl_label[r]), 1, PL_X, pl_y(r), r == pl_row ? 0xB : 0xA);
+        int grey = r == PL_PREVIEW && !preview_ready();      /* just back from one: greyed for a second, until Cross is let go */
+        text(c, gstr(pl_label[r]), 1, PL_X, pl_y(r), grey ? (r == pl_row ? GREYED_ON : GREYED) : r == pl_row ? 0xB : 0xA);
         if (r != PL_EXIT) symbol(c, 0, SYM_CROSS, PL_SYM_X, pl_y(r));
     }
     for (int k = 0; k < 2; k++) if (pl_what[pl_row][k][0]) text(c, gstr(pl_what[pl_row][k]), 0, 0x30, WHAT_Y + 10 * k, 9);
@@ -1348,6 +1349,22 @@ int exsetting_pause_text(Cpu *c, uint32_t a0, int after) {
     uint8_t *cfg = HOST(cfgs + 20u * (uint32_t)pl);
     int cur = pex[pl];
     static const signed char sym[9] = { 2, 1, 8, 3, 0, 9, -1, 8, 9 };
+    /* the game's pictures' column (+0x12): the x most of them have. One of them was seen drawn left of
+       the others, and higher (the maintainer, 2026-11-29: Triangle's M PUNCH); all go to that column */
+    int pic_x = -1;
+    {
+        int xs[16], n = 0, best = 0;
+        for (int k = 0; k < 16; k++) {
+            uint32_t o = PICONS - 0xC0u * (uint32_t)k;
+            if (RB(o) && RB(o + 2) == 0 && RB(o + 3) >= (uint32_t)(pl * 8 + 1) && RB(o + 3) <= (uint32_t)(pl * 8 + 1 + E_SEL)) xs[n++] = (int16_t)RH(o + 0x12);
+        }
+        for (int i = 0; i < n; i++) {
+            int same = 0;
+            for (int j = 0; j < n; j++) same += xs[j] == xs[i];
+            if (same > best) { best = same; pic_x = xs[i]; }
+        }
+        if (best < 2) pic_x = -1;
+    }
     for (int r = 0; r < N_EROWS; r++) {
         int y = prow_y(r), colour = r == cur ? 0xB : 0xA;
         if (r <= E_R2) {
@@ -1358,7 +1375,10 @@ int exsetting_pause_text(Cpu *c, uint32_t a0, int after) {
             if (r <= E_SEL) {                                 /* the game's picture, moved to our row */
                 for (int k = 0; k < 16; k++) {
                     uint32_t o = PICONS - 0xC0u * (uint32_t)k;
-                    if (RB(o) && RB(o + 2) == 0 && RB(o + 3) == (uint32_t)(pl * 8 + 1 + r)) WH(o + 0x16, (uint32_t)(240 - y));
+                    if (RB(o) && RB(o + 2) == 0 && RB(o + 3) == (uint32_t)(pl * 8 + 1 + r)) {
+                        WH(o + 0x16, (uint32_t)(240 - y));
+                        if (pic_x >= 0) WH(o + 0x12, (uint32_t)pic_x);   /* (one came in off its column: 0.183.0) */
+                    }
                 }
                 if (v >= 15) text(c, RW(ATTACK_NAMES + 4u * (uint32_t)v), 1, 0xB0, y, 0xB);
             } else {

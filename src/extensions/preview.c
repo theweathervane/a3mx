@@ -107,6 +107,9 @@
 #define PAUSED      0x59                    /* GAME + 0x59: the players who paused (bits) */
 #define BACK_FROM_PAUSE_YES 0x08834EB4u     /* 0x08834D00's call of 0x088325DC (the pause's YES), as its return address */
 #define N_JOIN      2                       /* pads 1 and 2 */
+#define G_ROUNDS    76                      /* GAME + 76: ROUNDS (0: 1), from the options' + 0x3E (option_mode.c, options_to_game) */
+#define G_SPEED     48                      /* GAME + 48: SPEED TURBO1 - 7 (1 - 7; 0: NORMAL / FREE), from + 0x43 */
+#define G_FREE_SPEED 118                    /* GAME + 118: with SPEED 0, NORMAL / FREE1 / FREE2, from + 0x44 */
 
 void f_0887C4CC(Cpu *c); void f_0880A6CC(Cpu *c); void f_0880A7F4(Cpu *c);
 void f_08814320(Cpu *c); void f_0880A39C(Cpu *c); void f_08821FEC(Cpu *c); void f_088AC618(Cpu *c);
@@ -134,6 +137,10 @@ static uint8_t present;                     /* GAME + 0x35 (the players present)
 static int jumped[N_JOIN], to_player[N_JOIN], to_computer[N_JOIN], handing[N_JOIN], landing[N_JOIN];
 static uint8_t play_cpu[N_JOIN], play_pad[N_JOIN], cpu_pad[N_JOIN];
 static long cross_at[4] = { -100, -100, -100, -100 };   /* when each pad last pressed Cross (any screen) */
+static long ended_at = -1000;               /* when the last preview ended (back on its screen) */
+static unsigned held_confirm;               /* pads holding Cross or START (bit a pad) */
+static int wait_release;                    /* a preview ended: Cross and START to be let go on every pad first */
+#define COOL_DOWN   60                      /* frames after a preview before PREVIEW takes Cross again */
 static unsigned blink;
 static uint32_t words;                      /* guest memory: PRESS, TO JOIN, the return target's name */
 static uint32_t seed = 0x9E3779B9u;         /* our own random numbers (xorshift): the game's are left alone */
@@ -142,6 +149,10 @@ int preview_on(void) { return phase != P_OFF; }
 int preview_origin(void) { return phase != P_OFF ? origin : -1; }
 int preview_back(int from) { if (!back || from != origin) return 0; back = 0; return 1; }
 const char *preview_return_name(void) { return origin == PREVIEW_PLAYER_CONFIG ? "PLAYER CONFIG" : "SCREEN SETTING"; }
+/* PREVIEW can be chosen: a second after the last preview ended, and with Cross and START let go on every
+   pad (a Cross held from the pause's YES started the preview again at once: 0.183.0). Until then the row
+   is greyed. */
+int preview_ready(void) { return phase == P_OFF && (long)rt_vblank_count() - ended_at > COOL_DOWN && !wait_release; }
 int preview_cross_pad(void) {               /* the pad that has just pressed Cross or START (the latest), or -1 */
     long now = (long)rt_vblank_count(); int best = -1;
     for (int i = 0; i < 4; i++) if (now - cross_at[i] <= 2 && (best < 0 || cross_at[i] > cross_at[best])) best = i;
@@ -170,7 +181,7 @@ static void sound(Cpu *c, int id) {
 }
 
 void preview_start(Cpu *c, int from, int pad) {
-    if (!FEATURE(MENUS) || phase != P_OFF) return;
+    if (!FEATURE(MENUS) || !preview_ready()) return;
     if (from == PREVIEW_SCREEN_SETTING && !FEATURE(SHADERS)) return;
     seed ^= (uint32_t)time(NULL) * 2654435761u ^ (uint32_t)rt_vblank_count() * 40503u;   /* a new pick each time */
     present = (uint8_t)RB(GAME + 0x35);
@@ -206,6 +217,8 @@ uint32_t preview_pad(int i, uint32_t raw) {
     uint32_t now = raw & ~prev[i];
     prev[i] = raw;
     if (now & (PSP_CROSS | PSP_START)) cross_at[i] = (long)rt_vblank_count();
+    if (raw & (PSP_CROSS | PSP_START)) held_confirm |= 1u << i; else held_confirm &= ~(1u << i);
+    if (!held_confirm) wait_release = 0;
     if (phase == P_OFF) { if (i < N_JOIN) select_held[i] = 0; return raw; }
     if (i >= N_JOIN) return 0;
     int fight = phase == P_FIGHT && shown, paused = fight && (RB(GAME + PAUSED) || filterscreen_in_pause());
@@ -233,6 +246,7 @@ static void start_fight(Cpu *c) {
     side = RB(LOCAL_SLOT) ? 1 : 0;
     rt_hold_display(900);
     call(c, f_088B8DFC, 0);                                 /* GAME OPTION's settings into the game, as the MODE MENU puts them (0.181.2) */
+    WB(GAME + G_ROUNDS, 0); WB(GAME + G_SPEED, 2); WB(GAME + G_FREE_SPEED, 0);   /* but 1 round, TURBO2 (0.183.0; GAME OPTION's own are put back on leaving) */
     call(c, f_08814320, 0);
     for (uint32_t off = 0; off <= 0x16; off += 2) WH(GAME + off, 0);
     call(c, f_0880A39C, GAME); call(c, f_08821FEC, 0); call(c, f_088AC618, 0); call(c, f_08804A74, 0); call(c, f_08813744, 0);
@@ -319,7 +333,7 @@ int preview_back_to_mode_menu(Cpu *c, uint32_t a0, int after) {
     if (after || phase == P_OFF) return 0;
     if (quitkey_nosave || RW(CUR_TASK) != TASK0 || c->r[31] != BACK_FROM_PAUSE_YES) {
         rt_log("preview: off (the MODE MENU)");
-        pcfg_swap_out(); phase = P_OFF; rt_hold_display_set(0);
+        pcfg_swap_out(); phase = P_OFF; ended_at = (long)rt_vblank_count(); wait_release = 1; rt_hold_display_set(0);
         return 0;
     }
     rt_log("preview: the pause's YES");
@@ -442,7 +456,7 @@ static int task_wait(Cpu *c) {
         return 1;
     }
     if (task == MODE_MENU) {                                    /* the MODE MENU (F2 or SELECT + START), however it came */
-        pcfg_swap_out(); phase = P_OFF; rt_hold_display_set(0);
+        pcfg_swap_out(); phase = P_OFF; ended_at = (long)rt_vblank_count(); wait_release = 1; rt_hold_display_set(0);
         return 0;
     }
     if ((phase == P_FIGHT || phase == P_FADE) && task == FIGHT_LOOP) {
@@ -467,6 +481,6 @@ static int task_wait(Cpu *c) {
         else rt_hold_display(30);
         return 0;
     }
-    if (phase == P_FADE_IN && unfade_step()) phase = P_OFF;      /* the screen fades in from the black */
+    if (phase == P_FADE_IN && unfade_step()) { phase = P_OFF; ended_at = (long)rt_vblank_count(); wait_release = 1; }   /* the screen fades in from the black */
     return 0;
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.184.1
+### For players
+- **PREVIEW can't start again by accident:** holding Cross on the pause menu's QUIT GAME? YES used to start the preview again as soon as SCREEN SETTING or PLAYER CONFIG came back. Now the PREVIEW row stays greyed and ignores Cross for a second after you come back, and until Cross and START are let go on every pad.
+- **The PREVIEW fights are one round at TURBO2**, whatever GAME OPTION says. Your GAME OPTION settings are not changed.
+- **The pause's BUTTON CONFIG:** the attack pictures all keep to one column (one was seen left of the others and higher).
+
+### Technical
+- `src/extensions/preview.c`: `preview_ready()` (new, `preview.h`): no preview running, 60 frames since the last one ended (`ended_at`), and Cross / START let go on every pad since then (`wait_release`, from `preview_pad`). `preview_start` checks it; SCREEN SETTING greys PREVIEW through `disabled()` and PLAYER CONFIG through its own colours (exsetting.c). `start_fight` writes GAME + 76 (ROUNDS 0: 1), + 48 (SPEED 2: TURBO2) and + 118 (0) after copying the options (0x088B8DFC); leaving copies them again, so GAME OPTION shows its own.
+- `src/extensions/exsetting.c` (`exsetting_pause_text`): the game's attack pictures get the x (+0x12) most of them have, as well as our row's y.
+- Checked: headless dumps: YES with Cross held for two seconds leaves PLAYER CONFIG on a greyed PREVIEW, which turns normal once Cross is up and a second has passed; Cross then starts it again. pacing_rules, png_cases, difftest; parity identical for option_tour, screen_setting and pause_config_players. The pause's BUTTON CONFIG pictures in one column over several frames.
+
 ## 0.184.0
 ### For players
 - **More of the game decompiled (906 more functions; 14,871 of 14,881, 99.70% of the program's instructions now hand-written):** fighters' move steps, throws and hit actions, the display-list commands, the training and record pages, the ranking and tournament bracket screens, the boot logo scenes, sound streaming and the voice mixer, the C library (fmod, log, log10, sprintf), the link lobby, and most of the functions the extensions hook into. Nothing plays differently.
