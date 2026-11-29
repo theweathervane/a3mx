@@ -188,8 +188,14 @@ static void after_text(Cpu *c) {
     if (FEATURE(ANTHOLOGY)) { void anthology_select_draw(Cpu *c); anthology_select_draw(c); }
 }
 void widescreen_hud_text(int after);        /* widescreen.c: WIDE NATIVE, Survival's timer at the 16:9 edge while drawn */
-void hook_f_0880B098(Cpu *c) { widescreen_hud_text(0); orig_f_0880B098(c); widescreen_hud_text(1); after_text(c); }
-void hook_f_08812520(Cpu *c) { widescreen_hud_text(0); orig_f_08812520(c); widescreen_hud_text(1); after_text(c); }
+/* around the text passes 0x0880B098 and 0x08812520 (decompiled, src/core/object) */
+int textpass_after(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    if (!after) { widescreen_hud_text(0); return 0; }
+    widescreen_hud_text(1);
+    after_text(c);
+    return 0;
+}
 
 static int plugged(int k) { return k == 0 || (rt_human[k] >= 0 ? rt_human[k] : host_pad_connected(k)); }
 static int blink_on(void) { return (rt_vblank_count() / 30) % 2 == 0; }   /* half a second on, half off */

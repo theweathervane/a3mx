@@ -116,6 +116,7 @@ static const struct { const char *prefix; int feature; } BY_PREFIX[] = {
     { "bootmenu_", FEAT_BOOTMENU },
     { "widescreen_", FEAT_WIDESCREEN },
     { "stagestrips_", FEAT_STAGE_EXT },
+    { "textpass_", FEAT_ANY },              /* the text passes: selectscreen.c draws for three features after them, asking each */
     { "ism_presentation_", FEAT_ANY },       /* i_ism_display.c: the wipe into the fight, I-ISM (I_ISM_DISPLAY) and S-ISM (ANTHOLOGY) parts each checking its own */
     { "i_ism_display_", FEAT_I_ISM_DISPLAY },
     { "i_ism_select_", FEAT_I_ISM_SELECT },
@@ -132,14 +133,9 @@ const unsigned char *feature_flag(const char *ext_name) {
     return &rt_feature_on[FEAT_ANY];
 }
 
-/* tools/data/hooks.txt, by address */
-static const struct { unsigned addr; int feature; } BY_HOOK[] = {
-    /* the two text passes draw for three features (JOIN / WAIT, the MODE MENU bar, the pause menu's
-       pictures): selectscreen.c's hooks ask each */
-    { 0x0880B098, FEAT_ANY }, { 0x08812520, FEAT_ANY },
-};
+/* tools/data/hooks.txt, by address. None are left: every extension now wraps a decompiled function
+   (SFA_FUNC_WRAPPED, its feature by name above), so a hook added there is on with any feature. */
 const unsigned char *feature_flag_hook(unsigned addr) {
-    for (size_t i = 0; i < sizeof BY_HOOK / sizeof *BY_HOOK; i++) if (BY_HOOK[i].addr == addr) return &rt_feature_on[BY_HOOK[i].feature];
     rt_log("features: the hook at %08X belongs to no feature (src/platform/ext_features.c): on with any", addr);
     return &rt_feature_on[FEAT_ANY];
 }

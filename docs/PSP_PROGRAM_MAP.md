@@ -1551,6 +1551,12 @@ owner at + 88, and frame data at + 296.
 | (1 functions) | (`object/batch_tails632.c`) the pause BUTTON CONFIG green bar, wrapped (exsetting.c keeps it on our rows) |
 | (1 functions) | (`object/batch_tails633.c`) a fighter's pad turned into game bits once a frame, wrapped (playercfg.c adds L2 / R2 and pad hand-offs) |
 | (2 functions) | (`object/batch_tails634.c`) a mode cleared and an entry's ISM-Pluses, wrapped (cheats_unlocks.c runs them with its forced bits off) |
+| (3 functions) | (`object/batch_tails635.c`) the text pass (96 text slots drawn glyph by glyph) with its two loop entries, wrapped (selectscreen.c draws after it) |
+| (1 functions) | (`object/batch_tails636.c`) the other text pass (one layer's text slots drawn as sprites), wrapped: the last hook (selectscreen.c draws after it) |
+| (1 functions) | (`object/batch_lib405.c`) 0x089F5F94, an unreached instruction in vfiprintf (t7 to the frame, then the octal digits): vfiprintf is now a run from an entry |
+| (1 functions) | (`loader/pac.c`) 0x08808910, an unreached instruction in pac_load's sound case: pac_load can resume there from the PSP code's registers |
+| (2 functions) | (`object/batch_tails639.c`) the full vfprintf (floating point e f g E G, written through 0x089F3E94), register for register, with its unreached octal entry |
+| (2 functions) | (`object/survival_ranking.c`) the SURVIVAL MODE RANKING screen (four pages of two lists: wins, times, points, names), the program's largest function, as lists drawn by shared row functions; with its unreached entry 0x088C4158 |
 | (286 step dispatchers) | (0.166.0, `object/steps_fighters.c`) the step dispatchers the fighter scenarios reach, most of them characters' own move steps: run_step by a step byte (+3 - +7, +128, ...), half-word or signed byte (+194, +236, ...), and run_step_with (the owner +88 to the handler); one line each, matched to the translations' shape |
 
 **The other dispatcher shapes** (0.62.0, `step.h`): 96 run the step and then one or two fixed routines on the

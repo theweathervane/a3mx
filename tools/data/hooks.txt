@@ -3,5 +3,3 @@
 # the hook, or the original under --no-extensions. A build without the extensions
 # (-DA3MX_EXTENSIONS=OFF) ignores this list.
 # address    what
-0880B098     text pass: JOIN / WAIT drawn after it in our pixel font (selectscreen.c)
-08812520     text pass (the other one): JOIN / WAIT drawn after it (selectscreen.c)

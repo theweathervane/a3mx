@@ -18,6 +18,12 @@
  * It returns the archive's data size less 2 KB. Kept exactly: if loading is switched off
  * (0x08E76070) nothing is read, and the PSP code then returns, and frees, whatever two of its
  * registers held (s3 and s7) from the caller: see pac_load_skipped.
+ *
+ * 0x08808910 is an instruction no branch reaches (it follows a jump in the sound kind's case): it
+ * would run on into that case with the PSP code's registers, so pac_load can also resume there
+ * (PAC_RESUME_SOUND), taking its state from where the PSP code keeps it: s0 the load request,
+ * s1 the archive's name, s3 the entry's type, s7 the texture staging buffer, the frame's +76 the
+ * next entry. The PSP code's frame (0xA0) keeps s0..s7, fp and ra at +108 to +144, as here.
  */
 #include "../decomp.h"
 #include "../psp_os.h"
@@ -49,6 +55,14 @@ void f_089E2E28(Cpu *c);   /* sound library: buffer for a bank */
 
 #include "../guest_mem.h"
 static inline int32_t s8(uint32_t v) { return (int8_t)v; }
+
+/* A sound entry's buffer: a MIDI sequence's (type bit 0x80) or a sample bank's. */
+static gaddr sound_destination(Cpu *c, uint32_t type, uint32_t size) {
+    uint32_t lo = type & 0xFF, mid = (type >> 8) & 0xFF;
+    if (type & 0x80)   /* a sequence */
+        return CALL3(f_089E2AA0, (uint32_t)s8(type & 0x7F), (uint32_t)s8(mid), size);
+    return CALL4(f_089E2E28, SOUND_SMPB, (uint32_t)s8(lo), size, (uint32_t)s8((type >> 15) & 1));
+}
 
 /* Where the bytes of the entry `type` go (and anything that must be set up before they arrive).
    `dest` is returned unchanged for kinds the loader does not know. */
@@ -88,9 +102,7 @@ static gaddr entry_destination(Cpu *c, LoadRequest *r, uint32_t type, uint32_t s
         return CALL4(f_089E2E28, bank[1], (uint32_t)s8(bank[0] + (uint32_t)r->sound_bank), size, (uint32_t)s8((type >> 15) & 1));
     }
     case KIND_SOUND:
-        if (type & 0x80)   /* a sequence */
-            return CALL3(f_089E2AA0, (uint32_t)s8(type & 0x7F), (uint32_t)s8(mid), size);
-        return CALL4(f_089E2E28, SOUND_SMPB, (uint32_t)s8(lo), size, (uint32_t)s8((type >> 15) & 1));
+        return sound_destination(c, type, size);
     default:
         return dest;
     }
@@ -195,14 +207,31 @@ static void free_replaced(Cpu *c) {
     } while (left != 0);
 }
 
-static uint32_t pac_load(Cpu *c, uint32_t index, uint32_t caller_s3, uint32_t caller_s7) {
+enum { PAC_START, PAC_RESUME_SOUND };
+static uint32_t pac_load(Cpu *c, uint32_t index, uint32_t caller_s3, uint32_t caller_s7, int resume) {
     /* The PSP code's stack frame, kept for the whole call so every function it calls sees the same
        stack; the sound library writes its handle into a word of it. */
-    c->r[29] -= 0xA0;
-    gaddr local = c->r[29] + 32;
-    CALL1(f_08809FC8, index);
-    gaddr texture_staging;
+    gaddr texture_staging, local;
     uint32_t result;
+    LoadRequest *r;
+    gaddr request, name_ptr;
+    const uint32_t *entry;
+    gaddr dest;
+    if (resume == PAC_RESUME_SOUND) {
+        request = c->r[16];
+        r = (LoadRequest *)guest_ptr(request);
+        name_ptr = c->r[17];
+        texture_staging = c->r[23];
+        entry = (const uint32_t *)guest_ptr(*W(c->r[29] + 76));
+        local = c->r[29] + 32;
+        goto loading;
+    }
+    c->r[29] -= 0xA0;
+    local = c->r[29] + 32;
+    for (int i = 0; i < 8; i++) *W(c->r[29] + 108 + 4 * (uint32_t)i) = c->r[16 + i];
+    *W(c->r[29] + 140) = c->r[30];
+    *W(c->r[29] + 144) = c->r[31];
+    CALL1(f_08809FC8, index);
 
     if (*(uint16_t *)guest_ptr(LOADING_OFF) != 0) {
         /* pac_load_skipped: the PSP code goes straight to the clean-up with two registers it never
@@ -211,9 +240,9 @@ static uint32_t pac_load(Cpu *c, uint32_t index, uint32_t caller_s3, uint32_t ca
         result = caller_s3;
     } else {
         uint32_t slot = *(uint8_t *)guest_ptr(LOAD_REQUEST_NEXT);
-        LoadRequest *r = loader_request(slot);
-        gaddr request = loader_request_addr(slot);
-        gaddr name_ptr = PAC_NAMES + index * 4;
+        r = loader_request(slot);
+        request = loader_request_addr(slot);
+        name_ptr = PAC_NAMES + index * 4;
         uint32_t *header = W(HEADER_BUFFER);
 
         r->file_pos = 0;
@@ -225,16 +254,21 @@ static uint32_t pac_load(Cpu *c, uint32_t index, uint32_t caller_s3, uint32_t ca
         r->entries_left = header[0];
         r->data_size = header[1] - SECTOR;
         r->file_pos += SECTOR;
-        const uint32_t *entry = &header[2];
+        entry = &header[2];
 
         texture_staging = 0;
-        gaddr dest;
-        if (r->entries_left != 0) do {
-            r->type = entry[0];
-            r->entry_left = (int32_t)entry[1];
-            entry += 2;
-            uint32_t type = r->type;
-            dest = entry_destination(c, r, type, (uint32_t)r->entry_left, &texture_staging, r->dest);
+loading:
+        if (resume || r->entries_left != 0) do {
+            if (resume) {                           /* in the sound case, the entry already read */
+                resume = PAC_START;
+                dest = sound_destination(c, c->r[19], (uint32_t)r->entry_left);
+            } else {
+                r->type = entry[0];
+                r->entry_left = (int32_t)entry[1];
+                entry += 2;
+                uint32_t type = r->type;
+                dest = entry_destination(c, r, type, (uint32_t)r->entry_left, &texture_staging, r->dest);
+            }
             r->dest = dest;
             read_entry(c, r, request, name_ptr);
             entry_loaded(c, r, r->type, texture_staging, local);
@@ -246,9 +280,17 @@ static uint32_t pac_load(Cpu *c, uint32_t index, uint32_t caller_s3, uint32_t ca
 
     free_replaced(c);
     if (texture_staging != 0) CALL1(f_089E0540, texture_staging);
+    for (int i = 0; i < 8; i++) c->r[16 + i] = *W(c->r[29] + 108 + 4 * (uint32_t)i);
+    c->r[30] = *W(c->r[29] + 140);
+    c->r[31] = *W(c->r[29] + 144);
     c->r[29] += 0xA0;
     return result;
 }
 
 /* u32 pac_load(int archive) */
-SFA_FUNC(08808424, game_pac_load) { RETURN(pac_load(c, ARG(0), c->r[19], c->r[23])); }
+SFA_FUNC(08808424, game_pac_load) { RETURN(pac_load(c, ARG(0), c->r[19], c->r[23], PAC_START)); }
+/* Never reached: a1 = s3 & 0x80, then on in the sound kind's case (see the top). */
+SFA_FUNC(08808910, game_pac_load_sound) {
+    c->r[5] = c->r[19] & 0x80;
+    RETURN(pac_load(c, 0, 0, 0, PAC_RESUME_SOUND));
+}

@@ -1,0 +1,408 @@
+/* The SURVIVAL MODE RANKING screen (0x088C3F1C), the largest function of the program.
+ *
+ * Four pages ("1/4" .. "4/4"), each showing two lists of ten records side by side, four rows at a
+ * time: a row's wins, its time (minutes ' seconds " hundredths), its points and its name. The third
+ * page is the team (dramatic battle) one: its records hold two names and no points. Either pad
+ * turns the page and scrolls the page's lists; START leaves.
+ *
+ * The PSP code is one flat run of about 6,200 instructions, every row of every list written out in
+ * full; here a list is described by a RankList and drawn by the same few functions. What the screen
+ * does to memory (the text it builds in its buffers, the text it asks for and the order it asks in)
+ * is the original's exactly, slips included (see PAGE2_RIGHT_MARKS). Checked with the snapshot test
+ * (snaptest.c) on all four pages.
+ */
+#include <stddef.h>
+#include "../decomp.h"
+#include "../guest_mem.h"
+
+void f_0880A6CC(Cpu *c); void f_0880A7B0(Cpu *c); void f_088212F4(Cpu *c);
+void f_088C3224(Cpu *c); void f_088C33DC(Cpu *c); void f_088C3524(Cpu *c);
+
+/* ---- the screen's data -------------------------------------------------------------------- */
+
+#define PAD_1             0x08E75BA0u   /* the two pads' states, 0x2C apart */
+#define PAD_2             (PAD_1 + 0x2Cu)
+#define PAD_PRESSED       12            /* +12: the buttons pressed this frame */
+#define BUTTON_START      0x100u
+
+#define CURSORS           0x08B02E4Cu   /* this screen's cursors */
+#define CURSOR_FIRST_ROW  4             /* +4: each page's first row shown, a halfword a page */
+#define CURSOR_PAGE       20            /* +20: the page, 0..3 */
+#define LAST_PAGE         3
+#define LAST_FIRST_ROW    9
+
+#define ROWS              4             /* rows of a list on screen */
+#define LIST_BYTES        160           /* ten records */
+#define SOLO_RECORDS      0x08A07268u   /* six lists of SoloRecord */
+#define TEAM_RECORDS      0x08A07628u   /* two lists of TeamRecord */
+
+typedef struct {
+    uint32_t points;      /* +0 */
+    char     name[4];     /* +4 */
+    uint8_t  unknown8;
+    int8_t   colour;      /* +9: index into COLOURS */
+    uint16_t wins;        /* +10 */
+    uint8_t  unknown12;
+    int8_t   time[3];     /* +13: minutes, seconds, hundredths */
+} SoloRecord;
+GUEST_STRUCT_SIZE(SoloRecord, 16);
+
+typedef struct {
+    char     name[2][4];  /* +0: the two partners */
+    uint8_t  unknown8[2];
+    int8_t   colour;      /* +10 */
+    uint8_t  unknown11;
+    int8_t   wins;        /* +12 */
+    int8_t   time[3];     /* +13 */
+} TeamRecord;
+GUEST_STRUCT_SIZE(TeamRecord, 16);
+
+/* Which record a row shows, by the page's first row: one table of halfwords for each row on screen
+   (they wrap after the tenth record), and the same once more as bytes for all four rows. */
+static const gaddr ROW_RECORD[ROWS] = { 0x08A3C0FCu, 0x08A3C118u, 0x08A3C132u, 0x08A3C14Au };
+#define ROW_RECORD_BYTES  0x08A3C160u
+
+#define DIGITS            0x08A3C068u   /* "0123456789" */
+#define DIGITS_LEADING    0x08A3C072u   /* " 123456789": a number's leading zeroes are blank */
+#define DIGIT_STRINGS     0x08A3C07Cu   /* ten strings "0".."9": a time's leading zero stays */
+#define COLOURS           0x08A3C4A4u   /* halfwords, by a record's colour (-1 the one before) */
+
+/* Where things go: a TextSpot for each text. */
+typedef struct { int16_t font, x, y, pad; } TextSpot;
+GUEST_STRUCT_SIZE(TextSpot, 8);
+#define TIME_ROW_SPOTS    0x20          /* a row's three time spots, with a spare */
+#define ROW_HEIGHT        0x20          /* the marks' spots are the first row's */
+#define NAME_X            0x08A3C45Eu   /* halfwords: the left list's names, the right list's */
+#define NAME_Y            0x08A3C48Cu   /* halfwords, a row each */
+#define TEAM_NAME_Y       0x08A3C494u
+#define PARTNER_X_STEP    0x20
+#define AMPERSAND_X       0xE0
+#define AMPERSAND_Y_STEP  8
+
+/* A list's text buffers, from the address of its wins. */
+enum {
+    TEXT_POINTS = -0x60,  /* four of 12 bytes */
+    TEXT_WINS   = 0,      /* four of 8 */
+    TEXT_NAMES  = 0x40,   /* four of 4 (teams: 8, the two partners) */
+    TEXT_TIMES  = 0x60,   /* four rows of 12: three fields of 3 */
+    TEXT_MARKS  = 0x90,   /* four rows of 4: "'" and "\"", 2 bytes each */
+};
+
+#define TEXT_TITLE        0x089FFF18u   /* "SURVIVAL MODE RANKING" */
+#define TEXT_PRESS_EXIT   0x089FFF30u   /* "PRESS    TO EXIT" */
+#define TEXT_ALL          0x089FFF44u   /* "    ALL" */
+#define TEXT_AMPERSAND    0x089FFF54u   /* "&" */
+static const gaddr TEXT_PAGE[4] = { 0x089FFF4Cu, 0x089FFF50u, 0x089FFF58u, 0x089FFF5Cu };   /* "1/4".. */
+
+#define NEVER_ALL         100
+
+typedef struct {
+    gaddr records;                    /* the list's ten records */
+    int   team;                       /* TeamRecord rather than SoloRecord */
+    gaddr text;                       /* its text buffers (TEXT_...) */
+    int   all_at;                     /* the wins, less one, shown as "ALL" (their last two digits) */
+    gaddr wins_at, times_at, marks_at, points_at;   /* TextSpots */
+    int   column;                     /* NAME_X: 0 the left list, 1 the right */
+    const gaddr (*marks_from)[2];     /* where each row's two marks are read from, when not its own */
+} RankList;
+
+/* The second page's right list draws three of its eight marks from the wrong place: the first row's
+   seconds mark from the third row's (written only later in the frame), and the last row's two from
+   the first page's right list. They are where the PSP code reads them. */
+#define PAGE2_RIGHT_TEXT  0x08A3BEC8u
+#define PAGE1_RIGHT_TEXT  0x08A3BA88u
+static const gaddr PAGE2_RIGHT_MARKS[ROWS][2] = {
+    { PAGE2_RIGHT_TEXT + TEXT_MARKS + 0,  PAGE2_RIGHT_TEXT + TEXT_MARKS + 10 },
+    { PAGE2_RIGHT_TEXT + TEXT_MARKS + 4,  PAGE2_RIGHT_TEXT + TEXT_MARKS + 6 },
+    { PAGE2_RIGHT_TEXT + TEXT_MARKS + 8,  PAGE2_RIGHT_TEXT + TEXT_MARKS + 10 },
+    { PAGE1_RIGHT_TEXT + TEXT_MARKS + 12, PAGE1_RIGHT_TEXT + TEXT_MARKS + 14 },
+};
+
+#define LEFT_SPOTS   0x08A3C1AEu, 0x08A3C22Eu, 0x08A3C42Eu, 0x08A3C16Eu, 0
+#define RIGHT_SPOTS  0x08A3C1CEu, 0x08A3C2AEu, 0x08A3C43Au, 0x08A3C18Eu, 1
+
+/* The two lists of each page, in the order they are drawn. */
+static const RankList LISTS[4][2] = {
+    { { SOLO_RECORDS + 0 * LIST_BYTES, 0, 0x08A3B988u, 26, LEFT_SPOTS, NULL },
+      { SOLO_RECORDS + 1 * LIST_BYTES, 0, PAGE1_RIGHT_TEXT, 36, RIGHT_SPOTS, NULL } },
+    { { SOLO_RECORDS + 2 * LIST_BYTES, 0, 0x08A3BB88u, 7, LEFT_SPOTS, NULL },
+      { SOLO_RECORDS + 4 * LIST_BYTES, 0, PAGE2_RIGHT_TEXT, NEVER_ALL, RIGHT_SPOTS, PAGE2_RIGHT_MARKS } },
+    { { TEAM_RECORDS + 1 * LIST_BYTES, 1, 0x08A3BCC8u, 37, 0x08A3C20Eu, 0x08A3C3AEu, 0x08A3C452u, 0, 0, NULL },
+      { TEAM_RECORDS + 0 * LIST_BYTES, 1, 0x08A3BC28u, 37, 0x08A3C1EEu, 0x08A3C32Eu, 0x08A3C446u, 0, 1, NULL } },
+    { { SOLO_RECORDS + 5 * LIST_BYTES, 0, 0x08A3BFC8u, 18, LEFT_SPOTS, NULL },
+      { SOLO_RECORDS + 3 * LIST_BYTES, 0, 0x08A3BDC8u, NEVER_ALL, RIGHT_SPOTS, NULL } },
+};
+
+/* ---- the frame ---------------------------------------------------------------------------- */
+
+/* The PSP code keeps a 0x1C0 frame: s0..s7, fp and ra at +400 on, and under them the addresses of
+   the tables above, which it had too few registers for. Nothing reads those copies but the function
+   itself; they are written all the same, so the stack is left as the PSP leaves it. */
+#define FRAME_SIZE   0x1C0
+#define FRAME_SAVED  400
+static const uint8_t SAVED_REGISTERS[10] = { 16, 17, 18, 19, 20, 21, 22, 23, 30, 31 };
+
+typedef struct { uint16_t at; uint32_t value; } FrameSlot;
+
+static const FrameSlot FRAME_PAGES_1_2[] = {
+    { 76, 0x08A3C160u }, { 68, 0x089FFF44u }, { 64, 0x08A3C1AEu }, { 112, 0x08A3C0FCu },
+    { 92, 0x08A3C22Eu }, { 120, 0x08A3C42Eu }, { 108, 0x08A3C118u }, { 136, 0x08A3C24Eu },
+    { 104, 0x08A3C132u }, { 156, 0x08A3C26Eu }, { 100, 0x08A3C14Au }, { 176, 0x08A3C28Eu },
+    { 216, 0x08A3C16Eu }, { 364, 0x08A3C48Cu }, { 240, 0x08A3C1CEu }, { 260, 0x08A3C2AEu },
+    { 336, 0x08A3BB18u }, { 204, 0x08A3C43Au }, { 280, 0x08A3C2CEu }, { 300, 0x08A3C2EEu },
+    { 320, 0x08A3C30Eu }, { 380, 0x08A3BB24u }, { 376, 0x08A3BB26u }, { 348, 0x08A3C18Eu },
+    { 372, 0x08A3C45Eu }, { 0, 0 },
+};
+static const FrameSlot FRAME_PAGE_1[] = {
+    { 72, 0x08A3B988u }, { 96, 0x08A3B9E8u }, { 200, 0x08A3BA18u }, { 140, 0x08A3B9F4u },
+    { 160, 0x08A3BA00u }, { 180, 0x08A3BA0Cu }, { 220, 0x08A3B928u }, { 248, 0x08A3BA88u },
+    { 268, 0x08A3BAE8u }, { 288, 0x08A3BAF4u }, { 308, 0x08A3BB00u }, { 324, 0x08A3BB0Cu },
+    { 360, 0x08A3BA28u }, { 384, 0x08A3C072u }, { 388, 0x08A3C068u }, { 392, 0x08A3C07Cu },
+    { 0, 0 },
+};
+static const FrameSlot FRAME_PAGE_2[] = {
+    { 60, 0x08A3BB88u }, { 88, 0x08A3BBE8u }, { 196, 0x08A3BC18u }, { 132, 0x08A3BBF4u },
+    { 152, 0x08A3BC00u }, { 172, 0x08A3BC0Cu }, { 212, 0x08A3BB28u }, { 236, 0x08A3BEC8u },
+    { 256, 0x08A3BF28u }, { 356, 0x08A3BF58u }, { 368, 0x08A3BF62u }, { 276, 0x08A3BF34u },
+    { 296, 0x08A3BF40u }, { 316, 0x08A3BF4Cu }, { 344, 0x08A3BE68u }, { 384, 0x08A3C07Cu },
+    { 388, 0x08A3C068u }, { 392, 0x08A3C072u }, { 0, 0 },
+};
+static const FrameSlot FRAME_PAGE_3[] = {
+    { 76, 0x08A3C160u }, { 56, 0x08A3BCC8u }, { 68, 0x089FFF44u }, { 52, 0x08A3C20Eu },
+    { 112, 0x08A3C0FCu }, { 108, 0x08A3C118u }, { 104, 0x08A3C132u }, { 100, 0x08A3C14Au },
+    { 84, 0x08A3BD28u }, { 192, 0x08A3BD58u }, { 116, 0x08A3C452u }, { 128, 0x08A3BD34u },
+    { 148, 0x08A3BD40u }, { 168, 0x08A3BD4Cu }, { 332, 0x08A3C494u }, { 228, 0x08A3BC28u },
+    { 224, 0x08A3C1EEu }, { 244, 0x08A3BC88u }, { 328, 0x08A3BCB8u }, { 184, 0x08A3C446u },
+    { 264, 0x08A3BC94u }, { 284, 0x08A3BCA0u }, { 304, 0x08A3BCACu }, { 44, 0x08A3C3AEu },
+    { 40, 0x08A3C3CEu }, { 36, 0x08A3C3EEu }, { 32, 0x08A3C40Eu }, { 384, 0x089FFF54u },
+    { 388, 0x08A3C4A2u }, { 392, 0x08A3C14Au }, { 396, 0x08A3C14Au }, { 0, 0 },
+};
+static const FrameSlot FRAME_PAGE_4[] = {
+    { 76, 0x08A3C160u }, { 48, 0x08A3BFC8u }, { 68, 0x089FFF44u }, { 64, 0x08A3C1AEu },
+    { 112, 0x08A3C0FCu }, { 92, 0x08A3C22Eu }, { 120, 0x08A3C42Eu }, { 108, 0x08A3C118u },
+    { 136, 0x08A3C24Eu }, { 104, 0x08A3C132u }, { 156, 0x08A3C26Eu }, { 100, 0x08A3C14Au },
+    { 176, 0x08A3C28Eu }, { 216, 0x08A3C16Eu }, { 364, 0x08A3C48Cu }, { 240, 0x08A3C1CEu },
+    { 260, 0x08A3C2AEu }, { 204, 0x08A3C43Au }, { 280, 0x08A3C2CEu }, { 300, 0x08A3C2EEu },
+    { 320, 0x08A3C30Eu }, { 348, 0x08A3C18Eu }, { 80, 0x08A3C028u }, { 188, 0x08A3C058u },
+    { 124, 0x08A3C034u }, { 144, 0x08A3C040u }, { 164, 0x08A3C04Cu }, { 208, 0x08A3BF68u },
+    { 232, 0x08A3BDC8u }, { 252, 0x08A3BE28u }, { 352, 0x08A3BE58u }, { 272, 0x08A3BE34u },
+    { 292, 0x08A3BE40u }, { 312, 0x08A3BE4Cu }, { 340, 0x08A3BD68u }, { 384, 0x08A3C068u },
+    { 388, 0x08A3C072u }, { 392, 0x08A3C07Cu }, { 0, 0 },
+};
+
+static void frame_fill(Cpu *c, const FrameSlot *slot) {
+    for (; slot->at != 0; slot++) *W(c->r[29] + slot->at) = slot->value;
+}
+
+static void frame_leave(Cpu *c) {
+    for (int k = 0; k < 10; k++) c->r[SAVED_REGISTERS[k]] = *W(c->r[29] + FRAME_SAVED + 4 * k);
+    c->r[29] += FRAME_SIZE;
+}
+
+/* ---- the game's functions this screen calls ----------------------------------------------- */
+
+static void text(Cpu *c, gaddr string, int font, int x, int y, int colour) {
+    ARG(0) = string; ARG(1) = (uint32_t)font; ARG(2) = (uint32_t)x; ARG(3) = (uint32_t)y;
+    ARG(4) = (uint32_t)colour;
+    f_0880A6CC(c);
+}
+
+static void text_at(Cpu *c, gaddr string, gaddr spot_at, int colour) {
+    const TextSpot *spot = guest_ptr(spot_at);
+    text(c, string, spot->font, spot->x, spot->y, colour);
+}
+
+static uint32_t to_bcd(Cpu *c, uint32_t n) {
+    ARG(0) = n;
+    f_088212F4(c);
+    return c->r[2];
+}
+
+/* A name as the font's characters. */
+static void name_text(Cpu *c, gaddr out, gaddr name) {
+    ARG(0) = out; ARG(1) = name;
+    f_088C3524(c);
+}
+
+/* Moves the cursor at `at` by one pad, with `mover` (the page's cursor or a list's). */
+static void cursor_move(Cpu *c, void (*mover)(Cpu *), gaddr pad, gaddr at, int last) {
+    ARG(0) = pad; ARG(1) = (uint32_t)S16(at); ARG(2) = (uint32_t)last;
+    mover(c);
+    *H(at) = (uint16_t)c->r[2];
+}
+
+/* ---- a list ------------------------------------------------------------------------------- */
+
+/* A row of a list on screen. Which record it shows is looked up again at every use, from the
+   cursor on, as the PSP code does. */
+typedef struct {
+    const RankList *list;
+    gaddr first_at;       /* the page's first row shown */
+    int   row;
+} Row;
+
+static gaddr record_at(const RankList *list, int index) {
+    return list->records + ((uint32_t)index << 4);
+}
+
+/* The row's record, from the row's own table. */
+static gaddr row_record(Row r) {
+    return record_at(r.list, S16(ROW_RECORD[r.row] + (uint32_t)(2 * S16(r.first_at))));
+}
+
+/* The same from the table of bytes (the wins and the points use this one). */
+static gaddr row_record_bytes(Row r) {
+    return record_at(r.list, S8(ROW_RECORD_BYTES + (uint32_t)(S16(r.first_at) + r.row)));
+}
+
+static int8_t record_colour_index(const RankList *list, gaddr record) {
+    if (list->team) return ((const TeamRecord *)guest_ptr(record))->colour;
+    return ((const SoloRecord *)guest_ptr(record))->colour;
+}
+
+static int record_colour(const RankList *list, gaddr record) {
+    return S16(COLOURS + (uint32_t)(2 * record_colour_index(list, record)));
+}
+
+static uint32_t record_wins(const RankList *list, gaddr record) {
+    if (list->team) return (uint32_t)(int32_t)((const TeamRecord *)guest_ptr(record))->wins;
+    return ((const SoloRecord *)guest_ptr(record))->wins;
+}
+
+static int8_t record_time(const RankList *list, gaddr record, int field) {
+    if (list->team) return ((const TeamRecord *)guest_ptr(record))->time[field];
+    return ((const SoloRecord *)guest_ptr(record))->time[field];
+}
+
+/* Writes a binary-coded decimal number as `digits` characters, no terminator (the buffers keep
+   theirs). Leading zeroes come from the blank table, or with `zero_strings` from the strings'. */
+static void put_number(gaddr out, uint32_t bcd, int digits, int zero_strings) {
+    int leading = 1;
+    for (int place = digits - 1; place > 0; place--) {
+        uint32_t digit = (bcd >> (4 * place)) & 0xF;
+        if (digit != 0) leading = 0;
+        if (!leading)          *B(out) = (uint8_t)S8(DIGITS + digit);
+        else if (zero_strings) *B(out) = (uint8_t)S8(*W(DIGIT_STRINGS + 4 * digit));
+        else                   *B(out) = (uint8_t)S8(DIGITS_LEADING + digit);
+        out++;
+    }
+    *B(out) = (uint8_t)S8(DIGITS + (bcd & 0xF));
+}
+
+/* The row's wins: three digits, or "ALL" at the list's own number (by its last two digits). */
+static void row_wins(Cpu *c, Row r) {
+    gaddr out = r.list->text + TEXT_WINS + 8 * r.row;
+    uint32_t bcd = to_bcd(c, record_wins(r.list, row_record_bytes(r)));
+    put_number(out, bcd, 3, 0);
+    int last_two = (int)(((bcd >> 4) & 0xF) * 10 + (bcd & 0xF));
+    text_at(c, last_two - 1 == r.list->all_at ? TEXT_ALL : out, r.list->wins_at + 8 * r.row,
+            record_colour(r.list, row_record_bytes(r)));
+}
+
+/* The row's time: each field two digits, then the two marks. */
+static void row_time(Cpu *c, Row r) {
+    static const char MARK[2] = { '\'', '"' };
+    for (int field = 0; field < 3; field++) {
+        gaddr out = r.list->text + TEXT_TIMES + 12 * r.row + 3 * field;
+        put_number(out, to_bcd(c, (uint32_t)(int32_t)record_time(r.list, row_record(r), field)), 2, 1);
+        text_at(c, out, r.list->times_at + TIME_ROW_SPOTS * r.row + 8 * field,
+                record_colour(r.list, row_record(r)));
+    }
+    for (int mark = 0; mark < 2; mark++) {
+        gaddr own = r.list->text + TEXT_MARKS + 4 * r.row + 2 * mark;
+        gaddr spot = r.list->marks_at + 6 * mark;   /* font, x, y */
+        *B(own) = (uint8_t)MARK[mark];
+        text(c, r.list->marks_from ? r.list->marks_from[r.row][mark] : own, S16(spot), S16(spot + 2),
+             S16(spot + 4) + ROW_HEIGHT * r.row, record_colour(r.list, row_record(r)));
+    }
+}
+
+/* The row's points, eight digits. */
+static void row_points(Cpu *c, Row r) {
+    gaddr out = r.list->text + TEXT_POINTS + 12 * r.row;
+    put_number(out, to_bcd(c, ((const SoloRecord *)guest_ptr(row_record_bytes(r)))->points), 8, 0);
+    text_at(c, out, r.list->points_at + 8 * r.row, record_colour(r.list, row_record_bytes(r)));
+}
+
+static void row_name(Cpu *c, Row r) {
+    gaddr out = r.list->text + TEXT_NAMES + 4 * r.row;
+    name_text(c, out, row_record(r) + offsetof(SoloRecord, name));
+    text(c, out, 1, S16(NAME_X + 2 * r.list->column), S16(NAME_Y + 2 * r.row),
+         record_colour(r.list, row_record(r)));
+}
+
+/* The team page: the left list shows the first partner only, the right list both with an "&"
+   between them. These take the colour the long way round: its index wraps as a byte. */
+static void row_team_names(Cpu *c, Row r) {
+    gaddr out = r.list->text + TEXT_NAMES + 8 * r.row;
+    int x = S16(NAME_X + 2 * r.list->column), y = S16(TEAM_NAME_Y + 2 * r.row);
+    name_text(c, out, row_record(r) + offsetof(TeamRecord, name[0]));
+    gaddr colour_at = COLOURS - 2 + 2u * (uint8_t)(record_colour_index(r.list, row_record(r)) + 1);
+    text(c, out, 1, x, y, S16(colour_at));
+    if (r.list->column == 0) return;
+    text(c, TEXT_AMPERSAND, 0, AMPERSAND_X, S16(NAME_Y + 2 * r.row) + AMPERSAND_Y_STEP, S16(colour_at));
+    name_text(c, out + 4, row_record(r) + offsetof(TeamRecord, name[1]));
+    text(c, out + 4, 1, x + PARTNER_X_STEP, y, S16(colour_at));
+}
+
+/* A list, a column of the screen at a time. */
+static void list_draw(Cpu *c, const RankList *list, gaddr first_at) {
+    Row r = { list, first_at, 0 };
+    for (r.row = 0; r.row < ROWS; r.row++) row_wins(c, r);
+    for (r.row = 0; r.row < ROWS; r.row++) row_time(c, r);
+    if (!list->team) for (r.row = 0; r.row < ROWS; r.row++) row_points(c, r);
+    for (r.row = 0; r.row < ROWS; r.row++) {
+        if (list->team) row_team_names(c, r); else row_name(c, r);
+    }
+}
+
+/* ---- the screen --------------------------------------------------------------------------- */
+
+/* One page: its lists scrolled by either pad, then drawn, and the page's number. */
+static void ranking_page(Cpu *c, int page, gaddr pad_1, gaddr pad_2, gaddr cursors) {
+    static const FrameSlot *const FRAME[4] = { FRAME_PAGE_1, FRAME_PAGE_2, FRAME_PAGE_3, FRAME_PAGE_4 };
+    gaddr first_at = cursors + CURSOR_FIRST_ROW + 2 * (uint32_t)page;
+    cursor_move(c, f_088C3224, pad_1, first_at, LAST_FIRST_ROW);
+    cursor_move(c, f_088C3224, pad_2, first_at, LAST_FIRST_ROW);
+    frame_fill(c, FRAME[page]);
+    list_draw(c, &LISTS[page][0], first_at);
+    list_draw(c, &LISTS[page][1], first_at);
+    text(c, TEXT_PAGE[page], 2, 0x130, 0xC0, 9);
+}
+
+/* (screen): the screen's frame. START on either pad sets the screen's step (+4) to 3 instead. */
+SFA_FUNC(088C3F1C, survival_ranking) {
+    gaddr screen = ARG(0);
+    c->r[29] -= FRAME_SIZE;
+    for (int k = 0; k < 10; k++) *W(c->r[29] + FRAME_SAVED + 4 * k) = c->r[SAVED_REGISTERS[k]];
+
+    if (((*W(PAD_1 + PAD_PRESSED) | *W(PAD_2 + PAD_PRESSED)) & BUTTON_START) != 0) {
+        *B(screen + 4) = 3;
+        frame_leave(c);
+        return;
+    }
+    text(c, TEXT_TITLE, 2, 0x18, 0x10, 0xB);
+    text(c, TEXT_PRESS_EXIT, 1, 0x7A, 0xC0, 0xB);
+    ARG(0) = 0; ARG(1) = 0xAA; ARG(2) = 0xC0;   /* the START button between the two words */
+    f_0880A7B0(c);
+
+    cursor_move(c, f_088C33DC, PAD_1, CURSORS + CURSOR_PAGE, LAST_PAGE);
+    cursor_move(c, f_088C33DC, PAD_2, CURSORS + CURSOR_PAGE, LAST_PAGE);
+    int page = S16(CURSORS + CURSOR_PAGE);
+    if (page >= 0 && page <= LAST_PAGE) {
+        if (page < 2) frame_fill(c, FRAME_PAGES_1_2);
+        ranking_page(c, page, PAD_1, PAD_2, CURSORS);
+    }
+    frame_leave(c);
+}
+
+/* Not a function of the game's: the instruction after the branch that tells the first two pages
+   from the last two (the test for the third page), which the program's analysis took for an entry of
+   its own. Run from here, the PSP code goes on with whatever the registers hold: a0 as the page
+   (anything under 3 is the third page, 3 the fourth), s3 and s0 as the pads, s6 as the cursors;
+   and it leaves through the frame of a function it never entered. */
+SFA_FUNC(088C4158, survival_ranking_from_4158) {
+    int32_t page = (int32_t)ARG(0);
+    if (page < 4) ranking_page(c, page < 3 ? 2 : 3, c->r[19], c->r[16], c->r[22]);
+    frame_leave(c);
+}

@@ -191,14 +191,33 @@ static int is_digit(int32_t ch) { return (uint32_t)(ch - 0x30) < 10; }
    character read at +34, the text's length at +36, the digits built backwards from +80, the
    two letters of a 0x at +80, the encoding's state at +84, the tables at +88 to +108, the
    left-or-zero flags at +112, the item's whole size at +116, the hex digits at +120, the left
-   flag at +124, the precision at +128, and the count returned at +132. Keeps s0..s8, and the
-   registers hold what the original's do across every call. */
-SFA_FUNC(089F5820, lib_vfiprintf) {
+   flag at +124, the precision at +128, and the count returned at +132. Keeps s0..s8 (at +136 to
+   +172), and the registers hold what the original's do across every call.
+   0x089F5F94, an instruction no branch reaches, stores t7 at +120 and runs on into the octal
+   digits: that entry (VFI_OCTAL) takes the item as the registers hold it there (a1 the value, s4
+   the flags, s5 the text's start, s3 the precision, t7 the digits, ra the base). */
+enum { VFI_START, VFI_OCTAL };
+static void vfiprintf_run(Cpu *c, int entry)
+{
     uint32_t sv[10];
+    gaddr sp, fp, text = 0, digits = 0;
+    int32_t ch = 0;
+    int by_precision = 0, base = 0;
+    uint32_t value = 0;
+    if (entry == VFI_OCTAL) {
+        sp = c->r[29];
+        fp = c->r[18];
+        value = c->r[5];
+        text = c->r[21];
+        digits = c->r[15];
+        base = (int32_t)c->r[31];
+        ch = (int32_t)c->r[16];
+        goto octal_digits;
+    }
     for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
     sv[8] = c->r[30]; sv[9] = c->r[31];
     c->r[29] -= 0xB0;
-    gaddr sp = c->r[29];
+    sp = c->r[29];
     *W(sp + 140) = sv[1];
     *W(sp + 84) = 0;
     *W(sp + 132) = 0;
@@ -211,7 +230,7 @@ SFA_FUNC(089F5820, lib_vfiprintf) {
     *W(sp + 92) = 0x08A02BC0u;  /* "bug in vfprintf: bad base" */
     *W(sp + 136) = sv[0]; *W(sp + 148) = sv[3]; *W(sp + 152) = sv[4]; *W(sp + 156) = sv[5];
     *W(sp + 160) = sv[6]; *W(sp + 172) = sv[9];
-    gaddr fp = ARG(1);
+    fp = ARG(1);
     c->r[17] = ARG(2);
     c->r[23] = 0x2A;
     c->r[18] = fp;
@@ -254,7 +273,7 @@ SFA_FUNC(089F5820, lib_vfiprintf) {
         WIDTH = 0;
         PREC = 0xFFFFFFFFu;
         *B(sp + 32) = 0;
-        int32_t ch = 0;
+        ch = 0;
         int again = 0;
         for (;;) {
             if (!again) { ch = S8(FMT); FMT++; }
@@ -309,8 +328,6 @@ SFA_FUNC(089F5820, lib_vfiprintf) {
             else *W(to) = count;
             continue;
         }
-        gaddr text;
-        int by_precision;
         if (ch == 'c' || (ch != 's' && ch != 'd' && ch != 'i' && ch != 'D' && ch != 'o' && ch != 'O'
                           && ch != 'u' && ch != 'U' && ch != 'x' && ch != 'X' && ch != 'p')) {
             if (ch == 0) break;
@@ -344,8 +361,7 @@ SFA_FUNC(089F5820, lib_vfiprintf) {
             *B(sp + 32) = 0;
             by_precision = length < 0;
         } else {
-            uint32_t value;
-            int base; /* 0 octal, 1 decimal, 2 hex */
+            /* base: 0 octal, 1 decimal, 2 hex */
             if (ch == 'D' || ch == 'O' || ch == 'U') FLAGS |= 0x10;
             if (ch == 'p') {
                 AP += 4;
@@ -376,7 +392,7 @@ SFA_FUNC(089F5820, lib_vfiprintf) {
                     *B(sp + 32) = 0;
                 }
             }
-            gaddr digits = *W(sp + 120);
+            digits = *W(sp + 120);
             c->r[15] = digits;
             *W(sp + 128) = PREC;
             if ((int32_t)PREC >= 0) FLAGS &= 0xFFFFFF7Fu;
@@ -385,6 +401,7 @@ SFA_FUNC(089F5820, lib_vfiprintf) {
             text = sp + 0x50;
             if ((value | PREC) != 0) {
                 if (base == 0) {
+octal_digits:
                     do { text--; *B(text) = (uint8_t)((value & 7) + 0x30); value >>= 3; } while (value != 0);
                     if ((FLAGS & 1) != 0 && S8(text) != 0x30) { text--; *B(text) = 0x30; }
                 } else if (base == 1) {
@@ -466,9 +483,15 @@ SFA_FUNC(089F5820, lib_vfiprintf) {
         c->r[31] = 0x089F69C0u; f_089F569C(c);
     }
     c->r[2] = *W(sp + 132);
-    for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
-    c->r[30] = sv[8]; c->r[31] = sv[9];
+    for (int i = 0; i < 8; i++) c->r[16 + i] = *W(sp + 136 + 4 * (uint32_t)i);
+    c->r[30] = *W(sp + 168); c->r[31] = *W(sp + 172);
     c->r[29] += 0xB0;
+}
+SFA_FUNC(089F5820, lib_vfiprintf) { vfiprintf_run(c, VFI_START); }
+/* Never reached (it follows the hex digits' jump): t7 to +120, then on with the octal digits. */
+SFA_FUNC(089F5F94, lib_vfiprintf_octal) {
+    *W(c->r[29] + 120) = c->r[15];
+    vfiprintf_run(c, VFI_OCTAL);
 }
 
 /* (stream, format, arguments): the format is looked through for an item that needs floating

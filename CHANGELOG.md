@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.185.0
+### For players
+- **The whole game is decompiled: 14,881 of 14,881 functions, 100% of the program's instructions are now hand-written C.** The last ten: the two text passes, the full printf, the SURVIVAL MODE RANKING screen (the program's largest function) and four stray entry points. Nothing plays differently.
+
+### Technical
+- `src/core/object/survival_ranking.c` (new): 0x088C3F1C, about 6,200 instructions written out row by row in the PSP code, as four pages of two `RankList`s drawn by shared row functions (wins, times, points, names; the team page's pairs), with its text buffers, tables and records named. The original's slips are kept (`PAGE2_RIGHT_MARKS`: three time marks drawn from the wrong buffer). Its unreached entry 0x088C4158 (a branch's delay slot the analysis took for a function) runs the same pages from the registers.
+- `src/core/object/batch_tails635.c`, `batch_tails636.c`: the two text passes (0x0880B098 with its loop entries 0x0880B30C / 0x0880B3A8, and 0x08812520), `SFA_FUNC_WRAPPED` with selectscreen.c's drawing after them. No hooks remain: `tools/data/hooks.txt` is empty and `BY_HOOK` is gone.
+- `src/core/object/batch_tails639.c`: the full vfprintf 0x089F40E0 (floating point e f g E G) with its unreached entry 0x089F4A98; `batch_lib405.c`: vfiprintf's unreached octal entry 0x089F5F94; `loader/pac.c`: pac_load's unreached sound entry 0x08808910.
+- docs/PSP_PROGRAM_MAP.md: a row for each; README.md / docs/ROADMAP.md progress bars at 100%.
+- Checked: each function by reading it against its translation and by the snapshot test. The ranking screen ran there on all four pages at first rows 0, 3, 7 and 9, with START held and with out-of-range pages (200 cases each, memory identical; records poked to reach "ALL", the colour before the table and a wrapped colour). arcade_fight and attract_mode parity identical after each batch and after merging 0.184.1.
+
 ## 0.184.1
 ### For players
 - **PREVIEW can't start again by accident:** holding Cross on the pause menu's QUIT GAME? YES used to start the preview again as soon as SCREEN SETTING or PLAYER CONFIG came back. Now the PREVIEW row stays greyed and ignores Cross for a second after you come back, and until Cross and START are let go on every pad.
