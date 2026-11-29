@@ -1366,6 +1366,85 @@ owner at + 88, and frame data at + 296.
 | (223 functions) | (`object/batch_tails443.c`) Character and object steps, small searches, by hand |
 | (164 functions) | (`object/batch_tails444.c`) More character and object steps, by hand |
 | (188 functions) | (`object/batch_tails445.c`) Still more character and object steps, by hand |
+| (192 functions) | (`object/batch_tails446.c`) And more character and object steps, by hand |
+| (144 functions) | (`object/batch_tails447.c`) Yet more character and object steps, by hand |
+| (92 functions) | (`object/batch_tails448.c`) Further character and object steps, by hand |
+| (78 functions) | (`object/batch_tails449.c`) Longer character and object steps, by hand |
+| (66 functions) | (`object/batch_tails450.c`) More longer character and object steps, by hand |
+| (78 functions) | (`object/batch_tails451.c`) Still longer character and object steps no scenario reaches (land checks, waits on the round clock, slides to targets, blinks and shakes, routine ends) |
+| (78 functions) | (`object/batch_tails452.c`) Still longer character and object steps no scenario reaches (landings, step tables, owner-driven steps, routine ends) |
+| (72 functions) | (`object/batch_tails453.c`) Still longer character and object steps no scenario reaches (landings, owner-driven and round-flag steps, shakes and slides, routine ends) |
+| (72 functions) | (`object/batch_tails454.c`) Still longer character and object steps no scenario reaches (start-of-move setups, owner-shown objects, landings, counters, routine ends) |
+| (72 functions) | (`object/batch_tails455.c`) Still longer character and object steps no scenario reaches (landings, start-of-move setups, owner-chained objects, counters, routine ends) |
+| (72 functions) | (`object/batch_tails456.c`) Still longer character and object steps no scenario reaches (landings, owner-shown and chained objects, counters and blinks, start-of-move setups) |
+| (72 functions) | (`object/batch_tails457.c`) Still longer character and object steps no scenario reaches (start-of-move checks, step tables, slides and landings, menu and score ends) |
+| (72 functions) | (`object/batch_tails458.c`) Longer character and object steps: landings, throw checks, spawns from owners, scripted hops (batch 458) |
+| (72 functions) | (`object/batch_tails459.c`) Longer character and object steps: landings, dashes by table, spawns, script handlers, menu tails (batch 459) |
+| (72 functions) | (`object/batch_tails460.c`) Longer character and object steps: throw starts, landings, menu row resets, flag checks, owner-linked objects (batch 460) |
+| (72 functions) | (`object/batch_tails461.c`) Longer character and object steps: owner-riding objects, slot checks, counters, spawns with speed (batch 461) |
+| (72 functions) | (`object/batch_tails462.c`) Longer character and object steps: throw starts by 194, landings, menu rows, sheet draws, owner-linked objects (batch 462) |
+| (72 functions) | (`object/batch_tails463.c`) Longer character and object steps: dives and leaps by table, owner-step waits, menu inits, sine, flag clears (batch 463) |
+| (72 functions) | (`object/batch_tails464.c`) Longer character steps: landings, leaps, shakes, palette loads, effect setups, menu and round helpers |
+| (72 functions) | (`object/batch_tails465.c`) Longer character steps: leaps, landings, shakes, counters, spawns, effect setups, ADPCM and setup tails |
+| (72 functions) | (`object/batch_tails466.c`) Longer character steps: shakes, arcs, throws, input tails, effect setups, spawns and round tails |
+| (72 functions) | (`object/batch_tails467.c`) Longer character steps: holds, slides, effect setups, frame walks, palette loads and step tails |
+| (72 functions) | (`object/batch_tails468.c`) Longer character steps: tries, leaps, landings, effect setups, menu tails, spawns and counters |
+| (72 functions) | (`object/batch_tails469.c`) Longer character and object steps (batch 469): round tails, grab/landing bounces, trio key lookups, fades, specials and spawns |
+| (72 functions) | (`object/batch_tails470.c`) Longer character and object steps (batch 470): specials with facing, landings and bounces, spawns, panels, text grid and script steps |
+| (72 functions) | (`object/batch_tails471.c`) Longer character and object steps (batch 471): menu text tails, grab checks, specials with turns, holds, landings, glows and sprite lists |
+| (72 functions) | (`object/batch_tails472.c`) Longer character and object steps (batch 472): bobs, owner placements, specials with facing, number text, mash counters, bank indexing and stage tails |
+| (72 functions) | (`object/batch_tails473.c`) Longer character and object steps (batch 473): layer follows, menu cursors and texts, thrown and knockback steps, spawned children, intro phases and drop-ins |
+| (72 functions) | (`object/batch_tails474.c`) Longer character and object steps (batch 474): throws and turns, knockbacks, CPU move picks, spawned children and sparks, menu windows and stun meter |
+| (72 functions) | (`object/batch_tails475.c`) Longer character and object steps (batch 475): CPU picks and palettes, slides and hops, intro phases, spawned bursts and sparks, menus, record slots and pursuers |
+| (72 functions) | (`object/batch_tails476.c`) Longer character and object steps (batch 476): select, versus and record screens, option and main menus, radar chart and gauge strip, tile map and grid cells, partner picks and round results |
+| (72 functions) | (`object/batch_tails477.c`) Longer character and object steps (batch 477): grab and throw steps, CPU intros and move picks, select portraits and cursor panels, stats page, league standings and rankings, polygons and HUD texts |
+| (13 functions) | (`object/batch_tails478.c`) Stats page lines, select portraits, league standings, versus round start, option rows, thrown pieces |
+| (7 functions) | (`object/batch_tails479.c`) Grid cursor, corner counts, fighter palettes, background fliers, level gauges, training info and options |
+| (78 functions) | (`object/batch_tails480.c`) Pause help box, training results, super gauges, system-call wrappers and small step wrappers |
+| (90 functions) | (`object/batch_tails481.c`) Small step wrappers: state dispatchers, sound-then steps, system file reads |
+| (82 functions) | (`object/batch_tails482.c`) Check-then steps, countdowns, screen frames, link thread stop, credits timers, state tables |
+| (69 functions) | (`object/batch_tails483.c`) Move 0x2B/0x2F steps, palette loads, effect starts, slot checks, credits pages |
+| (66 functions) | (`object/batch_tails484.c`) Move 0x2B/0x2F steps, stock checks, voice waits, worker thread stop, landing steps |
+| (59 functions) | (`object/batch_tails485.c`) Fighter voices and drops, landings, jumps, owner hit checks, screen loop, link unlink |
+| (40 functions) | (`object/batch_tails486.c`) Launch, landing and look steps, save screen loop, link message send, voice steps |
+| (40 functions) | (`object/batch_tails487.c`) Save check state, push and bounce landings, range checks, effect frames, fighter look steps |
+| (36 functions) | (`object/batch_tails488.c`) Out-of-play and timer steps, special moves while falling, stand steps, throw setups |
+| (32 functions) | (`object/batch_tails489.c`) Game-side tails: out-by-76, sign-gone timers, until-count loops and menu steps |
+| (35 functions) | (`object/batch_tails490.c`) Game-side tails: out-by-76/77 steps, until-count loops, launches and menu pages |
+| (40 functions) | (`object/batch_tails491.c`) Game-side tails: until-count tables and steps, round-step switches, follow-parent, landings |
+| (40 functions) | (`object/batch_tails492.c`) Game-side tails: fighter resets, grabs, landings, fades and until-step variants |
+| (40 functions) | (`object/batch_tails493.c`) Game-side tails: fades, voice slots, fighter resets, I/O result steps, slides |
+| (40 functions) | (`object/batch_tails494.c`) Game-side tails: target ranges, menu and dialog tails, landings, state tables |
+| (39 functions) | (`object/batch_tails495.c`) Game-side tails: I/O size steps, parent copies, round reset, landings, until-waits |
+| (35 functions) | (`object/batch_tails496.c`) Game-side tails: sink steps, fighter colours, slot lists, dashes, land-or-effects |
+| (32 functions) | (`object/batch_tails497.c`) Game-side tails: step cycles, menu bit tails, text maps, I/O checks, partner checks |
+| (29 functions) | (`object/batch_tails498.c`) Game-side tails: dialog loops, three-side setups, slot releases, near-owner counts |
+| (25 functions) | (`object/batch_tails499.c`) Game-side tails: fades, side picks, hit steps, mode-pick tails, throws |
+| (26 functions) | (`object/batch_tails500.c`) Game-side tails: hit counts, hops, turn-and-reset, landings, timers, holds, menu cursors |
+| (18 functions) | (`object/batch_tails501.c`) Game-side tails: scroll loops, round starts, kind setups, side steps, air steps, spawns |
+| (16 functions) | (`object/batch_tails502.c`) Game-side tails: side waits, drifts, parent follows, panel inits, hops, pushes, child setups, blinks |
+| (15 functions) | (`object/batch_tails503.c`) Game-side tails: load waits, side flags, round screens, colour pulses, page steps, parent floors |
+| (16 functions) | (`object/batch_tails504.c`) Game-side tails: guard resets, part inits, timed text, side orders, hit steps, entrances, step handlers |
+| (17 functions) | (`object/batch_tails505.c`) Game-side tails: scene draws, side waits, turn-and-reset, owner follows, move picks, launches, throws |
+| (17 functions) | (`object/batch_tails506.c`) Game-side tails: score entries, side confirms, bounces, grabs, dashes, knock-backs, turn-and-reset |
+| (16 functions) | (`object/batch_tails507.c`) Game-side tails: scaled lines, mode ends, panel inits, air attacks, launches, landings, move checks |
+| (13 functions) | (`object/batch_tails508.c`) Game-side tails: confirm toggles, selection steps, blinks, sparks, rebounds, entries, throws, air attacks |
+| (13 functions) | (`object/batch_tails509.c`) Game-side tails: buffer loads, slot picks, menu cursors, side records, knock-aways, homing, orbits, commands |
+| (14 functions) | (`object/batch_tails510.c`) Game-side tails: screen slot releases, option and choice screens, menu returns, text resets, strikes, camera follows |
+| (13 functions) | (`object/batch_tails511.c`) Game-side tails: score panels, option pages, panel pulses, partners, launches, combo steps, trails, hop rows |
+| (10 functions) | (`object/batch_tails512.c`) Game-side tails: side slots, debug dumps, yes/no screens, entries, level picks, landings, leaps, command checks |
+| (5 functions) | (`object/batch_tails513.c`) landing dust, step moves, approach, round reset, side select reset |
+| (7 functions) | (`object/batch_tails514.c`) ui item start, menu rows, mark hit, fall land, guard cycle, twin copies |
+| (8 functions) | (`object/batch_tails515.c`) page intro, row pick, row table scroll, idle moves, child follow, colour row, unique slots, land recover |
+| (6 functions) | (`object/batch_tails516.c`) jump arc, best slot, child drop, drift cue, cursor wrap, record copy |
+| (10 functions) | (`object/batch_tails517.c`) row pair bias, cell glow, grab hold, turn pose, throw drop, child launch, best slot b, hop land |
+| (6 functions) | (`object/batch_tails518.c`) three-row menu, side confirm, team marks, record erase, stat points, grab shake |
+| (6 functions) | (`object/batch_tails519.c`) child shot, slide kick, dizzy mash, move kind ready, sprite quad, round result |
+| (6 functions) | (`object/batch_tails520.c`) round sides, demo restart, ranking entry, stat edit start, name labels, hop arc |
+| (6 functions) | (`object/batch_tails521.c`) leap grab, walk turn, yes/no menu, round wins, record list, sides from records |
+| (4 functions) | (`object/batch_tails522.c`) leap kick, catch throw, special input checks, result screen |
+| (4 functions) | (`object/batch_tails523.c`) stat editor draw, record save, stat cursor buy, hold effect |
+| (2 functions) | (`object/batch_tails524.c`) bounce spark, get up pick |
 | (286 step dispatchers) | (0.166.0, `object/steps_fighters.c`) the step dispatchers the fighter scenarios reach, most of them characters' own move steps: run_step by a step byte (+3 - +7, +128, ...), half-word or signed byte (+194, +236, ...), and run_step_with (the owner +88 to the handler); one line each, matched to the translations' shape |
 
 **The other dispatcher shapes** (0.62.0, `step.h`): 96 run the step and then one or two fixed routines on the

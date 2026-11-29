@@ -21,15 +21,15 @@ For more, see the roadmap: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 <!-- progress:start -->
 ```
-Overall  [████████████████████████░░░░░░░░░░░░░░░░]  62.27% decompiled
+Overall  [█████████████████████████████████████░░░]  92.87% decompiled
 
-Functions                                [██████░░░░]  68.54%  10,199 / 14,881 functions
-Instructions                             [██████░░░░]  62.27%  301,522 / 484,213 instructions
+Functions                                [█████████░]  93.84%  13,965 / 14,881 functions
+Instructions                             [█████████░]  92.87%  449,690 / 484,213 instructions
 
 By area (instructions):
-  game (modes, menus, fighters, battle)  [███████░░░]  74.05%  151,004 / 203,929
-  wireless (ad-hoc) VS                   [█████████░]  98.41%  3,662 / 3,721
-  game (to be mapped)                    [█████░░░░░]  52.46%  134,832 / 257,012
+  game (modes, menus, fighters, battle)  [█████████░]  93.73%  191,146 / 203,929
+  wireless (ad-hoc) VS                   [██████████] 100.00%  3,721 / 3,721
+  game (to be mapped)                    [█████████░]  94.47%  242,799 / 257,012
   system: save data, graphics, music     [████████░░]  86.60%  2,229 / 2,574
   system: C library, sound, OS glue      [█████░░░░░]  57.70%  9,795 / 16,977
 ```

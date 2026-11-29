@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.182.0
+### For players
+- **More of the game decompiled (3,766 more functions; 13,965 of 14,881, 92.87% of the program's instructions now hand-written):** again functions no test scenario reaches: characters' and objects' move steps, the special-move input checks, the menus and the record pages (save, erase, the stat editor), round results, the ranking table, sprite drawing and more. Nothing plays differently.
+
+### Technical
+- `src/core/object/`: batches 446 to 524 (new): `batch_tails446.c` - `batch_tails524.c`, written one by one; near-identical functions share static helpers (and a few, such as the special-move checks, are table driven). docs/PSP_PROGRAM_MAP.md: a row for each batch; README.md / docs/ROADMAP.md progress bars updated.
+- Checked: every new function by reading it against its translation, and each one the arcade_fight frame 4600 snapshot reaches by the snapshot test (200 cases). The handful that differ there differ in the same way with the original translation pasted in their place (random bad pointers, a hang, or a host stack overflow in a callee chain), so the differences are the test's own. arcade_fight and attract_mode parity identical after every batch and after the rebase onto 0.181.2.
+
 ## 0.181.2
 ### For players
 - **GAME OPTION after SCREEN SETTING > PREVIEW:** coming back from the preview fight, GAME OPTION showed DIFFICULTY and DAMAGE at one star, TIME 30, ROUNDS 1, S.C. GAUGE 0 and both volumes 0. Leaving it then saved those values over your own. Your settings now stay as you set them. The preview's fights also use them now, after the first one. If yours were reset already, set them again in GAME OPTION (or DEFAULT).
