@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.193.0
+### For players
+- **More of the code made readable:** how strong the computer plays (its level for a round and the lot it draws), and the numbers under the health bars, the hit counts and a bar's icons. Nothing plays differently.
+
+### Technical
+- `src/core/fighter/handicaps.c` (new): 5 functions out of `object/batch_roots283.c`. A computer fighter's level by mode, layout and the opponent's handicap (`fighter_level_set`), the round's and the line-up's handicap set-up, and the computers' shared lot (`cpu_draw_lots`, with the PSP loop's quirk for a negative count kept in `fill_lots`).
+- `src/core/hud/bar_numbers.c` (new, the first file of `src/core/hud/`): 6 more from the same batch file. The hit counts each side shows, the score and the fight's number as text, what goes under each bar by mode, and a bar's row of icons.
+- `object/batch_roots283.c` keeps its other 8 functions for now (the fight's tune, the queued pictures, a scrolling list, the colour cycle, a texture's size, the stage layers' places and the block's reach check).
+- docs/PSP_PROGRAM_MAP.md: rows for the two new files; the batch file's row counts 8.
+- Checked: parity identical for arcade_fight, arcade_match, attract_mode, free_battle_dramatic, free_battle_rdramatic, free_battle_team and network_match, run two at a time; they run 10 of the 11 functions (the level set 44,000 times, the bar numbers 25,000). Snapshot test, 200 cases each: 11 of 11 identical.
+
 ## 0.192.0
 ### For players
 - **More of the code made readable:** what a fighter does while it is free to act: taunting, jumping, falling and landing, recovering, ending a move, and holding a block. Nothing plays differently.
