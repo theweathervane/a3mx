@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.190.0
+### For players
+- **More of the code made readable:** blocking and getting back up, the computer's counter move, and a round's line-up. Nothing plays differently.
+
+### Technical
+- `src/core/fighter/guard.c` (new) replaces `object/batch_guard279.c`: 11 functions. The guard's stance, shake and stun counter, the two guard crushes (one `guard_crush`), the two knock-ups (one `knock_up`), and the three ways up (`stun_ends` shared).
+- `src/core/fighter/cpu_counter.c` (new) replaces `object/batch_cpu280.c`: 6 functions. The computer's twelve prepared answers to an attack: which fit, which is taken, and the script steps that look for one.
+- `src/core/fighter/round_setup.c` (new) replaces `object/batch_round278.c`: 3 functions. One against one, two against one, and the line-up by battle kind and mode, with the layouts described at the top of the file.
+- docs/PSP_PROGRAM_MAP.md: the three rows point at the new files.
+- `.recomp.json`: `status` is `in-progress` again (was `released` since 0.185.2).
+- Checked: parity identical for arcade_fight, arcade_match, attract_mode, super_finish, free_battle_dramatic, free_battle_rdramatic, free_battle_team, network_match and the fighters scenarios 03, 07 and 12, run two at a time; they run 9 of the 20 functions (all of the line-up). Snapshot test, 200 cases each: 18 identical; `guard_stun` and `guard_react` differ only for a random fighter pointer outside the memory the test restores.
+
 ## 0.189.0
 ### For players
 - **More of the code made readable: how a hit is decided.** The box tests, two hits meeting, a hit landing, throws, the knock-out check, and the pass that runs them every frame. Nothing plays differently.

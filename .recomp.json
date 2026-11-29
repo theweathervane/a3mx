@@ -9,7 +9,7 @@
     { "region": "USA", "revision": "1.00", "serial": "ULUS10062", "sha1": "321ff2143b4c3e8aa24efcf52ffe577c9739f57b" },
     { "region": "Japan", "revision": "1.01", "serial": "ULJM05082", "sha1": "86b75c0e299400722d5e4e1f7077730da0fbac11" }
   ],
-  "status": "released",
+  "status": "in-progress",
   "targets": ["Windows", "Linux", "macOS"],
   "started": "2026-11-01",
   "maintainers": [
