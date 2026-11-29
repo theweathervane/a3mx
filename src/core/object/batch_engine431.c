@@ -141,13 +141,15 @@ SFA_FUNC(08827720, game_to_step1) {
    kind 6, else by whether the first side is the machine's. The rest go by b's +56 (3 the
    game over), a's +137 and +146, and kind 0x11; and at the end the second side becomes the
    machine's when the first is not, else step 3 or the routine at 0x0882781C. A 0x30 frame
-   keeping s0..s5. */
-SFA_FUNC(0882A874, after_fight_next) {
+   keeping s0..s5; a second entry where the step goes on. */
+static void after_fight_run(Cpu *c, int at_step) {
+    gaddr sp;
+    if (at_step) { sp = c->r[29]; goto step_on; }
     gaddr a = ARG(0), b = ARG(1);
     uint32_t sv[6], ra = c->r[31];
     for (int i = 0; i < 6; i++) sv[i] = c->r[16 + i];
     c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    sp = c->r[29];
     *W(sp + 36) = sv[5];
     gaddr first = *W(b + 112);
     c->r[21] = first;
@@ -171,78 +173,109 @@ SFA_FUNC(0882A874, after_fight_next) {
             call1(c, 0x132, f_0887C6E4, 0x0882A8FCu);
         }
         *B(b + 15) = 1;
-    } else {
-        *H(a + 4) = (uint16_t)(*H(a + 4) + 1);
-        *B(b + 15) = 1;
+        goto picked;
     }
-    ARG(2) = first;
-    call2(c, a, b, f_08828890, 0x0882A944u);
-    int32_t kind;
-    if (S8(a + 50) != 0) { call2(c, a, b, f_0882781C, 0x0882A958u); goto done; }
-    call1(c, a, f_088D5E44, 0x0882A968u);
-    if (c->r[2] != 0) {
-        *B(a + 69) = 1;
-        call2(c, a, b, f_0882781C, 0x0882A980u);
-        goto done;
-    }
-    kind = S8(a + 114);
-    if (kind == 1 || kind == 0xD || kind == 0x13) { call2(c, a, b, f_08827720, 0x0882A9B4u); goto done; }
-    if (kind == 0x10) {
-        *B(a + 69) = 1;
-        call2(c, a, b, f_0882781C, 0x0882A9E4u);
-        goto done;
-    }
-    ARG(1) = (uint32_t)kind;
-    call1(c, 0x10, f_088D5E44, 0x0882A9CCu);
-    if (c->r[2] != 0) {
-        *B(a + 69) = 1;
-        call2(c, a, b, f_0882781C, 0x0882A9E4u);
-        goto done;
-    }
-    kind = S8(a + 114);
-    if (kind == 0x12) {
-        *B(a + 69) = 0;
-        call4(c, a, b, first, second, f_0882FE94, 0x0882AA10u);
-        call0(c, f_08814384, 0x0882AA18u);
-        goto done;
-    }
-    if (S8(b + 155) != 0) {
-        if (kind == 6) call2(c, a, b, f_08827910, 0x0882AA38u);
-        else if (S8(first + 373) == 0) call4(c, a, b, first, second, f_08839130, 0x0882AA60u);
-        else call2(c, a, b, f_0882781C, 0x0882AA70u);
-        goto done;
-    }
-    if (S16(b + 56) == 3) {
-        if (S8(a + 137) != 0) {
-            if ((S8(first + 337) & 2) != 0) call2(c, a, b, f_0882781C, 0x0882AAA8u);
-            else if ((S8(a + 53) & 1) != 0) call4(c, a, b, F1, second, f_08839130, 0x0882AAD8u);
-            else call4(c, a, b, F2, second, f_08839130, 0x0882AAF4u);
-        } else {
-            call2(c, a, b, f_088279C0, 0x0882AB04u);
-            if (S8(a + 114) != 7) call0(c, f_08814384, 0x0882AB18u);
-        }
-        goto done;
-    }
-    if (S8(a + 137) != 0) {
-        call4(c, a, b, first, second, f_08839130, 0x0882AB38u);
-    } else {
-        if (S8(a + 146) != 0) {
-            *H(a + 4) = 4;
-            *H(a + 22) = 0; *H(a + 20) = 0; *H(a + 18) = 0;
-            *H(a + 10) = 0; *H(a + 8) = 0; *H(a + 6) = 0;
+step_on:
+    /* a's step just goes on (where the original also branches in) */
+    *H(c->r[17] + 4) = (uint16_t)(*H(c->r[17] + 4) + 1);
+    ARG(0) = *H(c->r[17] + 4);
+    *B(c->r[16] + 15) = (uint8_t)c->r[18];
+picked:
+    /* From here the original's registers: s1 a, s0 b, s5 the first side, s4 the second, s2 1
+       and s3 7. */
+    {
+        gaddr A = c->r[17], Bb = c->r[16], first = c->r[21], second = c->r[20];
+        uint32_t one = c->r[18], seven = c->r[19];
+        ARG(2) = first;
+        call2(c, A, Bb, f_08828890, 0x0882A944u);
+        if (S8(A + 50) != 0) { call2(c, A, Bb, f_0882781C, 0x0882A958u); goto done; }
+        call1(c, A, f_088D5E44, 0x0882A968u);
+        if (c->r[2] != 0) {
+            *B(A + 69) = (uint8_t)one;
+            call2(c, A, Bb, f_0882781C, 0x0882A980u);
             goto done;
         }
-        if (kind == 0x11) { ARG(2) = first; call2(c, a, b, f_0882FE50, 0x0882AB68u); }
-        else call4(c, a, b, first, second, f_0882FD70, 0x0882ABC0u);
-        if (S8(a + 114) != 7) call0(c, f_08814384, 0x0882ABD4u);
+        c->r[5] = (uint32_t)S8(A + 114);
+        if (c->r[5] == one || c->r[5] == 0xD || c->r[5] == 0x13) {
+            call2(c, A, Bb, f_08827720, 0x0882A9B4u);
+            goto done;
+        }
+        ARG(0) = 0x10;
+        if (c->r[5] == 0x10) {
+            *B(A + 69) = (uint8_t)one;
+            call2(c, A, Bb, f_0882781C, 0x0882A9E4u);
+            goto done;
+        }
+        c->r[31] = 0x0882A9CCu; f_088D5E44(c);
+        if (c->r[2] != 0) {
+            *B(A + 69) = (uint8_t)one;
+            call2(c, A, Bb, f_0882781C, 0x0882A9E4u);
+            goto done;
+        }
+        c->r[5] = (uint32_t)S8(A + 114);
+        if (c->r[5] == 0x12) {
+            *B(A + 69) = 0;
+            call4(c, A, Bb, first, second, f_0882FE94, 0x0882AA10u);
+            call0(c, f_08814384, 0x0882AA18u);
+            goto done;
+        }
+        ARG(0) = (uint32_t)S8(Bb + 155);
+        if (ARG(0) != 0) {
+            if (c->r[5] == 6) call2(c, A, Bb, f_08827910, 0x0882AA38u);
+            else if (S8(first + 373) == 0) call4(c, A, Bb, first, second, f_08839130, 0x0882AA60u);
+            else call2(c, A, Bb, f_0882781C, 0x0882AA70u);
+            goto done;
+        }
+        c->r[6] = (uint32_t)S16(Bb + 56);
+        c->r[7] = 3;
+        ARG(0) = (uint32_t)S8(A + 137);
+        if (c->r[6] == 3) {
+            /* the game over */
+            if (ARG(0) != 0) {
+                if ((S8(first + 337) & 2) != 0) call2(c, A, Bb, f_0882781C, 0x0882AAA8u);
+                else if ((S8(A + 53) & 1) != 0) call4(c, A, Bb, F1, second, f_08839130, 0x0882AAD8u);
+                else call4(c, A, Bb, F2, second, f_08839130, 0x0882AAF4u);
+            } else {
+                call2(c, A, Bb, f_088279C0, 0x0882AB04u);
+                ARG(0) = (uint32_t)S8(A + 114);
+                if (ARG(0) != seven) call0(c, f_08814384, 0x0882AB18u);
+            }
+            goto done;
+        }
+        if (ARG(0) != 0) {
+            ARG(0) = A; c->r[5] = Bb; c->r[6] = first; c->r[7] = second;
+            c->r[31] = 0x0882AB38u; f_08839130(c);
+            ARG(0) = (uint32_t)S8(first + 373);
+        } else {
+            if (S8(A + 146) != 0) {
+                *H(A + 4) = 4;
+                *H(A + 22) = 0; *H(A + 20) = 0; *H(A + 18) = 0;
+                *H(A + 10) = 0; *H(A + 8) = 0; *H(A + 6) = 0;
+                ARG(0) = 4;
+                goto done;
+            }
+            if (c->r[5] == 0x11) {
+                ARG(0) = A; c->r[5] = Bb; c->r[6] = first;
+                c->r[31] = 0x0882AB68u; f_0882FE50(c);
+            } else {
+                call4(c, A, Bb, first, second, f_0882FD70, 0x0882ABC0u);
+            }
+            c->r[5] = (uint32_t)S8(A + 114);
+            if (c->r[5] != seven) call0(c, f_08814384, 0x0882ABD4u);
+            ARG(0) = (uint32_t)S8(first + 373);
+        }
+        if (ARG(0) == 0) *B(second + 373) = (uint8_t)one;
+        else if (S8(Bb + 105) != 0 || S8(Bb + 79) != 0) call2(c, A, Bb, f_08827910, 0x0882AC14u);
+        else call2(c, A, Bb, f_0882781C, 0x0882AC04u);
     }
-    if (S8(first + 373) == 0) *B(second + 373) = 1;
-    else if (S8(b + 105) != 0 || S8(b + 79) != 0) call2(c, a, b, f_08827910, 0x0882AC14u);
-    else call2(c, a, b, f_0882781C, 0x0882AC04u);
 done:
-    for (int i = 0; i < 6; i++) c->r[16 + i] = sv[i];
-    c->r[31] = ra; c->r[29] += 0x30;
+    c->r[16] = *W(sp + 16); c->r[17] = *W(sp + 20); c->r[18] = *W(sp + 24);
+    c->r[19] = *W(sp + 28); c->r[20] = *W(sp + 32); c->r[21] = *W(sp + 36);
+    c->r[31] = *W(sp + 40); c->r[29] += 0x30;
 }
+SFA_FUNC(0882A874, after_fight_next) { after_fight_run(c, 0); }
+/* Where the original branches in for a fight whose step just goes on (s0..s5 as above). */
+SFA_FUNC(0882A924, after_fight_step_on) { after_fight_run(c, 1); }
 
 /* (a, b): a fight is over: a's counters are cleared, the four fighters' +1 cleared, and the
    time for the next fight set from the table at 0x08A0E098 (by a's +47). The fight is noted:

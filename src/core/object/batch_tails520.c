@@ -165,7 +165,11 @@ SFA_FUNC(08831318, round_sides_pick) {
  * 0x0882DB4C, 0x0880A004, 0x08809BC8 (0x1E); for mode +5 5/6 (+23 clear) or +21 1, or 0x08B02648
  * not the mode and the mode 4 or 0: both fighters 0x0886469C and put back at 0x220/0x2E0 x 0x28,
  * the camera and the round state cleared, and the round restart calls. */
-SFA_FUNC(08849754, demo_round_restart) {
+static void demo_round_restart_run(Cpu *c, int entry) {
+    switch (entry) {
+    case 0: break;
+    case 1: goto e_088497F0;
+    }
     c->r[29] -= 0x30;
     *W(c->r[29] + 16) = c->r[16];
     c->r[16] = ARG(0);
@@ -196,6 +200,7 @@ SFA_FUNC(08849754, demo_round_restart) {
         c->r[5] = 0; c->r[31] = 0x088497E8u; f_0884A264(c);
         *B(c->r[20] + 557) = 0;
     } else {
+e_088497F0:;
         c->r[5] = 2;
         int two = ARG(0) == c->r[5];
         ARG(0) = c->r[20];
@@ -297,6 +302,11 @@ out:
     c->r[31] = *W(c->r[29] + 36);
     c->r[29] += 0x30;
 }
+
+SFA_FUNC(08849754, demo_round_restart) { demo_round_restart_run(c, 0); }
+
+/* Tails of 08849754, entered at their own points in its frame. */
+SFA_FUNC(088497F0, demo_round_restart_tail) { demo_round_restart_run(c, 1); }
 
 /* (a, b): the ranking entry. Unless 0x088937D4 rejects the last row of the 0x08A07628 table
  * (+0x90, or +0x130 off stage 4 by 0x092E1228's +79) both +460 get 0xA and a's +474 -1; else the

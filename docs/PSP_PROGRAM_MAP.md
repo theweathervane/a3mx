@@ -1043,11 +1043,11 @@ owner at + 88, and frame data at + 296.
 | (2 functions) | (`object/batch_net120.c`) the link's worker thread started (0x088E1BC8), a PTP server socket stepped through listen / accept / handshake (0x088DFEF4) |
 | (4 functions) | (`object/batch_net121.c`) the link's worker stopped by clearing a busy flag (0x088E0C48 / 0x088E1444), every socket closed (0x088DF778), the worker started once (0x088E0AC0) |
 | (1 function) | (`object/batch_net122.c`) the link's start-up handshake stepped (0x088E3798: three magic words, then every peer counted) |
-| (1 function) | (`object/batch_net123.c`) a peer's queued packets merged, sent and split back onto the resend queue (0x088E1EF8) |
+| (2 functions) | (`object/batch_net123.c`) a peer's queued packets merged, sent and split back onto the resend queue (0x088E1EF8), and its split entry |
 | (4 functions) | (`object/batch_net124.c`) the link shut down from its worker (0x088E1EC4), the per-frame round of peer sends (0x088E087C), the link session left / joined (0x088E2F80 / 0x088E336C: 0x09523920) |
 | (5 functions) | (`object/batch_net125.c`) the link joined from a task (0x08824404 / 0x08893DF4), the game leaving it (0x088E35B8), a peer's goodbye counted (0x088E3014), the network shut down (0x088D78BC) |
 | (1 function) | (`object/batch_net126.c`) the network's disconnect stepped each frame (0x088D7614) |
-| (1 function) | (`object/batch_sound127.c`) a sound cue queued: its chain of entries turned into sound-ring commands (0x0880A0BC: lists at 0x092DA0F0 +160) |
+| (4 functions) | (`object/batch_sound127.c`) a sound cue queued: its chain of entries turned into sound-ring commands (0x0880A0BC: lists at 0x092DA0F0 +160), and its three loop entries |
 | (2 functions) | (`object/batch_sound128.c`) a sound cue queued plainly (0x0887C4CC) and from an object, by side and screen position (0x0887C408) |
 | (1 function) | (`object/batch_dmg129.c`) the current hit's damage taken off a fighter's vitality and added to the combo damage (0x088729C4) |
 | (11 functions) | (`object/batch_sound130.c`) an object's fixed sound cues from its side and plain menu cues |
@@ -1330,7 +1330,7 @@ owner at + 88, and frame data at + 296.
 | (7 functions) | (`object/batch_steps407.c`) Seven steps that start music, the modules loaded at the start |
 | (2 functions) | (`object/batch_steps408.c`) A fight's set-up, the link play's lobby set up |
 | (2 functions) | (`object/batch_steps409.c`) A pair's game started, a fight won |
-| (1 functions) | (`object/batch_link410.c`) The lobby's list of players drawn |
+| (2 functions) | (`object/batch_link410.c`) The lobby's list of players drawn (and its plain-name entry) |
 | (2 functions) | (`object/batch_link411.c`) The lobby's loop, a fight's step that sets it up |
 | (5 functions) | (`object/batch_menu412.c`) A menu screen's pieces: start, step and frame by kind |
 | (2 functions) | (`object/batch_sound413.c`) The queue of sound requests served |
@@ -1351,7 +1351,7 @@ owner at + 88, and frame data at + 296.
 | (1 functions) | (`object/batch_link428.c`) The lobby's screen where a match is asked for and agreed |
 | (2 functions) | (`object/batch_link429.c`) The link game's screen before a fight |
 | (3 functions) | (`object/batch_link430.c`) The game made ready once a link match is agreed |
-| (5 functions) | (`object/batch_engine431.c`) What follows a fight, by the kind of game |
+| (6 functions) | (`object/batch_engine431.c`) What follows a fight, by the kind of game (with its step-goes-on entry) |
 | (4 functions) | (`object/batch_link432.c`) The lobby's screens where the rules are set and shown |
 | (5 functions) | (`object/batch_lib433.c`) Library: a float to a float power, a voice's bend factor |
 | (8 functions) | (`object/batch_lib434.c`) Library: a float's square root, a float scaled, one float's sign given to another |
@@ -1437,7 +1437,7 @@ owner at + 88, and frame data at + 296.
 | (7 functions) | (`object/batch_tails514.c`) ui item start, menu rows, mark hit, fall land, guard cycle, twin copies |
 | (8 functions) | (`object/batch_tails515.c`) page intro, row pick, row table scroll, idle moves, child follow, colour row, unique slots, land recover |
 | (6 functions) | (`object/batch_tails516.c`) jump arc, best slot, child drop, drift cue, cursor wrap, record copy |
-| (10 functions) | (`object/batch_tails517.c`) row pair bias, cell glow, grab hold, turn pose, throw drop, child launch, best slot b, hop land |
+| (11 functions) | (`object/batch_tails517.c`) row pair bias (and its slot search entry), cell glow, grab hold, turn pose, throw drop, child launch, best slot b, hop land |
 | (6 functions) | (`object/batch_tails518.c`) three-row menu, side confirm, team marks, record erase, stat points, grab shake |
 | (6 functions) | (`object/batch_tails519.c`) child shot, slide kick, dizzy mash, move kind ready, sprite quad, round result |
 | (6 functions) | (`object/batch_tails520.c`) round sides, demo restart, ranking entry, stat edit start, name labels, hop arc |
@@ -1445,6 +1445,112 @@ owner at + 88, and frame data at + 296.
 | (4 functions) | (`object/batch_tails522.c`) leap kick, catch throw, special input checks, result screen |
 | (4 functions) | (`object/batch_tails523.c`) stat editor draw, record save, stat cursor buy, hold effect |
 | (2 functions) | (`object/batch_tails524.c`) bounce spark, get up pick |
+| (3 functions) | (`object/batch_tails525.c`) record select setup, record info, record card |
+| (2 functions) | (`object/batch_tails526.c`) training settings page, record list line |
+| (2 functions) | (`object/batch_tails527.c`) team card, team ranking |
+| (3 functions) | (`object/batch_tails528.c`) ranking reveal (and its landing cue entry), grid cursor |
+| (2 functions) | (`object/batch_tails529.c`) round row setup, training main page |
+| (8 functions) | (`object/batch_tails530.c`) menu and round-start tails (grid menu, three-row menu, round start) |
+| (12 functions) | (`object/batch_tails529.c`) training main page tails |
+| (83 functions) | (`object/batch_tails532.c`) small library tails and stubs (display-list commands and context, sound / sequence call ends, malloc, mbtowc) |
+| (16 functions) | (`object/batch_tails533.c`) display-list commands (list memory and jumps, draw buffer, colour / stencil tests, masks, material, bone matrix), a channel clear and a pitch step |
+| (12 functions) | (`object/batch_tails534.c`) tails of decompiled moves and library calls (three in a row, move 13 setup, get-up pick, drift and hop steps, malloc) |
+| (5 functions) | (`object/batch_tails526.c`) training settings page and demo round restart tails (entered in batch_tails526.c / batch_tails520.c) |
+| (31 functions) | (`object/batch_tails536.c`) record draw tails (texture bind), single-call wrappers and small library tails |
+| (25 functions) | (`object/batch_tails537.c`) small wrappers (a routine then 0x08876678 / 0x08876744, step-on calls) and library calls (list state bit, channel word, sequence calls) |
+| (30 functions) | (`object/batch_tails538.c`) step pickers by a flag, countdowns, wrappers and the sequence slot fields |
+| (29 functions) | (`object/batch_tails539.c`) flag and countdown steps, step-on actions, pad checks, channel take, voice pairs and sequence slot fields |
+| (91 functions) | (`object/batch_tails540.c`) fighter step routines (the +82 landing timers, hit actions, flag steps, child set-ups, effect set-ups), the channel and sequence slot fields, voices stop |
+| (40 functions) | (`object/batch_tails541.c`) the checked voice / sequence library calls, step pickers, channel rest tails, list calls |
+| (29 functions) | (`object/batch_tails542.c`) move starts, hit actions, limit checks, the io open's arguments, draw state set, channel steps |
+| (24 functions) | (`object/batch_tails543.c`) landing timers, floor and turn steps, menu leave fade, channel played length / twin take, voice tables reset, pitch search, sequence track word |
+| (22 functions) | (`object/batch_tails544.c`) file open state, menu next page, part limit and wait steps, hit actions, channel take check, voice start, sprintf |
+| (20 functions) | (`object/batch_tails545.c`) throw check, effect set-ups and launches, hit launches, part limits, direction turn, channel step pair |
+| (20 functions) | (`object/batch_tails546.c`) round state actions, grab checks, thrown start, check chains, count steps, falls, channel ring copy |
+| (16 functions) | (`object/batch_tails547.c`) thrown starts, check chains, step 0/1 hit actions, part limits, channel stop, pitch octave search |
+| (16 functions) | (`object/batch_tails548.c`) round row start, effect sway, ending screen start, camera hand-over, thrown starts, hit launches, knock-backs, channel scaled range, channels stop |
+| (14 functions) | (`object/batch_tails549.c`) round side call, record slots store, move check chains, thrown starts, held pair step, draw buffer keep, list light |
+| (12 functions) | (`object/batch_tails550.c`) file state next, effect launch wait, hop steps, move checks, held pair land, list light / 0x0E commands |
+| (12 functions) | (`object/batch_tails551.c`) effect sway / launch turn, step hit actions, cycle step, move checks, thrown start by kind, rise ease, child frame offset, side enter, sequence slot release |
+| (10 functions) | (`object/batch_tails552.c`) yes / no prompt, title object start, ending scene steps, step hit actions, slide steps, landing checks, round-flag checks, checked sequence release |
+| (10 functions) | (`object/batch_tails553.c`) title object start, special pick, timer steps, thrown start by kind, braking slide, grab start, flag / check chain, hit turn, count shrink, bezier patch |
+| (10 functions) | (`object/batch_tails554.c`) mode end release, hex text, three-row cursor, check chains, air hit bounce, throw hand-offs, bezier call, spline surface |
+| (8 functions) | (`object/batch_tails555.c`) palette rows copy, check chains, launch steps, fall landing, special-move starts, spline call |
+| (11 functions) | (`object/batch_tails556.c`) versus round result, ending scene steps, jump attack steps, timer hit, object begin, draw array n, copy image, sprite draw tail |
+| (13 functions) | (`object/batch_tails557.c`) Slide-in, five-step move, guard choice, three jump attacks, object set memory size, list wrappers, sprite draw by kind, channel levels |
+| (8 functions) | (`object/batch_tails558.c`) ADPCM encode step and block decode, move event bits, followers of a parent, thrown object, inline vertex strip, sprite draw tail |
+| (5 functions) | (`object/batch_tails559.c`) Ending scene steps, inline sprite and strip by kind, voice block decode step, buffered write |
+| (6 functions) | (`object/batch_tails560.c`) Sprite draw by flags and rect, empty buffered write, entry list release, turn set-up, timed effect cycle |
+| (4 functions) | (`object/batch_tails561.c`) Turn start, 1P throw grab, +77 event moves, spark pair timer |
+| (3 functions) | (`object/batch_tails562.c`) Effect landing drop, spark pair until, number digit grouping |
+| (2 functions) | (`object/batch_tails563.c`) Hit reaction pick, guard crush recovery |
+| (4 functions) | (`object/batch_tails564.c`) Special-input check chains (two fighters, one moved from batch 560), throw follow-up, round menu step |
+| (2 functions) | (`object/batch_tails565.c`) Continue prompt, locale set |
+| (2 functions) | (`object/batch_tails566.c`) Team turn set-up, memory card load steps |
+| (6 functions) | (`object/batch_tails567.c`) Global setlocale, scene continue / prompt steps, game-over prompt and close, gallery page select |
+| (2 functions) | (`object/batch_tails568.c`) Voice next ADPCM block, floor |
+| (2 functions) | (`object/batch_tails569.c`) Round frame (clock and end), round results start |
+| (1 functions) | (`object/batch_tails570.c`) Hit reaction pick with the crouch launch |
+| (1 functions) | (`object/batch_tails571.c`) Memory card save menu |
+| (1 functions) | (`object/batch_tails572.c`) Options screen with five entries |
+| (1 functions) | (`object/batch_tails573.c`) GE matrix upload |
+| (1 functions) | (`object/batch_tails574.c`) Team line-up screen set-up |
+| (1 functions) | (`object/batch_tails575.c`) Team order screen |
+| (3 functions) | (`object/batch_tails576.c`) Three-player colour select (and its second-order entry), matrix upload wrapper |
+| (19 functions) | (`object/batch_tails577.c`) Boot branch pieces, loop and scale steps, list-context wrappers, image draw alpha variants, voice state query |
+| (11 functions) | (`object/batch_tails578.c`) Sound library guarded entries, boot thread count, main loop entry, small screen and list wrappers, checked channel call |
+| (5 functions) | (`object/batch_tails579.c`) Load-and-continue tails, ring push with callback, guarded sound call, sequence slot call |
+| (5 functions) | (`object/batch_tails580.c`) Load and fade tail, light mask loop start, debug print begin and glyph loop, busy sequence mask |
+| (4 functions) | (`object/batch_tails581.c`) Load step screen, ending state 9, display-list call and return |
+| (3 functions) | (`object/batch_tails582.c`) Load step with fade, summoned helper start, voice volume step |
+| (13 functions) | (`object/batch_tails583.c`) Text cell loop entries, load wait test, light / glyph / voice stop loops, display-list stall pieces |
+| (4 functions) | (`object/batch_tails584.c`) Throw check pieces, channel set-up checks, voice sample fill loop |
+| (4 functions) | (`object/batch_tails585.c`) Move check motion, throw check last part, hit-box walk, recovery timer |
+| (14 functions) | (`object/batch_tails586.c`) System call wrappers: std handles, vblank wait, font shutdown, event flags, GE queue / break / continue, audio channel mode |
+| (8 functions) | (`object/batch_tails587.c`) Boot descriptor handling, game exit, SAS pause and sustain wrappers |
+| (8 functions) | (`object/batch_tails588.c`) Read descriptor handle, save data dialog starts, system callback removal, list system shutdown, audio volume / panned output, SAS mix |
+| (5 functions) | (`object/batch_tails589.c`) Save data load, display list wait and enqueue, sound thread start and stop |
+| (3 functions) | (`object/batch_tails590.c`) Sound thread pass, whole-file read, archive open and first read |
+| (2 functions) | (`object/batch_tails591.c`) Whole-file load, sound bank load |
+| (7 functions) | (`object/batch_tails592.c`) GE float commands and light words, mode screen handler, throw hold step, helper follow, libc exit handlers |
+| (4 functions) | (`object/batch_tails593.c`) GE viewport x, light parameters and colours, fog |
+| (5 functions) | (`object/batch_tails594.c`) Text cells put, load start wait, round end by mode, ending scene next, voice sound start |
+| (4 functions) | (`object/batch_tails595.c`) Channel set-up, round start and its side-placing entry, load prompt answer |
+| (4 functions) | (`object/batch_tails596.c`) Sound thread loop, volume mix step, push carry, sequence slot loop |
+| (4 functions) | (`object/batch_tails597.c`) Sequence volume and pan set (with their voice-loop entries) |
+| (4 functions) | (`object/batch_tails598.c`) Sequence expression and velocity scale (with their voice-loop entries) |
+| (4 functions) | (`object/batch_tails599.c`) File read rest loop, continue prompt second page, SAS slot update loop, debug print colour formats |
+| (3 functions) | (`object/batch_tails600.c`) Boot task loop, the game frame loop's two entries |
+| (2 functions) | (`object/batch_tails601.c`) Summoned piece start, third fighter's hit reaction |
+| (3 functions) | (`object/batch_tails602.c`) ADPCM block encoder (both entries, one moved from batch 601), 2P crouch hit reaction |
+| (5 functions) | (`object/batch_tails603.c`) Sound bank release (both entries, loop moved from batch 595), voice mixer first and next voice (first moved from batch 602), volume ramp sample pair |
+| (3 functions) | (`object/batch_tails604.c`) Demo, timed and results screen step machines |
+| (2 functions) | (`object/batch_tails605.c`) Winners and ranking screen step machines |
+| (1 functions) | (`object/batch_tails606.c`) Volume ramp step |
+| (1 functions) | (`object/batch_tails608.c`) Voice stream block fetch |
+| (1 functions) | (`object/batch_tails609.c`) Sound frame voice update (voice lists moved on, mixer set-up) |
+| (2 functions) | (`object/batch_tails610.c`) Order screen (columns, own / cursor boxes) and its rows and cursor |
+| (1 functions) | (`object/batch_tails611.c`) Tournament bracket draw (lines, growth, team names) |
+| (1 functions) | (`object/batch_tails613.c`) Fighter record panel (title, number, record counts as digits) |
+| (1 functions) | (`object/batch_tails614.c`) The second fighter record panel |
+| (5 functions) | (`object/batch_tails615.c`) C library fmod (fdlibm) and its four ilogb loop entries |
+| (1 functions) | (`object/batch_tails616.c`) C library log (fdlibm) through the soft-float calls |
+| (1 functions) | (`object/batch_tails617.c`) C library log10 (fdlibm) |
+| (1 functions) | (`object/batch_tails618.c`) C library printf double conversion |
+| (2 functions) | (`object/batch_tails619.c`) Link vs and vs result screen step machines (jump-table steps) |
+| (1 functions) | (`object/batch_tails620.c`) Boot logo scene step (jump-table steps, float animation) |
+| (1 functions) | (`object/batch_tails621.c`) Boot logo scene set-up (display, files, models, objects) |
+| (1 functions) | (`object/batch_tails622.c`) Option screen boxes (set-up by kind, record text, rows, choice flash, message box) |
+| (1 functions) | (`object/batch_tails623.c`) Summoned piece look from the cursors (jump-table cases) |
+| (1 functions) | (`object/batch_tails624.c`) Menu cursor gem draw (screen-space polygons) |
+| (1 functions) | (`object/batch_tails625.c`) Records screen (modes, pages, eight-digit records) |
+| (3 functions) | (`object/batch_tails626.c`) Time records screen (and its two mode entries) |
+| (3 functions) | (`object/batch_tails629.c`) Save result wait, Yes / No question, NETWORK entry (were extension hooks; now wrapped) |
+| (4 functions) | (`object/batch_tails630.c`) Player joins, player presses Start, input records, battle setup (were extension hooks; now wrapped) |
+| (3 functions) | (`object/batch_tails631.c`) Select display task, list menu cursor, fighter new presses (were extension hooks; now wrapped) |
+| (1 functions) | (`object/batch_tails632.c`) the pause BUTTON CONFIG green bar, wrapped (exsetting.c keeps it on our rows) |
+| (1 functions) | (`object/batch_tails633.c`) a fighter's pad turned into game bits once a frame, wrapped (playercfg.c adds L2 / R2 and pad hand-offs) |
+| (2 functions) | (`object/batch_tails634.c`) a mode cleared and an entry's ISM-Pluses, wrapped (cheats_unlocks.c runs them with its forced bits off) |
 | (286 step dispatchers) | (0.166.0, `object/steps_fighters.c`) the step dispatchers the fighter scenarios reach, most of them characters' own move steps: run_step by a step byte (+3 - +7, +128, ...), half-word or signed byte (+194, +236, ...), and run_step_with (the owner +88 to the handler); one line each, matched to the translations' shape |
 
 **The other dispatcher shapes** (0.62.0, `step.h`): 96 run the step and then one or two fixed routines on the

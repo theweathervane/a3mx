@@ -179,14 +179,16 @@ static void apply_local_players(void) {
  * object, which the select screen only sets when it starts, so on the PSP a late joiner (always the
  * other side, which a PSP never had) was frozen. Switch it on, except in Dramatic Battle (mode 8) and
  * Variable Battle (15), where the cursors take turns. */
-void hook_f_0883465C(Cpu *c) {
-    uint32_t obj = c->r[6];
-    orig_f_0883465C(c);
+int hooks_player_joins(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    static uint32_t obj;
+    if (!after) { obj = c->r[6]; return 0; }
     uint32_t mode = RB(0x08E75910u + 0x72);
     if (mode != 8 && mode != 15 && RW(obj + 0x338) == 0) {
         WW(obj + 0x338, 1);
         rt_log("select: player %u joined, cursor switched on", RB(obj + 0x151) + 1);
     }
+    return 0;
 }
 
 /* A player who is not playing presses Start (0x08833DDC, a0 = 0x08E75910, a1 = 0x092E1228, a2 = its
@@ -195,13 +197,15 @@ void hook_f_0883465C(Cpu *c) {
  * it plays it, and the others play only through PRIORITY (EX. SETTING, docs/PLAYERS.md). Their Start
  * pauses the fight instead (f_08828AF4). (a1 + 6 or + 0x46 set: the continue path, left alone.) */
 #define MODE_RDRAMATIC 17
-void hook_f_08833DDC(Cpu *c) {
+int hooks_player_presses_start(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    if (after) return 0;
     uint32_t pl = c->r[5], f = c->r[6];
     if (RB(0x08E75910u + 0x72) == MODE_RDRAMATIC && !(RB(pl + 6) | RB(pl + 0x46))) {
         WB(f + 0x19C, 0);
-        return;
+        return 1;
     }
-    orig_f_08833DDC(c);
+    return 0;
 }
 
 /* Every frame the game fills three input records {slot, present, buttons} at 0x08E75C28 and hands
@@ -209,14 +213,16 @@ void hook_f_08833DDC(Cpu *c) {
  * slot named by the byte at 0x08AD8FE4 gets the local pad; the others come over the wireless link.
  * Offline, we feed local pads 2 and 3 into the other slots, through the same button-config remap
  * (0x088E3660) that player 1's buttons went through. */
-void hook_f_0880509C(Cpu *c) {
+int hooks_input_records(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    if (after) return 0;
     uint32_t ra = c->r[31];
     c->r[31] = 0x088050BC; f_088D7F18(c);
     int net = c->r[2] != 0;
     offline_now = !net;
     if (!net) {
         c->r[31] = 0x088050CC; f_088E3550(c);
-        if (c->r[2] != 0) { c->r[31] = ra; return; }
+        if (c->r[2] != 0) { c->r[31] = ra; return 1; }
     }
     const uint32_t rec = 0x08E75C28, state = 0x08E75BA0;
     uint32_t local = RB(0x08AD8FE4), pad = RW(0x08AD8FE0);
@@ -236,6 +242,7 @@ void hook_f_0880509C(Cpu *c) {
     }
     if (!net) apply_local_players();
     c->r[31] = ra;
+    return 1;
 }
 
 /* The next battle is set up (0x0882E380, a0 = game state 0x08E75910). +0x39 has a bit for each player
@@ -244,19 +251,24 @@ void hook_f_0880509C(Cpu *c) {
  * the Arcade ladder (0x0882FEB8 writes its character +0x152, +0x173, +0x182, +0x56): the challenger
  * path was cut. With two humans, each fighter keeps its own choice. Other modes have a two-player path
  * of their own; Dramatic and Variable Battle (8, 15) manage these bits themselves. */
-void hook_f_0882E380(Cpu *c) {
-    uint32_t gs = c->r[4];
-    uint32_t mode = RB(gs + 0x72);
-    int two = (RB(gs + 0x35) & 3) == 3 && mode != 8 && mode != 15;
-    if (two && (RB(gs + 0x39) & 3) != 3) WB(gs + 0x39, RB(gs + 0x39) | 3);
+int hooks_battle_setup(Cpu *c, uint32_t gs, int after) {
+    (void)c;
     static const uint32_t keep_off[1] = { 0x152 };
-    uint8_t keep[2][1];
-    for (int k = 0; k < 2; k++) for (int i = 0; i < 1; i++) keep[k][i] = (uint8_t)RB(FIGHTER(k) + keep_off[i]);
-    orig_f_0882E380(c);
+    static uint8_t keep[2][1];
+    static int two;
+    static uint32_t mode;
+    if (!after) {
+        mode = RB(gs + 0x72);
+        two = (RB(gs + 0x35) & 3) == 3 && mode != 8 && mode != 15;
+        if (two && (RB(gs + 0x39) & 3) != 3) WB(gs + 0x39, RB(gs + 0x39) | 3);
+        for (int k = 0; k < 2; k++) for (int i = 0; i < 1; i++) keep[k][i] = (uint8_t)RB(FIGHTER(k) + keep_off[i]);
+        return 0;
+    }
     if (two && mode == 0) {
         for (int k = 0; k < 2; k++) for (int i = 0; i < 1; i++) WB(FIGHTER(k) + keep_off[i], keep[k][i]);
         rt_log("arcade: player against player (characters %u and %u)", keep[0][0], keep[1][0]);
     }
+    return 0;
 }
 
 /* MODE MENU: a mode was chosen (around 0x0888CD94, src/core/task/mode_menu.c): players 2 and 3 have to

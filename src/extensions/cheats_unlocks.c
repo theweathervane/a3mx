@@ -170,14 +170,22 @@ static void unlocks_frame(int ready) {
     force();
 }
 /* The functions that earn them: run with the forced bits off, so what they set is seen */
-static void around(Cpu *c, void (*f)(Cpu *)) {
-    int was = forcing;
-    strip();
-    f(c);
-    if (was) { earned = now_bits(); force(); }
+static void around(int after, int *was) {
+    if (!after) { *was = forcing; strip(); return; }
+    if (*was) { earned = now_bits(); force(); }
 }
-void hook_f_0882AE20(Cpu *c) { around(c, orig_f_0882AE20); }      /* a mode cleared: +0x52, +0x50 */
-void hook_f_0883B800(Cpu *c) { around(c, orig_f_0883B800); }      /* an entry's ISM-Pluses */
+int cheats_unlocks_mode_cleared(Cpu *c, uint32_t a0, int after) {   /* 0x0882AE20: a mode cleared: +0x52, +0x50 */
+    (void)c; (void)a0;
+    static int was;
+    around(after, &was);
+    return 0;
+}
+int cheats_unlocks_ism_pluses(Cpu *c, uint32_t a0, int after) {     /* 0x0883B800: an entry's ISM-Pluses */
+    (void)c; (void)a0;
+    static int was;
+    around(after, &was);
+    return 0;
+}
 int cheats_unlocks_next_round(Cpu *c, uint32_t a0, int after) {     /* 0x089DE194: Arcade cleared (bit 0x0001) */
     (void)c; (void)a0;
     static int was;

@@ -281,14 +281,7 @@ static int own_side_flip(uint32_t task) {
     return dramatic_battle() && (gp & 3) == 3 && (o == FIGHTER(0) || o == FIGHTER(1)) && (RB(o + 0x151) & 1)
            && hooks_pad_of(o) >= 0;       /* (offline: hooks.c knows the pads) */
 }
-static void own_side(Cpu *c, void (*orig)(Cpu *)) {
-    int flip = own_side_flip(c->r[4]);
-    uint32_t gp = RB(GAME + 0x35);
-    if (flip) WB(GAME + 0x35, gp & ~1u);
-    orig(c);
-    if (flip) WB(GAME + 0x35, RB(GAME + 0x35) | 1u);
-}
-/* The same around the decompiled entries (src/core/select/display.c). A task's handler doesn't run
+/* Around the decompiled entries (src/core/select/display.c, and 0x088A8404). A task's handler doesn't run
    another kind's entry, but the flips are kept on a small stack all the same. */
 int selectscreen_own_side(Cpu *c, uint32_t a0, int after) {
     static uint8_t flips[8];
@@ -305,8 +298,6 @@ int selectscreen_own_side(Cpu *c, uint32_t a0, int after) {
     if (depth < 8 && flips[depth]) WB(GAME + 0x35, RB(GAME + 0x35) | 1u);
     return 0;
 }
-#define OWN_SIDE(A) void hook_f_##A(Cpu *c) { own_side(c, orig_f_##A); }
-OWN_SIDE(088A8404)   /* (the others are decompiled in display.c, wrapped by selectscreen_own_side) */
 /* Player 2 started and player 1 joined: once player 1 has chosen, the rest of the screen (player 2's
  * ISM and speed) is player 2's, but its panel's parts are set up as they start, some by the team's side
  * ((0x08E75910 + 0x35) & 1, now 1: left) and some by player 2's own (right): the ISM banner landed left

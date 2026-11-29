@@ -86,17 +86,20 @@ static void on_group(const char *g) {
 }
 
 /* Dramatic Battle's HOST / GUEST menu: player 1 hosts (chosen after a moment on screen) */
-void hook_f_088DD5D0(Cpu *c) {
+void inner_f_088DD5D0(Cpu *c);   /* the list menu itself (decompiled, src/core/object) */
+int netplay_list_menu(Cpu *c, uint32_t a0, int after) {
     static int wait;
-    if (c->r[31] != RA_DRAMA_ROLE) { wait = 0; orig_f_088DD5D0(c); return; }
-    if (++wait < 12) { orig_f_088DD5D0(c); return; }
+    if (after) return 0;
+    if (c->r[31] != RA_DRAMA_ROLE) { wait = 0; return 0; }
+    if (++wait < 12) return 0;
     wait = 0;
-    WB(c->r[4] + 0x2E, 0);
+    WB(a0 + 0x2E, 0);
     uint32_t keep[3];
     for (int k = 0; k < 3; k++) { keep[k] = RW(SLOTS + 0x2Cu * k + 0xC); WW(SLOTS + 0x2Cu * k + 0xC, k ? 0 : G_CONFIRM); }
-    orig_f_088DD5D0(c);
+    inner_f_088DD5D0(c);
     for (int k = 0; k < 3; k++) WW(SLOTS + 0x2Cu * k + 0xC, keep[k]);
     rt_log("netplay: Dramatic Battle as HOST");
+    return 1;
 }
 
 void netplay_init(void) { extern void (*rt_net_on_group)(const char *); rt_net_on_group = on_group; }

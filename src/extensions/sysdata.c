@@ -139,11 +139,11 @@ void sysdata_frame(void) {              /* once a frame, while any feature is on
  * returns 1 or -1 when answered, -1 on back, 0 while waiting). World Tour's LOAD GAME asks "Would
  * you like to load previously saved WORLD TOUR DATA?" (message 0x41), ENTRY MODE's LOAD that or "Would
  * you like to load SYSTEM DATA?" (0x18); the data is always there: answer Yes. */
-void hook_f_08818BA4(Cpu *c) {
-    uint32_t q = c->r[4];
+int sysdata_question(Cpu *c, uint32_t q, int after) {
+    if (after) return 0;
     int m = RB(q + 4);
-    if (m == MSG_LOAD_WTR || m == MSG_LOAD_SYS || m == MSG_OVERWRITE_SYS) { WB(q + 9, 0); c->r[2] = 1; rt_log("sysdata: question %02X answered Yes", m); return; }
-    orig_f_08818BA4(c);
+    if (m == MSG_LOAD_WTR || m == MSG_LOAD_SYS || m == MSG_OVERWRITE_SYS) { WB(q + 9, 0); c->r[2] = 1; rt_log("sysdata: question %02X answered Yes", m); return 1; }
+    return 0;
 }
 
 /* The save / load task (context 0x09523C60: +2 state, +4 message, +5 result) shows its result in
@@ -151,21 +151,23 @@ void hook_f_08818BA4(Cpu *c) {
  * as the button would (state 5). Errors still wait. */
 #define MSG_LOAD_DONE 0x11
 #define MSG_SAVE_DONE 0x0E                  /* "Save completed." (SAVE LOAD > SAVE) */
-void hook_f_08817C10(Cpu *c) {
-    uint32_t t = c->r[4];
-    if ((RB(t + 4) == MSG_LOAD_DONE || RB(t + 4) == MSG_SAVE_DONE) && RB(t + 5) == 0) { WB(t + 2, 5); return; }
-    orig_f_08817C10(c);
+int sysdata_result_shown(Cpu *c, uint32_t t, int after) {
+    (void)c;
+    if (after) return 0;
+    if ((RB(t + 4) == MSG_LOAD_DONE || RB(t + 4) == MSG_SAVE_DONE) && RB(t + 5) == 0) { WB(t + 2, 5); return 1; }
+    return 0;
 }
 
 /* Entering NETWORK (task 0x088335B8, a0 = task, +6 state) warns that unsaved system data will be
  * lost and asks "Save SYSTEM DATA now?" (state 1; Yes -> 2, No -> 3, back -> 4). AUTO SAVE keeps the
  * data saved, so it is answered No as soon as it is up. */
 #define NET_HIDE 4
-void hook_f_088335B8(Cpu *c) {
-    uint32_t t = c->r[4];
+int sysdata_network_entry(Cpu *c, uint32_t t, int after) {
+    (void)c;
+    if (after) return 0;
     if (RH(t + 6) <= 3) rt_hold_display(NET_HIDE);  /* the question's screen is not shown */
     if (RH(t + 6) == 1) { WB(0x09524A29u, 1); WH(t + 6, 3); rt_log("sysdata: NETWORK entered without saving first"); }
-    orig_f_088335B8(c);
+    return 0;
 }
 
 /* Back from a mode to the MODE MENU (0x0888D2B0, decompiled in src/core/task/mode_menu.c, which runs

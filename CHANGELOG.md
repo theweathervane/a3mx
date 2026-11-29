@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.184.0
+### For players
+- **More of the game decompiled (906 more functions; 14,871 of 14,881, 99.70% of the program's instructions now hand-written):** fighters' move steps, throws and hit actions, the display-list commands, the training and record pages, the ranking and tournament bracket screens, the boot logo scenes, sound streaming and the voice mixer, the C library (fmod, log, log10, sprintf), the link lobby, and most of the functions the extensions hook into. Nothing plays differently.
+
+### Technical
+- `src/core/object/`: batches 525 to 634 (new): `batch_tails525.c` - `batch_tails634.c`, plus register-faithful rewrites of `batch_link410.c` (lobby list rows) and the net123 peer send for the entries into them. Mid-function entries are decompiled as `name_run(c, entry)` helpers.
+- Hooked functions are now decompiled too: each is `SFA_FUNC_WRAPPED` with its extension as a before / after function (`int ext(Cpu *c, uint32_t a0, int after)`; nonzero before the call takes over, calling `inner_f_<addr>` itself). Converted: sysdata.c (3), hooks.c (4), selectscreen.c (`selectscreen_own_side`), netplay.c (`netplay_list_menu`), playercfg.c (`playercfg_new_presses`, `playercfg_read_pad`), exsetting.c (`exsetting_config_green_bar`), cheats_unlocks.c (`cheats_unlocks_mode_cleared`, `cheats_unlocks_ism_pluses`). Their addresses left `tools/data/hooks.txt` and `BY_HOOK`; `ext_features.c` gains the `netplay_` and `playercfg_` prefixes. Two hooks remain (the text passes 0x0880B098 / 0x08812520).
+- Left: the two text passes, the giant function 0x088C3F1C (and its entry 0x088C4158), vfprintf 0x089F40E0, and the fragments 0x08808910, 0x089F4A98 and 0x089F5F94.
+- docs/PSP_PROGRAM_MAP.md: a row for each batch; README.md / docs/ROADMAP.md progress bars updated.
+- Checked: each function by reading it against its translation and by the snapshot test (200 cases); the few that differ there differ the same way with the original translation pasted in (harness hangs or bad pointers). Quick parity identical after every batch for the scenarios that reach it, and after the rebase onto 0.183.0 for boot_to_menu, arcade_fight, arcade_match, pause_config, pause_config_players, screen_setting, option_tour, option_tour_original, stick_menus, free_battle_rdramatic, network_match, no_extensions, mode_menu and select_choices.
+
 ## 0.183.0
 ### For players
 - **PLAYER CONFIG is a list:** CONTROLS, PREVIEW and EXIT, in place of the five tiles. CONTROLS opens the button pages, one a pad (P1 CONFIG to P4 CONFIG), turned with L / R (or left / right on DEFAULT and EXIT) as EX. SETTING's pages are, with the page number and side arrows. Each page shows its pad's numbered bubble before its name, as on the MODE MENU bar, even with MODE MENU ICONS off.

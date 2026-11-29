@@ -39,8 +39,10 @@ void f_089AF87C(Cpu *c); void f_089B3CFC(Cpu *c);
  * (0x08B03F50 their ids), the slot j with the same id as the 0x08B03EE0 entry (7 id + r) pairs
  * the bytes x (0x08B03F18 + 0x31 + r - 7 i) and y (0x08B03F18 + 7 j + r): past n with i also past
  * it a random -1/0/1 (0x08821368) to x and minus it to y; on stage 4/5 (+43) x clear made -1/1;
- * then x + y nonzero leaves the one set and makes the other its negative. */
-SFA_FUNC(088E4E4C, row_pair_bias) {
+ * then x + y nonzero leaves the one set and makes the other its negative. The second entry is
+ * the slot search's next step. */
+static void row_pair_bias_run(Cpu *c, int mid) {
+    if (mid) goto next_slot;
     c->r[29] -= 0x40;
     *W(c->r[29] + 36) = c->r[20];
     c->r[20] = *B(ARG(0) + 37);
@@ -75,6 +77,7 @@ SFA_FUNC(088E4E4C, row_pair_bias) {
         for (;;) {
             c->r[5] = (uint32_t)S8(c->r[5]);
             if (c->r[5] == ARG(0)) { ARG(0) = c->r[17] << 3; break; }
+next_slot:
             c->r[17] -= 1;
             int more = (int32_t)c->r[17] >= 0;
             c->r[5] = c->r[17] + c->r[16];
@@ -134,6 +137,9 @@ out:
     c->r[31] = *W(c->r[29] + 56);
     c->r[29] += 0x40;
 }
+SFA_FUNC(088E4E4C, row_pair_bias) { row_pair_bias_run(c, 0); }
+/* The slot search's next step (ARG(0) the id sought, s1 the slot), where the original loops. */
+SFA_FUNC(088E4F00, row_pair_bias_next_slot) { row_pair_bias_run(c, 1); }
 
 /* The 088EAAD4 glow: the four levels to +36..+39 when lit, else to +42..+45, the rest and
  * +48..+51 cleared. */

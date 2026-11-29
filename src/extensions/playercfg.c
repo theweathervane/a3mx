@@ -75,8 +75,9 @@ static int variable_slot(void) {               /* the slot every fighter reads i
     int var = m == 15 || (m == 7 && RB(0x092E1228u + 0x4F) == 5) || (m == 16 && RB(0x092E1228u + 0x9F) == 3);
     return var ? ((RB(0x08E75910u + 0x35) & 1) ? 0 : 1) : -1;
 }
-void hook_f_08864DFC(Cpu *c) {
-    uint32_t f = c->r[4];
+void inner_f_08864DFC(Cpu *c);   /* the pad read itself (decompiled, src/core/object) */
+int playercfg_read_pad(Cpu *c, uint32_t f, int after) {
+    if (after) return 0;
     { int k = fighter_slot(f), p = fighter_player(f); uint32_t h = p >= 0 ? held_l2r2[p] : 0;
       seen[k].fresh = h & ~seen[k].prev; seen[k].prev = h; }
     uint32_t keep_slot[3]; uint16_t keep_cfg[3], keep_alt[3], keep_own = (uint16_t)RH(f + 362);
@@ -109,7 +110,7 @@ void hook_f_08864DFC(Cpu *c) {
         }
     }
     else if (taken == 2 && m != 0xD && m != 0x13 && m != 2) WW(SLOTS + 0x2Cu + 4, RW(SLOTS + 0x2Cu * 2 + 4));
-    orig_f_08864DFC(c);
+    inner_f_08864DFC(c);
     for (int p = 0; p < 3; p++) {
         WW(SLOTS + 0x2Cu * (uint32_t)p + 4, keep_slot[p]);
         WH(CONFIGS + CFG_SZ * (uint32_t)p + START_CFG, keep_cfg[p]); WH(ALT_CONFIG + 0xD0u * (uint32_t)p + START_CFG, keep_alt[p]);
@@ -120,13 +121,15 @@ void hook_f_08864DFC(Cpu *c) {
             uint32_t bits = RH(BASIC_BITS + 2u * (uint32_t)extra[p]);
             WH(f + 752, RH(f + 752) | bits); WH(f + 764, RH(f + 764) | bits);
         }
+    return 1;
 }
 
 /* a fighter's newly pressed buttons, one bit each (bit 7: START), a0 = fighter: L2 / R2 just pressed
    count as START, whose config entry 0x08864DFC filled with their attack (at +1150 + 14) */
 int hooks_taken_slot(uint32_t f);              /* hooks.c: a fighter handed to another pad */
-void hook_f_08867794(Cpu *c) {
-    uint32_t f = c->r[4];
+void inner_f_08867794(Cpu *c);   /* the presses themselves (decompiled, src/core/object) */
+int playercfg_new_presses(Cpu *c, uint32_t f, int after) {
+    if (after) return 0;
     int taken = hooks_taken_slot(f);
     if (taken < 0 && variable_slot() >= 0) taken = hooks_pad_of(f);   /* (Variable modes: its own pad, not the starter's) */
     if (taken >= 0) {                             /* it reads the new presses of the pad it was given */
@@ -134,8 +137,9 @@ void hook_f_08867794(Cpu *c) {
         static const uint16_t bit[8] = { 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x4000, 0x8000 };
         for (int i = 0; i < 8; i++) if (b & bit[i]) r |= 1u << i;
         c->r[2] = r;
-    } else orig_f_08867794(c);
+    } else inner_f_08867794(c);
     for (int i = 0; i < 8; i++) if (seen[i].f == f && seen[i].fresh) { c->r[2] |= 0x80; break; }
+    return 1;
 }
 
 /* PLAYER CONFIG > PREVIEW (preview.c, 0.183.0): a pad play tests its own config on the slot the game

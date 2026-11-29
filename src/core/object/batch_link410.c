@@ -20,11 +20,6 @@ static void box(Cpu *c, uint32_t x0, uint32_t y0, uint32_t x1, uint32_t y1, uint
     ARG(0) = x0; ARG(1) = y0; ARG(2) = x1; ARG(3) = y1; c->r[8] = colour; c->r[9] = 0xE;
     c->r[31] = back; f_0880E788(c);
 }
-/* An entry's name (its +4) on the row at y, in the style given. */
-static void name(Cpu *c, gaddr entry_name, uint32_t y, uint32_t style, uint32_t back) {
-    ARG(0) = entry_name; ARG(1) = 0x70; ARG(2) = y; ARG(3) = style; c->r[8] = 0x10;
-    c->r[31] = back; f_088DDC30(c);
-}
 /* An entry that is skipped has what hangs from its +148 let go. */
 static void entry_release(Cpu *c, gaddr entry, uint32_t back) {
     ARG(0) = *W(entry + 148);
@@ -45,6 +40,7 @@ static void entry_release(Cpu *c, gaddr entry, uint32_t back) {
    box with how many players there are of how many the room takes. The list's lock is held
    while its entries are read. A 0x60 frame keeping s0..s8, with a count at +32, the cursor's
    colour at +40 and the move asked for at +48. */
+static void lobby_rows(Cpu *c, int at_name);
 SFA_FUNC(088DDDF0, lobby_list_draw) {
     uint32_t sv[10];
     for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
@@ -103,96 +99,190 @@ SFA_FUNC(088DDDF0, lobby_list_draw) {
         c->r[17] = entry;
     }
     c->r[21] = *W(sp + 52);
+    ARG(0) = 0x08A012E4u;
     c->r[23] = NETP;
     c->r[19] = 0;
     c->r[30] = 0x1E;
-    *W(sp + 44) = 0x08A012E4u;
-    while (entry != 0 && (int32_t)c->r[19] < 7) {
+    *W(sp + 44) = ARG(0);
+    c->r[6] = 1;
+    lobby_rows(c, 0);
+}
+
+/* The rows from the first one shown and what follows, register for register (s1 the entry, s3
+   the row, s4 its y, s5 the seat labels, s6 LIST, s7 NETP, fp 0x1E; sp + 32 the count, +36 the
+   box x, +40 its colour, +44 the label format, +48 the move asked for), so that the original's
+   branch into a plain name (s2 the name, s0 its y) can enter here too. */
+static void lobby_rows(Cpu *c, int at_name) {
+    gaddr sp = c->r[29];
+    if (at_name) { ARG(0) = c->r[18]; goto name_plain; }
+    for (;;) {
         c->r[8] = *W(sp + 40);
-        int32_t kind = S8(entry + 154);
-        int on_cursor = S16(LIST + 12) == (int32_t)c->r[19] + S16(LIST + 18);
-        uint32_t row_y = (uint32_t)(int16_t)(c->r[20] - 9);
-        if (kind == 0) {
-            c->r[16] = row_y;
-            c->r[18] = entry + 4;
-            c->r[6] = 1;
-            if (S16(entry + 152) > 0 && *W(entry + 144) == 1) {
-                if (on_cursor) {
-                    *H(LIST + 16) = 0x1E;
-                    box(c, *W(sp + 36), c->r[20], 0x111, c->r[20] + 4, c->r[8], 0x088DE118u);
-                    name(c, entry + 4, row_y, 0xA, 0x088DE130u);
-                } else {
-                    name(c, entry + 4, row_y, 0, 0x088DE150u);
+        if (c->r[17] == 0) { ARG(0) = (uint32_t)S16(c->r[22] + 12); break; }
+        ARG(0) = (int32_t)c->r[19] < 7;
+        if (ARG(0) == 0) { ARG(0) = (uint32_t)S16(c->r[22] + 12); break; }
+        ARG(0) = (uint32_t)S8(c->r[17] + 154);
+        if (ARG(0) == 0) {
+            /* a player to pick */
+            c->r[9] = (uint32_t)S16(c->r[17] + 152);
+            ARG(0) = (uint32_t)S16(c->r[22] + 18);
+            c->r[7] = c->r[20] - 9;
+            c->r[5] = (uint32_t)S16(c->r[22] + 12);
+            c->r[16] = (uint32_t)(int32_t)(int16_t)c->r[7];
+            c->r[18] = c->r[17] + 4;
+            ARG(0) = c->r[19] + ARG(0);
+            c->r[7] = *W(sp + 36);
+            int ready = (int32_t)c->r[9] > 0;
+            if (ready) { c->r[9] = *W(c->r[17] + 144); ready = c->r[9] == c->r[6]; }
+            if (ready) {
+                int on = c->r[5] == ARG(0);
+                ARG(0) = c->r[18];
+                if (on) {
+                    ARG(0) = c->r[7];
+                    *H(c->r[22] + 16) = (uint16_t)c->r[30];
+                    c->r[7] = c->r[20] + 4; c->r[6] = 0x111; c->r[5] = c->r[20]; c->r[9] = 0xE;
+                    c->r[31] = 0x088DE118u; f_0880E788(c);
+                    ARG(0) = c->r[18]; c->r[5] = 0x70; c->r[6] = c->r[16]; c->r[7] = 0xA; c->r[8] = 0x10;
+                    c->r[31] = 0x088DE130u; f_088DDC30(c);
+                    c->r[17] = *W(c->r[17]);
+                    goto next;
                 }
-            } else {
-                if (on_cursor) {
-                    int32_t wait = S16(LIST + 16);
-                    if (wait != 0) *H(LIST + 16) = (uint16_t)(wait - 1);
-                    else *W(sp + 48) = S16(LIST + 12) != 0 ? 0xFFFFFFFFu : 1;
-                    box(c, *W(sp + 36), c->r[20], 0x111, c->r[20] + 4, c->r[8], 0x088DE19Cu);
-                    name(c, entry + 4, row_y, 9, 0x088DE1B4u);
-                } else {
-                    name(c, entry + 4, row_y, 9, 0x088DE1E8u);
-                }
-                if (*B(NETP + 44) == 1) *W(sp + 32) = *W(sp + 32) + 1;
+name_plain:
+                c->r[5] = 0x70; c->r[6] = c->r[16]; c->r[7] = 0; c->r[8] = 0x10;
+                c->r[31] = 0x088DE150u; f_088DDC30(c);
+                c->r[17] = *W(c->r[17]);
+                goto next;
             }
-        } else {
-            if (kind != 1) {
-                c->r[16] = row_y;
-                if (*B(NETP + 43) != 4) {
-                    ARG(2) = c->r[19] - *W(sp + 32) + 2;
+            {
+                int on = c->r[5] == ARG(0);
+                ARG(0) = c->r[18];
+                if (on) {
+                    /* the cursor on one not ready: it moves on once +16 runs out */
+                    ARG(0) = (uint32_t)S16(c->r[22] + 16);
+                    int out = ARG(0) == 0;
+                    ARG(0) -= 1;
+                    if (!out) *H(c->r[22] + 16) = (uint16_t)ARG(0);
+                    else {
+                        ARG(0) = c->r[6];
+                        if (c->r[5] != 0) ARG(0) = 0xFFFFFFFFu;
+                        *W(sp + 48) = ARG(0);
+                    }
+                    ARG(0) = c->r[7];
+                    c->r[7] = c->r[20] + 4; c->r[6] = 0x111; c->r[5] = c->r[20]; c->r[9] = 0xE;
+                    c->r[31] = 0x088DE19Cu; f_0880E788(c);
+                    ARG(0) = c->r[18]; c->r[5] = 0x70; c->r[6] = c->r[16]; c->r[7] = 9; c->r[8] = 0x10;
+                    c->r[31] = 0x088DE1B4u; f_088DDC30(c);
+                } else {
+                    c->r[5] = 0x70; c->r[6] = c->r[16]; c->r[7] = 9; c->r[8] = 0x10;
+                    c->r[31] = 0x088DE1E8u; f_088DDC30(c);
+                }
+                ARG(0) = *B(c->r[23] + 44);
+                c->r[5] = 1;
+                if (ARG(0) == c->r[5]) {
+                    ARG(0) = *W(sp + 32) + 1;
+                    *W(sp + 32) = ARG(0);
+                }
+                c->r[17] = *W(c->r[17]);
+                goto next;
+            }
+        }
+        {
+            int seat = ARG(0) != c->r[6];
+            ARG(0) = c->r[20] - 9;
+            if (seat) {
+                /* a seat: its label (unless the link's +43 is 4), then the name */
+                c->r[5] = *B(c->r[23] + 43);
+                c->r[16] = ARG(0) << 16;
+                ARG(0) = 4;
+                int no_label = c->r[5] == ARG(0);
+                c->r[16] = (uint32_t)((int32_t)c->r[16] >> 16);
+                if (!no_label) {
+                    ARG(0) = *W(sp + 32);
+                    c->r[6] = c->r[19] - ARG(0);
                     ARG(0) = *W(c->r[21]);
-                    ARG(1) = *W(sp + 44);
+                    c->r[5] = *W(sp + 44);
+                    c->r[6] += 2;
                     c->r[31] = 0x088DE070u; f_089F31AC(c);
-                    ARG(3) = (uint32_t)(int16_t)(c->r[20] - 0xD);
-                    ARG(0) = *W(c->r[21]); ARG(1) = 1; ARG(2) = 0x56; c->r[8] = 8;
+                    c->r[5] = c->r[20] - 13;
+                    c->r[7] = (uint32_t)(int32_t)(int16_t)c->r[5];
+                    ARG(0) = *W(c->r[21]); c->r[5] = 1; c->r[6] = 0x56; c->r[8] = 8;
                     c->r[31] = 0x088DE090u; f_0880A6CC(c);
                 }
-                name(c, entry + 4, row_y, 0, 0x088DE0A8u);
+                ARG(0) = c->r[17] + 4; c->r[5] = 0x70; c->r[6] = c->r[16]; c->r[7] = 0; c->r[8] = 0x10;
+                c->r[31] = 0x088DE0A8u; f_088DDC30(c);
             }
-            if (S16(LIST + 12) == (int32_t)c->r[19] + S16(LIST + 18)) *H(LIST + 16) = 0x1E;
         }
-        entry = *W(entry);
-        c->r[17] = entry;
+        /* the cursor on a seat or an empty row keeps the count full */
+        ARG(0) = (uint32_t)S16(c->r[22] + 18);
+        c->r[5] = (uint32_t)S16(c->r[22] + 12);
+        ARG(0) = c->r[19] + ARG(0);
+        if (c->r[5] == ARG(0)) *H(c->r[22] + 16) = (uint16_t)c->r[30];
+        c->r[17] = *W(c->r[17]);
+next:
         c->r[20] += 0x18;
-        c->r[19]++;
+        c->r[19] += 1;
         c->r[21] += 4;
+        c->r[6] = 1;
     }
-    /* A cursor outside what is shown moves on by itself too. */
-    cursor = S16(LIST + 12);
-    first = S16(LIST + 18);
-    if (cursor < first || cursor >= first + (int32_t)c->r[19]) {
-        int32_t wait = S16(LIST + 16);
-        if (wait != 0) *H(LIST + 16) = (uint16_t)(wait - 1);
-        else *W(sp + 48) = cursor != 0 ? 0xFFFFFFFFu : 1;
+    /* a cursor outside what is shown moves on by itself too */
+    c->r[5] = (uint32_t)S16(c->r[22] + 18);
+    c->r[6] = (int32_t)ARG(0) < (int32_t)c->r[5];
+    c->r[5] += c->r[19];
+    if (c->r[6] != 0 || (c->r[5] = (int32_t)ARG(0) < (int32_t)c->r[5]) == 0) {
+        c->r[5] = (uint32_t)S16(c->r[22] + 16);
+        if (c->r[5] != 0) {
+            ARG(0) = c->r[5] - 1;
+            *H(c->r[22] + 16) = (uint16_t)ARG(0);
+        } else {
+            c->r[5] = ARG(0);
+            ARG(0) = 1;
+            if (c->r[5] != 0) ARG(0) = 0xFFFFFFFFu;
+            *W(sp + 48) = ARG(0);
+        }
     }
     c->r[16] = *W(sp + 48);
-    if (entry != 0) {
-        ARG(2) = (uint32_t)(int16_t)(c->r[20] - 0x22); ARG(1) = 0x114; ARG(0) = 4;
+    if (c->r[17] != 0) {
+        /* more below: the arrow, and the rest let go */
+        ARG(0) = c->r[20] - 0x22;
+        c->r[6] = (uint32_t)(int32_t)(int16_t)ARG(0);
+        c->r[5] = 0x114; ARG(0) = 4;
         c->r[31] = 0x088DE284u; f_0880A7B0(c);
-        while (entry != 0) {
-            entry_release(c, entry, 0x088DE298u);
-            entry = *W(entry);
-            c->r[17] = entry;
+        ARG(0) = *W(c->r[17] + 148);
+        for (;;) {
+            if (ARG(0) != 0) {
+                c->r[31] = 0x088DE298u; f_088DDB68(c);
+                *W(c->r[17] + 148) = 0;
+            }
+            c->r[17] = *W(c->r[17]);
+            if (c->r[17] == 0) break;
+            ARG(0) = *W(c->r[17] + 148);
         }
     }
-    if (*W(LIST + 8) != 0) {
-        ARG(0) = *W(LIST + 8); ARG(1) = 1;
-        c->r[31] = 0x088DE2BCu; hle_sceKernelSignalSema(c);
-    }
-    if (c->r[16] != 0) { ARG(0) = c->r[16]; c->r[31] = 0x088DE2CCu; f_088DC948(c); }
-    box(c, 0x11F, 0xB3, 0x175, 0xC9, 0x2040A0FFu, 0x088DE2ECu);
-    box(c, 0x11D, 0xB1, 0x173, 0xC7, 0xC0000026u, 0x088DE30Cu);
-    c->r[17] = (uint32_t)S16(LIST + 14) - *W(sp + 32);
+    ARG(0) = *W(c->r[22] + 8);
+    if (ARG(0) != 0) { c->r[5] = 1; c->r[31] = 0x088DE2BCu; hle_sceKernelSignalSema(c); }
+    c->r[8] = 0x20410000u;
+    if (c->r[16] != 0) { ARG(0) = c->r[16]; c->r[31] = 0x088DE2CCu; f_088DC948(c); c->r[8] = 0x20410000u; }
+    ARG(0) = 0x11F; c->r[5] = 0xB3; c->r[6] = 0x175; c->r[7] = 0xC9; c->r[9] = 0xE; c->r[8] = 0x2040A0FFu;
+    c->r[31] = 0x088DE2ECu; f_0880E788(c);
+    ARG(0) = 0x11D; c->r[5] = 0xB1; c->r[6] = 0x173; c->r[7] = 0xC7; c->r[9] = 0xE; c->r[8] = 0xC0000026u;
+    c->r[31] = 0x088DE30Cu; f_0880E788(c);
+    /* the players count: how many there are of how many the room takes */
+    ARG(0) = *W(sp + 32);
+    c->r[5] = (uint32_t)S16(c->r[22] + 14);
+    c->r[6] = 0x08A40000u;
+    c->r[17] = c->r[5] - ARG(0);
+    ARG(0) = 0x08A00000u;
     c->r[16] = 0x08A3EB60u;
     c->r[18] = 0x08A012E8u;
     c->r[31] = 0x088DE32Cu; f_088D595C(c);
-    ARG(3) = c->r[2] - 1;
-    ARG(0) = c->r[16]; ARG(1) = c->r[18]; ARG(2) = c->r[17];
+    c->r[7] = c->r[2] - 1;
+    ARG(0) = c->r[16]; c->r[5] = c->r[18]; c->r[6] = c->r[17];
     c->r[31] = 0x088DE340u; f_089F31AC(c);
-    ARG(2) = 0x120; ARG(3) = 0xB4; ARG(0) = c->r[16]; ARG(1) = 2; c->r[8] = 4;
+    c->r[6] = 0x120; c->r[7] = 0xB4; ARG(0) = c->r[16]; c->r[5] = 2; c->r[8] = 4;
     c->r[31] = 0x088DE358u; f_0880A6CC(c);
-    for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
-    c->r[30] = sv[8]; c->r[31] = sv[9];
+    c->r[16] = *W(sp + 56); c->r[17] = *W(sp + 60); c->r[18] = *W(sp + 64); c->r[19] = *W(sp + 68);
+    c->r[20] = *W(sp + 72); c->r[21] = *W(sp + 76); c->r[22] = *W(sp + 80); c->r[23] = *W(sp + 84);
+    c->r[30] = *W(sp + 88); c->r[31] = *W(sp + 92);
     c->r[29] += 0x60;
 }
+/* Where the original branches in to draw a plain name (s2 the name, s0 its y). */
+SFA_FUNC(088DE138, lobby_list_at_name) { lobby_rows(c, 1); }

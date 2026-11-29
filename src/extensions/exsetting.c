@@ -1382,10 +1382,10 @@ int exsetting_pause_text(Cpu *c, uint32_t a0, int after) {
     return 1;
 }
 /* the green bar on our row */
-void hook_f_08888CC0(Cpu *c) {
-    uint32_t o = c->r[4];
-    orig_f_08888CC0(c);
-    if (!pause_live() || RW(o + 0x7C) != PCTX) return;
+int exsetting_config_green_bar(Cpu *c, uint32_t o, int after) {
+    (void)c;
+    if (!after || !pause_live() || RW(o + 0x7C) != PCTX) return 0;
     int pl = (int16_t)RH(o + 0x66);
     if (pl >= 0 && pl <= 2) WH(o + 0xA, (uint32_t)(240 - prow_y(pex[pl])));
+    return 0;
 }
