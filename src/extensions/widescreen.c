@@ -239,7 +239,10 @@ int widescreen_edge_shift(uint32_t sp) {
     if (((RB(GAME + 2) == 2 && RH(GAME + 4) == 4) || RB(GAME + 2) == 3) && kind == 18 && (type == 3 || type == 4 || type == 6))
         return away_from_middle(sp, margin_units());
     if (hud_edges() && hud_message(sp, kind, type)) return hud_message_shift(sp, kind, type);
-    if (round_win() && win_piece(kind, type)) return px_to_units(win_shift_px(units_x(sp)));
+    /* (0.185.0) only the 8-pool's (find_piece): the pause's BUTTON CONFIG pictures (kind 0, types 1 - 23, in
+       the 16-pool from 0x09514AB0 down) were moved too, Triangle's (type 2) left of the others: the
+       maintainer's stray M PUNCH, WIDE NATIVE only */
+    if (round_win() && win_piece(kind, type) && sp >= 0x09512170u && sp < 0x09512170u + 8u * 0xC0u) return px_to_units(win_shift_px(units_x(sp)));
     if (round_win() && panel_piece(kind, type)) return px_to_units(panel_shift_px(units_x(sp)));
     /* the portraits of the dialogue before a rival or final fight (step 3, kind 14 type 6) */
     if (RB(GAME + 2) == 2 && RH(GAME + 4) == 3 && kind == 14 && type == 6) return away_from_middle(sp, dialogue_units());

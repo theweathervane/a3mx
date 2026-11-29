@@ -47,6 +47,7 @@
 #include "host.h"
 #include "ext_features.h"
 #include "shader.h"
+#include "menulist.h"                   /* the menus' one layout (0.185.0) */
 #include "preview.h"                    /* preview.c: the PREVIEW row's fight */
 #include <string.h>
 void inner_f_088B85BC(Cpu *c); void inner_f_088B78DC(Cpu *c); void inner_f_088BAA90(Cpu *c);   /* option_mode.c wraps them (decomp.h) */
@@ -101,14 +102,10 @@ static int disabled(int pos) {
     if (id_of(pos) == R_PREVIEW) return !preview_ready();              /* just back from one: a second, and Cross let go (preview.c) */
     return 0;
 }
-/* Rows keep the game's spacing (0x18), and the block is centred between the title and the bottom of
-   the screen (the 2D library's y; its 224 rows start at y 8: LESSONS L34), however many rows there are:
-   7 without FILTER and PREVIEW; with them, nine rows 0x15 apart (the first at y 28, clear of the title,
-   as eight 0x18 apart had it). The game's own four started at 0x40, which put a seventh row on the bottom
-   edge. 12: a row of font 1. */
-#define ROWS_MID   0x76
-static int row_step(void) { return rows() > 8 ? 0x15 : 0x18; }
-static int row_y(int r) { return ROWS_MID - ((rows() - 1) * row_step() + 12) / 2 + row_step() * r; }
+/* The rows on GAME OPTION's grid (menulist.h, 0.185.0): labels from MENU_X, values at MENU_VALUE_X, the
+   first row at GAME OPTION's first. (0.60.0 - 0.184.x: the block centred under the title, labels at 0x6C,
+   values at 0xDC.) */
+static int row_y(int r) { return menu_row_y(r, rows()); }
 static uint32_t wf_name;                    /* "WIDE NATIVE" in guest memory */
 static int vsync_saved = -1, timing_saved, filter_saved, hud_saved;   /* VSYNC, FRAME TIMING, FILTER and HUD MESSAGES as last written to a3mx.cfg (-1: not seen yet) */
 static int filter(void) { return rt_filter >= 0 && rt_filter < filter_count() ? rt_filter : 0; }
@@ -130,7 +127,7 @@ static void text(Cpu *c, uint32_t s, int font, int x, int y, int colour) {
 static int grey_ok;                         /* EX. SETTING's greyed colours are in font 1 (screensetting_text) */
 void f_0880A7B0(Cpu *c);                    /* button symbol a0 (0 Circle, 1 Triangle, 2 Square, 3 Cross, 8 L, 9 R) at a1, a2 */
 #define SYM_CROSS  3
-#define SYM_X      0xB0                     /* after the longer name, PREVIEW (0x6C + 7 letters of 8), with a gap */
+#define SYM_X      (MENU_X + 8 * 7 + 8)     /* after the longer name, PREVIEW (7 letters of 8), with a gap */
 static void symbol(Cpu *c, int id, int x, int y) {
     uint32_t keep[8], ra = c->r[31]; memcpy(keep, &c->r[4], sizeof keep);
     c->r[4] = (uint32_t)id; c->r[5] = (uint32_t)x; c->r[6] = (uint32_t)y; f_0880A7B0(c);
@@ -238,7 +235,7 @@ int screensetting_frame(Cpu *c, uint32_t a0, int after) {
    of the longest value any row can show, from x 0xDC in 8-pixel letters, with 10 to spare (222 for
    WIDE NATIVE, the longest today). New values are counted here, so they never run past the bar. */
 #define BAR_X     0x60
-#define VALUE_X   0xDC
+#define VALUE_X   MENU_VALUE_X
 #define LETTER_W  8
 #define VALUE_LEN 11                        /* letters of a value on the bar: WIDE NATIVE, CRT LOTTES ... */
 /* NAME in at most N letters: cut, ending in '.' when it was longer */
@@ -267,8 +264,9 @@ int screensetting_bar_width(void) {
 int screensetting_text(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
     if (!wf_name) { wf_name = rt_alloc(16, 1, 4, "wide native"); if (wf_name) strcpy((char *)HOST(wf_name), "WIDE NATIVE"); }
-    if (filterscreen_on()) { filterscreen_text(c); return 1; }
     int r = (int8_t)RB(OPT + 7);
+    if (RB(OPT + 6) && RB(OPT + 5) == 3 && r >= 0 && r < rows()) menu_bar(c, r, rows());   /* GAME OPTION's bar (the FILTER screen moves it to its rows) */
+    if (filterscreen_on()) { filterscreen_text(c); return 1; }
     static const uint32_t names[R_ROWS] = { S_SIZE, S_WALL, 0, 0, 0, 0, 0, S_DEFAULT, S_EXIT };   /* by id; 0: ours */
     /* our words, 16 bytes each: VSYNC, FRAME TIMING, FILTER, HUD MESSAGES, PREVIEW, then the values ORIGINAL, SMOOTH,
        AUTO, 4:3, EDGES, then the filter's name */
@@ -284,21 +282,21 @@ int screensetting_text(Cpu *c, uint32_t a0, int after) {
                      }
     }
     grey_ok = exsetting_grey_font();
-    text(c, S_TITLE, 2, 0x50, 5, 0xB);
+    menu_gtitle(c, S_TITLE);
     for (int i = 0; i < rows(); i++) {
         int id = id_of(i);
         uint32_t s = names[id] ? names[id] : our_str ? our_str + 16u * (uint32_t)(id == R_VSYNC ? W_VSYNC : id == R_TIMING ? W_TIMING : id == R_HUD ? W_HUD :
                                                                           id == R_PREVIEW ? W_PREVIEW : W_FILTER) : 0;
-        if (s && disabled(i)) text_disabled(c, s, 1, 0x6C, row_y(i), i == r);
-        else if (s) text(c, s, 1, 0x6C, row_y(i), i == r ? C_CURSOR : C_TEXT);
+        if (s && disabled(i)) text_disabled(c, s, 1, MENU_X, row_y(i), i == r);
+        else if (s) text(c, s, 1, MENU_X, row_y(i), i == r ? C_CURSOR : C_TEXT);
     }
     int size = widescreen_value();
     uint32_t sname = size == 2 && wf_name ? wf_name : RW(SIZE_NAMES + 4u * (uint32_t)(size == 1));
-    text(c, sname, 1, 0xDC, row_y(pos_of(R_SIZE)), 0xB);
-    text(c, RW(WALL_NAMES + 4u * (uint32_t)RB(OPTS + 0x1FE)), 1, 0xDC, row_y(pos_of(R_WALL)), 0xB);
-    if (disabled(pos_of(R_VSYNC))) text_disabled(c, RW(ONOFF + 4u * (uint32_t)!!rt_vsync), 1, 0xDC, row_y(pos_of(R_VSYNC)), r == pos_of(R_VSYNC));
-    else text(c, RW(ONOFF + 4u * (uint32_t)!!rt_vsync), 1, 0xDC, row_y(pos_of(R_VSYNC)), 0xB);
-    if (our_str) text(c, our_str + 16u * (uint32_t)(W_TIMINGS + timing()), 1, 0xDC, row_y(pos_of(R_TIMING)), 0xB);
+    text(c, sname, 1, MENU_VALUE_X, row_y(pos_of(R_SIZE)), 0xB);
+    text(c, RW(WALL_NAMES + 4u * (uint32_t)RB(OPTS + 0x1FE)), 1, MENU_VALUE_X, row_y(pos_of(R_WALL)), 0xB);
+    if (disabled(pos_of(R_VSYNC))) text_disabled(c, RW(ONOFF + 4u * (uint32_t)!!rt_vsync), 1, MENU_VALUE_X, row_y(pos_of(R_VSYNC)), r == pos_of(R_VSYNC));
+    else text(c, RW(ONOFF + 4u * (uint32_t)!!rt_vsync), 1, MENU_VALUE_X, row_y(pos_of(R_VSYNC)), 0xB);
+    if (our_str) text(c, our_str + 16u * (uint32_t)(W_TIMINGS + timing()), 1, MENU_VALUE_X, row_y(pos_of(R_TIMING)), 0xB);
     if (our_str && FEATURE(SHADERS)) {          /* the filter's name, cut to the bar (the FILTER screen shows it whole) */
         char *d = (char *)HOST(our_str + 16u * W_FILTERS);
         static unsigned tick;                   /* the cursor on FILTER: the whole name scrolls by (a marquee) */
@@ -309,8 +307,8 @@ int screensetting_text(Cpu *c, uint32_t a0, int after) {
             at = at <= 0 ? 0 : at / 8 > moves ? moves : at / 8;
             memcpy(d, nm + at, VALUE_LEN); d[VALUE_LEN] = 0;
         } else { tick = 0; filter_short(nm, d, VALUE_LEN); }
-        if (shader_unavailable()) text_disabled(c, our_str + 16u * W_FILTERS, 1, 0xDC, row_y(R_FILTER), r == R_FILTER);
-        else text(c, our_str + 16u * W_FILTERS, 1, 0xDC, row_y(R_FILTER), 0xB);
+        if (shader_unavailable()) text_disabled(c, our_str + 16u * W_FILTERS, 1, MENU_VALUE_X, row_y(R_FILTER), r == R_FILTER);
+        else text(c, our_str + 16u * W_FILTERS, 1, MENU_VALUE_X, row_y(R_FILTER), 0xB);
     }
     if (FEATURE(SHADERS)) {                     /* Cross opens them: the game's Cross symbol after the name */
         symbol(c, SYM_CROSS, SYM_X, row_y(R_FILTER));
@@ -318,13 +316,14 @@ int screensetting_text(Cpu *c, uint32_t a0, int after) {
     }
     if (our_str) {
         uint32_t hs = our_str + 16u * (uint32_t)(W_HUDS + !!rt_hud_edges);
-        if (disabled(pos_of(R_HUD))) text_disabled(c, hs, 1, 0xDC, row_y(pos_of(R_HUD)), r == pos_of(R_HUD));
-        else text(c, hs, 1, 0xDC, row_y(pos_of(R_HUD)), 0xB);
+        if (disabled(pos_of(R_HUD))) text_disabled(c, hs, 1, MENU_VALUE_X, row_y(pos_of(R_HUD)), r == pos_of(R_HUD));
+        else text(c, hs, 1, MENU_VALUE_X, row_y(pos_of(R_HUD)), 0xB);
     }
     return 1;
 }
 
-/* the green bar (object kind 0xC, type 0xA; y from the table 0x08A37DA8[row], 240 - the row's y): on our row */
+/* its own green bar (object kind 0xC, type 0xA; y from the table 0x08A37DA8[row]): hidden, GAME OPTION's
+   is on the row instead (menu_bar, screensetting_text; 0.185.0) */
 int screensetting_bar(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
     uint32_t o = c->r[4];
@@ -333,6 +332,6 @@ int screensetting_bar(Cpu *c, uint32_t a0, int after) {
     WB(OPT + 7, (uint32_t)(ours(r) ? 0 : game_row(r)));
     inner_f_088BAA90(c);
     WB(OPT + 7, (uint32_t)r);
-    if (RB(OPT + 6) && RB(OPT + 5) == 3) { WH(o + 0xA, (uint32_t)(240 - row_y(r))); filterscreen_bar(o); }   /* (still SCREEN SETTING's) */
+    if (RB(OPT + 6) && RB(OPT + 5) == 3) WB(o + 0x5D, 0);   /* (still SCREEN SETTING's) */
     return 1;
 }

@@ -15,6 +15,7 @@
 #include "rt.h"
 #include "version.h"
 #include "ext_features.h"
+#include "menulist.h"                   /* the menus' one layout (0.185.0) */
 #include <string.h>
 #include <stdio.h>
 
@@ -192,6 +193,11 @@ static void free_obj(int *k) {
     *k = -1;
 }
 static void bar_on(Cpu *c) { if (bar < 0) bar = new_obj(c, 0xC, 4); }
+/* menulist.c (menu_bar): the same bar for the game's own lists (SCREEN SETTING, SAVE LOAD: their own bars
+   hidden), at bar_y, this frame; taken away when no list asks for two frames */
+static long list_bar_seen = -100;
+static int list_bar_live(void) { return (long)rt_vblank_count() - list_bar_seen <= 2; }
+void exsetting_list_bar(Cpu *c, int y) { list_bar_seen = (long)rt_vblank_count(); bar_on(c); bar_y = y; }
 static void bar_off(void) { free_obj(&bar); }
 /* The "2" of L2 and R2, after the L and R symbols: SELECT's S (font 6's picture, 0x09739DC0, at
  * 0,162: white letters 3 wide in a dark outline, 14 high with it) turned round, on our page at
@@ -201,9 +207,11 @@ static void bar_off(void) { free_obj(&bar); }
 #define TWO_V 224
 #define TWO_W 5
 #define TWO_H 14
-/* L and R are 8 wide (with their outline) and the other symbols are centred on x + 8 at 0x68:
-   L2 (8 + 5 - the shared outline = 12 wide) starts at 0x6A, its 2 at 0x6A + 7 */
-#define TWO_SYM_X 0x6A
+/* The button symbols' column: the labels' (menulist.h, MENU_X; 0x68 until 0.185.0). L and R are 8 wide
+   (with their outline) and the other symbols are centred on x + 8 at SYM_X: L2 (8 + 5 - the shared
+   outline = 12 wide) starts at SYM_X + 2, its 2 at that + 7 */
+#define SYM_X     MENU_X
+#define TWO_SYM_X (SYM_X + 2)
 #define TWO_X (TWO_SYM_X + 7)
 static void two_build(void) {
     uint32_t t = FONT6_TEX;
@@ -292,23 +300,7 @@ static int anthology_available(void) { return anthology_files_present(); }
    none to add to (greyed and shown OFF; the maintainer, 2026-11-26) */
 static int sism_select_available(void) { return hawk_walkback_available() && (int8_t)RB(0x08A058A0u + 516) != 0; }
 
-/* Strings drawn by the text queue must stay in guest memory until the text pass: each host string gets a
-   slot of its own, once, in a pool of ours (the same string, the same slot, every frame) */
-#define POOL_SIZE 0x2000u
-static uint32_t pool, pool_used;
-static const char *pool_key[256];
-static uint32_t pool_at[256];
-static int pool_n;
-static uint32_t gstr(const char *s) {
-    for (int i = 0; i < pool_n; i++) if (pool_key[i] == s) return pool_at[i];
-    size_t n = strlen(s) + 1;
-    if (!pool) { pool = rt_alloc(POOL_SIZE, 1, 16, "ex. setting text"); pool_used = 0; }
-    if (!pool || pool_n == 256 || pool_used + n > POOL_SIZE) return STR(S_EXIT);   /* (never: the strings are few) */
-    uint32_t a = pool + pool_used; pool_used += (uint32_t)((n + 3) & ~3u);
-    memcpy(HOST(a), s, n);
-    pool_key[pool_n] = s; pool_at[pool_n++] = a;
-    return a;
-}
+/* (EX. SETTING's own pool of strings, gstr, gave way to menulist.c's menu_str in 0.185.0) */
 
 static uint16_t rgb15(int r, int g, int b) { return (uint16_t)(0x8000u | (uint32_t)(r >> 3) | (uint32_t)(g >> 3) << 5 | (uint32_t)(b >> 3) << 10); }
 
@@ -415,7 +407,7 @@ static void page_features_default(int pg) {
     }
 }
 static int count_names(const char *const *n) { int k = 0; while (n[k]) k++; return k; }
-static int ex_row_y(int r) { return 0x1C + 14 * r; }
+static int ex_row_y(int r) { return menu_row_y(r, 12); }   /* GAME OPTION's rows (menulist.c; 0x1C + 14 r until 0.185.0) */
 static void page_defaults(int pg) {
     if (pg == PG_UNLOCKS) cheats_unlocks_default_unlocks();
     else if (pg == PG_FIGHTERS12) cheats_unlocks_default_fighters(0, 1);
@@ -462,7 +454,7 @@ static void arrows_on(Cpu *c) {
 static void arrows_off(void) { free_obj(&arrow[0]); free_obj(&arrow[1]); free_obj(&scroll[0]); free_obj(&scroll[1]); other_arrow_y = -1; }
 static int arrows_in_use(void) { return (mode == M_EX && page_count() > 1) || mode == M_PEDIT; }
 static int erow_y(int r);
-static int arrows_row_y(void) { return other_arrow_y >= 0 ? other_arrow_y : mode == M_PEDIT ? erow_y(0) : ex_row_y(0); }
+static int arrows_row_y(void) { return other_arrow_y >= 0 ? other_arrow_y : mode == M_PEDIT ? erow_y(0) : ex_row_y(0); }   /* beside the first row */
 static void arrow_frame(uint32_t o, int side) {
     two_frame(o, 0);                                          /* drawn like the 2: then ours */
     int u = ARROW_U + side * 8;
@@ -529,7 +521,7 @@ void exsetting_other_arrows(Cpu *c, int y, int x, int up_y, int down_y) {
 
 static void grey_font_on(void);
 static void ex_open(Cpu *c) {
-    mode = M_EX; page = first_page(); row = 0; bar_y = 239 - ex_row_y(0);
+    mode = M_EX; page = first_page(); row = 0; bar_y = menu_bar_y(0, 12);
     WB(OPT + 5, EX_ITEM + 1); WB(OPT + 7, 0); bar_on(c); if (page_count() > 1) arrows_on(c); grey_font_on(); sound(c, 0x39);
 }
 static void ex_close(Cpu *c, int snd) { mode = M_MENU; WB(OPT + 5, 0); WB(OPT + 7, 0); bar_off(); arrows_off(); bar_y = -1; settings_save(); sound(c, snd); }
@@ -690,27 +682,21 @@ static void ex_screen(Cpu *c) {
     else if ((p & B_CONFIRM) && row == n - 1) { ex_close(c, 0x39); return; }   /* EXIT chosen: a confirm */
     else if (p & B_BACK) { ex_close(c, 0x2F); return; }
     rows = pages[page].rows; n = pages[page].n; r = &rows[row];
-    WB(OPT + 7, (uint32_t)row); bar_y = 239 - ex_row_y(row);
-    {   /* the page's own banner (EX. GAME, EX. DISPLAY, ...) where "EX. SETTING" was */
-        const char *t = pages[page].title;
-        text(c, gstr(t), 2, 0xC0 - 8 * (int)strlen(t), 5, 0xB);
-    }
-    for (int i = 0; i < n; i++) {
+    WB(OPT + 7, (uint32_t)row); bar_y = menu_bar_y(row, n);
+    menu_title(c, pages[page].title);                         /* the page's own banner (EX. GAME, EX. DISPLAY, ...) */
+    MenuRow mr[16];
+    for (int i = 0; i < n && i < 16; i++) {
         int greyed = row_greyed(&rows[i]);
-        int y = ex_row_y(i), colour = greyed ? (i == row ? GREYED_ON : GREYED) : i == row ? 0xB : 0xA;
-        text(c, gstr(rows[i].label), 1, 0x30, y, colour);
+        memset(&mr[i], 0, sizeof mr[i]);
+        mr[i].label = rows[i].label; mr[i].greyed = greyed;
         if (rows[i].value) {
             int k = count_names(rows[i].names), v = greyed && rows[i].available ? 0 : *rows[i].value;   /* unavailable: OFF */
-            text(c, gstr(rows[i].names[v >= 0 && v < k ? v : 0]), 1, pages[page].value_x, y, greyed ? (i == row ? GREYED_ON : GREYED) : 0xB);   /* values: always yellow, as GAME OPTION */
+            mr[i].value = rows[i].names[v >= 0 && v < k ? v : 0];
         }
     }
-    for (int k = 0; k < 2; k++) if (r->what[k][0]) text(c, gstr(r->what[k]), 0, 0x30, WHAT_Y + 10 * k, 9);
-    {                                                         /* the page number, 1/1 too (the user, 0.127.0) */
-        static const char *const numbers[N_PAGES][N_PAGES] = { { "1/1" }, { "1/2", "2/2" }, { "1/3", "2/3", "3/3" },
-            { "1/4", "2/4", "3/4", "4/4" }, { "1/5", "2/5", "3/5", "4/5", "5/5" }, { "1/6", "2/6", "3/6", "4/6", "5/6", "6/6" },
-            { "1/7", "2/7", "3/7", "4/7", "5/7", "6/7", "7/7" } };
-        text(c, gstr(numbers[page_count() - 1][page_pos(page)]), 2, 0x178 - 48, PAGE_Y, 9);
-    }
+    menu_rows(c, mr, n, row, -1);                             /* (the value column: GAME OPTION's, or past the page's longest label) */
+    menu_description(c, r->what[0][0] ? r->what[0] : NULL, r->what[1][0] ? r->what[1] : NULL);
+    menu_page(c, page_pos(page), page_count());               /* the page number, 1/1 too (the user, 0.127.0) */
     text(c, STR(S_VERSION), 0, VERSION_X, VERSION_Y, 0xA);   /* The project's version, bottom right in the small font: just shown */
 }
 
@@ -780,14 +766,10 @@ static const char *const pl_what[N_PL][2] = {
     { "EACH PAD'S BUTTONS, P1 TO P4.", "L AND R TURN THE PAGE." },
     { "PLAY TEST YOUR BUTTONS. THE PAD", "THAT PRESSES CROSS PLAYS." },
     { "SAVE AND BACK TO OPTION MODE.", "" } };
-#define PL_X     0x6C                       /* as SCREEN SETTING's rows */
-#define PL_SYM_X 0xB8                       /* the Cross symbol: after CONTROLS (0x6C + 8 letters of 8), with a gap */
-#define SYM_CROSS 3
 static int pl_row;
-static int pl_y(int r) { return 0x76 - ((N_PL - 1) * 0x18 + 12) / 2 + 0x18 * r; }
 static void players_show(Cpu *c, int at) {
     mode = M_PLAYERS; pl_row = at; WB(OPT + 5, EX_ITEM + 1); WB(OPT + 7, (uint32_t)at);
-    bar_y = 239 - pl_y(at); bar_on(c); grey_font_on();
+    bar_y = menu_bar_y(at, N_PL); bar_on(c); grey_font_on();
 }
 static void players_open(Cpu *c, int at) { players_show(c, at); sound(c, 0x39); }
 static void players_close(Cpu *c, int snd) { mode = M_MENU; WB(OPT + 5, 0); WB(OPT + 7, 0); bar_off(); bar_y = -1; settings_save(); sound(c, snd); }
@@ -813,14 +795,14 @@ static void players_screen(Cpu *c) {
     else if ((p & B_CONFIRM) && pl_row == PL_CONTROLS) { pedit_open(c, 0); return; }
     else if ((p & B_CONFIRM) && pl_row == PL_EXIT) { players_close(c, 0x39); return; }
     else if (p & B_BACK) { players_close(c, 0x2F); return; }
-    WB(OPT + 7, (uint32_t)pl_row); bar_y = 239 - pl_y(pl_row);
+    WB(OPT + 7, (uint32_t)pl_row); bar_y = menu_bar_y(pl_row, N_PL);
     title(c, S_PLAYER);
-    for (int r = 0; r < N_PL; r++) {
-        int grey = r == PL_PREVIEW && !preview_ready();      /* just back from one: greyed for a second, until Cross is let go */
-        text(c, gstr(pl_label[r]), 1, PL_X, pl_y(r), grey ? (r == pl_row ? GREYED_ON : GREYED) : r == pl_row ? 0xB : 0xA);
-        if (r != PL_EXIT) symbol(c, 0, SYM_CROSS, PL_SYM_X, pl_y(r));
-    }
-    for (int k = 0; k < 2; k++) if (pl_what[pl_row][k][0]) text(c, gstr(pl_what[pl_row][k]), 0, 0x30, WHAT_Y + 10 * k, 9);
+    MenuRow mr[N_PL];
+    memset(mr, 0, sizeof mr);
+    for (int r = 0; r < N_PL; r++) { mr[r].label = pl_label[r]; mr[r].cross = r != PL_EXIT; }
+    mr[PL_PREVIEW].greyed = !preview_ready();                 /* just back from one: greyed for a second, until Cross is let go */
+    menu_rows(c, mr, N_PL, pl_row, -1);
+    menu_description(c, pl_what[pl_row][0][0] ? pl_what[pl_row][0] : NULL, pl_what[pl_row][1][0] ? pl_what[pl_row][1] : NULL);
     text(c, STR(S_VERSION), 0, VERSION_X, VERSION_Y, 0xA);
 }
 
@@ -836,7 +818,7 @@ enum { E_SQ, E_TR, E_L, E_CR, E_CI, E_R, E_SEL, E_L2, E_R2, E_CMD, E_TYPE, E_RAP
 #define N_ATTACKS 0x37                      /* 0x088B7D08 limit */
 #define ATTACK_NAMES 0x08A37B44u
 static const uint32_t table_cmd = 0x08A37A5Cu, table_type = 0x08A37A68u, table_rapid = 0x08A37A70u;
-static int erow_y(int r) { return 0x18 + 14 * r; }
+static int erow_y(int r) { return menu_row_y(r, N_EROWS); }   /* (0x18 + 14 r until 0.185.0) */
 static int cpage;                           /* the CONTROLS page shown: control_pads[cpage] is editing */
 /* The attack pictures of the game's BUTTON CONFIG (L / M / H with a fist or a foot, "Taunt"): objects
  * of kind 0x93, types 0x24 - 0x2A (0x08822EAC makes one; once a frame 0x088BB268, which shows the
@@ -875,7 +857,7 @@ static int icon_show(Cpu *c, int r, int v, int y) {
     uint32_t o = icon[r];
     if (v < 0 || v >= 15) { WB(o + 1, 0); return 0; }
     if (icon_v[r] != v) { call2(c, f_0882196C, o, RW(ICON_ANIMS + 4u * (uint32_t)v)); icon_v[r] = v; }
-    WH(o + 0x12, 0xB0); WH(o + 0x16, (uint32_t)(240 - y)); WB(o + 1, 1);
+    WH(o + 0x12, MENU_VALUE_X); WH(o + 0x16, (uint32_t)(240 - y)); WB(o + 1, 1);
     return 1;
 }
 /* their once-a-frame: just drawn where pedit_screen put them */
@@ -889,7 +871,7 @@ int exsetting_attack_picture(Cpu *c, uint32_t a0, int after) {
 }
 static void pedit_open(Cpu *c, int page) {
     mode = M_PEDIT; cpage = page; editing = control_pads[page]; row = 0; WB(OPT + 5, EX_ITEM + 1); WB(OPT + 7, 0);
-    bar_y = 239 - erow_y(0); bar_on(c); two_on(c); icons_on(c, 0); arrows_on(c); sound(c, 0x39);
+    bar_y = menu_bar_y(0, N_EROWS); bar_on(c); two_on(c); icons_on(c, 0); arrows_on(c); sound(c, 0x39);
 }
 static void pedit_turn(Cpu *c, int step) {
     cpage = (cpage + step + N_CONTROL_PAGES) % N_CONTROL_PAGES; editing = control_pads[cpage];
@@ -906,8 +888,7 @@ static void pedit_screen(Cpu *c) {
     int step = (p & 1) ? 1 : (p & 2) ? -1 : 0;               /* right / left */
     if (p & 8) { row = (row + N_EROWS - 1) % N_EROWS; sound(c, 0x38); }
     else if (p & 4) { row = (row + 1) % N_EROWS; sound(c, 0x38); }
-    else if (p & (B_L | B_R)) pedit_turn(c, (p & B_R) ? 1 : -1);
-    else if (step && row >= E_DEFAULT) pedit_turn(c, step);
+    else if (menu_page_step(p, row, E_DEFAULT)) pedit_turn(c, menu_page_step(p, row, E_DEFAULT));
     else if ((p & B_CONFIRM) && row == E_DEFAULT) { memcpy(cfg, pcfg_default, 20); rt_l2[editing] = 6; rt_r2[editing] = 7; sound(c, 0x39); }
     else if (((p & B_CONFIRM) && row == E_EXIT) || (p & B_BACK)) {
         two_off(); icons_off(c); arrows_off(); settings_save(); sound(c, (p & B_BACK) ? 0x2F : 0x39);
@@ -925,27 +906,24 @@ static void pedit_screen(Cpu *c) {
         sound(c, 0x38);
     }
     cfg = pcfg_block(editing);                                /* (the page may have turned) */
-    WB(OPT + 7, (uint32_t)row); bar_y = 239 - erow_y(row);
+    WB(OPT + 7, (uint32_t)row); bar_y = menu_bar_y(row, N_EROWS);
     title(c, S_P1C + editing);
     padicons_bubble(editing, 0xC0 - 8 * (int)strlen(strings[S_P1C + editing]) - 16 - 8, 5);   /* before the banner (font 2: 16 a letter; the bubble 16) */
-    {
-        static const char *const numbers[4][4] = { { "1/1" }, { "1/2", "2/2" }, { "1/3", "2/3", "3/3" }, { "1/4", "2/4", "3/4", "4/4" } };
-        if (N_CONTROL_PAGES <= 4) text(c, gstr(numbers[N_CONTROL_PAGES - 1][cpage]), 2, 0x178 - 48, PAGE_Y, 9);
-    }
+    menu_page(c, cpage, N_CONTROL_PAGES);
     static const signed char sym[9] = { 2, 1, 8, 3, 0, 9, -1, 8, 9 };   /* button symbols (font 5); -1 SELECT */
     for (int r = 0; r < N_EROWS; r++) {
         int y = erow_y(r), colour = r == row ? 0xB : 0xA;
         if (r <= E_R2) {
-            int x = (sym[r] == 8 || sym[r] == 9) ? 0x6C : 0x68;
+            int x = (sym[r] == 8 || sym[r] == 9) ? SYM_X + 4 : SYM_X;
             if (r == E_L2 || r == E_R2) x = TWO_SYM_X;
             if (sym[r] < 0) symbol(c, 1, 0, x, y); else symbol(c, 0, sym[r], x, y);
             int tmp, v = *attack_of(r, cfg, &tmp);
-            if (!icon_show(c, r, v, y)) text(c, v == 14 ? STR(S_TAUNT) : RW(ATTACK_NAMES + 4u * (uint32_t)v), 1, 0xB0, y, 0xB);   /* values: always yellow */
+            if (!icon_show(c, r, v, y)) text(c, v == 14 ? STR(S_TAUNT) : RW(ATTACK_NAMES + 4u * (uint32_t)v), 1, MENU_VALUE_X, y, 0xB);   /* values: always yellow */
         } else {
-            text(c, STR(S_COMMAND + (r - E_CMD)), 1, 0x68, y, colour);
-            if (r == E_CMD) text(c, RW(table_cmd + 4u * (cfg[0x10] % 3)), 1, 0xB0, y, 0xB);
-            if (r == E_TYPE) text(c, RW(table_type + 4u * (cfg[0x11] & 1)), 1, 0xB0, y, 0xB);
-            if (r == E_RAPID) text(c, RW(table_rapid + 4u * (cfg[0x12] & 1)), 1, 0xB0, y, 0xB);
+            text(c, STR(S_COMMAND + (r - E_CMD)), 1, MENU_X, y, colour);
+            if (r == E_CMD) text(c, RW(table_cmd + 4u * (cfg[0x10] % 3)), 1, MENU_VALUE_X, y, 0xB);
+            if (r == E_TYPE) text(c, RW(table_type + 4u * (cfg[0x11] & 1)), 1, MENU_VALUE_X, y, 0xB);
+            if (r == E_RAPID) text(c, RW(table_rapid + 4u * (cfg[0x12] & 1)), 1, MENU_VALUE_X, y, 0xB);
         }
     }
 }
@@ -984,6 +962,7 @@ static void option_frame(Cpu *c) {
     if (mode == M_EX) { ex_screen(c); return; }
     if (mode == M_PLAYERS) { players_screen(c); return; }
     if (mode == M_PEDIT) { pedit_screen(c); return; }
+    if (bar >= 0 && !list_bar_live()) { bar_off(); bar_y = -1; }   /* (a list's bar no longer asked for) */
     if (!RB(OPT + 6)) {                                       /* on the menu: the cursor is our item */
         item_v = RB(OPT + 1);
         uint32_t p = pressed();
@@ -1074,12 +1053,14 @@ int exsetting_green_bar(Cpu *c, uint32_t a0, int after) {
         if (mode == M_PEDIT) two_frame(o, erow_y(E_L2 + i)); else WB(o + 0x5D, 0);
         return 1;
     }
-    if (!((mode == M_EX || mode == M_PLAYERS || mode == M_PEDIT) && bar >= 0 && o == obj(bar))) { inner_f_088BA8F4(c); return 1; }
+    int ours = mode == M_EX || mode == M_PLAYERS || mode == M_PEDIT || (mode == M_MENU && list_bar_live());
+    if (!(ours && bar >= 0 && o == obj(bar))) { inner_f_088BA8F4(c); return 1; }
     uint32_t k5 = RB(OPT + 5), k6 = RB(OPT + 6);
     WB(OPT + 5, 1); WB(OPT + 6, 1);
     inner_f_088BA8F4(c);
     WB(OPT + 5, k5); WB(OPT + 6, k6);
     if (bar_y >= 0) WH(o + 0xA, (uint32_t)bar_y);
+    if (mode == M_MENU) { int filterscreen_on(void); void filterscreen_bar(uint32_t o); if (filterscreen_on() || RB(OPT + 5) == 3) filterscreen_bar(o); }   /* SCREEN SETTING's FILTER screen: its rows' bar */
     return 1;
 }
 
@@ -1104,7 +1085,6 @@ enum { SL_SAVE, SL_LOAD, SL_DELETE, SL_AUTO, SL_IMPORT, SL_EXPORT, SL_EXIT, SL_R
 /* After the game's save or load returns, the frame it returns into is only half drawn (black on
    screen), and the next has the bar where the game's own table puts it: hold until the menu is whole */
 #define SL_AFTER      4
-static int sl_y(int r) { return 0x26 + 0x14 * r; }       /* up a little: room for the status line under EXIT */
 static char sl_msg[2][48];
 static long sl_msg_until;
 static uint32_t sl_strings;                 /* our strings in guest memory: IMPORT, EXPORT, the message */
@@ -1137,6 +1117,40 @@ static void sl_game_load(Cpu *c) {
     rt_hold_display_set(SL_AFTER);
     WW(SLOTS + 0xC, k0); memcpy(&c->r[4], keep, sizeof keep); c->r[31] = ra;
 }
+/* GAME OPTION's text (0x088B8894, option_mode.c's go_text), through the menus' one layout (menulist.c,
+ * 0.185.0): the twelve names and the values drawn as text, the cursor's row lit. GAME OPTION's grid is the
+ * layout's, so it looks as the game draws it; DIFFICULTY's and DAMAGE's stars and TIME's no-limit are the
+ * game's pictures, placed by it. */
+#define GO_TIMES   0x08A379C0u              /* text by GAME + 47 (3, no limit, is a picture) */
+#define GO_ROUNDS  0x08A379D0u              /* by GAME + 76 */
+#define GO_SPEEDS  0x08A379DCu              /* by TIMER + 1 */
+#define GO_GAUGES  0x08A37AE4u              /* by GAME + 119 */
+#define GO_SELECTS 0x08A37AECu              /* by SYS + 516 */
+#define GO_SIDES   0x08A37B34u              /* by SYS + 511 */
+#define GO_VOLUMES 0x08A37AF4u              /* by GAME + 187 / + 188 */
+#define GO_GAME    0x08E75910u
+#define GO_SYS     0x08A058A0u
+#define GO_TIMER   0x08B02E0Cu
+int exsetting_game_option_text(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    if (after) return 0;
+    static const uint16_t labels[12] = { 0x990, 0x99C, 0x9A4, 0x9AC, 0x9B4, 0x9BC, 0x9C8, 0x9D4, 0x9E0, 0x9EC, 0x8A4, 0x9F8 };
+    MenuRow mr[12];
+    memset(mr, 0, sizeof mr);
+    for (int r = 0; r < 12; r++) mr[r].glabel = 0x089FF000u + labels[r];
+    int8_t time = (int8_t)RB(GO_GAME + 47);
+    if (time != 3) mr[1].gvalue = RW(GO_TIMES + 4u * (uint32_t)time);
+    mr[2].gvalue = RW(GO_ROUNDS + 4u * (uint32_t)(int8_t)RB(GO_GAME + 76));
+    mr[4].gvalue = RW(GO_SPEEDS + 4u * (uint32_t)(int8_t)RB(GO_TIMER + 1));
+    mr[5].gvalue = RW(GO_GAUGES + 4u * (uint32_t)(int8_t)RB(GO_GAME + 119));
+    mr[6].gvalue = RW(GO_SELECTS + 4u * (uint32_t)(int8_t)RB(GO_SYS + 516));
+    mr[7].gvalue = RW(GO_SIDES + 4u * RB(GO_SYS + 511));
+    mr[8].gvalue = RW(GO_VOLUMES + 4u * (uint32_t)(int8_t)RB(GO_GAME + 187));
+    mr[9].gvalue = RW(GO_VOLUMES + 4u * (uint32_t)(int8_t)RB(GO_GAME + 188));
+    menu_rows(c, mr, 12, (int8_t)RB(OPT + 7), MENU_VALUE_X);
+    return 1;
+}
+
 /* GAME OPTION > DEFAULT (0x088B67B8, a0 the system data): the game's defaults, but MODE SELECT ON, as a
    new save of ours has it (sysdata.c) */
 int exsetting_game_option_default(Cpu *c, uint32_t a0, int after) {
@@ -1212,12 +1226,13 @@ int exsetting_save_load_text(Cpu *c, uint32_t a0, int after) {
     }
     static const uint32_t game_str[SL_ROWS] = { 0x089FF914u, 0x089FF91Cu, 0x089FF924u, 0x089FF92Cu, 0, 0, 0x089FF8ACu };
     int r = (int8_t)RB(OPT + 7);
-    text(c, 0x089FF938u, 2, 0x78, 5, 0xB);                   /* SAVE LOAD */
-    for (int i = 0; i < SL_ROWS; i++) {
-        uint32_t s = game_str[i] ? game_str[i] : sl_strings + (i == SL_IMPORT ? 0 : 0x10);
-        text(c, s, 1, 0x80, sl_y(i), i == r ? 0xB : 0xA);
-    }
-    text(c, RW(0x08A37AACu + 4u * (uint32_t)((int8_t)RB(0x08A058A0u + 0x4F) & 1)), 1, 0xE0, sl_y(SL_AUTO), 0xB);   /* AUTO SAVE ON / OFF */
+    menu_gtitle(c, 0x089FF938u);                              /* SAVE LOAD */
+    MenuRow mr[SL_ROWS];
+    memset(mr, 0, sizeof mr);
+    for (int i = 0; i < SL_ROWS; i++) mr[i].glabel = game_str[i] ? game_str[i] : sl_strings + (i == SL_IMPORT ? 0 : 0x10);
+    mr[SL_AUTO].gvalue = RW(0x08A37AACu + 4u * (uint32_t)((int8_t)RB(0x08A058A0u + 0x4F) & 1));   /* AUTO SAVE ON / OFF */
+    menu_rows(c, mr, SL_ROWS, r, MENU_VALUE_X);               /* (GAME OPTION's grid: 0x80 / 0xE0 until 0.185.0) */
+    if (RB(OPT + 6) && RB(OPT + 5) == SL_ITEM + 1 && r >= 0 && r < SL_ROWS) menu_bar(c, r, SL_ROWS);   /* GAME OPTION's bar (its own hidden) */
     if ((long)rt_vblank_count() < sl_msg_until)
         for (int k = 0; k < 2; k++) if (sl_msg[k][0]) {
             strcpy((char *)HOST(sl_strings + 0x20 + 0x30u * (uint32_t)k), sl_msg[k]);
@@ -1226,9 +1241,11 @@ int exsetting_save_load_text(Cpu *c, uint32_t a0, int after) {
     return 1;
 }
 
-/* SAVE LOAD's bar (object kind 0xC, type 0x14), once a frame: on our row (its y is 240 - the row's) */
+/* SAVE LOAD's own bar (object kind 0xC, type 0x14), once a frame: hidden; GAME OPTION's is on its row
+   instead (menu_bar, from the text above: 0.185.0) */
 int exsetting_save_load_bar(Cpu *c, uint32_t o, int after) {
-    if (after && RB(OPT + 6) && RB(OPT + 5) == SL_ITEM + 1 && mode == M_MENU) WH(o + 0xA, (uint32_t)(240 - sl_y((int8_t)RB(OPT + 7))));
+    (void)c;
+    if (after && RB(OPT + 6) && RB(OPT + 5) == SL_ITEM + 1 && mode == M_MENU) WB(o + 0x5D, 0);
     return 0;
 }
 
@@ -1260,7 +1277,7 @@ static uint32_t picon[2];
 static int picon_v[2];
 /* its rows: fourteen 13 apart from 0x18 (P1 - P4 CONFIG's are 14 apart: here EXIT came to the screen's
    bottom edge, under the fight's gauges) */
-static int prow_y(int r) { return 0x18 + 13 * r; }
+static int prow_y(int r) { return menu_row_y(r, N_EROWS); }   /* the long lists' rows (menulist.c): 0x18 + 13 r, as before */
 static int pause_live(void) { return (long)rt_vblank_count() - pause_seen <= 2; }
 static int game_row(int ex) { return ex <= E_SEL ? ex : ex <= E_R2 ? 7 : ex - 2; }
 static uint32_t call3(Cpu *c, void (*f)(Cpu *), uint32_t a0, uint32_t a1, uint32_t a2) {
@@ -1349,38 +1366,19 @@ int exsetting_pause_text(Cpu *c, uint32_t a0, int after) {
     uint8_t *cfg = HOST(cfgs + 20u * (uint32_t)pl);
     int cur = pex[pl];
     static const signed char sym[9] = { 2, 1, 8, 3, 0, 9, -1, 8, 9 };
-    /* the game's pictures' column (+0x12): the x most of them have. One of them was seen drawn left of
-       the others, and higher (the maintainer, 2026-11-29: Triangle's M PUNCH); all go to that column */
-    int pic_x = -1;
-    {
-        int xs[16], n = 0, best = 0;
-        for (int k = 0; k < 16; k++) {
-            uint32_t o = PICONS - 0xC0u * (uint32_t)k;
-            if (RB(o) && RB(o + 2) == 0 && RB(o + 3) >= (uint32_t)(pl * 8 + 1) && RB(o + 3) <= (uint32_t)(pl * 8 + 1 + E_SEL)) xs[n++] = (int16_t)RH(o + 0x12);
-        }
-        for (int i = 0; i < n; i++) {
-            int same = 0;
-            for (int j = 0; j < n; j++) same += xs[j] == xs[i];
-            if (same > best) { best = same; pic_x = xs[i]; }
-        }
-        if (best < 2) pic_x = -1;
-    }
     for (int r = 0; r < N_EROWS; r++) {
         int y = prow_y(r), colour = r == cur ? 0xB : 0xA;
         if (r <= E_R2) {
-            int x = (sym[r] == 8 || sym[r] == 9) ? 0x6C : 0x68;
+            int x = (sym[r] == 8 || sym[r] == 9) ? SYM_X + 4 : SYM_X;
             if (r == E_L2 || r == E_R2) x = TWO_SYM_X;
             if (sym[r] < 0) symbol(c, 1, 0, x, y); else symbol(c, 0, sym[r], x, y);
             int v = r <= E_SEL ? (cfg[2 * r] | cfg[2 * r + 1] << 8) : r == E_L2 ? rt_l2[pl] : rt_r2[pl];
             if (r <= E_SEL) {                                 /* the game's picture, moved to our row */
-                for (int k = 0; k < 16; k++) {
+                for (int k = 0; k < 16; k++) {                 /* the game's picture, moved to our row, at the values' column */
                     uint32_t o = PICONS - 0xC0u * (uint32_t)k;
-                    if (RB(o) && RB(o + 2) == 0 && RB(o + 3) == (uint32_t)(pl * 8 + 1 + r)) {
-                        WH(o + 0x16, (uint32_t)(240 - y));
-                        if (pic_x >= 0) WH(o + 0x12, (uint32_t)pic_x);   /* (one came in off its column: 0.183.0) */
-                    }
+                    if (RB(o) && RB(o + 2) == 0 && RB(o + 3) == (uint32_t)(pl * 8 + 1 + r)) { WH(o + 0x12, MENU_VALUE_X); WH(o + 0x16, (uint32_t)(240 - y)); }
                 }
-                if (v >= 15) text(c, RW(ATTACK_NAMES + 4u * (uint32_t)v), 1, 0xB0, y, 0xB);
+                if (v >= 15) text(c, RW(ATTACK_NAMES + 4u * (uint32_t)v), 1, MENU_VALUE_X, y, 0xB);
             } else {
                 selectscreen_two(TWO_X, y + 2);
                 uint32_t o = picon[r - E_L2];
@@ -1389,14 +1387,14 @@ int exsetting_pause_text(Cpu *c, uint32_t a0, int after) {
                     call2(c, f_0882196C, o, RW(PAUSE_ANIMS + 4u * (uint32_t)v));
                     if (RB(o + 4)) picon_v[r - E_L2] = v;
                 }
-                if (o && RB(o) && RB(o + 2) == 0) { WH(o + 0x12, pic ? 0xB0 : (uint16_t)-200); WH(o + 0x16, (uint32_t)(240 - y)); }
-                if (!pic) text(c, RW(ATTACK_NAMES + 4u * (uint32_t)v), 1, 0xB0, y, 0xB);
+                if (o && RB(o) && RB(o + 2) == 0) { WH(o + 0x12, pic ? MENU_VALUE_X : (uint16_t)-200); WH(o + 0x16, (uint32_t)(240 - y)); }
+                if (!pic) text(c, RW(ATTACK_NAMES + 4u * (uint32_t)v), 1, MENU_VALUE_X, y, 0xB);
             }
         } else {
-            text(c, STR(S_COMMAND + (r - E_CMD)), 1, 0x68, y, colour);
-            if (r == E_CMD) text(c, RW(pause_cmd + 4u * (cfg[0x10] % 3)), 1, 0xB0, y, 0xB);
-            if (r == E_TYPE) text(c, RW(pause_type + 4u * (cfg[0x11] & 1)), 1, 0xB0, y, 0xB);
-            if (r == E_RAPID) text(c, RW(pause_rapid + 4u * (cfg[0x12] & 1)), 1, 0xB0, y, 0xB);
+            text(c, STR(S_COMMAND + (r - E_CMD)), 1, MENU_X, y, colour);
+            if (r == E_CMD) text(c, RW(pause_cmd + 4u * (cfg[0x10] % 3)), 1, MENU_VALUE_X, y, 0xB);
+            if (r == E_TYPE) text(c, RW(pause_type + 4u * (cfg[0x11] & 1)), 1, MENU_VALUE_X, y, 0xB);
+            if (r == E_RAPID) text(c, RW(pause_rapid + 4u * (cfg[0x12] & 1)), 1, MENU_VALUE_X, y, 0xB);
         }
     }
     return 1;
@@ -1407,5 +1405,12 @@ int exsetting_config_green_bar(Cpu *c, uint32_t o, int after) {
     if (!after || !pause_live() || RW(o + 0x7C) != PCTX) return 0;
     int pl = (int16_t)RH(o + 0x66);
     if (pl >= 0 && pl <= 2) WH(o + 0xA, (uint32_t)(240 - prow_y(pex[pl])));
+    /* (0.185.0) from the labels' column (the game's table puts it at the symbols' old one, 0x68), and as
+       much wider: x is set from the table every frame, the width once */
+    static int base_w = -1;
+    int w = (int16_t)RH(o + 14);
+    WH(o + 6, (uint32_t)((int16_t)RH(o + 6) - (0x68 - SYM_X)));
+    if (base_w < 0) base_w = w;
+    if (w == base_w) WH(o + 14, (uint32_t)(base_w + (0x68 - SYM_X)));
     return 0;
 }

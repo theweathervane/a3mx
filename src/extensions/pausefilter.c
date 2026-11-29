@@ -60,6 +60,7 @@ static long seen = -100;
 static uint32_t buf;                         /* guest memory: the FILTER row's text, the hint line */
 
 #include "preview.h"
+#include "menulist.h"                   /* pop-up menus: the panel and bar as wide as the rows (0.186.0) */
 static int on(void) { return FEATURE(SHADERS) && FEATURE(MENUS); }   /* the FILTER row */
 static uint32_t ret_name;                    /* guest memory: the PREVIEW's last row (preview_return_name) */
 static void sound(Cpu *c, int id) {
@@ -107,19 +108,29 @@ int pausefilter_options_row(Cpu *c, uint32_t a0, int after) {
     return 0;
 }
 
+/* The panel's and bar's width for the rows shown (menulist.c, menu_popup_width): CONTINUE, BUTTON
+   CONFIG, FILTER (with our row) and the last row (MODE MENU, or the PREVIEW's screen, which overran the
+   game's 160: SCREEN SETTING, PLAYER CONFIG; the maintainer, 2026-11-29) */
+static int popup_w(void) {
+    const char *rows[4] = { "CONTINUE", "BUTTON CONFIG", on() ? "FILTER" : NULL, preview_on() ? preview_return_name() : "MODE MENU" };
+    return menu_popup_width(rows, 4);
+}
+static int popup_ours(void) { return (on() && (long)rt_vblank_count() - seen <= 2) || preview_on(); }
+
 /* its bar (0x088889A0, a0 the bar): after, on our row, once the menu has opened (the game's own +129);
    on the FILTER screen on its cursor's row, as wide */
 #define BAR_X  112
 #define BAR_W  160
 int screensetting_pause_cursor(Cpu *c, uint32_t o, int after) {
     (void)c;
-    if (!after || !on() || (long)rt_vblank_count() - seen > 2 || RB(0x0950FF40u) != 1 || !RB(o + 93) || !RB(o + 129)) return 0;
+    if (!after || !popup_ours() || RB(0x0950FF40u) != 1 || !RB(o + 93) || !RB(o + 129)) return 0;
+    if (!on()) { WH(o + 6, (uint32_t)menu_popup_left(popup_w())); WH(o + 14, (uint32_t)popup_w()); return 0; }   /* (the game's rows: its y) */
     if (filterscreen_in_pause()) {
         WH(o + 6, (uint32_t)filterscreen_bar_x()); WH(o + 14, (uint32_t)filterscreen_bar_w());
         WH(o + 10, (uint32_t)(240 - filterscreen_bar_y()));
         return 0;
     }
-    WH(o + 6, BAR_X); WH(o + 14, BAR_W);
+    WH(o + 6, (uint32_t)menu_popup_left(popup_w())); WH(o + 14, (uint32_t)popup_w());
     WH(o + 10, RH(0x08A261BCu + 2u * (uint32_t)row));
     return 0;
 }
@@ -134,13 +145,18 @@ int screensetting_pause_cursor(Cpu *c, uint32_t o, int after) {
 #define BIG_H     (0xE0 - BIG_TOP)
 int pausefilter_panel(Cpu *c, uint32_t o, int after) {
     (void)c;
-    if (!after || !on() || (long)rt_vblank_count() - seen > 2 || RB(0x0950FF40u) != 1) return 0;
+    if (!after || !popup_ours() || RB(0x0950FF40u) != 1) return 0;
+    if (!on()) {                                                         /* (the game's three rows: as wide as they need, once grown) */
+        if ((int16_t)RH(o + 14) >= BAR_W) { WH(o + 6, (uint32_t)menu_popup_left(popup_w())); WH(o + 14, (uint32_t)popup_w()); }
+        return 0;
+    }
     if (filterscreen_in_pause()) {
         WH(o + 6, BIG_X); WH(o + 14, BIG_W); WH(o + 10, 240 - BIG_TOP); WH(o + 26, BIG_H);
         return 0;
     }
     int w = (int16_t)RH(o + 14);
-    if ((int16_t)RH(o + 6) != BAR_X && (int16_t)RH(o + 6) == BIG_X) { WH(o + 6, BAR_X); WH(o + 10, PANEL_Y); w = BAR_W; WH(o + 14, BAR_W); }   /* back from the FILTER screen */
+    if ((int16_t)RH(o + 6) == BIG_X) { WH(o + 10, PANEL_Y); w = BAR_W; }   /* back from the FILTER screen */
+    if (w >= BAR_W) { w = BAR_W; WH(o + 6, (uint32_t)menu_popup_left(popup_w())); WH(o + 14, (uint32_t)popup_w()); }   /* grown: as wide as the rows need */
     WH(o + 26, (uint32_t)(w / 2 + PANEL_ROW * w / BAR_W));
     return 0;
 }
@@ -150,14 +166,12 @@ int pausefilter_panel(Cpu *c, uint32_t o, int after) {
 static uint8_t kept_table[24];
 static uint32_t kept_row, kept_rec;         /* (a2 is not kept by the call: the record is kept here) */
 static int patched;
-/* the game's MODE MENU row (at e) reading the PREVIEW's screen, centred where the game's word was (6 a letter) */
+/* the game's MODE MENU row (at e) reading the PREVIEW's screen, centred (menu_popup_text_x) */
 static void rename_last(uint32_t e) {
     if (!ret_name && !(ret_name = rt_alloc(0x20, 1, 4, "pause return"))) return;
-    const char *game = RW(e) ? (const char *)HOST(RW(e)) : "";
-    int mid = (int16_t)RH(e + 6) + 3 * (int)strnlen(game, 24);
     const char *name = preview_return_name();
     strcpy((char *)HOST(ret_name), name);
-    WW(e, ret_name); WH(e + 6, (uint32_t)(mid - 3 * (int)strlen(name)));
+    WW(e, ret_name); WH(e + 6, (uint32_t)menu_popup_text_x(name));
 }
 int screensetting_pause_texts(Cpu *c, uint32_t a0, int after) {
     int filter_row = on(), renamed = preview_on();
@@ -181,7 +195,7 @@ int screensetting_pause_texts(Cpu *c, uint32_t a0, int after) {
         kept_row = RB(rec + 8); kept_rec = rec;
         memcpy(HOST(TABLE + 36), HOST(TABLE + 24), 12);                           /* MODE MENU to the fourth row (y 152) */
         WH(TABLE + 36 + 8, 152);
-        WW(TABLE + 24, buf); WH(TABLE + 24 + 6, 150);                             /* FILTER: centred as the others (6 a letter) */
+        WW(TABLE + 24, buf); WH(TABLE + 24 + 6, (uint32_t)menu_popup_text_x("FILTER"));   /* FILTER: centred as the others */
         if (renamed) rename_last(TABLE + 36);
         WB(rec + 8, (uint32_t)row);
         patched = 1;
