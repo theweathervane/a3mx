@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.192.0
+### For players
+- **More of the code made readable:** what a fighter does while it is free to act: taunting, jumping, falling and landing, recovering, ending a move, and holding a block. Nothing plays differently.
+
+### Technical
+- `src/core/fighter/free_steps.c` (new) replaces most of `object/batch_engine286.c`: 14 functions. Each step ends by trying its ways out in turn; a way out is a question and what follows on yes (`try_then`), and the common ones have names (`try_taunt`, `try_buttons`, `try_attack`, `try_stand_up`, `player_acts`). Landing is `landed` / `land`; the two block holds share `block_interrupted`, `block_ends` and `cpu_blocks_low`. `fall_step` keeps its `anthology_fall_frame` wrapper.
+- `src/core/fighter/fight_reset.c` (new): `fight_memory_reset`, from the same batch file, with the cleared bytes as two lists.
+- docs/PSP_PROGRAM_MAP.md: the row points at the new files.
+- Checked: parity identical for arcade_fight, arcade_match, attract_mode and the fighters scenarios 03, 17 and 19, run two at a time; they run 11 of the 15 functions. Snapshot test, 200 cases each: 15 of 15 identical.
+
 ## 0.191.0
 ### For players
 - **The older versions now play differently from ALPHA3** (EX. ANTHOLOGY > ALPHA SELECT, experimental, OFF by default). Each plays its Alpha 3 character with its own game's rules on top:
