@@ -11,7 +11,7 @@
           │                         a3mx (native)                                │
           │  src/core/        decompiled game code (hand-written C)              │
           │  build/generated/ the rest, translated; calls into src/core freely   │
-          │  src/extensions/  the recomp's extensions (hooks on game functions)  │
+          │  src/extensions/  the extensions (wrapped around game functions)     │
           │        │ calls 181 PSP OS functions                                  │
           │  src/platform/    HLE: threads · files · save data · display ·       │
           │                   controller · SAS audio · ATRAC3+ · GE · net        │

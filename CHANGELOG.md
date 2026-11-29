@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.185.2
+### For players
+- **A3MX is listed as a decompilation now, not a recompilation** (the project file recomp.fyi reads). Nothing in the game changes.
+
+### Technical
+- `.recomp.json`: `type` is `decomp` and `port` (was `port` and `recomp`), with `approach` and `notes` rewritten for a finished decompilation. The file keeps its name: it is the listing format's (decomps use it too) and the three CI checks read it. `status` is `released` (was `in-progress`).
+- docs/ARCHITECTURE.md: the diagram's line for `src/extensions/` no longer says "the recomp's extensions (hooks)".
+
 ## 0.185.1
 ### For players
 - **The roadmap and docs now say what is true at 100% decompiled.** Nothing in the game changes.
