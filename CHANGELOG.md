@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.188.1
+### For players
+- **The nightly download is back.** Last night's nightly wasn't published: its notes had grown too long for GitHub. Release and nightly notes are now kept to a length GitHub accepts.
+
+### Technical
+- `tools/release_notes.py`: notes over 120,000 characters (GitHub refuses a release body over 125,000, HTTP 422 "body is too long") are cut by `fitted()`: first the technical details give way to a link to CHANGELOG.md at the release's tag or the nightly's commit, then, if still too long, the oldest versions' For players bullets do (with a line saying how many were left out). Used for stable releases and the nightly, on GitHub and GitLab. The nightly since v0.102.5 was 169,664 characters; it is now about 64,000.
+- The failed run deleted the previous nightly release and its tag before creating the new one, so there was no nightly until the next run.
+
 ## 0.188.0
 ### For players
 - **The code is being made readable, one area at a time.** First: how the game checks a special move's command, how the computer enters one, and how a special or super starts from its command. Nothing plays differently.

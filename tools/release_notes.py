@@ -132,6 +132,34 @@ def body_for(chosen, title):
     return out
 
 
+# GitHub refuses a release whose notes are longer than 125,000 characters (HTTP 422, "body is too long"); the
+# notes since a release long ago can be twice that. Kept a little under, the same on GitLab.
+LIMIT = 120000
+
+
+def changelog_link(url, ref):
+    return ('%s/blob/%s/CHANGELOG.md' if on_github() else '%s/-/blob/%s/CHANGELOG.md') % (url, ref)
+
+
+def fitted(prefix, chosen, title, link, limit=LIMIT):
+    """prefix + body_for(chosen, title), cut to fit in limit characters: first the technical details give
+    way to a link to CHANGELOG.md, then the oldest versions' For players bullets do."""
+    full = prefix + body_for(chosen, title)
+    if len(full) <= limit: return full
+    rest = 'Every change, version by version, with the technical details (%d versions): [CHANGELOG.md](%s).\n' % (len(chosen), link)
+    players = [(n, split(t)[0]) for n, t in chosen]
+    players = [(n, p) for n, p in players if p and not p.startswith('- Nothing you')]
+    out = prefix + '## %s\n\n' % title
+    kept, size = [], len(out) + len(rest) + 300     # 300: the "left out" line below
+    for _, p in players:
+        if size + len(p) + 1 > limit: break
+        kept.append(p); size += len(p) + 1
+    older = len(players) - len(kept)
+    out += '\n'.join(kept) + '\n'
+    if older: out += '\n%d older versions (down to %s) left out to fit: see CHANGELOG.md.\n' % (older, players[-1][0])
+    return out + '\n' + rest
+
+
 NIGHTLY = """> **Nightly build: not an official release.** Built automatically from `main` as it was on {date} (commit [`{commit}`]({url}/-/commit/{commit})), after passing the same builds as a release. It is for trying what's new; it may be broken, and it isn't supported. For the supported version, use the [latest release]({url}/-/releases/permalink/latest). The next nightly replaces this one.
 >
 > Bug reports from it are welcome: the launcher's bug button fills in its version, `v{v}`, so we know which build it was.
@@ -151,7 +179,7 @@ def nightly_notes(v, since, secs):
     chosen.sort(key=lambda x: key(x[0]), reverse=True)
     if not chosen: return head + how + 'Nothing in CHANGELOG.md since the last release.\n'
     title = "What's new since %s" % ('the last release, v' + since if since else 'the start (there is no release yet)')
-    return head + how + body_for(chosen, title)
+    return fitted(head + how, chosen, title, changelog_link(url, commit))
 
 
 def main():
@@ -173,11 +201,11 @@ def main():
     short = summary(dict(secs)[v])
     if short:      # the release's own summary, and where the rest is
         url, ref = project_url(), 'v' + v
-        link = ('%s/blob/%s/CHANGELOG.md' if on_github() else '%s/-/blob/%s/CHANGELOG.md') % (url, ref)
+        link = changelog_link(url, ref)
         body = '## %s\n\n%s\n\nEvery change, version by version (%d versions): [CHANGELOG.md](%s).\n' % (title, short, len(chosen), link)
+        sys.stdout.write(header(project_url(), v, 'v' + v) + body)
     else:
-        body = body_for(chosen, title)
-    sys.stdout.write(header(project_url(), v, 'v' + v) + body)
+        sys.stdout.write(fitted(header(project_url(), v, 'v' + v), chosen, title, changelog_link(project_url(), 'v' + v)))
 
 
 if __name__ == '__main__':
