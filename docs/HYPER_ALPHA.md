@@ -72,15 +72,15 @@ the fighter's flags at +792, set for the round by 0x08865540 (wrapped):
 | ALPHA | chain combos on the ground (S-ISM C's chains) | done |
 | ALPHA2, ALPHA2G | custom combos: ability 0x80, a punch and the kick of its strength with half a gauge, as V-ISM's | done |
 | ALPHA2GC | CLASSICAL (+431); it keeps A-ISM from GUARD SELECT for now | done, ISM to check |
+| ALPHA2C | Zangief and Dhalsim only: Alpha 2's own Classical versions (Hyper's 0x55 / 0x56, which its own menu never reaches; the maintainer, 2026-11-29). In ALPHA SELECT between ALPHA2 and ALPHA2G, shown as ALPHA2 in blue there and on the VS screen. CLASSICAL, as ALPHA2GC | done |
 
 **Each version's move list.** A move a version doesn't have never has its command entered: the game's
 command checks (0x08867708 and the five like it in `fighter/commands.c`, wrapped) take the fighter, the
 move's own command slot (+0x350 on, 8 bytes a move) and the command's number, so the character and the
-slot name the move (`NO_MOVE` in `anthology_rules.c`). A first pass removes the supers Alpha 2 or Alpha 3
-added: Ryu's Metsu Shoryuken (not in ALPHA, ALPHA2, ALPHA2G), Ken's Shippu Jinraikyaku, Guy's Bushin Musou
-Renge, Sagat's Tiger Raid and Dan's Hissho Buraiken (not in ALPHA). The slots were read from each
-character's command list in the PSP program; the list of who had what is from the games' move lists and
-is to be checked against Hyper's tables. Moves the older games have that Alpha 3 lacks are still to come.
+slot name the move (`NO_MOVE` in `anthology_rules.c`). The supers Alpha 3 added are removed from every older version: Ryu's Metsu Shoryuken, Ken's Shippu
+Jinraikyaku and Guy's Bushin Musou Renge (checked against SuperCombo Wiki's Alpha, Alpha 2 and Alpha 3 move
+lists; 0.191.0's first pass also took Sagat's Tiger Raid and Dan's Hissho Buraiken from ALPHA, which Alpha 1
+had: put back). Alpha 3's new Steel Rain (Rolento, qcf qcf + K, slot 0x368) and Yagura Reverse (Sodom, reverse dragon + K, slot 0x390) too. Still to tie to its slot: Sagat's Angry Charge. Moves the older games have that Alpha 3 lacks are still to come.
 
 ## What Hyper is (from the footage, the maintainer and community documentation)
 

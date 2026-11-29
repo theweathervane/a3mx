@@ -57,7 +57,7 @@ enum { SISM_NONE, SISM_C, SISM_B, SISM_D, SISM_A };            /* anthology_sele
 #define PARRY_WINDOW 10     /* frames (Street Fighter III's; Hyper's own still to be read) */
 #define PARRY_HOLD   16
 
-enum { V_ALPHA3, V_ALPHA, V_ALPHA2, V_ALPHA2G, V_ALPHA2GC };   /* anthology_select.c's versions */
+enum { V_ALPHA3, V_ALPHA, V_ALPHA2, V_ALPHA2G, V_ALPHA2GC, V_ALPHA2C };   /* anthology_select.c's versions */
 static AnthologyChoice choice_of(uint32_t f) {
     AnthologyChoice none = { V_ALPHA3, 0, 0 };
     return anthology_select_available() ? anthology_fighter_choice(f) : none;
@@ -199,7 +199,7 @@ int anthology_abilities(Cpu *c, uint32_t f, int after) {
     uint32_t add = 0;
     if (ch.guard) add |= AB_AUTO_GUARD;
     if (ch.version == V_ALPHA2 || ch.version == V_ALPHA2G) add |= AB_CUSTOM_COMBO;
-    if (ch.version == V_ALPHA2GC) WB(f + F_CLASSICAL, 1);
+    if (ch.version == V_ALPHA2GC || ch.version == V_ALPHA2C) WB(f + F_CLASSICAL, 1);
     WW(f + F_ABILITIES, RW(f + F_ABILITIES) | add);
     auto_blocks[k] = 0;
     rt_log("anthology: fighter %#x version %d%s: abilities %#x", f, ch.version, ch.guard ? " AUTO" : "", RW(f + F_ABILITIES));
@@ -341,15 +341,16 @@ int anthology_vs_banner(Cpu *c, uint32_t o, int after) {
 typedef struct { int8_t character; uint16_t slot; uint8_t versions; } NoMove;   /* versions: a bit per V_ */
 #define IN(v) (1u << (v))
 #define OLDER (IN(V_ALPHA) | IN(V_ALPHA2) | IN(V_ALPHA2G))
-/* A first pass: the supers Alpha 3 or Alpha 2 added (the slots from each character's command list in the
-   PSP program: the motion checked with each slot). The specials, and the moves the older games have
-   that Alpha 3 doesn't, are still to come. */
+/* The supers Alpha 3 added, which none of the older games had (checked against SuperCombo Wiki's Alpha,
+   Alpha 2 and Alpha 3 move lists, 2026-11-29). The slots come from each character's command list in the
+   PSP program (the motion checked with each slot). Still to come: moves Alpha 3 added for others whose
+   slots aren't yet tied to a move for certain (Sagat's Angry Charge: qcf + the taunt button), specials, and the older games' own moves. */
 static const NoMove NO_MOVE[] = {
-    { 0x00, 0x388, OLDER },          /* Ryu: Metsu Shoryuken (qcf, d, df + K): Alpha 3's */
-    { 0x01, 0x388, IN(V_ALPHA) },    /* Ken: Shippu Jinraikyaku (qcb, qcb + K): Alpha 2's */
-    { 0x07, 0x350, IN(V_ALPHA) },    /* Guy: Bushin Musou Renge: Alpha 2's */
-    { 0x0B, 0x380, IN(V_ALPHA) },    /* Sagat: Tiger Raid (qcb, qcb + K): Alpha 2's */
-    { 0x0C, 0x378, IN(V_ALPHA) },    /* Dan: Hissho Buraiken (qcb, qcb + K): Alpha 2's */
+    { 0x00, 0x388, OLDER },          /* Ryu: Metsu Shoryuken (qcf, qcf + K) */
+    { 0x01, 0x388, OLDER },          /* Ken: Shippu Jinraikyaku (qcb, qcb + K) */
+    { 0x07, 0x350, OLDER },          /* Guy: Bushin Musou Renge */
+    { 0x0E, 0x368, OLDER },          /* Rolento: Steel Rain (qcf, qcf + K) */
+    { 0x06, 0x390, OLDER },          /* Sodom: Yagura Reverse (reverse dragon motion + K) */
     { -1, 0, 0 }
 };
 int anthology_command(Cpu *c, uint32_t f, int after) {

@@ -90,10 +90,12 @@ int anthology_select_available(void) { return FEATURE(ANTHOLOGY) && anthology_ha
 #define LAYER       22.0f
 
 /* ---------------------------------------------------------------- versions and tiles */
-enum { V_ALPHA3, V_ALPHA, V_ALPHA2, V_ALPHA2G, V_ALPHA2GC, V_COUNT };
-static const char *const version_name[V_COUNT] = { "ALPHA3", "ALPHA", "ALPHA2", "ALPHA2G", "ALPHA2GC" };   /* (the log's) */
-static const char *const version_shown[V_COUNT] = { "ALPHA3", "ALPHA", "ALPHA2", "ALPHA2G", "ALPHA2G" };  /* ALPHA2GC: ALPHA2G in blue (the maintainer) */
-static const int listed[V_COUNT] = { V_ALPHA, V_ALPHA2, V_ALPHA2G, V_ALPHA2GC, V_ALPHA3 };   /* top to bottom */
+enum { V_ALPHA3, V_ALPHA, V_ALPHA2, V_ALPHA2G, V_ALPHA2GC, V_ALPHA2C, V_COUNT };   /* V_ALPHA2C: Alpha 2's own Classical Zangief and Dhalsim (Hyper's 0x55 / 0x56, which its menu never reaches) */
+static const char *const version_name[V_COUNT] = { "ALPHA3", "ALPHA", "ALPHA2", "ALPHA2G", "ALPHA2GC", "ALPHA2C" };   /* (the log's) */
+static const char SHOWN_ALPHA2[] = "ALPHA2";
+static const char *const version_shown[V_COUNT] = { "ALPHA3", "ALPHA", SHOWN_ALPHA2, "ALPHA2G", "ALPHA2G", SHOWN_ALPHA2 };  /* ALPHA2GC: ALPHA2G in blue, ALPHA2C: ALPHA2 in blue (the maintainer) */
+#define CLASSICAL_VERSION(v) ((v) == V_ALPHA2GC || (v) == V_ALPHA2C)
+static const int listed[V_COUNT] = { V_ALPHA, V_ALPHA2, V_ALPHA2C, V_ALPHA2G, V_ALPHA2GC, V_ALPHA3 };   /* top to bottom */
 enum { T_NORMAL, T_MAZI, T_SAIKYO, T_CLASSIC, T_SISM_G, T_SISM_B, T_SISM_P, T_SISM_R, T_COUNT };   /* carousel order */
 static const char *const tile_log[T_COUNT] = { "NORMAL", "MAZI", "SAIKYO", "CLASSICAL", "S-ISM GREEN", "S-ISM BLUE", "S-ISM PINK", "S-ISM RED" };
 static const int8_t sism_ism[4] = { 0, -1, -1, 0 };      /* green A, blue X, pink X, red A (zero9 0x2891A0) */
@@ -105,6 +107,7 @@ static int has_version(int ch, int v) {
     case V_ALPHA3: return 1;
     case V_ALPHA: return b >= 0 && b <= 0x0C;                         /* Hyper's 0x30 - 0x3C */
     case V_ALPHA2: case V_ALPHA2G: return b >= 0 && b <= 0x11;        /* 0x40 - 0x51, 0x60 - 0x71 */
+    case V_ALPHA2C: return b == 0x0F || b == 0x10;                    /* Dhalsim, Zangief: 0x56, 0x55 */
     case V_ALPHA2GC: return b == 0x00 || b == 0x01 || b == 0x04 || b == 0x0A || b == 0x0B || b == 0x0F || b == 0x10;   /* 0x75 - 0x7C */
     }
     return 0;
@@ -194,7 +197,7 @@ static int version_list(int ch, int cursor, const char **items, int *colours, in
     for (int i = 0; i < V_COUNT; i++) {
         if (!has_version(ch, listed[i])) continue;
         if (i == cursor) *at = n;
-        items[n] = version_shown[listed[i]]; colours[n++] = listed[i] == V_ALPHA2GC ? TC_BLUE : TC_GREEN;
+        items[n] = version_shown[listed[i]]; colours[n++] = CLASSICAL_VERSION(listed[i]) ? TC_BLUE : TC_GREEN;
     }
     return n;
 }
@@ -222,7 +225,7 @@ int anthology_select_character_wait(Cpu *c, uint32_t me, int after) {
     for (int v = V_ALPHA; v < V_COUNT; v++) n += has_version(ch, v);
     p->version = V_ALPHA3;
     if (!rt_alpha_select || n == 0 || RB(me + F_ENTRY_BOX) != 0 || RB(me + F_FINAL_BISON_C) != 0) { p->phase = P_DONE; return 0; }
-    p->phase = P_VERSION; p->cursor = 4;                   /* ALPHA3: choosing at once plays as before */
+    p->phase = P_VERSION; p->cursor = V_COUNT - 1;                   /* ALPHA3: choosing at once plays as before */
     p->style_skip = (RH(me + F_DONE) & DONE_STYLE) != 0;   /* MODE SELECT left out: ALPHA SELECT still has the step */
     if (p->style_skip) {
         WH(me + F_DONE, RH(me + F_DONE) & ~(uint32_t)DONE_STYLE);
@@ -430,7 +433,7 @@ int anthology_bselect_style_enter(Cpu *c, uint32_t me, int after) {
         b->version = V_ALPHA3;
         /* an entry: ALPHA3, its TYPE not chosen (the maintainer, 2026-11-25) */
         if (n == 0 || !style_row_runs(me) || (int8_t)RB(me + F_ENTRY_BOX_B) != 0) { b->phase = P_DONE; return 0; }
-        b->phase = P_VERSION; b->cursor = 4;
+        b->phase = P_VERSION; b->cursor = V_COUNT - 1;
     }
     uint32_t p = call3(c, f_088A507C, me, 0, 0) & 0xFFFF;
     int step = (p & DIR_DOWN) ? 1 : (p & DIR_UP) ? -1 : 0;
@@ -573,7 +576,7 @@ int anthology_bselect_style_line(Cpu *c, uint32_t me, int after) {
     int shown = (int16_t)RH(BATTLE + B_LAYOUT) != 3 && ((int8_t)RB(GAME + G_PRESENT) & (1 << (slot & 31)));
     if (shown && rt_alpha_select) {                        /* TYPE */
         const char *v = version_shown[b->version];
-        int colour = b->version == V_ALPHA2GC ? TC_BLUE : TC_GREEN;
+        int colour = CLASSICAL_VERSION(b->version) ? TC_BLUE : TC_GREEN;
         box_text(c, gtext("TYPE"), x, y - 24, heading);
         box_text(c, gtext("ALPHA"), x2, y2 - 24, colour);
         if (v[5]) box_text(c, gtext(v == version_shown[V_ALPHA2] ? "2" : v == version_shown[V_ALPHA3] ? "3" : "2G"), x2 + 5 * BOX_ADV, y2 - 24, colour);
@@ -1310,8 +1313,8 @@ static int label_for(uint32_t fighter, int *lc) {
                                                                              loser): its own label, as in the fight */
     else { version = pl[slot].version; sism = pl[slot].sism; }
     if (sism) { *lc = sism - 1; return L_SISM; }         /* (S-ISMs green, blue, pink, red: LC_* in that order) */
-    *lc = version == V_ALPHA2GC ? LC_BLUE : LC_GREEN;
-    return version == V_ALPHA ? L_ALPHA : version == V_ALPHA2 ? L_ALPHA2 : version == V_ALPHA2G || version == V_ALPHA2GC ? L_ALPHA2G : -1;
+    *lc = CLASSICAL_VERSION(version) ? LC_BLUE : LC_GREEN;
+    return version == V_ALPHA ? L_ALPHA : version == V_ALPHA2 || version == V_ALPHA2C ? L_ALPHA2 : version == V_ALPHA2G || version == V_ALPHA2GC ? L_ALPHA2G : -1;
 }
 static int vs_label(Cpu *c, uint32_t ds, uint32_t sprite, uint32_t pic, uint32_t lst) {
     int n = (int)((pic - lst) / 12u);

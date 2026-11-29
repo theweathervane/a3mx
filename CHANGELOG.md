@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.196.0
+### For players
+- **ALPHA2C, new in ALPHA SELECT for Zangief and Dhalsim** (EX. ANTHOLOGY, experimental, OFF by default): Alpha 2's own Classical versions of the two, which Hyper has on its disc but never offers. Between ALPHA2 and ALPHA2G, shown as ALPHA2 in blue there and on the VS screen; plays as CLASSICAL, like ALPHA2GC.
+- **The older versions' move lists, corrected:** checked against SuperCombo Wiki's Alpha, Alpha 2 and Alpha 3 move lists. Sagat's Tiger Raid and Dan's Hissho Buraiken are back for ALPHA (Alpha 1 had them; 0.191.0 took them out by mistake). The moves Alpha 3 added are gone from ALPHA, ALPHA2 and ALPHA2G alike: Ryu's Metsu Shoryuken, Ken's Shippu Jinraikyaku, Guy's Bushin Musou Renge, Rolento's Steel Rain and Sodom's Yagura Reverse.
+
+### Technical
+- `src/extensions/anthology_select.c`: version `V_ALPHA2C` (added last, so the other versions keep their numbers), `has_version` for characters 0x0F / 0x10, `CLASSICAL_VERSION()` for the blue colour (list, Survival / Training TYPE row, VS label as ALPHA2). `anthology_rules.c`: ALPHA2C sets +431 as ALPHA2GC; `NO_MOVE` rows by character and command slot: Ryu 0x388, Ken 0x388, Guy 0x350, Rolento 0x368, Sodom 0x390 for every older version. Test aid `A3MX_NO_MOVE_SLOT` (bans one slot), `A3MX_COMMAND_DUMP` also logs the slots entered.
+- docs/HYPER_ALPHA.md: ALPHA2C row, the move-list paragraph rewritten with its source.
+- Checked headless: Zangief's ALPHA2C picked, blue in the list and on the VS screen, CLASSICAL in the fight; a banned slot's command never entered; ALPHA's AUTO guard on 0.195.0. Not yet: Sagat's Angry Charge (its slot not tied for certain), specials, the older games' own moves.
+
 ## 0.195.0
 ### For players
 - **More of the code made readable (batch 1 of the plan):** the round-end screen pieces (a scrolling list, a colour-cycling object, a bar's row of icons), the computer's checks for something to block, cancels into specials and supers, a few characters' attack starts, effects that follow their fighter, the 2D library's texture copies and the pictures a fight sets up. Nothing plays differently.
