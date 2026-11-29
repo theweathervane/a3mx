@@ -10,7 +10,7 @@
 #include "../decomp.h"
 #include "../guest_mem.h"
 
-void f_08836C80(Cpu *c); void f_08836C3C(Cpu *c);
+void f_08836C80(Cpu *c); void f_08836C3C(Cpu *c); void f_08837300(Cpu *c);
 void f_088D5E44(Cpu *c);   /* (): a network battle */
 void f_08821368(Cpu *c);   /* (): a random number */
 void f_08837238(Cpu *c); void f_08836A3C(Cpu *c); void f_08836E90(Cpu *c); void f_088369AC(Cpu *c);
@@ -133,6 +133,13 @@ static gaddr fill_lots(gaddr at, int count, int lot) {
     return at;
 }
 
+/* The lot for every computer fighter. */
+static void lots_set(int lot) {
+    int cpu[4];
+    for (int n = 0; n < 4; n++) cpu[n] = S8(FIGHTER(n) + F_IS_CPU) != 0;
+    for (int n = 0; n < 4; n++) if (cpu[n]) *B(FIGHTER(n) + F_CPU_LOT) = (uint8_t)lot;
+}
+
 /* (): the lot (+499) all the computer fighters share for the round: 0x40 while either player has
    +432 set; else drawn from 32 lots, of which the first few are 0, the next few 0x20 and the rest
    0x40, the two counts by the game's +73, the round (the fourth on count as the third) and the
@@ -156,7 +163,51 @@ SFA_FUNC(08837300, cpu_draw_lots) {
         fill_lots(at, S8(counts + 1), 0x20);
         lot = S8(LOTS + (CALL0(f_08821368) & 0x1F));
     }
-    int cpu[4];
-    for (int n = 0; n < 4; n++) cpu[n] = S8(FIGHTER(n) + F_IS_CPU) != 0;
-    for (int n = 0; n < 4; n++) if (cpu[n]) *B(FIGHTER(n) + F_CPU_LOT) = (uint8_t)lot;
+    lots_set(lot);
+}
+
+
+/* (): the computers' lot by mode: in mode 7 the pair's (0x40, or 0x20 from battle kind 7 on); in
+   mode 0x10 0 for all; in a network battle 0x40 for all; while the game's +191, 0x40 for the
+   players with +432 and for the pair; otherwise drawn (cpu_draw_lots). */
+SFA_FUNC(088374EC, cpu_draw_by_mode) {
+    int mode = S8(GAME + G_MODE);
+    if (mode == 7) {
+        int lot = S8(BATTLE + B_KIND) < 7 ? 0x40 : 0x20;
+        *B(FIGHTER(2) + F_CPU_LOT) = (uint8_t)lot;
+        *B(FIGHTER(3) + F_CPU_LOT) = (uint8_t)lot;
+    } else if (mode == 0x10) {
+        lots_set(0);
+    } else if (CALL2(f_088D5E44, (uint32_t)mode, 0x092E0000u) != 0) {
+        lots_set(0x40);
+    } else if (S8(GAME + G_191) != 0) {
+        if (S8(FIGHTER(0) + F_432) != 0) *B(FIGHTER(0) + F_CPU_LOT) = 0x40;
+        if (S8(FIGHTER(1) + F_432) != 0) *B(FIGHTER(1) + F_CPU_LOT) = 0x40;
+        *B(FIGHTER(2) + F_CPU_LOT) = 0x40;
+        *B(FIGHTER(3) + F_CPU_LOT) = 0x40;
+    } else {
+        CALL0(f_08837300);
+    }
+}
+
+#define TIMED_FIGHTS  0x095179E8u   /* s16: the timed modes' count of fights */
+#define TIMED_SLOTS   0x08A0E138u   /* the handicap by count; 0x08A0E137 (s8) shifts the row */
+#define F_HEALTH      112           /* s16 */
+#define F_114         114           /* s16 */
+#define F_420         420           /* s16 */
+
+/* (game, battle, fighter): a computer fighter's handicap in battles of kind 6 and up: its health
+   and two more halfwords from the table, by the timed modes' count of fights (50 at most, plus its
+   last digit). */
+SFA_FUNC(08823ED4, cpu_hit_slot) {
+    gaddr battle = ARG(1), fighter = ARG(2);
+    if (S8(fighter + F_IS_CPU) == 0) return;
+    if (S8(battle + B_KIND) - 6 < 0) return;
+    int fights = S16(TIMED_FIGHTS);
+    int capped = fights < 51 ? fights : 50;
+    int shift = S8(TIMED_SLOTS - 1);
+    uint32_t value = *B(TIMED_SLOTS + (uint32_t)(fights % 10 + capped + shift));
+    *H(fighter + F_114) = (uint16_t)value;
+    *H(fighter + F_HEALTH) = (uint16_t)value;
+    *H(fighter + F_420) = (uint16_t)value;
 }

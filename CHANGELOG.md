@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.195.0
+### For players
+- **More of the code made readable (batch 1 of the plan):** the round-end screen pieces (a scrolling list, a colour-cycling object, a bar's row of icons), the computer's checks for something to block, cancels into specials and supers, a few characters' attack starts, effects that follow their fighter, the 2D library's texture copies and the pictures a fight sets up. Nothing plays differently.
+
+### Technical
+- Three batch files are gone: `object/batch_roots283.c`, `object/batch_roots284.c` and `object/batch_misc272.c` (60 functions), split by topic:
+  - `src/core/hud/scroll_list.c`, `hud/colour_cycler.c`, `hud/icon_row.c` (new): the round-end screen's pieces, with their steps sharing `skipped`, `entries_home`, `waited` and `colours_and_draw`.
+  - `src/core/gfx/textures.c` (new, the first file of `src/core/gfx/`): a texture's size, its copy in a slot, the fast pool and new pixels.
+  - `src/core/task/fight_pictures.c` (new): the sprite cells, the screen picture, the fight screen's pictures and the fight task's set-up step. `src/core/task/link_steps.c` (new): a linked pair's steps.
+  - `src/core/stage/layers_place.c` (new): the stage's layers placed from scroll records.
+  - `src/core/fighter/cancels.c`, `fighter/part_stick.c`, `fighter/move_starts.c` (new), and more in `fighter/cpu_block.c` (the two block checks) and `fighter/handicaps.c` (the lot by mode, the timed modes' handicap).
+  - `src/core/object/effect_steps.c` (new): effects that count down or follow their fighter, a list-driven picture spawn, a hit spark, a held-then-dropped piece.
+- docs/PSP_PROGRAM_MAP.md: the three rows point at the new files.
+- Checked: parity identical for arcade_fight, arcade_match, attract_mode, network_match, free_battle_dramatic and the fighters scenarios 11, 16 and 19, one at a time; they run 36 of the 60 functions. Snapshot test, 200 cases each: 57 of 58 identical (`texture_copies_make` differs only when a random texture's huge copy overwrites the stack the original keeps its registers on); the two block checks are not run there, as they call the reach check that loops for ever on random arguments.
+
 ## 0.194.0
 ### For players
 - **More of the code made readable:** which tune a fight plays, the fight's queued pictures, and the computer's check for an attack worth blocking. Nothing plays differently.
