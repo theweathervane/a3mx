@@ -266,7 +266,7 @@ SFA_FUNC(0886BF84, fighter_reset_when_free) {
 
 /* (fighter): with its gauge (+366) at 0x30 (ISM 0), 0x90 (ISM -1) or 0x48 and +251 clear,
    reset_when_free with take 1; else 0. */
-SFA_FUNC(0886C6EC, fighter_reset_by_gauge) {
+SFA_FUNC_WRAPPED(0886C6EC, fighter_reset_by_gauge, anthology_super_gauge) {
     gaddr f = ARG(0), s16 = c->r[16], s17 = c->r[17], s18 = c->r[18];
     c->r[29] -= 0x20;
     c->r[16] = f; c->r[18] = 1; c->r[17] = 0;

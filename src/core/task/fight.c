@@ -1394,7 +1394,7 @@ SFA_FUNC(08823BEC, game_fighters_round_reset) { FRAME(0x20, fighters_round_reset
 SFA_FUNC(08823C60, game_fighter_round_reset)  { fighter_round_reset(ARG(0), ARG(2)); }
 SFA_FUNC(08823D08, game_round_kind_step)  { FRAME(0x20, round_kind_step(c, ARG(1))); }
 SFA_FUNC(088303B8, game_fighters_round_step) { FRAME(0x20, fighters_round_step(c, ARG(0), ARG(1))); }
-SFA_FUNC(08831558, game_round_behaviour)  { FRAME(0x20, round_behaviour(c, ARG(0), ARG(1), ARG(2))); }
+SFA_FUNC_WRAPPED(08831558, game_round_behaviour, anthology_round_behaviour) { FRAME(0x20, round_behaviour(c, ARG(0), ARG(1), ARG(2))); }
 SFA_FUNC(08834888, game_cpu_label)        { FRAME(0x30, cpu_label(c, ARG(0), (int16_t)ARG(1), (int16_t)ARG(2))); }
 SFA_FUNC(0882429C, game_fight_screen_8)   { FRAME(0x20, screen_8(c, ARG(0), ARG(1))); }
 SFA_FUNC(088243B4, game_fight_screen_9)   { FRAME(0x20, screen_9(c, ARG(0))); }

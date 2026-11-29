@@ -31,7 +31,7 @@ static int special_rows(gaddr o) {
    (0x147 for the boss flagged at 0x09358528 + 0x354 x side) into slot +13, +4 = 2 when the fighter
    is out (+431 with the CPU clear, or +371 = 2), and its name animation (0x08A27730's list) unless
    0x088D5E44 says otherwise. Later: at once with BATTLE +81 (0x08898308), or on at GAME +20 = 0x1F. */
-SFA_FUNC(08898F5C, vs_name_banner) {
+SFA_FUNC_WRAPPED(08898F5C, vs_name_banner, anthology_vs_banner) {
     gaddr o = ARG(0);
     uint32_t ra = c->r[31], s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], s3 = c->r[19];
     c->r[29] -= 0x30;

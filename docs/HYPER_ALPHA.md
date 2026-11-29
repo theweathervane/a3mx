@@ -36,12 +36,29 @@ python tools/anthology.py music    # the 588 tracks, with loop points -> assets/
 - **Rules still depend on the battle core.** Chains, custom combos, push block, parry and super cancels
   sit in the fighters' and battle code, which is still mostly translated code here. The clean way is to
   decompile the functions each rule touches first, then add the rule as an extension around them.
-- **No rules ahead of the decomp (the maintainer, 2026-11-27).** S-ISM D's "no supers" was a write of 0
-  to the fighter's super meter (+366) every frame; it is off until the meter code is decompiled (a TODO in
-  `anthology_select.c`'s `anthology_hud_gauges`), so S-ISM D keeps its supers for now. The S-ISMs' wipes
-  into the fight are EX. ANTHOLOGY's S-ISM PRESENTATION (an S-ISM chosen); the I-ISM's stay with Extra ISM
-  Presentation, each without the other. EX. ANTHOLOGY's rows only look for the imported files: nothing is loaded or taken
+- **No rules ahead of the decomp (the maintainer, 2026-11-27).** Every S-ISM rule goes around the
+  game's own decompiled code (`src/extensions/anthology_rules.c`), never a per-frame write. The S-ISMs'
+  wipes into the fight are EX. ANTHOLOGY's S-ISM PRESENTATION (an S-ISM chosen); the I-ISM's stay with
+  Extra ISM Presentation, each without the other. EX. ANTHOLOGY's rows only look for the imported files: nothing is loaded or taken
   from the game's memory until the extension is used.
+
+## The S-ISM rules in the fight
+
+Hyper keeps the arcade fighter's **rule-set byte +0x123** (the PSP's **+371**): each round it starts as
+the fighter's ISM (-1 X, 0 A, 1 V) and is 2 for the bosses' "Shadaloo" mode, which Alpha 3 already has
+(one bar holding A-ISM's three levels, the meter filling half as fast again, M. Bison as Final Bison). Hyper
+(zero9 0x295F40) sets it from the S-ISM's bits at +0x122: **red (A) 2, blue (B) 3, green (C) 4**. Pink
+(D) has no rule set of its own: it is CLASSICAL (+0x15E 0x81) plus bit 0x80, Champion Edition's fighters.
+
+| S-ISM | In this game (src/extensions/anthology_rules.c) | State |
+|---|---|---|
+| A (red) | +371 = 2 each round (0x08831558 wrapped): the game's own boss mode, Final Bison for M. Bison | done |
+| D (pink) | CLASSICAL each round (+431); the meter never fills (0x0886CA2C, the gain) and the super test says no (0x0886C6EC) | done |
+| B (blue) | X-ISM's moves (no air block). Super cancels: a ground special may be cancelled into a super (0x0886C164, "may it start a move?", says yes for a super's try in part 8), any time in the special for now. Parry: forward tapped (down for a low hit) up to 10 frames before a hit, free on the ground, and the hit doesn't land (0x08870A24 skipped, the hit marked spent): both held 16 frames, no damage (Street Fighter III's numbers until Hyper's are read; no flash or sound yet). Hyper tests rule set 3 at 12 places (0x229158 / 0x229580 / 0x2299F4 only pick the HUD label; 0x3D9C80, 0x443360, 0x453700, 0x47DB14, 0x4A2A28, 0x4A8240, 0x4B8AE8, 0x4CB22C, 0x4CD100 still to read) | super cancel, parry done |
+| C (green) | A-ISM's moves. Chains as in Darkstalkers: a ground normal that made contact gives way to a stronger normal pressed (LP < LK < MP < MK < HP < HK), started by the game's own attack start (0x0885B7D4 wrapped, 0x088639CC). Push block: blocking, forward and two or more punches push the opponent back (14 frames of 4 pixels; numbers to check against Hyper). Alpha counter also by Darkstalkers' guard cancel input: forward, down, down-forward and two punches or two kicks while blocking (0x0886A264 wrapped; the counter's price and checks are the game's; not yet seen in a scripted fight). Air chains the same way: a jump attack runs in the fall's step (0x0885AF00 wrapped) and chains through the character's jump attack (0x08861F68). Hyper: rule set 4: 86 tests, mostly two in each character's move code (0x2A6CA8 / 0x2A6E.., 0x2B8C6C / 0x2B8E88, ...) | to read |
+
+Hyper also tests rule set 2 at 28 places where Alpha 3 has 4: red's VS-series move changes, still to read.
+D's Champion Edition moves (bit 0x80 sets the version flag 0x08) come with the versions' work.
 
 ## What Hyper is (from the footage, the maintainer and community documentation)
 

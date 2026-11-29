@@ -179,7 +179,7 @@ SFA_FUNC(0886A1E4, fighter_punch_and_kick_alone) {
 
 /* A punch and the kick of the same strength are among the buttons that changed this frame, and bit 1
    of +764 is set. */
-SFA_FUNC(0886A264, fighter_punch_and_kick_among) {
+SFA_FUNC_WRAPPED(0886A264, fighter_punch_and_kick_among, anthology_counter_input) {
     gaddr f = ARG(0);
     uint16_t held = (uint16_t)(*H(f + F_PRESSED) | *H(f + F_RELEASED));
     int pair = ((held & 0x10) && (held & 0x80)) || ((held & 0x20) && (held & 0x100)) || ((held & 0x40) && (held & 0x200));
@@ -216,7 +216,7 @@ static uint16_t swap_left_right(uint16_t bits) { return (uint16_t)((bits & ~3u) 
    bits that came on (+760) and went off (+762), and in +666 everything that came on in any of the last
    three frames (+754, +756, +758 are the frames before). +290 keeps the turned bits. +764's left and
    right are turned by which side the opponent is on. */
-SFA_FUNC(08859650, fighter_input_edges) {
+SFA_FUNC_WRAPPED(08859650, fighter_input_edges, anthology_input_edges) {
     gaddr f = ARG(0);
     uint16_t now = *H(f + 752);
     if (*B(f + F_FACING) != 0) { now = swap_left_right(now); *H(f + 752) = now; }
@@ -387,7 +387,7 @@ static void run_character_routine(Cpu *c, gaddr f, uint32_t which) {
 SFA_FUNC(0885F838, fighter_character_routine_76) { run_character_routine(c, ARG(0), 76); }
 
 /* Three countdowns (+638, +643, +542) tick, then the character's routine at +64. */
-SFA_FUNC(0885B7D4, fighter_tick_and_routine_64) {
+SFA_FUNC_WRAPPED(0885B7D4, fighter_tick_and_routine_64, anthology_attack_frame) {
     gaddr f = ARG(0);
     int8_t a = S8(f + 638), b = S8(f + 643), d = S8(f + 542);
     if (a != 0) *B(f + 638) = (uint8_t)(a - 1);

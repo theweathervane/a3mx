@@ -520,7 +520,7 @@ SFA_FUNC(08875594, hit_land) {
 /* (attacker, defender, hit): the pairing's +45 cleared, the defender's side marked in the paired
    attacker's +594, the hit lands (0x08875594); unless that set +45, the throw hit (0x08875B58),
    0x0887223C, 0x08875DBC, 0x0887347C, 0x088734B4 and 0x08874CDC. A 0x30 frame keeping s0..s3. */
-SFA_FUNC(08870A24, hit_land_full) {
+SFA_FUNC_WRAPPED(08870A24, hit_land_full, anthology_hit_land) {
     gaddr x = ARG(0), d = ARG(1), h = ARG(2);
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], s3 = c->r[19], ra = c->r[31];
     c->r[29] -= 0x30;

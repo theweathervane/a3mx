@@ -510,7 +510,7 @@ SFA_FUNC(0882B9BC, named_pad_pressed) {
    then +135 clear;
    part 5 with +135 clear and one of +792 bits 0x500002, +643 (with `take`), +542 or +80; and +702
    clear. Else 0. */
-SFA_FUNC(0886C164, fighter_may_start) {
+SFA_FUNC_WRAPPED(0886C164, fighter_may_start, anthology_may_start) {
     gaddr f = ARG(0); uint32_t take = ARG(1);
     int ok = 1;
     uint32_t part = *B(f + 6);

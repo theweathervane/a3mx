@@ -1460,10 +1460,7 @@ int anthology_hud_gauges(Cpu *c, uint32_t o, int after) {
         }
         if (!s) continue;
         if (after) { if (s == S_PINK_D && rt_sism_presentation) health_pink(o, k); continue; }
-        /* TODO(S-ISM D, no supers): off until the super meter's code is decompiled (the maintainer,
-           2026-11-27). It was a write of 0 to the fighter's meter (+366) every frame, forcing the game's
-           state rather than changing its rule; do it in the decompiled meter code. Until then S-ISM D
-           keeps its supers. */
+        /* (S-ISM D's no meter and no supers are rules in the decompiled meter code: anthology_rules.c) */
         int want = SWOOSH_KIND[s];
         if ((int8_t)RB(part + 4) != want) {                        /* (the HUD set up again: its kind by the ISM) */
             WB(part + 4, (uint32_t)want);
@@ -1548,7 +1545,9 @@ static void g_quad(Cpu *c, int u, int v, int w, int h, int x, int y, int flip, f
     int ua = flip ? u + w : u, ub = flip ? u : u + w;
     uint32_t xy = g_prim + 0x10, col = xy + 0x10, uv = col + 0x10;
     WH(xy + 0, x0); WH(xy + 2, y0); WH(xy + 4, x1); WH(xy + 6, y0); WH(xy + 8, x1); WH(xy + 0xA, y1); WH(xy + 0xC, x0); WH(xy + 0xE, y1);
-    for (int k = 0; k < 4; k++) WW(col + 4u * (uint32_t)k, 0xFFFFFFFFu);
+    /* paused (GAME + 0x59: the players who paused), the game halves the HUD's colours: so does Hyper's gauge */
+    uint32_t tint = RB(GAME + 0x59) ? 0xFF808080u : 0xFFFFFFFFu;
+    for (int k = 0; k < 4; k++) WW(col + 4u * (uint32_t)k, tint);
     WH(uv + 0, ua); WH(uv + 2, v); WH(uv + 4, ub); WH(uv + 6, v); WH(uv + 8, ub); WH(uv + 0xA, v + h); WH(uv + 0xC, ua); WH(uv + 0xE, v + h);
     WW(g_prim, xy); WW(g_prim + 4, col); WW(g_prim + 8, uv); WW(g_prim + 0xC, 4);
     c->r[4] = g_prim; c->r[5] = 4; c->r[6] = 0x80000020u; c->f[12] = fbits(z);

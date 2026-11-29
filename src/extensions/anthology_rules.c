@@ -1,0 +1,275 @@
+/* Hyper Street Fighter Alpha's S-ISM rules in the fight (EX. ANTHOLOGY > S-ISM SELECT).
+ *
+ * Each rule goes around the game's own decompiled code (SFA_FUNC_WRAPPED), never around translated code,
+ * and only for a fighter its player gave an S-ISM (anthology_fighter_choice): the computer's fighters,
+ * and everybody with ANTHOLOGY off, play the game as it is.
+ *
+ * What Hyper does (zero9 0x295F40, the round's set-up): the fighter's rule set (the arcade's +0x123, the
+ * PSP's +371) starts as its ISM, then 2 for the bosses' "Shadaloo" mode, and for an S-ISM 2 (red, A),
+ * 3 (blue, B) or 4 (green, C). The PSP keeps the arcade's +371 with the bosses' 2 (round_behaviour,
+ * 0x08831558): one bar holding A-ISM's three levels, the meter filling half as fast again, M. Bison as
+ * Final Bison. Pink (D) is no rule set of its own: Hyper gives it CLASSICAL (+0x15E 0x81) plus its bit
+ * 0x80, Champion Edition's fighters: no supers and no bar.
+ *
+ * - S-ISM A: +371 = 2 each round, the game's own boss mode (and +430, Final Bison, as the game sets it).
+ * - S-ISM D: CLASSICAL each round (+431, as the select sets it for CLASSIC; its ISM is X already); no
+ *   meter (0x0886CA2C, the gain, skipped) and no super (0x0886C6EC, the gauge test, says no).
+ * - S-ISM B (blue, X-ISM's moves, so no air block already): super cancels. A special on the ground
+ *   (routine 1, part 8) may be cancelled into a super: 0x0886C164, "may it start a move?", says yes for
+ *   a super's try (`take` 1). The character's move tries run in part 8 as
+ *   in part 7 (0x08A19118: both 0x0885C1EC), so the super's own command and gauge tests still decide.
+ *   Parry, as in Street Fighter III: forward tapped (down for a low hit) at most PARRY_WINDOW frames
+ *   before a hit, free on the ground (standing, crouching or walking), and the hit doesn't land (0x08870A24, the hit
+ *   landing, skipped): no damage, no stun, both held PARRY_HOLD frames, then the defender is free.
+ * - S-ISM C (green, A-ISM's moves): chains, as in Darkstalkers. A normal on the ground that has made
+ *   contact (+123: hit or blocked) gives way to a stronger normal pressed (LP < LK < MP < MK < HP < HK):
+ *   after the attack's frame (0x0885B7D4) the game's own attack start runs (0x088639CC) as from
+ *   standing. Push block, as in Darkstalkers: blocking, forward held and two or more punches pressed
+ *   push the opponent back (PUSH_FRAMES frames of PUSH_STEP pixels, after the input each frame). The
+ *   In the air the same (a jump attack runs in the fall's step, 0x0885AF00, wrapped), through the
+ *   character's jump attack (0x08861F68). The
+ *   Alpha counter also as in Darkstalkers' guard cancel: forward, down, down-forward (within
+ *   DP_FRAMES) and two punches or two kicks while blocking start the character's own Alpha counter
+ *   (0x0886A264, the counter's "punch and kick" input, says yes; A-ISM's own input still works; the
+ *   counter's price and checks, 0x0886C380, are the game's).
+ */
+#include "rt.h"
+#include "ext_features.h"
+#include <string.h>
+
+typedef struct { int version, sism, guard; } AnthologyChoice;   /* anthology_select.c */
+AnthologyChoice anthology_fighter_choice(uint32_t me);
+int anthology_select_available(void);
+
+enum { SISM_NONE, SISM_C, SISM_B, SISM_D, SISM_A };            /* anthology_select.c's order: green, blue, pink, red */
+
+#define F_CHARACTER 338
+#define F_RULES     371     /* the round's rule set: the ISM, 2 the bosses' mode (the arcade's +0x123) */
+#define F_ISM       386
+#define F_FINAL     430     /* Final Bison: character 10 with rule set 2 */
+#define F_CLASSICAL 431
+#define F_HOLD      127     /* hit stop: frames held */
+#define F_PRESSED   760     /* u16: came on this frame (after facing: 2 toward the opponent, 4 down) */
+
+#define FIGHTER0    0x092E3EA0u
+#define FIGHTER_SIZE 0x498u
+#define PARRY_WINDOW 10     /* frames (Street Fighter III's; Hyper's own still to be read) */
+#define PARRY_HOLD   16
+
+static int sism_of(uint32_t f) {
+    if (!anthology_select_available()) return SISM_NONE;
+    return anthology_fighter_choice(f).sism;
+}
+
+/* 0x08831558 (BATTLE's game, battle, fighter): the round's rule set. The fighter is the third argument;
+   kept from the call for after it. */
+int anthology_round_behaviour(Cpu *c, uint32_t g, int after) {
+    static uint32_t fighter;
+    (void)g;
+    if (!after) { fighter = c->r[6]; return 0; }
+    int s = sism_of(fighter);
+    if (s == SISM_A || s == SISM_D)
+        rt_log("anthology: fighter %#x S-ISM %c: %s", fighter, s == SISM_A ? 'A' : 'D', s == SISM_A ? "rule set 2 (the bosses' mode)" : "CLASSICAL, no meter, no supers");
+    switch (s) {
+    case SISM_A:
+        WB(fighter + F_RULES, 2);
+        WB(fighter + F_FINAL, (int8_t)RB(fighter + F_CHARACTER) == 10 ? 1 : 0);
+        break;
+    case SISM_D:
+        WB(fighter + F_CLASSICAL, 1);
+        break;
+    default: break;
+    }
+    return 0;
+}
+
+/* 0x0886CA2C (fighter, amount): S-ISM D's meter doesn't move. */
+int anthology_meter_gain(Cpu *c, uint32_t f, int after) {
+    (void)c;
+    return !after && sism_of(f) == SISM_D;
+}
+
+/* 0x0886C6EC (fighter): enough gauge for a super? Not for S-ISM D. */
+int anthology_super_gauge(Cpu *c, uint32_t f, int after) {
+    if (after || sism_of(f) != SISM_D) return 0;
+    c->r[2] = 0;
+    return 1;
+}
+
+/* 0x0886C164 (fighter, take): may the fighter start a move now? S-ISM B: a super from a special, on
+   the ground (the caller, 0x0886C6EC's reset_when_free, refuses in the air first). Any time in the
+   special for now: +123 (the fighter's own hit landed) isn't set by a fireball's hit, and Hyper's own
+   window is still to be read from its code. */
+int anthology_may_start(Cpu *c, uint32_t f, int after) {
+    static uint32_t take;
+    if (!after) { take = c->r[5]; return 0; }
+    if (c->r[2] != 0 || take == 0 || sism_of(f) != SISM_B) return 0;
+    if (RB(f + 4) == 1 && RB(f + 5) == 0 && RB(f + 6) == 8 && RB(f + 702) == 0)
+    {
+        static uint32_t told_f, told_move;
+        c->r[2] = 1;
+        if (told_f != f || told_move != RH(f + 84)) { told_f = f; told_move = RH(f + 84); } else return 0;
+        rt_log("anthology: fighter %#x S-ISM B: a super may cancel its special (move %u)", f, (unsigned)RH(f + 84));
+    }
+    return 0;
+}
+
+/* ---------------------------------------------------------------- S-ISM B's parry */
+
+static int slot_of_fighter(uint32_t f) {
+    if (f < FIGHTER0 || f >= FIGHTER0 + 4 * FIGHTER_SIZE || (f - FIGHTER0) % FIGHTER_SIZE) return -1;
+    return (int)((f - FIGHTER0) / FIGHTER_SIZE);
+}
+static uint32_t frames[4], forward_at[4], down_at[4];   /* the frame of each fighter's last input, and its last taps */
+static int8_t push_left[4], push_dir[4];                   /* S-ISM C's push block: on the fighter pushed */
+static uint32_t down_forward_at[4], forward_before[4];    /* S-ISM C's guard cancel motion: down-forward reached, the forward before the last */
+#define DP_FRAMES   15
+#define PUSH_FRAMES 14
+#define PUSH_STEP   4
+#define F_X         18      /* s16: the fighter's x */
+#define F_HIT_KIND  117     /* -1: the hit taken was blocked */
+#define F_OPPONENT  92
+
+/* 0x08859650 (fighter): the frame's input edges; afterwards the taps are noted. */
+int anthology_input_edges(Cpu *c, uint32_t f, int after) {
+    (void)c;
+    int k = slot_of_fighter(f);
+    if (!after || k < 0) return 0;
+    uint32_t now = (uint32_t)rt_vblank_count();
+    int new_frame = now != frames[k];                               /* (the edges can run twice in a frame) */
+    frames[k] = now;
+    uint32_t pressed = RH(f + F_PRESSED);
+    if (pressed & 2) { forward_before[k] = forward_at[k]; forward_at[k] = frames[k]; }
+    if (pressed & 4) down_at[k] = frames[k];
+    if ((RH(f + 752) & 6) == 6 && (pressed & 6)) down_forward_at[k] = frames[k];
+    if (push_left[k] > 0 && new_frame) {                                         /* being pushed off a push block */
+        push_left[k]--;
+        WH(f + F_X, (uint32_t)(int16_t)((int16_t)RH(f + F_X) + push_dir[k] * PUSH_STEP));
+    }
+    if (sism_of(f) == SISM_C && RB(f + 4) == 1 && RB(f + 5) == 1 && RB(f + F_HIT_KIND) == 0xFF
+        && (RH(f + 752) & 2)) {
+        uint32_t p = pressed & 0x70;
+        if ((p & (p - 1)) != 0) {                                   /* two or more punches */
+            uint32_t o = RW(f + F_OPPONENT);
+            int j = slot_of_fighter(o);
+            if (j >= 0 && push_left[j] == 0) {
+                push_dir[j] = (int16_t)RH(o + F_X) >= (int16_t)RH(f + F_X) ? 1 : -1;
+                push_left[j] = PUSH_FRAMES;
+                rt_log("anthology: fighter %#x S-ISM C push block", f);
+            }
+        }
+    }
+    return 0;
+}
+
+/* 0x08870A24 (attacker or its fireball, defender, hit): a hit landing. An S-ISM B defender parries it. */
+int anthology_hit_land(Cpu *c, uint32_t x, int after) {
+    uint32_t d = c->r[5], h = c->r[6];
+    int k = slot_of_fighter(d);
+    if (after || k < 0 || sism_of(d) != SISM_B) return 0;
+    if ((int8_t)RB(d + 73) != 0) return 0;                          /* on the ground only */
+    if (RB(d + 4) != 1 || RB(d + 5) != 0 || RB(d + 6) > 3) return 0;   /* free: standing, crouching, walking (routine 1, parts 0 - 3) */
+    int low = (RB(h + 21) & 1) != 0;
+    uint32_t at = low ? down_at[k] : forward_at[k];
+    if (at == 0 || frames[k] - at > PARRY_WINDOW) return 0;
+    forward_at[k] = down_at[k] = 0;                                 /* one tap, one parry */
+    WB(d + 0x23A + (uint32_t)(int8_t)RB(x + 122), RB(h + 14) & 0x7F);   /* the hit spent, as a landing marks it */
+    WB(x + F_HOLD, PARRY_HOLD);
+    WB(d + F_HOLD, PARRY_HOLD);
+    rt_log("anthology: fighter %#x S-ISM B parried a %s hit", d, low ? "low" : "high");
+    return 1;
+}
+
+/* ---------------------------------------------------------------- S-ISM C's chains */
+
+void f_088639CC(Cpu *c);   /* fighter_start_routine_1_5: an attack started with the button pressed */
+void f_08861F68(Cpu *c);   /* jump_again: an attack in the air (the character's jump attack, +416's +68) */
+#define F_KICK      193     /* the attack's button: 1 a kick */
+#define F_STRENGTH  194     /* 0 light, 1 medium, 2 heavy */
+
+/* the strongest attack button pressed, as a rank (LP 0, LK 1, MP 2, MK 3, HP 4, HK 5), or -1 */
+static int pressed_rank(uint32_t pressed) {
+    static const uint16_t bit[6] = { 0x10, 0x80, 0x20, 0x100, 0x40, 0x200 };
+    for (int r = 5; r >= 0; r--) if (pressed & bit[r]) return r;
+    return -1;
+}
+
+/* A chain from the attack under way into a stronger one pressed, once it made contact (+123). */
+static void chain(Cpu *c, uint32_t f, int air) {
+    static int inside;
+    if (inside || (int8_t)RB(f + 123) == 0) return;                /* no contact yet */
+    int now = (int8_t)RB(f + F_STRENGTH) * 2 + ((int8_t)RB(f + F_KICK) != 0);
+    int next = pressed_rank(RH(f + F_PRESSED));
+    if (next <= now) return;
+    uint32_t keep[8], s16 = c->r[16], ra = c->r[31], v0 = c->r[2];
+    memcpy(keep, &c->r[4], sizeof keep);
+    inside = 1;
+    c->r[4] = f;
+    if (air) f_08861F68(c); else f_088639CC(c);
+    inside = 0;
+    memcpy(&c->r[4], keep, sizeof keep); c->r[16] = s16; c->r[31] = ra; c->r[2] = v0;
+    rt_log("anthology: fighter %#x S-ISM C chained rank %d into %d%s", f, now, next, air ? " in the air" : "");
+}
+
+/* 0x0885B7D4 (fighter): a ground attack's frame (routine 1, part 5). Afterwards an S-ISM C fighter
+   chains through the game's attack start. */
+int anthology_attack_frame(Cpu *c, uint32_t f, int after) {
+    if (!after || sism_of(f) != SISM_C) return 0;
+    if (RB(f + 4) != 1 || RB(f + 5) != 0 || RB(f + 6) != 5 || (int8_t)RB(f + 73) != 0) return 0;
+    chain(c, f, 0);
+    return 0;
+}
+
+/* 0x0885AF00 (fighter): a fall's frame, where a jump attack runs (routine 1, part 3, step 3, +192 2).
+   Afterwards an S-ISM C fighter chains through its jump attack. */
+int anthology_fall_frame(Cpu *c, uint32_t f, int after) {
+    if (!after || sism_of(f) != SISM_C) return 0;
+    if (RB(f + 4) != 1 || RB(f + 5) != 0 || RB(f + 6) != 3 || RB(f + 7) != 3 || (int8_t)RB(f + 73) == 0
+        || (int8_t)RB(f + 192) != 2) return 0;
+    chain(c, f, 1);
+    return 0;
+}
+/* ---------------------------------------------------------------- S-ISM C's Alpha counter */
+
+/* forward, down, then down-forward, in that order, within DP_FRAMES */
+static int dragon_motion(int k) {
+    uint32_t d = down_at[k], df = down_forward_at[k];
+    uint32_t f = forward_at[k] < d ? forward_at[k] : forward_before[k];   /* (down-forward presses forward again) */
+    return f && d && df && f < d && d <= df && frames[k] - f <= DP_FRAMES;
+}
+
+/* 0x0886A264 (fighter): the Alpha counter's input (a punch and the kick of its strength). Afterwards
+   S-ISM C also takes the dragon motion with two punches or two kicks while blocking. */
+int anthology_counter_input(Cpu *c, uint32_t f, int after) {
+    if (!after || c->r[2] != 0 || sism_of(f) != SISM_C) return 0;
+    int k = slot_of_fighter(f);
+    if (k < 0 || RB(f + 4) != 1 || RB(f + 5) != 1 || RB(f + F_HIT_KIND) != 0xFF) return 0;
+    uint32_t p = RH(f + F_PRESSED), punches = p & 0x70, kicks = p & 0x380;
+    if (!((punches & (punches - 1)) || (kicks & (kicks - 1))) || !dragon_motion(k)) return 0;
+    c->r[2] = 1;
+    rt_log("anthology: fighter %#x S-ISM C guard cancel input", f);
+    return 0;
+}
+
+/* ---------------------------------------------------------------- the VS screen
+
+   0x08898F5C (banner): the VS screen's name banner hides the ISM label of a fighter that is "out" of the
+   ISMs (+431 CLASSICAL for a player, or rule set 2, the bosses'): S-ISM D and A are both, from the
+   round's set-up. Their own label (anthology_select.c's VS labels) is to show, so for the banner's first
+   frame the two are as the select left them, and back after. */
+int anthology_vs_banner(Cpu *c, uint32_t o, int after) {
+    static uint32_t fighter; static uint8_t rules, classical; static int held;
+    (void)c;
+    if (!after) {
+        held = 0;
+        if (RB(o + 5) != 0) return 0;                                 /* (not the first frame) */
+        uint32_t f = RW(o + 92);
+        int s = sism_of(f);
+        if (s != SISM_A && s != SISM_D) return 0;
+        fighter = f; rules = RB(f + F_RULES); classical = RB(f + F_CLASSICAL); held = 1;
+        WB(f + F_RULES, RB(f + F_ISM)); WB(f + F_CLASSICAL, 0);
+        return 0;
+    }
+    if (held) { WB(fighter + F_RULES, rules); WB(fighter + F_CLASSICAL, classical); held = 0; }
+    return 0;
+}

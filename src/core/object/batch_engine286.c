@@ -208,7 +208,7 @@ SFA_FUNC(0885AD6C, recover_step) {
    cleared, 0x0887C614, and a player's attack if one is due, else step 2 with the cue 0x11. In the air:
    at the animation's end with +251, step 1; with +327 a player may jump again (0x0886BB1C; +567 =
    -1); ticked, and character 11's +77 is cleared. */
-SFA_FUNC(0885AF00, fall_step) {
+SFA_FUNC_WRAPPED(0885AF00, fall_step, anthology_fall_frame) {
     gaddr o = ARG(0); uint32_t sv[2]; enter(c, o, sv);
     c->r[31] = 0x0885AF14u; f_08862004(c);
     if (c->r[2] != 0 && (int32_t)*W(o + 100) < 0) {

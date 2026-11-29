@@ -43,7 +43,7 @@ SFA_FUNC(08964384, move_flag_sparks_b) { flag_sparks(c, 0x089643D4u, 0x089643DCu
    +789 = 2. On the clock (+56) the team meter is fed through 0x0886CBFC (mode 3 by side bit 1, else the
    partner pair 0x092E47D0 / 0x092E3EA0 copied across); else +366 moves within 0 - 144 with voice 0x31
    when it fills. */
-SFA_FUNC(0886CA2C, meter_gain) {
+SFA_FUNC_WRAPPED(0886CA2C, meter_gain, anthology_meter_gain) {
     gaddr o = ARG(0);
     int32_t n = (int32_t)ARG(1);
     uint32_t ra = c->r[31], s0 = c->r[16];

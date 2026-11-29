@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.187.0
+### For players
+- **The S-ISMs now play by their own rules** (EX. ANTHOLOGY > S-ISM SELECT, experimental, still OFF by default). Before, every S-ISM played as Alpha 3 with only its look changed:
+  - **S-ISM A (red):** the bosses' "Shadaloo" mode the game already has: one bar holding A-ISM's three levels, the meter filling half as fast again; M. Bison is Final Bison.
+  - **S-ISM B (blue):** X-ISM's moves, plus **super cancels** (a special on the ground can go straight into a super) and the **parry** (tap forward, or down for a low hit, just before the hit: no damage, both fighters freeze a moment).
+  - **S-ISM C (green):** A-ISM's moves, plus **chains** on the ground and in the air (a normal that connects can go into a stronger one: LP, LK, MP, MK, HP, HK), **push block** (blocking, forward and two punches push the opponent back) and the **Alpha counter** also by forward, down, down-forward and two punches or two kicks while blocking.
+  - **S-ISM D (pink):** CLASSICAL, with no meter and no supers (Champion Edition).
+  - The numbers (parry window, push distance, counter timing) are first guesses, to be matched to Hyper's later.
+- **VS screen:** S-ISM A and D now show their S-ISM label (they showed none).
+- **Pause:** Hyper's S-ISM gauge dims with the rest of the HUD.
+
+### Technical
+- `src/extensions/anthology_rules.c` (new): every rule is an `SFA_FUNC_WRAPPED` extension on decompiled code, active only for a fighter whose player chose an S-ISM (`anthology_fighter_choice`): round_behaviour 0x08831558 (S-ISM A: rule set +371 = 2, the arcade's +0x123 that Hyper sets to 2 / 3 / 4 for red / blue / green; +430 Final Bison; S-ISM D: +431 CLASSICAL), meter_gain 0x0886CA2C and the super gauge test 0x0886C6EC (S-ISM D), fighter_may_start 0x0886C164 (B's super cancel in part 8), fighter_input_edges 0x08859650 (taps, push block's push) and hit_land_full 0x08870A24 (B's parry: the hit marked spent, +127 hold 16 each), fighter_tick_and_routine_64 0x0885B7D4 and fall_step 0x0885AF00 (C's chains through 0x088639CC / 0x08861F68), fighter_punch_and_kick_among 0x0886A264 (C's counter input), vs_name_banner 0x08898F5C (A / D label). S-ISM D's old per-frame meter write is gone for good.
+- `anthology_select.c`: the S-ISM gauge's vertex colour halves while paused (GAME + 0x59).
+- docs/HYPER_ALPHA.md: "The S-ISM rules in the fight": what Hyper does (zero9 0x295F40), what each S-ISM does here, and Hyper's rule-set tests still to read for exact numbers.
+- Checked: headless fights for each rule (meter 0 for D; hadouken into Shinku Hadoken; jump kicks parried; ground and air chains; a push block; the VS label; the dimmed gauge); parity quick check 4 / 4 (boot_to_select, arcade_fight, free_battle, no_extensions) on the first commit. Known open: a black screen with music after pause > MODE MENU > Arcade, seen once in a play test, not reproduced.
+
 ## 0.186.0
 ### For players
 - **Every OPTION MODE list is laid out like GAME OPTION:** SCREEN SETTING, SAVE LOAD, EX. SETTING, PLAYER CONFIG and its CONTROLS pages now start their first row where GAME OPTION's does. Labels line up at GAME OPTION's left edge, values sit in one column (GAME OPTION's, or just past the longest label on EX. SETTING's pages), and GAME OPTION's green bar is on every list. Before, each screen had its own place (SCREEN SETTING and PLAYER CONFIG centred, SAVE LOAD further right). This is the same on NORMAL, WIDE and WIDE NATIVE.
