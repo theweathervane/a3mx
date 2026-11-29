@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.185.1
+### For players
+- **The roadmap and docs now say what is true at 100% decompiled.** Nothing in the game changes.
+
+### Technical
+- Docs brought up to date with the finished decompilation; no code changed. docs/ROADMAP.md: "Where things stand" rewritten, and 37 boxes ticked that 0.178.0 - 0.185.0 completed (phase 2's library, graphics, sound and save functions; phase 3's dispatchers, select screens, battle core, fighters and all eleven modes; phase 4's four extensions that were waiting on hooked functions; phase 8's "no translated code runs"). One box added to phase 2 for what is still open there: typed platform interfaces in place of the emulated PSP OS calls.
+- docs/ARCHITECTURE.md, docs/DECOMPILING.md, docs/BUILDING.md: extensions are described as wrapped around decompiled functions (hooks are gone), and the translations as the originals the tests compare against. docs/KNOWN_ISSUES.md D3: what parity does and does not cover now.
+
 ## 0.185.0
 ### For players
 - **The whole game is decompiled: 14,881 of 14,881 functions, 100% of the program's instructions are now hand-written C.** The last ten: the two text passes, the full printf, the SURVIVAL MODE RANKING screen (the program's largest function) and four stray entry points. Nothing plays differently.

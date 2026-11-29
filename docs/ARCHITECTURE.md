@@ -86,13 +86,13 @@ The static recomp's extensions, and the project's own since: EX. SETTING (its pa
 Unlocks pages: cheats_unlocks.c), PLAYER CONFIG and L2 / R2, join-in and JOIN / WAIT on select screens,
 network modes on one PC (VIRTUAL PSPS), MODE MENU icons, silent saves and IMPORT / EXPORT, WIDE NATIVE,
 F2 back to the MODE MENU, the I-ISM extras, scaled endings. Each belongs to one feature that the
-launcher's Extensions tab switches (`src/platform/ext_features.h`). Each hooks game functions listed in
-`tools/data/hooks.txt`: the original is translated as `orig_f_XXXXXXXX`, the extension's replacement is
-`hook_f_XXXXXXXX`, and the generated `f_XXXXXXXX` runs the hook, or the original when the extensions are
-off (`--no-extensions`, or a build with `-DA3MX_EXTENSIONS=OFF`, which leaves `src/extensions/` out and
-ignores `hooks.txt`: [BUILDING.md](BUILDING.md#without-the-extensions)).
-When the hooked function is decompiled, the extension becomes a direct call or setting in the
-decompiled code ([ROADMAP.md](ROADMAP.md), phase 4).
+launcher's Extensions tab switches (`src/platform/ext_features.h`). Each is wrapped around the
+decompiled game functions it changes (`SFA_FUNC_WRAPPED` in `src/core/`, [DECOMPILING.md](DECOMPILING.md)):
+it runs before and after the function, or takes it over, and only the function runs when the extensions are
+off (`--no-extensions`, or a build with `-DA3MX_EXTENSIONS=OFF`, which leaves `src/extensions/` out:
+[BUILDING.md](BUILDING.md#without-the-extensions)).
+The older way, a hook replacing a translated function (`tools/data/hooks.txt`, `hook_f_XXXXXXXX`), is no
+longer used: the list has been empty since 0.185.0.
 
 ## 5. Parity tests (`tests/`)
 

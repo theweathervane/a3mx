@@ -372,19 +372,18 @@ How to decompile a function, and what to do when parity fails: [DECOMPILING.md](
 ## Without the extensions
 
 The extensions carried over from the static recomp (`src/extensions/`) can be left out, to play or test
-the game as the PSP program alone, decompiled and translated code only:
+the game as the PSP program alone, the decompiled code only:
 
 - **At run time:** `build/a3mx --work work --no-extensions`, with any build.
 - **At build time:** `./build.sh --no-extensions` (`build.cmd --no-extensions` on Windows) builds into
   `build-noext/`; by hand, `cmake --preset release -B build-noext -DA3MX_EXTENSIONS=OFF` then
-  `cmake --build build-noext`. `src/extensions/` is not compiled, `tools/data/hooks.txt` is ignored
-  (every hooked function is translated as itself) and the program always runs as `--no-extensions`.
+  `cmake --build build-noext`. `src/extensions/` is not compiled
+  (a wrapped function is built as the function alone) and the program always runs as `--no-extensions`.
 
 Either way:
 
 | | With the extensions | Without |
 |---|---|---|
-| Hooked functions (`hooks.txt`) | the hook (`hook_f_ADDR`) | the translated original |
 | Wrapped functions (`SFA_FUNC_WRAPPED`) | the function with its extension around it | the function alone |
 | Saves | `a3mx.dat` / `a3mx.cfg`, auto-save on, save messages silent; everything unlocked while playing (`cheats_unlocks`, EX. SETTING page 1; never written into the save) | the game's own, on the emulated memory stick (`<save dir>/ms0/PSP/SAVEDATA/`), with its own messages and questions; nothing unlocked |
 | OPTION MODE | EX. SETTING (EX. GAME and EX. DISPLAY: the extensions switched in the game, PRIORITY / VIRTUAL PSPS; with `cheats_unlocks` also EX. UNLOCKS, EX. FIGHTERS and EX. EXP), PLAYER CONFIG P4, L2 / R2, IMPORT / EXPORT, WIDE NATIVE, VSYNC | the game's five buttons, two screen sizes, no VSYNC row (vsync ON) |
@@ -409,6 +408,6 @@ leaves a normal one's settings and saves alone. The parity tests run both ways (
 | `saves/`, `configs/`, `logs/`, `launcher/` | only if your a3mx folder can't be written: **your saves and settings** are normally in `%APPDATA%\a3mx` and its equivalents ([SAVES.md](SAVES.md)) | no: kept by `--clean` |
 | `work/`, `work-jp/` | the disc's files and the analysis (saves were here before 0.44.0, and are moved to your a3mx folder once) | yes: extracted again |
 | `assets/<region>/` | extracted assets; **your edits**, which the game loads | yes, if you have not edited anything: extracted again |
-| `build*/` | the CMake builds (one per preset), `generated/` (translated code) and `parity/` (test runs) | yes |
+| `build*/` | the CMake builds (one per preset), `generated/` (the translated originals the tests compare against) and `parity/` (test runs) | yes |
 
 All of these are git-ignored and must never be committed.

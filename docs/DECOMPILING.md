@@ -1,9 +1,10 @@
 # Decompiling a function
 
-The game builds from two kinds of code at once. Every function you have not decompiled is translated
-from the PSP program at build time (`build/generated/`, never committed); every function written in
-`src/core/` with `SFA_FUNC` replaces its translation. So the game always runs, and the decomp grows one
-function at a time, each one proven identical before it goes in.
+Since 0.185.0 every function of the PSP program is decompiled: all 14,881 are written in `src/core/` with
+`SFA_FUNC`. The build still translates each of them from the PSP program (`build/generated/`, never
+committed) as `orig_f_ADDR`, the original the tests compare the hand-written one against. What follows is
+how a function was decompiled, and it is still the way to rewrite one: many are written register for
+register (`src/core/object/batch_*.c`) and wait to be made readable, each proven identical before it goes in.
 
 ## The loop
 

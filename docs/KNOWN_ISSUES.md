@@ -37,6 +37,6 @@ says what changed).
 | # | Status | Issue | Notes |
 |---|---|---|---|
 | D1 | known | **The Japanese version does not build yet.** `extract_assets.py --region jp` verifies and extracts it for reference. | ROADMAP.md phase 7. |
-| D3 | known | **Parity covers only what the tests run**: four scenarios (boot to character select, an Arcade fight, the stick in menus, a misbehaving disc) and the difftest. A function is merged only once one of them runs it. | `python tools/progress.py --list`. Add scenarios with each area decompiled. |
+| D3 | known | **Parity covers only what the tests run**: the scenarios (`tests/scenarios/`) and the difftest. More than half of the decompiled functions are reached by no scenario; those were checked by reading them against their translations and by the snapshot test (TESTS.md), which starts each from one fight's memory. | `python tools/progress.py --list`. Add scenarios for the modes none plays yet. |
 | D4 | known | **Music is copied out as `.at3`, not decoded.** Indexed textures come out grey (palettes not paired yet); the data kinds are raw. | ROADMAP.md phase 5; PAC_FORMAT.md. |
 | D5 | known | **`pac_load`: two entry kinds not exercised by the tests**: 0x00000000 and 0x00020000 in the ending archives (reached only at the end of Arcade mode). The fighter, 0x00800000, 0x08000000 and table-voice kinds are handled but occur in no archive it loads. | PAC_FORMAT.md "Who loads what". An ending scenario would close it. |

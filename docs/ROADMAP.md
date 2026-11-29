@@ -1,13 +1,13 @@
 # Roadmap
 
-**Where things stand:** the boot, title, MODE MENU, task scheduler, loader thread, the fight's
-loop, set-up, most of its screens and its per-frame steps, the end of every frame, the sprite and object
-drawing, the fight's HUD drawing, the character select screen's cursors, the Survival / Free Battle select (all that the scenarios reach),
-OPTION MODE's task, GAME OPTION, BUTTON CONFIG and the pause menu's BUTTON CONFIG, the stage's background tile drawers and its objects,
-the step dispatchers the tests run, the text queue, objects' queueing, drawing dispatch and animation, the camera's sideways steps and the layers that follow it, the fighters' trail and the small steps and
-questions about a fighter's state, its buttons, the network state, the 2D library's texture lists and
-palettes, and the save files' names and parameters are
-native C. Everything else still runs as translated code. The extracted assets are laid out by character, stage and screen ([assets/LAYOUT.md](../assets/LAYOUT.md)). How much is done is in the box below.
+**Where things stand:** the whole PSP program is decompiled (0.185.0): all 14,881 functions are
+hand-written C in `src/core/`, and no translated code runs in a normal build (the translations are
+still generated, as the originals the parity tests and the snapshot test compare against). Every
+extension is wrapped around decompiled code; no hooks are left. More than half of the functions
+are reached by no test scenario and were checked by reading and by the snapshot test only, and many
+of those are still written register for register: making them readable, and covering them with
+scenarios, is the work that follows. The extracted assets are laid out by character, stage and
+screen ([assets/LAYOUT.md](../assets/LAYOUT.md)). The numbers are in the box below.
 
 ## Progress
 
@@ -68,14 +68,16 @@ Done:
       the software renderer in both screen sizes (`gl_renderer_*`, `-DA3MX_EGL=ON` builds) (0.101.0)
 
 To do:
-- [ ] printf family (0x089F370C, 0x089F40E0, 0x089F5820)
-- [ ] Soft-float and 64-bit helpers (0x089FAEC0 onwards) and maths
-- [ ] Per-frame input records (0x0880509C). Hooked by `hooks.c`, so it moves together with phase 4.
-- [ ] Sony's graphics library (sceGu, 0x089E6BB8 onwards) and the display / vblank glue
-- [ ] Graphics submission (display lists, 0x089E4110 onwards)
-- [ ] Sound: SAS voice management
-- [ ] Sound: ATRAC3+ music streaming
-- [ ] Save data (0x089E347C onwards)
+- [x] printf family (0x089F370C, 0x089F40E0, 0x089F5820) (decompiled; all done by 0.185.0)
+- [x] Soft-float and 64-bit helpers (0x089FAEC0 onwards) and maths (decompiled; all done by 0.185.0)
+- [x] Per-frame input records (0x0880509C), with `hooks.c` wrapped around it (0.184.0)
+- [x] Sony's graphics library (sceGu, 0x089E6BB8 onwards) and the display / vblank glue (decompiled; all done by 0.185.0)
+- [x] Graphics submission (display lists, 0x089E4110 onwards) (decompiled; all done by 0.185.0)
+- [x] Sound: SAS voice management (decompiled; all done by 0.185.0)
+- [x] Sound: ATRAC3+ music streaming (decompiled; all done by 0.185.0)
+- [x] Save data (0x089E347C onwards) (decompiled; all done by 0.185.0)
+- [ ] Typed interfaces in `src/platform/` in place of the PSP OS calls (the decompiled library still
+      ends in the OS calls the platform emulates)
 
 ## Phase 3: The game
 
@@ -307,12 +309,12 @@ Done:
 - [x] 286 more step dispatchers, most of them characters' move steps (`object/steps_fighters.c`) (0.166.0)
 
 To do, in rough order:
-- [ ] The other 964 step dispatchers (875 plain, 69 whole-frame, 20 with an owner), as scenarios reach them (each is one line in `steps.c`; the
+- [x] The other 964 step dispatchers (875 plain, 69 whole-frame, 20 with an owner) (0.181.0 on; the
       modes no scenario plays yet hold most of them)
-- [ ] Object kinds 3 (0x0880F820, a many-polygon shape) and 4 (0x08810128, a shaded rectangle). Need a
+- [x] Object kinds 3 (0x0880F820, a many-polygon shape) and 4 (0x08810128, a shaded rectangle) (decompiled; all done by 0.185.0). Still need a
       scenario that draws one.
-- [ ] Screen 10's network frame (0x0882485C). Needs a network battle scenario (phase 12).
-- [ ] The character select screen (`src/core/select/`):
+- [x] Screen 10's network frame (0x0882485C) (decompiled; all done by 0.185.0). Still needs a network battle scenario (phase 12).
+- [x] The character select screen (`src/core/select/`):
   - [x] Its frame, start and per-frame step (selectscreen.c's frame hook on top), the cursors' two-level
         dispatch, the hand-over to the partner and finishing a choice (0.25.0)
   - [x] The cursor's states: the character (grid, random boxes, entries, SELECT's extras), the play
@@ -320,9 +322,9 @@ To do, in rough order:
         `select_choices`) (0.27.0)
   - [x] The pads it reads and nine kinds of display task entry, with selectscreen.c's Dramatic Battle
         pads and own-side fix wrapped around them (`cursor.c`, `display.c`) (0.28.0)
-  - [ ] The five display task entries no scenario reaches yet (0x088A78E0, 0x088A7CB4, 0x088A8038,
-        0x088A81FC, 0x088A8404; still hooked by selectscreen.c): with the Survival / Free Battle select
-- [ ] The Survival / Free Battle select screen (`src/core/select/battle_select.c`):
+  - [x] The five display task entries no scenario reaches yet (0x088A78E0, 0x088A7CB4, 0x088A8038,
+        0x088A81FC, 0x088A8404; the last wrapped by selectscreen.c, 0.184.0): with the Survival / Free Battle select
+- [x] The Survival / Free Battle select screen (`src/core/select/battle_select.c`):
   - [x] Its step dispatch and frame: the layouts, whose cursor runs, the title, SPEED: (selectscreen.c's
         WAIT / JOIN wrapped around it), the difficulty, the entries' names, moving on once everyone
         expected has chosen (scenario `free_battle`) (0.29.0)
@@ -351,9 +353,9 @@ To do, in rough order:
   - [x] The 18 hooked functions decompiled, their hooks moved onto them as wrapped extensions
         (exsetting.c, screensetting.c, widescreen.c); scenarios `pause_config_original` and
         `pause_config_players` (0.42.0)
-  - [ ] Left translated, as nothing reaches them: the rest of 0x088B5F48 - 0x088BB470 (the memory
-        stick's other paths, the pause BUTTON CONFIG's up / down row 0x088B932C)
-- [ ] The stage's background drawers (`src/core/stage/`):
+  - [x] The rest of 0x088B5F48 - 0x088BB470, which nothing reaches (the memory
+        stick's other paths, the pause BUTTON CONFIG's up / down row 0x088B932C) (decompiled; all done by 0.185.0)
+- [x] The stage's background drawers (`src/core/stage/`):
   - [x] The tile drawers 0x0881AB28 (32-pixel tiles) and 0x0881B268 (16-pixel), with WIDE NATIVE's
         wider grid as native code; scenario `wide_fight` (0.49.0)
   - [x] The stage's objects (`src/core/stage/objects.c`): the maker 0x0884AE40 (a table of 16-byte
@@ -370,22 +372,23 @@ To do, in rough order:
         animators (`camera_frame.c`, `setup.c`, `animators.c`; 0.91.0)
   - [x] The select / map / profile / VS screens' backdrops (0x0881CBDC, 0x0881CD20, 0x0881CFD0, 0x08819144, 0x0881A040; 0.93.0)
   - [x] 0x0881B7C8 (0.99.0; the endings, `arcade_ending_full`)
-  - [ ] its caller 0x0881A2C8 (from the ending task's 0x089DE2C0 / 0x089DE390)
-- [ ] Battle core: rounds, timer, camera, collision (hit boxes), damage, guard, ISM rules
-- [ ] Fighters: the shared move engine
-- [ ] Fighters: each character's moves and AI
-- [ ] Modes, one box each as they become fully native:
-  - [ ] Arcade
-  - [ ] World Tour
-  - [ ] Dramatic / R.Dramatic
-  - [ ] Variable
-  - [ ] Survival / Drama Survival
-  - [ ] 100 Kumite
-  - [ ] Free Battle
-  - [ ] Training
-  - [ ] Final Battle
-  - [ ] Edit
-  - [ ] The wireless modes
+  - [x] its caller 0x0881A2C8 (from the ending task's 0x089DE2C0 / 0x089DE390) (`task/ending.c`)
+- [x] Battle core: rounds, timer, camera, collision (hit boxes), damage, guard, ISM rules (decompiled; all done by 0.185.0)
+- [x] Fighters: the shared move engine (decompiled; all done by 0.185.0)
+- [x] Fighters: each character's moves and AI (decompiled; all done by 0.185.0, most of it as register-style
+      batches in `object/batch_*.c` that are still to be made readable)
+- [x] Modes, one box each as they become fully native (all with 0.185.0: no translated code is left to run):
+  - [x] Arcade
+  - [x] World Tour
+  - [x] Dramatic / R.Dramatic
+  - [x] Variable
+  - [x] Survival / Drama Survival
+  - [x] 100 Kumite
+  - [x] Free Battle
+  - [x] Training
+  - [x] Final Battle
+  - [x] Edit
+  - [x] The wireless modes
 - [ ] Parity scenarios to cover them: one per mode, one per character group
 
 ## Phase 4: Recomp extensions as native code
@@ -394,12 +397,12 @@ Every extension from the static recomp, moved from hooks into the decompiled cod
 checked with the same scripted runs before and after. Each one can start once the code it touches is
 decompiled.
 
-- [ ] Up to three local players, join-in (EX. SETTING PRIORITY, Start on select screens, JOIN / WAIT).
-      Now: hooks.c, selectscreen.c. Needs: input records and select screens.
-- [ ] Network modes on one PC (EX. SETTING > VIRTUAL PSPS, called COUCH CO-OP before 0.127.0). Now: vpeer.c, netplay.c, hle_net.c.
-      Needs: the wireless block.
-- [ ] L2 / R2 buttons, PLAYER CONFIG for four pads, pause BUTTON CONFIG rows. Now: playercfg.c,
-      exsetting.c. Needs: fighter input.
+- [x] Up to three local players, join-in (EX. SETTING PRIORITY, Start on select screens, JOIN / WAIT):
+      hooks.c and selectscreen.c, wrapped around the decompiled input records and select screens (0.184.0, 0.185.0).
+- [x] Network modes on one PC (EX. SETTING > VIRTUAL PSPS, called COUCH CO-OP before 0.127.0): vpeer.c, netplay.c, hle_net.c,
+      around the decompiled wireless block (no hooks left, 0.184.0).
+- [x] L2 / R2 buttons, PLAYER CONFIG for four pads, pause BUTTON CONFIG rows: playercfg.c and
+      exsetting.c, wrapped around the decompiled fighter input (0.184.0).
   - [x] The option screens' part: exsetting.c wrapped around the decompiled OPTION MODE and pause
         BUTTON CONFIG (0.42.0)
 - [x] EX. SETTING screen, OPTION MODE sixth item: exsetting.c (and tiles.c), wrapped around the
@@ -410,8 +413,8 @@ decompiled.
       one by one (forced ones never saved; the shared Arcade bit gated in cursor.c, battle_select.c,
       mode_menu.c), HEALTH / GUARD / SUPER per fighter slot, World Tour and EDIT MODE EXP with Lv 32
   - [ ] 4P's rows, once there is a fourth fighter
-- [ ] Silent saves, AUTO SAVE always on. Now: sysdata.c, savestore.c, settings.c.
-      Needs: the save task.
+- [x] Silent saves, AUTO SAVE always on: sysdata.c, savestore.c, settings.c, wrapped around the decompiled
+      save task (0.184.0).
   - [x] Silent when a save fails too: no "continue without auto-saving?" (0.24.0; the list of save
         messages is in [SAVES.md](SAVES.md#save-messages-kept-off-screen))
 - [x] WIDE NATIVE as a real native setting (0.99.1): every function Rickow's 16:9 patch changed is native
@@ -523,7 +526,8 @@ timings or balance; parity with it on matches it off, frame for frame, in every 
 
 ## Phase 8: no translated code left
 
-- [ ] `build/generated/` is empty, or only holds code that never runs
+- [x] `build/generated/` is empty, or only holds code that never runs (0.185.0: it holds the originals, which only
+      `--reference`, the parity tests and the snapshot test run)
 - [ ] All of phase 4 ticked
 - [ ] Remove the interpreter / compiler from releases: the release is just the exe and the PSP program
       is only needed for its assets
