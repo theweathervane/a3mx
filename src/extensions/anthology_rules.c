@@ -36,6 +36,7 @@
 #include "rt.h"
 #include "ext_features.h"
 #include <string.h>
+#include <stdlib.h>
 
 typedef struct { int version, sism, guard; } AnthologyChoice;   /* anthology_select.c */
 AnthologyChoice anthology_fighter_choice(uint32_t me);
@@ -56,6 +57,16 @@ enum { SISM_NONE, SISM_C, SISM_B, SISM_D, SISM_A };            /* anthology_sele
 #define PARRY_WINDOW 10     /* frames (Street Fighter III's; Hyper's own still to be read) */
 #define PARRY_HOLD   16
 
+enum { V_ALPHA3, V_ALPHA, V_ALPHA2, V_ALPHA2G, V_ALPHA2GC };   /* anthology_select.c's versions */
+static AnthologyChoice choice_of(uint32_t f) {
+    AnthologyChoice none = { V_ALPHA3, 0, 0 };
+    return anthology_select_available() ? anthology_fighter_choice(f) : none;
+}
+/* chains: S-ISM C on the ground and in the air; an ALPHA version on the ground (Alpha's chain combos) */
+static int chains(uint32_t f, int air) {
+    AnthologyChoice ch = choice_of(f);
+    return ch.sism == SISM_C || (!air && ch.version == V_ALPHA);
+}
 static int sism_of(uint32_t f) {
     if (!anthology_select_available()) return SISM_NONE;
     return anthology_fighter_choice(f).sism;
@@ -162,11 +173,58 @@ int anthology_input_edges(Cpu *c, uint32_t f, int after) {
     return 0;
 }
 
+/* ---------------------------------------------------------------- the ALPHA versions' rules
+   Each older version plays its Alpha 3 character with its game's rules on top (the characters' own
+   move lists and numbers come later). The game has what they need as World Tour's abilities, the
+   fighter's flags at +792, set for the round by 0x08865540:
+   - AUTO guard (GUARD SELECT's AUTO): flag 0x20, a hit is blocked without holding back (0x088758E8).
+     ALPHA's lasts AUTO_BLOCKS blocks a round, as Hyper's "AUTO 10"; ALPHA2's and ALPHA2G's never ends.
+   - ALPHA2, ALPHA2G: custom combos, flag 0x80 (0x0886A1E4: a punch and the kick of its strength with
+     half a gauge, as V-ISM's).
+   - ALPHA: chain combos on the ground (chains(), with S-ISM C's).
+   - ALPHA2GC: CLASSICAL (+431), as the Classical versions were. */
+#define F_ABILITIES 792
+#define AB_AUTO_GUARD   0x20u
+#define AB_CUSTOM_COMBO 0x80u
+#define AUTO_BLOCKS 10
+static uint8_t auto_blocks[4];
+
+/* 0x08865540 (fighter): the round's abilities. Afterwards the version's are added. */
+int anthology_abilities(Cpu *c, uint32_t f, int after) {
+    (void)c;
+    int k = slot_of_fighter(f);
+    if (!after || k < 0) return 0;
+    AnthologyChoice ch = choice_of(f);
+    if (ch.version == V_ALPHA3) return 0;
+    uint32_t add = 0;
+    if (ch.guard) add |= AB_AUTO_GUARD;
+    if (ch.version == V_ALPHA2 || ch.version == V_ALPHA2G) add |= AB_CUSTOM_COMBO;
+    if (ch.version == V_ALPHA2GC) WB(f + F_CLASSICAL, 1);
+    WW(f + F_ABILITIES, RW(f + F_ABILITIES) | add);
+    auto_blocks[k] = 0;
+    rt_log("anthology: fighter %#x version %d%s: abilities %#x", f, ch.version, ch.guard ? " AUTO" : "", RW(f + F_ABILITIES));
+    return 0;
+}
+
+/* after a hit landed: an ALPHA fighter's block made without holding back counts against its AUTO guard */
+static void auto_guard_count(uint32_t d) {
+    int k = slot_of_fighter(d);
+    if (k < 0 || !(RW(d + F_ABILITIES) & AB_AUTO_GUARD) || RB(d + F_HIT_KIND) != 0xFF) return;
+    AnthologyChoice ch = choice_of(d);
+    if (ch.version != V_ALPHA || !ch.guard || (RH(d + 752) & 1)) return;
+    if (++auto_blocks[k] >= AUTO_BLOCKS) {
+        WW(d + F_ABILITIES, RW(d + F_ABILITIES) & ~AB_AUTO_GUARD);
+        rt_log("anthology: fighter %#x ALPHA's AUTO guard used up", d);
+    }
+}
+
 /* 0x08870A24 (attacker or its fireball, defender, hit): a hit landing. An S-ISM B defender parries it. */
 int anthology_hit_land(Cpu *c, uint32_t x, int after) {
+    static uint32_t defender;
+    if (!after) defender = c->r[5]; else { auto_guard_count(defender); return 0; }
     uint32_t d = c->r[5], h = c->r[6];
     int k = slot_of_fighter(d);
-    if (after || k < 0 || sism_of(d) != SISM_B) return 0;
+    if (k < 0 || sism_of(d) != SISM_B) return 0;
     if ((int8_t)RB(d + 73) != 0) return 0;                          /* on the ground only */
     if (RB(d + 4) != 1 || RB(d + 5) != 0 || RB(d + 6) > 3) return 0;   /* free: standing, crouching, walking (routine 1, parts 0 - 3) */
     int low = (RB(h + 21) & 1) != 0;
@@ -208,13 +266,13 @@ static void chain(Cpu *c, uint32_t f, int air) {
     if (air) f_08861F68(c); else f_088639CC(c);
     inside = 0;
     memcpy(&c->r[4], keep, sizeof keep); c->r[16] = s16; c->r[31] = ra; c->r[2] = v0;
-    rt_log("anthology: fighter %#x S-ISM C chained rank %d into %d%s", f, now, next, air ? " in the air" : "");
+    rt_log("anthology: fighter %#x chained rank %d into %d%s", f, now, next, air ? " in the air" : "");
 }
 
 /* 0x0885B7D4 (fighter): a ground attack's frame (routine 1, part 5). Afterwards an S-ISM C fighter
    chains through the game's attack start. */
 int anthology_attack_frame(Cpu *c, uint32_t f, int after) {
-    if (!after || sism_of(f) != SISM_C) return 0;
+    if (!after || !chains(f, 0)) return 0;
     if (RB(f + 4) != 1 || RB(f + 5) != 0 || RB(f + 6) != 5 || (int8_t)RB(f + 73) != 0) return 0;
     chain(c, f, 0);
     return 0;
@@ -223,7 +281,7 @@ int anthology_attack_frame(Cpu *c, uint32_t f, int after) {
 /* 0x0885AF00 (fighter): a fall's frame, where a jump attack runs (routine 1, part 3, step 3, +192 2).
    Afterwards an S-ISM C fighter chains through its jump attack. */
 int anthology_fall_frame(Cpu *c, uint32_t f, int after) {
-    if (!after || sism_of(f) != SISM_C) return 0;
+    if (!after || !chains(f, 1)) return 0;
     if (RB(f + 4) != 1 || RB(f + 5) != 0 || RB(f + 6) != 3 || RB(f + 7) != 3 || (int8_t)RB(f + 73) == 0
         || (int8_t)RB(f + 192) != 2) return 0;
     chain(c, f, 1);
@@ -271,5 +329,51 @@ int anthology_vs_banner(Cpu *c, uint32_t o, int after) {
         return 0;
     }
     if (held) { WB(fighter + F_RULES, rules); WB(fighter + F_CLASSICAL, classical); held = 0; }
+    return 0;
+}
+
+/* ---------------------------------------------------------------- the versions' move lists
+
+   0x08867708 and its five like it (fighter, the move's command slot, command number): is this move's
+   command entered? Each of a character's moves has a command slot of its own in the fighter (+0x350
+   on, 8 bytes each), so the character and the slot name the move. A move its version doesn't have
+   never has its command entered. */
+typedef struct { int8_t character; uint16_t slot; uint8_t versions; } NoMove;   /* versions: a bit per V_ */
+#define IN(v) (1u << (v))
+#define OLDER (IN(V_ALPHA) | IN(V_ALPHA2) | IN(V_ALPHA2G))
+/* A first pass: the supers Alpha 3 or Alpha 2 added (the slots from each character's command list in the
+   PSP program: the motion checked with each slot). The specials, and the moves the older games have
+   that Alpha 3 doesn't, are still to come. */
+static const NoMove NO_MOVE[] = {
+    { 0x00, 0x388, OLDER },          /* Ryu: Metsu Shoryuken (qcf, d, df + K): Alpha 3's */
+    { 0x01, 0x388, IN(V_ALPHA) },    /* Ken: Shippu Jinraikyaku (qcb, qcb + K): Alpha 2's */
+    { 0x07, 0x350, IN(V_ALPHA) },    /* Guy: Bushin Musou Renge: Alpha 2's */
+    { 0x0B, 0x380, IN(V_ALPHA) },    /* Sagat: Tiger Raid (qcb, qcb + K): Alpha 2's */
+    { 0x0C, 0x378, IN(V_ALPHA) },    /* Dan: Hissho Buraiken (qcb, qcb + K): Alpha 2's */
+    { -1, 0, 0 }
+};
+int anthology_command(Cpu *c, uint32_t f, int after) {
+    static int dump = -1; static uint32_t slot_in;
+    if (dump < 0) dump = getenv("A3MX_COMMAND_DUMP") != NULL;
+    if (after) {
+        if (dump && f == FIGHTER0 && c->r[2] != 0) rt_log("command dump: slot %#x entered", slot_in);
+        return 0;
+    }
+    if (slot_of_fighter(f) < 0) return 0;
+    uint32_t slot = c->r[5] - f, n = c->r[6];
+    slot_in = slot;
+    int character = (int8_t)RB(f + F_CHARACTER);
+    if (dump && f == FIGHTER0) {
+        static uint8_t seen[64][64];
+        uint32_t k = (slot - 0x340u) / 8u;
+        if (k < 64 && n < 64 && !(seen[k][n] & 1)) { seen[k][n] |= 1; rt_log("command dump: character %#x ism %d slot %#x command %#x", character, (int8_t)RB(f + F_ISM), slot, n); }
+    }
+    int version = choice_of(f).version;
+    if (version == V_ALPHA3) return 0;
+    { static int test_slot = -1;                                   /* (a test's own: A3MX_NO_MOVE_SLOT=0x368) */
+      if (test_slot < 0) { const char *e = getenv("A3MX_NO_MOVE_SLOT"); test_slot = e ? (int)strtol(e, NULL, 0) : 0; }
+      if (test_slot && (uint32_t)test_slot == slot) { c->r[2] = 0; return 1; } }
+    for (const NoMove *m = NO_MOVE; m->character >= 0; m++)
+        if (m->character == character && m->slot == slot && (m->versions & IN(version))) { c->r[2] = 0; return 1; }
     return 0;
 }

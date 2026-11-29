@@ -176,7 +176,7 @@ SFA_FUNC(0886499C, fighter_side_numbers) {
    network or with GAME + 186 the session's flags (GAME + 176) and rates (GAME + 180 / 182, percent);
    the record's flags set +327, +320, +325 and +326; in line-ups 1 and 2 the flag 0x2000 (unless
    0x800020, or mode 19) and, in mode 13, 0x800 for the single fighter. A 0x30 frame keeping s0..s6. */
-SFA_FUNC(08865540, fighter_handicaps_set) {
+SFA_FUNC_WRAPPED(08865540, fighter_handicaps_set, anthology_abilities) {
     gaddr o = ARG(0);
     uint32_t sv[8];
     for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];

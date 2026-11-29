@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.191.0
+### For players
+- **The older versions now play differently from ALPHA3** (EX. ANTHOLOGY > ALPHA SELECT, experimental, OFF by default). Each plays its Alpha 3 character with its own game's rules on top:
+  - **GUARD SELECT > AUTO** really guards for you: a hit is blocked without holding back. ALPHA's lasts 10 blocks a round (Hyper's "AUTO 10"); ALPHA2's and ALPHA2G's doesn't run out.
+  - **ALPHA:** chain combos on the ground (a normal that connects goes into a stronger one).
+  - **ALPHA2 / ALPHA2G:** custom combos (a punch and the kick of the same strength with half a gauge).
+  - **ALPHA2GC:** CLASSICAL.
+  - **Move lists, a first pass:** moves a version's game didn't have can't be done: Ryu's Metsu Shoryuken (ALPHA, ALPHA2, ALPHA2G); in ALPHA also Ken's Shippu Jinraikyaku, Guy's Bushin Musou Renge, Sagat's Tiger Raid and Dan's Hissho Buraiken. More to come, and the older games' own moves and numbers.
+
+### Technical
+- `src/extensions/anthology_rules.c`: `anthology_abilities` after fighter_handicaps_set 0x08865540 adds World Tour's abilities to the fighter's +792 for the round (0x20 AUTO guard, 0x80 custom combos; ALPHA2GC sets +431); ALPHA's AUTO guard is counted after hit_land_full and cleared at 10 blocks made without holding back; `chains()` lets an ALPHA fighter use S-ISM C's ground chain. `anthology_command` before the seven command checks of `fighter/commands.c` (0x08867708, 0x08868220, 0x08868488, 0x08868640, 0x08868A34, 0x08869008, 0x088699FC): `NO_MOVE` {character, command slot, versions}. Test aids: `A3MX_COMMAND_DUMP` (player 1's command slots, and the ones entered), `A3MX_NO_MOVE_SLOT`.
+- docs/HYPER_ALPHA.md: "The ALPHA versions' rules in the fight".
+- Checked headless: ALPHA AUTO blocked 10 hits then was used up (again on 0.189.0); ALPHA2's custom combo activation; ALPHA's LP > MP > HK chain; ALPHA2GC CLASSICAL; a removed slot's command never entered (Shinku Hadoken's as the test). The five removals themselves not seen in a fight.
+
 ## 0.190.0
 ### For players
 - **More of the code made readable:** blocking and getting back up, the computer's counter move, and a round's line-up. Nothing plays differently.

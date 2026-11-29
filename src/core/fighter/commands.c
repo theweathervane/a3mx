@@ -125,7 +125,7 @@ static void check_with(Cpu *c, gaddr table, gaddr fighter, gaddr command, uint32
 }
 
 /* (fighter, command, n) */
-SFA_FUNC(08867708, command_check) { check_with(c, COMMAND_CHECKERS, ARG(0), ARG(1), ARG(2)); }
+SFA_FUNC_WRAPPED(08867708, command_check, anthology_command) { check_with(c, COMMAND_CHECKERS, ARG(0), ARG(1), ARG(2)); }
 
 /* (fighter, a, b): whether direction a counts as b: when they are the same, or, for b up (8) with the
    alternate setting on, when they share a bit. */
@@ -283,12 +283,12 @@ void f_08867708(Cpu *c); void f_0885E16C(Cpu *c);
 #define CHECKERS_BY_FLAG  0x08A1BD80u
 
 /* (fighter, command, n): command_check with another table of checkers. */
-SFA_FUNC(08868220, command_check_bd30) { check_with(c, 0x08A1BD30u, ARG(0), ARG(1), ARG(2)); }
-SFA_FUNC(08868488, command_check_bd38) { check_with(c, 0x08A1BD38u, ARG(0), ARG(1), ARG(2)); }
-SFA_FUNC(08868640, command_check_bd40) { check_with(c, 0x08A1BD40u, ARG(0), ARG(1), ARG(2)); }
-SFA_FUNC(08868A34, command_check_bd4c) { check_with(c, 0x08A1BD4Cu, ARG(0), ARG(1), ARG(2)); }
-SFA_FUNC(08869008, command_check_bd60) { check_with(c, 0x08A1BD60u, ARG(0), ARG(1), ARG(2)); }
-SFA_FUNC(088699FC, command_check_bd8c) { check_with(c, 0x08A1BD8Cu, ARG(0), ARG(1), ARG(2)); }
+SFA_FUNC_WRAPPED(08868220, command_check_bd30, anthology_command) { check_with(c, 0x08A1BD30u, ARG(0), ARG(1), ARG(2)); }
+SFA_FUNC_WRAPPED(08868488, command_check_bd38, anthology_command) { check_with(c, 0x08A1BD38u, ARG(0), ARG(1), ARG(2)); }
+SFA_FUNC_WRAPPED(08868640, command_check_bd40, anthology_command) { check_with(c, 0x08A1BD40u, ARG(0), ARG(1), ARG(2)); }
+SFA_FUNC_WRAPPED(08868A34, command_check_bd4c, anthology_command) { check_with(c, 0x08A1BD4Cu, ARG(0), ARG(1), ARG(2)); }
+SFA_FUNC_WRAPPED(08869008, command_check_bd60, anthology_command) { check_with(c, 0x08A1BD60u, ARG(0), ARG(1), ARG(2)); }
+SFA_FUNC_WRAPPED(088699FC, command_check_bd8c, anthology_command) { check_with(c, 0x08A1BD8Cu, ARG(0), ARG(1), ARG(2)); }
 
 /* (fighter, command): command_check for one command number. */
 SFA_FUNC(088D2F18, command_5)  { RETURN(CALL3(f_08867708, ARG(0), ARG(1), 0x05)); }

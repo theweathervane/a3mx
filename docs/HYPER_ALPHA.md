@@ -60,6 +60,28 @@ the fighter's ISM (-1 X, 0 A, 1 V) and is 2 for the bosses' "Shadaloo" mode, whi
 Hyper also tests rule set 2 at 28 places where Alpha 3 has 4: red's VS-series move changes, still to read.
 D's Champion Edition moves (bit 0x80 sets the version flag 0x08) come with the versions' work.
 
+## The ALPHA versions' rules in the fight
+
+First every version gets its game's rules on its Alpha 3 character (`anthology_rules.c`); each character's
+own move list, numbers and pictures follow. The game already has what they need as World Tour's abilities,
+the fighter's flags at +792, set for the round by 0x08865540 (wrapped):
+
+| Choice | In this game | State |
+|---|---|---|
+| GUARD SELECT: AUTO | ability 0x20: a hit is blocked without holding back. ALPHA's lasts 10 blocks a round (Hyper's "AUTO 10"); ALPHA2's and ALPHA2G's doesn't end | done |
+| ALPHA | chain combos on the ground (S-ISM C's chains) | done |
+| ALPHA2, ALPHA2G | custom combos: ability 0x80, a punch and the kick of its strength with half a gauge, as V-ISM's | done |
+| ALPHA2GC | CLASSICAL (+431); it keeps A-ISM from GUARD SELECT for now | done, ISM to check |
+
+**Each version's move list.** A move a version doesn't have never has its command entered: the game's
+command checks (0x08867708 and the five like it in `fighter/commands.c`, wrapped) take the fighter, the
+move's own command slot (+0x350 on, 8 bytes a move) and the command's number, so the character and the
+slot name the move (`NO_MOVE` in `anthology_rules.c`). A first pass removes the supers Alpha 2 or Alpha 3
+added: Ryu's Metsu Shoryuken (not in ALPHA, ALPHA2, ALPHA2G), Ken's Shippu Jinraikyaku, Guy's Bushin Musou
+Renge, Sagat's Tiger Raid and Dan's Hissho Buraiken (not in ALPHA). The slots were read from each
+character's command list in the PSP program; the list of who had what is from the games' move lists and
+is to be checked against Hyper's tables. Moves the older games have that Alpha 3 lacks are still to come.
+
 ## What Hyper is (from the footage, the maintainer and community documentation)
 
 Unlocked in the US release by beating Alpha 3, then every game in the collection; then hold Select on
