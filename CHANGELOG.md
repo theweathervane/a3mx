@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.194.0
+### For players
+- **More of the code made readable:** which tune a fight plays, the fight's queued pictures, and the computer's check for an attack worth blocking. Nothing plays differently.
+
+### Technical
+- `src/core/task/fight_tune.c` (new): `fight_tune`, out of `object/batch_roots283.c`. Each mode's rule is a row of `MODE_RULES` (by character, by stage, a fixed tune, the final fights', the two tunes that take turns), and the tunes with a meaning have names.
+- `src/core/hud/queued_pictures.c` (new): `queued_six_draw`, from the same file.
+- `src/core/fighter/cpu_block.c` (new): `attack_reach_check`, from the same file; the computer's other block checks will join it.
+- `object/batch_roots283.c` keeps 5 functions that are already plain C (a scrolling list, the colour cycle, a texture's size, the stage layers' places).
+- docs/PSP_PROGRAM_MAP.md: rows for the three new files; the batch file's row counts 5.
+- Checked: parity identical for arcade_fight, arcade_match, attract_mode, network_match, free_battle_dramatic and fighters_03, run two at a time; all three functions run there (the queued pictures 51,000 times). Snapshot test: the tune and the pictures identical in 200 cases each; the reach check cannot run there (random arguments make the PSP code itself loop for ever).
+
 ## 0.193.0
 ### For players
 - **More of the code made readable:** how strong the computer plays (its level for a round and the lot it draws), and the numbers under the health bars, the hit counts and a bar's icons. Nothing plays differently.

@@ -21,89 +21,11 @@ void f_088874C8(Cpu *c);
 
 
 
-/* (): draws the fight's six queued pictures, last first (0x0880C308): the flags at 0x092E29A8 and the
-   pictures 8 further, or the second set 40 on while GAME + 145. A frame keeping s0..s2. */
-SFA_FUNC(0880BEEC, queued_six_draw) {
-    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    c->r[29] -= 0x20;
-    int alt = S8(GAME + 145) != 0;
-    *W(c->r[29] + 16) = s0; *W(c->r[29] + 20) = s1; *W(c->r[29] + 24) = s2; *W(c->r[29] + 28) = ra;
-    gaddr flags = alt ? 0x092E29D0u : 0x092E29A8u;
-    uint32_t back = alt ? 0x0880BF84u : 0x0880BF40u;
-    c->r[18] = flags;
-    for (int32_t i = 5; i >= 0; i--) {
-        c->r[16] = (uint32_t)i; c->r[17] = flags + 8 + (uint32_t)i * 4;
-        if (*B(flags + (uint32_t)i) != 0) { ARG(0) = *W(c->r[17]); c->r[31] = back; f_0880C308(c); }
-    }
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
-}
 
 
 
 
 
-/* (cue): the fight's tune: a cue above 255 as it is; else the tune table 0x08A22D60 by a number picked
-   from the mode (GAME + 114), the stage (BATTLE + 0) and the first fighter's character (+338; 41 takes
-   the stage's): the stage's own tune with stages 37 - 40 as 44, 41 as 29 and stage 6 as 20 one time in
-   two; the final fights' 42 (+430); two tunes that alternate (0x08A22DBC); 23 / 43 / 36 for the boss
-   stages of the arcade's ninth and eighth fights. A 0x10 frame keeping s0. */
-SFA_FUNC(0887C724, fight_tune) {
-    uint32_t s0 = c->r[16], ra = c->r[31];
-    uint32_t cue = ARG(0) & 0xFFFF;
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = s0; *W(c->r[29] + 4) = ra;
-    if (cue & 0xFF00) goto out;
-    gaddr f = FIGHTER_3;
-    int32_t mode = S8(GAME + 114);
-    if (S16(BATTLE + 56) == 0) f = S8(BATTLE + 48) != 0 ? FIGHTER_1 : FIGHTER_2;
-    int32_t who = S8(f + 338);
-    uint32_t own = who == 0x29 ? (uint16_t)S16(BATTLE) : (uint16_t)who;
-    cue = own;
-    enum { STAGE, FIXED45, PRESENT, PLAIN, LOOKUP, SEVENTH, FINAL, NETWORK } kind;
-    static const uint8_t kinds[18] = {
-        STAGE, FIXED45, PRESENT, PLAIN, PLAIN, LOOKUP, SEVENTH, FINAL, PLAIN,
-        PLAIN, PLAIN, NETWORK, STAGE, PLAIN, FINAL, STAGE, FINAL, STAGE,
-    };
-    kind = (uint32_t)(mode - 1) < 18u ? kinds[mode - 1] : PLAIN;
-    if (kind == NETWORK) kind = S8(GAME + 146) != 0 ? STAGE : PLAIN;
-    if (kind == STAGE) {
-        cue = (uint16_t)S16(BATTLE);
-        if (cue >= 37 && cue < 41) cue = 0x2C;
-        else if (cue == 0x29) cue = 0x1D;
-        else if (cue == 6) {
-            c->r[16] = cue; ARG(0) = 6;
-            c->r[31] = 0x0887C80Cu; f_08821368(c);
-            if (c->r[2] & 1) cue = 0x14;
-        }
-    } else if (kind == FIXED45) cue = 0x2D;
-    else if (kind == PRESENT) {
-        gaddr p = (S8(GAME + 53) & 1) ? FIGHTER_2 : FIGHTER_1;
-        if (S8(p + 430) != 0) cue = 0x2A;
-    } else if (kind == FINAL || kind == SEVENTH) {
-        int turn = kind == FINAL ? S8(f + 430) == 0 : S8(BATTLE + 79) == 7;
-        if (turn) {
-            uint32_t t = *W(0x08A22DBCu);
-            cue = (t + 0x2B) & 0xFFFF;
-            *W(0x08A22DBCu) = t ^ 1;
-        } else if (S8(f + 430) != 0) cue = 0x2A;
-    } else if (kind == PLAIN) {
-        if (S8(BATTLE + 61) != 0) { }
-        else if (S8(f + 430) != 0) cue = 0x2A;
-        else if (mode != 3 && S8(BATTLE + 79) == 0) {
-            int32_t fight = S16(BATTLE + 20);
-            if (fight == 9 && own == 0) cue = 0x17;
-            else if (fight == 8) {
-                int32_t stage = S16(BATTLE);
-                if (stage == 10) cue = 0x2B;
-                else if (stage == 2) cue = 0x24;
-            }
-        }
-    }
-    cue = *H(0x08A22D60u + 2 * cue);
-out:
-    c->r[2] = cue;
-    c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x10;
-}
 
 void f_08876F44(Cpu *c); void f_08830384(Cpu *c);
 
@@ -199,33 +121,4 @@ SFA_FUNC(088A9794, layers_place_first) { (void)c; layers_place(0x08B027B0u); }
 SFA_FUNC(088A9880, layers_place_second) { (void)c; layers_place(0x08B027C8u); }
 
 
-/* (fighter, other): whether the other's coming attack would reach the fighter: from the other's
-   animation frame (+28) on to the first frame with an attack box (the box list +416's +16, 12 bytes
-   each, +1 the box number); a frame flagged 0xC0 (+1) before one, or a box (+224, 32 bytes each, its
-   reach turned by +11) more than 96 away, hands over to 0x08876F44; within reach: whether the other's
-   +551 is clear. */
-SFA_FUNC(08876F78, attack_reach_check) {
-    gaddr a = ARG(0), b = ARG(1);
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr frame = *W(b + 28), boxes = *W(*W(b + 416) + 16);
-    *W(c->r[29] + 16) = ra;
-    for (;;) {
-        uint32_t box = *B(boxes + *H(frame + 8) * 12u + 1);
-        if (box != 0) {
-            int32_t reach = S16(*W(b + 224) + (box << 5));
-            if (*B(b + 11) != 0) reach = -reach;
-            uint32_t gap = (((uint32_t)reach + (uint32_t)S16(b + 18) - (uint32_t)S16(a + 18)) + 0x60) & 0xFFFF;
-            if (gap < 193) c->r[2] = S8(b + 551) == 0;
-            else { c->r[6] = b; ARG(0) = a; ARG(1) = b; c->r[31] = 0x08877020u; f_08876F44(c); }
-            break;
-        }
-        if (S8(frame + 1) & 0xC0) {
-            c->r[6] = b; ARG(0) = a; ARG(1) = b; c->r[31] = 0x08877090u; f_08876F44(c);
-            break;
-        }
-        frame += (uint32_t)(S16(frame + 6) * 10);
-    }
-    c->r[31] = ra; c->r[29] += 0x20;
-}
 
