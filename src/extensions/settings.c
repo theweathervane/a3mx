@@ -402,4 +402,5 @@ static int write_cfg(const char *path) {
 void settings_write(void) { char p[1100]; store_path(p, sizeof p, "a3mx.cfg"); write_cfg(p); }
 
 /* our screens changed something: the game's current settings and ours */
-void settings_save(void) { store_sync_live(); settings_write(); }
+void pcfg_swap_hold(int hold);              /* playercfg.c: PLAYER CONFIG > PREVIEW's pad config, as it lives while written */
+void settings_save(void) { pcfg_swap_hold(1); store_sync_live(); settings_write(); pcfg_swap_hold(0); }

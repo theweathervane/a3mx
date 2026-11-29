@@ -6,7 +6,7 @@
  * (0.60.0: centred on the screen, row_y, as seven rows no longer fit from 0x40)
  * the row in +7 is ours, 0-8: SCREEN SIZE, WALLPAPER, VSYNC, FRAME TIMING, FILTER, PREVIEW, HUD MESSAGES,
  * DEFAULT, EXIT (FILTER, a shader over the finished picture: src/platform/shader.h, and PREVIEW, a fight to
- * see it in: filterpreview.c, only while the shaders feature is on; 0-6 without them). HUD MESSAGES (4:3 / EDGES, rt_hud_edges): in WIDE NATIVE, the fight's messages
+ * see it in: preview.c, only while the shaders feature is on; 0-6 without them). HUD MESSAGES (4:3 / EDGES, rt_hud_edges): in WIDE NATIVE, the fight's messages
  * and Survival's timer at the 16:9 edges (widescreen.c); greyed unless SCREEN SIZE is WIDE NATIVE, kept in
  * a3mx.cfg ([screen setting] hud_messages) as VSYNC is.
  *   - Up / down move over the rows here, the way the game moves over its four (pressed: at once,
@@ -37,9 +37,9 @@
  *     in place of these rows until a filter is chosen (Cross) or Circle; left / right on the row change
  *     the filter within its category. The row shows the name cut to the bar.
  *   - PREVIEW: Cross starts a fight between two random fighters the computer plays, one round, drawn
- *     through the filter in use (filterpreview.c), then another, until Circle comes back here, on
- *     PREVIEW. SELECT there has player 1 jump in and out. Open where FILTER is greyed too (no renderer
- *     here can show a filter: UNAVAILABLE), then without START's FILTER screen.
+ *     through the filter in use (preview.c), then another, until the pause menu's SCREEN SETTING comes
+ *     back here, on PREVIEW. SELECT there has pad 1 or pad 2 jump in and out. Open where FILTER is
+ *     greyed too (no renderer here can show a filter: UNAVAILABLE).
  *   - FILTER and PREVIEW have the game's Cross symbol after their names: Cross is what they take.
  * With --no-extensions the game's own four rows are untouched: vsync stays ON, FRAME TIMING AUTO.
  */
@@ -79,7 +79,7 @@ extern int rt_vsync, rt_frame_timing, rt_hud_edges;
 enum { R_SIZE, R_WALL, R_VSYNC, R_TIMING, R_FILTER, R_PREVIEW, R_HUD, R_DEFAULT, R_EXIT, R_ROWS };
 static const int game_row_of[R_ROWS] = { 0, 1, -1, -1, -1, -1, -1, 2, 3 };   /* ours to the game's (-1: ours) */
 static const int our_id[4] = { R_SIZE, R_WALL, R_DEFAULT, R_EXIT };
-/* FILTER and PREVIEW (shader.h, filterpreview.c) are there only while the shaders feature is on */
+/* FILTER and PREVIEW (shader.h, preview.c) are there only while the shaders feature is on */
 static int rows(void) { return FEATURE(SHADERS) ? R_ROWS : R_ROWS - 2; }
 static int id_of(int pos) { return !FEATURE(SHADERS) && pos >= R_FILTER ? pos + 2 : pos; }
 static int pos_of(int id) { return !FEATURE(SHADERS) && id > R_PREVIEW ? id - 2 : id; }
@@ -95,7 +95,7 @@ int exsetting_grey_font(void);
 int host_vsync_available(void);
 static int disabled(int pos) {
     if (id_of(pos) == R_VSYNC) return !host_vsync_available();         /* the display can't sync */
-    if (id_of(pos) == R_FILTER && shader_unavailable()) return 1;      /* no renderer here can show a filter: UNAVAILABLE (PREVIEW still runs, without the FILTER screen) */
+    if (id_of(pos) == R_FILTER && shader_unavailable()) return 1;      /* no renderer here can show a filter: UNAVAILABLE (PREVIEW still runs) */
     if (id_of(pos) == R_HUD) return widescreen_value() != 2;            /* only WIDE NATIVE has margins */
     return 0;
 }
@@ -172,7 +172,7 @@ static int move(Cpu *c, int r) {
 
 int filterscreen_on(void); void filterscreen_open(Cpu *c); void filterscreen_close(Cpu *c, int snd);
 void filterscreen_frame(Cpu *c); void filterscreen_text(Cpu *c); void filterscreen_bar(uint32_t o);
-void filterpreview_start(Cpu *c); int filterpreview_back(void);    /* filterpreview.c: the PREVIEW row's fight */
+#include "preview.h"                    /* preview.c: the PREVIEW row's fight */
 int screensetting_frame(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
     if (filterscreen_on()) {                /* the FILTER screen, in place of the rows */
@@ -192,7 +192,7 @@ int screensetting_frame(Cpu *c, uint32_t a0, int after) {
     int8_t t = (int8_t)RB(TIMER);
     if (t + 1 < 5) { WB(OPT + 7, (uint32_t)(ours(r) ? 0 : game_row(r))); inner_f_088B85BC(c); WB(OPT + 7, (uint32_t)r); return 1; }   /* no input yet: the game counts */
     WB(TIMER, 5);
-    if (FEATURE(SHADERS) && filterpreview_back()) { WB(OPT + 7, (uint32_t)pos_of(R_PREVIEW)); return 1; }   /* back from the preview fight */
+    if (FEATURE(SHADERS) && preview_back(PREVIEW_SCREEN_SETTING)) { WB(OPT + 7, (uint32_t)pos_of(R_PREVIEW)); return 1; }   /* back from the preview fight */
     int m = move(c, r);
     if (m >= 0) { WB(OPT + 7, (uint32_t)m); return 1; }
     uint32_t pressed = RW(SLOTS + 0xC) | RW(SLOTS + 0x2C + 0xC);
@@ -204,7 +204,7 @@ int screensetting_frame(Cpu *c, uint32_t a0, int after) {
         }
         if (disabled(r)) return 1;            /* (highlighted, but not changed) */
         if (id == R_FILTER && (pressed & B_CONFIRM)) { filterscreen_open(c); return 1; }
-        if (id == R_PREVIEW) { if (pressed & B_CONFIRM) filterpreview_start(c); return 1; }   /* (no value: left / right do nothing) */
+        if (id == R_PREVIEW) { if (pressed & B_CONFIRM) preview_start(c, PREVIEW_SCREEN_SETTING, -1); return 1; }   /* (no value: left / right do nothing) */
         uint32_t keep[8], ra = c->r[31]; memcpy(keep, &c->r[4], sizeof keep);
         /* FILTER: left / right within FAVOURITES when the one in use is there (OFF always is), else within its category */
         const FilterEntry *fe = filter_get(filter());

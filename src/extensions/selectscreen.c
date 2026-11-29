@@ -183,7 +183,7 @@ void pause_frame(void);                     /* exsetting.c: the pause BUTTON CON
 /* the two text passes carry three features' drawing: each only while its feature is on (ext_features.h) */
 static void after_text(Cpu *c) {
     if (FEATURE(MULTIPLAYER)) draw_words(c);
-    if (FEATURE(MODE_MENU_ICONS)) padicons_draw(c);
+    if (FEATURE(MODE_MENU_ICONS) || FEATURE(MENUS)) padicons_draw(c);   /* (MENUS: PLAYER CONFIG's pad bubbles) */
     if (FEATURE(MENUS)) pause_frame();
     if (FEATURE(ANTHOLOGY)) { void anthology_select_draw(Cpu *c); anthology_select_draw(c); }
 }

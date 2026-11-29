@@ -137,3 +137,36 @@ void hook_f_08867794(Cpu *c) {
     } else orig_f_08867794(c);
     for (int i = 0; i < 8; i++) if (seen[i].f == f && seen[i].fresh) { c->r[2] |= 0x80; break; }
 }
+
+/* PLAYER CONFIG > PREVIEW (preview.c, 0.183.0): a pad play tests its own config on the slot the game
+ * reads for the fighter it plays (GAME OPTION's PLAYER SIDE). Its buttons come in as pad 1's
+ * (preview_route), so its L2 / R2 are held as pad 1's (held_l2r2[0]); the game reads the attacks of the
+ * slot's config (0x08864DFC, by the fighter's player number), and L2 / R2's by fighter_player above
+ * (pad 1's, or the slot's). So for the preview the pad's config is put in the slot's place and its L2 /
+ * R2 in both places, the slot's own kept here; at the end the slot's (edited there by the pause's BUTTON
+ * CONFIG, which edits the pausing player's) go back to the pad, and the slot's own are put back.
+ * settings_save writes the configs as they live (pcfg_swap_hold around it). */
+static struct { int on, pad, slot; uint8_t cfg[CFG_SZ]; int l2[4], r2[4]; } swap;
+void pcfg_swap_in(int pad, int slot) {
+    if (swap.on || pad < 0 || pad > 3 || slot < 0 || slot > 2) return;
+    swap.on = 1; swap.pad = pad; swap.slot = slot;
+    memcpy(swap.cfg, pcfg_block(slot), CFG_SZ); memcpy(swap.l2, rt_l2, sizeof rt_l2); memcpy(swap.r2, rt_r2, sizeof rt_r2);
+    if (pad != slot) memcpy(pcfg_block(slot), pcfg_block(pad), CFG_SZ);
+    rt_l2[slot] = rt_l2[0] = swap.l2[pad]; rt_r2[slot] = rt_r2[0] = swap.r2[pad];
+    rt_log("player config: pad %d's config in slot %d's place for the preview", pad + 1, slot + 1);
+}
+void pcfg_swap_out(void) {
+    if (!swap.on) return;
+    int pad = swap.pad, slot = swap.slot, l2 = rt_l2[slot], r2 = rt_r2[slot];
+    if (pad != slot) { memcpy(pcfg_block(pad), pcfg_block(slot), CFG_SZ); memcpy(pcfg_block(slot), swap.cfg, CFG_SZ); }
+    memcpy(rt_l2, swap.l2, sizeof rt_l2); memcpy(rt_r2, swap.r2, sizeof rt_r2);
+    rt_l2[pad] = l2; rt_r2[pad] = r2;
+    swap.on = 0;
+    rt_log("player config: pad %d's config back from the preview", pad + 1);
+}
+/* settings.c, around writing a3mx.cfg: 1 the configs as they live (for the write), 0 the preview's again */
+void pcfg_swap_hold(int hold) {
+    static int held, pad, slot;
+    if (hold) { held = swap.on; pad = swap.pad; slot = swap.slot; pcfg_swap_out(); }
+    else if (held) { held = 0; pcfg_swap_in(pad, slot); }
+}

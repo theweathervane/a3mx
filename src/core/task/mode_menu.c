@@ -681,6 +681,7 @@ static int32_t save_question(Cpu *c) {
 
 SFA_FUNC(0888CC78, game_save_question)            { int32_t a; FRAME(0x30, a = save_question(c)); RETURN(a); }
 SFA_FUNC(0888CD8C, game_mode_menu_stub)            { }
-SFA_FUNC(088325DC, game_back_to_mode_menu)         { FRAME(0x20, back_to_mode_menu(c, ARG(0))); }
+/* preview.c: the PREVIEW fights' pause goes back to the screen they came from instead */
+SFA_FUNC_WRAPPED(088325DC, game_back_to_mode_menu, preview_back_to_mode_menu) { FRAME(0x20, back_to_mode_menu(c, ARG(0))); }
 /* sysdata.c: the auto-save screens kept off screen */
 SFA_FUNC_WRAPPED(0888D2B0, game_mode_menu_screen_from_mode, sysdata_back_from_mode) { FRAME(0x20, screen_from_mode(c, ARG(0))); }

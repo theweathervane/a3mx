@@ -110,7 +110,7 @@ static const struct { const char *prefix; int feature; } BY_PREFIX[] = {
     { "padicons_mode_menu", FEAT_ANY },      /* also tells pacing.c the MODE MENU has opened; its drawing goes by FEAT_MODE_MENU_ICONS */
     { "padicons_", FEAT_MODE_MENU_ICONS },
     { "quitkey_task_wait", FEAT_ANY },      /* F2 (quit_key) and the FILTER preview (shaders): it asks each */
-    { "pausefilter_", FEAT_MENUS },
+    { "pausefilter_", FEAT_MENUS }, { "preview_", FEAT_MENUS },
     { "quitkey_", FEAT_QUITKEY },
     { "bootmenu_", FEAT_BOOTMENU },
     { "widescreen_", FEAT_WIDESCREEN },

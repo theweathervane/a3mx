@@ -367,4 +367,5 @@ int store_delete_sys(void) {
 }
 
 /* the program is closing: keep the settings as they are now */
-void store_shutdown(void) { store_sync_live(); if (store_have_sys) dat_write(); settings_write(); }
+void pcfg_swap_hold(int hold);                       /* playercfg.c: PLAYER CONFIG > PREVIEW's pad config */
+void store_shutdown(void) { pcfg_swap_hold(1); store_sync_live(); if (store_have_sys) dat_write(); settings_write(); }   /* (the configs as they live) */

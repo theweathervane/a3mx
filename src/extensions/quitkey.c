@@ -79,11 +79,11 @@ static int frame_wait(Cpu *c) {
     } else if (requested && !menu_seen) requested = 0;
     return 0;
 }
-/* (on with any extension: the FILTER screen's preview runs here too, filterpreview.c) */
-int filterpreview_task_wait(Cpu *c);
+/* (on with any extension: the PREVIEW fights run here too, preview.c) */
+int preview_task_wait(Cpu *c);
 int quitkey_task_wait(Cpu *c, uint32_t a0, int after) {
     (void)a0;
     if (after) return 0;
-    if (FEATURE(SHADERS) && filterpreview_task_wait(c)) return 1;
+    if (FEATURE(MENUS) && preview_task_wait(c)) return 1;
     return FEATURE(QUITKEY) ? frame_wait(c) : 0;
 }

@@ -96,9 +96,7 @@ static int tiles_ok, two_ready, arrows_ready;
 static void build_picture(void) {
     static const struct { int page, row, src, v0, mirror; const char *text; } t[] = {
         { 4, ROW_EX, 2, 64, 1, "EX. SETTING" },     { 4, ROW_PLAYER, 2, 32, 0, "PLAYER CONFIG" },
-        { 4, ROW_P1, 2, 0, 0, "P1 CONFIG" },        { 4, ROW_P1 + 1, 2, 32, 0, "P2 CONFIG" },
-        { 4, ROW_P1 + 2, 2, 64, 0, "P3 CONFIG" },   { 4, ROW_P1 + 3, 3, 128, 0, "P4 CONFIG" },
-        { 4, ROW_SL, 3, 128, 0, "SAVE/LOAD" },
+        { 4, ROW_SL, 3, 128, 0, "SAVE/LOAD" },      /* (rows ROW_P1 - + 3: P1 - P4 CONFIG's tiles until 0.183.0) */
         { 5, ROW_GO, 2, 0, 0, "GAME OPTION" },      { 5, ROW_SCR, 2, 64, 0, "SCREEN SETTING" },
         { 5, ROW_EXIT, 2, 96, 0, "EXIT" },
     };
@@ -169,10 +167,10 @@ static void clone_off(void) {
 }
 
 /* ---------------------------------------------------------------- our screens */
-/* EX. SETTING and P1 - P4 CONFIG are laid out like GAME OPTION (0x088B88F4): names in font 1, a row
- * cursor in the option context's +7, colour 0xB on its row and 0xA elsewhere, and GAME OPTION's green
- * bar (object kind 0xC, type 4; once a frame 0x088BA8F4) under it. PLAYER CONFIG reuses the menu's
- * buttons as five tiles. */
+/* EX. SETTING, PLAYER CONFIG and its CONTROLS pages (P1 - P4 CONFIG) are laid out like GAME OPTION
+ * (0x088B88F4): names in font 1, a row cursor in the option context's +7, colour 0xB on its row and 0xA
+ * elsewhere, and GAME OPTION's green bar (object kind 0xC, type 4; once a frame 0x088BA8F4) under it.
+ * (PLAYER CONFIG reused the menu's buttons as five tiles until 0.183.0.) */
 extern int rt_join_in[3], rt_virtual_psps, rt_l2[4], rt_r2[4], rt_health_gradient;
 extern const uint8_t pcfg_default[20];
 uint8_t *pcfg_block(int p);
@@ -181,7 +179,7 @@ void f_08823338(Cpu *c);                    /* new screen object: a0 kind, a1 ty
 void f_0880A7B0(Cpu *c);                    /* button symbol a0 (font 5) at a1, a2 */
 void f_0880A7F4(Cpu *c);                    /* SELECT (font 6) at a1, a2 */
 enum { M_MENU, M_EX, M_PLAYERS, M_PEDIT } ;
-static int mode, row, bar = -1, bar_y = -1, tile, editing, two[2] = { -1, -1 };
+static int mode, row, bar = -1, bar_y = -1, editing, two[2] = { -1, -1 };
 static int new_obj(Cpu *c, int kind, int type) {           /* a screen object of the game's; its index or -1 */
     uint32_t keep[2] = { c->r[4], c->r[5] }, ra = c->r[31];
     c->r[4] = (uint32_t)kind; c->r[5] = (uint32_t)type; f_08823338(c);
@@ -462,14 +460,16 @@ static void arrows_on(Cpu *c) {
     for (int i = 0; i < 2; i++) if (arrow[i] < 0) arrow[i] = new_obj(c, 0xC, 4);
 }
 static void arrows_off(void) { free_obj(&arrow[0]); free_obj(&arrow[1]); free_obj(&scroll[0]); free_obj(&scroll[1]); other_arrow_y = -1; }
-static int arrows_in_use(void) { return mode == M_EX && page_count() > 1; }
+static int arrows_in_use(void) { return (mode == M_EX && page_count() > 1) || mode == M_PEDIT; }
+static int erow_y(int r);
+static int arrows_row_y(void) { return other_arrow_y >= 0 ? other_arrow_y : mode == M_PEDIT ? erow_y(0) : ex_row_y(0); }
 static void arrow_frame(uint32_t o, int side) {
     two_frame(o, 0);                                          /* drawn like the 2: then ours */
     int u = ARROW_U + side * 8;
     WH(o + 0x40, (uint32_t)u); WH(o + 0x42, (uint32_t)(u + ARROW_W)); WH(o + 0x4C, ARROW_V); WH(o + 0x4E, ARROW_V + ARROW_H);
-    WH(o + 6, side ? ARROW_RX : ARROW_LX); WH(o + 0xA, (uint32_t)(2 * ((other_arrow_y >= 0 ? other_arrow_y : ex_row_y(0)) + 1)));
+    WH(o + 6, side ? ARROW_RX : ARROW_LX); WH(o + 0xA, (uint32_t)(2 * (arrows_row_y() + 1)));
     WH(o + 0xE, ARROW_W); WH(o + 0x1A, 2 * ARROW_H);
-    WB(o + 0x5D, other_arrow_y >= 0 || (mode == M_EX && page_count() > 1));
+    WB(o + 0x5D, other_arrow_y >= 0 || arrows_in_use());
 }
 
 /* SCORE RANKING's up and down arrows (more rows above / below), drawn into our page at SCROLL_U /
@@ -765,27 +765,78 @@ void exsetting_mode_menu(Cpu *c, uint32_t g) {
     }
 }
 
-/* PLAYER CONFIG: P1 - P4 CONFIG and EXIT on the menu's buttons */
-static void players_open(Cpu *c, int at) { mode = M_PLAYERS; tile = at; WB(OPT + 5, 0); sound(c, 0x39); }
-static void players_screen(Cpu *c);
-static void pedit_open(Cpu *c, int p);
+/* PLAYER CONFIG (0.183.0): a list as EX. SETTING's, three rows centred as SCREEN SETTING centres its own:
+ *   CONTROLS (Cross)  the CONTROLS pages, P1 - P4 CONFIG (below), one a pad
+ *   PREVIEW (Cross)   a fight to play test them (preview.c): the pad that pressed Cross (or START) plays,
+ *                     with its own config, on GAME OPTION's PLAYER SIDE; back here on PREVIEW from the
+ *                     pause menu's PLAYER CONFIG
+ *   EXIT              saves (a3mx.cfg) and back to OPTION MODE's menu, as Circle
+ * With the row's description under them, as EX. SETTING's. The Cross symbol after CONTROLS and PREVIEW
+ * says Cross opens them, as after SCREEN SETTING's FILTER and PREVIEW. */
+#include "preview.h"
+enum { PL_CONTROLS, PL_PREVIEW, PL_EXIT, N_PL };
+static const char *const pl_label[N_PL] = { "CONTROLS", "PREVIEW", "EXIT" };
+static const char *const pl_what[N_PL][2] = {
+    { "EACH PAD'S BUTTONS, P1 TO P4.", "L AND R TURN THE PAGE." },
+    { "PLAY TEST YOUR BUTTONS. THE PAD", "THAT PRESSES CROSS PLAYS." },
+    { "SAVE AND BACK TO OPTION MODE.", "" } };
+#define PL_X     0x6C                       /* as SCREEN SETTING's rows */
+#define PL_SYM_X 0xB8                       /* the Cross symbol: after CONTROLS (0x6C + 8 letters of 8), with a gap */
+#define SYM_CROSS 3
+static int pl_row;
+static int pl_y(int r) { return 0x76 - ((N_PL - 1) * 0x18 + 12) / 2 + 0x18 * r; }
+static void players_show(Cpu *c, int at) {
+    mode = M_PLAYERS; pl_row = at; WB(OPT + 5, EX_ITEM + 1); WB(OPT + 7, (uint32_t)at);
+    bar_y = 239 - pl_y(at); bar_on(c); grey_font_on();
+}
+static void players_open(Cpu *c, int at) { players_show(c, at); sound(c, 0x39); }
+static void players_close(Cpu *c, int snd) { mode = M_MENU; WB(OPT + 5, 0); WB(OPT + 7, 0); bar_off(); bar_y = -1; settings_save(); sound(c, snd); }
+/* preview.c, back from the preview: PLAYER CONFIG at once, as the menu's Cross on it opens it, on PREVIEW
+   (no sound: the screen is still black) */
+static int ensure_mem(void);
+void exsetting_players_reopen(Cpu *c) {
+    if (!ensure_mem()) return;
+    WB(OPT + 1, PLAYER_ITEM);
+    players_show(c, PL_PREVIEW);
+    seen = (long)rt_vblank_count();
+}
+static void pedit_open(Cpu *c, int page);
 
 static void players_screen(Cpu *c) {
     uint32_t p = pressed();
-    if (p & 8) { tile = (tile + 4) % 5; sound(c, 0x38); }
-    else if (p & 4) { tile = (tile + 1) % 5; sound(c, 0x38); }
-    else if ((p & B_CONFIRM) && tile < 4) { pedit_open(c, tile); return; }
-    else if (p & B_CONFIRM) { mode = M_MENU; sound(c, 0x39); return; }         /* EXIT */
-    else if (p & B_BACK) { mode = M_MENU; sound(c, 0x2F); return; }
+    int pad = preview_cross_pad();                            /* any of the four pads (pad 4 feeds no slot) */
+    if (preview_back(PREVIEW_PLAYER_CONFIG)) pl_row = PL_PREVIEW;
+    else if (preview_on()) { }                                /* (on its way to the fight) */
+    else if (p & 8) { pl_row = (pl_row + N_PL - 1) % N_PL; sound(c, 0x38); }
+    else if (p & 4) { pl_row = (pl_row + 1) % N_PL; sound(c, 0x38); }
+    else if (pl_row == PL_PREVIEW && ((p & B_CONFIRM) || pad >= 0)) preview_start(c, PREVIEW_PLAYER_CONFIG, pad >= 0 ? pad : 0);
+    else if ((p & B_CONFIRM) && pl_row == PL_CONTROLS) { pedit_open(c, 0); return; }
+    else if ((p & B_CONFIRM) && pl_row == PL_EXIT) { players_close(c, 0x39); return; }
+    else if (p & B_BACK) { players_close(c, 0x2F); return; }
+    WB(OPT + 7, (uint32_t)pl_row); bar_y = 239 - pl_y(pl_row);
     title(c, S_PLAYER);
+    for (int r = 0; r < N_PL; r++) {
+        text(c, gstr(pl_label[r]), 1, PL_X, pl_y(r), r == pl_row ? 0xB : 0xA);
+        if (r != PL_EXIT) symbol(c, 0, SYM_CROSS, PL_SYM_X, pl_y(r));
+    }
+    for (int k = 0; k < 2; k++) if (pl_what[pl_row][k][0]) text(c, gstr(pl_what[pl_row][k]), 0, 0x30, WHAT_Y + 10 * k, 9);
+    text(c, STR(S_VERSION), 0, VERSION_X, VERSION_Y, 0xA);
 }
 
-/* P1 - P4 CONFIG: the game's BUTTON CONFIG rows, with L2 and R2, for any player */
+/* CONTROLS: a page a pad, P1 - P4 CONFIG (0.183.0: pages as EX. SETTING's), each the game's BUTTON CONFIG
+ * rows, with L2 and R2, for that pad. The page's banner is its name; the pad's numbered bubble (the MODE
+ * MENU bar's, padicons.c) before it, whether MODE MENU ICONS is on or not; the side arrows and the page
+ * number as on EX. SETTING. L / R turn the page, and so do left / right on DEFAULT and EXIT. EXIT or
+ * Circle: back to PLAYER CONFIG, on CONTROLS. A page more is a pad more in control_pads. */
+static const int control_pads[] = { 0, 1, 2, 3 };
+#define N_CONTROL_PAGES ((int)(sizeof control_pads / sizeof *control_pads))
+void padicons_bubble(int pad, int x, int y);   /* padicons.c: a pad's bubble, this frame */
 enum { E_SQ, E_TR, E_L, E_CR, E_CI, E_R, E_SEL, E_L2, E_R2, E_CMD, E_TYPE, E_RAPID, E_DEFAULT, E_EXIT, N_EROWS };
 #define N_ATTACKS 0x37                      /* 0x088B7D08 limit */
 #define ATTACK_NAMES 0x08A37B44u
 static const uint32_t table_cmd = 0x08A37A5Cu, table_type = 0x08A37A68u, table_rapid = 0x08A37A70u;
 static int erow_y(int r) { return 0x18 + 14 * r; }
+static int cpage;                           /* the CONTROLS page shown: control_pads[cpage] is editing */
 /* The attack pictures of the game's BUTTON CONFIG (L / M / H with a fist or a foot, "Taunt"): objects
  * of kind 0x93, types 0x24 - 0x2A (0x08822EAC makes one; once a frame 0x088BB268, which shows the
  * value of its button's row in P1's or P2's config). Ours, one per button row, show the value of
@@ -835,9 +886,14 @@ int exsetting_attack_picture(Cpu *c, uint32_t a0, int after) {
     if (RB(o + 1)) call2(c, f_088215C4, o, 0);
     return 1;
 }
-static void pedit_open(Cpu *c, int p) {
-    mode = M_PEDIT; editing = p; row = 0; WB(OPT + 5, EX_ITEM + 1); WB(OPT + 7, 0);
-    bar_y = 239 - erow_y(0); bar_on(c); two_on(c); icons_on(c, 0); sound(c, 0x39);
+static void pedit_open(Cpu *c, int page) {
+    mode = M_PEDIT; cpage = page; editing = control_pads[page]; row = 0; WB(OPT + 5, EX_ITEM + 1); WB(OPT + 7, 0);
+    bar_y = 239 - erow_y(0); bar_on(c); two_on(c); icons_on(c, 0); arrows_on(c); sound(c, 0x39);
+}
+static void pedit_turn(Cpu *c, int step) {
+    cpage = (cpage + step + N_CONTROL_PAGES) % N_CONTROL_PAGES; editing = control_pads[cpage];
+    settings_save();                                          /* (the page left: kept, as leaving does) */
+    sound(c, 0x38);
 }
 static int *attack_of(int r, uint8_t *cfg, int *tmp) {
     if (r <= E_SEL) { *tmp = cfg[2 * r] | cfg[2 * r + 1] << 8; return tmp; }
@@ -849,9 +905,13 @@ static void pedit_screen(Cpu *c) {
     int step = (p & 1) ? 1 : (p & 2) ? -1 : 0;               /* right / left */
     if (p & 8) { row = (row + N_EROWS - 1) % N_EROWS; sound(c, 0x38); }
     else if (p & 4) { row = (row + 1) % N_EROWS; sound(c, 0x38); }
+    else if (p & (B_L | B_R)) pedit_turn(c, (p & B_R) ? 1 : -1);
+    else if (step && row >= E_DEFAULT) pedit_turn(c, step);
     else if ((p & B_CONFIRM) && row == E_DEFAULT) { memcpy(cfg, pcfg_default, 20); rt_l2[editing] = 6; rt_r2[editing] = 7; sound(c, 0x39); }
     else if (((p & B_CONFIRM) && row == E_EXIT) || (p & B_BACK)) {
-        mode = M_PLAYERS; WB(OPT + 5, 0); bar_off(); two_off(); icons_off(c); bar_y = -1; settings_save(); sound(c, (p & B_BACK) ? 0x2F : 0x39); return;
+        two_off(); icons_off(c); arrows_off(); settings_save(); sound(c, (p & B_BACK) ? 0x2F : 0x39);
+        players_show(c, PL_CONTROLS);
+        return;
     } else if (step || ((p & B_CONFIRM) && row < E_DEFAULT)) {
         if (!step) step = 1;
         if (row <= E_R2) {
@@ -863,8 +923,14 @@ static void pedit_screen(Cpu *c) {
         else if (row == E_RAPID) cfg[0x12] ^= 1;
         sound(c, 0x38);
     }
+    cfg = pcfg_block(editing);                                /* (the page may have turned) */
     WB(OPT + 7, (uint32_t)row); bar_y = 239 - erow_y(row);
     title(c, S_P1C + editing);
+    padicons_bubble(editing, 0xC0 - 8 * (int)strlen(strings[S_P1C + editing]) - 16 - 8, 5);   /* before the banner (font 2: 16 a letter; the bubble 16) */
+    {
+        static const char *const numbers[4][4] = { { "1/1" }, { "1/2", "2/2" }, { "1/3", "2/3", "3/3" }, { "1/4", "2/4", "3/4", "4/4" } };
+        if (N_CONTROL_PAGES <= 4) text(c, gstr(numbers[N_CONTROL_PAGES - 1][cpage]), 2, 0x178 - 48, PAGE_Y, 9);
+    }
     static const signed char sym[9] = { 2, 1, 8, 3, 0, 9, -1, 8, 9 };   /* button symbols (font 5); -1 SELECT */
     for (int r = 0; r < N_EROWS; r++) {
         int y = erow_y(r), colour = r == row ? 0xB : 0xA;
@@ -955,15 +1021,7 @@ static void exsetting_lay_out(Cpu *c, uint32_t o) {
     if (b < 0) return;
     if (starting && built) { starting = 0; rt_hold_display_set(3); }
     int item, on, y, h, slot;
-    if (mode == M_PLAYERS) {                                  /* tiles: P1-P3 on items 0-2, P4 on ours, EXIT */
-        item = k == clone ? 3 : b == 3 ? -1 : b;
-        WB(o + 0x5D, item >= 0);
-        if (item < 0) return;
-        if (item < 4) picture(o, OUR_PAGE, 32 * (ROW_P1 + item));
-        else if (tiles_ok && page2_ours()) picture(o, OUR_PAGE2, 32 * ROW_EXIT);
-        else picture(o, (int)RW(LAYOUT + 16 * 4 + 4), (int)RH(LAYOUT + 16 * 4 + 0xA));
-        on = tile == item; slot = item; y = 80 + 64 * item; h = 64;
-    } else {
+    {
         item = k == clone ? EX_ITEM : b < EX_ITEM ? b : b + 1;
         if (k == clone) picture(o, OUR_PAGE, 32 * ROW_EX);
         else if (b == PLAYER_ITEM) picture(o, OUR_PAGE, 32 * ROW_PLAYER);
@@ -1015,7 +1073,7 @@ int exsetting_green_bar(Cpu *c, uint32_t a0, int after) {
         if (mode == M_PEDIT) two_frame(o, erow_y(E_L2 + i)); else WB(o + 0x5D, 0);
         return 1;
     }
-    if (!((mode == M_EX || mode == M_PEDIT) && bar >= 0 && o == obj(bar))) { inner_f_088BA8F4(c); return 1; }
+    if (!((mode == M_EX || mode == M_PLAYERS || mode == M_PEDIT) && bar >= 0 && o == obj(bar))) { inner_f_088BA8F4(c); return 1; }
     uint32_t k5 = RB(OPT + 5), k6 = RB(OPT + 6);
     WB(OPT + 5, 1); WB(OPT + 6, 1);
     inner_f_088BA8F4(c);

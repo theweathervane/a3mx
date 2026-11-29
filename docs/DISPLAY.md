@@ -79,20 +79,19 @@ FAVOURITES stays on the list until you turn away from it, so a slip is easily un
 
 **PREVIEW** (the row under FILTER, Cross): a real fight, HUD and all, to see the filter in use on the
 health bars and gauges: two random fighters (random ISM and colours) on a random stage, both played by
-the computer, one round, then another such fight and another (0.180.0) until you leave. Your buttons do
-nothing in it except **Circle**, which fades the fight to black and goes straight back to SCREEN SETTING,
-**SELECT** (player 1's, 0.180.0), which lets player 1 jump in: fighter 1 is yours, with all of player 1's
-buttons but SELECT, and the PRESS (Circle) TO EXIT prompt goes away (Circle is a fight button then);
-SELECT again hands the fighter back to the computer and brings the prompt back. You stay in from fight
-to fight. SELECT itself never reaches the game in the preview (SELECT + START still goes back to the
-MODE MENU). And **START** (player 1's, 0.173.0), which pauses the fight
-with the FILTER screen over it (no pause menu, no hint on screen): choose another filter (Cross: in use
-and kept at once) or Circle to keep the one you had; either way the fight goes on, now drawn through
-what you chose, and it is still the filter in use when you come back to SCREEN SETTING. Circle while the
-FILTER screen is up only closes it. When the round ends (after the KO or the time) the picture fades to
-black and the next fight fades in. Where no renderer can show a filter (FILTER greyed, UNAVAILABLE),
-PREVIEW still runs, but START does nothing. Back in SCREEN SETTING, it fades in where you left it, cursor on PREVIEW, with OPTION
-MODE's music. It is Free Battle underneath
+the computer, one round, then another such fight and another (0.180.0) until you leave. PRESS (SELECT)
+TO JOIN flashes above the gauges while nobody plays (0.183.0). **SELECT** on pad 1 jumps in on the
+fighter on GAME OPTION's PLAYER SIDE, SELECT on pad 2 on the other one: all of that pad's buttons but
+SELECT go to the fight; SELECT again hands the fighter back to the computer (in the air, it lands first).
+You stay in from fight to fight. SELECT itself never reaches the game in the preview (SELECT + START
+still goes back to the MODE MENU). **START** (pad 1's or pad 2's, whether playing or not) pauses the fight
+with the game's pause menu (0.183.0): CONTINUE, BUTTON CONFIG, FILTER and, in place of MODE MENU,
+**SCREEN SETTING**. FILTER chooses another filter as in any fight (in use and kept at once); the game's
+QUIT GAME? question then YES on SCREEN SETTING leaves the preview. Circle is a fight button only (before
+0.183.0 it left the preview, and START opened the FILTER screen alone). When the round ends (after the
+KO or the time) the picture fades to black and the next fight fades in. Back in SCREEN SETTING, it fades
+in where you left it, cursor on PREVIEW, with OPTION MODE's music. The same preview, for play testing
+buttons, is PLAYER CONFIG's PREVIEW ([PLAYER_CONFIG.md](PLAYER_CONFIG.md)). It is Free Battle underneath
 (its menus answered for you), so nothing is saved or recorded: no records, unlocks or saves change.
 
 **The pause menu** (in a fight, whoever paused: 1P, 2P or 3P) has a FILTER row too, between BUTTON
@@ -187,11 +186,11 @@ patch to SDL, `cmake/patches/sdl-gpu-native-handles.patch`). The eleven tuned fi
 Vulkan and DirectX 12 as on OpenGL (checked frame against frame). Where it can't be had on that renderer
 (an SDL built without the patch, a librashader without the API's runtime, DirectX 12 without
 `dxcompiler.dll` / `dxil.dll` beside the game), SCREEN SETTING greys FILTER, its value
-reads UNAVAILABLE (PREVIEW still runs, without the FILTER screen; 0.180.0), and the log says which; the chosen filter is kept. Metal is built from the same code
+reads UNAVAILABLE (PREVIEW still runs; 0.180.0), and the log says which; the chosen filter is kept. Metal is built from the same code
 but not yet tried on a Mac.
 The shader sees the picture at the game's own 480 x 272, so the scanlines are the game's rows
 whatever Resolution is set to. Implementation: `src/platform/shader_gl.c`, the list in `shader.h` and
-`shader_list.c`, the screen in `src/extensions/filterscreen.c`, the preview in `filterpreview.c`, the
+`shader_list.c`, the screen in `src/extensions/filterscreen.c`, the preview in `preview.c`, the
 pause menu's row in `pausefilter.c`. `--dump-filtered` makes `--dump` save the picture as the filter
 drew it (screenshots).
 Tried by the maintainer on Windows with a library built locally (2026-11); not yet on Linux or macOS.

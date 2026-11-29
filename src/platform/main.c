@@ -458,8 +458,11 @@ void rt_display_vblank(void) {
         int menu_now = (scripted[0] & 0x20000000u) != 0;
         if (FEATURE(QUITKEY) && (menu_host || (menu_now && !menu_prev))) quitkey_request();
         menu_prev = menu_now;
+        uint32_t raws[4];
+        for (int i = 0; i < 4; i++) raws[i] = pads[i] | (scripted[i] & ~0x20000000u);
+        if (rt_extensions) { void preview_route(uint32_t raw[4]); preview_route(raws); }   /* PLAYER CONFIG > PREVIEW: its pad as pad 1 */
         for (int i = 0; i < 4; i++) {
-            uint32_t raw = pads[i] | (scripted[i] & ~0x20000000u);
+            uint32_t raw = raws[i];
             if (i == 0 && FEATURE(QUITKEY)) {
                 /* player 1 holding SELECT and pressing START: as F2 (quitkey.c). That START is kept from
                    the game until it is let go, so it doesn't pause the fight on its way out. */
@@ -471,7 +474,7 @@ void rt_display_vblank(void) {
                 if (combo) raw &= ~PSP_START;
             }
             rt_pad_buttons[i] = FEATURE(MENUS) ? pcfg_pad_to_psp(i, raw) : raw & ~0xC0000000u;   /* no L2 / R2 on a PSP */
-            if (rt_extensions) { uint32_t filterpreview_pad(int i, uint32_t raw); rt_pad_buttons[i] = filterpreview_pad(i, rt_pad_buttons[i]); }   /* the FILTER preview */
+            if (rt_extensions) { uint32_t preview_pad(int i, uint32_t raw); rt_pad_buttons[i] = preview_pad(i, rt_pad_buttons[i]); }   /* the PREVIEW fights */
         }
         if (host_quit_requested()) rt_quit = 1;
     }

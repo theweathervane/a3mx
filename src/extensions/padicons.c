@@ -180,10 +180,21 @@ static void quad(Cpu *c, int x0, int y0, int u0, int v0, int w, int h) {
     c->r[31] = 0x0880B0E8; f_089E1618(c);
 }
 
+/* PLAYER CONFIG > CONTROLS (exsetting.c, 0.183.0): the page's pad's bubble after its banner, at x, y of the
+   text pass (its top left), this frame; with or without MODE MENU ICONS */
+static int bubble_pad = -1, bubble_x, bubble_y;
+static uint64_t bubble_frame = ~0ull;
+void padicons_bubble(int pad, int x, int y) {
+    if (pad < 0 || pad > 3) return;
+    bubble_pad = pad; bubble_x = x; bubble_y = y; bubble_frame = rt_vblank_count();
+}
 int pacing_given(void);                     /* pacing.c: 1 SMOOTH, 0 ORIGINAL */
+/* selectscreen.c, at the end of the text pass: the MODE MENU's (with MODE MENU ICONS), or a bubble asked for */
 void padicons_draw(Cpu *c) {
     uint64_t now = rt_vblank_count();
-    if (menu_frame == ~0ull || now - menu_frame > 2) return;
+    int menu = FEATURE(MODE_MENU_ICONS) && menu_frame != ~0ull && now - menu_frame <= 2;
+    int bubble = bubble_frame != ~0ull && now - bubble_frame <= 1 && bubble_pad >= 0;
+    if (!menu && !bubble) return;
     if (!build()) return;
     uint32_t keep_r[32], keep_f12 = c->f[12]; memcpy(keep_r, c->r, sizeof keep_r);
     uint32_t e = PAGES + 0x18u * OUR_PAGE, keep_page[6];
@@ -191,13 +202,17 @@ void padicons_draw(Cpu *c) {
     WW(e, tex); WW(e + 4, tex); WW(e + 8, 0); WW(e + 0xC, 0); WW(e + 0x10, 0x80000000u); WW(e + 0x14, desc);
     c->r[4] = list; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
-    float mid = BAR_Y * sy + oy - 0.5f;     /* the bar's middle, on screen (as the old 15-high pad icons) */
-    /* 0.50.1: the bar fills screen rows 5 - 23 (middle 14); a bubble's disc (texture rows 1 - 13) and a
-       badge's box (rows 1 - 11) are centred on it. Before, the discs were 2 rows low, the badges 1. */
-    for (int k = 0; k < 4; k++)             /* the bubbles from the bar's left end, each in its own place */
-        if (plugged(k)) quad(c, (int)(EDGE * sx + ox + 0.5f) + STEP * k, (int)(mid - 9.0f + 0.5f), BUB * k, 0, BUB, BUB);
-    int t = pacing_given() ? 1 : 0;         /* the timing badge at the bar's right end */
-    quad(c, (int)((384 - EDGE) * sx + ox + 0.5f) - BADGE_W, (int)(mid - 7.5f + 0.5f), 64 * t, BADGE_V, BADGE_W, BADGE_H);
+    if (!menu)                              /* the bubble alone, its texels on the text's pixel grid */
+        quad(c, (int)(bubble_x * sx + ox + 0.5f), (int)(bubble_y * sy + oy + 0.5f), BUB * bubble_pad, 0, BUB, BUB);
+    else {
+        float mid = BAR_Y * sy + oy - 0.5f; /* the bar's middle, on screen (as the old 15-high pad icons) */
+        /* 0.50.1: the bar fills screen rows 5 - 23 (middle 14); a bubble's disc (texture rows 1 - 13) and a
+           badge's box (rows 1 - 11) are centred on it. Before, the discs were 2 rows low, the badges 1. */
+        for (int k = 0; k < 4; k++)         /* the bubbles from the bar's left end, each in its own place */
+            if (plugged(k)) quad(c, (int)(EDGE * sx + ox + 0.5f) + STEP * k, (int)(mid - 9.0f + 0.5f), BUB * k, 0, BUB, BUB);
+        int t = pacing_given() ? 1 : 0;     /* the timing badge at the bar's right end */
+        quad(c, (int)((384 - EDGE) * sx + ox + 0.5f) - BADGE_W, (int)(mid - 7.5f + 0.5f), 64 * t, BADGE_V, BADGE_W, BADGE_H);
+    }
     c->r[4] = TEXT_TEXTURES; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     for (int i = 0; i < 6; i++) WW(e + 4u * (uint32_t)i, keep_page[i]);
     memcpy(c->r, keep_r, sizeof keep_r); c->f[12] = keep_f12;

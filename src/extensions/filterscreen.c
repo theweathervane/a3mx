@@ -14,7 +14,7 @@
  * Cross or START chooses the filter under the cursor: it applies at once and SCREEN SETTING is back,
  * its FILTER row showing the choice (leaving SCREEN SETTING keeps it in a3mx.cfg). Circle goes back
  * without changing it: the filter in use when the screen opened stays. (The preview fight is SCREEN
- * SETTING's own PREVIEW row: filterpreview.c.)
+ * SETTING's own PREVIEW row: preview.c.)
  * Triangle (0.173.0) stars or unstars the filter under the cursor (not OFF): a starred one has the game's
  * own star (OPTION MODE's DIFFICULTY star, exsetting_star) after its name, in every category, and is in
  * FAVOURITES, the first category (OFF, then the starred ones). FAVOURITES' rows are made when it is
