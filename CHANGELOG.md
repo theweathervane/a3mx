@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.188.0
+### For players
+- **The code is being made readable, one area at a time.** First: how the game checks a special move's command, how the computer enters one, and how a special or super starts from its command. Nothing plays differently.
+
+### Technical
+- `src/core/fighter/commands.c` (new) replaces `object/batch_input266.c` and `object/batch_input267.c`: 43 functions rewritten from register style into plain C. The fighter's, the input timer's and the game's offsets are named, the six copies of the command check share `check_with`, the four "all three buttons" checks share `all_at_once`, and the computer's direction steps share `first_step` / `later_step` / `draw_wait`.
+- `src/core/fighter/specials.c` (new) replaces `object/batch_cmd268.c`: 38 functions that start a special or super from its command. Seventeen are rows of one `CommandSpecial` table (command, the reason it may not come out, condition, preparation, number, start); the rest are written out with their own rules (follow-ups, air versions, the supers' extra conditions).
+- The rule for these rewrites: memory and results stay identical (parity proves it); the PSP code's stack frames, saved registers and return addresses are no longer reproduced unless something is shown to read them. Calls go through `CALLn` (`guest.h`).
+- About 6,900 of the 14,881 functions are still register style, some 1,400 of them run by the scenarios; those come first.
+- docs/PSP_PROGRAM_MAP.md: the three rows point at the new files.
+- Checked: parity identical for arcade_fight, attract_mode, arcade_match, free_battle and the fighters scenarios 01, 03, 07, 14, 16, 17, 18 and 19, run two at a time; between them they run 59 of the 81 functions (the command check alone about 25,000 times a scenario). Snapshot test, 200 cases each: 79 identical; the other two differ only when a random pointer lands in memory the test does not restore between runs. The full 89-scenario suite was not run for this version.
+
 ## 0.187.0
 ### For players
 - **The S-ISMs now play by their own rules** (EX. ANTHOLOGY > S-ISM SELECT, experimental, still OFF by default). Before, every S-ISM played as Alpha 3 with only its look changed:

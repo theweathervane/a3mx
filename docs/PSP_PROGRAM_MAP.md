@@ -1186,9 +1186,9 @@ owner at + 88, and frame data at + 296.
 | (2 functions) | (`object/batch_menu263.c`) a menu on the grid cursor and its start: pick / cancel counted with their cues, or the cursor moved; its column drawn by 0x0883A6E0 |
 | (2 functions) | (`object/batch_moves264.c`) normal attacks with steps of their own around the shared attack step: a rush and a crouching attack with a push |
 | (4 functions) | (`object/batch_moves265.c`) normal attacks by stance with their own push step (one body at two addresses), a stance dispatcher and a charge use |
-| (16 functions) | (`object/batch_input266.c`) a fighter's command input check: the layout's command table entry, new presses merged into +760, else the command's checker; a button-set match; the alternate setting, the random input waits and the computer's direction timers |
-| (27 functions) | (`object/batch_input267.c`) command checks by number, the command check over six more checker tables, held-all-buttons checks (one pad or both), a command-9 state and the escape check |
-| (38 functions) | (`object/batch_cmd268.c`) special moves started from a command: command check, choice / busy test, condition, preparation, number, facing and start; command and held-button wrappers |
+| (16 functions) | (`fighter/commands.c`, rewritten readably in 0.188.0) a fighter's command input check: the layout's command table entry, new presses merged into +760, else the command's checker; a button-set match; the alternate setting, the random input waits and the computer's direction timers |
+| (27 functions) | (`fighter/commands.c`, rewritten readably in 0.188.0) command checks by number, the command check over six more checker tables, held-all-buttons checks (one pad or both), a command-9 state and the escape check |
+| (38 functions) | (`fighter/specials.c`, rewritten readably in 0.188.0) special moves started from a command: command check, choice / busy test, condition, preparation, number, facing and start; command and held-button wrappers |
 | (20 functions) | (`object/batch_pads269.c`) whether a pad pressed a menu button: per player slot, by the game's pad flags, the plain checks (menu buttons or bit 15); screens that move on or skip on a press |
 | (4 functions) | (`object/batch_target270.c`) picking the opponent in two-on-one fights, and the ground / air throw checks |
 | (33 functions) | (`object/batch_grabs271.c`) command throws: the throw checks with a move on a catch and another on a miss |
