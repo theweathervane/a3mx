@@ -387,3 +387,26 @@ SFA_FUNC(0885DFB0, escape_check) {
     }
     CALL1(f_0885E16C, fighter);
 }
+
+void f_088678B0(Cpu *c);   /* (fighter): its buttons as a byte */
+
+/* (fighter, n): the move slot among the fighter's buttons that holds command n. */
+SFA_FUNC(08867BF0, command_slot_in_buttons) {
+    gaddr fighter = ARG(0);
+    uint32_t n = ARG(1);
+    uint32_t buttons = CALL2(f_088678B0, fighter, n);
+    CALL3(f_08867A60, fighter, n, buttons);
+}
+
+void f_088699D8(Cpu *c);   /* (fighter, count) */
+
+/* (fighter, count, buttons): with one of the buttons pressed the count moves on (0x088699D8); else it
+   is cleared (0x088681F8, count first). The arguments the PSP code leaves in a2, a3 are kept. */
+SFA_FUNC(08869860, input_count_or_reset) {
+    gaddr fighter = ARG(0);
+    uint32_t count = ARG(1);
+    uint32_t hit = (ARG(2) & 0xFFFF) & *H(fighter + F_PRESSED);
+    ARG(3) = count;
+    if (hit != 0) { ARG(2) = count; f_088699D8(c); }
+    else { ARG(2) = 0; ARG(0) = count; ARG(1) = fighter; f_088681F8(c); }
+}

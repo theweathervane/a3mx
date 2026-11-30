@@ -30,6 +30,10 @@ By area (instructions):
   game (to be mapped)                    [██████████] 100.00%  257,012 / 257,012
   system: save data, graphics, music     [██████████] 100.00%  2,574 / 2,574
   system: C library, sound, OS glue      [██████████] 100.00%  16,977 / 16,977
+
+Readable pass (functions):
+  readable C (no register code)          [█████░░░░░]  54.45%  8,103 / 14,881
+  in named files (not object/batch_*)    [█░░░░░░░░░]  15.82%  2,354 / 14,881
 ```
 <!-- progress:end -->
 

@@ -186,3 +186,39 @@ SFA_FUNC(088E3630, net_session_restart_33) {
     *(uint16_t *)guest_ptr(SESSION + 30) = 0;
     *B(SESSION + 33) = (uint8_t)S8(0x08A3EB96u);
 }
+
+/* A network battle whose session's +42 stands at 2 or 3. */
+SFA_FUNC(088D7DB8, net_session_at_2_or_3) {
+    RETURN(network_battle() && (*B(NET + N_STARTED) == 3 || *B(NET + N_STARTED) == 2));
+}
+
+/* (list): its +1 and +2 cleared (the link's two lists, after its fighters are set up again). */
+SFA_FUNC(088E9380, net_list_clear) {
+    gaddr list = ARG(0);
+    *B(list + 2) = 0;
+    *B(list + 1) = 0;
+}
+
+void f_088DD124(Cpu *c);   /* (): our own address */
+void f_088E0984(Cpu *c);   /* (out): our own record */
+void f_088DD314(Cpu *c);   /* (address): another's list */
+void f_088E1074(Cpu *c);   /* (list, out): its record */
+
+/* (address, out): the link's record for an address: our own (0x088E0984) when it is ours, else the
+   other side's list's (0x088DD314, then 0x088E1074). */
+SFA_FUNC(088E1094, net_record_for) {
+    uint32_t address = ARG(0), out = ARG(1);
+    if (address == CALL0(f_088DD124)) { ARG(0) = out; f_088E0984(c); return; }
+    ARG(0) = address; f_088DD314(c);
+    ARG(0) = c->r[2]; ARG(1) = out; f_088E1074(c);
+}
+
+void f_088DF068(Cpu *c); void f_088DF7BC(Cpu *c); void f_088E357C(Cpu *c);
+
+/* 0x088DF068's entry, else the last live entry (0x088DF7BC), else 0x088E357C's. */
+SFA_FUNC(088DC018, net_find_entry) {
+    f_088DF068(c);
+    if (c->r[2] != 0) return;
+    f_088DF7BC(c);
+    if (c->r[2] == 0) f_088E357C(c);
+}

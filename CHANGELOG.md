@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.197.0
+### For players
+- **More of the code made readable:** a few characters' dashes, back-steps, rush and charge moves, effect scripts, a sliding piece and an arm piece, the air special and super starts, and lying down. Nothing plays differently.
+- **The progress page now tracks the readable pass:** two more bars show how much of the code is free of the PSP's register bookkeeping, and how much has moved into files named for what it does.
+
+### Technical
+- `object/batch_steps282.c` is gone (28 functions): `src/core/fighter/rushes_and_charges.c` (new: dashes, back-steps and the computer's timings, the rush, the charge), and more in `object/effect_steps.c` (effect script steps, a sliding piece, the arm pieces), `fighter/specials.c` (the air special and air super starts) and `fighter/free_steps.c` (the two lying-down waits). Calls in the new file set only the arguments the PSP code sets (`on`, `on2`), as some callees pass the rest on.
+- `tools/progress.py`: a "Readable pass" section in the progress block (README.md, docs/ROADMAP.md) and a `readable:` line in its output. A function counts as readable when its body has at most two direct `c->r[...]` uses, and as in a named file when it is outside `src/core/object/batch_*.c`. Today: 8,103 of 14,881 readable, 2,354 in named files.
+- docs/PSP_PROGRAM_MAP.md: the row points at the new files.
+- Checked: parity identical for arcade_fight, arcade_match, attract_mode and the fighters scenarios 05, 12, 13, 15 and 18, run two at a time; they run 11 of the 28 functions (the rest are moves of characters and modes no scenario plays). Snapshot test, 200 cases each: 28 of 28 identical.
+
 ## 0.196.0
 ### For players
 - **ALPHA2C, new in ALPHA SELECT for Zangief and Dhalsim** (EX. ANTHOLOGY, experimental, OFF by default): Alpha 2's own Classical versions of the two, which Hyper has on its disc but never offers. Between ALPHA2 and ALPHA2G, shown as ALPHA2 in blue there and on the VS screen; plays as CLASSICAL, like ALPHA2GC.

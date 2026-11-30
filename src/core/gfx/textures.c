@@ -141,3 +141,13 @@ SFA_FUNC(089E14D8, texture_pixels_set) {
     CALL2(hle_sceKernelDcacheInvalidateRange, *W(slot + S_PIXELS), bytes);
     RETURN(0);
 }
+
+void f_088D7EA0(Cpu *c);   /* (on) */
+void f_08815374(Cpu *c);   /* (): the select screen's textures freed */
+
+/* The select screen's textures freed, between 0x088D7EA0 (1) and (0). */
+SFA_FUNC(08815348, select_textures_free) {
+    CALL1(f_088D7EA0, 1);
+    f_08815374(c);
+    CALL1(f_088D7EA0, 0);
+}

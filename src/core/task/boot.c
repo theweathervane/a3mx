@@ -138,3 +138,19 @@ SFA_FUNC(08805850, game_screen_hold)           { FRAME(0x10, screen_hold(c)); }
 SFA_FUNC(08805920, game_screen_setup)          { FRAME(0x10, screen_setup(c)); }
 SFA_FUNC(08805964, game_screen_fade_in_again)  { FRAME(0x10, screen_fade_in_again(c)); }
 SFA_FUNC(08805998, game_screen_to_title)       { FRAME(0x20, screen_to_title(c)); }
+
+/* --- At the game's start (called once from the start-up, 0x08804DA4, before the first screen) --- */
+
+void f_089E3A40(Cpu *c);   /* (.., .., .., fn): runs fn */
+
+#define CALLBACKS_STATE 0x09523C60u   /* +16 .. +35: cleared at the start */
+
+/* The two library callbacks registered (0x08816840, run through the library's 0x089E3A40 with 0xF,
+   0xFF and 0x08AE03CC), then the state from CALLBACKS_STATE + 16 to + 35 and the byte at 0x0951F94B
+   cleared. */
+SFA_FUNC(088167CC, start_callbacks_and_clear) {
+    CALL4(f_089E3A40, 0xF, 0xFF, 0x08AE03CCu, 0x08816840u);
+    *W(CALLBACKS_STATE + 32) = 0; *W(CALLBACKS_STATE + 28) = 0; *W(CALLBACKS_STATE + 24) = 0;
+    for (int i = 23; i >= 16; i--) *B(CALLBACKS_STATE + (uint32_t)i) = 0;
+    *B(0x0951F94Bu) = 0;
+}

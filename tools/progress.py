@@ -10,6 +10,11 @@ bar: the share of the program's instructions that is hand-written C.
 
 "Verified" means checked against the original by the last test run: called in a parity scenario
 (build/parity/*/decomp/decomp_report.txt) or passed the difftest (build/difftest.log).
+
+"Readable" tracks the readable pass that followed the decomp: a function is readable when its body
+no longer works on the PSP's registers directly (at most two `c->r[...]` uses; the ARG / RETURN
+adapters do not count), and it is in a named file when it no longer lives in a numbered
+`src/core/object/batch_*.c` file.
 """
 import argparse, glob, json, os, re, sys
 
@@ -41,6 +46,24 @@ def bar(done, total, width=10):
     return '[' + '\u2588' * full + '\u2591' * (width - full) + ']'
 
 
+def readability(core):
+    """(readable, in_named_files): the addresses of the decompiled functions that no longer work on
+    registers directly, and of those that live outside the numbered object/batch_*.c files."""
+    readable, named = set(), set()
+    for path in glob.glob(os.path.join(core, '**', '*.c'), recursive=True):
+        text = open(path, encoding='utf-8', errors='replace').read()
+        in_batch = os.path.basename(path).startswith('batch_') and os.path.basename(os.path.dirname(path)) == 'object'
+        heads = list(re.finditer(r'^SFA_FUNC(?:_WRAPPED)?\(([0-9A-Fa-f]{8}),', text, re.M))
+        for i, m in enumerate(heads):
+            body = text[m.end(): heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+            end = re.search(r'^\}', body, re.M)
+            own = body[:end.end()] if end else body
+            addr = int(m.group(1), 16)
+            if len(re.findall(r'c->r\[', own)) <= 2: readable.add(addr)
+            if not in_batch: named.add(addr)
+    return readable, named
+
+
 def progress_block(funcs, done, size):
     """The text between the markers: functions and instructions overall, then by area."""
     def row(label, d, t, unit):
@@ -56,6 +79,10 @@ def progress_block(funcs, done, size):
     for lo, hi, name in REGIONS:
         a = [x for x in fs if lo <= x < hi]
         lines.append(row('  ' + name, sum(size[x] for x in a if x in done), sum(size[x] for x in a), ''))
+    readable, named = readability(os.path.join(ROOT, 'src', 'core'))
+    lines += ['', 'Readable pass (functions):',
+              row('  readable C (no register code)', len(readable & set(fs)), len(fs), ''),
+              row('  in named files (not object/batch_*)', len(named & set(fs)), len(fs), '')]
     return '```\n' + '\n'.join(l.rstrip() for l in lines) + '\n```'
 
 
@@ -94,6 +121,10 @@ def main():
     print(('**Decompiled:** ' if a.markdown else 'decompiled: ') + line)
     print(('**Overall:** ' if a.markdown else 'overall:    ') + bar(done_i, total_i, OVERALL_WIDTH) + ' %.2f%%' % (100.0 * done_i / total_i))
     print(('**Progress:** ' if a.markdown else 'progress:   ') + bar(len(done), len(funcs)) + ' functions, ' + bar(done_i, total_i) + ' instructions')
+    readable, named = readability(os.path.join(ROOT, 'src', 'core'))
+    fs = set(f['addr'] for f in funcs)
+    print(('**Readable:** ' if a.markdown else 'readable:   ') + '%d / %d functions without register code (%.2f%%), %d in named files (%.2f%%)' % (
+        len(readable & fs), len(fs), 100.0 * len(readable & fs) / len(fs), len(named & fs), 100.0 * len(named & fs) / len(fs)))
     if a.update_docs:
         update_docs(progress_block(funcs, done, size))
     ran, diffed = set(), set()

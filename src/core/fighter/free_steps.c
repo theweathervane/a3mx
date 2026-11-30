@@ -467,3 +467,18 @@ SFA_FUNC(0885BB80, block_crouch_hold) {
         CALL2(f_0886163C, fighter, 0x16);
     }
 }
+
+/* ---- lying down --------------------------------------------------------------------------- */
+
+/* Lying down: the stand-up choice once the fighter may get up; else at the end of the animation
+   `then`, otherwise the animation goes on. */
+static void lying_down(Cpu *c, gaddr fighter, GuestFunc then) {
+    if (try_stand_up(c, fighter)) return;
+    CALL1(anim_ended(fighter) ? then : f_08861848, fighter);
+}
+
+/* (fighter): lying down, then crouching. */
+SFA_FUNC(0885A458, down_wait_crouch) { lying_down(c, ARG(0), f_08864740); }
+
+/* (fighter): lying down, then standing. */
+SFA_FUNC(0885A66C, down_wait_stand) { lying_down(c, ARG(0), f_0886469C); }

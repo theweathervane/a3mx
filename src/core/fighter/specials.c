@@ -490,3 +490,101 @@ SFA_FUNC(089B9880, cmd_special_chain_a) {
     CALL2(f_0886DBE8, fighter, command);
     RETURN(1);
 }
+
+/* ---- in the air --------------------------------------------------------------------------- */
+
+void f_0886C8F4(Cpu *c);   /* (fighter): the input check of a special (fighter/cancels.c) */
+
+#define F_81           81
+#define F_STUN_GAUGE   366           /* s16 */
+#define F_564          564
+#define F_STICK        764           /* u16 */
+
+/* (fighter): a special started in the air (special 9): with no choice made, 48 or more stun gauge,
+   no projectile out, and its input check passing. 1 when it starts. */
+SFA_FUNC(088F77C4, air_special_start) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) != 0 || S16(fighter + F_STUN_GAUGE) < 48 || *B(fighter + F_SHOTS_OUT) != 0
+        || S8(fighter + F_AIRBORNE) == 0) { RETURN(0); return; }
+    if (CALL1(f_0886C8F4, fighter) == 0) { RETURN(0); return; }
+    *B(fighter + F_81) = (uint8_t)S8(fighter + F_564);
+    enter_state(fighter, 8);
+    *B(fighter + F_SPECIAL) = 9;
+    *B(fighter + F_FACING) = (uint8_t)S8(fighter + F_TOWARDS);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter;   /* the start reads further argument registers as the input check left them */
+    f_0886D2EC(c);
+    RETURN(1);
+}
+
+/* (fighter): a super started in the air (super 9 at strength 2): command 0x1B of the list at +920,
+   in the air, no choice made, not out of a light standing attack, no projectile out, its further
+   condition and its input check passing. Its follow-up (+78) comes from the stick held (bit 8: 1,
+   bit 9: 2). 1 when it starts. */
+SFA_FUNC(089C0C08, air_super_start) {
+    gaddr fighter = ARG(0);
+    if (CALL2(f_088D304C, fighter, fighter + 0x398) != 1) { RETURN(0); return; }
+    if (S8(fighter + F_AIRBORNE) == 0 || S8(fighter + F_CHOICE) != 0) { RETURN(0); return; }
+    if (*B(fighter + F_STATE + 2) == 5 && S8(fighter + F_193) == 0 && S8(fighter + F_STRENGTH) == 0) { RETURN(0); return; }
+    if (*B(fighter + F_SHOTS_OUT) != 0) { RETURN(0); return; }
+    if (CALL1(f_088D32C8, fighter) != 1 || CALL1(f_0886C8F4, fighter) != 1) { RETURN(0); return; }
+    CALL1(f_088D3278, fighter);
+    *B(fighter + F_SPECIAL) = 9;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    *B(fighter + F_552) = 2;
+    *B(fighter + F_STRENGTH) = 2;
+    ARG(0) = fighter;
+    f_088D35B8(c);
+    uint32_t stick = *H(fighter + F_STICK);
+    *B(fighter + F_FOLLOW_UP) = 0;
+    if (stick & 0x100) *B(fighter + F_FOLLOW_UP) = 1;
+    if (stick & 0x200) *B(fighter + F_FOLLOW_UP) = 2;
+    RETURN(1);
+}
+
+/* ---- specials started without a command (a1, the command, is left as the condition leaves it) --- */
+
+void f_089439DC(Cpu *c);   /* (fighter, 7) */
+
+/* (fighter): whether a ground special may start, the other argument registers left as they are. */
+static int special_may_start(Cpu *c) { f_0886BF84(c); return c->r[2] != 0; }
+
+/* The state of a special that starts at once: 1 / 0 / 7 / 0. */
+static void special_state(gaddr fighter) {
+    *B(fighter + F_STATE) = 1; *B(fighter + F_STATE + 1) = 0;
+    *B(fighter + F_STATE + 2) = 7; *B(fighter + F_STATE + 3) = 0;
+}
+
+/* (fighter): when a special may start, special 0xA facing the opponent, with the kick's strength;
+   1 then, else 0. */
+SFA_FUNC(08909EB0, special_a_kick) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 0xA;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter): when a special may start, special 0 facing the opponent, with the punch's strength;
+   1 then, else 0. */
+SFA_FUNC(089100E8, special_0_punch) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 0;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* (fighter): when a special may start, 0x089439DC (7) and the punch's strength; 1 then, else 0. */
+SFA_FUNC(089435D8, special_39dc_punch) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    ARG(0) = fighter; ARG(1) = 7; f_089439DC(c);
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
