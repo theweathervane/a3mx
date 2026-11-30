@@ -297,3 +297,157 @@ SFA_FUNC(0898C098, charge_release) {
         on(c, f_08861848, fighter);
     }
 }
+
+void f_08881F94(Cpu *c);   /* (fighter): a dust puff */
+
+#define GAME           0x08E75910u
+#define G_FRAME        59            /* s8: counts the frames */
+
+/* (fighter): slides by its x step, slowed until it would turn back (then both cleared); while still
+   sliding a dust puff every 8th frame. */
+SFA_FUNC(0898B0F0, slide_slowing) {
+    gaddr fighter = ARG(0);
+    uint32_t v = *W(fighter + F_SPEED_X);
+    if (v == 0) return;
+    *W(fighter + 16) = *W(fighter + 16) + v;
+    uint32_t slow = *W(fighter + F_BRAKE_X);
+    v += slow;
+    *W(fighter + F_SPEED_X) = v;
+    if ((int32_t)(v ^ slow) >= 0) { *W(fighter + F_BRAKE_X) = 0; *W(fighter + F_SPEED_X) = 0; return; }
+    if ((S8(GAME + G_FRAME) & 7) == 0) f_08881F94(c);
+}
+
+void f_088D3EC0(Cpu *c);   /* (part): an ending step ends the animation */
+void f_088D3140(Cpu *c);   /* (part) */
+
+#define F_FLIES        76            /* s8: a frame's flag */
+
+/* (character): the part's step: a frame flag (+76, taken) sets the x step to 6.0 (flag 1) or 26.0 and
+   runs 0x088D3140; once it stands still the next step in the air with a hop by strength (5.0 / 7.0 /
+   9.0 along, 2.0 up, falling by 0x3000 / 0x2800 / 0x2400), along its facing. */
+SFA_FUNC(089C14D0, part_flag_dash_hop) {
+    gaddr part = ARG(0);
+    static const uint32_t along[3] = { 0x50000, 0x70000, 0x90000 };
+    static const uint32_t fall[3] = { 0xFFFFD000u, 0xFFFFD800u, 0xFFFFDC00u };
+    f_088D3EC0(c);
+    int32_t flag = S8(part + F_FLIES);
+    if (flag != 0) {
+        *W(part + F_SPEED_X) = flag == 1 ? 0x60000u : 0x1A0000u;
+        *B(part + F_FLIES) = 0;
+        ARG(0) = part; f_088D3140(c);
+    }
+    if (S8(part + F_MOVING) != 0) return;
+    *B(part + F_STEP) = (uint8_t)(*B(part + F_STEP) + 1);
+    *B(part + F_AIRBORNE) = 1;
+    int32_t strength = S8(part + 194);
+    *W(part + F_BRAKE_X) = 0;
+    if (strength >= 0 && strength <= 2) {
+        *W(part + F_SPEED_X) = along[strength]; *W(part + F_SPEED_Y) = 0x20000; *W(part + F_BRAKE_Y) = fall[strength];
+    }
+    if (*B(part + F_FACING) == 0) *W(part + F_SPEED_X) = 0u - *W(part + F_SPEED_X);
+}
+
+/* ---- a held charge let go into a rush, a charge that makes two sparks ---------------------------- */
+
+void f_0886E3CC(Cpu *c);   /* (fighter, a, b): the shake */
+void f_08822EAC(Cpu *c);   /* (list, kind): an object made */
+void f_08822D2C(Cpu *c);   /* (fighter, list, n): an object made for it */
+void f_08861900(Cpu *c);   /* (fighter): its frame shown */
+void f_0887C408(Cpu *c);   /* (fighter, side, n): a voice */
+void f_0896E990(Cpu *c);
+
+#define BATTLE_AT      0x092E1228u
+#define B_ROUND_OVER   7             /* s8 */
+#define B_SLOWED       35
+#define F_FRAME        28
+#define F_GAUGE_74     74
+#define F_FRAME_NO     76            /* s8 */
+#define F_WAIT_52      0x52          /* s8 */
+#define F_CHARGE       0x53          /* s8 */
+#define F_MOVE_CHOICE  386
+#define F_ANIMS        416
+#define F_STOP_648     648
+#define F_HELD_752     752           /* u16 */
+#define F_PRESSED_760  760           /* u16 */
+#define F_CHARGE_KEPT  0x390         /* +1 the gauge kept, +2 sparks made, +4 (u16) the button held */
+#define F_TOWARDS      697
+#define F_SIDE         337
+#define SPARK_WAITS    0x08A8DFC8u   /* s8 by charge left, 8 by strength */
+
+static void tick(Cpu *c, gaddr fighter) { ARG(0) = fighter; f_08861848(c); }
+
+/* (fighter): ticked; while the round runs and its button is held (a person, no +648) the charge runs
+   down with a shake and a spark (0x27 / 0xC) every 16 frames. Let go, run out or otherwise: the next
+   step (facing the opponent with no choice made), +123 and the y speeds cleared, its strength's
+   frame (+416's table +208) shown with the gauge kept, +0x52 = strength + 1, a rush (9.0 / 8.0 / 7.0
+   by how soon it let go, plus 2.0 a strength, slowing 1/16), the charge 30 and voice 0x20C. */
+SFA_FUNC(0896DB0C, move_charge_release_rush) {
+    gaddr fighter = ARG(0);
+    tick(c, fighter);
+    if (S8(BATTLE_AT + B_ROUND_OVER) == 0 && S8(fighter + F_STOP_648) == 0 && S8(fighter + F_IS_CPU) == 0
+        && (*H(fighter + F_HELD_752) & *H(fighter + F_CHARGE_KEPT + 4)) != 0) {
+        int8_t left = (int8_t)(S8(fighter + F_CHARGE) - 1);
+        *B(fighter + F_CHARGE) = (uint8_t)left;
+        if (left != 0) {
+            ARG(0) = fighter; ARG(1) = 7; ARG(2) = 4; f_0886E3CC(c);
+            if ((*B(fighter + F_CHARGE) & 0xF) == 0) {
+                ARG(0) = 0x27; ARG(1) = 0xC; f_08822EAC(c);
+                if (c->r[2] != 0) *W(c->r[2] + 88) = fighter;
+            }
+            return;
+        }
+    }
+    *B(fighter + F_STEP) = (uint8_t)(*B(fighter + F_STEP) + 1);
+    if (S8(fighter + F_MOVE_CHOICE) < 0) *B(fighter + F_FACING) = (uint8_t)S8(fighter + F_TOWARDS);
+    *B(fighter + F_HIT_STOPPED) = 0; *W(fighter + F_BRAKE_Y) = 0; *W(fighter + F_SPEED_Y) = 0;
+    *B(fighter + F_CHARGE_KEPT + 1) = (uint8_t)S8(fighter + F_GAUGE_74);
+    gaddr frames = *W(*W(fighter + F_ANIMS) + 4) + ((uint32_t)S8(fighter + F_STRENGTH) << 3);
+    *W(fighter + F_FRAME) = *W(frames + 208) + (uint32_t)(S8(fighter + F_FRAME_NO) * 10);
+    ARG(0) = fighter; f_08861900(c);
+    *B(fighter + F_GAUGE_74) = (uint8_t)S8(fighter + F_CHARGE_KEPT + 1);
+    uint32_t left = *B(fighter + F_CHARGE);
+    uint32_t speed = left < 30 ? 0x90000u : left < 60 ? 0x80000u : 0x70000u;
+    *B(fighter + F_WAIT_52) = (uint8_t)(S8(fighter + F_STRENGTH) + 1);
+    *W(fighter + F_SPEED_X) = speed + ((uint32_t)S8(fighter + F_STRENGTH) << 17);
+    *W(fighter + F_BRAKE_X) = 0xFFFFF000u;
+    *B(fighter + F_CHARGE) = 0x1E;
+    ARG(0) = fighter; ARG(1) = (uint32_t)S8(fighter + F_SIDE); ARG(2) = 0x20C; f_0887C408(c);
+}
+
+/* (fighter): a person pressing anything takes one off the +0x52 wait. Once the animation ends the match
+   is slowed 24 frames and two sparks (list 0x20: its strength, +255 = 5, +73 their number, +347 set,
+   tied to it; the last with +3 = 1); then, while the round runs and 0x0896E990 agrees, the charge runs
+   down and while it lasts a new wait by charge and strength and ticked; else the next step and
+   animation 0x25. Ticked before the animation ends. */
+SFA_FUNC(0896E7E0, move_charge_sparks_25) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_IS_CPU) == 0 && (*H(fighter + F_PRESSED_760) & 0x3FF) != 0)
+        *B(fighter + F_WAIT_52) = (uint8_t)(S8(fighter + F_WAIT_52) - 1);
+    if (S8(fighter + F_ANIM_ENDED) >= 0) { tick(c, fighter); return; }
+    *B(BATTLE_AT + B_SLOWED) = 0x18;
+    gaddr spark = 0;
+    for (uint32_t i = 0; i < 2; i++) {
+        ARG(0) = fighter; ARG(1) = 0x20; ARG(2) = 0; f_08822D2C(c);
+        spark = c->r[2];
+        if (spark == 0) continue;
+        *B(spark + 346) = *B(fighter + F_STRENGTH);
+        *B(spark + 255) = 5; *B(spark + F_AIRBORNE) = (uint8_t)S8(fighter + F_CHARGE_KEPT + 2); *B(spark + 347) = 1;
+        *W(spark + 88) = fighter;
+        *B(fighter + F_CHARGE_KEPT + 2) = (uint8_t)(S8(fighter + F_CHARGE_KEPT + 2) + 1);
+    }
+    if (spark != 0) *B(spark + 3) = 1;
+    if (S8(BATTLE_AT + B_ROUND_OVER) == 0) {
+        ARG(0) = fighter; f_0896E990(c);
+        if (c->r[2] != 0) {
+            int8_t left = (int8_t)(S8(fighter + F_CHARGE) - 1);
+            *B(fighter + F_CHARGE) = (uint8_t)left;
+            if (left != 0) {
+                *B(fighter + F_WAIT_52) = (uint8_t)S8(SPARK_WAITS + (uint32_t)(int32_t)left + ((uint32_t)S8(fighter + F_STRENGTH) << 3));
+                tick(c, fighter);
+                return;
+            }
+        }
+    }
+    *B(fighter + F_STEP) = (uint8_t)(*B(fighter + F_STEP) + 1);
+    ARG(0) = fighter; ARG(1) = 0x25; f_088616EC(c);
+}

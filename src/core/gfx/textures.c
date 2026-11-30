@@ -7,6 +7,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../select/slot_tables.h"
 #include "../guest_mem.h"
 
 void f_089E05A4(Cpu *c); void f_089E07AC(Cpu *c); void f_089E0958(Cpu *c);
@@ -150,4 +151,149 @@ SFA_FUNC(08815348, select_textures_free) {
     CALL1(f_088D7EA0, 1);
     f_08815374(c);
     CALL1(f_088D7EA0, 0);
+}
+
+void f_089E0C24(Cpu *c);   /* (texture): let go */
+void f_089E0540(Cpu *c);   /* (buffer): let go */
+
+#define SELECT_TILES   list_tiles_kept_at(34)   /* list 34's tile list: +0 its entries (12 bytes, +8 the texture), +4 how many */
+#define SELECT_BUFFER  (0x08A05834u + 20)
+
+/* The select screen's tiles freed: each entry's texture, then the buffer at 0x08A05848. */
+SFA_FUNC(088152B0, select_tiles_free) {
+    gaddr list = *W(SELECT_TILES);
+    for (uint32_t i = 0; i < *W(list + 4); i++) { ARG(0) = *W(*W(list) + 12 * i + 8); f_089E0C24(c); }
+    if (*W(SELECT_BUFFER) != 0) {
+        ARG(0) = *W(SELECT_BUFFER); f_089E0540(c);
+        *W(SELECT_BUFFER) = 0;
+    }
+}
+
+#define SELECT_TILES_2   list_tiles_kept_at(39)
+#define SELECT_BUFFER_2  (0x08A0577Cu + 156)
+#define SELECT_KEEP      (0x08A058A0u + 510)   /* u8: the entry kept is this less 1 */
+
+/* The select screen's other tiles freed: each entry's texture but the one kept, then the buffer at
+   0x08A05818. */
+SFA_FUNC(08815644, select_tiles_free_2) {
+    gaddr list = *W(SELECT_TILES_2);
+    for (uint32_t i = 0; i < *W(list + 4); i++)
+        if ((uint32_t)*B(SELECT_KEEP) - 1u != i) { ARG(0) = *W(*W(list) + 12 * i + 8); f_089E0C24(c); }
+    if (*W(SELECT_BUFFER_2) != 0) {
+        ARG(0) = *W(SELECT_BUFFER_2); f_089E0540(c);
+        *W(SELECT_BUFFER_2) = 0;
+    }
+}
+
+void f_08815478(Cpu *c);   /* (): the select screen's palette buffer made */
+void f_089E11C8(Cpu *c);   /* (to, from, bytes): colours copied */
+
+#define PORTRAIT_PALETTE 0x092E0380u   /* palette line 0x50 */
+#define PALETTES_CHANGED 0x092E0980u
+
+/* With a portrait chosen (SELECT_KEEP above 0), its 0x100 colours (from (choice - 1) x 0x200 of the
+   select screen's palette buffer, made first when there is none) into palette line 0x50, and the
+   palettes marked changed. */
+SFA_FUNC(088155C0, select_portrait_colours) {
+    int32_t chosen = (int32_t)*B(SELECT_KEEP);
+    if (chosen <= 0) return;
+    uint32_t at = (((uint32_t)chosen << 8) - 0x100) & 0xFFFF;
+    if (*W(SELECT_BUFFER_2) == 0) f_08815478(c);
+    ARG(0) = PORTRAIT_PALETTE; ARG(1) = *W(SELECT_BUFFER_2) + 2 * at; ARG(2) = 0x100; f_089E11C8(c);
+    *W(PALETTES_CHANGED) = 1;
+}
+
+#define SELECT_TILES_1   list_tiles_kept_at(35)
+#define KEPT_PICTURES    (SLOT_NOTES + 4)    /* the buffers kept for list 13 */
+#define KEPT_TILES       (SLOT_NOTES + 8)
+#define KEPT_PALETTES    (SLOT_NOTES + 12)
+
+/* The select screen's textures freed, between 0x088D7EA0 (1) and (0): each entry of list 35's tile list,
+   then the kept picture, tile and palette buffers, with list 13's pictures, tiles and palettes
+   cleared. */
+SFA_FUNC(08815374, select_textures_free_1) {
+    ARG(0) = 1; f_088D7EA0(c);
+    gaddr list = *W(SELECT_TILES_1);
+    for (uint32_t i = 0; i < *W(list + 4); i++) { ARG(0) = *W(*W(list) + 12 * i + 8); f_089E0C24(c); }
+    if (*W(list_pictures_at(13)) != 0) {
+        ARG(0) = *W(KEPT_PICTURES); f_089E0540(c);
+        *W(list_pictures_at(13)) = 0;
+        *W(KEPT_PICTURES) = 0;
+    }
+    if (*W(KEPT_TILES) != 0) {
+        ARG(0) = *W(KEPT_TILES); f_089E0540(c);
+        *W(list_tiles_at(13)) = 0;
+        *W(KEPT_TILES) = 0;
+    }
+    if (*W(KEPT_PALETTES) != 0) {
+        ARG(0) = *W(KEPT_PALETTES); f_089E0540(c);
+        *W(list_palettes_at(13)) = 0;
+        *W(KEPT_PALETTES) = 0;
+    }
+    ARG(0) = 0; f_088D7EA0(c);
+}
+
+/* ---- the select screen's buffers ------------------------------------------------------------------- */
+
+void f_088054F0(Cpu *c);   /* (1): wait for the next frame */
+void f_088075F8(Cpu *c);   /* (file, 0, 0) */
+void f_088D7EA0(Cpu *c);   /* (on) */
+void f_089E04EC(Cpu *c);   /* (bytes): an allocation */
+void f_089E1234(Cpu *c);   /* (line, n): a palette line faded */
+
+#define SELECT_LIST    39
+#define TILE_SETS_WORK 0x08E75A18u   /* by list */
+#define PALETTE_BUFFERS 0x08A0577Cu  /* by list (the loader's PALETTE_TABLE) */
+#define SOUND_SLOT     0x08E76084u   /* u8: the current sound record */
+#define SOUND_RECORDS  0x08E76088u   /* 216 bytes each */
+#define LOAD_DONE      (0x08E76068u + 4)
+
+/* The select screen's start (between 0x088D7EA0 (1) and (0)): list 39's kept tile set into the working
+   table, its 0x1400-byte palette buffer made once, the current sound record's +202 .. +208 cleared,
+   0x088075F8 (0x08A03140 +36, 0, 0), frames waited until the load is done, then palette lines 4 - 0xC
+   faded (0x50). */
+SFA_FUNC(08815478, select_screen_buffers) {
+    uint32_t back = c->r[31];   /* it waits for frames: the caller's return address is kept */
+    CALL1(f_088D7EA0, 1);
+    *W(TILE_SETS_WORK + 4 * SELECT_LIST) = *W(list_tiles_kept_at(SELECT_LIST));
+    if (*W(PALETTE_BUFFERS + 4 * SELECT_LIST) == 0) *W(PALETTE_BUFFERS + 4 * SELECT_LIST) = CALL1(f_089E04EC, 0x1400);
+    gaddr record = 216u * *B(SOUND_SLOT) + SOUND_RECORDS;
+    *B(record + 202) = 0; *B(record + 203) = 0; *H(record + 208) = 0; *B(record + 204) = 0;
+    CALL3(f_088075F8, *W(0x08A03140u + 36), 0, 0);
+    while (*B(LOAD_DONE) == 0) CALL1(f_088054F0, 1);
+    for (uint32_t line = 4; line <= 0xC; line++) CALL2(f_089E1234, line, 0x50);
+    CALL1(f_088D7EA0, 0);
+    c->r[31] = back;
+}
+
+void f_088152B0(Cpu *c);
+void f_089E0540(Cpu *c);   /* (block): freed */
+void f_089E11C8(Cpu *c);   /* (to, from, n): colours copied */
+
+#define SELECT_PAGE_LIST 34
+#define PALETTES_DIRTY_AT 0x092E0980u
+
+/* A select page's start (between 0x088D7EA0 (1) and (0)): list 34's kept tile set into the working
+   table, 0x088152B0, its 0x200-byte colour buffer and the 0x1800-byte select buffer made once, the
+   current sound record's +202 .. +208 cleared, 0x088075F8 (0x08A03140 +96, 0, 0), frames waited until
+   the load is done, palette line 0x19 faded (0x60), the colours copied into line 0x60 and marked
+   changed, and the colour buffer freed. */
+SFA_FUNC(0881515C, select_page_buffers) {
+    uint32_t back = c->r[31];   /* it waits for frames: the caller's return address is kept */
+    CALL1(f_088D7EA0, 1);
+    *W(TILE_SETS_WORK + 4 * SELECT_PAGE_LIST) = *W(list_tiles_kept_at(SELECT_PAGE_LIST));
+    f_088152B0(c);
+    gaddr colours = PALETTE_BUFFERS + 4 * SELECT_PAGE_LIST;
+    if (*W(colours) == 0) *W(colours) = CALL1(f_089E04EC, 0x200);
+    if (*W(SELECT_BUFFER) == 0) *W(SELECT_BUFFER) = CALL1(f_089E04EC, 0x1800);
+    gaddr record = 216u * *B(SOUND_SLOT) + SOUND_RECORDS;
+    *B(record + 202) = 0; *B(record + 203) = 0; *H(record + 208) = 0; *B(record + 204) = 0;
+    CALL3(f_088075F8, *W(0x08A03140u + 96), 0, 0);
+    while (*B(LOAD_DONE) == 0) CALL1(f_088054F0, 1);
+    CALL2(f_089E1234, 0x19, 0x60);
+    CALL3(f_089E11C8, 0x092E0580u, *W(colours), 0x10);
+    *W(PALETTES_DIRTY_AT) = 1;
+    if (*W(colours) != 0) { CALL1(f_089E0540, *W(colours)); *W(colours) = 0; }
+    CALL1(f_088D7EA0, 0);
+    c->r[31] = back;
 }

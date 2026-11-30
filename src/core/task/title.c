@@ -13,6 +13,7 @@
  * then a fade out, and once the fade is done the next screen (next_title_screen).
  */
 #include "../decomp.h"
+#include "../select/slot_tables.h"
 #include "task.h"
 
 #define GAME           0x08E75910u
@@ -24,7 +25,6 @@
 #define TITLE_CHOICE   0x09525880u     /* s8: the PRESS START menu's state */
 #define CAMERA_LAYER   0x092E8800u     /* the stage's layers, 0xA0 bytes each (docs/STAGES.md) */
 #define DEMO_SCRATCH   0x092DF980u
-#define FIGHTER_C      0x092D9E00u     /* (loader.h FIGHTER_C_TABLE) */
 
 /* game state fields used here (GAME + n) */
 #define G_SCREEN        0x00   /* u16 */
@@ -188,7 +188,7 @@ static void screen_title(Cpu *c, gaddr g) {
         *B(GAME + G_TITLE_MUSIC) = 1;
         CALL1(f_089E40B4, 0);
         CALL0(f_08813C04);
-        CALL3(f_089E11C8, DEMO_SCRATCH, *W(FIGHTER_C + 56), 0x200);
+        CALL3(f_089E11C8, DEMO_SCRATCH, *W(list_palettes_at(14)), 0x200);
         *W(0x092E0980u) = 1;
         CALL0(f_0880ABD4);
         break;
@@ -306,7 +306,7 @@ static void screen_demo_4(Cpu *c, gaddr g) {
     case 0:
         set_step(g, 1);
         CALL0(f_08813D04);
-        CALL3(f_089E11C8, DEMO_SCRATCH, *W(FIGHTER_C + 40), 0x200);
+        CALL3(f_089E11C8, DEMO_SCRATCH, *W(list_palettes_at(10)), 0x200);
         *W(0x092E0980u) = 1;
         CALL0(f_0880ABD4);
         break;
@@ -445,3 +445,149 @@ SFA_FUNC_WRAPPED(0888B8D4, game_title_screen_cycle, i_ism_display_attract_cycle)
 SFA_FUNC(0888BA9C, game_title_screen_to_menu)  { FRAME(0x20, screen_to_mode_menu(c, ARG(0))); }
 SFA_FUNC_WRAPPED(0888BFBC, game_title_screen_press_start, bootmsg_load_screen) { FRAME(0x20, screen_press_start(c, ARG(0))); }
 SFA_FUNC_WRAPPED(0888BCC8, game_title_draw, bootscreen_title) { FRAME(0x30, draw_title(c)); }
+
+/* ---- the attract mode's start ------------------------------------------------------------------ */
+
+void f_08804A74(Cpu *c);   /* (n): the frame pacing */
+void f_0880B57C(Cpu *c); void f_08821FEC(Cpu *c); void f_088A9328(Cpu *c);
+void f_088157E4(Cpu *c);   /* the lists 0x09358408 and 0x08A054C0 */
+
+/* The attract mode's start: the frame pacing 1, GAME's +4 on with its counters cleared, BATTLE + 40
+   and the word at 0x08B02764 cleared, 0x0880B57C, 0x08821FEC and 0x088A9328, the bytes at 0x092E889B
+   and 0x092E893B set, seven times the word at 0x08A2C1A8 at 0x08B02840 (0 at 0x08B02844), and the
+   lists 0x09358408 and 0x08A054C0. */
+SFA_FUNC(088A9240, attract_start) {
+    ARG(0) = 1; f_08804A74(c);
+    *B(0x08E75910u + 92) = 0;
+    *H(0x08E75910u + 4) = (uint16_t)(*H(0x08E75910u + 4) + 1);
+    *H(0x08B0274Cu + 24) = 0;
+    *H(0x092E1228u + 40) = 0;
+    *H(0x08E75910u + 10) = 0; *H(0x08E75910u + 8) = 0; *H(0x08E75910u + 6) = 0; *H(0x08E75910u + 22) = 0;
+    *H(0x08E75910u + 20) = 0; *H(0x08E75910u + 16) = 0; *H(0x08E75910u + 14) = 0;
+    ARG(0) = 0x092E1228u; f_0880B57C(c);
+    f_08821FEC(c);
+    f_088A9328(c);
+    *H(0x08E75910u + 14) = 0;
+    *W(0x08B00000u + 10308) = 0;
+    *B(0x092E8800u + 155) = 1;
+    *B(0x092E88A0u + 155) = 1;
+    uint32_t v = (uint32_t)(int32_t)S16(0x08A2C1A8u);
+    *W(0x08B00000u + 10304) = v * 7;
+    ARG(0) = v * 7; ARG(1) = 0x08B00000u; ARG(2) = 0x092E8800u; f_088157E4(c);
+}
+
+/* ---- the attract mode's script ----------------------------------------------------------------------- */
+
+void f_0888BB24(Cpu *c);   /* (0) */
+void f_088A9350(Cpu *c); void f_088A9368(Cpu *c); void f_08822934(Cpu *c); void f_08823304(Cpu *c);
+void f_0882222C(Cpu *c); void f_08822444(Cpu *c); void f_088A9380(Cpu *c); void f_088A9398(Cpu *c);
+void f_0887C708(Cpu *c);   /* the sound thread restarted */
+void f_088A96B8(Cpu *c);
+
+#define ATTRACT_STATE  0x08B0274Cu   /* +0 the picture, +2 / +4 / +6, +24 the next entry, +93 / +94 */
+#define ATTRACT_SCRIPT 0x08A2C26Cu   /* 14-byte entries */
+#define G_FRAMES_14    14            /* GAME + 14, s16 */
+#define G_PRESS_16     16            /* GAME + 16, s16 */
+
+/* The attract mode's script, a frame at a time: 0x0888BB24 (0) after frame 0x61E. An entry is taken
+   once GAME + 16's low byte reaches its first half: its +2 becomes GAME + 16's high byte; a picture
+   (+4, unless negative) with +6 halved, +8 as BG_LOOK's high byte and +12 / +9 as two bytes; a sound
+   (+10, unless negative) with +12. At frame 0x1F the sound thread restarts and GAME + 16 = 1; from
+   then on 0x088A96B8 runs. */
+SFA_FUNC(088A9520, attract_script_frame) {
+    gaddr st = ATTRACT_STATE;
+    int32_t frame = S16(GAME + G_FRAMES_14);
+    if (frame >= 1567) { ARG(0) = 0; f_0888BB24(c); }
+    uint32_t n = *H(st + 24);
+    gaddr e = ATTRACT_SCRIPT + (uint32_t)((int32_t)(int16_t)n * 14);
+    if ((S16(GAME + G_PRESS_16) & 0xFF) >= S16(e)) {
+        *H(st + 24) = (uint16_t)(n + 1);
+        *H(GAME + G_PRESS_16) = (uint16_t)((S16(GAME + G_PRESS_16) & 0xFF) | (S8(e + 2) << 8));
+        if (S16(e + 4) >= 0) {
+            *H(st) = (uint16_t)S16(e + 4);
+            *H(st + 2) = (uint16_t)(S16(e + 6) >> 1);
+            *H(0x0951CE52u) = (uint16_t)(S8(e + 8) << 8);
+            *B(st + 93) = (uint8_t)S16(e + 12);
+            *B(st + 94) = (uint8_t)S8(e + 9);
+            ARG(0) = st; f_088A9350(c);
+            ARG(0) = st; f_088A9368(c);
+            f_08822934(c); f_08823304(c); f_0882222C(c);
+        }
+        if (S16(e + 10) >= 0) {
+            *H(st + 4) = (uint16_t)S16(e + 10);
+            *H(st + 6) = (uint16_t)S16(e + 12);
+            if (*H(st + 6) != 0) { ARG(0) = *H(st + 6); f_08822444(c); }
+            ARG(0) = st; f_088A9380(c);
+            ARG(0) = st; f_088A9398(c);
+        }
+    }
+    if (S16(GAME + G_FRAMES_14) == 0x1F) { f_0887C708(c); *H(GAME + G_PRESS_16) = 1; }
+    if (S16(GAME + G_FRAMES_14) >= 31) f_088A96B8(c);
+}
+
+void rt_call_indirect(Cpu *c, uint32_t addr);
+#define ATTRACT_STEPS  0x08A2C248u   /* the picture's and the sound's steps */
+
+/* The attract mode's frame: its script, then the picture's step and the sound's (ATTRACT_STATE +0
+   and +4, unless negative). */
+SFA_FUNC(088A94AC, attract_frame) {
+    gaddr st = ATTRACT_STATE;
+    f_088A9520(c);
+    for (int k = 0; k < 2; k++) {
+        int32_t step = S16(st + 4 * k);
+        if (step < 0) continue;
+        uint32_t fn = *W(ATTRACT_STEPS + ((uint32_t)step << 2));
+        ARG(0) = fn; ARG(1) = ATTRACT_STEPS;
+        rt_call_indirect(c, fn);
+    }
+}
+
+void f_088A9748(Cpu *c); void f_08887AFC(Cpu *c); void f_08837690(Cpu *c); void f_088379B8(Cpu *c);
+void f_0883771C(Cpu *c); void f_0880B6CC(Cpu *c); void f_0881EE84(Cpu *c); void f_088AC4D8(Cpu *c);
+void f_0881A040(Cpu *c);
+
+/* The attract mode's whole frame: GAME + 14 counted, its frame (script and steps), 0x088A9748 unless
+   the picture's step is 8, the screen's parts, 0x0880B6CC, 0x0881EE84, 0x088AC4D8 (ATTRACT_STATE) and
+   0x0881A040. */
+SFA_FUNC(088A93B0, attract_whole_frame) {
+    uint32_t back = c->r[31];   /* a task's frame: the caller's return address is kept */
+    uint32_t frame = (uint32_t)(int32_t)S16(GAME + G_FRAMES_14) + 1;
+    *H(GAME + G_FRAMES_14) = (uint16_t)frame;
+    CALL2(f_088A94AC, GAME, frame);
+    if (S16(ATTRACT_STATE) != 8) f_088A9748(c);
+    f_08887AFC(c); f_08837690(c); f_088379B8(c); f_0883771C(c);
+    f_0880B6CC(c); f_0881EE84(c);
+    CALL1(f_088AC4D8, ATTRACT_STATE);
+    f_0881A040(c);
+    c->r[31] = back;
+}
+
+/* ---- the demo's screen set up ---- */
+
+void f_0880A39C(Cpu *c);   /* (n): 0x092DCA40 filled */
+void f_08822934(Cpu *c);   /* (): pool 4 reset */
+void f_08823304(Cpu *c);   /* (): the game's objects cleared */
+void f_088D2B54(Cpu *c);   /* () */
+void f_08822EAC(Cpu *c);   /* (kind, type): an object made */
+void f_08823338(Cpu *c);   /* (kind, type): one from the third list */
+
+static void made_on_list(Cpu *c, GuestFunc make, uint32_t kind, uint32_t type) { ARG(0) = kind; ARG(1) = type; make(c); }
+
+/* (screen): step 7.0; the tables filled, the pools and lists reset, two kind-0x99 objects (types 12,
+   13), three kind-0x18 ones (types 0 - 2) and kind 6's 0x10 and 0x19 from the third list; +4 = 0x4F. */
+SFA_FUNC(08817950, demo_screen_setup) {
+    gaddr screen = ARG(0);
+    *B(screen + 2) = 7;
+    *B(screen + 3) = 0;
+    ARG(0) = 7; f_0880A39C(c);
+    f_08822934(c);
+    f_08823304(c);
+    f_088D2B54(c);
+    made_on_list(c, f_08822EAC, 0x99, 0xC);
+    made_on_list(c, f_08822EAC, 0x99, 0xD);
+    for (uint32_t type = 0; type < 3; type++) made_on_list(c, f_08823338, 0x18, type);
+    made_on_list(c, f_08823338, 6, 0x10);
+    made_on_list(c, f_08823338, 6, 0x19);
+    *B(screen + 4) = 0x4F;
+    ARG(0) = 0x4F;
+}

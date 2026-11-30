@@ -253,3 +253,157 @@ SFA_FUNC(088622E8, stand_up) {
     set_state(fighter, 1, 0, 4, crouching);
     CALL2(f_0886163C, fighter, crouching ? 0xD : 0xA);
 }
+
+/* ---- the guard a fighter chooses, and what a guard takes off the damage ---- */
+
+#define GAME_G         0x08E75910u
+#define G_MODE_G       114           /* s8: 2 the mode with marked guard sides */
+#define MARKED_SIDES   0x0950FF6Bu   /* a bit for each side that guards by itself */
+#define MARKED_HOW     0x0950FF6Au   /* 2: only in half the cases */
+#define CUT_SIDES      0x0950FF6Fu   /* a bit for each side; bit 7: only in half the cases */
+#define HIT_RECORD     0x09358410u   /* +24 the attacker, +44 set when this hit cannot be cut */
+#define F_GUARD_COUNT  82            /* s16 */
+#define F_PRESSED_G    760           /* u16: the buttons pressed now */
+#define F_HELD_754     754           /* u16: the directions held two frames back */
+#define F_HELD_756     756           /* u16: last frame */
+#define F_HELD_758     758
+#define F_CUT_ROW      647           /* s8 */
+#define F_GUARDS       651
+#define F_698          698
+#define F_669          669
+#define F_670          670
+#define GUARD_CHANCES  0x08A22AA0u
+#define CUT_ROWS       0x08A21EACu   /* s8 by row + kind: 0 by half, 1 - 4 by 1/4 - 1/32 */
+
+void f_08877258(Cpu *c);   /* (fighter, chances): whether it happens, by the CPU's level */
+void f_08821368(Cpu *c);   /* (): a random number */
+
+static void guards(gaddr fighter) { *B(fighter + F_698) = 0; *B(fighter + F_GUARDS) = 1; }
+static int one_of_guard_pairs(uint32_t pressed) {
+    static const uint16_t PAIRS[8] = { 0x280, 0x380, 0x60, 0x70, 0x300, 0x180, 0x30, 0x50 };
+    for (int i = 0; i < 8; i++) if (pressed == PAIRS[i]) return 1;
+    return 0;
+}
+
+/* (fighter): while it has health, its guard count runs down. At 0 the CPU guards by a chance by its
+   level. Before 0 a person guards holding back with one of eight button pairs pressed; in mode 2 at
+   count 6 a marked side guards as well (in half the cases when so marked). */
+SFA_FUNC(0885ECE8, fighter_guard_choice) {
+    gaddr fighter = ARG(0);
+    if (S16(fighter + F_HEALTH) < 0) return;
+    int32_t count = S16(fighter + F_GUARD_COUNT);
+    if (count == 0) return;
+    int16_t left = (int16_t)(count - 1);
+    *H(fighter + F_GUARD_COUNT) = (uint16_t)left;
+    int cpu = S8(fighter + F_IS_CPU) != 0;
+    if (left == 0) {
+        if (!cpu) return;
+        ARG(0) = fighter; ARG(1) = GUARD_CHANCES; f_08877258(c);
+        if (c->r[2] != 0) guards(fighter);
+        return;
+    }
+    if (cpu) return;
+    if (S8(GAME_G + G_MODE_G) == 2 && left == 6 && (*B(MARKED_SIDES) & (1u << (S8(fighter + F_ID) & 31)))) {
+        if (*B(MARKED_HOW) != 2) { guards(fighter); return; }
+        f_08821368(c);
+        if ((c->r[2] & 1) == 0) guards(fighter);
+        return;
+    }
+    if ((*H(fighter + F_HELD) & 3) != 0 && one_of_guard_pairs(*H(fighter + F_PRESSED_G) & 0x3F0)) guards(fighter);
+}
+
+/* (fighter, damage): the damage after a guard's cut. A person's guard (against a person pressing
+   nothing, a hit that can be cut, buttons pressed or back held now but not before) or a marked side in
+   mode 2 sets +669 = 4 and +670 = 11, and the damage is cut by its row's entry (from row 16 by 1/32). */
+SFA_FUNC(08871ED0, guard_damage_cut) {
+    gaddr fighter = ARG(0);
+    uint32_t damage = ARG(1);
+    gaddr attacker = *W(HIT_RECORD + 24);
+    uint32_t kind = 0;
+    int guard = 0;
+    if (S8(GAME_G + G_MODE_G) == 2) {
+        uint32_t marks = *B(CUT_SIDES);
+        if (marks & (1u << (S8(fighter + F_ID) & 31))) {
+            if ((marks & 0x80) == 0) guard = 1;
+            else { f_08821368(c); if (c->r[2] & 0x80) guard = 1; }
+        }
+    }
+    if (!guard && S8(fighter + F_IS_CPU) == 0 && *B(HIT_RECORD + 44) == 0
+        && !(S8(attacker + F_IS_CPU) == 0 && *H(attacker + F_PRESSED_G) != 0)) {
+        if (*H(fighter + F_PRESSED_G) != 0) guard = 1;
+        else {
+            uint32_t now = *H(fighter + F_HELD_756);
+            kind = (*H(fighter + F_HELD_754) & ~now) == 0 ? 2 : 1;
+            if ((now & ~(uint32_t)*H(fighter + F_HELD_758)) != 0) guard = 1;
+        }
+    }
+    if (guard) {
+        *B(fighter + F_669) = 4;
+        *B(fighter + F_670) = 0xB;
+        int32_t row = S8(fighter + F_CUT_ROW);
+        uint32_t cut = row < 16 ? (uint32_t)(int32_t)S8(CUT_ROWS + (uint32_t)row + kind) : 4;
+        if (cut == 0) damage >>= 1;
+        else if (cut < 5) damage -= damage >> (cut + 1);
+    }
+    RETURN(damage);
+}
+
+/* ---- a round's next part for a fighter ---- */
+
+#include "../select/slot_tables.h"
+
+#define B_FIRST_HIT_G  53            /* s8: -1 once the round's first part has passed */
+#define F_SETTLED_G    270
+#define F_KEEPS_656    572           /* s8 */
+#define F_656          656
+#define F_502_G        502
+#define BATTLE_WORD_356 356
+
+void f_0886B4D4(Cpu *c);   /* (fighter): its battle word's record */
+void f_0885ECE8(Cpu *c);   /* fighter_guard_choice */
+
+/* The stun gauge down by 0x48, not under 0. */
+static void stun_gauge_down(gaddr fighter) {
+    int16_t left = (int16_t)(S16(fighter + F_STUN_GAUGE) - 0x48);
+    *H(fighter + F_STUN_GAUGE) = (uint16_t)(left < 0 ? 0 : left);
+}
+
+/* (fighter): the round's next part, some flags cleared (+656 unless +572); a stun ends (+251 / +502
+   cleared) and takes 0x48 off the stun gauge (its own with no partners, else both of its side's); the
+   first part of the round marks the battle word's +356 = 8; a guard count of 8, then the guard choice. */
+SFA_FUNC(0885EB74, fighter_round_part_reset) {
+    gaddr fighter = ARG(0);
+    *B(fighter + F_SETTLED_G) = 0;
+    *B(fighter + 7) = (uint8_t)(*B(fighter + 7) + 1);
+    *B(fighter + 573) = 0; *B(fighter + 560) = 0; *B(fighter + 561) = 0; *B(fighter + 562) = 0;
+    if (S8(fighter + F_KEEPS_656) == 0) *B(fighter + F_656) = 0;
+    if (S16(fighter + F_STUNNED) != 0) {
+        *H(fighter + F_STUNNED) = 0;
+        *B(fighter + F_SUPER_FREEZE) = 0;
+        *B(fighter + F_502_G) = 0;
+        if (S16(BATTLE + B_LAYOUT) == 0) stun_gauge_down(fighter);
+        else {
+            uint32_t first = (S8(fighter + F_ID) & 2) ? 2 : 0;
+            stun_gauge_down(fighter_at(first)); stun_gauge_down(fighter_at(first + 1));
+        }
+    }
+    if (S8(BATTLE + B_FIRST_HIT_G) == 0) {
+        *B(BATTLE + B_FIRST_HIT_G) = 0xFF;
+        ARG(0) = fighter; ARG(1) = 0xFFFFFFFFu; f_0886B4D4(c);
+        *B(c->r[2] + BATTLE_WORD_356) = 8;
+    }
+    *H(fighter + F_GUARD_COUNT) = 8;
+    ARG(0) = fighter; ARG(1) = 0xFFFFFFFFu; f_0885ECE8(c);
+}
+
+void f_08862FF0(Cpu *c);   /* (fighter): the fighters pushed apart */
+
+/* (fighter): at the round part's start its reset, later its guard choice (each given the step); then
+   the fighters pushed apart. */
+SFA_FUNC(0885EB2C, fighter_round_step) {
+    gaddr fighter = ARG(0);
+    uint32_t step = *B(fighter + 7);
+    ARG(0) = fighter; ARG(1) = step;
+    if (step == 0) f_0885EB74(c); else f_0885ECE8(c);
+    ARG(0) = fighter; f_08862FF0(c);
+}

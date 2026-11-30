@@ -46,3 +46,61 @@ SFA_FUNC(088EC520, net_menu_row_7) { row(c, 5, 7); }
 SFA_FUNC(088EC5CC, net_menu_row_8) { row(c, 6, 8); }
 SFA_FUNC(088EC678, net_menu_row_9) { row(c, 9, 9); }
 SFA_FUNC(088EC724, net_menu_row_10) { row(c, 10, 10); }
+
+/* ---- the link play's lobby set up ---------------------------------------------------------------- */
+
+void f_08804A74(Cpu *c); void f_08814320(Cpu *c); void f_08814574(Cpu *c); void f_08813770(Cpu *c);
+void f_08822BD8(Cpu *c); void f_0882E0D0(Cpu *c); void f_0880A39C(Cpu *c); void f_08821FEC(Cpu *c);
+void f_0880B57C(Cpu *c); void f_088051A0(Cpu *c); void f_08805564(Cpu *c); void f_088054F0(Cpu *c);
+void f_088DC080(Cpu *c); void f_088DEB10(Cpu *c); void f_088E0A58(Cpu *c); void f_088E3EB0(Cpu *c);
+void f_088DBF14(Cpu *c); void f_088E3294(Cpu *c); void f_088DD81C(Cpu *c); void f_089F3470(Cpu *c);
+void f_088DD8F4(Cpu *c); void f_088DC0E0(Cpu *c); void f_08814ED8(Cpu *c); void f_08814260(Cpu *c);
+void f_08815348(Cpu *c); void f_088157A0(Cpu *c); void f_08823338(Cpu *c); void f_0880ABD4(Cpu *c);
+void f_0887C6E4(Cpu *c);
+
+#define LOBBY_SEEN     0x08A3E8F8u   /* u8: set once the lobby has been set up */
+#define LOBBY_SCRIPT   0x08A3EABCu
+#define LOBBY_RECORD_SIZE 0x10C
+
+/* (record, game, d): the link play's lobby set up: everything from the screen before put away and a
+   frame waited (the game's +64 and +114 kept across it); the first time the lobby's pieces made and
+   its record cleared (its +50 the kept +64), later two routines bring them back; the lobby's screen
+   loaded with a frame's wait, six pieces asked for, the record's script set the first time, and the
+   music 0x101. */
+SFA_FUNC(088D5704, lobby_setup) {
+    gaddr record = ARG(0), game = ARG(1), d = ARG(2);
+    uint32_t back = c->r[31];   /* it waits for frames: its own frame, and the caller's return address back */
+    c->r[29] -= 0x30;
+    int32_t kept_64 = S16(game + 64), kept_114 = S8(game + 114);
+    ARG(0) = 0; f_08804A74(c);
+    f_08814320(c); f_08814574(c); f_08813770(c); f_08822BD8(c); f_0882E0D0(c); f_0880A39C(c);
+    f_08821FEC(c); f_0880B57C(c);
+    ARG(0) = 0; f_088051A0(c);
+    ARG(0) = 3; f_08805564(c);
+    ARG(0) = 1; f_088054F0(c);
+    *B(record + 267) = 0;
+    *B(game + 146) = 1;
+    *H(game + 64) = (uint16_t)kept_64; *B(game + 114) = (uint8_t)kept_114;
+    *B(game + 145) = 0; *B(game + 138) = 0; *B(game + 89) = 0;
+    *B(d + 23) = 0;
+    int first = *B(LOBBY_SEEN) == 0;
+    if (first) {
+        f_088DC080(c); f_088DEB10(c); f_088E0A58(c); f_088E3EB0(c); f_088DBF14(c); f_088E3294(c); f_088DD81C(c);
+        ARG(0) = record; ARG(1) = 0; ARG(2) = LOBBY_RECORD_SIZE; f_089F3470(c);
+        *H(record + 50) = (uint16_t)kept_64;
+    } else { f_088DD8F4(c); f_088DC0E0(c); }
+    f_08814ED8(c); f_08814260(c); f_08815348(c);
+    ARG(0) = 1; f_088054F0(c);
+    f_088157A0(c);
+    static const uint8_t pieces[6] = { 0x10, 0x11, 0x12, 0x13, 0x14, 0x19 };
+    for (int i = 0; i < 6; i++) { ARG(0) = 6; ARG(1) = pieces[i]; f_08823338(c); }
+    if (*B(LOBBY_SEEN) == 0) {
+        *W(record + 20) = LOBBY_SCRIPT;
+        *H(record + 24) = 0; *H(record + 2) = 0; *H(record) = 0; *B(record + 47) = 0;
+    }
+    f_0880ABD4(c);
+    ARG(0) = 0x101; f_0887C6E4(c);
+    *B(LOBBY_SEEN) = 1;
+    c->r[29] += 0x30;
+    c->r[31] = back;
+}

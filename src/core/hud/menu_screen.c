@@ -1,0 +1,1144 @@
+/* A menu screen's pieces: its start with the list-0x7D objects, and its cursor moving (the sound
+ * object and the three tickers' new speeds), an overlay's step and a child object's step.
+ *
+ * Offsets stay numbers until something shows what they are.
+ */
+#include "../decomp.h"
+#include "../guest_mem.h"
+#include "../select/slot_tables.h"
+
+void f_088AC360(Cpu *c);   /* (menu): whether the cursor moved */
+void f_08822F1C(Cpu *c);   /* (list, type): an object made */
+
+#define TICKER_1       0x08B027C8u   /* +10, +14: its speeds */
+#define TICKER_2       0x08B027F8u
+#define TICKER_3       0x08B02828u
+
+/* (menu): when the cursor moved, an object of list 0x7F type 3 in use, +80 = 1, +17 counts on, +21
+   cleared and the three tickers' speeds set. */
+SFA_FUNC(088ABBA4, menu_cursor_moved) {
+    gaddr menu = ARG(0);
+    f_088AC360(c);
+    if (c->r[2] == 0) return;
+    ARG(0) = 0x7F; ARG(1) = 3; f_08822F1C(c);
+    gaddr made = c->r[2];
+    if (made != 0) *B(made) = 1;
+    *B(menu + 80) = 1;
+    *B(menu + 17) = (uint8_t)(*B(menu + 17) + 1);
+    *B(menu + 21) = 0;
+    *H(TICKER_1 + 10) = 0x2D2D; *H(TICKER_1 + 14) = 0xFD2E;
+    *H(TICKER_2 + 10) = 0x12D2; *H(TICKER_2 + 14) = 0xFED3;
+    *H(TICKER_3 + 10) = 0x2D2D; *H(TICKER_3 + 14) = 0xFD2E;
+}
+
+void f_088B3D94(Cpu *c);   /* (screen) */
+void f_088B3258(Cpu *c);   /* (list, n): an object of the list */
+void f_08822EAC(Cpu *c);   /* (list, n): an object made */
+void f_088B3C34(Cpu *c);   /* (screen): its eleven palettes */
+
+#define GAME           0x08E75910u
+#define SCREEN_LEVEL   0x095176F3u   /* s8: at 20 or more, the screen's extra objects */
+
+/* (screen): counted on, 0x088B3D94, +3, +8 .. +10 and GAME + 10 cleared; with SCREEN_LEVEL at 20 or
+   more the list-0x7D objects 0 - 3 and 4 - 7 (those in use, +10 = 2, +78 cleared); then its eleven
+   palettes. */
+SFA_FUNC(088B3144, menu_screen_start_7d_2) {
+    gaddr screen = ARG(0);
+    *B(screen + 2) = (uint8_t)(*B(screen + 2) + 1);
+    f_088B3D94(c);
+    *B(screen + 3) = 0;
+    *H(GAME + 10) = 0;
+    *B(screen + 10) = 0; *B(screen + 9) = 0; *B(screen + 8) = 0;
+    if (S8(SCREEN_LEVEL) >= 20) {
+        for (uint32_t i = 0; i < 4; i++) { ARG(0) = 0x7D; ARG(1) = i; f_088B3258(c); }
+        for (uint32_t i = 4; i < 8; i++) {
+            ARG(0) = 0x7D; ARG(1) = i; f_08822EAC(c);
+            gaddr made = c->r[2];
+            *B(made) = 1; *B(made + 10) = 2; *B(made + 78) = 0;
+        }
+    }
+    ARG(0) = screen; f_088B3C34(c);
+}
+
+void rt_call_indirect(Cpu *c, uint32_t addr);
+void f_088B118C(Cpu *c);   /* (overlay) */
+void f_088BDB9C(Cpu *c);   /* (object): with no parent */
+
+#define OVERLAY_STEPS  0x08A2FBB8u   /* by +5 */
+#define CHILD_STEPS    0x08A3AFD8u   /* by +128 */
+
+/* (overlay): its step by +5, +100 cleared (set first while GAME + 16's high byte is 0), then
+   0x088B118C. */
+SFA_FUNC(088B0C20, menu_overlay_step) {
+    gaddr overlay = ARG(0);
+    gaddr step = *W(OVERLAY_STEPS + ((uint32_t)*B(overlay + 5) << 2));
+    ARG(1) = step;
+    rt_call_indirect(c, step);
+    if ((((int32_t)S16(GAME + 16) & 0xFF00) >> 8) == 0) *W(overlay + 100) = 1;
+    if (*W(overlay + 100) != 0) *W(overlay + 100) = 0;
+    ARG(0) = overlay; f_088B118C(c);
+}
+
+/* (object): its step by +128 while GAME + 4 is set, its parent (+124) points back at it (+92) and the
+   parent is on its way; else, without that, 0x088BDB9C. */
+SFA_FUNC(088BDAB8, child_object_step) {
+    gaddr object = ARG(0), parent = *W(object + 124);
+    ARG(1) = parent;
+    if (*H(GAME + 4) == 0 || *W(parent + 92) != object) { f_088BDB9C(c); return; }
+    if (*B(parent + 4) == 0) return;
+    gaddr step = *W(CHILD_STEPS + ((uint32_t)*B(object + 128) << 2));
+    ARG(1) = step;
+    rt_call_indirect(c, step);
+}
+
+void f_088B3040(Cpu *c); void f_088B30A8(Cpu *c); void f_088B3110(Cpu *c); void f_088B3698(Cpu *c);
+void f_08887AFC(Cpu *c); void f_08837690(Cpu *c); void f_0880B6CC(Cpu *c); void f_088B3DCC(Cpu *c);
+void f_0881EE84(Cpu *c); void f_0881A040(Cpu *c);
+
+#define G_FRAMES       14            /* s16 */
+#define SCREEN_OWN     0x09525DE3u   /* s8: the screen's own steps */
+#define SCREEN_MENU    0x08B0284Cu   /* s16 at +0: not negative while it shows */
+
+/* The screen's frame: counted, its own steps (0x088B30A8, with SCREEN_OWN set) or the other ones
+   (0x088B3040), then while the menu shows 0x088B3698 or 0x088B3110 with it; then the frame's common
+   work (0x08887AFC, 0x08837690, 0x0880B6CC, 0x088B3DCC with the menu, 0x0881EE84, 0x0881A040). */
+SFA_FUNC(088B2F2C, mode_frame_284c) {
+    uint32_t back = c->r[31];   /* the caller's return address comes back as the PSP code leaves it */
+    *H(GAME + G_FRAMES) = (uint16_t)(S16(GAME + G_FRAMES) + 1);
+    int32_t own = S8(SCREEN_OWN);
+    ARG(0) = (uint32_t)own;
+    if (own != 0) {
+        f_088B30A8(c);
+        if (S16(SCREEN_MENU) >= 0) { ARG(0) = SCREEN_MENU; f_088B3698(c); }
+    } else {
+        f_088B3040(c);
+        if (S16(SCREEN_MENU) >= 0) { ARG(0) = SCREEN_MENU; f_088B3110(c); }
+    }
+    f_08887AFC(c);
+    f_08837690(c);
+    f_0880B6CC(c);
+    ARG(0) = SCREEN_MENU; f_088B3DCC(c);
+    f_0881EE84(c);
+    f_0881A040(c);
+    c->r[31] = back;
+}
+
+void f_088AC488(Cpu *c);   /* (0, 4, 0, 1) */
+void f_08821424(Cpu *c);   /* (object): drawn */
+void f_088BD8B0(Cpu *c); void f_088BD918(Cpu *c); void f_088BDA8C(Cpu *c);
+
+/* (overlay): hidden (+1 cleared); while GAME + 16's high byte is set, 0x088AC488 (0, 4, 0, 1), drawn
+   and 0x092E22E0 = 1. */
+SFA_FUNC(088B118C, menu_overlay) {
+    gaddr overlay = ARG(0);
+    *B(overlay + 1) = 0;
+    if ((((int32_t)S16(GAME + 16) & 0xFF00) >> 8) == 0) return;
+    ARG(0) = 0; ARG(1) = 4; ARG(2) = 0; ARG(3) = 1; f_088AC488(c);
+    ARG(0) = overlay; f_08821424(c);
+    *W(0x092E22E0u) = 1;
+}
+
+/* (object): while its owner is in use and points back at it (+104): 0x088BD8B0 on its first step,
+   else 0x088BD918; otherwise 0x088BDA8C. */
+SFA_FUNC(088BD844, owned_object_step) {
+    gaddr object = ARG(0), owner = *W(object + 88);
+    if (*B(owner) != 0 && *W(owner + 104) == object) {
+        if (*B(object + 4) == 0) f_088BD8B0(c);
+        else f_088BD918(c);
+    } else f_088BDA8C(c);
+}
+
+void f_0887C4CC(Cpu *c);   /* (0, n, 0xC0): a sound */
+
+#define PADS           0x08E75BA0u   /* +12 and +56: the buttons pressed on the two pads */
+#define MENU_CURSOR    (0x09523C60u + 9)   /* s8: 1 right, -1 left */
+
+static void menu_sound(Cpu *c, uint32_t n) { ARG(0) = 0; ARG(1) = n; ARG(2) = 0xC0; f_0887C4CC(c); }
+
+/* (menu): the pads: right / left set the cursor to 1 / -1 (with sound 0x38 when it changes); confirm
+   (0x100) gives -1 with sound 0x2F, back (0x8080) the cursor with sound 0x39 (both clearing it); else
+   0. */
+SFA_FUNC(0888BBB4, menu_pad_lr) {
+    uint32_t pressed = *W(PADS + 12) | *W(PADS + 56);
+    if (pressed & 8) { if (S8(MENU_CURSOR) != 1) { menu_sound(c, 0x38); *B(MENU_CURSOR) = 1; } }
+    else if (pressed & 4) { if (S8(MENU_CURSOR) != -1) { menu_sound(c, 0x38); *B(MENU_CURSOR) = 0xFF; } }
+    uint32_t answer = 0;
+    if (pressed & 0x100) { menu_sound(c, 0x2F); *B(MENU_CURSOR) = 0; answer = 0xFFFFFFFFu; }
+    else if (pressed & 0x8080) { menu_sound(c, 0x39); answer = (uint32_t)S8(MENU_CURSOR); *B(MENU_CURSOR) = 0; }
+    RETURN(answer);
+}
+
+/* ---- two screen objects ------------------------------------------------------------------------ */
+
+void f_0880AEA8(Cpu *c);   /* (0, colours, 0, slot, n): a palette slot set */
+void rt_call_indirect(Cpu *c, uint32_t addr);
+
+/* The screen objects' common set-up: +9 and +11 .. +14 cleared, +24 = 7, colour 0x1C, +148 = 3, +164
+   cleared, then palette list 28's colours into slot 0 (5 lines). */
+static void screen_object_setup(Cpu *c, gaddr object) {
+    *B(object + 12) = 0; *B(object + 14) = 0; *B(object + 9) = 0;
+    *H(object + 24) = 7;
+    *B(object + 11) = 0;
+    *H(object + 86) = 0x1C;
+    *W(object + 148) = 3;
+    *W(object + 164) = 0;
+    CALL5(f_0880AEA8, 0, *W(list_palettes_at(28)), 0, 0, 5);
+}
+
+/* (object): the next state, at (0xC0, 0x78; 0xB8 with +10 set), picture +84 by +10 (8, 0x25, 0x2C,
+   then 0x25), and the common set-up. */
+SFA_FUNC(088455D0, screen_object_start) {
+    gaddr object = ARG(0);
+    *B(object + 4) = (uint8_t)(*B(object + 4) + 1);
+    *H(object + 18) = 0xC0;
+    uint32_t v = *B(object + 10);
+    *H(object + 22) = v != 0 ? 0xB8 : 0x78;
+    *H(object + 84) = v == 0 ? 8 : v == 2 ? 0x2C : 0x25;
+    *B(object + 13) = 0;
+    screen_object_setup(c, object);
+}
+
+/* (object): its kind picks its state (0x08A07898), place (0x08A07860) and picture (+84, 0x08A078A6);
+   the common set-up; then its step (0x08A078B4 by its state). */
+SFA_FUNC(08818D28, screen_object_from_tables) {
+    gaddr object = ARG(0);
+    uint32_t kind = *B(object + 3);
+    *B(object + 4) = *B(0x08A07898u + kind);
+    *H(object + 18) = *H(0x08A07860u + 4 * kind);
+    *H(object + 22) = *H(0x08A07860u + 4 * kind + 2);
+    *B(object + 9) = 0;
+    *H(object + 84) = *B(0x08A078A6u + kind);
+    *B(object + 13) = 0;
+    screen_object_setup(c, object);
+    uint32_t step = *W(0x08A078B4u + 4 * *B(object + 4));
+    ARG(1) = step; ARG(0) = object;
+    rt_call_indirect(c, step);
+}
+
+/* (screen): counted on, +8 .. +10 cleared, 0x088B3D94, +3 and GAME + 10 cleared; with SCREEN_LEVEL at
+   11 or more (unsigned) ten objects of list 0x7D, kind 9, in use, their +78 counting down from 10;
+   then its eleven palettes. */
+SFA_FUNC(088B36CC, menu_screen_start_7d) {
+    gaddr screen = ARG(0);
+    *B(screen + 2) = (uint8_t)(*B(screen + 2) + 1);
+    *B(screen + 10) = 0;
+    *B(screen + 9) = 0;
+    *B(screen + 8) = 0;
+    f_088B3D94(c);
+    *B(screen + 3) = 0;
+    *H(GAME + 10) = 0;
+    if ((uint32_t)S8(SCREEN_LEVEL) >= 0xBu) {
+        for (uint32_t k = 0xA; k != 0; k--) {
+            ARG(0) = 0x7D; ARG(1) = 9; f_08822EAC(c);
+            gaddr made = c->r[2];
+            *B(made + 78) = (uint8_t)k;
+            *B(made) = 1;
+        }
+    }
+    ARG(0) = screen; f_088B3C34(c);
+}
+
+void f_08823338(Cpu *c);   /* (kind, n): a sound asked for */
+
+#define MENU_STEPS     0x08A2C730u   /* by +17 */
+
+/* (menu): with a press (GAME + 16's high byte), 0x088AC488 (0, 4, 0, 1) and palette list 0x08A34D18
+   (2, .., 0, 0x20, 0x10), and a waiting move (+96 at +95) needs the sound 7 / 0xD to go on (+95 on);
+   without a press +96 catches up with +95. Then its step by +17. */
+SFA_FUNC(088AB6BC, menu_step_sound) {
+    gaddr menu = ARG(0);
+    int32_t press = (int32_t)((uint32_t)S16(GAME + 16) & 0xFF00) >> 8;
+    if (press == 0) *B(menu + 96) = *B(menu + 95);
+    else {
+        ARG(0) = 0; ARG(1) = 4; ARG(2) = 0; ARG(3) = 1; f_088AC488(c);
+        CALL5(f_0880AEA8, 2, 0x08A34D18u, 0, 0x20, 0x10);
+        if (*B(menu + 96) == *B(menu + 95)) {
+            ARG(0) = 7; ARG(1) = 0xD; f_08823338(c);
+            if (c->r[2] == 0) return;
+            *B(menu + 95) = (uint8_t)(*B(menu + 95) + 1);
+        }
+    }
+    uint32_t step = *W(MENU_STEPS + 4 * *B(menu + 17));
+    ARG(0) = menu;
+    rt_call_indirect(c, step);
+}
+
+/* ---- a menu's own thread ---------------------------------------------------------------------- */
+
+void f_088CC690(Cpu *c);   /* the menu's clean-up */
+void f_0880A6CC(Cpu *c);   /* (text, 2, x, y, n): a text drawn */
+void f_088379B8(Cpu *c); void f_0883771C(Cpu *c);
+void f_088054F0(Cpu *c);   /* (n): a frame passes */
+
+#define THREAD_MENU    0x08B02E70u   /* +1: 1 while it closes */
+#define THREAD_STEPS   0x08A3C678u   /* by GAME + 2 */
+
+/* A menu's own thread, for ever: the step by GAME + 2 with the menu's state; then with the state's +1
+   set in game mode 1 the clean-up, and otherwise the screen's four parts, with the text 0x08A00078
+   first unless it is game mode 2 with +1 set; then 0x0880B6CC and a frame's wait. It does not return. */
+SFA_FUNC(088CC5A4, menu_thread) {
+    for (;;) {
+        uint32_t step = *W(THREAD_STEPS + ((uint32_t)*H(GAME + 2) << 2));
+        ARG(0) = THREAD_MENU;
+        rt_call_indirect(c, step);
+        if (*H(GAME + 6) == 1 && S8(THREAD_MENU + 1) == 1) f_088CC690(c);
+        else {
+            if (!(*H(GAME + 6) == 2 && S8(THREAD_MENU + 1) == 1)) CALL5(f_0880A6CC, 0x08A00078u, 2, 0x70, 5, 0xB);
+            f_08837690(c);
+            f_0883771C(c);
+            f_08887AFC(c);
+            f_088379B8(c);
+        }
+        f_0880B6CC(c);
+        ARG(0) = 1; f_088054F0(c);
+    }
+}
+
+/* ---- a menu screen's frame ------------------------------------------------------------------------- */
+
+void f_088219B0(Cpu *c);   /* (object): animated */
+void f_088B01A0(Cpu *c);   /* (screen): it reacts */
+
+#define G_MENU_KEYS    22            /* GAME + 22, s16: its low byte the menu's keys */
+
+static uint32_t menu_keys(void) { return (uint32_t)S16(GAME + G_MENU_KEYS) & 0xFF; }
+
+/* (screen): its palette (1, 0x08A30718, 0, 0x1F, 1); screen 9 animated; screens 8, 9 and 6 react
+   (0x088B01A0) to keys 1, 2 and 4; keys 3 move screen 8 on (+4), keys 7 screen 9. */
+SFA_FUNC(088B0084, menu_screen_frame) {
+    gaddr screen = ARG(0);
+    CALL5(f_0880AEA8, 1, 0x08A30718u, 0, 0x1F, 1);
+    if (*B(screen + 3) == 9) { ARG(0) = screen; f_088219B0(c); }
+    uint32_t kind = *B(screen + 3), keys = menu_keys();
+    if ((kind == 8 && (keys & 1)) || (kind == 9 && (keys & 2)) || (kind == 6 && (keys & 4))) {
+        ARG(0) = screen; f_088B01A0(c);
+    }
+    if (menu_keys() == 3 && *B(screen + 3) == 8) *B(screen + 4) = (uint8_t)(*B(screen + 4) + 1);
+    if (menu_keys() == 7 && *B(screen + 3) == 9) *B(screen + 4) = (uint8_t)(*B(screen + 4) + 1);
+}
+
+/* ---- a grid menu ----------------------------------------------------------------------------------- */
+
+void f_0882C384(Cpu *c); void f_0882C410(Cpu *c); void f_0882C4D0(Cpu *c); void f_0882C558(Cpu *c);
+void f_08887AFC(Cpu *c); void f_0880B6CC(Cpu *c); void f_088D2B5C(Cpu *c);
+
+#define GRID_WAIT      0x08B01F35u   /* s8: frames before a held direction repeats */
+#define PAD_SIZE       0x2C          /* a pad's record: +4 held, +12 pressed */
+#define X_SIDE         53            /* s8: bit 0 the first pad */
+#define Y_FIGHT_KIND   56            /* u16 */
+#define Y_MODE         79            /* s8 */
+
+/* (x, y): a grid menu on the pad x's +53 names. A direction just pressed moves the cursor (left, up,
+   right, down: 0x0882C384, 0x0882C410, 0x0882C4D0, 0x0882C558 with y) and waits 0x14 frames before
+   repeating; one held repeats every 6. A confirm (0x8080) moves x on (+4) with sound 0x39 and, by y's
+   mode, keeps the fight's kind: 3 for modes 4 and 5, the side (1 or 2) for mode 6; 0x100 clears the
+   mode and moves on too. Then its text and the three things every menu frame does. */
+SFA_FUNC(0882C0A4, grid_menu) {
+    static GuestFunc const move[4] = { f_0882C384, f_0882C410, f_0882C4D0, f_0882C558 };
+    static const uint32_t dir[4] = { 4, 1, 8, 2 };
+    gaddr x = ARG(0), y = ARG(1);
+    gaddr pad = PADS + ((S8(x + X_SIDE) & 1) ? 0 : PAD_SIZE);
+    int i;
+    for (i = 0; i < 4; i++)
+        if (*W(pad + 12) & dir[i]) { *B(GRID_WAIT) = 0x14; CALL1(move[i], y); break; }
+    if (i == 4)
+        for (i = 0; i < 4; i++) {
+            if (!(*W(pad + 4) & dir[i])) continue;
+            int8_t left = (int8_t)(S8(GRID_WAIT) - 1);
+            *B(GRID_WAIT) = (uint8_t)left;
+            if (left < 0) { *B(GRID_WAIT) = 6; CALL1(move[i], y); }
+            break;
+        }
+    uint32_t buttons = *W(pad + 12);
+    if (buttons & 0x8080) {
+        *H(x + 4) = (uint16_t)(*H(x + 4) + 1);
+        menu_sound(c, 0x39);
+        int32_t mode = S8(y + Y_MODE), side = S8(x + X_SIDE);
+        if (mode == 5 || mode == 4) *H(y + Y_FIGHT_KIND) = 3;
+        else if (mode == 6) {
+            if (side & 1) *H(y + Y_FIGHT_KIND) = 1;
+            else if (side & 2) *H(y + Y_FIGHT_KIND) = 2;
+        }
+    } else if (buttons & 0x100) {
+        *B(y + Y_MODE) = 0;
+        *H(x + 4) = (uint16_t)(*H(x + 4) + 1);
+        menu_sound(c, 0x39);
+    }
+    CALL5(f_0880A6CC, 0x089FE0D0u, 2, 0x58, 5, 0xB);
+    f_08887AFC(c); f_0880B6CC(c); f_088D2B5C(c);
+}
+
+/* ---- a menu item's press --------------------------------------------------------------------------- */
+
+#define G_PRESS        16            /* GAME + 16, s16: its low byte the press */
+#define G_PRESSED      10            /* GAME + 10, u16: its high byte the items pressed */
+#define ITEM_NUMBER    13
+#define SCREEN_OBJECTS_122 { 0x092E8800u, 0x092E88A0u, 0x092E8940u }   /* three screen objects' +122 */
+
+/* (item): once the press reaches its number + 0x36 it is counted (+9) and marked in GAME + 10; item 3
+   sets palette 0x08A310B8; the others move (+68 = -0x20) and ask for sound 7 / 0x10 (items 0 and 1);
+   item 2 asks for 7 / 0x11 and, when it plays, sets the three screen objects' +122 (3, 1, 2) and asks
+   for 0x1D. */
+SFA_FUNC(088AC0E8, menu_item_press) {
+    gaddr item = ARG(0);
+    uint32_t k = *B(item + ITEM_NUMBER);
+    if (((uint32_t)S16(GAME + G_PRESS) & 0xFF) < k + 0x36) return;
+    *B(item + 9) = (uint8_t)(*B(item + 9) + 1);
+    uint32_t pressed = *H(GAME + G_PRESSED);
+    if (((pressed & 0xFF00) & (k << 8)) == 0) *H(GAME + G_PRESSED) = (uint16_t)(pressed | (k << 8));
+    if (k == 3) { CALL5(f_0880AEA8, 2, 0x08A310B8u, 0, 1, 1); return; }
+    *H(item + 68) = (uint16_t)-0x20;
+    if (*B(item + ITEM_NUMBER) < 2 && CALL2(f_08823338, 7, 0x10) == 0) return;
+    if (*B(item + ITEM_NUMBER) != 2) return;
+    if (CALL2(f_08823338, 7, 0x11) == 0) return;
+    static const uint32_t objects[3] = SCREEN_OBJECTS_122;
+    static const uint8_t value[3] = { 3, 1, 2 };
+    for (int i = 0; i < 3; i++) *B(objects[i] + 122) = value[i];
+    CALL2(f_08823338, 0x1D, 0);
+}
+
+/* ---- the select background's start ----------------------------------------------------------------- */
+
+void f_088AE2E8(Cpu *c);   /* (background): its set-up */
+void f_0882196C(Cpu *c);   /* (object, animation) */
+
+#define G_MENU_PAGE    22            /* GAME + 22, s16: low byte its facing, high byte the page */
+#define BG_LOOK        0x0951CE52u   /* u16: its high byte the look */
+#define BG_ANIMS_OWN   0x08A2DCF0u   /* by page, with the screen's own steps */
+#define BG_ANIMS       0x08A2DD50u
+
+/* (background): the next state, +32 the press, +148, +164, +38 and +12 .. +15 cleared, colour 0xC, +9 =
+   2, +24 = 5, facing the other way from GAME + 22's low byte; its set-up, +78 the look, and its page's
+   animation. */
+SFA_FUNC(088ADD54, select_background_begin) {
+    gaddr bg = ARG(0);
+    *B(bg + 4) = (uint8_t)(*B(bg + 4) + 1);
+    *H(bg + 32) = (uint16_t)((uint32_t)S16(GAME + G_PRESS) & 0xFF);
+    *W(bg + 148) = 0; *W(bg + 164) = 0; *H(bg + 38) = 0;
+    *H(bg + 86) = 0xC;
+    *B(bg + 9) = 2;
+    *B(bg + 12) = 0; *B(bg + 13) = 0; *B(bg + 14) = 0; *B(bg + 15) = 0;
+    *H(bg + 24) = 5;
+    *B(bg + 11) = (uint8_t)((int8_t)((uint32_t)S16(GAME + G_MENU_PAGE) & 0xFF) ^ 1);
+    CALL1(f_088AE2E8, bg);
+    *B(bg + 78) = (uint8_t)(*H(BG_LOOK) >> 8);
+    uint32_t page = (uint32_t)((int32_t)((uint32_t)S16(GAME + G_MENU_PAGE) & 0xFF00) >> 8) << 2;
+    CALL2(f_0882196C, bg, *W((S8(SCREEN_OWN) != 0 ? BG_ANIMS_OWN : BG_ANIMS) + page));
+}
+
+/* ---- a menu overlay's moves, an owned object's step ------------------------------------------------ */
+
+void f_088B118C(Cpu *c);   /* (overlay, was): its frame */
+void f_088BD99C(Cpu *c); void f_088BDA40(Cpu *c); void f_088BDA60(Cpu *c);
+
+/* (overlay): moved by dy; its +100 (set while GAME + 16's high byte is 0) taken and cleared; then its
+   frame with what +100 was. */
+static void overlay_step(Cpu *c, int dy) {
+    gaddr overlay = ARG(0);
+    if (dy != 0) *H(overlay + 18) = (uint16_t)(S16(overlay + 18) + dy);
+    if ((((int32_t)S16(GAME + G_PRESS) & 0xFF00) >> 8) == 0) *W(overlay + 100) = 1;
+    uint32_t was = *W(overlay + 100);
+    if (was != 0) *W(overlay + 100) = 0;
+    ARG(1) = was; f_088B118C(c);
+}
+SFA_FUNC(088B110C, menu_overlay_still) { overlay_step(c, 0); }
+SFA_FUNC(088B0EA0, menu_overlay_up)    { overlay_step(c, -1); }
+SFA_FUNC(088B0FF0, menu_overlay_down)  { overlay_step(c, 1); }
+
+/* (object): while its owner is live and points back at it (+108): 0x088BD99C in state 0, else
+   0x088BDA40; otherwise 0x088BDA60. */
+SFA_FUNC(088BD930, owned_object_step_2) {
+    gaddr object = ARG(0), owner = *W(object + 88);
+    if (*B(owner) != 0 && *W(owner + 108) == object) {
+        if (*B(object + 4) == 0) f_088BD99C(c); else f_088BDA40(c);
+    } else f_088BDA60(c);
+}
+
+/* ---- an options row (the pause menu's FILTER row is built on it) ----------------------------------- */
+
+void f_08834FF0(Cpu *c);   /* (menu, b, row, 0): the row drawn */
+
+#define ROW_CHOICE     8             /* 0 - 2 */
+#define ROW_KEPT       9
+#define ROW_READY      10            /* 2 once it may start */
+
+/* (menu, b, row): a row not yet started waits for +10 = 2 (then started and drawn); else the pad of
+   the first player in the menu's +89 bits: back (0x8000) or confirm (0x80; the choice kept at +9, +8 1
+   for choice 2, else 0) move the row on with sound 0x39; right (8) and left (4) cycle the choice
+   through 0 - 2 with sound 0x38. Drawn, except after a confirm. */
+SFA_FUNC_WRAPPED(08834AC8, menu_options_row, pausefilter_options_row) {   /* the pause menu's FILTER row (extensions/pausefilter.c) */
+    gaddr menu = ARG(0), b = ARG(1), row = ARG(2);
+    int draw = 1;
+    if (*B(row + 1) == 0) {
+        if (*B(row + ROW_READY) != 2) return;
+        *B(row + 1) = 1;
+    } else {
+        int32_t players = S8(menu + 89);
+        uint32_t pad = 0;
+        while (pad < PAD_SLOTS && !(players & (1 << pad))) pad++;
+        uint32_t keys = *W(pad_at(pad) + 12);
+        if (keys & 0x8000) {
+            *B(row + 1) = 0; *B(row) = (uint8_t)(*B(row) + 1); *B(row + ROW_CHOICE) = 0; *B(row + ROW_KEPT) = 0;
+            CALL3(f_0887C4CC, 6, 0x39, 0xC0);
+        } else if (keys & 0x80) {
+            uint32_t choice = *B(row + ROW_CHOICE);
+            *B(row) = (uint8_t)(*B(row) + 1); *B(row + 1) = 0; *B(row + ROW_KEPT) = (uint8_t)choice;
+            *B(row + ROW_CHOICE) = choice == 2 ? 1 : 0;
+            CALL3(f_0887C4CC, 6, 0x39, 0xC0);
+            draw = 0;
+        } else if (keys & 8) {
+            CALL3(f_0887C4CC, 6, 0x38, 0xC0);
+            uint32_t choice = *B(row + ROW_CHOICE);
+            *B(row + ROW_CHOICE) = (uint8_t)(choice != 0 ? choice - 1 : 2);
+        } else if (keys & 4) {
+            CALL3(f_0887C4CC, 6, 0x38, 0xC0);
+            uint32_t choice = (*B(row + ROW_CHOICE) + 1u) & 0xFF;
+            *B(row + ROW_CHOICE) = (uint8_t)(choice == 3 ? 0 : choice);
+        }
+    }
+    if (draw) CALL4(f_08834FF0, menu, b, row, 0);
+}
+
+/* ---- a screen's eleven palettes -------------------------------------------------------------------- */
+
+/* The menu screen's palettes: 0x08A35330 and its next four rows into lines 1, 2, 3, 4, 8;
+   0x08A36EB0 / 0x08A36ED0 into 5 / 9; 0x08A363D0, 0x08A36A90, 0x08A36B10, 0x08A36C30 into 0, 0, 1, 0
+   (all list 2); then 0x08A35038 into 0x10 (list 0). */
+SFA_FUNC(088B3C34, screen_eleven_palettes) {
+    static const uint32_t from[12] = { 0x08A35330u, 0x08A353B0u, 0x08A35430u, 0x08A354B0u, 0x08A35530u,
+        0x08A36EB0u, 0x08A36ED0u, 0x08A363D0u, 0x08A36A90u, 0x08A36B10u, 0x08A36C30u, 0x08A35038u };
+    static const uint32_t line[12] = { 1, 2, 3, 4, 8, 5, 9, 0, 0, 1, 0, 0x10 };
+    for (int i = 0; i < 12; i++) CALL5(f_0880AEA8, i == 11 ? 0 : 2, from[i], 0, line[i], 1);
+}
+
+/* ---- a screen's all-items-pressed check ------------------------------------------------------------ */
+
+#define G_ROUNDS_20    20            /* GAME + 20, s16 */
+
+/* (screen): with all four items pressed (GAME + 10's high byte 0xF) it moves on (+3), GAME + 22's low
+   byte 0xF and three palettes (0x08A35330, +0x1E0, +0x260 into lines 1, 4, 8); else a fourth item's
+   sound (8) clears the presses' low byte, a full GAME + 22 high byte counts GAME + 20 on, and at 4 its
+   +8 .. +10 are set with sound 0x1D. */
+SFA_FUNC(088B349C, screen_all_pressed) {
+    gaddr screen = ARG(0);
+    uint32_t pressed = *H(GAME + G_PRESSED);
+    if ((pressed & 0xFF00) == 0xF00) {
+        *B(screen + 3) = (uint8_t)(*B(screen + 3) + 1);
+        *H(GAME + G_MENU_PAGE) = (uint16_t)((S16(GAME + G_MENU_PAGE) & 0xFF00) | 0xF);
+        static const uint32_t at[3] = { 0, 0x1E0, 0x260 }, line[3] = { 1, 4, 8 };
+        for (int i = 0; i < 3; i++) CALL5(f_0880AEA8, 2, 0x08A35330u + at[i], 0, line[i], 1);
+        return;
+    }
+    if ((pressed & 0xFF) == 0xF) {
+        CALL2(f_08823338, 8, 0);
+        *H(GAME + G_PRESSED) = (uint16_t)(*H(GAME + G_PRESSED) & 0xFF00);
+    }
+    int32_t page = S16(GAME + G_MENU_PAGE);
+    if (((uint32_t)page & 0xFF00) == 0xF00) {
+        *H(GAME + G_ROUNDS_20) = (uint16_t)(S16(GAME + G_ROUNDS_20) + 1);
+        *H(GAME + G_MENU_PAGE) = (uint16_t)(page & 0xFF);
+    }
+    if (S16(GAME + G_ROUNDS_20) == 4) {
+        *B(screen + 10) = 1; *B(screen + 9) = 1; *B(screen + 8) = 1;
+        CALL2(f_08823338, 0x1D, 0);
+    }
+}
+
+/* (screen): the next part (+3), then seven palettes: 0x08A35390, 0x08A36430, 0x08A36AF0, 0x08A36B70,
+   0x08A36C90, 0x08A35410, 0x08A35490 into lines 1, 0, 0, 1, 0, 2, 3 (list 2). */
+static void screen_seven_palettes(Cpu *c) {
+    gaddr screen = ARG(0);
+    *B(screen + 3) = (uint8_t)(*B(screen + 3) + 1);
+    static const uint32_t from[7] = { 0x08A35390u, 0x08A36430u, 0x08A36AF0u, 0x08A36B70u, 0x08A36C90u, 0x08A35410u, 0x08A35490u };
+    static const uint32_t line[7] = { 1, 0, 0, 1, 0, 2, 3 };
+    for (int k = 0; k < 7; k++) CALL5(f_0880AEA8, 2, from[k], 0, line[k], 1);
+}
+SFA_FUNC(088B33A4, screen_palettes_1) { screen_seven_palettes(c); }
+SFA_FUNC(088B37C8, screen_palettes_2) { screen_seven_palettes(c); }
+
+/* ---- a menu's reset -------------------------------------------------------------------------------- */
+
+void f_088AC3A8(Cpu *c);   /* (menu) */
+void f_08822EAC(Cpu *c);   /* (list, kind): an object made */
+
+#define MENU_CURSORS   { 0x08B02810u, 0x08B027E0u, 0x08B027B0u }   /* the three cursors */
+
+/* (menu): +8 counted, 0x088AC3A8, its three cursors (+0, +4, +16, +18) and +9 cleared, the presses
+   cleared and GAME + 22's low byte 0xC0; with the screen's extra objects (SCREEN_LEVEL 2 or more) an
+   object of list 0x34 (8) and one of list 0x36 (7, +78 set), both shown; then three palettes
+   (0x08A2C128 and 0x08A2C148 into line 0, 0x08A30378 into 0x1F; list 1). */
+SFA_FUNC(088AB29C, menu_reset) {
+    gaddr menu = ARG(0);
+    *B(menu + 8) = (uint8_t)(*B(menu + 8) + 1);
+    CALL1(f_088AC3A8, menu);
+    static const uint32_t cursors[3] = MENU_CURSORS;
+    for (int i = 0; i < 3; i++) { *H(cursors[i] + 18) = 0; *H(cursors[i] + 16) = 0; }
+    *B(menu + 9) = 0;
+    for (int i = 0; i < 3; i++) { *W(cursors[i] + 4) = 0; *W(cursors[i]) = 0; }
+    *H(GAME + G_PRESSED) = 0;
+    *H(GAME + G_MENU_PAGE) = (uint16_t)((S16(GAME + G_MENU_PAGE) & 0xFF00) | 0xC0);
+    if (S8(SCREEN_LEVEL) >= 2) {
+        ARG(0) = 0x34; ARG(1) = 8; f_08822EAC(c);
+        *B(c->r[2]) = 1;
+        ARG(0) = 0x36; ARG(1) = 7; f_08822EAC(c);
+        *B(c->r[2]) = 1;
+        *B(c->r[2] + 78) = 1;
+    }
+    CALL5(f_0880AEA8, 1, 0x08A2C128u, 0, 0, 1);
+    CALL5(f_0880AEA8, 1, 0x08A2C148u, 0, 0, 1);
+    CALL5(f_0880AEA8, 1, 0x08A30378u, 0, 0x1F, 1);
+}
+
+/* ---- the pause menu's frame, a menu's frame with repeating directions ------------------------------ */
+
+void f_08834FA4(Cpu *c);   /* (a, b, menu): the pause ends */
+void f_088B8E80(Cpu *c);
+void f_088325DC(Cpu *c);   /* (a, b): the way out */
+void f_0882DD5C(Cpu *c); void f_08809BE4(Cpu *c); void f_08809FE8(Cpu *c); void f_088099D4(Cpu *c);
+void f_088884C8(Cpu *c); void f_088891CC(Cpu *c);
+
+#define MENU_FF60      0x0950FF60u   /* +0 started, +1 its step, +5, +23 */
+#define MENU_FF60_STEPS 0x08A1379Cu
+#define MENU_FF60_KEPT (0x08B00000u + 9800)
+#define REPEAT_PAD_1   0x08A137C4u   /* the direction group and its count, for pad 1 */
+#define REPEAT_PAD_2   0x08A137C6u
+#define MENU_OBJECTS   0x092E2B88u   /* 32 objects of 0x94 bytes */
+
+/* The pause menu's choice taken back: its row back one, +1 cleared, +8 from +9, drawn without its
+   cursor. */
+static void pause_back(Cpu *c, gaddr a, gaddr b, gaddr menu) {
+    *B(menu) = (uint8_t)(*B(menu) - 1);
+    *B(menu + 1) = 0;
+    *B(menu + ROW_CHOICE) = *B(menu + ROW_KEPT);
+    CALL4(f_08834FF0, a, b, menu, 0);
+}
+
+/* (a, b, menu): the pause menu's frame, on the pad that paused (the first in a's +89 bits). By +9: 0
+   the pause ends; 1 0x088B8E80 (the pad's +40) and +8 set unless the row is 2; else the menu: its first
+   frame only marks +1; then 0x100 takes the choice back (sound 0x2F), 0x8080 chooses (sound 0x39: the
+   second entry takes it back, the first leaves), right and left move the cursor between the two
+   (sound 0x38); drawn with its cursor. */
+SFA_FUNC(08834D00, pause_menu_frame) {
+    gaddr a = ARG(0), b = ARG(1), menu = ARG(2);
+    uint32_t players = (uint32_t)(int32_t)S8(a + 89), state = *B(menu + ROW_KEPT);
+    uint32_t pad = 0;
+    while (pad < PAD_SLOTS && !(players & (1u << pad))) pad++;
+    gaddr at = pad_at(pad);
+    ARG(1) = *W(at + 36); ARG(3) = *W(at + 28); ARG(4) = *W(at + 32);
+    if (state == 0) { CALL3(f_08834FA4, a, b, menu); return; }
+    if (state == 1) {
+        ARG(0) = *W(at + 40); ARG(2) = state; f_088B8E80(c);
+        if (*B(menu) != 2) *B(menu + ROW_CHOICE) = 1;
+        return;
+    }
+    if (*B(menu + 1) == 0) *B(menu + 1) = 1;
+    else {
+        uint32_t keys = *W(at + 12);
+        if (keys & 0x100) { CALL3(f_0887C4CC, 6, 0x2F, 0xC0); pause_back(c, a, b, menu); return; }
+        if (keys & 0x8080) {
+            CALL3(f_0887C4CC, 6, 0x39, 0xC0);
+            if (*B(menu + ROW_CHOICE) == 1) { pause_back(c, a, b, menu); return; }
+            CALL2(f_088325DC, a, b);
+        } else if (keys & 8) {
+            CALL3(f_0887C4CC, 6, 0x38, 0xC0);
+            uint32_t choice = *B(menu + ROW_CHOICE);
+            *B(menu + ROW_CHOICE) = choice != 0 ? (uint8_t)(choice - 1) : 1;
+        } else if (keys & 4) {
+            CALL3(f_0887C4CC, 6, 0x38, 0xC0);
+            uint32_t choice = ((uint32_t)*B(menu + ROW_CHOICE) + 1) & 0xFF;
+            *B(menu + ROW_CHOICE) = (uint8_t)(choice == 2 ? 0 : choice);
+        }
+    }
+    CALL4(f_08834FF0, a, b, menu, 1);
+}
+
+/* A held direction repeats: the first frame of a group (down / up 1, left / right 2) waits 0x14
+   frames, then it counts as pressed again every seventh; the group kept at `repeat`, the count at
+   repeat + 1. */
+static uint32_t held_repeats(uint32_t pressed, uint32_t held, gaddr repeat) {
+    uint32_t bits = held & 0xC, group = 1;
+    if (bits == 0) { bits = held & 3; group = 2; }
+    if (bits == 0) { *B(repeat) = 0; return pressed; }
+    if ((uint32_t)(int32_t)S8(repeat) != group) { *B(repeat + 1) = 0x14; *B(repeat) = (uint8_t)group; return pressed; }
+    int8_t left = (int8_t)(S8(repeat + 1) - 1);
+    *B(repeat + 1) = (uint8_t)left;
+    if (left >= 0) return pressed;
+    *B(repeat + 1) = 6;
+    return (pressed | bits) & 0xFFFF;
+}
+
+/* A menu's frame (MENU_FF60). The first time it is marked; when sound 3 / 4 is asked for the pause is
+   set up (0x0882DD5C, tempo 0x1E, 0x08809FE8, the callback tables reset), else GAME + 89 and + 90
+   cleared; its +5 kept. Afterwards the pad of the side GAME + 53 names, its directions repeating,
+   goes to its step. Then of the 32 menu objects, those of kind 3 run 0x088884C8 and those of kind 4
+   at +92 = 3 run 0x088891CC. */
+SFA_FUNC(088480EC, menu_frame_ff60) {
+    if (*B(MENU_FF60) == 0) {
+        *B(MENU_FF60) = 1;
+        *B(MENU_FF60 + 23) = 0;
+        if (CALL2(f_08823338, 3, 4) != 0) {
+            f_0882DD5C(c);
+            CALL1(f_08809BE4, 0x1E);
+            f_08809FE8(c);
+            f_088099D4(c);
+        } else { *B(GAME + 89) = 0; *B(GAME + 90) = 0; }
+        *W(MENU_FF60_KEPT) = *B(MENU_FF60 + 5);
+    } else {
+        uint32_t first = S8(GAME + 53) & 1;
+        gaddr pad = pad_at(first ? 0 : 1);
+        uint32_t pressed = held_repeats(*W(pad + 12) & 0xFFFF, *W(pad + 4), first ? REPEAT_PAD_1 : REPEAT_PAD_2);
+        uint32_t step = *W(MENU_FF60_STEPS + ((uint32_t)*B(MENU_FF60 + 1) << 2));
+        ARG(2) = step; ARG(0) = MENU_FF60; ARG(1) = pressed;
+        rt_call_indirect(c, step);
+    }
+    for (uint32_t i = 0; i < 32; i++) {
+        gaddr object = MENU_OBJECTS + 0x94 * i;
+        if (*B(object + 90) == 0) continue;
+        if (*B(object + 91) == 3) CALL1(f_088884C8, object);
+        if (*B(object + 91) == 4 && *B(object + 92) == 3) CALL1(f_088891CC, object);
+    }
+}
+
+/* (menu): +8 counted, 0x088AC3A8, its cursors cleared (the first's +0 / +4 too: +4 = 0xFB000000), +9
+   cleared, +80 set, the third layer's +122 = 2, the presses cleared, GAME + 22's low byte 0x1F and GAME
+   + 20 bit 8 flipped; with SCREEN_LEVEL 6 or more six objects of list 0x34 (0 - 5) shown; then three
+   palettes (0x08A2C148 and 0x08A2C168 into line 0, 0x08A2C188 into 0x1E; list 1). */
+SFA_FUNC(088AAADC, menu_reset_2) {
+    gaddr menu = ARG(0);
+    *B(menu + 8) = (uint8_t)(*B(menu + 8) + 1);
+    CALL1(f_088AC3A8, menu);
+    static const uint32_t cursors[3] = MENU_CURSORS;
+    for (int i = 0; i < 3; i++) { *H(cursors[i] + 18) = 0; *H(cursors[i] + 16) = 0; }
+    for (int i = 1; i < 3; i++) { *W(cursors[i] + 4) = 0; *W(cursors[i]) = 0; }
+    *B(menu + 9) = 0;
+    *H(GAME + G_PRESSED) = 0;
+    *B(menu + 80) = 1;
+    *B(0x092E8940u + 122) = 2;
+    *W(cursors[0]) = 0;
+    *W(cursors[0] + 4) = 0xFB000000u;
+    *H(GAME + G_MENU_PAGE) = (uint16_t)((S16(GAME + G_MENU_PAGE) & 0xFF00) | 0x1F);
+    *H(GAME + G_ROUNDS_20) = (uint16_t)(S16(GAME + G_ROUNDS_20) ^ 0x100);
+    if (S8(SCREEN_LEVEL) >= 6)
+        for (uint32_t i = 0; i < 6; i++) { ARG(0) = 0x34; ARG(1) = i; f_08822EAC(c); *B(c->r[2]) = 1; }
+    CALL5(f_0880AEA8, 1, 0x08A2C148u, 0, 0, 1);
+    CALL5(f_0880AEA8, 1, 0x08A2C168u, 0, 0, 1);
+    CALL5(f_0880AEA8, 1, 0x08A2C188u, 0, 0x1E, 1);
+}
+
+void f_088A507C(Cpu *c);   /* (): the menu pad's buttons */
+void f_088A21C4(Cpu *c);   /* (menu): 1 on a confirm */
+void f_088A4E90(Cpu *c);   /* (n, 10) */
+
+/* (menu, -, value): on a confirm or a button (bits 4 - 9) it moves on (+5 counted, +82 = 10, 0x088A4E90);
+   on left or right (bits 3 / 2) the value cycles through 0 - 2 with sound 0x38. */
+SFA_FUNC(088A26CC, menu_cycle_3) {
+    gaddr menu = ARG(0), value = ARG(2);
+    f_088A507C(c);
+    uint32_t buttons = c->r[2];
+    uint32_t confirm = CALL1(f_088A21C4, menu);
+    if (confirm != 0 || (buttons & 0x3F0) != 0) {
+        uint32_t n = (uint32_t)*B(menu + 5) + 1;
+        *B(menu + 5) = (uint8_t)n;
+        *H(menu + 82) = 0xA;
+        CALL2(f_088A4E90, n, 0xA);
+    } else if (buttons & 0xC) {
+        int32_t v = S8(value);
+        uint32_t next = (buttons & 8) ? (v != 0 ? (uint32_t)(v - 1) & 0xFFFF : 2) : (v < 2 ? (uint32_t)(v + 1) & 0xFFFF : 0);
+        *B(value) = (uint8_t)next;
+        menu_sound(c, 0x38);
+    }
+}
+
+/* ---- a menu cursor's start ------------------------------------------------------------------------- */
+
+#define CURSOR_STEPS   0x08A2E138u   /* 8 bytes by row: four halves */
+#define CURSOR_XS_OWN  0x08A2E118u   /* s16 by page, with the screen's own steps */
+#define CURSOR_XS      0x08A2E128u
+#define SCREEN_TABLE   0x092E3E98u
+
+/* (cursor): once the presses' low byte is 2: the next state, +32 the press, +148 = 1, colour 0xC, +164,
+   +9, +11, +14, +15 and +38 cleared, +24 / +26 = 5 / 1, +12 = 1, +13 its row (+78) + 7, its speeds' halves
+   ORed from its row's steps, the screen's table by the screen's own steps, x by the page, y 0x106 (row 0)
+   or -7, palette 0x08A31798 into line 7 (two), and its page's animation (+64). */
+SFA_FUNC(088ADFB4, menu_cursor_start) {
+    gaddr cursor = ARG(0);
+    if ((*H(GAME + G_PRESSED) & 0xFF) != 2) return;
+    int own = S8(SCREEN_OWN) != 0;
+    *B(cursor + 4) = (uint8_t)(*B(cursor + 4) + 1);
+    *H(cursor + 32) = (uint16_t)((uint32_t)S16(GAME + G_PRESS) & 0xFF);
+    *W(cursor + 148) = 1;
+    *H(cursor + 86) = 0xC;
+    *W(cursor + 164) = 0;
+    *W(SCREEN_TABLE) = own ? 0x08A2DDB0u : 0x08A2DF30u;
+    int32_t row = S8(cursor + 78);
+    uint32_t vy = *W(cursor + 100), ay = *W(cursor + 108);
+    *H(cursor + 38) = 0;
+    *B(cursor + 14) = 0; *B(cursor + 15) = 0; *B(cursor + 11) = 0; *B(cursor + 9) = 0;
+    *H(cursor + 24) = 5; *H(cursor + 26) = 1;
+    *B(cursor + 13) = (uint8_t)(row + 7);
+    *B(cursor + 12) = 1;
+    gaddr steps = CURSOR_STEPS + 8 * (uint32_t)row;
+    vy |= (uint32_t)S16(steps); ay |= (uint32_t)S16(steps + 2);
+    *W(cursor + 100) = vy | ((uint32_t)S16(steps + 4) << 16);
+    *W(cursor + 108) = ay | ((uint32_t)S16(steps + 6) << 16);
+    uint32_t page = (uint32_t)((int32_t)((uint32_t)S16(GAME + G_MENU_PAGE) & 0xFF00) >> 8);
+    *H(cursor + 18) = (uint16_t)S16((S8(SCREEN_OWN) != 0 ? CURSOR_XS_OWN : CURSOR_XS) + 2 * page);
+    *H(cursor + 22) = row != 0 ? (uint16_t)-7 : 0x106;
+    CALL5(f_0880AEA8, 1, 0x08A31798u, 0, 7, 2);
+    uint32_t at = (uint32_t)((int32_t)((uint32_t)S16(GAME + G_MENU_PAGE) & 0xFF00) >> 8) << 2;
+    CALL2(f_0882196C, cursor, *W((S8(SCREEN_OWN) != 0 ? BG_ANIMS_OWN : BG_ANIMS) + at + 64));
+}
+
+/* ---- a menu's reset with eight objects, a select portrait's start ---------------------------------- */
+
+void f_0881CD20(Cpu *c);   /* (1) */
+
+#define PORTRAIT_PLACES 0x08A2E1A0u  /* (x, side) s16 pairs by page */
+#define PORTRAIT_CHARS  0x08A2E1C0u  /* s8 by page */
+#define CHAR_PALETTES   0x08A35058u  /* a palette by character */
+
+/* (menu): +8 counted, 0x088AC3A8, the cursors' +16 / +18, +9, +78 .. +80 and the presses cleared,
+   0x0881CD20 (1); with SCREEN_LEVEL 8 or more eight objects of list 0x37 (0 - 7: shown, +10 set, +78
+   cleared); six palettes (0x08A34FF8 into line 1, 0x08A31138 / 0x08A311B8 / 0x08A31238 / 0x08A312B8 into
+   2 / 3 / 4 / 8, list 2; 0x08A35038 into 9, list 0) and sound 7 / 0x10. */
+SFA_FUNC(088ACBB4, menu_reset_5) {
+    gaddr menu = ARG(0);
+    uint32_t back = c->r[31];   /* the caller's return address comes back as the PSP code leaves it */
+    *B(menu + 8) = (uint8_t)(*B(menu + 8) + 1);
+    CALL1(f_088AC3A8, menu);
+    static const uint32_t cursors[3] = MENU_CURSORS;
+    for (int i = 0; i < 3; i++) { *H(cursors[i] + 18) = 0; *H(cursors[i] + 16) = 0; }
+    *B(menu + 9) = 0;
+    *H(GAME + G_PRESSED) = 0;
+    *B(menu + 80) = 0; *B(menu + 79) = 0; *B(menu + 78) = 0;
+    CALL1(f_0881CD20, 1);
+    if (S8(SCREEN_LEVEL) >= 8)
+        for (uint32_t i = 0; i < 8; i++) {
+            ARG(0) = 0x37; ARG(1) = i; f_08822EAC(c);
+            gaddr object = c->r[2];
+            *B(object) = 1; *B(object + 10) = 1; *B(object + 78) = 0;
+        }
+    static const uint32_t from[5] = { 0x08A34FF8u, 0x08A31138u, 0x08A311B8u, 0x08A31238u, 0x08A312B8u };
+    static const uint32_t line[5] = { 1, 2, 3, 4, 8 };
+    for (int i = 0; i < 5; i++) CALL5(f_0880AEA8, 2, from[i], 0, line[i], 1);
+    CALL5(f_0880AEA8, 0, 0x08A35038u, 0, 9, 1);
+    CALL2(f_08823338, 7, 0x10);
+    c->r[31] = back;
+}
+
+/* (portrait): once the presses' low byte is 2: the next state, +32 the press, +148 cleared, colour 0x14,
+   +164 = 1, +9 / +11 / +14 / +15 / +38 cleared, +12 = -1, +13 = 0x20, +24 / +26 = 7 / 1; x and facing by
+   the page, y 0x70, its page's animation (+32) and its character's palette (with the screen's own steps
+   from CHAR_PALETTES; else a few named ones by character, the others as numbers) into line 0x20 (four,
+   list 1). */
+SFA_FUNC(088AE73C, portrait_start) {
+    gaddr portrait = ARG(0);
+    if ((*H(GAME + G_PRESSED) & 0xFF) != 2) return;
+    *B(portrait + 4) = (uint8_t)(*B(portrait + 4) + 1);
+    *H(portrait + 32) = (uint16_t)((uint32_t)S16(GAME + G_PRESS) & 0xFF);
+    *W(portrait + 148) = 0;
+    *H(portrait + 86) = 0x14;
+    *W(portrait + 164) = 1;
+    *B(portrait + 15) = 0; *B(portrait + 11) = 0; *B(portrait + 9) = 0;
+    *B(portrait + 12) = 0xFF; *B(portrait + 13) = 0x20; *B(portrait + 14) = 0;
+    uint32_t page = (uint32_t)((int32_t)((uint32_t)S16(GAME + G_MENU_PAGE) & 0xFF00) >> 8);
+    gaddr place = PORTRAIT_PLACES + 4 * page;
+    *H(portrait + 18) = (uint16_t)S16(place);
+    *H(portrait + 22) = 0x70;
+    *B(portrait + 11) = (uint8_t)S16(place + 2);
+    *H(portrait + 24) = 7; *H(portrait + 26) = 1; *H(portrait + 38) = 0;
+    int32_t who = S8(PORTRAIT_CHARS + page);
+    uint32_t from;
+    if (S8(SCREEN_OWN) != 0) {
+        from = *W(CHAR_PALETTES + ((uint32_t)who << 2));
+        CALL2(f_0882196C, portrait, *W(BG_ANIMS_OWN + (page << 2) + 32));
+    } else {
+        uint32_t j = (uint32_t)(who - 1);
+        if (j < 0x1D) {
+            static const int16_t named[29] = { 164, -1, -1, -1, -1, 112, -1, 104, -1, -1, 48, -1, -1, -1,
+                -1, -1, -1, -1, -1, -1, -1, 128, -1, 136, 132, 156, 152, 140, 160 };
+            from = named[j] >= 0 ? *W(CHAR_PALETTES + (uint32_t)named[j]) : j << 2;
+        } else from = j;
+        CALL2(f_0882196C, portrait, *W(BG_ANIMS + (page << 2) + 32));
+    }
+    CALL5(f_0880AEA8, 1, from, 0, 0x20, 4);
+}
+
+/* ---- two more menus' resets with their objects and palettes -------------------------------------- */
+
+void f_088AA37C(Cpu *c);
+
+/* The menu's step counted, 0x088AC3A8, and its cursors' +16 / +18 and +9 cleared. */
+static void menu_reset_begin(Cpu *c, gaddr menu) {
+    *B(menu + 8) = (uint8_t)(*B(menu + 8) + 1);
+    CALL1(f_088AC3A8, menu);
+}
+static void cursors_home(void) {
+    static const uint32_t cursors[3] = MENU_CURSORS;
+    for (int i = 0; i < 3; i++) { *H(cursors[i] + 18) = 0; *H(cursors[i] + 16) = 0; }
+}
+static gaddr menu_object(Cpu *c, uint32_t list, uint32_t kind) {
+    ARG(0) = list; ARG(1) = kind; f_08822EAC(c);
+    gaddr object = c->r[2];
+    *B(object) = 1;
+    return object;
+}
+
+/* (menu): reset: +78 .. +80, the cursors, +9 and the presses cleared, 0x088AA37C; with SCREEN_LEVEL
+   8 or more eight objects of list 0x32 (kinds 6, 7, 7, four 5s and 0; the 7s +78 = 0 / 1, the 5s 0 - 3,
+   all five and the last tied to the last); then the palette 0x08A31798 into line 7 (two, list 1). */
+SFA_FUNC(088A9FD4, menu_reset_3) {
+    gaddr menu = ARG(0);
+    uint32_t back = c->r[31];   /* the caller's return address comes back as the PSP code leaves it */
+    menu_reset_begin(c, menu);
+    *B(menu + 80) = 0; *B(menu + 79) = 0; *B(menu + 78) = 0;
+    cursors_home();
+    *B(menu + 9) = 0;
+    *H(GAME + G_PRESSED) = 0;
+    CALL1(f_088AA37C, menu);
+    if (S8(SCREEN_LEVEL) >= 8) {
+        menu_object(c, 0x32, 6);
+        for (uint8_t k = 0; k < 2; k++) *B(menu_object(c, 0x32, 7) + 78) = k;
+        gaddr fives[4];
+        for (uint8_t k = 0; k < 4; k++) { fives[k] = menu_object(c, 0x32, 5); *B(fives[k] + 78) = k; }
+        gaddr last = menu_object(c, 0x32, 0);
+        *W(last + 88) = last;
+        for (int k = 0; k < 4; k++) *W(fives[k] + 88) = last;
+    }
+    CALL5(f_0880AEA8, 1, 0x08A31798u, 0, 7, 2);
+    c->r[31] = back;
+}
+
+/* (menu): reset: the cursors (and their +0 / +4) and +9 cleared, the presses cleared and GAME + 22's
+   low byte 1; with SCREEN_LEVEL 6 or more objects 6 / 7 / 9 of list 0x34 and 6 / 8 / 9 of list 0x36
+   (+10 = 1 / 2 / 3); then five palettes (list 1, one line each). */
+SFA_FUNC(088AAED8, menu_reset_4) {
+    gaddr menu = ARG(0);
+    uint32_t back = c->r[31];   /* the caller's return address comes back as the PSP code leaves it */
+    menu_reset_begin(c, menu);
+    cursors_home();
+    *B(menu + 9) = 0;
+    static const uint32_t cursors[3] = MENU_CURSORS;
+    for (int i = 0; i < 3; i++) { *W(cursors[i] + 4) = 0; *W(cursors[i]) = 0; }
+    *H(GAME + G_PRESSED) = 0;
+    *H(GAME + 22) = (uint16_t)((S16(GAME + 22) & 0xFF00) | 1);
+    if (S8(SCREEN_LEVEL) >= 6) {
+        menu_object(c, 0x34, 6); menu_object(c, 0x34, 7); menu_object(c, 0x34, 9);
+        static const uint32_t kinds[3] = { 6, 8, 9 };
+        for (uint8_t k = 0; k < 3; k++) *B(menu_object(c, 0x36, kinds[k]) + 10) = (uint8_t)(k + 1);
+    }
+    static const uint32_t from[5] = { 0x08A2C0E8u, 0x08A2C108u, 0x08A30358u, 0x08A2C148u, 0x08A30378u };
+    static const uint32_t line[5] = { 5, 6, 0xF, 0, 0x1F };
+    for (int i = 0; i < 5; i++) CALL5(f_0880AEA8, 1, from[i], 0, line[i], 1);
+    c->r[31] = back;
+}
+
+/* ---- a menu page's reset with its list-0x7E objects ---------------------------------------------- */
+
+void f_08822F1C(Cpu *c);   /* (list, kind): an object made */
+void f_088AC3EC(Cpu *c);
+
+#define PAGE_CURSORS   { 0x08B02828u, 0x08B027F8u, 0x08B027C8u }
+#define PAGE_LEVEL     0x095176F5u   /* s8: at 11 or more, the page's objects */
+#define PAGE_ORDER     0x04030F10u   /* four bytes the 3s take in turn, turning round */
+
+static gaddr page_object(Cpu *c, uint32_t kind) { ARG(0) = 0x7E; ARG(1) = kind; f_08822F1C(c); return c->r[2]; }
+
+/* (page): counted (+16), 0x088AC3EC, its cursors (and their +0 / +4), +17, +78 .. +80 and GAME + 8
+   cleared, +76 set; with PAGE_LEVEL 11 or more objects of list 0x7E: a 5, a 0 and a 1 (+78 = 0 / 6, or
+   0xC / 0x12 with +6 set), three 2s (+78 = 2 .. 0) and four 3s (+10 = 3 .. 0, +78 .. +81 the order's
+   bytes, turning round), all shown; +77 = 4 and two palettes (0x08A32BF8 into 0, 0x08A32A38 into
+   0x1E). */
+SFA_FUNC(088AB4B8, menu_page_reset) {
+    gaddr page = ARG(0);
+    uint32_t back = c->r[31];   /* the caller's return address comes back as the PSP code leaves it */
+    *B(page + 16) = (uint8_t)(*B(page + 16) + 1);
+    CALL1(f_088AC3EC, page);
+    static const uint32_t cursors[3] = PAGE_CURSORS;
+    for (int i = 0; i < 3; i++) { *H(cursors[i] + 18) = 0; *H(cursors[i] + 16) = 0; *W(cursors[i] + 4) = 0; *W(cursors[i]) = 0; }
+    *B(page + 80) = 0; *B(page + 79) = 0; *B(page + 78) = 0;
+    *B(page + 17) = 0;
+    *H(GAME + 8) = 0;
+    *B(page + 76) = 1;
+    if (S8(PAGE_LEVEL) >= 11) {
+        int second = *H(page + 6) != 0;
+        *B(page_object(c, 5)) = 1;
+        gaddr zero = page_object(c, 0);
+        *B(zero) = 1; *B(zero + 78) = second ? 0xC : 0;
+        gaddr one = page_object(c, 1);
+        *B(one + 78) = second ? 0x12 : 6; *B(one) = 1;
+        for (int32_t j = 2; j >= 0; j--) { gaddr two = page_object(c, 2); *B(two + 78) = (uint8_t)j; *B(two) = 1; }
+        uint32_t order = PAGE_ORDER;
+        for (int32_t j = 3; j >= 0; j--) {
+            gaddr three = page_object(c, 3);
+            *B(three + 10) = (uint8_t)j; *B(three) = 1;
+            *B(three + 78) = (uint8_t)(order >> 24); *B(three + 79) = (uint8_t)(order >> 16);
+            *B(three + 80) = (uint8_t)(order >> 8); *B(three + 81) = (uint8_t)order;
+            order = ((order & 0xFF) << 24) + (uint32_t)((int32_t)order >> 8);
+        }
+    }
+    *B(page + 77) = 4;
+    CALL5(f_0880AEA8, 1, 0x08A32BF8u, 0, 0, 1);
+    CALL5(f_0880AEA8, 1, 0x08A32A38u, 0, 0x1E, 1);
+    c->r[31] = back;
+}
+
+/* ---- a menu item's frame -------------------------------------------------------------------------- */
+
+void f_08821424(Cpu *c);   /* (object): drawn */
+
+#define MENU_STATE     (GAME + 22)   /* s16: its low byte the menu's state */
+#define MENU_PRESS     (GAME + 16)   /* s16: its high byte a press under way, its low byte the press */
+#define ITEM_FLASH     0x08A34F38u
+
+static uint32_t menu_state(void) { return (uint32_t)S16(MENU_STATE) & 0xFF; }
+static int press_under_way(void) { return ((uint32_t)S16(MENU_PRESS) & 0xFF00) != 0; }
+
+/* (item): off for now (+1); kinds 4 / 5 flash their palette (six lines into 0x20) while no press is
+   under way; it slides by its y step and animates, unless kind 8 in state 8; kinds 0 - 3 are drawn
+   outside state 0x20, kind 4 outside it and kind 5 in it, all while no press is under way; kinds 6 / 7
+   / 9 are drawn in states with bit 1 / 4 / 2, kind 8 always (in a state with bit 2 the arrow moves:
+   +77 = 1 to (0xC0, 0x80), 2 to (0xD8, 0xF0)); kind 6 in state 3, kind 9 in state 7 and any item whose
+   press is not the menu's move on (+4). */
+SFA_FUNC(088AEECC, menu_item_frame) {
+    gaddr item = ARG(0);
+    *B(item + 1) = 0;
+    uint32_t kind = *B(item + 3);
+    if (!press_under_way() && (kind == 4 || kind == 5)) {
+        ARG(0) = 1; ARG(1) = ITEM_FLASH; ARG(2) = 0; ARG(3) = 0x20; c->r[8] = 6; f_0880AEA8(c);
+        kind = *B(item + 3);
+    }
+    if (!(kind == 8 && menu_state() == 8)) {
+        *W(item + 20) += *W(item + 100) << 8;
+        ARG(0) = item; f_088219B0(c);
+        kind = *B(item + 3);
+    }
+    if ((int32_t)kind < 6) {
+        int hidden = kind == 4 ? menu_state() == 0x20 : kind == 5 ? menu_state() != 0x20 : (int32_t)kind < 4 && menu_state() == 0x20;
+        if (!hidden && !press_under_way()) { ARG(0) = item; f_08821424(c); }
+    } else {
+        int shown = (kind == 6 && (menu_state() & 1)) || (kind == 7 && (menu_state() & 4))
+                 || (kind == 9 && (menu_state() & 2)) || kind == 8;
+        if (shown) {
+            if (menu_state() & 2) {
+                int32_t arrow = S8(item + 77);
+                if (arrow == 1) { *H(item + 86) = 0xC; *W(item + 164) = 0; *H(item + 18) = 0xC0; *H(item + 22) = 0x80; }
+                if (arrow == 2) { *H(item + 86) = 0x14; *W(item + 164) = 1; *H(item + 18) = 0xD8; *H(item + 22) = 0xF0; }
+            }
+            if (!press_under_way()) { ARG(0) = item; f_08821424(c); }
+        }
+    }
+    if (menu_state() == 3 && *B(item + 3) == 6) *B(item + 4) = (uint8_t)(*B(item + 4) + 1);
+    if (menu_state() == 7 && *B(item + 3) == 9) *B(item + 4) = (uint8_t)(*B(item + 4) + 1);
+    if (((uint32_t)S16(MENU_PRESS) & 0xFF) != (uint32_t)S16(item + 32)) *B(item + 4) = (uint8_t)(*B(item + 4) + 1);
+}
+
+/* ---- a menu screen's countdown -------------------------------------------------------------------- */
+
+void f_08822934(Cpu *c);
+
+#define COUNTDOWN_PALETTES 0x08A35330u
+
+/* (screen): state 0 counts +5 down: at 9 sound 8 / 1, at 5 the presses cleared and 0x08822934, at 2
+   (with SCREEN_LEVEL 5 or more) on to state 1 with four objects of list 0x7D (0 - 3, +10 = 3) and a
+   fifth (0xA), sound 0x1D. State 1 waits for a press, then moves on (+3, GAME + 20 = 4, +8 .. +10 set)
+   and loads three palettes (+0 / +0x1E0 / +0x260 into 1 / 4 / 8). */
+SFA_FUNC(088B38F8, menu_screen_countdown) {
+    gaddr screen = ARG(0);
+    uint32_t back = c->r[31];   /* the caller's return address comes back as the PSP code leaves it */
+    uint32_t state = *B(screen + 4);
+    if (state == 0) {
+        int32_t count = S8(screen + 5);
+        if (count == 9) { CALL2(f_08823338, 8, 1); count = S8(screen + 5); }
+        else if (count == 5) { *H(GAME + G_PRESSED) = 0; CALL1(f_08822934, GAME); count = S8(screen + 5); }
+        else if (count == 2 && S8(SCREEN_LEVEL) >= 5) {
+            *B(screen + 4) = (uint8_t)(state + 1);
+            for (uint32_t i = 0; i < 4; i++) {
+                ARG(0) = 0x7D; ARG(1) = i; f_08822EAC(c);
+                gaddr object = c->r[2];
+                *B(object) = 1; *B(object + 10) = 3; *B(object + 78) = 0;
+            }
+            ARG(0) = 0x7D; ARG(1) = 0xA; f_08822EAC(c);
+            *B(c->r[2]) = 1;
+            CALL2(f_08823338, 0x1D, 0);
+            count = S8(screen + 5);
+        }
+        *B(screen + 5) = (uint8_t)(count - 1);
+    } else if ((*H(GAME + G_PRESSED) & 0xFF00) != 0) {
+        *B(screen + 3) = (uint8_t)(*B(screen + 3) + 1);
+        *H(GAME + 20) = 4;
+        *B(screen + 10) = 1; *B(screen + 9) = 1; *B(screen + 8) = 1;
+        static const uint32_t at[3] = { 0, 0x1E0, 0x260 }, line[3] = { 1, 4, 8 };
+        for (int i = 0; i < 3; i++) CALL5(f_0880AEA8, 2, COUNTDOWN_PALETTES + at[i], 0, line[i], 1);
+    }
+    c->r[31] = back;
+}
+
+/* ---- the menu cursor's step ---------------------------------------------------------------------- */
+
+void rt_call_indirect(Cpu *c, uint32_t addr);
+void f_08855DBC(Cpu *c);   /* (cursor): the countdown voice */
+
+#define PAUSE_CURSOR_STEPS 0x08A16DB8u   /* a step by +5 */
+#define BATTLE_MENU_44 (0x092E1228u + 44)   /* s8: the menu showing */
+
+/* (cursor): in menu 5 a fresh one (+123 cleared) starts at x 112 with a wait of 16 in step 1; its step
+   from the table; parked out of sight once +79 is 4; then the countdown voice. */
+SFA_FUNC(08855384, menu_cursor_step) {
+    gaddr cursor = ARG(0);
+    if (S8(BATTLE_MENU_44) == 5 && S8(cursor + 123) == 0) {
+        *B(cursor + 123) = 0xFF; *W(cursor + 16) = 0x700000; *H(cursor + 82) = 0x10; *B(cursor + 5) = 1;
+    }
+    uint32_t step = *W(PAUSE_CURSOR_STEPS + ((uint32_t)*B(cursor + 5) << 2));
+    ARG(0) = cursor; ARG(1) = step; rt_call_indirect(c, step);
+    if (*B(cursor + 79) == 4) { *W(cursor + 20) = 0xFFF0000u; *B(cursor + 1) = 0; }
+    ARG(0) = cursor; f_08855DBC(c);
+}
+
+/* ---- a select screen's background ------------------------------------------------------------- */
+
+void f_08822F54(Cpu *c);   /* (list, kind): an object made */
+
+#define BG_TABLE_B     0x09525DE3u   /* s8: which table */
+#define BG_PLACES_A    0x08A2E150u   /* (x, y) by page, the second table's */
+#define BG_PLACES_B    0x08A2E170u
+#define BG_PALETTES_A  0x08A2DB30u   /* by page */
+#define BG_PALETTES_B  0x08A2DB50u
+
+static uint32_t menu_page(void) { return (uint32_t)((int32_t)((uint32_t)S16(GAME + 22) & 0xFF00) >> 8); }
+static void bg_palette(Cpu *c, gaddr colours, uint32_t line, uint32_t lines) {
+    ARG(0) = 1; ARG(1) = colours; ARG(2) = 0; ARG(3) = line; c->r[8] = lines; f_0880AEA8(c);
+}
+
+/* A piece of list 0x23 shown, tied to the background and kept at its `keep`. */
+static void bg_piece(Cpu *c, gaddr background, uint32_t kind, uint32_t keep) {
+    ARG(0) = 0x23; ARG(1) = kind; f_08822F54(c);
+    gaddr piece = c->r[2];
+    if (piece != 0) { *B(piece) = 1; *W(piece + 88) = background; *W(background + keep) = piece; }
+}
+
+/* (background): its place and palette (five lines into 0) by the page and table; for the first table's
+   page 0 also its +0xA0 colours into line 0x60, and +171 set on pages 0 / 1 / 2 / 7 (else cleared);
+   then its pieces: second table page 3 kind 0, page 6 kinds 1 / 2; first table pages 3 / 4 / 0 kinds
+   3 / 4 / 5. */
+SFA_FUNC(088AE2E8, select_background_start) {
+    gaddr background = ARG(0);
+    int second = S8(BG_TABLE_B) != 0;
+    gaddr place = (second ? BG_PLACES_A : BG_PLACES_B) + 4 * menu_page();
+    *H(background + 18) = (uint16_t)S16(place);
+    *H(background + 22) = (uint16_t)S16(place + 2);
+    bg_palette(c, *W((second ? BG_PALETTES_A : BG_PALETTES_B) + (menu_page() << 2)), 0, 5);
+    if (S8(BG_TABLE_B) != 0) *B(background + 171) = 0;
+    else {
+        if (menu_page() == 0) bg_palette(c, *W(BG_PALETTES_B) + 0xA0, 0x60, 1);
+        uint32_t page = menu_page();
+        *B(background + 171) = S8(BG_TABLE_B) == 0 && (page == 0 || page == 1 || page == 2 || page == 7) ? 1 : 0;
+    }
+    uint32_t page = menu_page();
+    if (S8(BG_TABLE_B) != 0) {
+        if (page == 3) bg_piece(c, background, 0, 40);
+        else if (page == 6) { bg_piece(c, background, 1, 40); bg_piece(c, background, 2, 44); }
+    } else if (page == 3) bg_piece(c, background, 3, 44);
+    else if (page == 4) bg_piece(c, background, 4, 44);
+    else if (page == 0) bg_piece(c, background, 5, 44);
+}

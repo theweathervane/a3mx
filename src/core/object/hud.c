@@ -26,6 +26,7 @@
  * changes.
  */
 #include "../decomp.h"
+#include "../select/slot_tables.h"
 
 extern int rt_widescreen;   /* WIDE NATIVE: extensions/widescreen.c (extensions_off.c: 0) */
 extern int sprite_grid_clip_x;                     /* sprite_grid.c */
@@ -45,7 +46,6 @@ void f_0880E150(Cpu *c);   /* a picture drawn as cells (a0 draw state, a1 sprite
 #define RECT_XY      0x08AD9388u
 #define RECT_COLOUR  0x08AD9398u
 #define DEPTHS       0x08AE03B8u   /* u16[]: depth by index */
-#define PICTURES     0x08E75AD8u   /* u32[]: picture lists */
 #define TEXTURES     0x08E75A18u   /* u32[]: texture page descriptors */
 #define SCALE_X      0x08E759E8u
 #define SCALE_Y      0x08E759ECu
@@ -76,7 +76,7 @@ static void draw_element(Cpu *c, gaddr e) {
     *H(ds + 0) = (uint16_t)S16(e + E_X);
     *H(ds + 2) = (uint16_t)S16(e + E_Y);
     uint32_t list_no = *B(e + E_LIST);
-    gaddr list = *W(PICTURES + list_no * 4u);
+    gaddr list = *W(list_pictures_at(list_no));
     gaddr pic = list + (uint32_t)*H(e + E_PICTURE) * 12u;
     *B(ds + 85) = 0;
     *W(ds + 60) = 0;

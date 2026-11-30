@@ -18,6 +18,7 @@
  * A tile is LZ-compressed into 128 bytes of 4-bit pixels (0x088D2B64).
  */
 #include "../decomp.h"
+#include "../select/slot_tables.h"
 
 #include "../guest_mem.h"
 
@@ -36,7 +37,6 @@ void f_089E1234(Cpu *c);   /* 2D library: a texture written (a0 texture, a1 pale
 #define PAGE_COUNT    512
 #define PAGE_BYTES    2048          /* 64 x 64 at 4 bits */
 #define TILE_BYTES    128           /* 16 x 16 at 4 bits */
-#define TILE_SETS     0x092D9D40u   /* u32[]: a tile set by the sprite's +86 */
 #define TILE_PLACES   0x08A042ECu   /* u32[16]: where the i-th tile of a page goes in it (swizzled) */
 #define EMPTY         0xFF
 
@@ -155,7 +155,7 @@ static void fill_small(Cpu *c, gaddr ds, gaddr pic, gaddr base, gaddr page) {
     gaddr cell = base + *W(pic);
     int32_t n = *B(pic + 4) * *B(pic + 5);
     gaddr pixels = CALL1(f_089E155C, *W(page + 8)), to = pixels;
-    gaddr set = *W(TILE_SETS + *B(page + 12) * 4u);
+    gaddr set = *W(list_tiles_at(*B(page + 12)));
     *W(ds + DS_PAGE_FILL) = 0;
     do {
         if (*B(cell) == EMPTY) { cell += 1; n--; continue; }
@@ -181,7 +181,7 @@ static void fill_big(Cpu *c, gaddr ds, gaddr pic, gaddr base, gaddr page) {
     gaddr cell = base + *W(pic);
     int32_t n = *B(pic + 4) * *B(pic + 5);
     gaddr pixels = CALL1(f_089E155C, *W(page + 8)), to = pixels;
-    gaddr set = *W(TILE_SETS + *B(page + 12) * 4u);
+    gaddr set = *W(list_tiles_at(*B(page + 12)));
     *W(ds + DS_PAGE_FILL) = 0;
     do {
         if (*B(cell) == EMPTY) { cell += 1; n--; continue; }

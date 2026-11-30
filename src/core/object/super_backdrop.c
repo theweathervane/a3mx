@@ -12,6 +12,7 @@
  * screen's middle, so its pattern fills the 16:9 screen unbroken. Only the drawing changes.
  */
 #include "../decomp.h"
+#include "../select/slot_tables.h"
 
 extern int rt_widescreen;          /* WIDE NATIVE: extensions/widescreen.c (extensions_off.c: 0) */
 extern int sprite_grid_wide_edges, sprite_grid_wide_strip, sprite_grid_scale_all;   /* sprite_grid.c */
@@ -24,7 +25,6 @@ void f_08811BCC(Cpu *c);   /* a picture's 32-pixel cells (a0 draw state, a1 pict
 
 #define BATTLE      0x092E1228u
 #define DRAW_STATE  0x08AD9320u
-#define PICTURES    0x08E75AD8u   /* +68: the list */
 #define TEXTURES    0x08E75A18u   /* +68: its page */
 #define BY_KIND     0x08A04B2Cu   /* u16[]: the picture by kind */
 enum { DS_X = 0, DS_Y = 2, DS_DEPTH = 44, DS_COLOUR = 48, DS_FLIP_X = 56, DS_FLIP_Y = 60, DS_BLEND = 85 };
@@ -47,7 +47,7 @@ static void draw_backdrop(Cpu *c) {
     gaddr ds = DRAW_STATE;
     *H(ds + DS_X) = 0;
     *H(ds + DS_Y) = 0xE0;
-    gaddr list = *W(PICTURES + 68);
+    gaddr list = *W(list_pictures_at(17));
     gaddr pic = list + (uint32_t)*H(BY_KIND + (uint32_t)(kind * 2)) * 12u;
     CALL1(f_089E0CF4, *W(TEXTURES + 68));
     *W(ds + DS_FLIP_Y) = 0;

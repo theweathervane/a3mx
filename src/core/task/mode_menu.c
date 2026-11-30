@@ -17,6 +17,7 @@
  * 19 flags at 0x09525DD0 (copied from 0x08A26C77, all on); the cursor skips modes that are off.
  */
 #include "../decomp.h"
+#include "../select/slot_tables.h"
 #include "task.h"
 #include "unlocks.h"   /* the Cheats and Unlocks extension's rows (0 without it) */
 
@@ -35,7 +36,6 @@
 #define MENU_PALETTES  0x08A26BC8u     /* 5 palettes of 16 colours */
 #define MENU_PALETTE_9 0x08A35038u
 #define DEMO_SCRATCH   0x092DF980u     /* the palette RAM copy (title.c) */
-#define FIGHTER_C      0x092D9E00u     /* (loader.h FIGHTER_C_TABLE) */
 #define TITLE_TASK     0x0888B398u
 #define SAVE_RESULT    0x09525880u     /* s8: the last save's result (and title.c's TITLE_CHOICE) */
 #define SAVE_QUESTION  0x09523C60u     /* the save task's state: +9 the Yes / No cursor (s8, 1 / -1) */
@@ -624,7 +624,7 @@ static void back_to_mode_menu(Cpu *c, gaddr g) {
 static void load_menu_pictures(Cpu *c) {
     CALL0(f_08813D04);
     CALL0(f_0881CBDC);
-    CALL3(f_089E11C8, DEMO_SCRATCH, *W(FIGHTER_C + 40), 0x200);
+    CALL3(f_089E11C8, DEMO_SCRATCH, *W(list_palettes_at(10)), 0x200);
     *W(0x092E0980u) = 1;
     CALL2(f_08823338, 0x1D, 0);
     static const uint8_t slots[5] = { 1, 2, 3, 4, 8 };
@@ -685,3 +685,140 @@ SFA_FUNC(0888CD8C, game_mode_menu_stub)            { }
 SFA_FUNC_WRAPPED(088325DC, game_back_to_mode_menu, preview_back_to_mode_menu) { FRAME(0x20, back_to_mode_menu(c, ARG(0))); }
 /* sysdata.c: the auto-save screens kept off screen */
 SFA_FUNC_WRAPPED(0888D2B0, game_mode_menu_screen_from_mode, sysdata_back_from_mode) { FRAME(0x20, screen_from_mode(c, ARG(0))); }
+
+void f_08814320(Cpu *c);   /* (.., 0xFF): the select screen's portraits freed */
+
+/* (a, b): 0x08E75C44 = 0xFF, the select screen's portraits freed, then back to the mode menu (a, b). */
+SFA_FUNC(089DE244, portraits_free_back_to_menu) {
+    uint32_t a = ARG(0), b = ARG(1);
+    *H(0x08E75C44u) = 0xFF;
+    ARG(1) = 0xFF; f_08814320(c);
+    ARG(0) = a; ARG(1) = b; f_088325DC(c);
+}
+
+/* ---- the main menu's frame, and the way back to the menus -------------------------------------- */
+
+void f_0880B6CC(Cpu *c); void f_08822600(Cpu *c); void f_08837690(Cpu *c); void f_0883771C(Cpu *c);
+void f_0889682C(Cpu *c);
+void f_088D5E44(Cpu *c);   /* (): a network battle */
+void f_088E2304(Cpu *c);   /* (): the pads and the session reset */
+void f_088E358C(Cpu *c); void f_088E36B8(Cpu *c); void f_088E36EC(Cpu *c);
+void f_08804A74(Cpu *c);   /* (n): the frame pacing */
+void f_08813744(Cpu *c); void f_088AC618(Cpu *c);
+
+/* (menu): the main menu's frame: unless 0x088E358C says no, by +8: 0 waits (0x088E36B8, then +8 on)
+   unless GAME + 93; 1 until 0x088E36EC says so, then +8 / +6 cleared, +4 two on, in a network battle
+   the pads and session reset with +157 = 1 and +32 / +33 / +59 cleared, then 0x08822600 and
+   0x0889682C; then 0x08837690 and 0x0883771C. Always 0x0880B6CC. */
+SFA_FUNC(08893E40, main_menu_frame) {
+    gaddr menu = ARG(0);
+    f_088E358C(c);
+    if (c->r[2] != 0) {
+        uint32_t part = *H(menu + 8);
+        if (part == 0) {
+            if (S8(GAME + 93) == 0) { ARG(0) = 0; f_088E36B8(c); *H(menu + 8) = (uint16_t)(*H(menu + 8) + 1); }
+        } else if (part == 1) {
+            ARG(0) = 1; f_088E36EC(c);
+            if (c->r[2] != 0) {
+                *H(menu + 8) = 0;
+                uint32_t n4 = *H(menu + 4) + 2u;
+                *H(menu + 4) = (uint16_t)n4;
+                *H(menu + 6) = 0;
+                ARG(0) = n4; f_088D5E44(c);
+                if (c->r[2] != 0) {
+                    f_088E2304(c);
+                    *B(menu + 157) = 1;
+                    *B(menu + 33) = 0; *B(menu + 32) = 0; *B(menu + 59) = 0;
+                }
+                f_08822600(c);
+                f_0889682C(c);
+            }
+        }
+        f_08837690(c);
+        f_0883771C(c);
+    }
+    f_0880B6CC(c);
+}
+
+/* Back to the menus: the frame pacing 0, GAME's screen counters (+2 .. +22) cleared, its screen on,
+   0x088AC618 and 0x08813744. */
+SFA_FUNC(088A9440, game_to_menus) {
+    ARG(0) = 0; f_08804A74(c);
+    *H(GAME + 22) = 0; *H(GAME + 20) = 0; *H(GAME + 16) = 0; *H(GAME + 14) = 0; *H(GAME + 10) = 0;
+    uint32_t n = *H(GAME) + 1u;
+    *H(GAME + 8) = 0; *H(GAME + 6) = 0; *H(GAME + 4) = 0; *H(GAME + 2) = 0;
+    *H(GAME) = (uint16_t)n;
+    ARG(0) = 0x08E70000u; ARG(1) = n; f_088AC618(c);
+    f_08813744(c);
+}
+
+void f_08805564(Cpu *c);   /* (n) */
+void f_08821F9C(Cpu *c); void f_0880A39C(Cpu *c);
+
+/* (screen): leaving for good unless +53 is set: its screen on with its counters (+2 .. +22) cleared,
+   0x08E75C44 = 0xFF, 0x08805564 (2), 0x08821F9C, 0x0880A39C and the select screen's portraits freed. */
+SFA_FUNC(089DF164, screen_quit) {
+    gaddr screen = ARG(0);
+    if (S8(screen + 53) != 0) return;
+    uint32_t n = *H(screen) + 1u;
+    *H(screen + 22) = 0;
+    *H(screen) = (uint16_t)n;
+    *H(screen + 20) = 0; *H(screen + 18) = 0; *H(screen + 16) = 0; *H(screen + 10) = 0;
+    *H(screen + 8) = 0; *H(screen + 6) = 0; *H(screen + 4) = 0; *H(screen + 2) = 0;
+    *H(0x08E75C44u) = 0xFF;
+    ARG(1) = 0x08E70000u;
+    ARG(0) = 2; f_08805564(c);
+    f_08821F9C(c);
+    f_0880A39C(c);
+    f_08814320(c);
+}
+
+/* ---- the menu's panels by number ---- */
+
+#define PANEL_NUMBER   92
+#define PANEL_SETUPS   0x08A264C0u   /* 16 bytes by number */
+#define PANEL_PLACES   0x08A268F8u   /* (x, y) u16 by number */
+#define PANEL_BLENDS   0x08A262D5u   /* (alpha, blend) s8 by number */
+#define PANEL_COLOURS  0x08A262D0u   /* s8 by number */
+
+void f_08889F7C(Cpu *c);   /* (panel, description): set up from it */
+void f_0888A224(Cpu *c);   /* (panel): lit by mode */
+void f_088892C4(Cpu *c);   /* (panel): its flash or fade */
+
+/* (panel): set up from its number's description, placed 16 above its number's place (number 7 also
+   counts +78 on), lit by mode and shown. */
+SFA_FUNC(08889968, panel_by_92_lit) {
+    gaddr panel = ARG(0);
+    uint32_t number = *B(panel + PANEL_NUMBER);
+    *B(panel + 54) = 0x12;
+    *B(panel + 88) = 1;
+    *B(panel + 55) = 7;
+    ARG(0) = panel; ARG(1) = PANEL_SETUPS + (number << 4); f_08889F7C(c);
+    gaddr place = PANEL_PLACES + number * 4;
+    *H(panel + 6) = *H(place);
+    *H(panel + 10) = (uint16_t)(*H(place + 2) - 16);
+    if (*B(panel + PANEL_NUMBER) == 7) *H(panel + 78) = (uint16_t)(*H(panel + 78) + 1);
+    *B(panel + 56) = 2;
+    ARG(0) = panel; f_0888A224(c);
+    *B(panel + 138) = 1;
+    *B(panel + 93) = 1;
+}
+
+/* (panel): its next step (+128); a 0x180 x 0x100 panel from y 0x100, its alpha, blend and colour by
+   number; then its flash or fade. */
+SFA_FUNC(08889200, panel_flash_by_92) {
+    gaddr panel = ARG(0);
+    *B(panel + 128) = (uint8_t)(*B(panel + 128) + 1);
+    *B(panel + 93) = 1; *B(panel + 55) = 7; *B(panel + 3) = 0; *B(panel + 2) = 0;
+    *H(panel + 6) = 0; *H(panel + 10) = 0x100; *H(panel + 12) = 0;
+    uint32_t number = *B(panel + PANEL_NUMBER);
+    *H(panel + 14) = 0x180; *H(panel + 24) = 0; *H(panel + 26) = 0x100;
+    gaddr blend = PANEL_BLENDS + number * 2;
+    *B(panel + 136) = (uint8_t)S8(blend);
+    *B(panel + 56) = (uint8_t)S8(blend + 1);
+    uint8_t colour = (uint8_t)S8(PANEL_COLOURS + number);
+    for (int i = 0; i < 4; i++) { *B(panel + 36 + i) = colour; *B(panel + 42 + i) = colour; *B(panel + 48 + i) = colour; }
+    *B(panel + 2) = colour;
+    ARG(1) = (uint32_t)(int32_t)(int8_t)colour; ARG(2) = PANEL_COLOURS; ARG(3) = number; c->r[8] = 0x08A20000u;
+    f_088892C4(c);
+}

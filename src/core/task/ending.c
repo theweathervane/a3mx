@@ -348,3 +348,222 @@ SFA_FUNC(0881A2C8, ending_layers_draw) {
     c->r[29] += 0x30;
     for (int i = 0; i < 5; i++) c->r[16 + i] = s[i];
 }
+
+/* ---- the ending task ---- */
+
+#define ENDING         0x09358BE0u
+#define ENDING_STARTED 0x09525E00u
+#define G_FRAME_E      32
+#define ENDING_STEPS   0x08AB7680u   /* by GAME + 0 */
+
+void f_08821F58(Cpu *c);   /* (): the short fight reset */
+
+/* The ending task: the short fight reset, the started flag and GAME + 0 - + 22's steps cleared; then
+   every frame GAME + 32 counts and the step GAME + 0 picks runs with (GAME, BATTLE, the ending). The
+   steps may read the task's s0 - s2, so they are set as the PSP code sets them. */
+SFA_FUNC(089DE0E8, ending_task) {
+    c->r[29] -= 0x20;
+    c->r[18] = GAME; c->r[17] = BATTLE; c->r[16] = ENDING;
+    f_08821F58(c);
+    *B(ENDING_STARTED) = 0;
+    for (int at = 22; at >= 0; at -= 2) *H(GAME + (uint32_t)at) = 0;
+    for (;;) {
+        *B(GAME + G_FRAME_E) = (uint8_t)(*B(GAME + G_FRAME_E) + 1);
+        gaddr step = *W(ENDING_STEPS + (uint32_t)*H(GAME) * 4);
+        ARG(0) = GAME; ARG(1) = BATTLE; ARG(2) = ENDING; ARG(3) = step;
+        rt_call_indirect(c, step);
+        ARG(0) = 1; f_088054F0(c);
+    }
+}
+
+/* ---- the camera layers from their records, and the ending's panels ---- */
+
+#define CAMERA_SIZE    152
+#define E_SCROLL_Y     160           /* s16: how far the layers scroll this frame */
+#define PANEL_COLOURS_E 0x08AB6F20u  /* three s16 by type */
+
+void f_089DE61C(Cpu *c);   /* (ending): the camera records' steps */
+void f_089DDB68(Cpu *c);   /* (panel): turned, or freed with its parent */
+
+/* (ending): the three camera records' steps, their y moved by +160 (a negative +160 also sets their
+   high bytes), and copied to the layers (x, y, +122); +160 cleared. */
+SFA_FUNC(089DE52C, camera_layers_from_tables) {
+    gaddr ending = ARG(0);
+    f_089DE61C(c);
+    int16_t by = S16(ending + E_SCROLL_Y);
+    static const gaddr LAYERS[3] = { LAYER_0, LAYER_1, LAYER_2 };
+    for (int i = 0; i < 3; i++) {
+        gaddr camera = CAMERA_LAYERS + (uint32_t)i * CAMERA_SIZE;
+        if (by != 0) {
+            *H(camera + 14) = (uint16_t)(S16(camera + 14) + by);
+            if (by < 0) *H(camera + 14) = (uint16_t)(S16(camera + 14) | 0xFF00);
+        }
+    }
+    for (int i = 0; i < 3; i++) {
+        gaddr camera = CAMERA_LAYERS + (uint32_t)i * CAMERA_SIZE;
+        *H(LAYERS[i] + 18) = (uint16_t)S16(camera + 10);
+        *H(LAYERS[i] + 22) = (uint16_t)S16(camera + 14);
+        *B(LAYERS[i] + 122) = *B(camera + 28);
+    }
+    *H(ending + E_SCROLL_Y) = 0;
+}
+
+/* (panel): its next step (+128); shown with blend 7 / 6 (types 2 and 6 at alpha 0x80, type 3 with 3 /
+   3, type 5 blend 2) in its type's colour; then turned, or freed with its parent. */
+SFA_FUNC(089DDA68, panel_by_type_6f20) {
+    gaddr panel = ARG(0);
+    *B(panel + 128) = (uint8_t)(*B(panel + 128) + 1);
+    *B(panel + 93) = 1; *B(panel + 2) = 0; *B(panel + 55) = 7; *B(panel + 56) = 6;
+    uint32_t type = *B(panel + 92);
+    if (type == 2 || type == 6) *B(panel + 136) = 0x80;
+    if (type == 3) { *B(panel + 55) = 3; *B(panel + 56) = 3; }
+    if (type == 5) *B(panel + 56) = 2;
+    *B(panel + 3) = 0; *H(panel + 12) = 0; *H(panel + 24) = 0;
+    gaddr colour = PANEL_COLOURS_E + type * 6;
+    for (int i = 0; i < 4; i++) {
+        *B(panel + 36 + i) = (uint8_t)S16(colour);
+        *B(panel + 42 + i) = (uint8_t)S16(colour + 2);
+        *B(panel + 48 + i) = (uint8_t)S16(colour + 4);
+    }
+    ARG(1) = (uint32_t)(int32_t)S16(colour + 4); ARG(2) = panel;
+    f_089DDB68(c);
+}
+
+/* ---- the camera lines' starts, and a count before the fade-out ---- */
+
+#define CAMERA_FLAG    2             /* set: the line is not started */
+
+void f_089E0178(Cpu *c);   /* (line, stage): a camera line started */
+void f_0880AA74(Cpu *c);   /* (): the fade-out started */
+void f_089DEBE8(Cpu *c);   /* (object): the backdrop's three texts */
+
+/* Camera line `line` started for the stage unless its record's flag is set; `layer` (lines 0 and 1)
+   then put at the record's place. The PSP code keeps the record in s0. */
+static void camera_line(Cpu *c, uint32_t line, gaddr layer) {
+    gaddr camera = CAMERA_LAYERS + line * CAMERA_SIZE;
+    uint32_t s0 = c->r[16];
+    c->r[16] = camera;
+    if (*B(camera + CAMERA_FLAG) != 0) { ARG(0) = 0x092E0000u; c->r[16] = s0; return; }
+    ARG(1) = (uint32_t)(int32_t)S16(BATTLE);
+    ARG(0) = line;
+    f_089E0178(c);
+    if (layer != 0) {
+        uint32_t x = (uint32_t)(int32_t)S16(camera + 10), y = (uint32_t)(int32_t)S16(camera + 14);
+        *H(layer + 10) = (uint16_t)x; *H(layer + 18) = (uint16_t)x;
+        *H(layer + 14) = (uint16_t)y; *H(layer + 22) = (uint16_t)y;
+        ARG(0) = x; ARG(1) = layer; ARG(2) = y;
+    }
+    c->r[16] = s0;
+}
+SFA_FUNC(089E0054, camera_line_0) { camera_line(c, 0, LAYER_0); }
+SFA_FUNC(089E00CC, camera_line_1) { camera_line(c, 1, LAYER_1); }
+SFA_FUNC(089E0144, camera_line_2) { camera_line(c, 2, 0); }
+
+/* (object): unless +93, +18 counts down and past 0 the fade-out starts with the next step (+4); then the
+   backdrop's three texts. */
+SFA_FUNC(089DEC88, count_then_fade_out) {
+    gaddr o = ARG(0);
+    uint32_t back = c->r[31];
+    c->r[29] -= 0x10;
+    ARG(1) = (uint32_t)(int32_t)S8(o + 93);
+    if (ARG(1) == 0) {
+        uint32_t left = (uint32_t)(int32_t)S16(o + 18) - 1;
+        ARG(2) = left << 16;
+        *H(o + 18) = (uint16_t)left;
+        ARG(1) = (uint32_t)(int32_t)(int16_t)left;
+        if ((int32_t)ARG(1) < 0) {
+            *H(o + 18) = 0;
+            ARG(1) = (uint32_t)*H(o + 4) + 1;
+            *H(o + 4) = (uint16_t)ARG(1);
+            f_0880AA74(c);
+        }
+    }
+    f_089DEBE8(c);
+    c->r[29] += 0x10;
+    c->r[31] = back;
+}
+
+/* ---- the backdrop's texts and a line of the ending's text ---- */
+
+#define E_LINES        (ENDING + 304)   /* a word: the ending's lines, 128 bytes each */
+#define B_82_E         82
+
+void f_0881CFD0(Cpu *c);   /* (x, y): the backdrop picture */
+void f_0880A6CC(Cpu *c);   /* (text, font, x, y, colour): a text shown */
+void f_08822F8C(Cpu *c);   /* (kind, type): a small object made */
+
+static void text_e(Cpu *c, gaddr t, uint32_t font, uint32_t x, uint32_t y, uint32_t colour) {
+    ARG(0) = t; ARG(1) = font; ARG(2) = x; ARG(3) = y; c->r[8] = colour; f_0880A6CC(c);
+}
+
+/* (): the backdrop picture at (0x80, 0xA8) and its three texts. */
+SFA_FUNC(089DEBE8, backdrop_three_texts) {
+    uint32_t back = c->r[31];
+    c->r[29] -= 0x30;
+    ARG(0) = 0x80; ARG(1) = 0xA8; f_0881CFD0(c);
+    text_e(c, 0x08A01CB8u, 2, 0x18, 0x30, 3);
+    text_e(c, 0x08A01CD0u, 3, 0x7C, 0x8A, 3);
+    text_e(c, 0x08A01CE0u, 1, 0x68, 0xD0, 4);
+    c->r[29] += 0x30;
+    c->r[31] = back;
+}
+
+/* (n): BATTLE + 82 cleared and a small object (kind 1, type 1) showing line n of the ending's text. */
+SFA_FUNC(089DE978, small_object_line_n) {
+    uint32_t n = ARG(0);
+    *B(BATTLE + B_82_E) = 0;
+    ARG(0) = 1; ARG(1) = 1; f_08822F8C(c);
+    gaddr line = c->r[2];
+    ARG(0) = line; ARG(1) = 0x98;
+    if (line == 0) return;
+    *H(line + 26) = 0; *H(line + 30) = 0x98; *H(line + 32) = 1;
+    *B(line + 42) = 0x1F; *B(line + 14) = 0;
+    *W(line + 44) = *W(E_LINES) + (n << 7);
+}
+
+/* (ending): the three camera records set from +112 / +114 / +116 (the high byte / 16 as x, the low
+   byte x 16 negated as y), their speeds and the ending's +134 cleared. */
+SFA_FUNC(089DEA64, camera_tables_from_112) {
+    gaddr ending = ARG(0);
+    for (uint32_t i = 0; i < 3; i++) { *W(CAMERA_LAYERS + i * CAMERA_SIZE + 16) = 0; *W(CAMERA_LAYERS + i * CAMERA_SIZE + 20) = 0; }
+    *H(ENDING + 134) = 0;
+    for (uint32_t i = 0; i < 3; i++) {
+        int32_t v = S16(ending + 112 + i * 2);
+        *H(CAMERA_LAYERS + 10 + i * CAMERA_SIZE) = (uint16_t)((uint32_t)(v & 0xFF00) >> 4);
+        *H(CAMERA_LAYERS + 14 + i * CAMERA_SIZE) = (uint16_t)(-(int32_t)(int16_t)((v & 0xFF) << 4));
+    }
+    *B(ending + 41) = 0; *B(ending + 37) = 0; *B(ending + 33) = 0;
+}
+
+/* ---- the ending's timed lines ---- */
+
+#define E_TIMED_LINES  0xE0          /* four of ten bytes: +0 on, +2 / +4 the line, +6 the start, +8 the end */
+#define B_69_E         69
+
+void f_089DE978(Cpu *c);   /* small_object_line_n */
+
+/* (ending): its four timed lines: each waits for its start (then a line object, its second line with
+   BATTLE + 69), then for its end (then cleared, BATTLE + 82 = 2). */
+SFA_FUNC(089DE8A4, timed_lines) {
+    gaddr ending = ARG(0);
+    for (uint32_t i = 0; i < 4; i++) {
+        gaddr line = ending + E_TIMED_LINES + i * 10;
+        if (S16(line) == 0) continue;
+        int32_t start = S16(line + 6);
+        if (start >= 0) {
+            *H(line + 6) = (uint16_t)(start - 1);
+            if ((int16_t)(start - 1) >= 0) continue;
+            ARG(1) = (uint32_t)(int32_t)S8(BATTLE + B_69_E);
+            ARG(0) = (uint32_t)(int32_t)(S8(BATTLE + B_69_E) != 0 ? S16(line + 4) : S16(line + 2));
+            f_089DE978(c);
+            continue;
+        }
+        int32_t end = S16(line + 8);
+        if (end >= 0) {
+            *H(line + 8) = (uint16_t)(end - 1);
+            if ((int16_t)(end - 1) >= 0) continue;
+        }
+        *H(line) = 0;
+        *B(BATTLE + B_82_E) = 2;
+    }
+}

@@ -4,11 +4,9 @@
  */
 #include "../object/step.h"
 #include "../guest_mem.h"
+#include "../select/slot_tables.h"
 
 #define BATTLE 0x092E1228u
-#define PICS   0x08E75AD8u
-#define TILES  0x092D9D40u
-#define PALS   0x092D9E00u
 
 void f_088054F0(Cpu *c); void f_08808424(Cpu *c); void f_08812F90(Cpu *c); void f_088D7EA0(Cpu *c);
 void f_089E0C24(Cpu *c); void f_089E1234(Cpu *c); void f_089F3430(Cpu *c);
@@ -29,7 +27,7 @@ static void sound_slot_clear(void) {
    BATTLE +50, with the hidden-boss flag (BATTLE +69) changing stage 10 / 0x24 cases, and stages 18 / 20 /
    21 / 23 changing a fighter's character (BATTLE +112 / +116 +338; 18 -> 4, 19 -> 0x11, 20 -> 6, 36 -> 2,
    37 -> 0x15); a changed fighter reloads (0x08812F90) and waits for 0x08E76068 +4; the kept buffers' +100
-   handed to PALS / PICS / TILES, 0x08A055DC / +64 from 0x08A07918 / +12, 0x08A053D0 = the stage's music
+   handed to the palettes, picture and tile lists (select/slot_tables.h), 0x08A055DC / +64 from 0x08A07918 / +12, 0x08A053D0 = the stage's music
    byte (0x08A051EC), 0x08A05074 = 1; sounds 8 and the stage's (0x120 + stage, 0x08808424); 0x08E75C50 =
    stage + 0x30; palette lines 0xA0 - 0xB6 faded (0x089E1234, 0x20 - 0x25); 0x08E75C48 - 4C = -1. */
 SFA_FUNC(088162FC, stage_load) {
@@ -96,11 +94,11 @@ SFA_FUNC(088162FC, stage_load) {
         c->r[16] = 0x08E76068u;
         while (*B(0x08E76068u + 4) == 0) call_on(c, 1, 0x08816544u, f_088054F0);
     }
-    *W(PALS + 100) = *W(0x08A0577Cu + 100);
-    *W(PICS + 100) = *W(0x08A0562Cu + 100);
-    *W(TILES + 100) = *W(0x08A056D4u + 100);
-    *W(0x08A055DCu) = *W(0x08A07918u);
-    *W(0x08A055DCu + 64) = *W(0x08A07918u + 12);
+    *W(list_palettes_at(25)) = *W(0x08A0577Cu + 100);
+    *W(list_pictures_at(25)) = *W(list_pictures_kept_at(25));
+    *W(list_tiles_at(25)) = *W(0x08A056D4u + 100);
+    *W(slot_note_at(0)) = *W(0x08A07918u);
+    *W(SLOT_NOTES + 64) = *W(0x08A07918u + 12);
     *W(0x08A053CCu + 4) = *B(0x08A051BCu + (uint32_t)S16(stage) + 48);
     c->r[16] = 0x08E70000u;
     *W(0x08A05070u + 4) = 1;
@@ -115,9 +113,9 @@ SFA_FUNC(088162FC, stage_load) {
     static const uint8_t fade[23] = { 0x20, 0x21, 0x21, 0x22, 0x23, 0x24, 0x25, 0x25, 0x25, 0x25, 0x25, 0x25,
         0x25, 0x25, 0x25, 0x25, 0x25, 0x25, 0x25, 0x25, 0x25, 0x25, 0x25 };
     for (int i = 0; i < 23; i++) call2(c, line[i], fade[i], 0x08816674u + 12 * (uint32_t)i, f_089E1234);
-    *H(0x08E75C48u + 4) = 0xFFFF;
-    *H(0x08E75C48u + 2) = 0xFFFF;
-    *H(0x08E75C48u) = 0xFFFF;
+    *H(slot_character_live_at(2)) = 0xFFFF;
+    *H(slot_character_live_at(1)) = 0xFFFF;
+    *H(slot_character_live_at(0)) = 0xFFFF;
     call_on(c, 0, 0x0881679Cu, f_088D7EA0);
     for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
     c->r[30] = sv[8];

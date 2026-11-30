@@ -1,0 +1,609 @@
+/* The fight task's screens: a few screens' starts (their set-up, music and own start), the wait for
+ * the fighters before the music of the next fight is read ahead, and a stage's turn in a run of
+ * fights.
+ *
+ * (a, b) are the task's step record and the battle record, as everywhere in the fight task. Where the
+ * PSP code leaves values in argument registers that the callees may read, they are set the same way
+ * (ARG(n) before a call).
+ *
+ * Offsets stay numbers until something shows what they are.
+ */
+#include "../decomp.h"
+#include "../guest_mem.h"
+#include "../select/slot_tables.h"
+
+void f_08821F58(Cpu *c);   /* (1): the screen's set-up */
+void f_08808424(Cpu *c);   /* (n) */
+void f_0887C6E4(Cpu *c);   /* (n): a piece of music */
+void f_08881CF0(Cpu *c);   /* the screen's own start */
+void f_0882B4E4(Cpu *c); void f_08881BEC(Cpu *c);
+void f_08809934(Cpu *c);   /* (kind, name, list): a sound bank asked for */
+void f_08823338(Cpu *c);   /* (kind, n): a piece asked for */
+void f_08855AA4(Cpu *c);
+void f_0887C724(Cpu *c);   /* (stage): its music */
+void f_089E6050(Cpu *c);   /* (music): read ahead */
+void f_08824AA0(Cpu *c);
+
+#define BATTLE         0x092E1228u   /* +0 s16: the stage */
+#define FIGHTER(n)     (0x092E3EA0u + (uint32_t)(n) * 0x498u)
+#define A_STEP         4             /* u16 */
+#define A_COUNT        8             /* u16 */
+#define A_16           16            /* u16 */
+#define STAGE_BITS     0x08A0E200u   /* s8 by stage: its bit in a fighter's +411 */
+#define NEXT_BY_STAGE  0x08A0F48Au   /* 42 bytes a stage, one for each character */
+
+/* The screen's step goes on, with `n` at +16. */
+static void step_on(gaddr a, uint32_t n) { *H(a + A_STEP) = (uint16_t)(*H(a + A_STEP) + 1); *H(a + A_16) = (uint16_t)n; }
+
+/* (a, b): a screen's start: a's step goes on with 0x1F at +16, b's +81 and +15 cleared and +37 set;
+   the screen's set-up, 0x08808424 (4), the music 0x103 and the screen's own start. */
+SFA_FUNC(0882B674, screen_start_music_103) {
+    gaddr a = ARG(0), b = ARG(1);
+    ARG(2) = *H(a + A_STEP) + 1u; ARG(3) = 0x1F;
+    step_on(a, 0x1F);
+    *B(b + 81) = 0;
+    *B(b + 15) = 0;
+    *B(b + 37) = 1;
+    ARG(0) = 1; f_08821F58(c);
+    ARG(0) = 4; f_08808424(c);
+    ARG(0) = 0x103; f_0887C6E4(c);
+    f_08881CF0(c);
+}
+
+/* (a, b): another screen's start: a's step goes on with 3 at +16; what 0x0882B4E4 gives is kept at
+   b's +92; with b's +31 set the music 0x101 and 0x08881BEC. */
+SFA_FUNC(0882B304, screen_start_music_101) {
+    gaddr a = ARG(0), b = ARG(1);
+    ARG(2) = 3;
+    step_on(a, 3);
+    f_0882B4E4(c);
+    uint32_t kept = c->r[2];
+    ARG(0) = (uint32_t)S8(b + 31);
+    *W(b + 92) = kept;
+    if (ARG(0) == 0) return;
+    ARG(0) = 0x101; f_0887C6E4(c);
+    f_08881BEC(c);
+}
+
+/* (a, b): a third screen's start, as the first with the sound bank "SOSB" (kind 2, its list at
+   0x08A01D10) asked for in place of 0x08808424, and b's +4 = -1 at the end. */
+SFA_FUNC(089DEF90, screen_start_with_bank) {
+    gaddr a = ARG(0), b = ARG(1);
+    ARG(1) = *H(a + A_STEP) + 1u; ARG(2) = 0x1F;
+    step_on(a, 0x1F);
+    *B(b + 81) = 0;
+    *B(b + 15) = 0;
+    *B(b + 37) = 1;
+    ARG(0) = 1; f_08821F58(c);
+    ARG(0) = 2; ARG(1) = 0x42534F53u; ARG(2) = 0x08A01D10u; f_08809934(c);
+    ARG(0) = 0x103; f_0887C6E4(c);
+    f_08881CF0(c);
+    ARG(0) = 0xFFFFFFFFu;
+    *B(b + 4) = 0xFF;
+}
+
+/* (a): the music 0x100, a's step on, and twelve pieces asked for (six of kind 6, six of kind 0x1C);
+   the byte at 0x08B01F34 set. */
+SFA_FUNC(0883042C, step_music_100_and_pieces) {
+    gaddr a = ARG(0);
+    static const uint8_t pieces[12][2] = {
+        { 6, 0x10 }, { 6, 0x11 }, { 6, 0x12 }, { 6, 0x13 }, { 6, 0x14 }, { 6, 0x19 },
+        { 0x1C, 0 }, { 0x1C, 5 }, { 0x1C, 2 }, { 0x1C, 1 }, { 0x1C, 3 }, { 0x1C, 4 },
+    };
+    ARG(0) = 0x100; f_0887C6E4(c);
+    *H(a + A_STEP) = (uint16_t)(*H(a + A_STEP) + 1);
+    for (uint32_t i = 0; i < 12; i++) { ARG(0) = pieces[i][0]; ARG(1) = pieces[i][1]; f_08823338(c); }
+    ARG(0) = 1; ARG(1) = 0x08B00000u;
+    *B(0x08B01F34u) = 1;
+}
+
+/* The music of the battle's stage read ahead. */
+static void read_music_ahead(Cpu *c) {
+    ARG(0) = (uint32_t)S16(BATTLE); f_0887C724(c);
+    ARG(0) = c->r[2] & 0xFF; f_089E6050(c);
+}
+
+/* (a, b): waits until none of the four fighters is in state 1 / 7; then a's count goes on (+72, +43
+   cleared), b's +15 and +44 cleared, 0x08855AA4, and the next music is read ahead: in the first round
+   always, later only with b's +155 set and +63 clear. */
+SFA_FUNC(08825404, wait_fighters_then_read_music) {
+    gaddr a = ARG(0), b = ARG(1);
+    for (int i = 0; i < 4; i++) if (*B(FIGHTER(i) + 4) == 1 && *B(FIGHTER(i) + 5) == 7) return;
+    ARG(1) = *H(a + A_COUNT) + 1u;
+    *B(a + 72) = 0;
+    *H(a + A_COUNT) = (uint16_t)ARG(1);
+    *B(a + 43) = 0;
+    *B(b + 15) = 0;
+    *B(b + 44) = 0;
+    f_08855AA4(c);
+    if (S16(b + 2) == 0) read_music_ahead(c);
+    else if (S8(b + 155) != 0 && S8(b + 63) == 0) read_music_ahead(c);
+}
+
+/* (a, b): a stage's turn in a run of fights: the stage (b's +59) has a bit in the player's fighter's
+   +411 (the first fighter when a's +57 is odd, else the second). Set already, 0x08824AA0. Else it is
+   set, both fighters' +415 = -1, a's count goes on (+72, +43 cleared), b's +15 cleared and b's +66
+   taken from NEXT_BY_STAGE: -1 runs 0x08824AA0, anything else starts the music 0x10A, or 0x10B on
+   stage 6. */
+SFA_FUNC(08824F5C, run_stage_turn) {
+    gaddr a = ARG(0), b = ARG(1);
+    int32_t bit = S8(STAGE_BITS + (uint32_t)S8(b + 59));
+    gaddr fighter = (S8(a + 57) & 1) != 0 ? FIGHTER(0) : FIGHTER(1);
+    int32_t seen = S8(fighter + 411);
+    ARG(4) = fighter; ARG(3) = (uint32_t)seen; ARG(5) = (uint32_t)(seen & bit); ARG(2) = (uint32_t)(seen | bit);
+    if ((seen & bit) != 0) { f_08824AA0(c); return; }
+    *B(fighter + 411) = (uint8_t)(seen | bit);
+    ARG(2) = 0xFFFFFFFFu;
+    *B(FIGHTER(1) + 415) = 0xFF;
+    *B(FIGHTER(0) + 415) = 0xFF;
+    ARG(3) = *H(a + A_COUNT) + 1u;
+    *B(a + 72) = 0;
+    *H(a + A_COUNT) = (uint16_t)ARG(3);
+    *B(a + 43) = 0;
+    int32_t stage = S8(b + 59);
+    ARG(3) = (uint32_t)stage;
+    *B(b + 15) = 0;
+    int32_t next = S8(NEXT_BY_STAGE + (uint32_t)(stage * 42 + S8(fighter + 338)));
+    ARG(4) = (uint32_t)next;
+    *B(b + 66) = (uint8_t)next;
+    if (next == -1) f_08824AA0(c);
+    else { ARG(0) = stage == 6 ? 0x10B : 0x10A; f_0887C6E4(c); }
+}
+
+void f_0883584C(Cpu *c); void f_088480EC(Cpu *c); void f_088348F8(Cpu *c);
+
+/* (game, battle): while the game's +89 is set, the menu's frame: 0x0883584C with its +138 set,
+   0x088480EC (battle, game) in mode 2, else 0x088348F8. */
+SFA_FUNC(08828B88, menu_frame_by_mode) {
+    gaddr game = ARG(0), battle = ARG(1);
+    if (S8(game + 89) == 0) return;
+    ARG(2) = battle;
+    if (S8(game + 138) != 0) { ARG(0) = game; ARG(1) = battle; f_0883584C(c); }
+    else if (S8(game + 114) == 2) { ARG(0) = battle; ARG(1) = game; f_088480EC(c); }
+    else { ARG(0) = game; ARG(1) = battle; f_088348F8(c); }
+}
+
+/* ---- a fight's start and frame, and a player's next opponent ---------------------------------- */
+
+void f_0882F194(Cpu *c);   /* (a, b, fighter, g): its side's place for the next fight */
+void f_0882FFE4(Cpu *c);   /* (a, b): the list's next entry */
+void f_08831A78(Cpu *c);   /* (b, character) */
+void f_0882FEB8(Cpu *c);   /* (a, b, fighter, g): the first the list allows */
+void f_08821FC8(Cpu *c); void f_088317B4(Cpu *c); void f_088967C4(Cpu *c);
+void f_0881CEF4(Cpu *c);   /* (n, 1) */
+void f_08819144(Cpu *c);
+void f_088969BC(Cpu *c);   /* (n, 0x14, 0xA) */
+void f_08812DDC(Cpu *c);   /* (list): its buffers freed */
+void f_08815D60(Cpu *c);   /* fighters_select_slots */
+void f_088131E0(Cpu *c);   /* (f, f, f): the fighters of a fight of two against one */
+void f_08814D94(Cpu *c); void f_08819984(Cpu *c);
+void f_088D7C1C(Cpu *c);   /* (): a continuing match */
+void f_08837690(Cpu *c); void f_0883771C(Cpu *c); void f_08887AFC(Cpu *c); void f_0880B6CC(Cpu *c);
+void f_088961DC(Cpu *c);
+void rt_call_indirect(Cpu *c, uint32_t addr);
+
+#define B_LAYOUT_AT    56            /* y + 56, s16: the line-up (BATTLE + 56) */
+#define FIGHT_STEPS    0x08A27318u   /* by x + 10 */
+#define FIGHTER_BLOCKS ((const gaddr[4]){ 0x0951CE68u, 0x0951D910u, 0x0951E3B8u, 0x0951EE60u })
+
+/* (a, b, fighter, g): a person's next opponent (nothing for the computer): its side's place for the
+   next fight, then by the mode (b + 79): 7, 8 and 10 the list's next entry and 0x08831A78 (b, 0); 6
+   the same with fighter 3's character; the others the first the list allows. */
+SFA_FUNC(0882FD70, next_opponent_by_mode) {
+    gaddr a = ARG(0), b = ARG(1), fighter = ARG(2);
+    uint32_t g = ARG(3);
+    if (S8(fighter + 373) != 0) return;
+    ARG(0) = a; ARG(1) = b; ARG(2) = fighter; ARG(3) = g; f_0882F194(c);
+    int32_t mode = S8(b + 79);
+    if (mode == 7 || mode == 8 || mode == 0xA || mode == 6) {
+        ARG(0) = a; ARG(1) = b; f_0882FFE4(c);
+        ARG(0) = b; ARG(1) = mode == 6 ? (uint32_t)(int32_t)S8(FIGHTER(2) + 338) : 0; f_08831A78(c);
+    } else { ARG(0) = a; ARG(1) = b; ARG(2) = fighter; ARG(3) = g; f_0882FEB8(c); }
+}
+
+/* The three parts of the screen every frame of a fight. */
+static void screen_parts(Cpu *c) { f_08837690(c); f_0883771C(c); f_08887AFC(c); }
+
+/* (x, y): a fight. The first time (x + 8): its counters cleared (x + 10, + 20, + 22, + 43, + 72, y +
+   81), 0x08821FC8, the fights through lists (y + 155) take their first fighters, the stage set up
+   (0x088967C4, 0x0881CEF4 with y's +102, 0x08819144, 0x088969BC with eleven times the stage plus
+   0x101), and unless x's +38 is set list 0x13 freed, the four fighters given their blocks (+416) and
+   the fighters of the line-up started: 0 by fighters_select_slots, the others by 0x088131E0 with the
+   three taking part; then 0x08814D94 (0) and 0x08819984 (0). Afterwards the step from FIGHT_STEPS (by
+   x + 10), and the screen's parts unless a continuing match says so while x's +145 is set.
+   0x0880B6CC ends both. */
+SFA_FUNC(088961DC, fight_frame) {
+    uint32_t back = c->r[31];   /* the return address comes back as the PSP code leaves it */
+    gaddr x = ARG(0), y = ARG(1);
+    if (*H(x + 8) != 0) {
+        uint32_t step = *W(FIGHT_STEPS + ((uint32_t)*H(x + 10) << 2));
+        ARG(0) = x; ARG(1) = y; ARG(2) = step;
+        rt_call_indirect(c, step);
+        f_088D7C1C(c);
+        if (c->r[2] == 0 || S8(x + 145) == 0) screen_parts(c);
+    } else {
+        *H(x + 8) = 1;
+        *H(x + 20) = 0;
+        *B(y + 81) = 0;
+        *B(x + 72) = 0;
+        *B(x + 43) = 0;
+        *H(x + 22) = 0; *H(x + 20) = 0; *H(x + 10) = 0;
+        ARG(0) = 0; f_08821FC8(c);
+        if (S8(y + 155) != 0) { ARG(0) = x; ARG(1) = y; f_088317B4(c); }
+        else ARG(0) = x;
+        f_088967C4(c);
+        ARG(0) = (uint32_t)(int32_t)S16(y + 102); ARG(1) = 1; f_0881CEF4(c);
+        f_08819144(c);
+        uint32_t stage = (uint32_t)(int32_t)S16(BATTLE + 102);
+        ARG(0) = stage * 11 + 0x101; ARG(1) = 0x14; ARG(2) = 0xA; f_088969BC(c);
+        if (S8(x + 38) == 0) {
+            ARG(0) = 0x13; f_08812DDC(c);
+            for (int i = 0; i < 4; i++) *W(FIGHTER(i) + 416) = FIGHTER_BLOCKS[i];
+            int32_t layout = S16(y + B_LAYOUT_AT);
+            if (layout == 0) {
+                ARG(0) = FIGHTER(3); ARG(1) = FIGHTER(2); ARG(2) = FIGHTER(3); ARG(3) = FIGHTER(0);
+                f_08815D60(c);
+            } else if (layout >= 1 && layout <= 3) {
+                static const int three[3][3] = { { 0, 2, 3 }, { 1, 2, 3 }, { 0, 1, 2 } };
+                const int *f = three[layout - 1];
+                ARG(0) = FIGHTER(f[0]); ARG(1) = FIGHTER(f[1]); ARG(2) = FIGHTER(f[2]); f_088131E0(c);
+            }
+            ARG(0) = 0; f_08814D94(c);
+            ARG(0) = 0; f_08819984(c);
+        }
+    }
+    f_0880B6CC(c);
+    c->r[31] = back;
+}
+
+/* The same, straight through (keeping the return address, as the PSP code does). */
+SFA_FUNC(088243E8, fight_frame_framed) { uint32_t back = c->r[31]; f_088961DC(c); c->r[31] = back; }
+
+/* ---- the fight task's step ------------------------------------------------------------------------- */
+
+void f_088D5E44(Cpu *c);   /* (): 1 in a network session */
+void f_08832C28(Cpu *c);   /* (game, battle): the network fight's step */
+void f_0883A388(Cpu *c);   /* (game, battle): the set-up */
+void f_0883D368(Cpu *c);   /* (2, 0): the fight's sub-step */
+void f_08823970(Cpu *c); void f_0880A39C(Cpu *c); void f_08823BEC(Cpu *c);
+
+/* (game, battle): in a session the network fight's step; else by the game's +4: 0 the set-up; 1 the
+   fight's sub-step until +10, then 2; 2 back to 0 with 0x08823970 and 0x0880A39C; 3 to +2 = 2 / +4 = 5
+   with +56 and +41 cleared and 0x08823BEC. Keeps the caller's return address, as a task step does. */
+SFA_FUNC(08837B90, fight_task_step) {
+    gaddr game = ARG(0), battle = ARG(1);
+    uint32_t back = c->r[31];
+    f_088D5E44(c);
+    if (c->r[2] != 0) { ARG(0) = game; ARG(1) = battle; f_08832C28(c); }
+    else switch (*H(game + 4)) {
+    case 0: ARG(0) = game; ARG(1) = battle; f_0883A388(c); break;
+    case 1:
+        if (*H(game + 10) != 0) *H(game + 4) = 2;
+        else { ARG(0) = 2; ARG(1) = 0; f_0883D368(c); }
+        break;
+    case 2:
+        *H(game + 4) = 0;
+        ARG(0) = game; ARG(1) = battle; f_08823970(c);
+        f_0880A39C(c);
+        break;
+    case 3:
+        *H(game + 2) = 2; *H(game + 4) = 5; *B(game + 56) = 0; *B(game + 41) = 0;
+        ARG(0) = game; ARG(1) = battle; f_08823BEC(c);
+        break;
+    }
+    c->r[31] = back;
+}
+
+/* ---- the fighters' extra pictures, a record's frame calls ------------------------------------------ */
+
+
+void f_0880D68C(Cpu *c);   /* (fighter): its extra pictures */
+void f_0880A39C(Cpu *c); void f_08821FC8(Cpu *c); void f_08896DE8(Cpu *c); void f_088967C4(Cpu *c);
+void f_08896808(Cpu *c);
+
+#define PICTURES_OFF   0x08E7602Cu   /* a word: set, no extra pictures */
+
+/* Each frame, unless the battle's +36 or PICTURES_OFF: the four fighters' extra pictures. */
+SFA_FUNC(0880D62C, fighters_extra_pictures) {
+    if ((S8(0x092E1228u + 36) | *W(PICTURES_OFF)) != 0) { ARG(0) = 0x092E0000u; return; }
+    for (uint32_t side = 0; side < 4; side++) CALL1(f_0880D68C, fighter_at(side));
+}
+
+/* (record, x): its +6 counted, then 0x0880A39C, 0x08821FC8, 0x08896DE8 for the two players, 0x088967C4
+   and 0x08896808 (x). */
+SFA_FUNC(08893D94, record_frame_calls) {
+    gaddr record = ARG(0);
+    uint32_t x = ARG(1);
+    ARG(1) = (uint16_t)(*H(record + 6) + 1);
+    *H(record + 6) = (uint16_t)ARG(1);
+    f_0880A39C(c);
+    f_08821FC8(c);
+    CALL1(f_08896DE8, fighter_at(0));
+    CALL1(f_08896DE8, fighter_at(1));
+    f_088967C4(c);
+    CALL1(f_08896808, x);
+}
+
+/* ---- a screen's start in black, the flash a fighter asks for --------------------------------------- */
+
+void f_08821F58(Cpu *c);
+void f_0882E264(Cpu *c);   /* (colour): the screen's colour */
+
+#define F_ASKS_FLASH   590           /* s8 */
+#define NET_PICK       0x09523C98u   /* s8 */
+
+/* (x, y): a screen starts: x's +6 on, its counters cleared, y's +15 and +42 and x's +125 set, and x's
+   +47 the link's pick in mode 7 (or with x's +137 and y's +5 set); then 0x08821F58 and black. */
+SFA_FUNC(08826EC4, screen_start_black) {
+    gaddr x = ARG(0), y = ARG(1);
+    *H(x + 22) = 0;
+    *H(x + 6) = (uint16_t)(*H(x + 6) + 1);
+    *H(x + 20) = 0; *H(x + 18) = 0; *H(x + 10) = 0; *H(x + 8) = 0;
+    *B(y + 42) = 1; *B(y + 15) = 1;
+    *B(x + 125) = 1;
+    if (S8(x + 114) == 7) {
+        ARG(2) = 7; ARG(1) = (uint32_t)(int32_t)S8(NET_PICK);
+        *B(x + 47) = (uint8_t)ARG(1);
+    } else {
+        ARG(2) = (uint32_t)(int32_t)S8(x + 137);
+        if (ARG(2) != 0) {
+            ARG(1) = 0x09520000u;
+            if (S8(y + 5) != 0) { ARG(1) = (uint32_t)(int32_t)S8(NET_PICK); *B(x + 47) = (uint8_t)ARG(1); }
+        }
+    }
+    f_08821F58(c);
+    CALL1(f_0882E264, 0);
+}
+
+/* (-, y): the flash the fighters ask for: it starts when none runs (y + 96) and y's +36 is clear
+   (+36 = -1, +43 = 0xB, the asks kept, 0xF frames at +97, the screen white); when the frames are out
+   +36, +96 and the four fighters' asks are cleared and the screen is black again. */
+SFA_FUNC(0882E28C, fight_flash) {
+    gaddr y = ARG(1);
+    uint32_t asked = 0;
+    for (uint32_t side = 0; side < 4; side++) asked |= (uint32_t)(int32_t)S8(fighter_at(side) + F_ASKS_FLASH);
+    if (asked == 0) return;
+    if (S8(y + 96) == 0) {
+        if (S8(y + 36) != 0) return;
+        *B(y + 36) = 0xFF; *B(y + 43) = 0xB;
+        *B(y + 96) = (uint8_t)asked; *B(y + 97) = 0xF;
+        CALL1(f_0882E264, 0xFF);
+    }
+    int8_t left = (int8_t)(S8(y + 97) - 1);
+    *B(y + 97) = (uint8_t)left;
+    if (left >= 0) return;
+    *B(y + 36) = 0; *B(y + 96) = 0;
+    for (uint32_t side = 0; side < 4; side++) *B(fighter_at(side) + F_ASKS_FLASH) = 0;
+    CALL1(f_0882E264, 0);
+}
+
+/* ---- a mode screen's start, the VS screen's start ------------------------------------------------ */
+
+void f_08814260(Cpu *c); void f_08822EAC(Cpu *c); void f_08823338(Cpu *c);
+void f_088D7EA0(Cpu *c);   /* (1 / 0): around the VS screen's loading */
+void f_089E0C24(Cpu *c);   /* (texture): freed */
+void f_088075F8(Cpu *c);   /* (file, 0, 0): loaded */
+void f_088054F0(Cpu *c);   /* (1): a frame's wait */
+
+#define RECORD_PICKED  0x08A05894u   /* s32: the player record picked, or below 0 */
+#define PLAYER_RECORDS 0x09519588u   /* 0x354 bytes each */
+#define RECORD_SIZE    0x354u
+#define RECORD_IN_USE  0x0951CAD0u
+#define MODE_BYTES     0x09524A28u   /* four bytes, then a u16 at +8 */
+#define SCREEN_TABLES  0x08A05AA8u   /* three 0x2F8-byte tables of 34 20-byte entries; +8 the character */
+#define TABLE_SIZE     0x2F8u
+#define TABLE_SHOWN    0x09357C00u   /* s8 */
+#define TEXTURES_FREED 0x08E75C54u   /* u16: set once 0xE0 - 0xE5 have been used */
+#define SOUND_SLOT     0x08E76084u   /* u8: the slot in use */
+#define SOUND_SLOTS    0x08E76088u   /* 216 bytes each */
+#define FILES          0x08A03140u   /* +72 the VS screen's file, +384 the music by character */
+#define LOAD_STATE     0x08E76068u   /* +4 set once loaded */
+#define TILE_BUFFERS   0x08A056D4u   /* by list */
+#define PALETTE_BUFFERS_VS 0x08A0577Cu
+
+/* (screen): with a player record picked it is copied in; step 2, 0x08814260, sounds 6 / 0x10 - 0x14,
+   6 / 0x19 and 0x10 / 4, five objects of list 0x9A (kinds 0, 1, 1, 1, 2 with +10 = 0, 0, 1, 2, 0), the
+   mode bytes -1 / 0 / 3 / 0 and their count, +14 and +193 cleared. */
+SFA_FUNC(08832C5C, mode_screen_start) {
+    gaddr screen = ARG(0);
+    int32_t picked = (int32_t)*W(RECORD_PICKED);
+    ARG(0) = (uint32_t)picked;
+    if (picked >= 0) {
+        gaddr from = PLAYER_RECORDS + (uint32_t)picked * RECORD_SIZE;
+        for (uint32_t i = 0; i < RECORD_SIZE; i += 4) *W(RECORD_IN_USE + i) = *W(from + i);
+        ARG(0) = RECORD_IN_USE + 0x350;
+    }
+    *H(screen + 4) = 2;
+    f_08814260(c);
+    static const uint8_t sounds[7][2] = { {6, 0x10}, {6, 0x11}, {6, 0x12}, {6, 0x13}, {6, 0x14}, {6, 0x19}, {0x10, 4} };
+    for (int i = 0; i < 7; i++) { ARG(0) = sounds[i][0]; ARG(1) = sounds[i][1]; f_08823338(c); }
+    static const uint8_t kinds[5] = { 0, 1, 1, 1, 2 }, tens[5] = { 0, 0, 1, 2, 0 };
+    for (int i = 0; i < 5; i++) { ARG(0) = 0x9A; ARG(1) = kinds[i]; f_08822EAC(c); *B(c->r[2] + 10) = tens[i]; }
+    *B(MODE_BYTES) = 0xFF; *B(MODE_BYTES + 3) = 0; *B(MODE_BYTES + 1) = 0; *B(MODE_BYTES + 2) = 3;
+    *H(MODE_BYTES + 8) = 0;
+    *H(screen + 14) = 0;
+    *B(screen + 193) = 0;
+}
+
+/* The VS screen's start, between 0x088D7EA0 (1) and (0): the table with an entry marked (+15) is the
+   one shown, and its +8 the character; the textures 0xE0 - 0xE5 freed if they were used; the sound
+   slot's flags cleared; lists 22 and 23 take their kept buffers; the screen's file and the character's
+   music (0x13 as 0x11, 0x25 as 0x15) loaded, and a wait until loading is done. */
+SFA_FUNC(08814B88, vs_screen_start) {
+    uint32_t back = c->r[31];   /* it waits for frames: its own frame, and the caller's return address back */
+    c->r[29] -= 0x30;
+    ARG(0) = 1; f_088D7EA0(c);
+    uint32_t used = *H(TEXTURES_FREED);
+    for (uint32_t t = 0; t < 3; t++) {
+        gaddr entry = SCREEN_TABLES + TABLE_SIZE * t;
+        for (int j = 0; j < 34; j++, entry += 20)
+            if (S8(entry + 15) != 0) { *B(TABLE_SHOWN) = (uint8_t)t; break; }
+    }
+    uint32_t character = *B(SCREEN_TABLES + TABLE_SIZE * (uint32_t)S8(TABLE_SHOWN) + 8);
+    if (used != 0) for (uint32_t i = 0; i < 6; i++) { ARG(0) = i + 0xE0; f_089E0C24(c); }
+    *H(TEXTURES_FREED) = 1;
+    gaddr slot = SOUND_SLOTS + 216u * *B(SOUND_SLOT);
+    *B(slot + 202) = 0; *B(slot + 203) = 0; *H(slot + 208) = 0; *B(slot + 204) = 0;
+    *W(list_pictures_at(22)) = *W(list_pictures_kept_at(22));
+    *W(list_tiles_at(22)) = *W(TILE_BUFFERS + 4 * 22);
+    ARG(0) = *W(FILES + 72); ARG(1) = 0; ARG(2) = 0; f_088075F8(c);
+    *W(list_pictures_at(23)) = *W(list_pictures_kept_at(23));
+    *W(list_tiles_at(23)) = *W(TILE_BUFFERS + 4 * 23);
+    *W(list_palettes_at(23)) = *W(PALETTE_BUFFERS_VS + 4 * 23);
+    if (character == 0x13) character = 0x11;
+    else if (character == 0x25) character = 0x15;
+    ARG(0) = *W(FILES + 384 + (character << 2)); ARG(1) = 0; ARG(2) = 0; f_088075F8(c);
+    while (*B(LOAD_STATE + 4) == 0) { ARG(0) = 1; f_088054F0(c); }
+    ARG(0) = 0; f_088D7EA0(c);
+    c->r[29] += 0x30;
+    c->r[31] = back;
+}
+
+/* ---- the run's lines ---------------------------------------------------------------------------- */
+
+void f_0883323C(Cpu *c);   /* (game, battle, fighter, x, y): a fighter's line drawn */
+
+/* (game, battle): in the fight proper (the game's first three words 1, 2, 3) both first fighters'
+   +412 cleared, and unless the battle's +36 the side the game's +53 names gets it set; then unless the
+   battle's +23 the two lines drawn, fighter 1's at (0x128, 0xE4) and fighter 2's at (0x14, 0x34). */
+SFA_FUNC(08832898, run_lines) {
+    gaddr game = ARG(0), battle = ARG(1);
+    if (!(*H(game) == 1 && *H(game + 2) == 2 && *H(game + 4) == 3)) return;
+    *B(fighter_at(0) + 412) = 0; *B(fighter_at(1) + 412) = 0;
+    if (S8(battle + 36) == 0) *B(fighter_at((S8(game + 53) & 1) ? 0 : 1) + 412) = 1;
+    if (S8(battle + 23) != 0) return;
+    ARG(0) = game; ARG(1) = battle; ARG(2) = fighter_at(0); ARG(3) = 0x128; c->r[8] = 0xE4; f_0883323C(c);
+    ARG(0) = game; ARG(1) = battle; ARG(2) = fighter_at(1); ARG(3) = 0x14; c->r[8] = 0x34; f_0883323C(c);
+}
+
+/* ---- a game mode's start and its first screen ---------------------------------------------------- */
+
+void f_0887C6E4(Cpu *c);   /* (n): the music n */
+void f_08896808(Cpu *c); void f_0880A39C(Cpu *c); void f_08821FC8(Cpu *c); void f_088967C4(Cpu *c);
+void f_08896DE8(Cpu *c); void f_0889682C(Cpu *c); void f_08837690(Cpu *c); void f_0883771C(Cpu *c);
+void f_0880B6CC(Cpu *c); void f_0882E264(Cpu *c); void f_08814320(Cpu *c); void f_0881CE4C(Cpu *c);
+void f_089E11C8(Cpu *c); void f_088969BC(Cpu *c); void f_0882E0D0(Cpu *c); void f_088D7C1C(Cpu *c);
+void f_08896B8C(Cpu *c); void f_088939DC(Cpu *c); void f_08893F38(Cpu *c);
+
+#define MODE_COLOURS   0x092D9E20u   /* a pointer: 0x200 bytes of colours */
+#define PALETTE_RAM_FS 0x092DF980u
+#define PALETTES_DIRTY_FS 0x092E0980u
+#define MODE_BYTES_49  0x08A26F60u   /* 49 bytes, set from the 49 after them */
+#define MODE_HIDDEN_6  0x08A26FC2u   /* six of them made -1 */
+#define MODE_RECORDS   0x08A28418u   /* 6 bytes each: +4 and +286 a u16 */
+
+/* The game's counters for a mode's first screen. */
+static void mode_counters(gaddr game) {
+    *H(game + 10) = 0; *H(game + 8) = 0; *H(game + 18) = 0; *H(game + 20) = 1; *H(game + 22) = 0;
+    *B(game + 72) = 0; *B(game + 43) = 0;
+}
+
+/* (game, battle): the mode's first screen. Its first part plays the music 0x100, waits 16 frames, sets
+   the game's counters and makes the screen with both first fighters; later parts count the wait down,
+   and at its end the game's step goes on. */
+SFA_FUNC(08893F38, mode_first_screen) {
+    gaddr game = ARG(0), battle = ARG(1);
+    uint32_t back = c->r[31];   /* the screen's set-up may wait: its own frame, and the caller's return address back */
+    c->r[29] -= 0x20;
+    ARG(2) = *H(game + 6);
+    if (*H(game + 6) == 0) {
+        ARG(0) = 0x100; f_0887C6E4(c);
+        *H(game + 6) = (uint16_t)(*H(game + 6) + 1);
+        *H(game + 16) = 0x10;
+        mode_counters(game);
+        *B(game + 39) = 0;
+        ARG(0) = battle; f_08896808(c);
+        f_0880A39C(c); f_08821FC8(c); f_088967C4(c);
+        ARG(0) = fighter_at(0); f_08896DE8(c);
+        ARG(0) = fighter_at(1); f_08896DE8(c);
+        f_0889682C(c); f_08837690(c); f_0883771C(c); f_0880B6CC(c);
+    } else {
+        int16_t left = (int16_t)(S16(game + 16) - 1);
+        *H(game + 16) = (uint16_t)left;
+        if (left == 0) { *H(game + 18) = 0; *H(game + 4) = (uint16_t)(*H(game + 4) + 1); *H(game + 16) = 0; *H(game + 6) = 0; }
+    }
+    c->r[29] += 0x20;
+    c->r[31] = back;
+}
+
+/* (game, battle): a mode's start: the screens before put away, the stage for the battle's +102 loaded,
+   its colours copied in, voice 0x6A1, the 49 mode bytes set with six made -1, and twelve words of 0x4000
+   in the mode records. Then one of two routines by the link's state; with the game's +39 the first
+   screen at once, else the game's counters set and the music 0x100. */
+SFA_FUNC(08893BE8, mode_start) {
+    gaddr game = ARG(0), battle = ARG(1);
+    uint32_t back = c->r[31];   /* the stage's load may wait: its own frame, and the caller's return address back */
+    c->r[29] -= 0x20;
+    *B(game + 145) = 0;
+    ARG(0) = 0; f_0882E264(c);
+    f_08814320(c);
+    f_08814260(c);
+    ARG(0) = (uint32_t)S16(battle + 102); ARG(1) = 1; f_0881CE4C(c);
+    ARG(0) = PALETTE_RAM_FS; ARG(1) = *W(MODE_COLOURS); ARG(2) = 0x200; f_089E11C8(c);
+    *W(PALETTES_DIRTY_FS) = 1;
+    ARG(0) = 0x6A1; ARG(1) = 0x24; ARG(2) = 8; f_088969BC(c);
+    *B(game + 56) = 1; *B(game + 134) = 0;
+    f_0882E0D0(c);
+    for (uint32_t i = 0; i < 49; i++) *B(MODE_BYTES_49 + i) = *B(MODE_BYTES_49 + 49 + i);
+    for (uint32_t i = 0; i < 6; i++) {
+        gaddr record = MODE_RECORDS + 6 * i;
+        *H(record + 4) = 0x4000;
+        *B(MODE_BYTES_49 + (uint32_t)S8(MODE_HIDDEN_6 + i)) = 0xFF;
+        *H(record + 286) = 0x4000;
+    }
+    f_088D7C1C(c);
+    ARG(0) = game;
+    if (c->r[2] != 0) f_08896B8C(c); else f_088939DC(c);
+    if (S8(game + 39) != 0) {
+        *H(game + 4) = (uint16_t)(*H(game + 4) + 1);
+        ARG(0) = game; ARG(1) = battle; f_08893F38(c);
+    } else {
+        *H(game + 6) = (uint16_t)(*H(game + 6) + 1);
+        mode_counters(game);
+        *H(game + 16) = 0;
+        ARG(0) = 0x100; f_0887C6E4(c);
+    }
+    c->r[29] += 0x20;
+    c->r[31] = back;
+}
+
+/* ---- a screen's timed way out ----------------------------------------------------------------- */
+
+void f_089DF164(Cpu *c); void f_089DF1E0(Cpu *c);
+
+/* (screen, b): once 0x089DF1E0 says so, or its wait (+16) runs out, the next step and 0x089DF164. */
+SFA_FUNC(089DF0F8, screen_timed_quit) {
+    gaddr screen = ARG(0), b = ARG(1);
+    f_089DF1E0(c);
+    int out = c->r[2] != 0;
+    if (!out) {
+        int16_t left = (int16_t)(S16(screen + 16) - 1);
+        *H(screen + 16) = (uint16_t)left;
+        out = left < 0;
+    }
+    if (!out) return;
+    *H(screen + 4) = (uint16_t)(*H(screen + 4) + 1);
+    ARG(0) = screen; ARG(1) = b; f_089DF164(c);
+}
+
+/* ---- a screen's step with the object lists ---- */
+
+#define G_STEP_FS      4             /* u16 */
+#define LIST_SCREEN_STEPS 0x08A381F0u   /* by the screen's +4 */
+
+void f_08819144(Cpu *c);   /* (): the VS backdrop drawn */
+
+/* (screen): its step, the object lists 1, 4 and 3, the frame's end, and the VS backdrop while
+   GAME + 4 is set. */
+SFA_FUNC(088BBFA0, screen_step_lists_vs) {
+    uint32_t back = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr screen = ARG(0);
+    gaddr step = *W(LIST_SCREEN_STEPS + (uint32_t)*H(screen + 4) * 4);
+    ARG(1) = step; ARG(2) = LIST_SCREEN_STEPS;
+    rt_call_indirect(c, step);
+    f_08837690(c); f_0883771C(c); f_08887AFC(c); f_0880B6CC(c);
+    if (*H(0x08E75910u + G_STEP_FS) != 0) f_08819144(c);
+    c->r[29] += 0x20;
+    c->r[31] = back;
+}

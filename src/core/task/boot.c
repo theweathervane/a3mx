@@ -154,3 +154,46 @@ SFA_FUNC(088167CC, start_callbacks_and_clear) {
     for (int i = 23; i >= 16; i--) *B(CALLBACKS_STATE + (uint32_t)i) = 0;
     *B(0x0951F94Bu) = 0;
 }
+
+void f_088082D0(Cpu *c);   /* (name, n): a module loaded and started */
+void hle_sceUtilityLoadNetModule(Cpu *c);
+
+/* The modules the game needs, loaded from the disc and started (the four named from 0x089FD080, the
+   first two with 1 and the others with 2), then the system's two network modules, the second only if
+   the first loads. */
+SFA_FUNC(08804A08, modules_load) {
+    static const struct { uint32_t name, n; } modules[4] = {
+        { 0x089FD080u, 1 }, { 0x089FD090u, 1 }, { 0x089FD0A0u, 2 }, { 0x089FD0B4u, 2 },
+    };
+    for (int i = 0; i < 4; i++) { ARG(0) = modules[i].name; ARG(1) = modules[i].n; f_088082D0(c); }
+    ARG(0) = 1; hle_sceUtilityLoadNetModule(c);
+    if ((int32_t)c->r[2] >= 0) { ARG(0) = 2; hle_sceUtilityLoadNetModule(c); }
+}
+
+/* ---- a file loaded and waited for ---- */
+
+#define LOADS          0x08E76088u   /* records of 216 bytes */
+#define LOAD_NOW       0x08E76084u   /* u8: the record in use */
+#define LOAD_DONE      0x08E7606Cu   /* u8 */
+#define LOAD_FILE      0x08A03150u   /* a word: the file */
+#define LOAD_SLOT      0x08E75C4Cu   /* s16 */
+
+void f_088075F8(Cpu *c);   /* (file, 0, 0): queued to load */
+void f_088054F0(Cpu *c);   /* (n): wait n frames */
+
+/* (): the record in use cleared (+202 - +204, +208), the file queued, frames waited until it is
+   loaded, and the slot -1. Waits for frames, so the caller's return address and the frame stay. */
+SFA_FUNC(08809934, load_and_wait) {
+    uint32_t back = c->r[31], s0 = c->r[16];
+    c->r[29] -= 0x20;
+    gaddr record = (uint32_t)*B(LOAD_NOW) * 216 + LOADS;
+    *B(record + 202) = 0; *B(record + 203) = 0; *H(record + 208) = 0; *B(record + 204) = 0;
+    ARG(0) = *W(LOAD_FILE); ARG(1) = 0; ARG(2) = 0;
+    f_088075F8(c);
+    c->r[16] = LOAD_DONE - 4;
+    while (*B(LOAD_DONE) == 0) { ARG(0) = 1; f_088054F0(c); }
+    *H(LOAD_SLOT) = 0xFFFF;
+    ARG(0) = 0xFFFFFFFFu; ARG(1) = LOAD_SLOT - 4;
+    c->r[29] += 0x20;
+    c->r[16] = s0; c->r[31] = back;
+}

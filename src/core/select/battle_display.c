@@ -570,3 +570,89 @@ SFA_FUNC(088A86CC, game_bdisp_panel_run)       { SELECT_FRAME(0x20, panel_run(c,
 SFA_FUNC(088A885C, game_bdisp_panel_setup)     { panel_setup(ARG(0)); }
 SFA_FUNC(088A8F14, game_bdisp_banner_by_state) { SELECT_FRAME(0x20, by_table(c, ARG(0), T_STATE, 0x08A2BFE4u)); }
 SFA_FUNC(088A8F48, game_bdisp_banner_start)    { SELECT_FRAME(0x30, banner_start(c, ARG(0))); }
+
+/* ---- a kind's marker set up ---------------------------------------------------------------------- */
+
+void f_089FB928(Cpu *c);   /* (n): n as a double (a0 / a1 back as v0 / v1) */
+void f_089FB6A8(Cpu *c);   /* (a, b): a / b, doubles */
+void f_089FBA04(Cpu *c);   /* (a): a double as a whole number */
+
+#define MARKER_OUTER   0x08A3F440u   /* 16 bytes by kind: two u16 places */
+#define MARKER_INNER   0x08A3F4A0u   /* 4 bytes by kind */
+#define MARKER_SCALE   0x08A3F4B8u   /* a double */
+#define B_KIND_159     159
+
+/* A whole number divided by MARKER_SCALE, through the game's double routines. */
+static int32_t scaled_down(Cpu *c, int32_t n) {
+    ARG(0) = (uint32_t)n; f_089FB928(c);
+    ARG(0) = c->r[2]; ARG(1) = c->r[3]; ARG(2) = *W(MARKER_SCALE); ARG(3) = *W(MARKER_SCALE + 4); f_089FB6A8(c);
+    ARG(0) = c->r[2]; ARG(1) = c->r[3]; f_089FBA04(c);
+    return (int32_t)c->r[2];
+}
+
+/* (marker): by its kind (+92) its shades, two places and state: the kind the battle has chosen (+159)
+   is bright, 8 further out and 4 nearer, in state 1; another is dimmer, in state 2. Then +12, +14 and
+   +6 are divided by the scale. */
+SFA_FUNC(088EAF40, kind_marker_setup) {
+    gaddr marker = ARG(0);
+    uint32_t kind = *B(marker + 92);
+    gaddr outer = MARKER_OUTER + kind * 16, inner = MARKER_INNER + kind * 4;
+    int chosen = (uint32_t)S8(0x092E1228u + B_KIND_159) == kind;
+    *B(marker + 136) = chosen ? 0xFF : 0xC0;
+    static const uint8_t shades[12] = { 51, 50, 49, 48, 45, 44, 43, 42, 39, 38, 37, 36 };
+    for (int i = 0; i < 12; i++) *B(marker + shades[i]) = chosen ? 0xFF : 0x80;
+    *H(marker + 12) = 0; *H(marker + 24) = 0;
+    uint32_t out = chosen ? 8 : 0, in = chosen ? 0xFFFFFFFCu : 0;
+    *H(marker + 14) = (uint16_t)(*H(outer) + out);
+    *H(marker + 26) = (uint16_t)(*H(outer + 2) + out);
+    *H(marker + 6) = (uint16_t)(*H(inner) + in);
+    *H(marker + 10) = (uint16_t)(*H(inner + 2) + in);
+    *B(marker + 56) = chosen ? 1 : 2;
+    static const uint8_t scaled[3] = { 12, 14, 6 };
+    for (int i = 0; i < 3; i++) *H(marker + scaled[i]) = (uint16_t)scaled_down(c, S16(marker + scaled[i]));
+}
+
+/* ---- a row rising by its player's side ---- */
+
+#define SELECT_SPRITES 0x092E3E98u   /* +4: the sprites' table */
+
+void f_0889CFE8(Cpu *c);   /* (record, layer): set up */
+void f_0889CEE4(Cpu *c);   /* (record, n): its motion */
+void f_0889CE34(Cpu *c);   /* (record, n): its animation */
+void f_08899FD0(Cpu *c);   /* (record, fighter): its row for the character */
+
+/* (record, player): once the player's speed is done, the next state; otherwise the next part: set up on
+   layer 1, rising at 1, kind 2 drawn by setting 8, the motion and animation for the player's side, and
+   its row. */
+SFA_FUNC(0889B90C, row_rise_by_side) {
+    gaddr record = ARG(0), player = ARG(1);
+    if (S16(player + F_DONE) & DONE_SPEED) {
+        *B(record + 5) = 0;
+        *B(record + 4) = (uint8_t)(*B(record + 4) + 1);
+        return;
+    }
+    ARG(0) = record; ARG(1) = 1; f_0889CFE8(c);
+    *W(record + 20) = 0;
+    *B(record + 6) = (uint8_t)(*B(record + 6) + 1);
+    *W(record + 100) = 0xFFFF0000u;
+    *W(record + 148) = 2;
+    *H(record + 86) = 8;
+    *W(record + 164) = 0;
+    *W(SELECT_SPRITES + 4) = 0x08A27FFCu;
+    uint32_t side2 = (uint32_t)(S8(player + F_SLOT) * 2);
+    ARG(0) = record; ARG(1) = (side2 + 3) & 0xFFFF; f_0889CEE4(c);
+    ARG(0) = record; ARG(1) = (side2 + 0xD) & 0xFFFF; f_0889CE34(c);
+    ARG(0) = record; ARG(1) = player; f_08899FD0(c);
+}
+
+/* (record, player): once the player's character is done, the next state's step; otherwise the next
+   part: set up on layer 1, moving at 1.5 towards the player's side, and its row. */
+void f_0889C0D4(Cpu *c);   /* (record, fighter): its row */
+SFA_FUNC(0889C04C, row_start_by_side) {
+    gaddr record = ARG(0), player = ARG(1);
+    if (S16(player + F_DONE) & DONE_CHARACTER) { *B(record + 5) = (uint8_t)(*B(record + 5) + 1); return; }
+    *B(record + 6) = (uint8_t)(*B(record + 6) + 1);
+    ARG(0) = record; ARG(1) = 1; f_0889CFE8(c);
+    *W(record + 96) = S8(player + F_SLOT) == 0 ? 0x00018000u : 0xFFFE8000u;
+    ARG(0) = record; ARG(1) = player; f_0889C0D4(c);
+}

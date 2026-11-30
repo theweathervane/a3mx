@@ -1647,3 +1647,64 @@ SFA_FUNC(088A45B8, game_bselect_stage_enter) { SELECT_FRAME(0x20, stage_enter(c,
 SFA_FUNC(088A4650, game_bselect_stage_choose) { SELECT_FRAME(0x20, stage_choose(c, ARG(0))); }
 SFA_FUNC(088A4760, game_bselect_stage_wait) { row_wait(ARG(0), 0x40); }
 SFA_FUNC(088A47A0, game_bselect_fighter_done) { SELECT_FRAME(0x30, fighter_done(c, ARG(0))); }
+
+/* ---- a colour not yet taken ---- */
+
+#define F_CHARACTER_BS 338
+#define F_COLOUR_BS    376
+#define F_439_BS       439
+#define COLOURS_TAKEN  0x08B02718u   /* by character: a bit for each of the six colours */
+
+/* (fighter, list): the character put in the list (+3 + its count +1), and the first colour from +376
+   on that the character has not taken yet; it and +439 go to +9 / +12 of the list's place. */
+SFA_FUNC(088A377C, take_free_colour) {
+    gaddr fighter = ARG(0), list = ARG(1);
+    int32_t character = S8(fighter + F_CHARACTER_BS);
+    *B(list + (uint32_t)(int32_t)S8(list + 1) + 3) = (uint8_t)character;
+    gaddr taken = COLOURS_TAKEN + (uint32_t)character;
+    uint32_t bits = *B(taken);
+    int32_t colour = S8(fighter + F_COLOUR_BS);
+    uint32_t bit = 1u << (colour & 31);
+    for (int j = 0; j < 6 && (bits & bit) != 0; j++) {
+        if (++colour >= 6) colour -= 6;
+        bit = 1u << (colour & 31);
+    }
+    *B(taken) = (uint8_t)(bits | bit);
+    gaddr at = list + (uint32_t)(int32_t)S8(list + 1);
+    *B(at + 9) = (uint8_t)colour;
+    *B(at + 12) = (uint8_t)S8(fighter + F_439_BS);
+    RETURN(0);
+}
+
+/* ---- a choice of two ---- */
+
+#define F_CHOICE_441   441           /* s8: 0 or 1 */
+
+void f_088A21C4(Cpu *c);   /* (): the network's time is out */
+void f_088A507C(Cpu *c);   /* (player): its pad's new presses */
+void f_088A4E90(Cpu *c);   /* (): the choose sound */
+
+/* (player): a choice of two moved by the pad (up / down), and on any button (or the network's time
+   out) the choose sound and the next step. */
+SFA_FUNC(088A44B8, bselect_choice_441) {
+    gaddr me = ARG(0);
+    f_088A21C4(c);
+    int done = c->r[2] != 0;
+    if (!done) {
+        ARG(0) = me; f_088A507C(c);
+        uint32_t pressed = c->r[2];
+        int32_t choice = S8(me + F_CHOICE_441), moved;
+        if (pressed & 8) { *B(me + F_CHOICE_441) = (uint8_t)(choice - 1); moved = S8(me + F_CHOICE_441) + 2; }
+        else if (pressed & 4) { *B(me + F_CHOICE_441) = (uint8_t)(choice + 1); moved = S8(me + F_CHOICE_441) + 2; }
+        else moved = choice + 2;
+        *B(me + F_CHOICE_441) = (uint8_t)moved;
+        int32_t n = S8(me + F_CHOICE_441);
+        *B(me + F_CHOICE_441) = (uint8_t)(n >= 0 ? n & 1 : -(n & 1));
+        ARG(1) = pressed;
+        ARG(0) = pressed & 0x3F0;
+        done = (pressed & 0x3F0) != 0;
+    }
+    if (!done) return;
+    f_088A4E90(c);
+    *B(me + 5) = (uint8_t)(*B(me + 5) + 1);
+}

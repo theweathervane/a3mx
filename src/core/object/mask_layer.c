@@ -19,14 +19,13 @@
  * mask layer changes; the fighters' state is the same with WIDE NATIVE on and off.
  */
 #include "../decomp.h"
+#include "../select/slot_tables.h"
 
 extern int rt_widescreen;   /* WIDE NATIVE: extensions/widescreen.c (extensions_off.c: 0) */
 
 #include "../guest_mem.h"
 
 #define MASK_LAYER   0x092E22E4u   /* u32: the layer's first texel */
-#define MASK_TABLES  0x092D9D40u   /* u32[]: the masks by the sprite's picture list (+86) */
-#define PICTURE_LISTS 0x08E75AD8u
 #define ROW_BYTES    1024
 #define ROW_TEXELS   512
 enum { DS_X = 0, DS_Y = 2, DS_COL_X = 32, DS_STEP_X = 36, DS_STEP_Y = 40, DS_FLIP_X = 56, DS_FLIP_Y = 60,
@@ -74,7 +73,7 @@ static void mask_picture(gaddr ds, gaddr sp, gaddr pic, gaddr list) {
     *W(ds + DS_STEP_Y) = 16;
     *W(ds + DS_STEP_X) = flip_x ? (uint32_t)-16 : 16u;
     if (flip_y) { *W(ds + DS_STEP_Y) = (uint32_t)-16; top += rows * 16; }
-    gaddr masks = *W(MASK_TABLES + (uint32_t)*H(sp + SP_LIST) * 4u);
+    gaddr masks = *W(list_tiles_at(*H(sp + SP_LIST)));
     *W(ds + DS_ROWS_LEFT) = (uint32_t)rows;
     do {
         int32_t cx = (int32_t)*W(ds + DS_COL_X);
@@ -101,7 +100,7 @@ static void mask_picture(gaddr ds, gaddr sp, gaddr pic, gaddr list) {
 /* drawer 14: the pieces at the sprite's +156 (6 bytes: x, y, picture; bit 15 last, bit 14 not drawn),
    last first, each at the sprite's place plus its x, y; a picture and the ones it goes on into */
 static void mask_pieces(gaddr ds, gaddr sp) {
-    gaddr list = *W(PICTURE_LISTS + (uint32_t)*H(sp + SP_LIST) * 4u);
+    gaddr list = *W(list_pictures_at(*H(sp + SP_LIST)));
     uint32_t frame = *H(*W(sp + SP_FRAME) + 4);
     if (frame & 0x8000) return;
     gaddr e = *W(sp + SP_PIECES) + frame * 6u;
@@ -120,3 +119,24 @@ static void mask_pieces(gaddr ds, gaddr sp) {
 
 SFA_FUNC(08811FF4, mask_layer_picture) { c->r[29] -= 0x20; mask_picture(ARG(0), ARG(1), ARG(2), ARG(3)); c->r[29] += 0x20; }
 SFA_FUNC(0880D468, sprite_drawer_mask_pieces) { c->r[29] -= 0x30; mask_pieces(ARG(0), ARG(1)); c->r[29] += 0x30; }
+
+/* ---- an object's mask pictures ---- */
+
+void f_08811FF4(Cpu *c);   /* (layer, object, entry, list): one mask picture */
+
+/* (layer, object): the object's mask pictures: from its frame's picture in its picture list, each
+   twelve-byte entry up to and with the first whose +10 is 0 (none when bit 15 is set). */
+SFA_FUNC(0880D3B0, mask_pictures) {
+    gaddr layer = ARG(0), o = ARG(1);
+    gaddr list = *W(list_pictures_at(*H(o + 86)));
+    uint32_t picture = *H(*W(o + 28) + 4);
+    if (picture & 0x8000) return;
+    gaddr entry = list + picture * 12;
+    for (;;) {
+        int last = S16(entry + 10) == 0;
+        ARG(0) = layer; ARG(1) = o; ARG(2) = entry; ARG(3) = list;
+        f_08811FF4(c);
+        if (last) return;
+        entry += 12;
+    }
+}

@@ -4,9 +4,9 @@
  */
 #include "../object/step.h"
 #include "../guest_mem.h"
+#include "../select/slot_tables.h"
 
 #define GAME 0x08E75910u
-#define PALS 0x092D9E00u
 
 void f_088199CC(Cpu *c); void f_08821F9C(Cpu *c); void f_0882E0D0(Cpu *c); void f_089DE2C0(Cpu *c);
 void f_089DE9F0(Cpu *c); void f_089E11C8(Cpu *c);
@@ -84,7 +84,7 @@ SFA_FUNC(089DF21C, stage_start) {
     c->r[31] = 0x089DF448u; f_088199CC(c);
     const gaddr q = 0x08A0584Cu;
     *W(st + 60) = *W(q);
-    *W(st + 284) = *W(PALS + 100);
+    *W(st + 284) = *W(list_palettes_at(25));
     *W(st + 304) = *W(0x08A05834u + 12);
     *W(st + 276) = *W(q + 20);
     resolve(0x08B04334u, *W(q + 12), *W(q + 4), 10);

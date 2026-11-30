@@ -44,6 +44,7 @@
  * rules are the next steps (E2, E3). */
 #include "rt.h"
 #include "ext_features.h"
+#include "select/slot_tables.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -680,8 +681,8 @@ void anthology_select_draw(Cpu *c) {
  * style and the last one draws the three tiles of the carousel, each from its style's two calls with a
  * new place, scaled about its centre (sprite_grid_scale, sprite_grid.c) and fainter behind. An S-ISM tile is drawn from its colour's
  * style, with its name picture swapped for ours. */
-#define SLOT_LIST   (0x08E75AD8u + 4u * 8u)       /* the select screen's picture list */
-#define TILE_SETS8  (0x092D9D40u + 4u * 8u)
+#define SLOT_LIST   list_pictures_at(8)       /* the select screen's picture list */
+#define TILE_SETS8  list_tiles_at(8)
 #define PIC_FRAME   139
 #define PIC_NAME    140                            /* NORMAL, MAZI, SAIKYO, CLASSIC */
 extern float sprite_grid_scale, sprite_grid_ax, sprite_grid_ay;
@@ -1390,7 +1391,7 @@ AnthologyChoice anthology_fighter_choice(uint32_t me) {
 #define S_PINK_D 3
 static const int8_t SWOOSH_KIND[5] = { 0, 1, 2, 0, 0 };
 void f_0880AEA8(Cpu *c);   /* (a0, colours, a2, palette, count): a palette loaded */
-#define HUD_PALS     0x092D9E00u
+#define HUD_PALS     list_palettes_at(0)
 #define SWOOSH_ROWS  0x08A26D3Au
 #define PALETTE_RAM  0x092DF980u
 #define PALETTE_DIRTY 0x092E0980u

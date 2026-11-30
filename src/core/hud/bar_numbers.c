@@ -194,3 +194,462 @@ SFA_FUNC(0889F35C, bar_icons_fill) {
     }
     RETURN((has - shown) & 0xFFFF);
 }
+
+/* ---- the mark beside a fighter --------------------------------------------------------------------- */
+
+void f_088A0588(Cpu *c);   /* (mark): hidden */
+void f_088A0104(Cpu *c);   /* (mark, fighter, pair): restarted */
+
+#define MARK_SHOWS     36            /* u16: the pair it shows */
+#define MARK_SHAKE     82            /* s16 */
+#define MODE_DRAMATIC_8   8
+#define MODE_VARIABLE_15  15
+
+/* (mark, fighter): hidden while the fighter is not in use or its +76 / +77 pair is 0; else shown,
+   restarted with a 16-frame shake when the pair is not what it shows; at the fighter's height,
+   shaking up and down while the shake runs, 0x30 to one side of it: by GAME + 53 in VARIABLE and
+   DRAMATIC, else by the opponent's side. */
+SFA_FUNC(0889FFF4, side_mark_place) {
+    gaddr mark = ARG(0), fighter = ARG(1);
+    uint32_t pair = (uint32_t)((S8(fighter + 76) << 8) + S8(fighter + 77)) & 0xFFFF;
+    if (*B(fighter + 1) == 0 || pair == 0) { CALL1(f_088A0588, mark); return; }
+    *B(mark + 1) = 1;
+    if (*H(mark + MARK_SHOWS) != pair) { *H(mark + MARK_SHAKE) = 0x10; CALL3(f_088A0104, mark, fighter, pair); }
+    int32_t shake = S16(mark + MARK_SHAKE);
+    if (shake != 0) {
+        *H(mark + MARK_SHAKE) = (uint16_t)(shake - 1);
+        if (shake & 1) shake = -shake;
+        shake >>= 1;
+    }
+    *H(mark + 22) = (uint16_t)(shake + S16(fighter + 22));
+    int32_t mode = S8(GAME + G_MODE), side = -0x30;
+    if (mode == MODE_VARIABLE_15 || mode == MODE_DRAMATIC_8) { if (!(S8(GAME + G_53) & 1)) side = 0x30; }
+    else if (S8(*W(fighter + 92) + 337) != 0) side = 0x30;
+    *H(mark + 18) = (uint16_t)(side + S16(fighter + 18));
+}
+
+/* ---- a fighter's three gauge pieces ---------------------------------------------------------------- */
+
+void f_0887CAD0(Cpu *c);   /* (side): the pieces' value */
+void f_0887CB3C(Cpu *c);   /* (): 1 when the pieces are shown */
+void f_0887CC00(Cpu *c);   /* (fighter, piece, k) */
+
+#define GAUGE_PIECES   { 0x08B02698u, 0x08B02694u, 0x08B02690u }   /* pointers to the three pieces */
+#define F_GAUGE_656    656
+
+/* (fighter): when the pieces are shown, +656 = 4 and its three pieces set: its +14, the value for its
+   side (+96), a wait of 2 / 4 / 6, 0x0887CC00 (fighter, piece, k), +100 = 0x01000800 and their +13
+   moved on by 3 / 4 / 4. */
+SFA_FUNC(0887CC68, fighter_gauge_pieces) {
+    gaddr fighter = ARG(0);
+    ARG(0) = (uint32_t)S8(fighter + 337); f_0887CAD0(c);
+    uint32_t value = c->r[2];
+    f_0887CB3C(c);
+    if (c->r[2] == 0) return;
+    *B(fighter + F_GAUGE_656) = 4;
+    static const uint32_t pieces[3] = GAUGE_PIECES;
+    static const uint8_t more[3] = { 3, 4, 4 };
+    for (uint32_t k = 0; k < 3; k++) {
+        gaddr piece = *W(pieces[k]);
+        *B(piece + 14) = *B(fighter + 14);
+        *W(piece + 96) = value;
+        *H(piece + 82) = (uint16_t)(2 + 2 * k);
+        CALL3(f_0887CC00, fighter, piece, k);
+        *W(piece + 100) = 0x01000800u;
+        *B(piece + 13) = (uint8_t)(*B(piece + 13) + more[k]);
+    }
+}
+
+#define GAUGE_MARKS    0x08A22E14u   /* three pointers to the marks' pointers */
+#define GAUGE_MARK_KINDS 0x08A22E20u /* a byte each */
+#define GAUGE_MARK_WAITS 0x08A22E24u /* s16 each */
+
+/* (fighter): when the pieces are shown, +656 = 4 and its three gauge marks set up (0x0887CC00 with
+   each mark's kind), then +2 = 0x11, the value for its side (+96), its +14, +72 = 1, the mark's wait,
+   +112 its +12 / +13, and +139 .. +142 = 1 / 0 / 8 / 0. */
+SFA_FUNC(0887D020, fighter_gauge_marks) {
+    gaddr fighter = ARG(0);
+    ARG(0) = (uint32_t)S8(fighter + 337); f_0887CAD0(c);
+    uint32_t value = c->r[2];
+    f_0887CB3C(c);
+    if (c->r[2] == 0) return;
+    *B(fighter + F_GAUGE_656) = 4;
+    for (uint32_t i = 0; i < 3; i++) {
+        gaddr mark = *W(*W(GAUGE_MARKS + 4 * i));
+        CALL3(f_0887CC00, fighter, mark, *B(GAUGE_MARK_KINDS + i));
+        *B(mark + 2) = 0x11;
+        *W(mark + 96) = value;
+        *B(mark + 14) = *B(fighter + 14);
+        *B(mark + 72) = 1;
+        *H(mark + 82) = (uint16_t)S16(GAUGE_MARK_WAITS + 2 * i);
+        *H(mark + 112) = (uint16_t)(((uint32_t)*B(fighter + 12) << 8) | *B(fighter + 13));
+        *B(mark + 139) = 1; *B(mark + 140) = 0; *B(mark + 141) = 8; *B(mark + 142) = 0;
+    }
+}
+
+/* ---- a number of three cells ----------------------------------------------------------------------- */
+
+void f_08858418(Cpu *c);   /* (object, n): its cells set up */
+void f_088215C4(Cpu *c);   /* (object): drawn */
+
+#define NUMBER_XS      0x08A17268u   /* s16 by kind x 2 + the round's state */
+#define NUMBER_CELLS   0x70          /* three 8-byte cells: x, y, picture, 1, 0x15 */
+#define DIGIT_0        0x216         /* the picture of 0 */
+
+/* (number, fighter): the next step, +139 = 0x10, +140 = 3, +142 the fighter's +769, x by its kind and
+   the round's state; three cells (x -0x20, -0x10, 0; y -8): the tens, the units and 0x8235, set up
+   (0xF) as its cells (+148 = 5); drawn. */
+SFA_FUNC(0885823C, number_three_cells) {
+    gaddr number = ARG(0), fighter = ARG(1);
+    *B(number + 7) = (uint8_t)(*B(number + 7) + 1);
+    *B(number + 139) = 0x10;
+    *B(number + 140) = 3;
+    *B(number + 142) = (uint8_t)S8(fighter + 769);
+    uint32_t i = 2u * *B(number + 3) + (uint32_t)S8(BATTLE + 7);
+    *H(number + 18) = (uint16_t)S16(NUMBER_XS + 2 * i);
+    gaddr cell = number + NUMBER_CELLS;
+    int32_t value = S8(number + 142);
+    const uint32_t picture[3] = { (uint32_t)(value / 10) + DIGIT_0, (uint32_t)(value % 10) + DIGIT_0, 0x8235 };
+    for (int k = 0; k < 3; k++) {
+        *H(cell + 8 * k) = (uint16_t)(-0x20 + 0x10 * k);
+        *H(cell + 8 * k + 2) = (uint16_t)-8;
+        *H(cell + 8 * k + 4) = (uint16_t)picture[k];
+        *B(cell + 8 * k + 6) = 1;
+        *B(cell + 8 * k + 7) = 0x15;
+    }
+    CALL2(f_08858418, number, 0xF);
+    *W(number + 148) = 5;
+    *W(number + 156) = cell;
+    CALL1(f_088215C4, number);
+}
+
+void f_08858460(Cpu *c);   /* (object): animated */
+
+/* (number): animated; once its animation ends the next step, +139 = 0x3C and its cells set up (+6);
+   drawn. */
+SFA_FUNC(08857DC0, animate_then_08858418) {
+    gaddr number = ARG(0);
+    f_08858460(c);
+    if (S8(number + 75) != 0) {
+        *B(number + 7) = (uint8_t)(*B(number + 7) + 1);
+        *B(number + 139) = 0x3C;
+        ARG(0) = number; ARG(1) = (uint32_t)(int32_t)(int16_t)*B(number + 6); ARG(2) = 0x3C; f_08858418(c);
+    }
+    CALL1(f_088215C4, number);
+}
+
+#define F_COLOUR_MODE  593           /* s8 */
+
+/* (fighter): when the pieces are shown, +656 = 4 and its three gauge pieces set: its +14, the value for
+   its side (+96), a wait of 8 / 0x10 / 0x18, +72 set, +100 = 0x01000800, 0x0887CC00 (fighter, piece, 0);
+   then their colour rows (+13) moved on by its colour mode: 3 by 3 / 3 / 3; 4 by 3 / 4 / 4 lit (+12 set);
+   5 by 4 / 6 / 6; any other by 3 / 4 / 4. */
+SFA_FUNC(0887D144, fighter_gauge_pieces_mode_2) {
+    gaddr fighter = ARG(0);
+    ARG(0) = (uint32_t)S8(fighter + 337); f_0887CAD0(c);
+    uint32_t value = c->r[2];
+    f_0887CB3C(c);
+    if (c->r[2] == 0) return;
+    *B(fighter + F_GAUGE_656) = 4;
+    static const uint32_t pieces[3] = GAUGE_PIECES;
+    for (uint32_t k = 0; k < 3; k++) {
+        gaddr piece = *W(pieces[k]);
+        *B(piece + 14) = *B(fighter + 14);
+        *W(piece + 96) = value;
+        *H(piece + 82) = (uint16_t)(8 * (k + 1));
+        *B(piece + 72) = 1;
+        *W(piece + 100) = 0x01000800u;
+        CALL3(f_0887CC00, fighter, piece, 0);
+    }
+    int32_t mode = S8(fighter + F_COLOUR_MODE);
+    static const uint8_t more[3][3] = { { 3, 3, 3 }, { 3, 4, 4 }, { 4, 6, 6 } };
+    const uint8_t *by = mode >= 3 && mode <= 5 ? more[mode - 3] : more[1];
+    for (int k = 0; k < 3; k++) *B(*W(pieces[k]) + 13) = (uint8_t)(*B(*W(pieces[k]) + 13) + by[k]);
+    if (mode == 4) for (int k = 0; k < 3; k++) *B(*W(pieces[k]) + 12) = 1;
+}
+
+void f_08822D2C(Cpu *c);   /* (fighter, list, n): an object made for it */
+
+#define GAUGE_STOCKS   0x095176F0u   /* s8 by side (+121) */
+
+/* One gauge helper set up from its fighter. */
+static void gauge_helper(gaddr helper, gaddr fighter, uint32_t which, uint32_t value, uint8_t wait, uint8_t up, uint16_t life) {
+    *B(helper + 3) = (uint8_t)which;
+    *B(helper + 255) = 5; *B(helper + 347) = 1;
+    *B(helper + 346) = (uint8_t)S8(fighter + 194);
+    *B(helper + 14) = *B(fighter + 14);
+    *B(helper + 78) = (uint8_t)S8(fighter + 337);
+    *B(helper + 122) = (uint8_t)S8(fighter + 122);
+    *B(helper + 121) = (uint8_t)S8(fighter + 121);
+    *B(helper + 80) = (uint8_t)S8(fighter + 80);
+    *W(helper + 96) = value;
+    *B(helper + 81) = (uint8_t)S8(fighter + 81);
+    *B(helper + 0x52) = wait; *B(helper + 0x53) = (uint8_t)which;
+    *W(helper + 88) = fighter;
+    *B(helper + 12) = (uint8_t)S8(fighter + 12);
+    *B(helper + 13) = (uint8_t)(*B(fighter + 13) + up);
+    *H(helper + 0x150) = life;
+    *H(helper + 86) = *H(fighter + 86);
+    *W(helper + 164) = *W(fighter + 164);
+}
+
+/* (fighter): with two or more of its side's gauge stocks, +540 = 2, +656 = 4 and two helpers of list
+   0x17 (0 and 1), the one at the higher address first: kind 0 / 1, the value for its side, a wait of 8 /
+   0x10, +13 three / four on, a life of 0x16 / 8, and the fighter's looks and strength. */
+SFA_FUNC(0891F508, fighter_gauge_helpers) {
+    gaddr fighter = ARG(0);
+    ARG(0) = (uint32_t)S8(fighter + 337); f_0887CAD0(c);
+    uint32_t value = c->r[2];
+    int32_t stocks = S8(GAUGE_STOCKS + (S8(fighter + 121) != 0 ? 1 : 0));
+    if (stocks < 2) return;
+    *B(fighter + 540) = 2;
+    *B(fighter + F_GAUGE_656) = 4;
+    gaddr a = CALL3(f_08822D2C, fighter, 0x17, 0);
+    gaddr b = CALL3(f_08822D2C, fighter, 0x17, 1);
+    gaddr high = b < a ? a : b, low = b < a ? b : a;
+    gauge_helper(high, fighter, 0, value, 8, 3, 0x16);
+    gauge_helper(low, fighter, 1, value, 0x10, 4, 8);
+}
+
+/* ---- a fighter's three gauge pieces by its colour mode ------------------------------------------- */
+
+void f_0887CC00(Cpu *c);   /* (fighter, piece, n) */
+
+#define GAUGE_PIECES   { 0x08B02698u, 0x08B02694u, 0x08B02690u }   /* where the three pieces are kept */
+#define F_COLOUR_MODE  593           /* s8 */
+
+/* (owner, fighter, value): the three gauge pieces take the owner's +14, the value for the fighter's
+   side, a wait of 8 / 16 / 24, 0x0887CC00 (fighter, piece, n), +72 set and `value` at +100; then their
+   colour rows move on by the fighter's colour mode (3: 3 / 3 / 3; 4: 3 / 4 / 4 and lit; 5: 4 / 6 / 6;
+   others 3 / 4 / 4). */
+SFA_FUNC(0887D348, fighter_gauge_pieces_mode) {
+    gaddr owner = ARG(0), fighter = ARG(1);
+    uint32_t value = ARG(2);
+    ARG(0) = (uint32_t)S8(fighter + 337); f_0887CAD0(c);
+    uint32_t side_value = c->r[2];
+    static const uint32_t kept[3] = GAUGE_PIECES;
+    for (uint32_t k = 0; k < 3; k++) {
+        gaddr piece = *W(kept[k]);
+        *B(piece + 14) = *B(owner + 14);
+        *W(piece + 96) = side_value;
+        *H(piece + 82) = (uint16_t)(8 * (k + 1));
+        ARG(0) = fighter; ARG(1) = piece; ARG(2) = k; f_0887CC00(c);
+        *B(piece + 72) = 1;
+        *W(piece + 100) = value;
+    }
+    int32_t mode = S8(fighter + F_COLOUR_MODE);
+    static const uint8_t rows[3][3] = { { 3, 3, 3 }, { 3, 4, 4 }, { 4, 6, 6 } };
+    const uint8_t *add = mode >= 3 && mode <= 5 ? rows[mode - 3] : rows[1];
+    for (int k = 0; k < 3; k++) *B(*W(kept[k]) + 13) = (uint8_t)(*B(*W(kept[k]) + 13) + add[k]);
+    if (mode == 4) for (int k = 0; k < 3; k++) *B(*W(kept[k]) + 12) = 1;
+}
+
+/* ---- a hit's score points, and the score panel's digits ---- */
+
+#define SCORE_MAX      9999999u
+#define B_SET_MATCH    16            /* s8 */
+#define B_NO_SCORE     61            /* s8 */
+#define B_KIND_SC      79
+#define G_MODE_SC      114
+#define F_PARTNER      1168          /* its partner's record */
+#define F_HIT_KIND_SC  248           /* s8: low four bits the points' row, bit 5 the second table */
+#define TOUR           0x09517A78u   /* the edited fighter's record in World Tour */
+#define T_DONE         899           /* s8 */
+#define T_913          913
+#define T_LEVEL        906           /* s8 */
+#define T_SCORE        920           /* a word */
+#define POINTS         0x08A17300u   /* u16 by row */
+#define POINTS_TOUR    0x08A17340u
+#define POINTS_B       0x08A17320u
+
+void f_08822E74(Cpu *c);   /* (kind, type): an object made (list 8) */
+
+/* A score up by `points`, at most 9,999,999. */
+static void score_add(gaddr at, uint32_t points) {
+    uint32_t score = *W(at) + points;
+    *W(at) = score;
+    if ((int32_t)SCORE_MAX < (int32_t)score) *W(at) = SCORE_MAX;
+}
+
+/* (hit object): its follower (kind 4, type the fighter's +248) made; then, outside a set match, with
+   scores on and a person's fighter, the hit's points added to its score and, in Variable Battle,
+   Survival kind 5 and Free Battle kind 3, to its partner's too. In World Tour only while the tour is
+   not done and either +913 or its level under 46 (its own table), into the score and the tour's. */
+SFA_FUNC(088586C8, hit_score_points) {
+    gaddr o = ARG(0), fighter = *W(o + 88);
+    ARG(0) = 4; ARG(1) = (uint32_t)S8(fighter + F_HIT_KIND_SC) & 0xFF; f_08822E74(c);
+    gaddr follower = c->r[2];
+    if (follower != 0) {
+        *B(follower + 78) = *B(o + 3);
+        *B(follower + 9) = (uint8_t)(*B(o + 9) + 2);
+        *W(follower + 88) = o;
+        *W(follower + 96) = *W(o + 96);
+        *W(follower + 92) = fighter;
+    }
+    if ((S8(BATTLE + B_SET_MATCH) | S8(BATTLE + B_NO_SCORE) | S8(fighter + F_IS_CPU)) != 0) return;
+    int32_t kind = S8(fighter + F_HIT_KIND_SC);
+    uint32_t row = (uint32_t)(kind & 0xF) * 2;
+    int second = (kind & 0x20) != 0;
+    int mode = S8(GAME + G_MODE_SC);
+    if (mode == 3) {
+        if (S8(TOUR + T_DONE) != 0) return;
+        if (S8(TOUR + T_913) == 0 && !(S8(TOUR + T_LEVEL) < 46)) return;
+        uint32_t points = *H((second ? POINTS_B : POINTS_TOUR) + row);
+        if (points == 0) return;
+        score_add(fighter + F_SCORE, points);
+        score_add(TOUR + T_SCORE, points);
+        return;
+    }
+    uint32_t points = *H((second ? POINTS_B : POINTS) + row);
+    if (points == 0) return;
+    score_add(fighter + F_SCORE, points);
+    if (mode == 15 || (mode == 7 && S8(BATTLE + B_KIND_SC) == 5) || (mode == 0x10 && S8(BATTLE + B_159) == 3))
+        score_add(*W(fighter + F_PARTNER) + F_SCORE, points);
+}
+
+#define PANEL_ANIMS    0x08A16B0Cu   /* +20, by the panel's kind */
+#define DIGIT_PICTURES 0x08A166D8u   /* six bytes a picture, by its frame's +4 */
+#define RESULTS        0x09523C88u   /* +0 the bonus, +4 / +8 the score parts, +12 the clear time */
+#define F_RESULT_392   392           /* a word */
+#define P_KIND         73            /* s8: 0 set match, 1, 2 with BATTLE + 5, 3 also then */
+
+void f_08857678(Cpu *c);   /* (): the fighter the panel is for, by layout */
+void f_088576EC(Cpu *c);   /* (pictures, n, digits): n into the pictures; gives the next */
+void f_0882196C(Cpu *c);   /* (object, animation) */
+
+static gaddr digits_put(Cpu *c, gaddr at, uint32_t n, uint32_t top) {
+    ARG(0) = at; ARG(1) = n; ARG(2) = top; f_088576EC(c); return c->r[2];
+}
+
+/* (panel): the next step, a wait of 0x17; set up as a 6-cell picture at (0xF6, 0x78) with the kind's
+   animation (0 in a set match, else 1; 2 with BATTLE + 5, 3 when then BATTLE + 32 is clear or GAME + 137
+   set); then the digits into its frame's pictures for the fighter: kind 0 the clear time and wins, 1
+   the score parts and +392, 2 and 3 as 1 led by the time (and, for 2, the bonus); the last picture's
+   bit 15 set. */
+SFA_FUNC(08857810, score_panel_digits) {
+    gaddr panel = ARG(0);
+    *B(panel + 4) = (uint8_t)(*B(panel + 4) + 1);
+    *H(panel + 82) = 0x17;
+    f_08857678(c);
+    gaddr fighter = c->r[2];
+    *B(panel + 9) = 4; *B(panel + 14) = 0; *H(panel + 86) = 6; *W(panel + 164) = 1; *W(panel + 148) = 1;
+    *B(panel + 13) = 0; *B(panel + 12) = 0; *H(panel + 24) = 7;
+    *B(panel + P_KIND) = 0;
+    if (S8(BATTLE + B_SET_MATCH) == 0) {
+        *B(panel + P_KIND) = 1;
+        if (S8(BATTLE + 5) != 0) {
+            *B(panel + P_KIND) = 2;
+            if (S8(BATTLE + 32) == 0 || S8(GAME + G_137) != 0) *B(panel + P_KIND) = 3;
+        }
+    }
+    int32_t kind = S8(panel + P_KIND);
+    *H(panel + 18) = 0xF6;
+    *H(panel + 22) = 0x78;
+    ARG(0) = panel; ARG(1) = *W(PANEL_ANIMS + (uint32_t)kind * 4 + 20); ARG(2) = 0x78; f_0882196C(c);
+    gaddr at = DIGIT_PICTURES + (uint32_t)*H(*W(panel + 28) + 4) * 6;
+    if (kind == 0) {
+        at = digits_put(c, at, *W(RESULTS + 12), 10);
+        at = digits_put(c, at, (uint32_t)(int32_t)S16(fighter + F_426), 10);
+    } else if (kind >= 1 && kind <= 3) {
+        if (kind == 2) at = digits_put(c, at, *W(RESULTS), 100000);
+        if (kind != 1) at = digits_put(c, at, *W(RESULTS + 12), 10);
+        at = digits_put(c, at, *W(RESULTS + 4), 10000);
+        at = digits_put(c, at, *W(RESULTS + 8), 10);
+        at = digits_put(c, at, *W(fighter + F_RESULT_392), 1000000);
+    }
+    *H(at - 2) = (uint16_t)(*H(at - 2) | 0x8000);
+}
+
+#define E_STEP         6
+#define E_SUBSTEP      7
+#define E_SHOWN        141           /* s8: the fighter's +769 last seen */
+#define F_STEP_ASKED   356           /* s8: twice the step to go to */
+#define F_HITS_SHOWN_E 769
+#define STEP_BY_HITS   0x08A17170u   /* s8 by the hits shown */
+#define STEP_BY_KIND   0x08A17160u   /* s8 by the hit kind's low four bits */
+#define EFFECT_STEPS   0x08A17120u
+
+/* (effect, fighter): the effect's step: half the fighter's asked step (then cleared), or by its hits
+   shown when they change; a fighter's hit to score (+248 bit 7) gives its step by kind (unless
+   negative, or the step is 7 or more), loses the bit and scores (hit_score_points); then the step runs.
+   The steps may read the effect and fighter from s1 / s0, so those are set as the PSP code sets them. */
+SFA_FUNC(08857BD0, hit_effect_step) {
+    gaddr effect = ARG(0), fighter = ARG(1);
+    uint32_t s0 = c->r[16], s1 = c->r[17];
+    c->r[29] -= 0x20;
+    c->r[17] = effect; c->r[16] = fighter;
+    int32_t asked = S8(fighter + F_STEP_ASKED);
+    if (asked != 0) {
+        *B(effect + E_STEP) = (uint8_t)(asked >> 1);
+        *B(effect + E_SUBSTEP) = 0;
+        *B(fighter + F_STEP_ASKED) = 0;
+    } else {
+        int8_t shown = S8(fighter + F_HITS_SHOWN_E);
+        if (shown != S8(effect + E_SHOWN)) {
+            *B(effect + E_SHOWN) = (uint8_t)shown;
+            int8_t step = S8(STEP_BY_HITS + (uint32_t)(int32_t)S8(effect + E_SHOWN));
+            if (step != 0) { *B(effect + E_STEP) = (uint8_t)step; *B(effect + E_SUBSTEP) = 0; }
+        }
+    }
+    int32_t kind = S8(fighter + F_HIT_KIND_SC);
+    ARG(2) = 0x08A10000u;
+    if (kind < 0) {
+        int8_t step = S8(STEP_BY_KIND + (uint32_t)(kind & 0xF));
+        if (step >= 0 && *B(effect + E_STEP) < 7) {
+            *B(effect + E_STEP) = (uint8_t)step;
+            kind = S8(fighter + F_HIT_KIND_SC);
+        }
+        *B(fighter + F_HIT_KIND_SC) = (uint8_t)(kind & 0x7F);
+        ARG(0) = effect; ARG(1) = (uint32_t)kind; f_088586C8(c);
+    }
+    gaddr step = *W(EFFECT_STEPS + (uint32_t)*B(effect + E_STEP) * 4);
+    ARG(0) = effect; ARG(1) = fighter;
+    rt_call_indirect(c, step);
+    c->r[29] += 0x20;
+    c->r[16] = s0; c->r[17] = s1;
+}
+
+/* ---- the score shown for a record ---- */
+
+void f_0885847C(Cpu *c);   /* (object, -, 7): the score for the record */
+void f_08858418(Cpu *c);   /* (object, n): its owner's animation n */
+void f_088215C4(Cpu *c);   /* (object): drawn */
+
+/* (object): the next step, the score for the record, x -0x40 (type 0) or 0x1C0, animation type + 16,
+   drawn. */
+SFA_FUNC(08857CFC, score_then_animate) {
+    gaddr o = ARG(0);
+    *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
+    *B(o + 139) = 7;
+    *W(o + 148) = 6;
+    ARG(0) = o; ARG(2) = 7; f_0885847C(c);
+    uint32_t type = *B(o + 3);
+    *H(o + 18) = type != 0 ? 0x1C0 : 0xFFC0;
+    ARG(0) = o; ARG(1) = (uint32_t)(int32_t)(int16_t)(type + 0x10); f_08858418(c);
+    ARG(0) = o; f_088215C4(c);
+}
+
+/* ---- a number as digit pictures ---- */
+
+#define DIGIT_0        0x49
+#define BLANK_PICTURE  0x4000
+
+/* (pictures, value, divisor): the value's digits (as many as the divisor has) as pictures 0x49 + digit,
+   six bytes apart from +4; leading zeros blank, a lone 0 drawn at the last; gives the place after. */
+SFA_FUNC(088576EC, digits_as_pictures) {
+    gaddr at = ARG(0);
+    uint32_t value = ARG(1), divisor = ARG(2), started = 0, t = divisor;
+    int32_t digits = -1;
+    do { DIV(c, t, 10); t = c->lo; digits++; } while (t != 0);
+    for (; digits >= 0; digits--, at += 6) {
+        DIVU(c, value, divisor);
+        if ((c->lo | started) == 0) *H(at + 4) = BLANK_PICTURE;
+        else { started = 1; *H(at + 4) = (uint16_t)(c->lo + DIGIT_0); }
+        value = c->hi;
+        DIVU(c, divisor, 10);
+        divisor = c->lo;
+    }
+    if (started == 0) *H(at - 2) = DIGIT_0;
+    ARG(1) = DIGIT_0;
+    RETURN(at);
+}

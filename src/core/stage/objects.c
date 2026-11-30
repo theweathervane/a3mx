@@ -45,6 +45,7 @@ void f_0884D870(Cpu *c); void f_08852670(Cpu *c);   /* below */
 #define SCROLL        0x092E5F78u   /* +112: the screen shake's x (16.16) */
 
 #include "../guest_mem.h"
+#include "../select/slot_tables.h"
 
 /* Stages whose objects are drawn with +86 = 15 and +148 = 0; the others' have 4 and 7. */
 static int bright_stage(int stage) {
@@ -1453,3 +1454,133 @@ SFA_FUNC_WRAPPED(0885457C, stage_object_kind_82, widescreen_twins) { swap_kind(c
 SFA_FUNC(0885481C, stage_object_kind_83) { follow_kind(c, &(const FollowKind){ 0x08A166B8u, FOLLOW_UNLESS_CAMERA, RATE_SIGNED, 41, DRAW_ALWAYS, 0, 0 }); }
 SFA_FUNC_WRAPPED(0885498C, stage_object_kind_84, widescreen_twins) { swap_kind(c, &(const SwapKind){ 0x08A166B8u, 41, 496, 4, 1, 2, 912, 208, 7, 8, 0, 1 }); }
 /* GENERATED-KINDS-END */
+
+void f_0887EBA4(Cpu *c);   /* (object) */
+void f_0887EF10(Cpu *c);   /* (object): its palette cycle */
+
+/* (stage object): 0x0887EBA4, then its palette cycle. */
+SFA_FUNC(0887E9EC, stage_object_frame) {
+    gaddr object = ARG(0);
+    f_0887EBA4(c);
+    ARG(0) = object; f_0887EF10(c);
+}
+
+/* ---- a stage object's palette cycle ---------------------------------------------------------------- */
+
+
+void f_0887EDD8(Cpu *c);   /* (object): its cycle's end */
+void f_0880AEA8(Cpu *c);   /* (0, colours, 0, line, n): palette lines set */
+
+#define STAGE_COLOURS  list_palettes_at(17)   /* the stage's colours */
+
+/* (object): every 2 frames (+134) a step: +126 counts down to the cycle's end (0x0887EDD8); meanwhile
+   its row (+132) moves by +135 and goes into palette line 0x3F (kinds 7 and 8 also their row +112, moved
+   by +114, into line 0x14), from the stage's colours. */
+SFA_FUNC(0887EF10, stage_object_palette_cycle) {
+    gaddr object = ARG(0);
+    gaddr colours = *W(STAGE_COLOURS);
+    int8_t wait = (int8_t)(S8(object + 134) - 1);
+    *B(object + 134) = (uint8_t)wait;
+    if (wait != 0) return;
+    *B(object + 134) = 2;
+    int8_t left = (int8_t)(S8(object + 126) - 1);
+    *B(object + 126) = (uint8_t)left;
+    if (left == 0) { CALL1(f_0887EDD8, object); return; }
+    *H(object + 132) = (uint16_t)(S16(object + 132) + S8(object + 135));
+    CALL5(f_0880AEA8, 0, colours + ((uint32_t)S16(object + 132) << 5), 0, 0x3F, 1);
+    uint32_t kind = *B(object + 3);
+    if (kind != 7 && kind != 8) return;
+    *H(object + 112) = (uint16_t)(S16(object + 112) + S16(object + 114));
+    CALL5(f_0880AEA8, 0, *W(STAGE_COLOURS) + ((uint32_t)S16(object + 112) << 5), 0, 0x14, 1);
+}
+
+/* ---- a piece of the screen started by its kind ----------------------------------------------------- */
+
+void f_08823338(Cpu *c);   /* (kind, n): a sound asked for */
+void f_0887C4CC(Cpu *c);   /* (0, n, 0xC0): a sound */
+void f_08809BE4(Cpu *c);   /* (tempo): the music's tempo */
+void f_0887EC58(Cpu *c);   /* (piece, n): its way out */
+
+#define PIECE_PLACES   0x08A24526u   /* (x, y) s16 by kind (used from 13) */
+#define PIECE_WAYS     0x08A24541u   /* a byte by kind (used from 13) */
+#define PIECE_PICTURES 0x08A16CD0u
+
+/* (piece): outside a fight state 2. Otherwise the next state with its drawing fields set and
+   0x0887EDD8 (kind 12 asks for sound 0x1E instead). By kind: from 13 a place and way out from the
+   tables and the picture the way names; 7 sound 0x3B, at 0xD8 / 0xF0 with its owner's side and what it
+   follows and picture 8 of the owner's own (0x1C for character 0x17); 8 at 0xC0 / 0xB0 with the second
+   picture and sound 0x3A; the others sound 0x3A. Below 13 the music's tempo goes to 0xA. */
+SFA_FUNC(0887F00C, screen_piece_start) {
+    gaddr piece = ARG(0);
+    if (S8(BATTLE + 36) == 0) { *B(piece + 4) = 2; return; }
+    *B(piece + 81) = 0;
+    *B(piece + 4) = (uint8_t)(*B(piece + 4) + 1);
+    *H(piece + 82) = 0; *B(piece + 127) = 0;
+    *B(piece + 9) = 3; *B(piece + 11) = 0;
+    *B(piece + 12) = 1; *B(piece + 13) = 0x3F; *B(piece + 14) = 0; *B(piece + 15) = 0;
+    *H(piece + 24) = 7; *B(piece + 72) = 1;
+    *H(piece + 86) = 0x11; *W(piece + 148) = 7; *W(piece + 164) = 1;
+    uint32_t kind = *B(piece + 3);
+    if (kind == 0xC) CALL2(f_08823338, 0x1E, 0);
+    else { ARG(0) = piece; ARG(1) = kind; f_0887EDD8(c); }
+    kind = *B(piece + 3);
+    if (kind >= 13) {
+        gaddr place = PIECE_PLACES + (kind << 2);
+        *H(piece + 18) = (uint16_t)S16(place);
+        *H(piece + 22) = (uint16_t)S16(place + 2);
+        uint32_t way = CALL2(f_0887EC58, piece, *B(PIECE_WAYS + kind));
+        CALL2(f_0882196C, piece, *W(PIECE_PICTURES + ((way & 0xFFFF) << 2)));
+        CALL1(f_088215C4, piece);
+        return;
+    }
+    if (kind == 7) {
+        CALL3(f_0887C4CC, 0, 0x3B, 0xC0);
+        gaddr owner = *W(piece + 92);
+        *W(piece + 148) = 0;
+        *H(piece + 86) = (uint16_t)(int16_t)S8(owner + 337);
+        *W(piece + 164) = *W(owner + 164);
+        *B(piece + 160) = 0;
+        *H(piece + 18) = 0xD8; *H(piece + 22) = 0xF0;
+        *B(piece + 13) = 0x14; *B(piece + 116) = 0x3F;
+        uint32_t picture = S8(owner + 338) == 0x17 ? 0x1C : 8;
+        CALL2(f_0882196C, piece, *W(*W(*W(owner + 416) + 140) + (picture << 2)));
+        CALL1(f_088215C4, piece);
+    } else if (kind == 8) {
+        *H(piece + 18) = 0xC0; *H(piece + 22) = 0xB0;
+        CALL2(f_0882196C, piece, *W(PIECE_PICTURES + 4));
+        CALL1(f_088215C4, piece);
+        CALL3(f_0887C4CC, 0, 0x3A, 0xC0);
+    } else CALL3(f_0887C4CC, 0, 0x3A, 0xC0);
+    CALL1(f_08809BE4, 0xA);
+}
+
+/* ---- a stage object's palette rows ----------------------------------------------------------------- */
+
+#define PALETTE_SETS   0x08A24528u   /* s8 by kind: its set, -1 for none */
+#define PALETTE_ROWS   0x08A2450Eu   /* u16 */
+#define PALETTE_PICKS  0x08A24540u   /* s8: sets 0 - 7 pick a row by +78 / +73 */
+
+/* (object): +126 = 0x1C; with a palette set for its kind: +135 = 1, +134 = 2, its row (+132) by the
+   set (sets 0 - 7 by +78 and +73, odd picks running backwards, +135 = -1) into palette line 0x3F from
+   the stage's colours; kinds 7 and 8 also +114 = -1 and their second row (+112) into line 0x14. */
+SFA_FUNC(0887EDD8, stage_object_palettes) {
+    gaddr object = ARG(0);
+    int32_t set = S8(PALETTE_SETS + *B(object + 3));
+    *B(object + 126) = 0x1C;
+    if (set < 0) return;
+    *B(object + 135) = 1;
+    uint32_t at = 2u * (uint32_t)set;
+    if (set < 8) {
+        int32_t pick = 2 * S8(object + 73) + S8(PALETTE_PICKS + at + (uint32_t)S8(object + 78));
+        if (pick & 1) *B(object + 135) = 0xFF;
+        at = 2u * (uint32_t)pick;
+    }
+    *B(object + 134) = 2;
+    *H(object + 132) = *H(PALETTE_ROWS + at);
+    CALL5(f_0880AEA8, 0, *W(STAGE_COLOURS) + ((uint32_t)S16(object + 132) << 5), 0, 0x3F, 1);
+    uint32_t kind = *B(object + 3);
+    if (kind != 7 && kind != 8) return;
+    *H(object + 114) = 0xFFFF;
+    *H(object + 112) = *H(PALETTE_ROWS + 2 * kind + 8);
+    CALL5(f_0880AEA8, 0, *W(STAGE_COLOURS) + ((uint32_t)S16(object + 112) << 5), 0, 0x14, 1);
+}

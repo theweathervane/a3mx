@@ -1825,3 +1825,90 @@ SFA_FUNC(088344B4, fighter_341_on_412_10) {
     c->r[4] = f; c->r[5] = 0xA; f_088347B4(c);
     c->r[29] += 0x20;
 }
+
+/* ---- the fighter's step each frame -------------------------------------------------------------- */
+
+void rt_call_indirect(Cpu *c, uint32_t addr);
+void f_088619EC(Cpu *c); void f_088772C0(Cpu *c); void f_08862DF8(Cpu *c);
+
+#define F_HIT_STOP     127           /* s8: frames of hit-stop left */
+#define F_IS_CPU_373   373
+#define F_SUPER_553    553
+#define F_CHARACTER_338 338
+#define F_SPECIAL_236  236
+#define F_DATA_416     416           /* its data: +140 a hook for character 4 */
+#define STEPS_BY_PART  0x08A19118u   /* a step for each part (+6) */
+#define CPU_STEPS      0x08A17FA0u   /* the computer's step for each sub-state (+5) */
+
+/* Run `step` with the fighter (the step is handed its own address too, as the PSP code does). */
+static void run_fighter_step(Cpu *c, gaddr fighter, uint32_t step) { ARG(0) = fighter; ARG(1) = step; rt_call_indirect(c, step); }
+
+/* (fighter): its step each frame. In hit-stop it counts down and 0x088619EC runs (character 4 also
+   runs its own hook). Otherwise the computer, outside a super while the fight runs, first goes through
+   0x088772C0 (not in special 6 of characters 6 / 0xF / 0x14), and in state 1 / 2 then takes the
+   computer's step; else the step for its part. Then 0x08862DF8. */
+SFA_FUNC(08859C58, fighter_step) {
+    gaddr fighter = ARG(0);
+    int32_t hit_stop = S8(fighter + F_HIT_STOP);
+    if (hit_stop != 0) {
+        *B(fighter + F_HIT_STOP) = (uint8_t)(hit_stop - 1);
+        f_088619EC(c);
+        if (S8(fighter + F_CHARACTER_338) == 4) run_fighter_step(c, fighter, *W(*W(*W(fighter + F_DATA_416) + 140)));
+    } else {
+        if (S8(fighter + F_IS_CPU_373) != 0 && S8(fighter + F_SUPER_553) == 0
+            && (S8(BATTLE + BT_FLAG_14) | S8(BATTLE + BT_FLAG_13) | S8(GAME + G_HALT_38)) == 0) {
+            int32_t who = S8(fighter + F_CHARACTER_338);
+            int in_special_6 = *B(fighter + 4) == 1 && *B(fighter + 5) == 0 && *B(fighter + 6) == 7
+                            && (who == 6 || who == 0x14 || who == 0xF) && S8(fighter + F_SPECIAL_236) == 6;
+            if (!in_special_6) {
+                ARG(0) = fighter; f_088772C0(c);
+                if (*B(fighter + 4) == 1 && *B(fighter + 5) == 2) {
+                    run_fighter_step(c, fighter, *W(CPU_STEPS + ((uint32_t)*B(fighter + 5) << 2)));
+                    return;
+                }
+            }
+        }
+        run_fighter_step(c, fighter, *W(STEPS_BY_PART + ((uint32_t)*B(fighter + 6) << 2)));
+    }
+    ARG(0) = fighter; f_08862DF8(c);
+}
+
+/* ---- a character's lists unpacked from its data ---- */
+
+#define F_ROUTINES     416           /* its routine table: +192 the offsets table, +196 the data */
+#define LISTS          21
+
+/* The routine table's lists, entry by entry (unpack_offsets) from its data by `numbers`; the first
+   four lists' places kept at +0 - +12, the fifth's at +0x9C8 (three times, its place at +20), and
+   +0x9F0 / +0x9FC's at +28 / +36. */
+static void unpack_lists(Cpu *c, gaddr routines, const uint16_t *places, const int8_t *numbers) {
+    for (int i = 0; i < LISTS; i++) {
+        ARG(0) = routines + places[i]; ARG(1) = *W(routines + 196); ARG(2) = *W(routines + 192);
+        ARG(3) = (uint32_t)(int32_t)numbers[i];
+        f_0886E638(c);
+    }
+    for (int k = 0; k < 3; k++) *W(routines + 2504 + 4 * k) = routines + 0x9D4;
+    *W(routines + 20) = routines + 0x9C8;
+    *W(routines) = routines + 0xC8; *W(routines + 4) = routines + 0x308;
+    *W(routines + 8) = routines + 0x548; *W(routines + 12) = routines + 0x788;
+    *W(routines + 28) = routines + 0x9F0; *W(routines + 36) = routines + 0x9FC;
+}
+
+/* (fighter, -, numbers): the character's lists by the 21 numbers given. */
+SFA_FUNC(0886EB48, fighter_unpack_lists) {
+    static const uint16_t PLACES[LISTS] = { 0xC8, 0x308, 0x548, 0x788, 0x9D4, 0x9D8, 0x9DC, 0x9E0, 0x9E4,
+        0x9E8, 0x9EC, 0x9F0, 0x9FC, 0x10, 0x18, 0x20, 0x28, 0x2C, 0x80, 0x84, 0x88 };
+    gaddr routines = *W(ARG(0) + F_ROUTINES), given = ARG(2);
+    int8_t numbers[LISTS];
+    for (int i = 0; i < LISTS; i++) numbers[i] = S8(given + (uint32_t)i);
+    unpack_lists(c, routines, PLACES, numbers);
+}
+
+/* (fighter): the same with fixed numbers; +0x84 twice and +0x88 not, as the PSP code has it. */
+SFA_FUNC(08988FAC, fighter_unpack_lists_fixed) {
+    static const uint16_t PLACES[LISTS] = { 0xC8, 0x308, 0x548, 0x788, 0x9D4, 0x9D8, 0x9DC, 0x9E0, 0x9E4,
+        0x9E8, 0x9EC, 0x9F0, 0x9FC, 0x10, 0x18, 0x20, 0x28, 0x2C, 0x80, 0x84, 0x84 };
+    static const int8_t NUMBERS[LISTS] = { 1, 2, 3, 4, 6, 7, 8, 9, 0xA, 0xE, 0xF, 0x11, 0x18, 5, 0x10, 0x14,
+        0x15, 0x16, 0x17, 0x17, 0x17 };
+    unpack_lists(c, *W(ARG(0) + F_ROUTINES), PLACES, NUMBERS);
+}

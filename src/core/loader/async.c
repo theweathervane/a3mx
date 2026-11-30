@@ -39,10 +39,8 @@ enum { ST_OPEN = 0, ST_HEADER_DONE = 1, ST_ENTRY_START = 2, ST_CHUNK_DONE = 3, S
 /* fighter heap layouts: the bytes already in use when a load starts, by LoadRequest.fighter_heap */
 #define FIGHTER_HEAP_1  0x00170C00u
 #define FIGHTER_HEAP_2  0x002E1800u
-/* second per-fighter tables, by LoadRequest.fighter_heap */
-#define FIGHTER_A_TABLE2 0x092D9EC0u
-#define FIGHTER_B_TABLE2 0x092D9ED0u
-#define FIGHTER_C_TABLE2 0x092D9EE0u
+/* the heap's rows (by LoadRequest.fighter_heap) are heap_pictures_at / heap_tiles_at /
+   heap_palettes_at in select/slot_tables.h */
 
 void f_088054F0(Cpu *c);   /* wait for the next frame (task/task.c) */
 void f_089E04EC(Cpu *c);   /* allocate, aligned and zeroed */
@@ -168,12 +166,13 @@ static void entry_destination(Cpu *c, LoadRequest *r, uint32_t type) {
         return;
     }
     case KIND_FIGHTER_A: case KIND_FIGHTER_B: case KIND_FIGHTER_C: {
-        gaddr t1 = kind == KIND_FIGHTER_A ? FIGHTER_A_TABLE : kind == KIND_FIGHTER_B ? FIGHTER_B_TABLE : FIGHTER_C_TABLE;
-        gaddr t2 = kind == KIND_FIGHTER_A ? FIGHTER_A_TABLE2 : kind == KIND_FIGHTER_B ? FIGHTER_B_TABLE2 : FIGHTER_C_TABLE2;
+        uint32_t list = (uint32_t)r->fighter_slot, heap = (uint32_t)r->fighter_heap;
+        gaddr by_list = kind == KIND_FIGHTER_A ? list_pictures_at(list) : kind == KIND_FIGHTER_B ? list_tiles_at(list) : list_palettes_at(list);
+        gaddr by_heap = kind == KIND_FIGHTER_A ? heap_pictures_at(heap) : kind == KIND_FIGHTER_B ? heap_tiles_at(heap) : heap_palettes_at(heap);
         gaddr at = *W(FIGHTER_HEAP_USED) + FIGHTER_HEAP;
         r->dest = at;
-        W(t1)[r->fighter_slot] = at;
-        W(t2)[r->fighter_heap] = at;
+        *W(by_list) = at;
+        *W(by_heap) = at;
         return;
     }
     case KIND_TEXT:     r->dest = W(TEXT_TABLE)[type & 0xF]; return;

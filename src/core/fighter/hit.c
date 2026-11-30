@@ -352,3 +352,385 @@ SFA_FUNC(08874CDC, hit_pad_effects) {
     c->r[29] += 0x30;
     c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2]; c->r[19] = s[3];
 }
+
+/* ---- a hit lands on a fighter ----------------------------------------------------------------- */
+
+void f_0886B4D4(Cpu *c);   /* (fighter): its object */
+void f_088647C4(Cpu *c); void f_08864D40(Cpu *c); void f_08864620(Cpu *c);
+void f_0885C8A8(Cpu *c);   /* (fighter): the block's second step */
+void f_0885C2B4(Cpu *c);   /* (fighter): the opponent's side of a hit */
+void rt_call_indirect(Cpu *c, uint32_t addr);
+
+#define B_LAYOUT       56            /* s16: the line-up; 0 with no partners */
+#define B_FIRST_HIT    53            /* s8: set at the round's first hit */
+#define F_GAUGE        366           /* s16 */
+#define F_HIT_KIND     117           /* u8: 0xFF a block */
+#define F_SIDE_BITS    337           /* bit 1: the second side */
+#define F_OPPONENT     92
+#define HIT_COSTS      0x08A19884u   /* s8 by +808, for the choice 1 */
+#define HIT_STARTS     0x08A197C4u   /* each kind of hit's start */
+#define FIGHTER_N(n)   (0x092E3EA0u + (uint32_t)(n) * 0x498u)
+
+/* The gauge pays a cost, down to 0 at most. */
+static void gauge_pay(gaddr fighter, int32_t cost) {
+    int32_t v = S16(fighter + F_GAUGE) - cost;
+    *H(fighter + F_GAUGE) = (uint16_t)v;
+    if ((int16_t)v < 0) *H(fighter + F_GAUGE) = 0;
+}
+static uint32_t on_fighter(Cpu *c, GuestFunc fn, gaddr fighter) { ARG(0) = fighter; fn(c); return c->r[2]; }
+
+/* (fighter): a hit lands on it: the next step. With +595 clear it takes +588, and a set one gives its
+   object +356 = 0xC. Character 0xA drops +654 and +656; character 0x1C sets +820 and +824. Then
+   0x088647C4, 0x08864D40 and 0x08864620. A pending cost (+252) clears +251, +252 and +502 and is paid
+   from the gauge: 0x48, or for the choice 1 the byte from HIT_COSTS by +808; with partners both
+   fighters of its side pay. A block goes to the block's second step. Any other hit: the opponent's
+   side of it (with partners both of the other side), at the round's first hit its object's +356 = 8,
+   and the hit's own start (HIT_STARTS). */
+SFA_FUNC(08866598, hit_lands) {
+    gaddr fighter = ARG(0);
+    uint8_t step = *B(fighter + 7);
+    int32_t had = S8(fighter + 595);
+    *B(fighter + 7) = (uint8_t)(step + 1);
+    if (had == 0) {
+        int32_t v = S8(fighter + 588);
+        *B(fighter + 595) = (uint8_t)v;
+        if (v != 0) *B(on_fighter(c, f_0886B4D4, fighter) + 356) = 0xC;
+    }
+    int32_t who = S8(fighter + F_CHARACTER);
+    if (who == 0xA && S8(fighter + 654) != 0) { *B(fighter + 654) = 0; *B(fighter + 656) = 0; }
+    if (who == 0x1C) { *W(fighter + 820) = 1; *W(fighter + 824) = 1; }
+    on_fighter(c, f_088647C4, fighter);
+    on_fighter(c, f_08864D40, fighter);
+    on_fighter(c, f_08864620, fighter);
+    int second_side = (S8(fighter + F_SIDE_BITS) & 2) != 0;
+    if (S16(fighter + 252) != 0) {
+        *B(fighter + 251) = 0;
+        *H(fighter + 252) = 0;
+        *B(fighter + 502) = 0;
+        int32_t n = S16(fighter + 808);
+        int32_t cost = 0x48;
+        if (n != 0 && S8(fighter + 386) == 1) cost = S8(HIT_COSTS + (uint32_t)n);
+        if (S16(BATTLE + B_LAYOUT) == 0) gauge_pay(fighter, cost);
+        else if (!second_side) { gauge_pay(FIGHTER_N(0), cost); gauge_pay(FIGHTER_N(1), cost); }
+        else { gauge_pay(FIGHTER_N(2), cost); gauge_pay(FIGHTER_N(3), cost); }
+    }
+    if (*B(fighter + F_HIT_KIND) == 0xFF) { on_fighter(c, f_0885C8A8, fighter); return; }
+    if (S16(BATTLE + B_LAYOUT) == 0) on_fighter(c, f_0885C2B4, *W(fighter + F_OPPONENT));
+    else if (!second_side) { on_fighter(c, f_0885C2B4, FIGHTER_N(2)); on_fighter(c, f_0885C2B4, FIGHTER_N(3)); }
+    else { on_fighter(c, f_0885C2B4, FIGHTER_N(0)); on_fighter(c, f_0885C2B4, FIGHTER_N(1)); }
+    if (S8(BATTLE + B_FIRST_HIT) == 0) {
+        *B(BATTLE + B_FIRST_HIT) = 0xFF;
+        *B(on_fighter(c, f_0886B4D4, fighter) + 356) = 8;
+    }
+    ARG(0) = fighter;
+    rt_call_indirect(c, *W(HIT_STARTS + ((uint32_t)*B(fighter + F_HIT_KIND) << 2)));
+}
+
+/* (fighter): its guard and hit marks: with +308 set the opponent's +127 and its +573 cleared; else by
+   its strength: light 0 / 4, medium 4 / 0xA, heavy 6 / 0x12. */
+SFA_FUNC(088D4094, level_marks) {
+    gaddr fighter = ARG(0), other = *W(fighter + F_OPPONENT);
+    static const uint8_t mark[3] = { 0, 4, 6 }, own[3] = { 4, 0xA, 0x12 };
+    if (S8(fighter + 308) != 0) { *B(other + 127) = 0; *B(fighter + 573) = 0; return; }
+    int32_t strength = S8(fighter + 194);
+    if (strength < 0 || strength > 2) return;
+    *B(other + 127) = mark[strength]; *B(fighter + 573) = own[strength];
+}
+
+/* ---- the combo voice -------------------------------------------------------------------------- */
+
+void f_0887C408(Cpu *c);   /* (fighter, side, n): a cue */
+
+#define COMBO_COUNT    0x092D9EECu   /* u8: counts down, wrapping at 0x3F; the cue reads +1 */
+
+/* (hit spark): 1 when it does not count (a level from 3, +78 set, or +139 set / pending past state 1);
+   0 while its owner's +237 is set (a pending +139 cleared then); else the combo voice 0x3E from the
+   owner's side with the shared counter in COMBO_COUNT + 1 for the cue, +139 = 1 and 1. */
+SFA_FUNC(088801F8, hit_combo_voice) {
+    gaddr spark = ARG(0), owner = *W(spark + 88);
+    if (*B(spark + 3) >= 3 || S8(spark + 78) != 0) { RETURN(1); return; }
+    int32_t counted = S8(spark + 139);
+    if (counted < 0 && *B(spark + 4) < 2) {
+        if (S8(owner + 237) != 0) *B(spark + 139) = 0;
+        RETURN(0);
+        return;
+    }
+    if (counted != 0) { RETURN(1); return; }
+    if (S8(owner + 237) != 0) { RETURN(0); return; }
+    *B(COMBO_COUNT) = (uint8_t)(*B(COMBO_COUNT) - 1);
+    if (*B(COMBO_COUNT) & 0x80) *B(COMBO_COUNT) = 0x3F;
+    uint32_t now = *B(COMBO_COUNT), before = *B(COMBO_COUNT + 1);
+    *B(COMBO_COUNT + 1) = (uint8_t)now;
+    ARG(0) = owner; ARG(1) = (uint32_t)(int32_t)S8(owner + 337); ARG(2) = 0x3E; f_0887C408(c);
+    *B(COMBO_COUNT + 1) = (uint8_t)before;
+    *B(spark + 139) = 1;
+    RETURN(1);
+}
+
+/* ---- the block's first step, and the taunt's wait --------------------------------------------- */
+
+void f_0885D3F8(Cpu *c);   /* (fighter): the block's start */
+void f_08861724(Cpu *c);   /* (fighter, n): an animation */
+void f_0885D5D4(Cpu *c);   /* (fighter): the wait for the store */
+void f_0885CF5C(Cpu *c);   /* (fighter): the throwing taunt may start */
+void f_08863F80(Cpu *c); void f_088619EC(Cpu *c); void f_0885D164(Cpu *c);
+void f_08861848(Cpu *c);   /* (fighter): its animation ticked */
+void f_0886E3CC(Cpu *c);   /* (fighter, a, b): the shake */
+
+#define TAUNT_SHAKES   0x08A17FC8u   /* s16 by the wait's count */
+
+/* (fighter): the block's first step: the next step and its start; with something stored (+816) step 3
+   instead, the cue 0x205, the animation 0x2B (0x2C crouching) and the wait for the store. */
+SFA_FUNC(0885D36C, block_first) {
+    gaddr fighter = ARG(0);
+    uint8_t step = *B(fighter + 7);
+    uint32_t store = *W(fighter + 816);
+    *B(fighter + 7) = (uint8_t)(step + 1);
+    if (store == 0) { ARG(0) = fighter; f_0885D3F8(c); return; }
+    int8_t side = S8(fighter + 337);
+    *B(fighter + 7) = 3;
+    ARG(0) = fighter; ARG(1) = (uint32_t)(int32_t)side; ARG(2) = 0x205; f_0887C408(c);
+    ARG(0) = fighter; ARG(1) = S8(fighter + 696) != 0 ? 0x2C : 0x2B; f_08861724(c);
+    ARG(0) = fighter; f_0885D5D4(c);
+}
+
+/* (fighter): the taunt's wait (+127): while it runs, the throwing taunt may start, and with the
+   opponent's +251 set 0x08863F80; ticked once it has (+691), else it shakes (+268 from TAUNT_SHAKES by
+   the count, turned by +134) and 0x088619EC. When it runs out the next part: with +691 step 4 and a
+   shake for both fighters (9, 16), else step 0 and 0x0885D164. */
+SFA_FUNC(0885CE44, taunt_wait) {
+    gaddr fighter = ARG(0), other = *W(fighter + F_OPPONENT);
+    int32_t t = S8(fighter + 127) - 1;
+    *B(fighter + 127) = (uint8_t)t;
+    if ((int8_t)t < 0) {
+        uint32_t part = (uint32_t)*B(fighter + 6) + 1;
+        if (S8(fighter + 691) == 0) {
+            *B(fighter + 6) = (uint8_t)part; *B(fighter + 7) = 0; *B(fighter + 127) = 0;
+            ARG(0) = fighter; f_0885D164(c);
+        } else {
+            *B(fighter + 6) = (uint8_t)part; *B(fighter + 7) = 4; *B(fighter + 691) = 0; *B(fighter + 127) = 0;
+            ARG(0) = fighter; ARG(1) = 9; ARG(2) = 0x10; f_0886E3CC(c);
+            ARG(0) = other; ARG(1) = 9; ARG(2) = 0x10; f_0886E3CC(c);
+        }
+        return;
+    }
+    ARG(0) = fighter; f_0885CF5C(c);
+    if (S8(other + 251) != 0) { ARG(0) = fighter; f_08863F80(c); }
+    if (S8(fighter + 691) != 0) { ARG(0) = fighter; f_08861848(c); return; }
+    int32_t v = S16(TAUNT_SHAKES + (uint32_t)(S8(fighter + 127) * 2));
+    *H(fighter + 268) = (uint16_t)(S8(fighter + 134) != 0 ? -v : v);
+    ARG(0) = fighter; f_088619EC(c);
+}
+
+#define REACTIONS      0x08A21C10u   /* a hit's handler by the defender's reaction (its +296's +5, from 4) */
+
+/* (a, defender, c): the handler for the defender's reaction. */
+SFA_FUNC(08870AF8, hit_by_reaction) {
+    gaddr defender = ARG(1);
+    ARG(4) = 0x08A21C20u;
+    uint32_t handler = *W(REACTIONS + ((uint32_t)*B(*W(defender + 296) + 5) << 2));
+    ARG(3) = handler;
+    rt_call_indirect(c, handler);
+}
+
+/* ---- the hit's push and damage counted into a fighter ---- */
+
+#define GAME_H         0x08E75910u
+#define G_MODE_H       114           /* s8: 2 the mode with its own settings */
+#define MODE_SETTINGS  0x0950FF60u   /* +9: hits count in mode 2 */
+#define B_LAYOUT_H     56
+#define F_NO_COUNT     313           /* s8 */
+#define F_STATUS_792   792           /* a word: 0x00820010 bits stop the count */
+#define F_AIR_H        73
+#define F_CROUCH_H     696
+#define F_COUNT_LIMIT  556           /* s8 */
+#define F_COUNTED      557           /* s8 */
+#define F_COUNTED_ALL  559           /* s8 */
+#define F_LAST_COUNT   650
+#define F_OVER_BITS    590           /* s8: a bit by attack slot (+122) once past the limit */
+#define F_ATTACK_SLOT_H 122
+#define F_OVER         573
+#define R_LEVEL        8             /* the hit record's own strength */
+#define R_KIND         19            /* 0 a normal hit, 2 three quarters */
+#define R_STRENGTH     26            /* 0x80: not counted */
+#define PUSH_TABLE     0x08A1ECDCu   /* s8 rows: +0x700 the special ones, +0xB00 crouching, +0xC00 standing */
+
+void f_08871CA4(Cpu *c);   /* (n): spread */
+void f_08871D60(Cpu *c);   /* (other, fighter, hit, n): scaled */
+void f_08871E40(Cpu *c);   /* (fighter, n): pushed by +647 */
+void f_08871ED0(Cpu *c);   /* (fighter, n): cut by a guard */
+
+/* (fighter, hit): the hit's push and damage into the fighter, unless hits are off (mode 2's setting,
+   partners, +313, the +792 flags or a strength of 0x80): the strength (the record's own without one;
+   halved when the attacker is an object) through the push table by the hit's kind and the attacker's
+   stance, spread, scaled, pushed and cut by a guard; at least 1, added to the counts and kept in +650;
+   past the limit the attack slot's bit in +590 and +573 set. */
+SFA_FUNC(08871AC4, fighter_take_hit_amount) {
+    gaddr fighter = ARG(0), hit = ARG(1);
+    gaddr other = *W(HIT + 24);
+    if (S8(GAME_H + G_MODE_H) == 2 && *B(MODE_SETTINGS + 9) == 0) return;
+    if (S16(BATTLE + B_LAYOUT_H) != 0 || S8(fighter + F_NO_COUNT) != 0) return;
+    if (*W(fighter + F_STATUS_792) & 0x00820010u) return;
+    uint32_t strength = *B(hit + R_STRENGTH);
+    if (strength == 0x80) return;
+    uint32_t kind = *B(hit + R_KIND);
+    strength = (strength != 0 ? strength : *B(hit + R_LEVEL)) & 0x7F;
+    uint32_t n = *B(other + 8) != 0 ? strength >> 1 : strength;
+    if (kind == 0) {
+        if (S8(other + F_AIR_H) != 0) n >>= 1;
+        else n = (uint32_t)(int32_t)S8(PUSH_TABLE + (n & 0x7F) + (S8(other + F_CROUCH_H) != 0 ? 0xB00u : 0xC00u));
+    } else {
+        if (kind == 2) n = (n >> 1) + (n >> 2);
+        n = (uint32_t)(int32_t)S8(PUSH_TABLE + n + 0x700) & 0x7F;
+    }
+    ARG(0) = n; f_08871CA4(c);
+    ARG(0) = other; ARG(1) = fighter; ARG(2) = hit; ARG(3) = c->r[2]; f_08871D60(c);
+    ARG(0) = fighter; ARG(1) = c->r[2]; f_08871E40(c);
+    ARG(0) = fighter; ARG(1) = c->r[2]; f_08871ED0(c);
+    uint32_t amount = c->r[2] != 0 ? c->r[2] : 1;
+    *B(fighter + F_COUNTED) = (uint8_t)(S8(fighter + F_COUNTED) + (int32_t)amount);
+    *B(fighter + F_LAST_COUNT) = (uint8_t)amount;
+    *B(fighter + F_COUNTED_ALL) = (uint8_t)(S8(fighter + F_COUNTED_ALL) + (int32_t)amount);
+    if (S8(fighter + F_COUNT_LIMIT) < S8(fighter + F_COUNTED)) {
+        *B(fighter + F_OVER_BITS) = (uint8_t)(S8(fighter + F_OVER_BITS) | (1 << (S8(fighter + F_ATTACK_SLOT_H) & 31)));
+        *B(fighter + F_OVER) = 1;
+    }
+}
+
+/* ---- a hit's damage ---- */
+
+#define F_LEVEL_D      375           /* s8: its level, a column of the base table */
+#define F_ISM_D        386
+#define F_309          309
+#define F_COMBO_D      126           /* s8 */
+#define F_637          637
+#define F_GUARD_STATE  777
+#define R_ROW          29            /* the hit's combo row */
+#define BASE_DAMAGE    0x08A1D0C8u   /* s8 [character][32 levels] */
+#define COMBO_ROWS     0x08A21820u   /* s8 [row][32] */
+#define LOW_LIFE_1     0x08A1DB48u   /* s8 [32] random terms at 48 or less */
+#define LOW_LIFE_2     0x08A1DB68u   /* s8 [32] at 16 or less */
+#define BY_TOTAL       0x08A1DC5Cu   /* s8 [33][128] strength by total */
+
+void f_08873054(Cpu *c);   /* (fighter, n): less for the lead in health */
+void f_08873094(Cpu *c);   /* (hit, n): scaled by the setting */
+void f_08873160(Cpu *c);   /* (fighter, n): scaled by the hit count */
+void f_08821368(Cpu *c);   /* (): a random number */
+
+/* (fighter, hit, strength): a hit's damage, 1 - 127 (0 for no strength). The total: the base by
+   character and level (less 4 for ISM -1 and 24 with +309, less for a lead in health), the combo's row
+   (from a combo of 31 the last; with +637 row 1) and, at 48 or less health, a random term (another at
+   16 or less). The strength (x 4 against an opponent guarding with +792's 0x200, 0 - 127) through the
+   table by the total (to 32), or the push table's entry added for a negative total; then scaled by
+   the setting and the hit count. */
+SFA_FUNC(08872D20, hit_damage_total) {
+    gaddr fighter = ARG(0), hit = ARG(1);
+    uint32_t strength = ARG(2);
+    gaddr opponent = *W(HIT + 24);
+    if (strength == 0) { RETURN(0); return; }
+    int32_t base = S8(BASE_DAMAGE + (uint32_t)(S8(fighter + F_CHARACTER) << 5) + (uint32_t)(int32_t)S8(fighter + F_LEVEL_D));
+    if (S8(fighter + F_ISM_D) == -1) base -= 4;
+    if (S8(fighter + F_309) != 0) base -= 24;
+    ARG(0) = fighter; ARG(1) = (uint32_t)base; f_08873054(c);
+    uint32_t total = c->r[2];
+    int32_t combo = S8(fighter + F_COMBO_D);
+    c->r[2] = (uint32_t)combo;
+    int32_t row;
+    if (combo >= 31) row = 31;
+    else if (S8(fighter + F_637) != 0) row = S8(COMBO_ROWS + (uint32_t)combo + 32);
+    else row = S8(COMBO_ROWS + ((uint32_t)*B(hit + R_ROW) << 5) + (uint32_t)combo);
+    total += (uint32_t)row;
+    if (S16(fighter + F_HEALTH) <= 0x30) {
+        f_08821368(c);
+        total += (uint32_t)(int32_t)S8(LOW_LIFE_1 + (c->r[2] & 0x1F));
+        if (S16(fighter + F_HEALTH) <= 0x10) {
+            f_08821368(c);
+            total += (uint32_t)(int32_t)S8(LOW_LIFE_2 + (c->r[2] & 0x1F));
+        }
+    }
+    if ((*W(opponent + 792) & 0x200) && *B(opponent + 5) != 1 && *B(opponent + 6) != 8 && S8(opponent + F_GUARD_STATE) != 0)
+        strength <<= 2;
+    if ((int32_t)strength < 0) strength = 0;
+    if ((int32_t)strength >= 128) strength = 0x7F;
+    int32_t by = (int32_t)total;
+    uint32_t n;
+    if (by >= 0) {
+        if (by > 32) by = 32;
+        n = (uint32_t)(int32_t)S8(BY_TOTAL + strength + (((uint32_t)by & 0xFF) << 7)) & 0xFF;
+    } else {
+        by = -by;
+        if (by > 32) by = 32;
+        n = (strength + (uint32_t)(int32_t)S8(0x08A1ECDCu + strength + (((uint32_t)by & 0x7F) << 7))) & 0xFF;
+    }
+    ARG(0) = hit; ARG(1) = n; f_08873094(c);
+    ARG(0) = fighter; ARG(1) = c->r[2]; f_08873160(c);
+    uint32_t damage = c->r[2];
+    if ((int32_t)damage >= 128) damage = 0x7F;
+    if (damage == 0) damage = 1;
+    RETURN(damage);
+}
+
+/* ---- the push a fighter takes ---- */
+
+#define F_PUSH_ROW     647           /* s8 */
+#define F_ISM_H        386
+
+/* (fighter, n): n pushed by the table's row 4 x +647 (16 less for character 0x1B with ISM 1), at most
+   32 either way: a row from 0 takes away, a negative one adds. */
+SFA_FUNC(08871E40, fighter_push_by_647) {
+    gaddr fighter = ARG(0);
+    uint32_t n = ARG(1);
+    int32_t row = S8(fighter + F_CHARACTER) == 0x1B && S8(fighter + F_ISM_H) == 1 ? -16 : 0;
+    row += S8(fighter + F_PUSH_ROW) * 4;
+    if (row >= 0) {
+        if (row > 32) row = 32;
+        RETURN(n - (uint32_t)(int32_t)S8(((uint32_t)row << 7) + n + PUSH_TABLE));
+    } else {
+        row = -row;
+        if (row > 32) row = 32;
+        RETURN(n + (uint32_t)(int32_t)S8(((uint32_t)row << 7) + n + PUSH_TABLE));
+    }
+}
+
+/* ---- the push's spread, and a hit's score ---- */
+
+#define PUSH_ROWS      0x08A1DB88u   /* s8 by the attacker's character: the push table's row */
+#define SPREAD_ROWS    0x08A1DBB2u   /* s8 by character: the spread's row */
+#define SPREADS        0x08A1DBDCu   /* s8 [row][32] */
+#define F_308          308
+#define HIT_SCORES     0x08A21F6Eu   /* s8 by the hit's level, to 63 */
+#define HIT_SCORES_308 0x08A21FAEu
+#define B_NO_SCORE_H   61
+
+void f_088211CC(Cpu *c);   /* (points, fighter): added to its score */
+
+/* (n): n pushed by the attacker's row of the push table (a negative row adds) plus a random spread by
+   its character; at least 1. */
+SFA_FUNC(08871CA4, push_with_spread) {
+    uint32_t n = ARG(0);
+    int32_t character = S8(*W(HIT + 24) + F_CHARACTER);
+    int32_t row = S8(PUSH_ROWS + (uint32_t)character);
+    int negative = row < 0;
+    if (negative) row = -row;
+    int32_t push = S8(((uint32_t)row << 7) + n + PUSH_TABLE);
+    if (negative) push = -push;
+    uint32_t pushed = n + (uint32_t)push;
+    uint32_t spread_row = (uint32_t)(int32_t)S8(SPREAD_ROWS + (uint32_t)character) << 5;
+    ARG(0) = (uint32_t)(int32_t)S8(SPREAD_ROWS + (uint32_t)character);
+    f_08821368(c);
+    int32_t total = (int32_t)(pushed + (uint32_t)(int32_t)S8(spread_row + (c->r[2] & 0x1F) + SPREADS));
+    RETURN((uint32_t)(total <= 0 ? 1 : total));
+}
+
+/* (object, hit): the hit's score (its level, to 63, from the attacker's table) to the attacker, unless
+   scores are off, the attacker is a computer, or the object reacts specially without +135. */
+SFA_FUNC(088734B4, score_for_hit) {
+    gaddr o = ARG(0), hit = ARG(1), attacker = *W(HIT + 24);
+    if (S8(BATTLE + B_NO_SCORE_H) != 0 || S8(attacker + 373) != 0) return;
+    if (S8(o + 135) == 0 && (*B(o + 117) & 0x80)) return;
+    uint32_t level = *B(hit + 8) & 0x7F;
+    if ((int32_t)level >= 64) level = 0x3F;
+    gaddr scores = S8(attacker + F_308) != 0 ? HIT_SCORES_308 : HIT_SCORES;
+    ARG(0) = (uint32_t)(int32_t)S8(scores + level); ARG(1) = attacker;
+    f_088211CC(c);
+}

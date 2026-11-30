@@ -47,3 +47,30 @@ SFA_FUNC(088219B0, object_animate) {
 SFA_FUNC(08821330, object_routine_by_14) {
     RETURN(*(uint32_t *)guest_ptr(0x08A0E05Cu + *(uint8_t *)guest_ptr(ARG(0) + 14) * 4u));
 }
+
+/* ---- an object's next frame ---- */
+
+#include "../guest_mem.h"
+
+#define O_FRAME_ENDED  75            /* s8: -1 once the animation is over */
+#define FRAME_LAST     0x40          /* the entry's flag: the last frame */
+
+/* (object): its frame's time counts down; at 0 the next entry (+6 entries of ten bytes on; +152 set
+   when its picture changes) or, on the last frame, the animation over; at 1 on the last frame too. */
+SFA_FUNC(08821AA8, object_next_frame) {
+    gaddr o = ARG(0), entry = *W(o + O_ANIMATION);
+    int8_t left = (int8_t)(S8(o + O_FRAME) - 1);
+    *B(o + O_FRAME) = (uint8_t)left;
+    if (left != 0) {
+        if (S8(o + O_FRAME) == 1 && (S8(entry + 1) & FRAME_LAST)) *B(o + O_FRAME_ENDED) = 0xFF;
+        return;
+    }
+    if (S8(entry + 1) & FRAME_LAST) { *B(o + O_FRAME_ENDED) = 0xFF; return; }
+    gaddr next = entry + (uint32_t)(S16(entry + 6) * 10);
+    *W(o + O_TIMER) = *H(entry + 4) != *H(next + 4) ? 1 : 0;
+    *W(o + O_ANIMATION) = next;
+    *B(o + O_FRAME) = *B(next);
+    *B(o + 75) = (uint8_t)S8(next + 1);
+    *B(o + 76) = (uint8_t)S8(next + 2);
+    *B(o + 77) = (uint8_t)S8(next + 3);
+}

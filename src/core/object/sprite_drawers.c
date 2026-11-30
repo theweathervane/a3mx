@@ -25,6 +25,7 @@
  * out (widescreen_widen).
  */
 #include "../decomp.h"
+#include "../select/slot_tables.h"
 
 #include "../guest_mem.h"
 static inline float     F(gaddr a) { float f; memcpy(&f, guest_ptr(a), 4); return f; }
@@ -50,7 +51,6 @@ int widescreen_piece_shift(gaddr sp, int dx);                      /* extensions
 extern int sprite_grid_bar_ends;                                   /* sprite_grid.c */
 void f_0880E150(Cpu *c);   /* a sprite's picture drawn as a grid of cells (a0 draw state, a1 sprite, a2 picture, a3 list, t0 flag) */
 
-#define PICTURE_LISTS 0x08E75AD8u   /* u32[]: picture lists by the sprite's +86 */
 #define PIECE_TABLES  0x092E3E98u   /* u32[]: drawers 1 and 2's piece tables */
 #define SCALE_X       0x08E759E8u   /* floats: screen = position * scale + offset */
 #define SCALE_Y       0x08E759ECu
@@ -62,7 +62,7 @@ enum { DS_X = 0, DS_Y = 2, DS_COLOUR = 48, DS_POS_X = 80, DS_POS_Y = 82, DS_BLEN
 enum { PIECE_LAST = 0x8000, PIECE_SKIP = 0x4000 };
 
 static uint32_t sprite_frame(gaddr sp) { return *H(*W(sp + SP_FRAME) + 4); }
-static gaddr sprite_list(gaddr sp) { return *W(PICTURE_LISTS + (uint32_t)*H(sp + SP_LIST) * 4u); }
+static gaddr sprite_list(gaddr sp) { return *W(list_pictures_at(*H(sp + SP_LIST))); }
 
 /* a picture and the ones it goes on into */
 static void draw_picture(Cpu *c, gaddr ds, gaddr sp, gaddr pic, gaddr list, int edges) {

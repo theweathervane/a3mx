@@ -410,3 +410,418 @@ SFA_FUNC(08869860, input_count_or_reset) {
     if (hit != 0) { ARG(2) = count; f_088699D8(c); }
     else { ARG(2) = 0; ARG(0) = count; ARG(1) = fighter; f_088681F8(c); }
 }
+
+#define F_HELD_DIRS       764           /* u16: the directions held, low four bits */
+
+/* (fighter, timer, input): one step of a direction input: the input's four direction bits (its +2)
+   against those the fighter holds, any of them with bit 0x2000, else exactly them. A match counts the
+   timer's +4 down, and at 0 one more is done (+0 on, +1 = 1); the timer moves on. Otherwise it is
+   cleared. */
+SFA_FUNC(088690EC, input_direction_step) {
+    gaddr fighter = ARG(0), timer = ARG(1), input = ARG(2);
+    uint32_t want = *H(input + 2);
+    uint32_t dirs = want & 0xF, held = *H(fighter + F_HELD_DIRS) & 0xF;
+    ARG(0) = timer;
+    int match = (want & 0x2000) ? (held & dirs) != 0 : held == dirs;
+    if (!match) { f_088681F8(c); return; }
+    uint32_t left = ((uint32_t)*B(timer + 4) - 1u) & 0xFF;
+    *B(timer + 4) = (uint8_t)left;
+    if (left == 0) {
+        *B(timer) = (uint8_t)(*B(timer) + 1);
+        *B(timer + 1) = 1;
+    }
+    f_08868208(c);
+}
+
+/* (fighter, timer, input): a direction input's step starts: one more done, its count the input's first
+   byte (6 for a fighter with +251 set), then the direction step. */
+SFA_FUNC(08869094, input_step_start) {
+    gaddr fighter = ARG(0), timer = ARG(1), input = ARG(2);
+    *B(timer) = (uint8_t)(*B(timer) + 1);
+    *B(timer + 4) = S8(fighter + 251) == 0 ? (uint8_t)*H(input) : 6;
+    ARG(0) = fighter; ARG(1) = timer; ARG(2) = input; f_088690EC(c);
+}
+
+/* (fighter, n): whether any move slot among its buttons holds command n. */
+SFA_FUNC(08867C84, command_in_buttons) { f_08867BF0(c); RETURN(c->r[2] != 0); }
+
+void f_08868214(Cpu *c);   /* (timer) */
+void f_088688EC(Cpu *c);   /* (fighter, timer): whether to take 0x08868214 */
+
+/* (fighter, timer): the timer's count (+4) runs down: at 0 it is cleared; else it moves on, by
+   0x08868214 when 0x088688EC says so. */
+SFA_FUNC(08868878, timer_step) {
+    gaddr timer = ARG(1);
+    uint8_t left = (uint8_t)(*B(timer + 4) - 1);
+    *B(timer + 4) = left;
+    if (left == 0) { ARG(0) = timer; f_088681F8(c); return; }
+    f_088688EC(c);
+    uint32_t take = c->r[2];
+    ARG(0) = timer;
+    if (take != 0) f_08868214(c);
+    else f_08868208(c);
+}
+
+void f_08877258(Cpu *c);   /* (fighter, pattern): whether the computer goes for it */
+
+#define F_IS_CPU          373
+#define F_HELD_BEFORE     754           /* u16: the buttons held the frame before */
+#define CPU_INPUT_PATTERN 0x08A22BA0u
+
+/* (fighter): how many of its two kinds of input are in: for a person a change of direction (the low
+   four bits of the held buttons against the frame before) and a button pressed (bits 4 - 9); for the
+   computer two checks against CPU_INPUT_PATTERN. */
+SFA_FUNC(08863D70, inputs_in) {
+    gaddr fighter = ARG(0);
+    uint32_t n = 0;
+    if (S8(fighter + F_IS_CPU) == 0) {
+        if (((*H(fighter + F_HELD) ^ *H(fighter + F_HELD_BEFORE)) & 0xF) != 0) n = 1;
+        if (*H(fighter + F_PRESSED) & 0x3F0) n = (n + 1) & 0xFFFF;
+    } else {
+        ARG(0) = fighter; ARG(1) = CPU_INPUT_PATTERN; f_08877258(c);
+        if (c->r[2] != 0) n = 1;
+        ARG(0) = fighter; ARG(1) = CPU_INPUT_PATTERN; f_08877258(c);
+        if (c->r[2] != 0) n = (n + 1) & 0xFFFF;
+    }
+    RETURN(n);
+}
+
+#define F_BUTTON_COMMANDS 1150          /* s16 x 8: the command each button stands for */
+
+/* (fighter): 1 when one of its new presses is the button for command 0x36, 2 for 0x37, 0 for neither;
+   the first pressed of the eight that is either decides. */
+SFA_FUNC(088679BC, new_press_36_or_37) {
+    gaddr fighter = ARG(0);
+    ARG(0) = fighter; ARG(1) = 0; f_08867794(c);
+    uint32_t pressed = c->r[2];
+    uint32_t found = 0;
+    for (uint32_t i = 0; i < 8; i++) {
+        if (!(pressed & (1u << i))) continue;
+        int32_t command = S16(fighter + 2 * i + F_BUTTON_COMMANDS);
+        if (command == 0x36) { found = 1; break; }
+        if (command == 0x37) { found = 2; break; }
+    }
+    RETURN(found);
+}
+
+/* ---- a command's elements: held buttons, directions, releases, buttons ------------------------- */
+/* (fighter, state, table): the command's state is +0 its step, +1 its element, +2 / +4 two timers; the
+   table holds a word for each element (the low four bits a direction, bits 4 .. 9 buttons, bit 10 hold,
+   bit 13 any of them). The argument registers the PSP code leaves are left the same (ARG(n)). */
+
+#define S_STEP         0
+#define S_ELEMENT      1
+#define S_HOLD         2
+#define S_TIMER        4
+#define E_HOLD         0x400
+#define E_ANY          0x2000
+
+static void on_state(Cpu *c, gaddr state, GuestFunc fn) { ARG(0) = state; fn(c); }
+
+/* (fighter, state, table): a held-button element's timer: +4 counts down, and each time it runs out +2
+   drops by 2 (0 ends it, else +4 = 2). With no buttons, or none the element names, the command fails;
+   the light / medium / heavy pairs need +2 under 2 / 4 / 6 to fail, else it holds. */
+SFA_FUNC(088693B0, cmd_hold_buttons) {
+    gaddr fighter = ARG(0), state = ARG(1), table = ARG(2);
+    uint32_t t4 = (uint32_t)(*B(state + S_TIMER) - 1);
+    ARG(3) = t4 & 0xFF; ARG(4) = t4;
+    *B(state + S_TIMER) = (uint8_t)t4;
+    if ((t4 & 0xFF) == 0) {
+        uint32_t hold = (uint32_t)(*B(state + S_HOLD) - 2) & 0xFF;
+        *B(state + S_HOLD) = (uint8_t)hold;
+        if (hold == 0) { on_state(c, state, f_088681F8); return; }
+        *B(state + S_TIMER) = 2;
+    }
+    uint32_t element = *H(table + *B(state + S_ELEMENT) * 2);
+    uint32_t buttons = (*H(fighter + F_PRESSED) | *H(fighter + 762)) & 0x3F0;
+    ARG(2) = element;
+    GuestFunc next = f_08868208;
+    if (buttons != 0) {
+        uint32_t m = buttons & element & 0xFFFF;
+        ARG(2) = m;
+        if (m != 0) {
+            int limit = (m & 0x90) ? 2 : (m & 0x120) ? 4 : (m & 0x240) ? 6 : 0;
+            if (limit != 0 && *B(state + S_HOLD) >= (uint32_t)limit) next = f_08868214;
+        }
+    }
+    on_state(c, state, next);
+}
+
+/* (fighter, state, table): a command element: with bit 13 the stick must share a direction with it,
+   without it match exactly (an empty element is the wait 0x0886806C); a mismatch fails. A matched
+   element with bit 10 moves on (the next step and element, +4 = 0xA, +2 = 6) into the held-button
+   timer, otherwise the wait. */
+SFA_FUNC(088692C4, cmd_element) {
+    gaddr fighter = ARG(0), state = ARG(1), table = ARG(2);
+    uint32_t index = *B(state + S_ELEMENT);
+    uint32_t element = *H(table + index * 2);
+    uint32_t stick = *H(fighter + F_HELD_DIRS) & 0xF, dir = element & 0xF;
+    RETURN(element & E_ANY);
+    if (element & E_ANY) {
+        if ((stick & dir) == 0) { on_state(c, state, f_08868208); return; }
+    } else if (element == 0) {
+        ARG(0) = fighter; ARG(1) = state; ARG(2) = fighter; f_0886806C(c);
+        return;
+    } else if (stick != dir) { on_state(c, state, f_08868208); return; }
+    ARG(3) = table;
+    if (element & E_HOLD) {
+        *B(state + S_STEP) = (uint8_t)(*B(state + S_STEP) + 1);
+        *B(state + S_ELEMENT) = (uint8_t)(index + 1);
+        *B(state + S_TIMER) = 0xA; *B(state + S_HOLD) = 6;
+        ARG(4) = 6;
+        ARG(0) = fighter; ARG(1) = state; ARG(2) = table; f_088693B0(c);
+    } else { ARG(0) = fighter; ARG(1) = state; ARG(2) = fighter; f_0886806C(c); }
+}
+
+/* (fighter, state, table): the element's timer +4 counts down: out of time it ends, else the element
+   check. */
+SFA_FUNC(0886926C, cmd_element_timed) {
+    gaddr fighter = ARG(0), state = ARG(1), table = ARG(2);
+    uint32_t t4 = (uint32_t)(*B(state + S_TIMER) - 1);
+    ARG(4) = table;
+    *B(state + S_TIMER) = (uint8_t)t4;
+    ARG(3) = t4 & 0xFF; ARG(2) = fighter;
+    if ((t4 & 0xFF) == 0) { on_state(c, state, f_088681F8); return; }
+    ARG(3) = table; ARG(0) = fighter; ARG(1) = state; ARG(2) = table; f_088692C4(c);
+}
+
+/* (fighter, state, table): a release element: the stick must leave the first entry's direction (with
+   bit 13 share none of it, else differ), or the command fails; then the next step, the wait and the
+   element check. */
+SFA_FUNC(088691A0, cmd_release) {
+    gaddr fighter = ARG(0), state = ARG(1), table = ARG(2);
+    uint32_t element = *H(table + 2);
+    uint32_t stick = *H(fighter + F_HELD_DIRS) & 0xF, dir = element & 0xF;
+    int fail = (element & E_ANY) ? ((stick & dir) & 0xFFFF) != 0 : stick == dir;
+    if (fail) { on_state(c, state, f_08868208); return; }
+    *B(state + S_STEP) = (uint8_t)(*B(state + S_STEP) + 1);
+    ARG(0) = fighter; ARG(1) = state; f_0886806C(c);
+    ARG(0) = fighter; ARG(1) = state; ARG(2) = table; f_088692C4(c);
+}
+
+void f_0886766C(Cpu *c);   /* (fighter): the alternate setting */
+
+#define RANDOM_DELAYS  0x08A1B650u   /* by a random 0 .. 31 */
+#define SETTING_DELAYS 0x08A1B670u   /* by the alternate setting */
+
+/* (fighter, state): +1 on, and +4 a random delay plus the alternate setting's; then the step
+   0x08868208. */
+SFA_FUNC(08868184, cmd_random_wait) {
+    gaddr state = ARG(1);
+    f_0886766C(c);
+    uint32_t setting = c->r[2];
+    ARG(0) = (uint32_t)*B(state + S_ELEMENT) + 1;
+    *B(state + S_ELEMENT) = (uint8_t)ARG(0);
+    f_08821368(c);
+    uint32_t delay = *B(RANDOM_DELAYS + (c->r[2] & 0x1F));
+    ARG(2) = delay;
+    *B(state + S_TIMER) = (uint8_t)(delay + *B(SETTING_DELAYS + setting));
+    on_state(c, state, f_08868208);
+}
+
+/* (fighter, state, table): a button element: +1 cleared; with none of the element's buttons pressed it
+   ends, else the next step and, with bit 10, it holds, otherwise a random wait. */
+SFA_FUNC(08868514, cmd_button) {
+    gaddr fighter = ARG(0), state = ARG(1), table = ARG(2);
+    *B(state + S_ELEMENT) = 0;
+    uint32_t element = *H(table);
+    uint32_t m = *H(fighter + F_PRESSED) & (element & 0x3FF) & 0xFFFF;
+    ARG(2) = element; ARG(3) = state; ARG(4) = m; ARG(1) = fighter; ARG(0) = state;
+    if (m == 0) { f_088681F8(c); return; }
+    ARG(3) = (uint32_t)*B(state + S_STEP) + 1;
+    ARG(2) = element & E_HOLD;
+    *B(state + S_STEP) = (uint8_t)ARG(3);
+    if (element & E_HOLD) { f_08868214(c); return; }
+    ARG(2) = state; ARG(0) = fighter; ARG(1) = state; f_08868184(c);
+}
+
+/* (fighter, state, table): a button element that must match exactly (bit 13: any of them): +1 cleared;
+   no button, or (without bit 13) not exactly the held buttons, ends it; else the next step and, with
+   bit 10, it holds, otherwise a random wait. */
+SFA_FUNC(088682AC, cmd_button_exact) {
+    gaddr fighter = ARG(0), state = ARG(1), table = ARG(2);
+    *B(state + S_ELEMENT) = 0;
+    uint32_t element = *H(table);
+    uint32_t want = element & 0x3FF;
+    uint32_t m = *H(fighter + F_PRESSED) & want & 0xFFFF;
+    ARG(4) = state; ARG(3) = element; ARG(2) = want; ARG(5) = m; ARG(1) = fighter; ARG(0) = state;
+    int ok = m != 0;
+    if (ok && !(element & E_ANY)) {
+        ARG(4) = *H(fighter + F_HELD) & 0x3FF;
+        if (want != ARG(4)) ok = 0;
+    }
+    if (!ok) { f_088681F8(c); return; }
+    ARG(2) = (uint32_t)*B(state + S_STEP) + 1;
+    ARG(3) = element & E_HOLD;
+    *B(state + S_STEP) = (uint8_t)ARG(2);
+    if (element & E_HOLD) { f_08868214(c); return; }
+    ARG(2) = state; ARG(0) = fighter; ARG(1) = state; f_08868184(c);
+}
+
+void f_08867C84(Cpu *c);   /* (fighter, n): whether its buttons hold command n */
+/* ---- direction elements and the buttons as a byte ----------------------------------------------- */
+
+#define G_MODE_AT        114                 /* GAME + 114, s8 */
+#define PAD_WORDS        0x08E75BA0u         /* the pads' held words at +4, +48, +92 */
+#define F_OWN_BUTTONS    362                 /* u16: its own buttons in mode 2 */
+#define F_PAD            775                 /* s8: which pad */
+
+/* Whether the directions the element wants are all held, else whether its buttons hold command `n`. */
+static int dir_held(Cpu *c, gaddr fighter, gaddr element, uint32_t n) {
+    uint32_t want = *H(element);
+    if (((*H(fighter + F_HELD_DIRS) & 0x3F0 & want) & 0xFFFF) == want) return 1;
+    ARG(0) = fighter; ARG(1) = n; f_08867C84(c);
+    return c->r[2] != 0;
+}
+
+/* (fighter, timer, element, n): held, the timer's next step with a 0x20-frame window and +2 cleared
+   (it moves on); else it lapses. */
+SFA_FUNC(0886954C, command_dir_step) {
+    gaddr fighter = ARG(0), timer = ARG(1), element = ARG(2);
+    uint32_t n = ARG(3);
+    if (!dir_held(c, fighter, element, n)) { on_state(c, timer, f_088681F8); return; }
+    *B(timer + S_STEP) = (uint8_t)(*B(timer + S_STEP) + 1);
+    *B(timer + S_TIMER) = 0x20;
+    *H(timer + S_HOLD) = 0;
+    on_state(c, timer, f_08868208);
+}
+
+/* (fighter, timer, element, n): held, +2 counts up and +4 down, the next step at 0 (it moves on either
+   way); else it lapses. */
+SFA_FUNC(088695E0, command_dir_hold) {
+    gaddr fighter = ARG(0), timer = ARG(1), element = ARG(2);
+    uint32_t n = ARG(3);
+    if (!dir_held(c, fighter, element, n)) { on_state(c, timer, f_088681F8); return; }
+    *H(timer + S_HOLD) = (uint16_t)(*H(timer + S_HOLD) + 1);
+    uint32_t left = (uint32_t)*B(timer + S_TIMER) - 1;
+    *B(timer + S_TIMER) = (uint8_t)left;
+    if ((left & 0xFF) == 0) *B(timer + S_STEP) = (uint8_t)(*B(timer + S_STEP) + 1);
+    on_state(c, timer, f_08868208);
+}
+
+/* (fighter): its buttons as a byte (0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x4000, 0x8000 into bits
+   0 - 7): its own +362 in mode 2, else the pad its +775 names (0, 1, 2; none above 2). a0 and a1 are left
+   with bits 15 and 14, as the PSP code leaves them. */
+SFA_FUNC(088678B0, fighter_buttons_byte) {
+    gaddr fighter = ARG(0);
+    uint32_t v;
+    ARG(2) = (uint32_t)S8(0x08E75910u + G_MODE_AT);
+    if (S8(0x08E75910u + G_MODE_AT) == 2) v = *H(fighter + F_OWN_BUTTONS);
+    else {
+        int32_t pad = S8(fighter + F_PAD);
+        if (pad < 0) v = (uint32_t)pad;
+        else if (pad <= 2) v = *W(PAD_WORDS + 4 + 44 * (uint32_t)pad) & 0xFFFF;
+        else v = 0;
+    }
+    static const uint32_t bit[8] = { 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x4000, 0x8000 };
+    uint32_t r = 0;
+    for (int i = 0; i < 8; i++) if (v & bit[i]) r |= 1u << i;
+    ARG(1) = v & 0x4000;
+    ARG(0) = v & 0x8000;
+    RETURN(r);
+}
+
+/* ---- a command step against the buttons held ------------------------------------------------------- */
+
+void f_08868214(Cpu *c);   /* (state): the command's step taken */
+void f_08869FEC(Cpu *c);   /* (fighter): 1 when all three punches count as pressed */
+void f_0886A048(Cpu *c);   /* (fighter): the same for the kicks */
+
+/* (fighter, state, table): the state's timer (+4) counts down (at 0 it lapses); else the table's
+   element for its place (+1) against the buttons held: 0x1800 always moves on; with 0x1000 one of its
+   buttons held, and for 0x4000 / 0x8000 all three punches / kicks (or their press), takes the step,
+   else it moves on; without 0x1000 any of its buttons held takes the step, none moves on. */
+SFA_FUNC(08867EA8, fighter_command_step) {
+    gaddr fighter = ARG(0), state = ARG(1), table = ARG(2);
+    uint32_t left = (uint32_t)*B(state + 4) - 1;
+    *B(state + 4) = (uint8_t)left;
+    if ((left & 0xFF) == 0) { on_state(c, state, f_088681F8); return; }
+    uint32_t element = *H(table + 2u * *B(state + 1));
+    uint32_t held = (*H(fighter + 760) | *H(fighter + 762)) & 0xFFFF;
+    uint32_t buttons = element & 0x3F0;
+    if ((element & 0x1800) == 0x1800) { on_state(c, state, f_08868208); return; }
+    if (!(element & 0x1000)) { on_state(c, state, (buttons & held) ? f_08868214 : f_08868208); return; }
+    held &= buttons;
+    if (element & 0x4000) {
+        if ((held & 0x70) == 0x70) { on_state(c, state, f_08868214); return; }
+        ARG(0) = fighter; f_08869FEC(c);
+        if (c->r[2] != 0) { on_state(c, state, f_08868214); return; }
+    }
+    int ok = 0;
+    if (element & 0x8000) {
+        if ((held & 0x380) == 0x380) ok = 1;
+        else { ARG(0) = fighter; f_0886A048(c); ok = c->r[2] != 0; }
+    }
+    on_state(c, state, ok ? f_08868214 : f_08868208);
+}
+
+/* ---- characters' move inputs tried in order ---------------------------------------------------- */
+
+void f_089B5168(Cpu *c); void f_089B5238(Cpu *c); void f_089B52EC(Cpu *c); void f_089B543C(Cpu *c);
+void f_089B54E8(Cpu *c); void f_089B53A0(Cpu *c); void f_089B5594(Cpu *c); void f_089B563C(Cpu *c);
+void f_089B56DC(Cpu *c); void f_089B577C(Cpu *c);
+void f_089B92E0(Cpu *c); void f_089B9500(Cpu *c); void f_089B93A8(Cpu *c); void f_089B9454(Cpu *c);
+void f_089B9614(Cpu *c); void f_089B9734(Cpu *c); void f_089B9A10(Cpu *c); void f_089B97DC(Cpu *c);
+void f_089B9880(Cpu *c); void f_089B9AC4(Cpu *c); void f_089B9B50(Cpu *c); void f_089B9BF0(Cpu *c);
+void f_089C0980(Cpu *c); void f_089C09B8(Cpu *c); void f_089C0AA8(Cpu *c); void f_089C0B54(Cpu *c);
+void f_089C0C08(Cpu *c); void f_089C0D20(Cpu *c); void f_089C0DC0(Cpu *c); void f_089C0E68(Cpu *c);
+void f_089C0F04(Cpu *c); void f_089C0FB0(Cpu *c); void f_089C1104(Cpu *c); void f_089C1064(Cpu *c);
+void f_089C6E10(Cpu *c); void f_089C77A0(Cpu *c); void f_089C7594(Cpu *c); void f_089C7640(Cpu *c);
+void f_089C7220(Cpu *c); void f_089C76FC(Cpu *c); void f_089C7360(Cpu *c); void f_089C7474(Cpu *c);
+void f_089C72C0(Cpu *c); void f_089C785C(Cpu *c); void f_089C6F74(Cpu *c); void f_089C6ED8(Cpu *c);
+
+/* Each input in turn with the fighter until one answers; whether one did. */
+static int inputs_tried(Cpu *c, gaddr fighter, const GuestFunc *inputs, int n) {
+    for (int i = 0; i < n; i++) { ARG(0) = fighter; inputs[i](c); if (c->r[2] != 0) return 1; }
+    return 0;
+}
+
+/* (fighter): a character's move inputs, ten in the game's order (the throw last). */
+SFA_FUNC(089B5050, move_tries_b5050) {
+    static const GuestFunc inputs[10] = { f_089B5168, f_089B5238, f_089B52EC, f_089B543C, f_089B54E8,
+                                          f_089B53A0, f_089B5594, f_089B563C, f_089B56DC, f_089B577C };
+    inputs_tried(c, ARG(0), inputs, 10);
+}
+
+/* (fighter): another character's twelve. */
+SFA_FUNC(089B920C, move_tries_b920c) {
+    static const GuestFunc inputs[12] = { f_089B92E0, f_089B9500, f_089B93A8, f_089B9454, f_089B9614, f_089B9734,
+                                          f_089B9A10, f_089B97DC, f_089B9880, f_089B9AC4, f_089B9B50, f_089B9BF0 };
+    inputs_tried(c, ARG(0), inputs, 12);
+}
+
+/* (fighter): another character: 0x089C0980 first whatever it says, then eleven. */
+SFA_FUNC(089C08B4, move_tries_c08b4) {
+    static const GuestFunc inputs[11] = { f_089C09B8, f_089C0AA8, f_089C0B54, f_089C0C08, f_089C0D20, f_089C0DC0,
+                                          f_089C0E68, f_089C0F04, f_089C0FB0, f_089C1104, f_089C1064 };
+    gaddr fighter = ARG(0);
+    f_089C0980(c);
+    inputs_tried(c, fighter, inputs, 11);
+}
+
+/* (fighter): another character: one, then six with GAME + 74 set or eight without (in another order),
+   then three more, the throw among them. */
+SFA_FUNC(089C6CC4, move_tries_c6cc4) {
+    static const GuestFunc first[1] = { f_089C6E10 };
+    static const GuestFunc flagged[6] = { f_089C77A0, f_089C7594, f_089C7640, f_089C7220, f_089C76FC, f_089C7360 };
+    static const GuestFunc plain[8] = { f_089C7474, f_089C77A0, f_089C7594, f_089C72C0,
+                                        f_089C7640, f_089C7220, f_089C76FC, f_089C7360 };
+    static const GuestFunc last[3] = { f_089C785C, f_089C6F74, f_089C6ED8 };
+    gaddr fighter = ARG(0);
+    if (inputs_tried(c, fighter, first, 1)) return;
+    int took = S8(GAME + 74) != 0 ? inputs_tried(c, fighter, flagged, 6) : inputs_tried(c, fighter, plain, 8);
+    if (!took) inputs_tried(c, fighter, last, 3);
+}
+
+/* ---- two-button presses ----------------------------------------------------------------------- */
+
+/* (fighter): light kick with heavy punch, or light punch with heavy kick, just pressed. */
+SFA_FUNC(0886A0A4, pressed_lk_hp_or_lp_hk) {
+    uint32_t pressed = *H(ARG(0) + F_PRESSED);
+    RETURN(((pressed & 0x80) && (pressed & 0x40)) || ((pressed & 0x10) && (pressed & 0x200)));
+}
+/* (fighter): middle kick with heavy punch, or middle punch with heavy kick, just pressed. */
+SFA_FUNC(0886A0F4, pressed_mk_hp_or_mp_hk) {
+    uint32_t pressed = *H(ARG(0) + F_PRESSED);
+    RETURN(((pressed & 0x100) && (pressed & 0x40)) || ((pressed & 0x20) && (pressed & 0x200)));
+}

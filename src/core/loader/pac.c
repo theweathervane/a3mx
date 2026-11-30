@@ -84,9 +84,10 @@ static gaddr entry_destination(Cpu *c, LoadRequest *r, uint32_t type, uint32_t s
         return *texture_staging;
     }
     case KIND_FIGHTER_A: case KIND_FIGHTER_B: case KIND_FIGHTER_C: {
-        gaddr table = kind == KIND_FIGHTER_A ? FIGHTER_A_TABLE : kind == KIND_FIGHTER_B ? FIGHTER_B_TABLE : FIGHTER_C_TABLE;
+        uint32_t list = (uint32_t)r->fighter_slot;
+        gaddr by_list = kind == KIND_FIGHTER_A ? list_pictures_at(list) : kind == KIND_FIGHTER_B ? list_tiles_at(list) : list_palettes_at(list);
         gaddr at = *W(FIGHTER_HEAP_USED) + FIGHTER_HEAP;
-        W(table)[r->fighter_slot] = at;
+        *W(by_list) = at;
         return at;
     }
     case KIND_00020000: return W(TABLE_00020000)[type & 0xF];

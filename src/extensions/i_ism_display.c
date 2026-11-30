@@ -25,6 +25,7 @@
  */
 #include "rt.h"
 #include "ext_features.h"
+#include "select/slot_tables.h"
 #include <string.h>
 
 void f_0880E434(Cpu *c);
@@ -293,7 +294,7 @@ int ism_presentation_shape(Cpu *c, uint32_t a0, int after) {
 #define PIC_V         0x2C
 #define PIC_Z         0x2B
 #define PIC_DASH_ISM  0x2E
-#define PICTURE_LISTS 0x08E75AD8u
+#define PICTURE_LISTS list_pictures_at(0)
 #define RANK_LIST     22
 #define CACHE_PAGES   0x08B0C334u   /* a cached page's texels: *(this + its flags * 24) */
 #define I_HUE         52.0f         /* degrees: the wipe's yellow */

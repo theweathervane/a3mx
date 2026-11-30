@@ -613,3 +613,115 @@ SFA_FUNC(08895338, game_select_speed_enter)     { SELECT_FRAME(0x20, speed_enter
 SFA_FUNC(088953CC, game_select_speed_choose)    { SELECT_FRAME(0x20, speed_choose(c, ARG(0))); }
 SFA_FUNC(088954A0, game_select_speed_wait)      { choice_wait(ARG(0), DONE_SPEED); }
 SFA_FUNC(088969FC, game_select_count_choice)    { count_choice(ARG(0)); }
+
+/* ---- the cursor reset, and the entries put into the grid ---- */
+
+#define G_STYLES_ON    156           /* s8: styles can be chosen */
+#define BOX_PICTURES   0x08A28418u   /* 6 bytes a box: +4 its picture; +286 / +688 the rows below */
+#define FACES          0x08A27020u   /* u16 by character */
+#define EMPTY_ENTRIES  0x08A27074u   /* u16 by entry */
+#define CHARACTER_BOXES 0x08A26FCEu  /* s8 by character: its grid box */
+#define CHARACTER_PICS 0x08A2708Cu   /* s8 by character: its box picture */
+#define CHARACTERS     36
+#define NO_PICTURE     0x4000
+
+void f_088D5ECC(Cpu *c);   /* (): waiting on the network */
+void f_088D7C4C(Cpu *c);   /* (): a network battle with +35 */
+void f_088939AC(Cpu *c);   /* (): the mode is not a team mode */
+
+static void done_add(gaddr me, uint16_t bits) { *H(me + F_DONE) = (uint16_t)(S16(me + F_DONE) | bits); }
+static uint32_t barred(Cpu *c, uint32_t ch) { ARG(0) = ch; f_0889472C(c); return c->r[2]; }
+
+/* (cursor): its state and flags cleared (the parts done keep their low three bits, the speed done
+   without a speed to choose); the style done when only NORMAL is offered or styles are off, copied to
+   what it chose; character 0x13 becomes Gen and a barred one the first that is not; outside a network
+   wait, in modes 1 / 6 or a network session, the styles cleared. In a network session the rule may
+   pick the style (1 MAZI, 2 SAIKYO, 3 CLASSICAL with no ISM) and the lobby from 2 the ISM (it less 3).
+   The style is done as well in a network battle with +35. */
+SFA_FUNC(08896DE8, select_cursor_reset) {
+    gaddr me = ARG(0);
+    *B(me + F_RANDOM_BOX) = 0;
+    *B(me + F_STATE) = 0;
+    *H(me + F_DONE) = (uint16_t)(S16(me + F_DONE) & 7);
+    *B(me + F_RANDOM_HIGH) = 0;
+    if (S8(GAME + G_SPEED_BASE) == 0) done_add(me, DONE_SPEED);
+    ARG(0) = me; f_088A4F1C(c);
+    if (((c->r[2] & ~0x10u) & 0xFF) == 1) done_add(me, DONE_STYLE);
+    int32_t ch = S8(me + F_CHARACTER);
+    if (S8(GAME + G_STYLES_ON) == 0) done_add(me, DONE_STYLE);
+    *B(me + F_CHOSEN) = (uint8_t)S16(me + F_DONE);
+    if (ch == CH_GEN_X) { *B(me + F_CHARACTER) = CH_GEN; ch = S8(me + F_CHARACTER); }
+    if (barred(c, (uint32_t)ch) != 0)
+        for (uint32_t k = 0; k < CHARACTERS; k++)
+            if (barred(c, k) == 0) { *B(me + F_CHARACTER) = (uint8_t)k; break; }
+    f_088D5ECC(c);
+    if (c->r[2] == 0) {
+        int8_t mode = S8(GAME + G_MODE);
+        if (mode == 1 || mode == 6 || S8(GAME + G_NET) != 0) {
+            *B(me + F_ISM_FIXED) = 0; *B(me + F_STYLE_1_ON) = 0; *B(me + F_STYLE_2_ON) = 0; *B(me + F_STYLE_4_ON) = 0;
+        }
+    }
+    if (S8(GAME + G_NET) != 0) {
+        if (S8(GAME + G_STYLES_ON) == 0 && S8(GAME + G_NET_RULE) != 0) {
+            done_add(me, DONE_STYLE);
+            switch (S8(GAME + G_NET_RULE)) {
+            case 1: *B(me + F_STYLE_1_ON) = 1; break;
+            case 2: *B(me + F_STYLE_2_ON) = 1; break;
+            case 3:
+                *B(me + F_ISM_FIXED) = 1; *B(me + F_ISM) = 0xFF; *B(me + F_LAST_ISM) = 0xFF;
+                done_add(me, DONE_ISM);
+                break;
+            }
+        }
+        if (S8(GAME + G_NET_LOBBY) >= 2) {
+            done_add(me, DONE_ISM);
+            uint8_t ism = (uint8_t)(S8(GAME + G_NET_LOBBY) - 3);
+            *B(me + F_ISM) = ism; *B(me + F_LAST_ISM) = ism;
+        }
+    }
+    f_088D7C4C(c);
+    if (c->r[2] != 0) done_add(me, DONE_STYLE);
+}
+
+/* Keeps a picture's bit 15 and sets the rest. */
+static void picture_set(gaddr at, uint16_t picture) { *H(at) = (uint16_t)((*H(at) & 0x8000) | picture); }
+
+/* (): the six saved entries into the character grid at their boxes: one in use (not in World Tour) by
+   its character with its face, otherwise none with the entry's own empty picture; then the 36
+   characters' boxes shown, or emptied for a barred one. In the team modes the players' entries are
+   cleared instead. */
+SFA_FUNC(088939DC, select_entries_into_grid) {
+    f_088939AC(c);
+    if (c->r[2] == 0) {
+        for (uint32_t i = 0; i < 2 * ENTRY_SIZE; i++) *B(ENTRIES + i) = 0;
+        return;
+    }
+    int8_t mode = S8(GAME + G_MODE);
+    for (uint32_t k = 0; k < 6; k++) {
+        gaddr entry = SAVED_ENTRIES + k * ENTRY_SIZE, picture = BOX_PICTURES + k * 6;
+        gaddr box = GRID + (uint32_t)(int32_t)S8(ENTRY_BOXES + k);
+        if (S8(entry) == 0 || mode == MODE_WORLD_TOUR) {
+            *B(box) = 0xFF;
+            *H(picture + 4) = NO_PICTURE;
+            *H(picture + 286) = *H(EMPTY_ENTRIES + k * 2);
+        } else {
+            int8_t ch = S8(entry + 1);
+            *B(box) = (uint8_t)ch;
+            *H(picture + 286) = 0x27;
+            *H(picture + 4) = *H(FACES + (uint32_t)(int32_t)ch * 2);
+        }
+    }
+    for (uint32_t ch = 0; ch < CHARACTERS; ch++) {
+        uint32_t is_barred = barred(c, ch);
+        gaddr picture = BOX_PICTURES + (uint32_t)(int32_t)S8(CHARACTER_PICS + ch) * 6;
+        uint16_t face = *H(FACES + ch * 2);
+        if (is_barred) {
+            *B(GRID + (uint32_t)(int32_t)S8(CHARACTER_BOXES + ch)) = 0xFF;
+            picture_set(picture + 4, NO_PICTURE);
+            picture_set(picture + 688, face);
+        } else {
+            picture_set(picture + 688, NO_PICTURE);
+            picture_set(picture + 4, face);
+        }
+    }
+}

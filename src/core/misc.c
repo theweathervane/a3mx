@@ -8,6 +8,7 @@
 #define RING_NEXT    0x092D9EEDu     /* u8: the entry the next call fills */
 
 #include "guest_mem.h"
+#include "select/slot_tables.h"
 
 /* Four values into the next entry of a 64-entry ring. */
 SFA_FUNC(08809A08, ring_put) {
@@ -127,16 +128,16 @@ SFA_FUNC(0880A028, queues_reset) {
    cleared and 0x08808424 run with 5, with the first two buffers lent to 0x08A055DC (+52, +56) and
    0x088D7EA0 set to 1 meanwhile. */
 SFA_FUNC(088156FC, record_clear_and_run_5) {
-    gaddr saved = c->r[16], lend = 0x08A055DCu;
+    gaddr saved = c->r[16], lend = SLOT_NOTES;
     c->r[29] -= 0x20;
     c->r[4] = 1; f_088D7EA0(c);
     gaddr record = 0x08E76088u + *B(0x08E76084u) * 216u;
     *B(record + 202) = 0; *B(record + 203) = 0; *H(record + 208) = 0;
     c->r[16] = lend;
-    *W(lend + 52) = QUEUE_BUFFERS; *W(lend + 56) = QUEUE_BUFFERS + 0x800u;
+    *W(slot_tile_area_note_at(0)) = QUEUE_BUFFERS; *W(slot_tile_area_note_at(1)) = QUEUE_BUFFERS + 0x800u;
     *B(record + 204) = 0;
     c->r[4] = 5; f_08808424(c);
-    *W(lend + 52) = 0; *W(lend + 56) = 0;
+    *W(slot_tile_area_note_at(0)) = 0; *W(slot_tile_area_note_at(1)) = 0;
     c->r[4] = 0; f_088D7EA0(c);
     c->r[29] += 0x20;
     c->r[16] = saved;
@@ -286,4 +287,28 @@ SFA_FUNC(08836AA8, growing_value_limit) {
         if (limit < v) *H(GROWING) = (uint16_t)limit;
         if (entry >= 7 || entry == 2 || entry == 5) { if (!(limit < (int16_t)*H(GROWING))) *H(GROWING) = (uint16_t)limit; }
     } else if (!(limit < v)) *H(GROWING) = (uint16_t)limit;
+}
+
+/* ---- the game's random number ---- */
+
+#define TWISTER        0x08B01564u   /* 624 words, then its index (u16) at +2496 */
+#define TWISTER_INDEX  2496
+#define TWISTER_SIZE   0x270
+#define G_RANDOM       64            /* u16: the last number's low 16 bits */
+
+/* (): the next number of the Mersenne twister (twisted again when the index is back at 0), tempered;
+   its low 16 bits kept at GAME + 64, its low byte given. */
+SFA_FUNC(08820BE0, random_next) {
+    uint32_t i = *H(TWISTER + TWISTER_INDEX);
+    if (i == 0) f_08820A68(c);
+    uint32_t y = *W(TWISTER + i * 4);
+    uint32_t next = i == TWISTER_SIZE - 1 ? 0 : (i + 1) & 0xFFFF;
+    y ^= y >> 11;
+    y ^= (y << 7) & 0x9D2C5680u;
+    *H(TWISTER + TWISTER_INDEX) = (uint16_t)next;
+    y ^= (y << 15) & 0xEFC60000u;
+    y ^= y >> 18;
+    *H(GAME + G_RANDOM) = (uint16_t)y;
+    ARG(0) = y; ARG(1) = y & 0xFFFF; ARG(2) = 0xEFC60000u; ARG(3) = 0x9D2C5680u;
+    RETURN(y & 0xFF);
 }

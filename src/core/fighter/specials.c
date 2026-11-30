@@ -588,3 +588,1611 @@ SFA_FUNC(089435D8, special_39dc_punch) {
     ARG(0) = fighter; f_0886DB94(c);
     RETURN(1);
 }
+
+void f_08918D20(Cpu *c);   /* (fighter, shots): its start */
+
+/* (fighter): its start (0x08918D20) when none of its shots is out, or fewer than two with +251 set;
+   else 0. */
+SFA_FUNC(08918CCC, start_if_shots_few) {
+    gaddr fighter = ARG(0);
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    RETURN(0);
+    ARG(1) = shots;
+    if (S8(fighter + F_251) == 0 ? shots == 0 : (int32_t)shots < 2) f_08918D20(c);
+}
+
+/* (fighter): with the choice at 1 and a special allowed, special 0xC facing the opponent, flagged, with
+   the kick's strength; 1 then, else 0. */
+SFA_FUNC(08983F74, special_c_choice_1) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) != 1 || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    *B(fighter + F_SPECIAL) = 0xC;
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter): with a choice made (not negative) and a special allowed, special 0 facing the opponent,
+   flagged, with the kick's strength; 1 then, else 0. */
+SFA_FUNC(089063D0, special_0_kick_flagged) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) < 0 || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 0;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter): unless it is already in state 1 / 0 / 5, when a special may start, special 8 facing the
+   opponent and 1; otherwise +627 counts up and 0. */
+SFA_FUNC(0894984C, special_8_or_count) {
+    gaddr fighter = ARG(0);
+    int already = *B(fighter + F_STATE) == 1 && *B(fighter + F_STATE + 1) == 0 && *B(fighter + F_STATE + 2) == 5;
+    if (!already && special_may_start(c)) {
+        special_state(fighter);
+        *B(fighter + F_SPECIAL) = 8;
+        face_opponent(fighter);
+        RETURN(1);
+        return;
+    }
+    *B(fighter + F_627) = (uint8_t)(S8(fighter + F_627) + 1);
+    RETURN(0);
+}
+
+/* (fighter): with a choice made (not negative), few shots out (none, or fewer than two with +251) and
+   a special allowed, special 4 facing the opponent, flagged, with the punch's strength; 1 then, else 0. */
+SFA_FUNC(08901D44, special_4_few_shots) {
+    gaddr fighter = ARG(0);
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    int few = S8(fighter + F_251) != 0 ? (int32_t)shots < 2 : shots == 0;
+    if (S8(fighter + F_CHOICE) < 0 || !few || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 4;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+#define F_GAUGE        366           /* s16: the super gauge */
+
+/* (fighter): with the choice not at 1, a full first level of gauge (144) and a super allowed, super 0xA
+   at level 2 facing the opponent; 1 then, else 0. */
+SFA_FUNC(0890FDF0, super_a_level_2) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) == 1 || S16(fighter + F_GAUGE) < 144) { RETURN(0); return; }
+    f_0886C6EC(c);
+    if (c->r[2] == 0) { RETURN(0); return; }
+    *B(fighter + F_STATE) = 1; *B(fighter + F_STATE + 1) = 0;
+    *B(fighter + F_STATE + 2) = 8; *B(fighter + F_STATE + 3) = 0;
+    *B(fighter + F_SPECIAL) = 0xA;
+    face_opponent(fighter);
+    *B(fighter + F_552) = 2; *B(fighter + F_STRENGTH) = 2;
+    RETURN(1);
+}
+
+void f_0893D900(Cpu *c);   /* (fighter, 7, part) */
+
+#define F_PART_3B8     0x3B8         /* a part of the fighter's own; +4 its state */
+
+/* (fighter): special 0 at once, facing the opponent (also as +78), its part at +0x3B8 off, then
+   0x0893D900 (7, the part). */
+SFA_FUNC(0893D7C0, special_0_with_part) {
+    gaddr fighter = ARG(0);
+    *B(fighter + F_STATE) = 1; *B(fighter + F_STATE + 1) = 0;
+    face_opponent(fighter);
+    *B(fighter + F_STATE + 2) = 7; *B(fighter + F_STATE + 3) = 0; *B(fighter + F_SPECIAL) = 0;
+    *B(fighter + F_FOLLOW_UP) = *B(fighter + F_FACING);
+    *B(fighter + F_PART_3B8 + 4) = 0;
+    ARG(1) = 7; ARG(2) = fighter + F_PART_3B8; f_0893D900(c);
+}
+
+/* (fighter, k): when a special may start, special k facing the opponent, flagged, with the kick's
+   strength; 1 then, else 0. */
+SFA_FUNC(0896C58C, special_k_kick) {
+    gaddr fighter = ARG(0);
+    uint32_t k = (uint32_t)(int32_t)(int8_t)ARG(1);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    *B(fighter + F_SPECIAL) = (uint8_t)k;
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter): with no choice made, a full first level of gauge (144) and a super allowed, super 9 at
+   level 2, flagged and facing the opponent; the gauge check's answer then, else 0. */
+SFA_FUNC(0899EEC4, super_9_level_2) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) != 0 || S16(fighter + F_GAUGE) < 144) { RETURN(0); return; }
+    f_0886C6EC(c);
+    if (c->r[2] == 0) { RETURN(0); return; }
+    *B(fighter + F_STATE) = 1; *B(fighter + F_STATE + 1) = 0;
+    *B(fighter + F_STATE + 2) = 8; *B(fighter + F_STATE + 3) = 0;
+    *B(fighter + F_SPECIAL) = 9;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1; *B(fighter + F_STRENGTH) = 2; *B(fighter + F_552) = 2;
+}
+
+#define F_196          196
+
+/* (fighter): with a choice made (not negative) and a special allowed, special 7 flagged and facing the
+   opponent, +196 cleared, with the punch's strength; 1 then, else 0. */
+SFA_FUNC(089A60A4, special_7_punch) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) < 0 || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 7;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    *B(fighter + F_196) = 0;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* (fighter): when a special may start, facing the opponent: with a punch down special 2 and the punch's
+   strength, else special 9 and the kick's; that start's answer, else 0. */
+SFA_FUNC(08914DEC, special_2_or_9) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    face_opponent(fighter);
+    ARG(0) = fighter;
+    if (((*H(fighter + F_PRESSED) | *H(fighter + F_RELEASED)) & 0x70) != 0) { *B(fighter + F_SPECIAL) = 2; f_0886DB94(c); }
+    else { *B(fighter + F_SPECIAL) = 9; f_0886DBE8(c); }
+}
+
+/* (fighter): when a special may start, special 0xC (with no choice made, i.e. negative) or 0, flagged
+   and facing the opponent, with the punch's strength; 1 then, else 0. */
+SFA_FUNC(08926100, special_c_or_0_punch) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    *B(fighter + F_SPECIAL) = S8(fighter + F_CHOICE) < 0 ? 0xC : 0;
+    special_state(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+void f_088D3BEC(Cpu *c);   /* (fighter): the other fighter in range, 0 for none */
+
+/* (fighter): the other fighter in range (0x088D3BEC), 0 for none. */
+SFA_FUNC(088D4110, other_in_range_2) { f_088D3BEC(c); }
+
+/* A super's state at level 2: 1 / 0 / 8 / 0, super n, facing the opponent, flagged. */
+static void super_at_level_2(gaddr fighter, uint32_t n) {
+    *B(fighter + F_STATE) = 1; *B(fighter + F_STATE + 1) = 0;
+    *B(fighter + F_STATE + 2) = 8; *B(fighter + F_STATE + 3) = 0;
+    *B(fighter + F_SPECIAL) = (uint8_t)n;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    *B(fighter + F_STRENGTH) = 2; *B(fighter + F_552) = 2;
+}
+
+/* With no choice made and the gauge as `full` says, whether a super may start (the other argument
+   registers left as they are). */
+static int super_may_start(Cpu *c, gaddr fighter, int full) {
+    if (S8(fighter + F_CHOICE) != 0 || !full) return 0;
+    f_0886C6EC(c);
+    return c->r[2] != 0;
+}
+
+/* (fighter): with no choice made, a full first level of gauge (144) and a super allowed, super 0xB at
+   level 2; the gauge check's answer then, else 0. */
+SFA_FUNC(088EF33C, super_b) {
+    gaddr fighter = ARG(0);
+    if (!super_may_start(c, fighter, S16(fighter + F_GAUGE) >= 144)) { RETURN(0); return; }
+    super_at_level_2(fighter, 0xB);
+}
+
+/* The same, answering 1 / 0. */
+SFA_FUNC(088F3194, super_b_1) {
+    gaddr fighter = ARG(0);
+    if (!super_may_start(c, fighter, S16(fighter + F_GAUGE) >= 144)) { RETURN(0); return; }
+    super_at_level_2(fighter, 0xB);
+    RETURN(1);
+}
+
+/* (fighter): with no choice made, the gauge at exactly 144 and a super allowed, super 9 at level 2;
+   1 then, else 0. */
+SFA_FUNC(089674D8, super_9_exact) {
+    gaddr fighter = ARG(0);
+    if (!super_may_start(c, fighter, S16(fighter + F_GAUGE) == 0x90)) { RETURN(0); return; }
+    super_at_level_2(fighter, 9);
+    RETURN(1);
+}
+
+/* (fighter): for character 0x13 when a special may start, special 3 facing the opponent, flagged, with
+   the kick's strength; 1 then, else 0. */
+SFA_FUNC(089494D4, special_3_char13) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHARACTER) != 0x13 || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 3;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter, k): when a special may start, special k facing the opponent, flagged, with the punch's
+   strength; 1 then, else 0. */
+SFA_FUNC(0896C4F8, special_k_punch) {
+    gaddr fighter = ARG(0);
+    uint32_t k = (uint32_t)(int32_t)(int8_t)ARG(1);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    *B(fighter + F_SPECIAL) = (uint8_t)k;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+void f_08934FCC(Cpu *c);   /* (fighter, 0): its start */
+
+/* (fighter): its start (0x08934FCC, 0) when none of its shots is out, or fewer than two with +251 set. */
+SFA_FUNC(08934F70, start_if_shots_few_0) {
+    gaddr fighter = ARG(0);
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    int few = S8(fighter + F_251) != 0 ? (int32_t)shots < 2 : shots == 0;
+    if (few) { ARG(1) = 0; f_08934FCC(c); }
+    else if (S8(fighter + F_251) == 0) ARG(1) = shots;
+}
+
+/* (fighter): with a choice made (not negative), +542 clear and a special allowed, special 9 flagged and
+   facing the opponent, with the kick's strength; 1 then, else 0. */
+SFA_FUNC(088FD578, special_9_kick) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) < 0 || S8(fighter + F_542) != 0 || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 9;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter): when a special may start, special 2 facing the opponent, flagged, with the punch's
+   strength; 1 then, else 0. */
+SFA_FUNC(089840B4, special_2_punch) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 2;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* (fighter): when a special may start, special 4 facing the opponent, flagged, with the kick's
+   strength, whose answer it gives; else 0. */
+SFA_FUNC(0899F084, special_4_kick) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 4;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DBE8(c);
+}
+
+/* (fighter): with a choice made (not negative) and a special allowed, special 0xE facing the opponent,
+   with the punch's strength; 1 then, else 0. */
+SFA_FUNC(088F74B8, special_e_punch) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) < 0 || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 0xE;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* ---- four characters' throws: the command, then the throw's own check ------------------------- */
+
+void f_0886A264(Cpu *c);   /* (fighter): the throw's command entered (fighter/state.c wraps it) */
+void f_0886C380(Cpu *c);   /* (fighter): a throw may start */
+void f_089B75A0(Cpu *c); void f_089BDD9C(Cpu *c); void f_089C3320(Cpu *c); void f_089CA0CC(Cpu *c);
+
+/* (fighter): when the command and the check both say 1, the character's own throw starts; whether. */
+static void throw_input(Cpu *c, GuestFunc start) {
+    gaddr fighter = ARG(0);
+    f_0886A264(c);
+    int ok = c->r[2] == 1;
+    if (ok) { ARG(0) = fighter; f_0886C380(c); ok = c->r[2] == 1; }
+    if (ok) { ARG(0) = fighter; start(c); }
+    RETURN(ok);
+}
+SFA_FUNC(089B577C, throw_input_b577c) { throw_input(c, f_089B75A0); }
+SFA_FUNC(089B9BF0, throw_input_b9bf0) { throw_input(c, f_089BDD9C); }
+SFA_FUNC(089C1104, throw_input_c1104) { throw_input(c, f_089C3320); }
+SFA_FUNC(089C6F74, throw_input_c6f74) { throw_input(c, f_089CA0CC); }
+
+void f_0886C8BC(Cpu *c);   /* (fighter): a special may start, for the choice 0 */
+
+/* (fighter): with the choice above 0 and a special allowed, or at 0 and 0x0886C8BC allowing it,
+   special 4 facing the opponent, flagged, with the punch's strength; 1 then, else 0. */
+SFA_FUNC(089B0DF4, special_4_by_choice) {
+    gaddr fighter = ARG(0);
+    int32_t choice = S8(fighter + F_CHOICE);
+    int ok = 0;
+    if (choice > 0) ok = special_may_start(c);
+    else if (choice == 0) { f_0886C8BC(c); ok = c->r[2] != 0; }
+    if (!ok) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 4;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* (fighter): with few shots out (none, or fewer than two with +251) and a special allowed, special 0xA
+   facing the opponent, flagged, with the punch's strength; 1 then, else 0. */
+SFA_FUNC(088F7710, special_a_few_shots) {
+    gaddr fighter = ARG(0);
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    int few = S8(fighter + F_251) != 0 ? (int32_t)shots < 2 : shots == 0;
+    if (!few || !special_may_start(c)) { RETURN(0); return; }
+    *B(fighter + F_SPECIAL) = 0xA;
+    face_opponent(fighter);
+    special_state(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* (fighter): with few shots out (none, or fewer than two with +251) and a special allowed, special 1
+   facing the opponent, flagged, with the punch's strength; 1 then, else 0. */
+SFA_FUNC(088EEF64, special_1_few_shots) {
+    gaddr fighter = ARG(0);
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    int few = S8(fighter + F_251) != 0 ? (int32_t)shots < 2 : shots == 0;
+    if (!few || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 1;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* (fighter): with few shots out (none, or fewer than two with +251) and a special allowed, special 5
+   flagged and facing the opponent, with the punch's strength; 1 then, else 0. */
+SFA_FUNC(0899B424, special_5_few_shots) {
+    gaddr fighter = ARG(0);
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    int few = S8(fighter + F_251) != 0 ? (int32_t)shots < 2 : shots == 0;
+    if (!few || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 5;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* (fighter): with few shots out (none, or fewer than two with +251) and a special allowed, special 0xA
+   facing the opponent, flagged, with the punch's strength; 1 then, else 0 (a second copy of
+   0x088F7710). */
+SFA_FUNC(088EF01C, special_a_few_shots_2) {
+    gaddr fighter = ARG(0);
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    int few = S8(fighter + F_251) != 0 ? (int32_t)shots < 2 : shots == 0;
+    if (!few || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 0xA;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+void f_088FDA68(Cpu *c);   /* (fighter) */
+void f_0898C5DC(Cpu *c);   /* (fighter) */
+
+/* (fighter): when a special may start, 0x088FDA68, then special 0 flagged and facing the opponent,
+   with the kick's strength; 1 then, else 0. */
+SFA_FUNC(088FD448, special_0_kick_da68) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    ARG(0) = fighter; f_088FDA68(c);
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 0;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter): when a special may start, special 1 facing the opponent (also as +78), +193 cleared,
+   flagged, with the punch's strength; 1 then, else 0. */
+SFA_FUNC(0893D9C4, special_1_punch_78) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    *B(fighter + F_STATE) = 1; *B(fighter + F_STATE + 1) = 0; *B(fighter + F_STATE + 2) = 7;
+    face_opponent(fighter);
+    *B(fighter + F_STATE + 3) = 0; *B(fighter + F_SPECIAL) = 1;
+    *B(fighter + F_193) = 0;
+    *B(fighter + F_FOLLOW_UP) = *B(fighter + F_FACING);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* (fighter): with no choice made, a full first level of gauge (144) and a super allowed, super 0xA at
+   level 2, flagged (the fighter keeps its facing); 1 then, else 0. */
+SFA_FUNC(0895CB48, super_a_full_gauge) {
+    gaddr fighter = ARG(0);
+    if (!super_may_start(c, fighter, S16(fighter + F_GAUGE) >= 144)) { RETURN(0); return; }
+    *B(fighter + F_STATE) = 1; *B(fighter + F_STATE + 1) = 0;
+    *B(fighter + F_STATE + 2) = 8; *B(fighter + F_STATE + 3) = 0;
+    *B(fighter + F_SPECIAL) = 0xA; *B(fighter + F_SPECIAL_FLAG) = 1;
+    *B(fighter + F_552) = 2; *B(fighter + F_STRENGTH) = 2;
+    RETURN(1);
+}
+
+/* (fighter): when a special may start, +836 = 1, special 1, 0x0898C5DC, then flagged and facing the
+   opponent, with the punch's strength; 1 then, else 0. */
+SFA_FUNC(0898A4DC, special_1_c5dc) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    *W(fighter + 836) = 1;
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 1;
+    ARG(0) = fighter; f_0898C5DC(c);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* ---- specials on the ground or in the air ----------------------------------------------------- */
+
+#define F_STANCE       192           /* 0 on the ground, 2 in the air, for the special's start */
+#define F_SPEED_Y      100           /* a word: below 0 while it falls */
+
+/* (fighter): whether a special may start in the air, the other argument registers left as they are. */
+static int air_special_may_start(Cpu *c) { f_0886C2B4(c); return c->r[2] != 0; }
+
+/* The height it needs over its floor: 0x40, or 0x58 while it falls. */
+static int32_t air_margin(gaddr fighter) { return (int32_t)*W(fighter + F_SPEED_Y) < 0 ? 0x58 : 0x40; }
+
+/* (fighter): with no choice made (negative): in the air once a special may start there (stance 2), on
+   the ground once one may (stance 0, facing the opponent); then special 2, flagged, with the kick's
+   strength; 1 then, else 0. */
+SFA_FUNC(08901BFC, special_2_ground_or_air) {
+    gaddr fighter = ARG(0);
+    int ok = 0;
+    if (S8(fighter + F_CHOICE) < 0) {
+        if (S8(fighter + F_AIRBORNE) != 0) { if ((ok = air_special_may_start(c))) *B(fighter + F_STANCE) = 2; }
+        else if ((ok = special_may_start(c))) { *B(fighter + F_STANCE) = 0; face_opponent(fighter); }
+    }
+    if (!ok) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 2;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter): in the air with a follow-up (+78 above 0) and the choice at 1, high enough over its floor
+   and a special allowed there: special 9, flagged and facing the opponent, with the kick's strength;
+   1 then, else 0. */
+SFA_FUNC(0895C6D8, special_9_air) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_AIRBORNE) == 0 || S8(fighter + F_FOLLOW_UP) <= 0 || S8(fighter + F_CHOICE) != 1) { RETURN(0); return; }
+    if (S16(fighter + F_Y) < S16(fighter + F_FLOOR) + air_margin(fighter)) { RETURN(0); return; }
+    if (!air_special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 9;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter): on the ground once a special may start (special 8), in the air with a follow-up and high
+   enough once one may there (special 9): flagged and facing the opponent, with the kick's strength;
+   1 then, else 0. */
+SFA_FUNC(089944C0, special_8_or_9) {
+    gaddr fighter = ARG(0);
+    int ok = 0;
+    if (S8(fighter + F_AIRBORNE) == 0) { if ((ok = special_may_start(c))) *B(fighter + F_SPECIAL) = 8; }
+    else if (S8(fighter + F_FOLLOW_UP) > 0) {
+        int32_t margin = (int32_t)*W(fighter + F_SPEED_Y) >= 0 ? 0x40 : 0x58;
+        if (S16(fighter + F_FLOOR) + margin < S16(fighter + F_Y) && (ok = air_special_may_start(c)))
+            *B(fighter + F_SPECIAL) = 9;
+    }
+    if (!ok) { RETURN(0); return; }
+    uint8_t towards = (uint8_t)S8(fighter + F_TOWARDS);
+    special_state(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    *B(fighter + F_FACING) = towards;
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter): with few shots out (none, or fewer than two with +251): in the air more than 0x30 over its
+   floor once a special may start there (special 4), on the ground once one may (special 1, facing the
+   opponent); then flagged, with the punch's strength; 1 then, else 0. */
+SFA_FUNC(088F7CD0, special_4_or_1_few_shots) {
+    gaddr fighter = ARG(0);
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    int few = S8(fighter + F_251) != 0 ? (int32_t)shots < 2 : shots == 0;
+    int ok = 0;
+    if (few) {
+        if (S8(fighter + F_AIRBORNE) != 0) {
+            if (air_special_may_start(c) && S16(fighter + F_FLOOR) + 0x30 < S16(fighter + F_Y)) { ok = 1; *B(fighter + F_SPECIAL) = 4; }
+        } else if (special_may_start(c)) { ok = 1; *B(fighter + F_SPECIAL) = 1; face_opponent(fighter); }
+    }
+    if (!ok) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* ---- more specials on the ground or in the air ------------------------------------------------ */
+
+/* (fighter): on the ground once a special may start, in the air while rising once one may there:
+   special 3 facing the opponent, flagged, with the kick's strength; 1 then, else 0. */
+SFA_FUNC(08994314, special_3_rising) {
+    gaddr fighter = ARG(0);
+    int ok = 0;
+    if (S8(fighter + F_AIRBORNE) == 0) ok = special_may_start(c);
+    else if ((int32_t)*W(fighter + F_SPEED_Y) >= 0) ok = air_special_may_start(c);
+    if (!ok) { RETURN(0); return; }
+    *B(fighter + F_SPECIAL) = 3;
+    face_opponent(fighter);
+    special_state(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter): in the air once a special may start there (special 3), on the ground once one may
+   (special 2, facing the opponent): flagged, with the kick's strength; 1 then, else 0. */
+static void special_3_or_2(Cpu *c) {
+    gaddr fighter = ARG(0);
+    int ok;
+    if (S8(fighter + F_AIRBORNE) != 0) { if ((ok = air_special_may_start(c))) *B(fighter + F_SPECIAL) = 3; }
+    else if ((ok = special_may_start(c))) { *B(fighter + F_SPECIAL) = 2; face_opponent(fighter); }
+    if (!ok) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+SFA_FUNC(088EF288, special_3_or_2_a) { special_3_or_2(c); }
+SFA_FUNC(089631C8, special_3_or_2_b) { special_3_or_2(c); }
+
+/* (fighter): in the air with a choice made (not negative) once a special may start there (special 0xD),
+   on the ground once one may (special 3, facing the opponent): flagged, with the kick's strength,
+   whose answer it gives; else 0. */
+SFA_FUNC(0892AD84, special_d_or_3) {
+    gaddr fighter = ARG(0);
+    int ok = 0;
+    if (S8(fighter + F_AIRBORNE) != 0) {
+        if (S8(fighter + F_CHOICE) >= 0 && (ok = air_special_may_start(c))) *B(fighter + F_SPECIAL) = 0xD;
+    } else if ((ok = special_may_start(c))) { face_opponent(fighter); *B(fighter + F_SPECIAL) = 3; }
+    if (!ok) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DBE8(c);
+}
+
+/* (fighter): in the air more than 0x28 over its floor once a special may start there (special 0xB), on
+   the ground once one may (special 5, facing the opponent): flagged, with the kick's strength; 1 then,
+   else 0. */
+SFA_FUNC(0893014C, special_b_or_5) {
+    gaddr fighter = ARG(0);
+    int ok = 0;
+    if (S8(fighter + F_AIRBORNE) != 0) {
+        if (S16(fighter + F_FLOOR) + 0x28 < S16(fighter + F_Y) && (ok = air_special_may_start(c))) *B(fighter + F_SPECIAL) = 0xB;
+    } else if ((ok = special_may_start(c))) { *B(fighter + F_SPECIAL) = 5; face_opponent(fighter); }
+    if (!ok) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+void f_0899B624(Cpu *c);   /* (fighter) */
+
+/* (fighter): for character 0x11 when a special may start, special 1 facing the opponent, flagged, with
+   the kick's strength; 1 then, else 0. */
+SFA_FUNC(089493A0, special_1_char11) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHARACTER) != 0x11 || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 1;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter): with the choice at 1 (`want_1`) or not, when a special may start: special n facing the
+   opponent, +235 = flag, with the punch's strength; 1 then, else 0. */
+static void special_by_choice_1(Cpu *c, int want_1, uint32_t n, uint32_t flag) {
+    gaddr fighter = ARG(0);
+    if ((S8(fighter + F_CHOICE) == 1) != want_1 || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = (uint8_t)n;
+    *B(fighter + F_SPECIAL_FLAG) = (uint8_t)flag;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+SFA_FUNC(0895C82C, special_4_choice_not_1) { special_by_choice_1(c, 0, 4, 1); }
+SFA_FUNC(0895C940, special_c_choice_1_punch){ special_by_choice_1(c, 1, 0xC, 0); }
+
+/* (fighter): when a special may start, special 0xA with +836 cleared, 0x0898C5DC, then flagged and
+   facing the opponent, with the punch's strength; 1 then, else 0. */
+SFA_FUNC(0898A040, special_a_c5dc) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 0xA;
+    *W(fighter + 836) = 0;
+    ARG(0) = fighter; f_0898C5DC(c);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* (fighter): when a special may start, 0x0899B624, then special 4 facing the opponent, flagged, with the
+   kick's strength; 1 then, else 0. */
+SFA_FUNC(0899B394, special_4_b624) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    ARG(0) = fighter; f_0899B624(c);
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 4;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter, n, kick, clear_193): when a special may start, special n with +836 cleared (and +193 with
+   clear_193), flagged and facing the opponent, with the kick's strength or the punch's; 1 then,
+   else 0. */
+static void special_836(Cpu *c, uint32_t n, int kick, int clear_193) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = (uint8_t)n;
+    *W(fighter + 836) = 0;
+    if (clear_193) *B(fighter + F_193) = 0;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter;
+    if (kick) f_0886DBE8(c); else f_0886DB94(c);
+    RETURN(1);
+}
+SFA_FUNC(0898A344, special_4_836) { special_836(c, 4, 1, 0); }
+SFA_FUNC(0898A3CC, special_3_836) { special_836(c, 3, 0, 0); }
+SFA_FUNC(0898A454, special_2_836) { special_836(c, 2, 1, 0); }
+SFA_FUNC(0898A1F8, special_5_836) { special_836(c, 5, 0, 1); }
+
+/* (fighter): with few shots out (none, or fewer than two with +251) and a special allowed, special n
+   facing the opponent, flagged, with the punch's strength; 1 then, else 0. */
+static void special_few_shots_punch(Cpu *c, uint32_t n) {
+    gaddr fighter = ARG(0);
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    int few = S8(fighter + F_251) != 0 ? (int32_t)shots < 2 : shots == 0;
+    if (!few || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = (uint8_t)n;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+SFA_FUNC(0892AC60, special_1_few_shots_b) { special_few_shots_punch(c, 1); }
+SFA_FUNC(0892FE1C, special_0_few_shots)   { special_few_shots_punch(c, 0); }
+
+/* (fighter): with no choice made (-1) or as character 0x13, when a special may start: special 2
+   facing the opponent, flagged, with the punch's strength; 1 then, else 0. */
+SFA_FUNC(08949430, special_2_char13) {
+    gaddr fighter = ARG(0);
+    if ((S8(fighter + F_CHOICE) != -1 && S8(fighter + F_CHARACTER) != 0x13) || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 2;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+void f_0893D9C4(Cpu *c);   /* (fighter, shots): its start */
+void f_089209A8(Cpu *c);   /* (fighter, n): its start */
+
+/* (fighter): its start (0x0893D9C4) when none of its shots is out, or fewer than two with +251 set;
+   else 0. */
+SFA_FUNC(0893D964, start_if_shots_few_2) {
+    gaddr fighter = ARG(0);
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    ARG(1) = shots;
+    int few = S8(fighter + F_251) == 0 ? shots == 0 : (int32_t)shots < 2;
+    if (few) f_0893D9C4(c);
+    else RETURN(0);
+}
+
+/* (fighter): 0x089209A8 (0xB) with no choice made (negative); else (2) when none of its shots is out,
+   or fewer than two with +251 set; else 0. */
+SFA_FUNC(08920AB0, start_by_shots) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) < 0) { ARG(1) = 0xB; f_089209A8(c); return; }
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    int few = S8(fighter + F_251) == 0 ? shots == 0 : (int32_t)shots < 2;
+    if (few) { ARG(1) = 2; f_089209A8(c); }
+    else RETURN(0);
+}
+
+/* (fighter): for character 0x11 when a special may start, special 0 facing the opponent, flagged, with
+   the punch's strength; 1 then, else 0. */
+SFA_FUNC(08949310, special_0_char11) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHARACTER) != 0x11 || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 0;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* ---- what a move needs before it may start ---------------------------------------------------- */
+
+void f_088632C4(Cpu *c);   /* (fighter): whether it is held back */
+void f_0886C08C(Cpu *c);   /* (fighter, 0, 1) */
+void f_0886C164(Cpu *c);   /* (fighter, 0, 1): anthology_may_start wraps it */
+
+#define GAME_HELD      (0x08E75910u + 38)   /* s8 */
+#define BATTLE_HELD_1  (0x092E1228u + 13)   /* s8 */
+#define BATTLE_HELD_2  (0x092E1228u + 14)   /* s8 */
+
+/* (fighter): 1 when it may: in state 1 / 1 / 1 / 1, in the air, +702 clear, alive, nothing held (the
+   battle's +13 / +14, GAME + 38) and 0x088632C4 not holding it back; else 0. */
+SFA_FUNC(0886C508, fighter_may_start) {
+    gaddr fighter = ARG(0);
+    if (!(*B(fighter + 4) == 1 && *B(fighter + 5) == 1 && *B(fighter + 6) == 1 && *B(fighter + 7) == 1 &&
+          S8(fighter + F_AIRBORNE) != 0 && S8(fighter + 702) == 0 && S16(fighter + 112) >= 0)) { RETURN(0); return; }
+    if ((S8(BATTLE_HELD_1) | S8(BATTLE_HELD_2) | S8(GAME_HELD)) != 0) { RETURN(0); return; }
+    ARG(1) = 0; ARG(2) = (uint32_t)S8(GAME_HELD); ARG(3) = 0x08E75910u;
+    f_088632C4(c);
+    RETURN(c->r[2] == 0);
+}
+
+/* (fighter): whether a special may start in the air: 0 in state 1 / 0 / 3 / 3; else 0x0886C08C's answer
+   once 0x0886C164 allows it (both (fighter, 0, 1)), 0 otherwise. */
+SFA_FUNC(0886C2B4, air_special_condition) {
+    gaddr fighter = ARG(0);
+    if (*B(fighter + 4) == 1 && *B(fighter + 5) == 0 && *B(fighter + 6) == 3 && *B(fighter + 7) == 3) { RETURN(0); return; }
+    ARG(0) = fighter; ARG(1) = 0; ARG(2) = 1; f_0886C164(c);
+    if (c->r[2] == 0) { RETURN(0); return; }
+    ARG(0) = fighter; ARG(1) = 0; ARG(2) = 1; f_0886C08C(c);
+}
+
+void f_0886C508(Cpu *c);   /* (fighter): fighter_may_start */
+void f_0893D7C0(Cpu *c);   /* (fighter): special 0 with its part */
+void f_0886C5D0(Cpu *c);   /* (fighter): a super may start */
+
+#define F_568          568
+
+/* (fighter): with a choice made (not negative) and +568 clear, once fighter_may_start allows it:
+   special 5 flagged, facing the opponent, +196 cleared and strength 1; 1 then, else 0. */
+SFA_FUNC(0897C088, special_5_may_start) {
+    gaddr fighter = ARG(0);
+    if ((S8(fighter + F_CHOICE) & 0x80) != 0 || S8(fighter + F_568) != 0) { RETURN(0); return; }
+    ARG(0) = fighter; f_0886C508(c);
+    if (c->r[2] == 0) { RETURN(0); return; }
+    *B(fighter + F_SPECIAL) = 5; *B(fighter + F_SPECIAL_FLAG) = 1;
+    special_state(fighter);
+    face_opponent(fighter);
+    *B(fighter + F_196) = 0;
+    *B(fighter + F_STRENGTH) = 1;
+    RETURN(1);
+}
+
+/* (fighter): in the air once a special may start there (special 3), on the ground once one may
+   (special 2, facing the opponent): flagged, with the kick's strength; 1 then, else 0 (as 0x088EF288). */
+SFA_FUNC(088F3228, special_3_or_2_c) { special_3_or_2(c); }
+SFA_FUNC(088F7C30, special_3_or_2_d) { special_3_or_2(c); }
+
+/* (fighter): in the air (with a choice other than -1 and +0x3B8 clear) once a special may start there,
+   on the ground once one may: special 0 with its part (0x0893D7C0); 1 then, else 0. */
+SFA_FUNC(0893D720, special_0_part_ground_or_air) {
+    gaddr fighter = ARG(0);
+    int ok = 0;
+    if (S8(fighter + F_AIRBORNE) != 0) {
+        if (S8(fighter + F_CHOICE) != -1 && S8(fighter + 0x3B8) == 0) ok = air_special_may_start(c);
+    } else ok = special_may_start(c);
+    if (!ok) { RETURN(0); return; }
+    ARG(0) = fighter; f_0893D7C0(c);
+    RETURN(1);
+}
+
+/* (fighter): with the choice not at 1 and a full first level of gauge, once 0x0886C5D0 allows it: super
+   0xD at level 2 facing the opponent (not flagged); 1 then, else 0. */
+SFA_FUNC(0896327C, super_d_c5d0) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) == 1 || S16(fighter + F_GAUGE) < 144) { RETURN(0); return; }
+    ARG(0) = fighter; f_0886C5D0(c);
+    if (c->r[2] == 0) { RETURN(0); return; }
+    *B(fighter + F_STATE) = 1; *B(fighter + F_STATE + 1) = 0;
+    *B(fighter + F_STATE + 2) = 8; *B(fighter + F_STATE + 3) = 0;
+    *B(fighter + F_SPECIAL) = 0xD;
+    face_opponent(fighter);
+    *B(fighter + F_STRENGTH) = 2; *B(fighter + F_552) = 2;
+    RETURN(1);
+}
+
+/* (fighter): with no choice above 0 and a full first level of gauge, once 0x0886C5D0 allows it: super
+   0xB at level 2 facing the opponent (not flagged); 1 then, else 0. */
+SFA_FUNC(088F7684, super_b_c5d0) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) > 0 || S16(fighter + F_GAUGE) < 144) { RETURN(0); return; }
+    ARG(0) = fighter; f_0886C5D0(c);
+    if (c->r[2] == 0) { RETURN(0); return; }
+    *B(fighter + F_STATE) = 1; *B(fighter + F_STATE + 1) = 0;
+    *B(fighter + F_STATE + 2) = 8; *B(fighter + F_STATE + 3) = 0;
+    *B(fighter + F_SPECIAL) = 0xB;
+    face_opponent(fighter);
+    *B(fighter + F_STRENGTH) = 2; *B(fighter + F_552) = 2;
+    RETURN(1);
+}
+
+/* (fighter): in the air, once a special may start there and more than 0x10 over its floor: special 5
+   flagged (the fighter keeps its facing), +196 cleared; 1 then, else 0. */
+SFA_FUNC(089A6138, special_5_air) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_AIRBORNE) == 0) { RETURN(0); return; }
+    if (!air_special_may_start(c) || S16(fighter + F_FLOOR) + 0x10 >= S16(fighter + F_Y)) { RETURN(0); return; }
+    *B(fighter + F_SPECIAL) = 5;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    special_state(fighter);
+    *B(fighter + F_196) = 0;
+    RETURN(1);
+}
+
+/* (fighter): 32 or more over its floor, once a special may start in the air: special 0xA, standing (+696
+   cleared), facing the opponent, with the kick's strength; 1 then, else 0. */
+SFA_FUNC(08973880, special_a_high) {
+    gaddr fighter = ARG(0);
+    if (S16(fighter + F_Y) - S16(fighter + F_FLOOR) < 32 || !air_special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 0xA;
+    *B(fighter + 696) = 0;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+void f_08902314(Cpu *c);   /* (fighter) */
+
+/* (fighter): with no choice made (negative) once 0x0886C8BC allows it, else once a special may start:
+   0x08902314, then special 5 flagged and facing the opponent, with the kick's strength; 1 then, else
+   0. */
+SFA_FUNC(08901DF4, special_5_2314) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) >= 0) f_0886BF84(c);
+    else f_0886C8BC(c);
+    if (c->r[2] == 0) { RETURN(0); return; }
+    ARG(0) = fighter; f_08902314(c);
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 5;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+/* (fighter, n, start): with few shots out (none, or fewer than two with +251) and a special allowed,
+   special n facing the opponent, flagged, and its start; 1 then, else 0. */
+static void special_few_shots(Cpu *c, uint8_t n, GuestFunc start) {
+    gaddr fighter = ARG(0);
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    int few = S8(fighter + F_251) != 0 ? (int32_t)shots < 2 : shots == 0;
+    if (!few || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = n;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; start(c);
+    RETURN(1);
+}
+SFA_FUNC(08926250, special_2_few_kick)  { special_few_shots(c, 2, f_0886DBE8); }
+SFA_FUNC(08962FE0, special_a_few_punch) { special_few_shots(c, 0xA, f_0886DB94); }
+
+void f_089A536C(Cpu *c);   /* (fighter) */
+void f_089238A0(Cpu *c);   /* (fighter) */
+
+/* (fighter): with a choice made and a special allowed: 0x089A536C, then special 7 flagged and facing
+   the opponent, with the kick's strength, whose answer it gives; else 0. */
+SFA_FUNC(089A33D8, special_7_536c) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) == 0 || !special_may_start(c)) { RETURN(0); return; }
+    ARG(0) = fighter; f_089A536C(c);
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 7;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DBE8(c);
+}
+
+/* (fighter, k, start): when a special may start, special k, 0x089238A0, then flagged and facing the
+   opponent, and its start; 1 then, else 0. */
+static void special_k_38a0(Cpu *c, GuestFunc start) {
+    gaddr fighter = ARG(0);
+    uint32_t k = (uint32_t)(int32_t)(int8_t)ARG(1);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = (uint8_t)k;
+    ARG(0) = fighter; f_089238A0(c);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; start(c);
+    RETURN(1);
+}
+SFA_FUNC(08920918, special_k_38a0_kick)  { special_k_38a0(c, f_0886DBE8); }
+SFA_FUNC(089209A8, special_k_38a0_punch) { special_k_38a0(c, f_0886DB94); }
+
+/* (fighter): with a choice made (not negative) and a special allowed, special 0xA facing the opponent,
+   flagged, with the kick's strength; 1 then, else 0. */
+SFA_FUNC(0893048C, special_a_choice) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) < 0 || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 0xA;
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DBE8(c);
+    RETURN(1);
+}
+
+SFA_FUNC(08926198, special_1_few_shots_c) { special_few_shots(c, 1, f_0886DB94); }
+SFA_FUNC(08962F28, special_1_few_shots_d) { special_few_shots(c, 1, f_0886DB94); }
+
+/* (fighter, kind, start): when a special may start, the special state, 0x089439DC (kind) and its start;
+   1 then, else 0. */
+static void special_39dc(Cpu *c, uint32_t kind, GuestFunc start) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    ARG(0) = fighter; ARG(1) = kind; f_089439DC(c);
+    ARG(0) = fighter; start(c);
+    RETURN(1);
+}
+SFA_FUNC(08943644, special_39dc_8_kick)  { special_39dc(c, 8, f_0886DBE8); }
+SFA_FUNC(089436B0, special_39dc_6_punch) { special_39dc(c, 6, f_0886DB94); }
+
+/* (fighter): when a special may start, special 5 facing the opponent (not flagged), with the punch's
+   strength; 1 then, else 0. */
+SFA_FUNC(08984128, special_5_punch) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL) = 5;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* (fighter): when a special may start, special 0 facing the opponent, flagged, with the punch's
+   strength; 1 then, else 0. */
+SFA_FUNC(088EEEE4, special_0_punch_flagged) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 0;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* (fighter): with few shots out and a special allowed: 0x089A536C, then special 4 flagged and facing the
+   opponent, with the punch's strength, whose answer it gives; else 0. */
+SFA_FUNC(089A3234, special_4_536c) {
+    gaddr fighter = ARG(0);
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    int few = S8(fighter + F_251) != 0 ? (int32_t)shots < 2 : shots == 0;
+    if (!few || !special_may_start(c)) { RETURN(0); return; }
+    ARG(0) = fighter; f_089A536C(c);
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 4;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DB94(c);
+}
+
+/* (fighter, n, start): with +251 set or no shot out and a special allowed: special n facing the
+   opponent (also as +78), +193 cleared, flagged, and its start; 1 then, else 0. */
+static void special_78(Cpu *c, uint32_t n, GuestFunc start) {
+    gaddr fighter = ARG(0);
+    if ((S8(fighter + F_251) == 0 && *B(fighter + F_SHOTS_OUT) != 0) || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL) = (uint8_t)n;
+    *B(fighter + F_FOLLOW_UP) = *B(fighter + F_FACING);
+    *B(fighter + F_193) = 0;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; start(c);
+    RETURN(1);
+}
+SFA_FUNC(0893DA50, special_2_78) { special_78(c, 2, f_0886DB94); }
+SFA_FUNC(0893DAF8, special_3_78) { special_78(c, 3, f_0886DBE8); }
+
+/* (fighter): with few shots out and a special allowed, special 4 flagged and facing the opponent, with
+   the punch's strength; 1 then, else 0. */
+SFA_FUNC(0897C2EC, special_4_few_shots_b) { special_few_shots(c, 4, f_0886DB94); }
+
+/* (fighter): when a special may start, special 6 flagged and facing the opponent, +0x338 cleared, its
+   eight bytes at +0x388 copied to +0x378 and +0x380, then the punch's strength, whose answer it gives;
+   else 0. */
+SFA_FUNC(0899F178, special_6_keep_inputs) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 6;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    *B(fighter + 0x338) = 0;
+    for (int i = 0; i < 8; i++) *B(fighter + 0x378 + i) = *B(fighter + 0x388 + i);
+    for (int i = 0; i < 8; i++) *B(fighter + 0x380 + i) = *B(fighter + 0x388 + i);
+    ARG(0) = fighter; f_0886DB94(c);
+}
+
+void f_0886DC3C(Cpu *c);   /* (fighter) */
+
+/* (fighter): 0x0886DC3C, then the move's strength (+194): 0 light, 1 medium, 2 heavy, by the buttons
+   pressed or let go (+760 | +762). */
+static void strength_from(Cpu *c, uint32_t light, uint32_t medium) {
+    gaddr fighter = ARG(0);
+    f_0886DC3C(c);
+    uint32_t keys = *H(fighter + 760) | *H(fighter + 762);
+    *B(fighter + 194) = (keys & light) ? 0 : (keys & medium) ? 1 : 2;
+}
+SFA_FUNC(0886DB94, punch_strength) { strength_from(c, 0x10, 0x20); }
+SFA_FUNC(0886DBE8, kick_strength) { strength_from(c, 0x80, 0x100); }
+
+SFA_FUNC(088F3060, special_1_few_shots_e) { special_few_shots_punch(c, 1); }
+SFA_FUNC(088FD4D4, special_1_few_shots_f) { special_few_shots_punch(c, 1); }
+
+/* ---- a super started from the ground or the air ---------------------------------------------------- */
+
+void f_088D34D8(Cpu *c);   /* (fighter, inputs): 1 on its command */
+void f_088D3218(Cpu *c);   /* (fighter): 1 when the meter holds its cost */
+void f_0886C8F4(Cpu *c);   /* (fighter): 1 when it may start in the air */
+void f_088D3278(Cpu *c);   /* (fighter): the cost paid */
+void f_0886C6EC(Cpu *c);   /* (fighter): 1 when it may start on the ground */
+void f_0886D2EC(Cpu *c);   /* (fighter, inputs) */
+
+#define F_SUPER_INPUTS 0x380
+
+/* fn (fighter), the other argument registers left as they are; its answer. */
+static uint32_t ask(Cpu *c, GuestFunc fn, gaddr fighter) { ARG(0) = fighter; fn(c); return c->r[2]; }
+
+/* (fighter): with no choice made (0), on its command: in the air when the meter holds the cost and it
+   may start there, on the ground when it may start there (facing the opponent); the cost paid, special
+   6 flagged and 0x0886D2EC: 1. Else 0. */
+SFA_FUNC(089B9500, super_6_start) {
+    gaddr fighter = ARG(0), inputs = fighter + F_SUPER_INPUTS;
+    ARG(1) = inputs; f_088D34D8(c);
+    if (c->r[2] != 1 || S8(fighter + F_CHOICE) != 0) { RETURN(0); return; }
+    if (S8(fighter + F_AIRBORNE) == 1) {
+        if (ask(c, f_088D3218, fighter) != 1 || ask(c, f_0886C8F4, fighter) != 1) { RETURN(0); return; }
+        ask(c, f_088D3278, fighter);
+    } else {
+        if (ask(c, f_0886C6EC, fighter) != 1) { RETURN(0); return; }
+        ask(c, f_088D3278, fighter);
+        face_opponent(fighter);
+    }
+    *B(fighter + F_SPECIAL) = 6;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; ARG(1) = inputs; f_0886D2EC(c);
+    RETURN(1);
+}
+
+/* ---- specials that start without the flag ---------------------------------------------------------- */
+
+void f_089633BC(Cpu *c);   /* (fighter) */
+void f_0886DBE8(Cpu *c);   /* (fighter): the kick's strength */
+void f_08869FEC(Cpu *c);   /* (fighter): 1 when its command is in */
+
+#define F_STRENGTH_194 194
+#define F_PUNCH_MISSES 0x3A6        /* s8: counted when the punches are not all held */
+
+/* (fighter): special state with +194 cleared; unless all three punches are pressed (+760 | +762), its
+   +0x3A6 counted when its command is not in. */
+SFA_FUNC(08920EB4, object_start_760) {
+    gaddr fighter = ARG(0);
+    special_state(fighter);
+    *B(fighter + F_STRENGTH_194) = 0;
+    if (((*H(fighter + F_PRESSED) | *H(fighter + 762)) & 0x70) == 0x70) return;
+    ARG(0) = fighter; f_08869FEC(c);
+    if (c->r[2] == 0) *B(fighter + F_PUNCH_MISSES) = (uint8_t)(S8(fighter + F_PUNCH_MISSES) + 1);
+}
+
+/* (fighter): when a special may start: special n facing the opponent (also as +78 with `also_78`,
+   standing with `standing`), then `then`; 1 then, else 0. */
+static void special_start_unflagged(Cpu *c, uint8_t n, int also_78, int standing, GuestFunc then) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = n;
+    if (standing) *B(fighter + 696) = 0;
+    face_opponent(fighter);
+    if (also_78) *B(fighter + 78) = *B(fighter + F_TOWARDS);
+    ARG(0) = fighter; then(c);
+    RETURN(1);
+}
+SFA_FUNC(0896341C, object_start_c_78)   { special_start_unflagged(c, 0xC, 1, 0, f_089633BC); }
+SFA_FUNC(08973910, object_start_c_696)  { special_start_unflagged(c, 0xC, 0, 1, f_0886DBE8); }
+SFA_FUNC(08973984, object_start_d_696)  { special_start_unflagged(c, 0xD, 0, 1, f_0886DB94); }
+SFA_FUNC(08973AF8, object_start_10_696) { special_start_unflagged(c, 0x10, 0, 1, f_0886DBE8); }
+
+/* (fighter): when a special may start: special n flagged and facing the opponent (also as +78 with
+   `also_78`), then `then`; 1 then, else 0. */
+static void special_start_then(Cpu *c, uint8_t n, int also_78, GuestFunc then) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = n;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    if (also_78) *B(fighter + 78) = *B(fighter + F_TOWARDS);
+    ARG(0) = fighter; then(c);
+    RETURN(1);
+}
+SFA_FUNC(088F7DC4, object_start_235_78) { special_start_then(c, 0, 1, f_0886DB94); }
+SFA_FUNC(08909924, object_start_235_2)  { special_start_then(c, 2, 0, f_0886DB94); }
+SFA_FUNC(08909B68, object_start_235_5)  { special_start_then(c, 5, 0, f_0886DBE8); }
+
+SFA_FUNC(08962EA8, object_start_0_db94c) { special_start_then(c, 0, 0, f_0886DB94); }
+SFA_FUNC(089735A0, object_start_1_696)   { special_start_unflagged(c, 1, 0, 1, f_0886DB94); }
+
+/* (fighter): with a 0x1F partner (+600), +251 clear and a special allowed: special 0 unflagged, facing
+   the opponent; 1 then, else 0. */
+SFA_FUNC(0898EAC4, object_start_600) {
+    gaddr fighter = ARG(0);
+    if (*W(fighter + 600) == 0 || S8(fighter + F_251) != 0 || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL) = 0; *B(fighter + F_SPECIAL_FLAG) = 0;
+    RETURN(1);
+}
+
+/* (fighter): with a choice made (+386) and a special allowed: special 5 flagged, facing the opponent,
+   and the kick's strength, whose answer it gives; else 0. */
+SFA_FUNC(0899F0F8, object_start_386_5) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) == 0 || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL) = 5; *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; f_0886DBE8(c);
+}
+
+/* ---- specials that answer 0 when they start; supers from a full gauge ------------------------------ */
+
+#define F_GAUGE_366    366           /* s16: the super gauge, full from 144 */
+#define F_SUPER_LEVEL  552
+
+/* (fighter, n): when a special may start: special n flagged, facing the opponent, +196 .. +199 cleared,
+   then `then`, answering 0; 1 when it may not start. */
+static void special_start_answer_0(Cpu *c, GuestFunc then) {
+    gaddr fighter = ARG(0);
+    uint8_t n = (uint8_t)ARG(1);
+    if (!special_may_start(c)) { RETURN(1); return; }
+    *B(fighter + F_SPECIAL) = n;
+    special_state(fighter);
+    face_opponent(fighter);
+    for (int i = 0; i < 4; i++) *B(fighter + 196 + i) = 0;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    ARG(0) = fighter; then(c);
+    RETURN(0);
+}
+SFA_FUNC(08934FCC, object_start_inv_dbe8) { special_start_answer_0(c, f_0886DBE8); }
+SFA_FUNC(08935598, object_start_inv_db94) { special_start_answer_0(c, f_0886DB94); }
+
+/* A super on the ground: state 1 / 0 / 8 / 0, move n facing the opponent, strength 2 and level 2. */
+static void super_state(gaddr fighter, uint8_t n) {
+    *B(fighter + F_STATE) = 1; *B(fighter + F_STATE + 1) = 0;
+    *B(fighter + F_STATE + 2) = 8; *B(fighter + F_STATE + 3) = 0;
+    *B(fighter + F_SPECIAL) = n;
+    face_opponent(fighter);
+    *B(fighter + 194) = 2;
+    *B(fighter + F_SUPER_LEVEL) = 2;
+}
+
+/* (fighter): with no choice made, a full gauge, +0x33D set and a start allowed on the ground: super
+   0xE (not flagged); 1 then, else 0. */
+SFA_FUNC(08983E64, object_super_e) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) != 0 || S16(fighter + F_GAUGE_366) < 144 || S8(fighter + 0x33D) == 0) { RETURN(0); return; }
+    ARG(0) = fighter; f_0886C6EC(c);
+    if (c->r[2] == 0) { RETURN(0); return; }
+    super_state(fighter, 0xE);
+    RETURN(1);
+}
+
+/* (fighter): with no choice made, a full gauge (as unsigned) and a start allowed on the ground: super
+   0xA flagged; 1 then, else 0. */
+SFA_FUNC(089B0FF4, object_super_a) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) != 0 || (int32_t)*H(fighter + F_GAUGE_366) < 144) { RETURN(0); return; }
+    ARG(0) = fighter; f_0886C6EC(c);
+    if (c->r[2] == 0) { RETURN(0); return; }
+    super_state(fighter, 0xA);
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    RETURN(1);
+}
+
+void f_089238A0(Cpu *c);   /* (fighter) */
+
+/* Special n flagged, facing the opponent, +196 .. +199 cleared. */
+static void special_start_clear_196(gaddr fighter, uint8_t n) {
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = n;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    for (int i = 0; i < 4; i++) *B(fighter + 196 + i) = 0;
+}
+
+/* (fighter): when a special may start: special 1 (as above) and the punch's strength; 1 then, else 0. */
+SFA_FUNC(08918DA0, object_start_1_196) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_start_clear_196(fighter, 1);
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+/* (fighter, n): with a choice not below 0 and a special allowed: special 3, +0x3A6 = n, 0x089238A0 and
+   the start that keeps the strength clear (0x08920EB4); 1 then, else 0. */
+SFA_FUNC(08920B34, object_start_3a6) {
+    gaddr fighter = ARG(0);
+    uint8_t n = (uint8_t)ARG(1);
+    if (S8(fighter + F_CHOICE) < 0 || !special_may_start(c)) { RETURN(0); return; }
+    *B(fighter + F_SPECIAL) = 3;
+    *B(fighter + F_PUNCH_MISSES) = n;
+    ARG(0) = fighter; f_089238A0(c);
+    ARG(0) = fighter; f_08920EB4(c);
+    RETURN(1);
+}
+
+SFA_FUNC(0892AD04, object_start_0_db94b) { special_start_then(c, 0, 0, f_0886DB94); }
+
+/* (fighter): when a special may start: special 0xD (as above), answering 0; 1 when it may not. */
+SFA_FUNC(08935064, object_start_d_inv) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(1); return; }
+    special_start_clear_196(fighter, 0xD);
+    RETURN(0);
+}
+
+/* (fighter): when a special may start: special 0xD flagged, facing the opponent; 1 then, else 0. */
+SFA_FUNC(08909CBC, object_start_bf84) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 0xD;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    RETURN(1);
+}
+
+/* (fighter): with a choice not below 0 and a special allowed: special n flagged, facing the opponent,
+   then `then`; 1 then, else 0. */
+static void special_by_choice(Cpu *c, uint8_t n, GuestFunc then) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_CHOICE) < 0 || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = n;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ARG(0) = fighter; then(c);
+    RETURN(1);
+}
+SFA_FUNC(089B0CD4, object_start_386_2) { special_by_choice(c, 2, f_0886DB94); }
+SFA_FUNC(089B0D64, object_start_386_3) { special_by_choice(c, 3, f_0886DBE8); }
+
+/* ---- specials started without their flag; the inputs kept for a command ---------------------------- */
+
+void f_089439DC(Cpu *c);   /* (fighter, kind) */
+
+/* (fighter, kind): when a special may start: special state and 0x089439DC (fighter, kind); 1 then. */
+static void special_state_then_439dc(Cpu *c, uint32_t kind) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    ARG(0) = fighter; ARG(1) = kind; f_089439DC(c);
+    RETURN(1);
+}
+SFA_FUNC(0894371C, start_7_kind_4) { special_state_then_439dc(c, 4); }
+SFA_FUNC(08943780, start_7_kind_5) { special_state_then_439dc(c, 5); }
+
+/* (fighter): when a special may start: special 0 unflagged, facing the opponent; 1 then, else 0. */
+SFA_FUNC(089842B8, start_7_facing) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL_FLAG) = 0; *B(fighter + F_SPECIAL) = 0;
+    RETURN(1);
+}
+
+/* (fighter): when a special may start: special 0 facing the opponent (its flag left as it is) and the
+   punch's strength; 1 then, else 0. */
+SFA_FUNC(08909820, start_7_punch) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 0;
+    face_opponent(fighter);
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+#define F_PUNCH_MISSES_3BC 0x3BC    /* s8 */
+
+/* (fighter): strength and flag cleared; unless all three punches are pressed, its +0x3BC counted when
+   its command is not in. */
+SFA_FUNC(0893D900, punch_reset_3BC) {
+    gaddr fighter = ARG(0);
+    uint32_t keys = (uint32_t)(int32_t)(int16_t)(*H(fighter + F_PRESSED) | *H(fighter + 762)) & 0x70;
+    *B(fighter + F_STRENGTH_194) = 0; *B(fighter + F_SPECIAL_FLAG) = 0;
+    if (keys == 0x70) return;
+    ARG(0) = fighter; f_08869FEC(c);
+    ARG(0) = fighter + 0x3B8;
+    if (c->r[2] == 0) *B(fighter + F_PUNCH_MISSES_3BC) = (uint8_t)(S8(fighter + F_PUNCH_MISSES_3BC) + 1);
+}
+
+/* (fighter): the words +0x350 .. +0x35C, +0x368 .. +0x37C and +0x388 .. +0x38C cleared. */
+SFA_FUNC(0898C5DC, clear_350_to_38C) {
+    gaddr fighter = ARG(0);
+    static const uint16_t at[12] = { 0x350, 0x354, 0x368, 0x36C, 0x358, 0x35C, 0x370, 0x374, 0x378, 0x37C, 0x388, 0x38C };
+    for (int i = 0; i < 12; i++) *W(fighter + at[i]) = 0;
+}
+
+/* (fighter): with few shots out (none, or under two with +251) and a special allowed: special 7
+   flagged, facing the opponent, +196 cleared, and the punch's strength; 1 then, else 0. */
+SFA_FUNC(0897C11C, object_start_few_7) {
+    gaddr fighter = ARG(0);
+    uint32_t shots = *B(fighter + F_SHOTS_OUT);
+    int few = S8(fighter + F_251) != 0 ? (int32_t)shots < 2 : shots == 0;
+    if (!few || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = 7; *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    *B(fighter + 196) = 0;
+    ARG(0) = fighter; f_0886DB94(c);
+    RETURN(1);
+}
+
+#define F_REACH_508    508           /* s16 */
+#define F_HEAVY_282    282
+
+/* (fighter, out): the strength it attacks with (5, 6, 7 into out; 7 also sets +282): a person's by the
+   punches pressed (0x10, 0x20, else 0x40); the computer's, against an opponent on the ground nearer
+   than 0x70, by the opponent crouching (6 nearer than 0x50) or not (5, or 7 at an odd distance); 1 with
+   one picked, else 0. a3 is left as the opponent. */
+SFA_FUNC(08974620, fighter_pick_strength) {
+    gaddr fighter = ARG(0), out = ARG(1), other = *W(fighter + 92);
+    ARG(3) = other;
+    if (S8(fighter + 373) == 0) {
+        uint32_t keys = *H(fighter + F_PRESSED);
+        if (!(keys & 0x70)) { RETURN(0); return; }
+        if (keys & 0x10) *B(out) = 5;
+        else if (keys & 0x20) *B(out) = 6;
+        else { *B(out) = 7; *B(fighter + F_HEAVY_282) = 1; }
+        RETURN(1);
+        return;
+    }
+    int32_t reach = S16(fighter + F_REACH_508);
+    if (S8(other + 73) != 0 || reach >= 112) { RETURN(0); return; }
+    if (S8(other + 696) == 0) {
+        if (reach & 1) { *B(out) = 7; *B(fighter + F_HEAVY_282) = 1; }
+        else *B(out) = 5;
+        RETURN(1);
+    } else if (reach < 80) { *B(out) = 6; RETURN(1); }
+    else RETURN(0);
+}
+
+SFA_FUNC(0890FF18, object_start_s1_3) { special_start_then(c, 3, 0, f_0886DBE8); }
+SFA_FUNC(089101D4, object_start_s1_9) { special_start_then(c, 9, 0, f_0886DB94); }
+
+/* (fighter): when a special may start: special n (+196 .. +199 cleared) and `then`; 1 then, else 0. */
+static void special_clear_196_then(Cpu *c, uint8_t n, GuestFunc then) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_start_clear_196(fighter, n);
+    ARG(0) = fighter; then(c);
+    RETURN(1);
+}
+SFA_FUNC(08918E20, object_start_196_2) { special_clear_196_then(c, 2, f_0886DB94); }
+SFA_FUNC(08918EA4, object_start_196_a) { special_clear_196_then(c, 0xA, f_0886DBE8); }
+
+/* (fighter): strength and +193 cleared; unless all three punches are pressed, +193 counted when its
+   command is not in. */
+SFA_FUNC(089633BC, punch_strength_reset) {
+    gaddr fighter = ARG(0);
+    uint32_t keys = (*H(fighter + F_PRESSED) | *H(fighter + 762)) & 0xFFFF & 0x70;
+    *B(fighter + 193) = 0; *B(fighter + F_STRENGTH_194) = 0;
+    if (keys == 0x70) return;
+    ARG(0) = fighter; f_08869FEC(c);
+    if (c->r[2] == 0) *B(fighter + 193) = (uint8_t)(S8(fighter + 193) + 1);
+}
+
+/* ---- supers that throw from a third of the meter --------------------------------------------------- */
+
+void f_0899311C(Cpu *c); void f_0898EFC4(Cpu *c); void f_08999428(Cpu *c); void f_08994834(Cpu *c);
+
+/* (fighter): with no choice made and a third of the gauge (0x30), when `near` and a start on the ground
+   allow it: super 0x11 flagged, facing the opponent, +196 .. +199 cleared, 0x0886D2EC and `thrown`;
+   whether it started. */
+static void super_throw(Cpu *c, GuestFunc near, GuestFunc thrown) {
+    gaddr fighter = ARG(0);
+    int ok = S8(fighter + F_CHOICE) == 0 && S16(fighter + F_GAUGE_366) >= 48
+             && ask(c, near, fighter) != 0 && ask(c, f_0886C6EC, fighter) != 0;
+    if (ok) {
+        *B(fighter + F_STATE) = 1; *B(fighter + F_STATE + 1) = 0; *B(fighter + F_STATE + 2) = 8; *B(fighter + F_STATE + 3) = 0;
+        *B(fighter + F_SPECIAL) = 0x11;
+        *B(fighter + F_SPECIAL_FLAG) = 1;
+        face_opponent(fighter);
+        for (int i = 0; i < 4; i++) *B(fighter + 196 + i) = 0;
+        ask(c, f_0886D2EC, fighter);
+        ask(c, thrown, fighter);
+    }
+    RETURN((uint32_t)ok);
+}
+SFA_FUNC(0898EEFC, super_throw_8eefc) { super_throw(c, f_0899311C, f_0898EFC4); }
+SFA_FUNC(0899476C, super_throw_9476c) { super_throw(c, f_08999428, f_08994834); }
+
+/* ---- special 8 facing either way, starts by choice, the partner thrown ----------------------------- */
+
+void f_088F78F0(Cpu *c);
+void f_0886C380(Cpu *c);   /* (fighter): 1 when it may start */
+void f_0891523C(Cpu *c); void f_089151D0(Cpu *c); void f_0899EDE0(Cpu *c); void f_0899EE54(Cpu *c);
+void f_089A3678(Cpu *c); void f_089A36EC(Cpu *c); void f_0899302C(Cpu *c); void f_08999338(Cpu *c);
+
+/* (fighter): when a special may start: special 8 unflagged, facing the opponent, +78 the other way (or
+   the same way), and 0x088F78F0; 1 then, else 0. */
+static void special_8_facing(Cpu *c, int same) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    face_opponent(fighter);
+    *B(fighter + F_SPECIAL) = 8;
+    *B(fighter + 78) = same ? *B(fighter + F_FACING) : (uint8_t)(*B(fighter + F_FACING) ^ 1);
+    ARG(0) = fighter; f_088F78F0(c);
+    RETURN(1);
+}
+SFA_FUNC(088F7878, move8_away)   { special_8_facing(c, 0); }
+SFA_FUNC(088F7950, move8_toward) { special_8_facing(c, 1); }
+
+/* (fighter): when 0x0886C380 lets it, `plain` with no choice made (0), else `other`; 0 when not let,
+   else 1 (with `one`) or what the start gives. */
+static void start_by_choice(Cpu *c, GuestFunc plain, GuestFunc other, int one) {
+    gaddr fighter = ARG(0);
+    f_0886C380(c);
+    if (c->r[2] == 0) { RETURN(0); return; }
+    int32_t choice = S8(fighter + F_CHOICE);
+    ARG(0) = fighter; (choice != 0 ? other : plain)(c);
+    if (one) RETURN(1);
+}
+SFA_FUNC(08915168, start_by_choice_15168) { start_by_choice(c, f_0891523C, f_089151D0, 1); }
+SFA_FUNC(0899ED7C, start_by_choice_9ed7c) { start_by_choice(c, f_0899EDE0, f_0899EE54, 0); }
+SFA_FUNC(089A3614, start_by_choice_a3614) { start_by_choice(c, f_089A3678, f_089A36EC, 0); }
+
+/* (object): its 0x1F partner (+600) thrown into state 1 / 0 / 8 / 7 with special 0x11 flagged, facing the
+   opponent, +196 .. +199 = 0, -1, 0, 0; then `then` (object, 0x500). */
+static void throw_partner(Cpu *c, GuestFunc then) {
+    gaddr object = ARG(0), partner = *W(object + 600);
+    *B(partner + F_STATE) = 1; *B(partner + F_STATE + 1) = 0; *B(partner + F_STATE + 2) = 8; *B(partner + F_STATE + 3) = 7;
+    *B(partner + F_SPECIAL) = 0x11;
+    *B(partner + F_SPECIAL_FLAG) = 1;
+    face_opponent(partner);
+    *B(partner + 196) = 0; *B(partner + 197) = 0xFF; *B(partner + 198) = 0; *B(partner + 199) = 0;
+    ARG(2) = 0xFFFFFFFFu; ARG(3) = 1;
+    ARG(0) = object; ARG(1) = 0x500; then(c);
+}
+SFA_FUNC(0898EFC4, throw_owner_8efc4) { throw_partner(c, f_0899302C); }
+SFA_FUNC(08994834, throw_owner_94834) { throw_partner(c, f_08999338); }
+
+SFA_FUNC(088F2FF0, object_start_235_db94) { special_start_then(c, 0, 0, f_0886DB94); }
+SFA_FUNC(08901B0C, object_start_235_dbe8) { special_start_then(c, 0, 0, f_0886DBE8); }
+
+void f_089A536C(Cpu *c);   /* (fighter) */
+
+/* (fighter): when a special may start: 0x089A536C, special n flagged facing the opponent, then `then`,
+   whose answer it gives; else 0. */
+static void special_536c_then(Cpu *c, uint8_t n, GuestFunc then) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    ask(c, f_089A536C, fighter);
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = n; *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    ask(c, then, fighter);
+}
+SFA_FUNC(089A32D8, object_start_536c_5) { special_536c_then(c, 5, f_0886DBE8); }
+SFA_FUNC(089A3358, object_start_536c_6) { special_536c_then(c, 6, f_0886DB94); }
+
+SFA_FUNC(089B0BD4, object_start_s1_0) { special_start_then(c, 0, 0, f_0886DB94); }
+SFA_FUNC(089B0C54, object_start_s1_1) { special_start_then(c, 1, 0, f_0886DBE8); }
+SFA_FUNC(0890645C, object_start_s1_2) { special_start_then(c, 2, 0, f_0886DBE8); }
+
+/* ---- specials that start in one shape: special n flagged, facing the opponent, then `then` --------- */
+
+/* As special_start_then, with +196 cleared. */
+static void special_start_then_196(Cpu *c, uint8_t n, GuestFunc then) {
+    gaddr fighter = ARG(0);
+    if (!special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = n; *B(fighter + F_SPECIAL_FLAG) = 1;
+    *B(fighter + 196) = 0;
+    face_opponent(fighter);
+    ARG(0) = fighter; then(c);
+    RETURN(1);
+}
+SFA_FUNC(0892630C, object_start_0892630c) { special_start_then(c, 3, 0, f_0886DBE8); }
+SFA_FUNC(089300C8, object_start_089300c8) { special_start_then(c, 4, 0, f_0886DB94); }
+SFA_FUNC(0895C654, object_start_0895c654) { special_start_then(c, 2, 0, f_0886DBE8); }
+SFA_FUNC(0895C7A8, object_start_0895c7a8) { special_start_then(c, 3, 0, f_0886DBE8); }
+SFA_FUNC(0895C8BC, object_start_0895c8bc) { special_start_then(c, 5, 0, f_0886DB94); }
+SFA_FUNC(089676BC, object_start_089676bc) { special_start_then(c, 4, 0, f_0886DB94); }
+SFA_FUNC(08967740, object_start_08967740) { special_start_then(c, 5, 0, f_0886DBE8); }
+SFA_FUNC(089677C4, object_start_089677c4) { special_start_then(c, 6, 0, f_0886DB94); }
+SFA_FUNC(089678D0, object_start_089678d0) { special_start_then(c, 8, 0, f_0886DB94); }
+SFA_FUNC(0898EB44, object_start_0898eb44) { special_start_then(c, 2, 0, f_0886DBE8); }
+SFA_FUNC(0898EBC8, object_start_0898ebc8) { special_start_then(c, 4, 0, f_0886DB94); }
+SFA_FUNC(0898EC9C, object_start_0898ec9c) { special_start_then(c, 12, 0, f_0886DBE8); }
+SFA_FUNC(08994290, object_start_08994290) { special_start_then(c, 2, 0, f_0886DBE8); }
+SFA_FUNC(089943C4, object_start_089943c4) { special_start_then(c, 5, 0, f_0886DB94); }
+SFA_FUNC(0897C1DC, object_start_0897c1dc) { special_start_then_196(c, 6, f_0886DBE8); }
+SFA_FUNC(089A5E18, object_start_089a5e18) { special_start_then_196(c, 4, f_0886DB94); }
+SFA_FUNC(089A61C4, object_start_089a61c4) { special_start_then_196(c, 6, f_0886DB94); }
+
+/* ---- specials that start when allowed, by the sign of the choice -------------------------------- */
+
+void f_0886DB94(Cpu *c);   /* (fighter): the strength from the punches */
+void f_0886DBE8(Cpu *c);   /* (fighter): the strength from the kicks */
+
+enum { ANY_CHOICE, CHOICE_MADE, NO_CHOICE };
+
+/* (fighter): when its choice allows it and a special may start, special `special` at once facing the
+   opponent (hit-stop or +196 .. +199 cleared as asked) and `strength_from`; 1 then, else 0. */
+static void special_when_allowed(Cpu *c, int need, uint32_t special, int clear_123, int clear_196, GuestFunc strength_from) {
+    gaddr fighter = ARG(0);
+    int allowed = need == ANY_CHOICE || (need == CHOICE_MADE ? S8(fighter + F_CHOICE) >= 0 : S8(fighter + F_CHOICE) < 0);
+    if (!allowed || !special_may_start(c)) { RETURN(0); return; }
+    special_state(fighter);
+    *B(fighter + F_SPECIAL) = (uint8_t)special;
+    *B(fighter + F_SPECIAL_FLAG) = 1;
+    face_opponent(fighter);
+    if (clear_123) *B(fighter + 123) = 0;
+    if (clear_196) { *B(fighter + 199) = 0; *B(fighter + 198) = 0; *B(fighter + 197) = 0; *B(fighter + 196) = 0; }
+    ARG(0) = fighter; strength_from(c);
+    RETURN(1);
+}
+SFA_FUNC(08901B7C, object_start_386_set_1) { special_when_allowed(c, CHOICE_MADE, 1, 1, 0, f_0886DBE8); }
+SFA_FUNC(08901CC4, object_start_386_neg_3) { special_when_allowed(c, NO_CHOICE, 3, 0, 0, f_0886DB94); }
+SFA_FUNC(08906350, object_start_1_dbe8)    { special_when_allowed(c, ANY_CHOICE, 1, 0, 0, f_0886DBE8); }
+SFA_FUNC(08910154, object_start_1_dbe8b)   { special_when_allowed(c, ANY_CHOICE, 1, 0, 0, f_0886DBE8); }
+SFA_FUNC(08914CB8, object_start_0_db94)    { special_when_allowed(c, ANY_CHOICE, 0, 0, 0, f_0886DB94); }
+SFA_FUNC(08918D20, object_start_0_196)     { special_when_allowed(c, ANY_CHOICE, 0, 0, 1, f_0886DB94); }

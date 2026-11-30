@@ -159,3 +159,132 @@ SFA_FUNC(0887A694, cpu_wait_frame) {
     if (left == 0) { CALL1(f_0887B1A8, fighter); return; }
     if (CALL1(f_0886CF90, fighter) != 0) counter_start(c, fighter);
 }
+
+void f_0887BBC8(Cpu *c);   /* (fighter): whether its script starts over */
+
+/* (fighter): the CPU's script step: an interruption (0x0887B7CC) when 0x0887B6B8 says so, else its
+   script goes on when 0x0887BBC8 says so. */
+SFA_FUNC(0887A8B0, cpu_script_step) {
+    gaddr fighter = ARG(0);
+    if (CALL1(f_0887B6B8, fighter) != 0) { CALL1(f_0887B7CC, fighter); return; }
+    if (CALL1(f_0887BBC8, fighter) != 0) CALL1(f_0887B1A8, fighter);
+}
+
+/* (fighter): an interruption when 0x0887B6B8 says so; else its script goes on in part 0 or while it
+   crouches. */
+SFA_FUNC(0887A4D4, cpu_script_by_guard) {
+    gaddr fighter = ARG(0);
+    if (CALL1(f_0887B6B8, fighter) != 0) { CALL1(f_0887B7CC, fighter); return; }
+    if (*B(fighter + 6) == 0 || S8(fighter + 696) != 0) CALL1(f_0887B1A8, fighter);
+}
+
+/* (fighter): an interruption when 0x0887B6B8 says so; else its script goes on with no shot out or
+   none kept. */
+SFA_FUNC(0887A84C, cpu_script_by_536) {
+    gaddr fighter = ARG(0);
+    if (CALL1(f_0887B6B8, fighter) != 0) { CALL1(f_0887B7CC, fighter); return; }
+    if (*B(fighter + 536) == 0 || *W(fighter + 228) == 0) CALL1(f_0887B1A8, fighter);
+}
+
+/* ---- the computer's script count ---------------------------------------------------------------- */
+
+void f_0887B1A8(Cpu *c);   /* (fighter): its first script and command cleared */
+void f_0887BD00(Cpu *c);
+void f_08877258(Cpu *c);   /* (fighter, pattern) */
+
+#define F_SCRIPT_COUNT 506           /* s16 */
+
+/* (fighter): the script count runs down; at 0 (or already 0) its first script and command cleared. */
+SFA_FUNC(0887A800, cpu_count_506) {
+    gaddr fighter = ARG(0);
+    int16_t count = S16(fighter + F_SCRIPT_COUNT);
+    ARG(1) = (uint32_t)(int32_t)(count - 1);
+    if (count == 0) { f_0887B1A8(c); return; }
+    *H(fighter + F_SCRIPT_COUNT) = (uint16_t)(count - 1);
+    ARG(1) = (uint32_t)(int32_t)S16(fighter + F_SCRIPT_COUNT);
+    if (S16(fighter + F_SCRIPT_COUNT) == 0) f_0887B1A8(c);
+}
+
+/* (fighter): its first script and command cleared in part 0, or when 0x0887BD00 says so. */
+SFA_FUNC(0887B064, cpu_clear_481_when) {
+    gaddr fighter = ARG(0);
+    if (*B(fighter + 6) == 0) { f_0887B1A8(c); return; }
+    f_0887BD00(c);
+    if (c->r[2] != 0) { ARG(0) = fighter; f_0887B1A8(c); }
+}
+
+/* (fighter): for a person whether +0x52 is negative; for the computer whether 0x08877258 (0x08A8DAD0)
+   answers. */
+SFA_FUNC(0896E990, human_52_or_cpu) {
+    gaddr fighter = ARG(0);
+    ARG(1) = 0x08A90000u;
+    if (S8(fighter + 373) == 0) { RETURN(S8(fighter + 0x52) < 0); return; }
+    ARG(1) = 0x08A8DAD0u;
+    f_08877258(c);
+    RETURN(c->r[2] != 0);
+}
+
+/* ---- a CPU script command that tests the line-up ---- */
+
+#define F_SCRIPT_CMD   482
+#define F_SCRIPT_483   483
+#define F_SCRIPT_KEEP  499
+#define F_SCRIPT_GO    500
+#define F_SCRIPT_FROM  488
+#define F_554          554
+#define SCRIPT_CHANCES 0x08A228A0u
+
+void f_08876BE4(Cpu *c);   /* (fighter, script): whether the line-up runs it */
+void f_0887A10C(Cpu *c);   /* (fighter, script): the script read on */
+void f_08877258(Cpu *c);   /* (fighter, chances): whether it happens, by the CPU's level */
+
+/* (fighter, script): read on while the line-up says no; otherwise state 1.0.6.4 with command 6 and
+   +500 from +488, kept only with +499, +554 and a chance by level; gives the script. */
+SFA_FUNC(08879EB4, fighter_script_cmd_layout) {
+    gaddr fighter = ARG(0), script = ARG(1);
+    f_08876BE4(c);
+    if (c->r[2] == 0) { ARG(0) = fighter; ARG(1) = script; f_0887A10C(c); return; }
+    *B(fighter + F_SCRIPT_CMD) = 6;
+    *B(fighter + F_SCRIPT_483) = 0;
+    *B(fighter + 4) = 1; *B(fighter + 5) = 0; *B(fighter + 6) = 6;
+    *B(fighter + F_SCRIPT_GO) = (uint8_t)S8(fighter + F_SCRIPT_FROM);
+    *B(fighter + 7) = 4;
+    if (S8(fighter + F_SCRIPT_GO) != 0) {
+        int keep = 0;
+        if (S8(fighter + F_SCRIPT_KEEP) != 0 && S8(fighter + F_554) != 0) {
+            ARG(0) = fighter; ARG(1) = SCRIPT_CHANCES; f_08877258(c);
+            keep = c->r[2] != 0;
+        }
+        if (!keep) *B(fighter + F_SCRIPT_GO) = 0;
+    }
+    RETURN(script);
+}
+
+/* ---- the computer's aggression nudged ---- */
+
+#define F_CHARACTER_CC 338
+#define F_COUNTED_CC   559           /* s8 */
+#define F_AGGRESSION   589           /* s8: 0 - 15 */
+#define AGGRESSION_ROW 0x08A2141Eu   /* s8 by character: its row in the bases */
+#define AGGRESSION_BASE 0x08A19226u  /* s8 */
+#define BY_COUNT       0x08A1922Au   /* s8 by +559, to 31 */
+#define BY_CHANCE      0x08A1924Au   /* s8 [32] */
+
+void f_08821368(Cpu *c);   /* (): a random number */
+
+/* (fighter): its aggression nudged by its character's base, its count (past 31, eight less) and a
+   random term, at most 8 either way, kept within 0 - 15. */
+SFA_FUNC(0885CC1C, cpu_aggression_nudge) {
+    gaddr fighter = ARG(0);
+    gaddr base = AGGRESSION_BASE + (uint32_t)(int32_t)S8(AGGRESSION_ROW + (uint32_t)(int32_t)S8(fighter + F_CHARACTER_CC));
+    int32_t count = S8(fighter + F_COUNTED_CC), first = S8(base);
+    int32_t nudge = (int32_t)((uint32_t)count & 0xFF) < 32 ? first + S8(BY_COUNT + (uint32_t)count) : first - 8;
+    ARG(0) = (uint32_t)first; f_08821368(c);
+    nudge += S8(BY_CHANCE + (c->r[2] & 0x1F));
+    if (nudge < -8) nudge = -8;
+    else if (nudge > 8) nudge = 8;
+    int32_t level = S8(fighter + F_AGGRESSION) + nudge;
+    *B(fighter + F_AGGRESSION) = (uint8_t)level;
+    if (level & 0x80) *B(fighter + F_AGGRESSION) = 0;
+    else if (S8(fighter + F_AGGRESSION) >= 15) *B(fighter + F_AGGRESSION) = 15;
+}

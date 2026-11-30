@@ -31,3 +31,170 @@ SFA_FUNC(088623BC, fighter_holds_down) { RETURN(*H(ARG(0) + F_HELD) & DIR_DOWN);
 SFA_FUNC(088639C0, fighter_pressed_attacks) { RETURN(*H(ARG(0) + F_PRESSED) & BTN_ATTACKS); }
 
 SFA_FUNC(0886A2D8, fighter_pressed_select) { RETURN((*H(ARG(0) + F_PRESSED) & BTN_SELECT) != 0); }
+
+/* ---- whether an input counts for a fighter ---- */
+
+#define GAME_B         0x08E75910u
+#define G_SIDES_B      53
+#define G_MODE_B       114
+#define MODE2_SIDES    0x0950FF65u   /* 5: the setting applies to the sides in GAME + 53, else the others */
+#define MODE2_GUARDS   0x0950FF71u   /* three bits a side */
+#define F_SIDE_B       337
+#define F_CPU_B        373
+#define F_AIR_B        73
+#define F_CROUCH_B     696
+#define F_STATUS_B     792           /* 0x00800020: guards by itself */
+
+/* (fighter, kind, buttons): whether an input counts: never for kinds 4 and 7 - 14. In mode 2, a person
+   on a side the setting names guards by the side's three bits against the buttons not held (standing
+   or crouching by them; in the air only without button 4). Otherwise with no buttons it counts; a
+   fighter that guards by itself crouches by button 1 (on the ground) or is held off by button 4 (in
+   the air); then the kind's button (5: 1, 6: 2, others 1 << (kind - 1)) held gives that, else one more. */
+SFA_FUNC(088758E8, input_counts) {
+    gaddr fighter = ARG(0);
+    uint32_t kind = ARG(1) & 0xFF, buttons = ARG(2) & 0xFF;
+    ARG(2) = kind; ARG(1) = buttons;
+    if (kind == 4 || (kind >= 7 && kind <= 14)) { RETURN(0); return; }
+    if (S8(GAME_B + G_MODE_B) == 2) {
+        int side = S8(fighter + F_SIDE_B);
+        int marked = (S8(GAME_B + G_SIDES_B) & (1 << (side & 31))) != 0;
+        int named = *B(MODE2_SIDES) == 5 ? marked : !marked;
+        if (named && S8(fighter + F_CPU_B) == 0) {
+            uint32_t guards = ((uint32_t)*B(MODE2_GUARDS) >> ((uint32_t)(side << 2) & 31)) & 7;
+            if (((~buttons) & 7 & guards) == 0) { RETURN(0); return; }
+            if (S8(fighter + F_AIR_B) != 0) { RETURN((buttons & 4) ? 0 : 1); return; }
+            if (guards != 7) *B(fighter + F_CROUCH_B) = (guards & 1) ? 0 : 1;
+            else if (S8(fighter + F_CROUCH_B) != 1) *B(fighter + F_CROUCH_B) = (buttons & 1) ? 1 : 0;
+            else *B(fighter + F_CROUCH_B) = (buttons & 2) ? 0 : 1;
+            RETURN(1);
+            return;
+        }
+    }
+    if (buttons == 0) { RETURN(1); return; }
+    uint32_t counts = 0;
+    if (*W(fighter + F_STATUS_B) & 0x00800020u) {
+        if (S8(fighter + F_AIR_B) == 0) { counts = 1; *B(fighter + F_CROUCH_B) = (buttons & 1) ? 1 : 0; }
+        else if ((buttons & 4) == 0) counts = 1;
+    }
+    uint32_t bit = kind == 5 ? 1 : kind == 6 ? 2 : 1u << ((kind - 1) & 31);
+    RETURN((buttons & bit) ? counts : counts + 1);
+}
+
+/* ---- three presses reset ---- */
+
+void f_08869AC8(Cpu *c);   /* (fighter, record, a2): the three presses */
+
+/* (fighter, record): the record counted, its three presses (+2 / +4 / +6) set with their counts (+3 /
+   +5 / +7) cleared, then the presses (a2 as the caller left it). */
+SFA_FUNC(08869A88, press_three_reset) {
+    gaddr record = ARG(1);
+    uint32_t n = (uint32_t)*B(record) + 1;
+    *B(record) = (uint8_t)n;
+    for (int i = 2; i <= 6; i += 2) { *B(record + i) = 1; *B(record + i + 1) = 0; }
+    ARG(3) = n; c->r[8] = 1;
+    f_08869AC8(c);
+}
+
+/* ---- a team's input, and three press counters ---- */
+
+#include "../select/slot_tables.h"
+
+#define BATTLE_B       0x092E1228u
+#define B_LAYOUT_B     56            /* s16 */
+#define F_INPUT        248
+
+void f_08869B70(Cpu *c);   /* (fighter, counter, mask, wait, need): one press counter */
+
+/* (fighter, input): the input set for the line-up: one against one itself; layouts 1 - 2 itself and,
+   on the second side, fighters 3 and 2; layout 3, unless it has one already, itself and (on the first
+   side) fighters 1 and 0. */
+SFA_FUNC(088728B0, fighter_team_input) {
+    gaddr fighter = ARG(0);
+    uint8_t input = (uint8_t)ARG(1);
+    int32_t layout = S16(BATTLE_B + B_LAYOUT_B);
+    if (layout == 0) { *B(fighter + F_INPUT) = input; return; }
+    if (layout == 1 || layout == 2) {
+        int32_t side = S8(fighter + F_SIDE_B);
+        *B(fighter + F_INPUT) = input;
+        if (side & 2) { *B(fighter_at(3) + F_INPUT) = input; *B(fighter_at(2) + F_INPUT) = input; }
+    } else if (layout == 3) {
+        if (S8(fighter + F_INPUT) != 0) return;
+        int32_t side = S8(fighter + F_SIDE_B);
+        *B(fighter + F_INPUT) = input;
+        if ((side & 2) == 0) { *B(fighter_at(1) + F_INPUT) = input; *B(fighter_at(0) + F_INPUT) = input; }
+    }
+}
+
+/* One press counter by the table's mask and the (wait, need) pair at `at`. */
+static uint32_t press_counter(Cpu *c, gaddr fighter, gaddr counter, gaddr table, uint32_t at) {
+    ARG(0) = fighter; ARG(1) = counter; ARG(2) = *H(table); ARG(3) = *H(table + at); c->r[8] = *H(table + at + 2);
+    f_08869B70(c);
+    return c->r[2];
+}
+
+/* (fighter, counters, table): three press counters: 1 when any reaches its need, the last first. */
+SFA_FUNC(08869AC8, fighter_press_three) {
+    gaddr fighter = ARG(0), counters = ARG(1), table = ARG(2);
+    uint32_t any = press_counter(c, fighter, counters + 6, table, 10) != 0
+                   || press_counter(c, fighter, counters + 4, table, 6) != 0
+                   || press_counter(c, fighter, counters + 2, table, 2) != 0;
+    RETURN(any);
+}
+
+/* ---- a fighter's pad byte for its team ---- */
+
+#define HIT_RECORD_B   0x09358410u   /* +72: the pad byte's 0x20 */
+#define B_68_B         68
+#define PAD_BYTE_68    0x08A21F4Eu   /* by the pad byte's low four bits */
+#define F_LIFE_B       112           /* s16: 0x90 standing full */
+#define FULL_LIFE      0x90
+
+/* Whether `fighter` (or its team, with partners) still has full life. */
+static int team_full(gaddr fighter, int32_t layout) {
+    int second = (S8(fighter + F_SIDE_B) & 2) != 0;
+    if (layout == 0 || (layout == 1 || layout == 2 ? !second : second)) return S16(fighter + F_LIFE_B) == FULL_LIFE;
+    if (layout == 1 || layout == 2) return S16(fighter_at(2) + F_LIFE_B) == FULL_LIFE && S16(fighter_at(3) + F_LIFE_B) == FULL_LIFE;
+    if (layout == 3) return S16(fighter_at(0) + F_LIFE_B) == FULL_LIFE && S16(fighter_at(1) + F_LIFE_B) == FULL_LIFE;
+    return 0;
+}
+
+/* (object, fighter, record): the fighter's pad byte for its team: the record's +22 (8 with the object's
+   +80; 7 becomes its strength + 10, or 9 for an ISM with bit 7, which also caps it at 9), 0x20 with
+   the hit record's +72, 0x40 while its team has full life; BATTLE + 68 by its low four bits. */
+SFA_FUNC(088726EC, fighter_pad_byte) {
+    gaddr o = ARG(0), fighter = ARG(1), record = ARG(2);
+    uint32_t pad;
+    if (S8(o + 80) != 0) pad = 8;
+    else {
+        pad = *B(record + 22);
+        if (S8(fighter + 386) & 0x80) { if (pad == 7 || (int32_t)pad >= 9) pad = 9; }
+        else if (pad == 7) pad = (uint32_t)(S8(o + 194) + 10) & 0xFF;
+    }
+    if (*B(HIT_RECORD_B + 72) != 0) pad = (pad | 0x20) & 0xFF;
+    int32_t layout = S16(BATTLE_B + B_LAYOUT_B);
+    if (layout >= 0 && layout <= 3 && team_full(fighter, layout)) pad = (pad | 0x40) & 0xFF;
+    ARG(0) = fighter; ARG(1) = pad; f_088728B0(c);
+    *B(BATTLE_B + B_68_B) = (uint8_t)(*B(PAD_BYTE_68 + (pad & 0xF)) >> 1);
+}
+
+/* ---- a fighter's input recorded for its team ---- */
+
+void f_088636D8(Cpu *c);   /* (fighter): its input recorded */
+
+static void record_input(Cpu *c, gaddr fighter) { ARG(0) = fighter; f_088636D8(c); }
+
+/* (fighter): its input recorded for itself, or with partners for its team: layouts 1 - 2 fighters 2
+   and 3 on the second side, layout 3 fighters 0 and 1 on the first. */
+SFA_FUNC(08863600, fighter_record_team_input) {
+    gaddr fighter = ARG(0);
+    int32_t layout = S16(BATTLE_B + B_LAYOUT_B);
+    int second = (S8(fighter + F_SIDE_B) & 2) != 0;
+    if (layout == 0) record_input(c, fighter);
+    else if (layout == 1 || layout == 2) {
+        if (second) { record_input(c, fighter_at(2)); record_input(c, fighter_at(3)); }
+        else record_input(c, fighter);
+    } else if (layout == 3) {
+        if (second) record_input(c, fighter);
+        else { record_input(c, fighter_at(0)); record_input(c, fighter_at(1)); }
+    }
+}

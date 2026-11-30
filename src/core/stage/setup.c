@@ -9,6 +9,7 @@
  * written once by 0x08819A68.
  */
 #include "../decomp.h"
+#include "../select/slot_tables.h"
 
 void f_08823074(Cpu *c);   /* a new palette animator, or 0 */
 void f_088230B4(Cpu *c);   /* a new map animator, or 0 */
@@ -312,12 +313,11 @@ SFA_FUNC(088209C8, stage_setup_karin_2) {                              /* 0x29 *
    play), each by 0x0881F794 ---- */
 void f_0880AEA8(Cpu *c);   /* loads palettes: (0, source, 0, first slot, count) */
 #define FIGHTER(n) (0x092E3EA0u + 0x498u * (n))
-#define FIGHTER_PALETTES 0x092D9E00u   /* u32[]: each character's palettes */
 
 SFA_FUNC(0881F794, fighter_palettes) {
     gaddr f = ARG(0);
     c->r[29] -= 0x30;
-    gaddr base = *W(FIGHTER_PALETTES + (uint32_t)(S8(f + 337) * 4));
+    gaddr base = *W(list_palettes_at((uint32_t)S8(f + 337)));
     int32_t colour = S8(f + 376);
     c->r[4] = 0; c->r[6] = 0; c->r[7] = *B(f + 13);
     if (S8(f + 338) == 0x29) { c->r[5] = base + (uint32_t)(colour << 8); c->r[8] = 8; c->r[31] = 0x0881F7E4; }

@@ -4,6 +4,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../select/slot_tables.h"
 #include "../guest_mem.h"
 
 void f_0880B57C(Cpu *c); void f_088AC550(Cpu *c);
@@ -91,8 +92,8 @@ static void list_words(gaddr to, gaddr from) {
    from their models, the current pad's record cleared, the fight's file read (waited for a frame at
    a time), and the palette set. */
 SFA_FUNC(0881494C, fight_pictures_start) {
-    const gaddr a = 0x08A050B0u, a_to = 0x08E75A18u, b = 0x08A0577Cu, b_to = 0x092D9E00u;
-    const gaddr d = 0x08A0562Cu, d_to = 0x08E75AD8u, file_done = 0x08E76068u;
+    const gaddr a = list_tiles_kept_at(0), a_to = 0x08E75A18u, b = 0x08A0577Cu, b_to = list_palettes_at(0);
+    const gaddr d = list_pictures_kept_at(0), d_to = list_pictures_at(0), file_done = 0x08E76068u;
     CALL1(f_088D7EA0, 1);
     CALL2(f_089E15E8, 0x09351E00u, 0x180);
     *W(SCREEN_PIXELS) = 0x08F58140u;
@@ -104,7 +105,7 @@ SFA_FUNC(0881494C, fight_pictures_start) {
     uint32_t b80 = *W(b + 80), b108 = *W(b + 108);
     *W(b_to + 80) = b80;
     list_words(d_to, d);
-    list_words(0x092D9D40u, 0x08A056D4u);
+    list_words(list_tiles_at(0), 0x08A056D4u);
     *W(b_to + 108) = b108;
     CALL1(f_088139CC, 1);
     uint32_t d76 = *W(d + 76), a76 = *W(a + 76);
@@ -114,7 +115,7 @@ SFA_FUNC(0881494C, fight_pictures_start) {
     *B(pad + 202) = 0; *B(pad + 203) = 0; *H(pad + 208) = 0; *B(pad + 204) = 0;
     CALL3(f_088075F8, *W(0x08A03190u), 0, 0);
     while (*B(file_done + 4) == 0) CALL1(f_088054F0, 1);
-    *H(0x08E75C4Cu) = 0xFFFF; *H(0x08E75C4Au) = 0xFFFF; *H(0x08E75C48u) = 0xFFFF;
+    *H(slot_character_live_at(2)) = 0xFFFF; *H(slot_character_live_at(1)) = 0xFFFF; *H(slot_character_live_at(0)) = 0xFFFF;
     CALL3(f_089E11C8, 0x092E0180u, *W(b + 160), 0x100);
     *W(0x092E0980u) = 1;
     CALL1(f_088D7EA0, 0);

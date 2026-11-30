@@ -18,6 +18,7 @@
  */
 #include "../decomp.h"
 #include "../guest_mem.h"
+#include "../select/slot_tables.h"
 
 void f_088261E0(Cpu *c); void f_08826260(Cpu *c); void f_0882A410(Cpu *c); void f_0887260C(Cpu *c);
 void f_08872570(Cpu *c); void f_0886B6C4(Cpu *c); void f_08875B58(Cpu *c); void f_0886B2DC(Cpu *c);
@@ -660,4 +661,252 @@ SFA_FUNC(08870918, hit_try) {
     uint32_t number = *B(*W(attacker + F_FRAME) + 1);
     if (number == 0) { RETURN(0); return; }
     RETURN(CALL3(f_08875090, attacker, defender, number));
+}
+
+/* (a, b, box a, box b, x << 16): 1 when the two boxes (centre +0 / +2, half sizes +4 / +6) overlap: a's
+   x the offset (turned for its facing), b's at its place (turned for its facing); the y's at their
+   places. */
+SFA_FUNC(08873AD8, boxes_overlap_offset) {
+    gaddr a = ARG(0), b = ARG(1), box_a = ARG(2), box_b = ARG(3);
+    int32_t off = (int32_t)ARG(4) >> 16;
+    int16_t xa = *B(a + 11) == 0 ? (int16_t)(S16(box_a) + off) : (int16_t)(off - S16(box_a));
+    int16_t xb = *B(b + 11) != 0 ? (int16_t)(S16(b + 18) - S16(box_b)) : (int16_t)(S16(box_b) + S16(b + 18));
+    int16_t d = (int16_t)(xb - xa);
+    if (d < 0) d = (int16_t)-d;
+    if ((uint16_t)(int16_t)(S16(box_a + 4) + S16(box_b + 4)) < (uint16_t)d) { RETURN(0); return; }
+    d = (int16_t)((S16(box_b + 2) + S16(b + 22)) - (S16(box_a + 2) + S16(a + 22)));
+    if (d < 0) d = (int16_t)-d;
+    RETURN(!((uint16_t)(int16_t)(S16(box_a + 6) + S16(box_b + 6)) < (uint16_t)d));
+}
+
+void f_08821330(Cpu *c);   /* (fighter): the other fighter */
+
+/* (fighter): 1 when the other fighter is 0 - 511 behind it plus 0x40 (by x; for kind +14 = 2 less the
+   other's +18 - +10 times its +38 / 128). */
+SFA_FUNC(088D3BEC, fighter_other_in_range) {
+    gaddr fighter = ARG(0);
+    gaddr other = CALL1(f_08821330, fighter);
+    int32_t d = (int16_t)(S16(fighter + 18) - S16(other + 18) + 0x40);
+    if (*B(fighter + 14) == 2 && S16(fighter + 38) != 0) {
+        int32_t product = (S16(other + 18) - S16(other + 10)) * S16(fighter + 38);
+        int32_t q = (product + (int32_t)((uint32_t)(product >> 7) >> 25)) >> 7;
+        d = (int16_t)(d - q);
+    }
+    RETURN(d >= 0 && d < 512);
+}
+
+/* (a, fighter): for a live character 0x1B, its +0x33C = -1 while a is within 0x28 of it either way
+   (else 0); then 1 when the +11 flag of its frame is set. 0 for anyone else. */
+SFA_FUNC(0898155C, near_character_1B) {
+    gaddr a = ARG(0), fighter = ARG(1);
+    if (*B(fighter) == 0 || S8(fighter + 338) != 0x1B) { RETURN(0); return; }
+    *B(fighter + 0x33C) = 0;
+    uint32_t d = ((((uint32_t)(S16(a + 18) - S16(fighter + 18))) & 0xFFFF) + 0x28) & 0xFFFF;
+    if ((int32_t)d >= 81) { RETURN(0); return; }
+    *B(fighter + 0x33C) = 0xFF;
+    RETURN(*B(*W(fighter + 296) + 11) != 0);
+}
+
+#define HIT_BOXES      0x08A8BA70u   /* 8 bytes: x, y, half width, half height */
+
+/* (attacker, fighter): 1 when the attacker's hit box (its frame's +0 through its +200 list) overlaps
+   the fighter's body box (its frame's +1 entry of its +224 boxes, 32 bytes each), each placed at its
+   fighter (x turned by its facing); else 0. a2 / a3 are left as the PSP code leaves them. */
+SFA_FUNC(089701B0, hitbox_vs_body) {
+    gaddr a = ARG(0), b = ARG(1);
+    uint32_t frame_a = *B(*W(a + 296));
+    if (frame_a == 0) { RETURN(0); return; }
+    gaddr box_a = HIT_BOXES + 8u * *B(*W(a + 200) + (frame_a << 2));
+    uint32_t frame_b = *B(*W(b + 296) + 1);
+    ARG(2) = box_a;
+    if (frame_b == 0) { RETURN(0); return; }
+    gaddr box_b = *W(b + 224) + (frame_b << 5);
+    ARG(3) = box_b;
+    int16_t ya = (int16_t)(S16(box_a + 2) + S16(a + 22));
+    int16_t dy = (int16_t)((S16(box_b + 2) + S16(b + 22)) - ya);
+    if (dy < 0) dy = (int16_t)-dy;
+    if ((int16_t)(dy - (int16_t)(S16(box_a + 6) + S16(box_b + 6))) >= 0) { RETURN(0); return; }
+    int16_t xa = (int16_t)(S16(a + 18) + (*B(a + 11) != 0 ? (int16_t)-S16(box_a) : S16(box_a)));
+    int16_t xb = (int16_t)(S16(b + 18) + (*B(b + 11) != 0 ? (int16_t)-S16(box_b) : S16(box_b)));
+    int16_t dx = (int16_t)(xb - xa);
+    if (dx < 0) dx = (int16_t)-dx;
+    RETURN((int16_t)(dx - (int16_t)(S16(box_a + 4) + S16(box_b + 4))) <= 0);
+}
+
+void f_0886A9FC(Cpu *c);   /* (fighter, target, kind): 1 when the throw takes */
+
+#define FIGHTERS_BY_BIT 0x08A17F88u  /* the four fighters, a pointer each */
+
+/* (fighter, kind): unless +80, each fighter in its +263 bits that is on the ground and not blocking
+   (+543, +573) is tried when it is in state 1 / 2 or 1 / 0, holds something (+816), or is in 1 / 1 with
+   +116 = 6; the first the throw takes becomes its opponent: 1. Else 0. */
+SFA_FUNC(0886A890, throw_find_target) {
+    gaddr fighter = ARG(0);
+    uint32_t kind = ARG(1);
+    if (S8(fighter + 80) != 0) { RETURN(0); return; }
+    for (int32_t i = 0; i < 4; i++) {
+        if (!(S8(fighter + 263) & (1 << i))) continue;
+        gaddr target = *W(FIGHTERS_BY_BIT + ((uint32_t)i << 2));
+        if (S8(target + 73) != 0 || (S8(target + 543) | S8(target + 573)) != 0) continue;
+        uint32_t a = *B(target + 4), b = *B(target + 5);
+        if (!((a == 1 && (b == 2 || b == 0)) || *W(target + 816) != 0 || (a == 1 && b == 1 && *B(target + 116) == 6))) continue;
+        ARG(0) = fighter; ARG(1) = target; ARG(2) = kind; f_0886A9FC(c);
+        if (c->r[2] != 0) { *W(fighter + 92) = target; RETURN(1); return; }
+    }
+    RETURN(0);
+}
+
+
+void f_08981640(Cpu *c);   /* (x, fighter) */
+
+/* (x): 0x08981640 with x and each of the four fighters. */
+SFA_FUNC(089815C0, each_fighter_81640) {
+    gaddr x = ARG(0);
+    for (uint32_t side = 0; side < 4; side++) CALL2(f_08981640, x, fighter_at(side));
+}
+
+/* ---- push boxes against the other side, an attacker's hit against every fighter -------------------- */
+
+void f_08876304(Cpu *c);   /* (object, fighter): pushed apart */
+
+#define B_LINEUP_56    (0x092E1228u + 56)   /* s16 */
+
+/* (object): while in use, pushed apart from the fighters of the other side (+121) by the line-up: 0 the
+   other player; 1 the first player, or both partners; 2 the second player, or both partners; 3 the
+   first partner, or both players. */
+SFA_FUNC(08874934, object_push_apart) {
+    gaddr object = ARG(0);
+    if (*B(object) == 0) return;
+    int far = S8(object + 121) != 0;
+    switch (S16(B_LINEUP_56)) {
+    case 0: CALL2(f_08876304, object, fighter_at(far ? 0 : 1)); break;
+    case 1:
+    case 2:
+        if (far) CALL2(f_08876304, object, fighter_at(S16(B_LINEUP_56) == 1 ? 0 : 1));
+        else { CALL2(f_08876304, object, fighter_at(2)); CALL2(f_08876304, object, fighter_at(3)); }
+        break;
+    case 3:
+        if (!far) CALL2(f_08876304, object, fighter_at(2));
+        else { CALL2(f_08876304, object, fighter_at(0)); CALL2(f_08876304, object, fighter_at(1)); }
+        break;
+    }
+}
+
+/* (attacker): for kinds 1 and 2 (+0) the fighter its hit box touches: its owner first, then (kind 2)
+   each of the four fighters in use other than the owner; 0 for none. */
+SFA_FUNC(08970008, attacker_hit_any) {
+    gaddr attacker = ARG(0);
+    uint32_t kind = *B(attacker);
+    if (((kind - 1) & 0xFF) >= 2) { RETURN(0); return; }
+    gaddr owner = *W(attacker + 88);
+    if (CALL2(f_089701B0, attacker, owner) != 0) { RETURN(owner); return; }
+    if (kind != 1)
+        for (uint32_t side = 0; side < 4; side++) {
+            gaddr fighter = fighter_at(side);
+            if (*B(fighter) == 0 || fighter == *W(attacker + 88)) continue;
+            if (CALL2(f_089701B0, attacker, fighter) != 0) { RETURN(fighter); return; }
+        }
+    RETURN(0);
+}
+
+void f_0886AAE8(Cpu *c);   /* (fighter, opponent, box): the throw taken */
+
+/* (fighter, box, extra): against an opponent that is not blocking, is in state 1 / 2 or 1 / 0 (or holds
+   something, or is in 1 / 1 with +116 = 6), with no side held, on the ground and not held, and with a
+   live hit box (its +256's bytes 0 - 2): our box (+224 + 32 x box) against its (+220 + 8 x its +3); on a
+   hit the throw is taken (1), unless it crouches on a frame of kind 1 - 3 or 6 (-1). Else 0. */
+SFA_FUNC(0893B674, throw_check_box) {
+    gaddr fighter = ARG(0);
+    uint32_t box = ARG(1), extra = ARG(2);
+    gaddr other = *W(fighter + 92);
+    int ok = (S8(other + 543) | S8(other + 573)) == 0;
+    if (ok) {
+        uint32_t a = *B(other + 4), b = *B(other + 5);
+        ok = (a == 1 && (b == 2 || b == 0)) || *W(other + 816) != 0 || (a == 1 && b == 1 && *B(other + 116) == 6);
+    }
+    if (ok) ok = (S8(0x092E1228u + 14) | S8(other + 73) | S8(other + 135)) == 0;
+    gaddr live = *W(other + 256);
+    if (ok) ok = *B(live) != 0 || *B(live + 1) != 0 || *B(live + 2) != 0;
+    if (!ok) { RETURN(0); return; }
+    gaddr mine = *W(fighter + 224) + (box << 5);
+    gaddr theirs = *W(other + 220) + ((uint32_t)*B(live + 3) << 3);
+    ARG(0) = fighter; ARG(1) = other; ARG(2) = mine; ARG(3) = theirs; ARG(4) = extra; f_08873AD8(c);
+    if (c->r[2] == 0) { RETURN(0); return; }
+    uint32_t kind = *B(*W(other + 296) + 5);
+    if (kind != 0 && S8(other + 696) != 0 && ((int32_t)kind < 4 || kind == 6)) { RETURN((uint32_t)-1); return; }
+    CALL3(f_0886AAE8, fighter, other, mine);
+    RETURN(1);
+}
+
+/* ---- two fighters' push boxes kept apart ------------------------------------------------------- */
+
+/* (a, b): with b on the ground and both push boxes (the +3 entry of each one's +256 frame, from its
+   +220 boxes: x, y, half width, half height) overlapping, b is pushed out along x by the overlap, or
+   (with b's +238 set) b's opponent and a are pushed the other way. */
+SFA_FUNC(08876304, push_boxes_apart) {
+    gaddr a = ARG(0), b = ARG(1);
+    if (S8(b + 73) != 0) return;
+    uint32_t which_a = *B(*W(a + 256) + 3);
+    if (which_a == 0) return;
+    uint32_t which_b = *B(*W(b + 256) + 3);
+    if (which_b == 0) return;
+    gaddr box_a = *W(a + 220) + 8 * which_a, box_b = *W(b + 220) + 8 * which_b;
+    int16_t dy = (int16_t)((int16_t)(S16(box_b + 2) + S16(b + 22)) - (int16_t)(S16(box_a + 2) + S16(a + 22)));
+    if (dy < 0) dy = (int16_t)-dy;
+    if ((int16_t)(dy - (int16_t)(S16(box_a + 6) + S16(box_b + 6))) >= 0) return;
+    c->r[2] = *B(a + 11);
+    int16_t xa = *B(a + 11) != 0 ? (int16_t)(S16(a + 18) - S16(box_a)) : (int16_t)(S16(box_a) + S16(a + 18));
+    int32_t bx = S16(b + 18);
+    int16_t xb = *B(b + 11) != 0 ? (int16_t)(bx - S16(box_b)) : (int16_t)(S16(box_b) + bx);
+    int16_t apart = (int16_t)(xb - xa);
+    int left = apart < 0;
+    if (left) apart = (int16_t)-apart;
+    int16_t overlap = (int16_t)(apart - (int16_t)(S16(box_a + 4) + S16(box_b + 4)));
+    if (overlap >= 0) return;
+    int16_t push = left ? overlap : (int16_t)-overlap;
+    if (S8(b + 238) == 0) *H(b + 18) = (uint16_t)(bx + push);
+    else {
+        gaddr other = *W(b + 92);
+        *H(other + 18) = (uint16_t)(S16(other + 18) - push);
+        *H(a + 18) = (uint16_t)(S16(a + 18) - push);
+    }
+}
+
+/* ---- whether something stands near the other side ---- */
+
+#define SHOTS_1        0x0950FFB0u   /* 12 records of 0x168 bytes: +0 1 in use, +136 bit 7 gone */
+#define SHOTS_2        0x09511090u
+#define SHOT_SIZE      0x168u
+#define SHOTS_EACH     12
+#define FIGHTER_TABLE  0x08A17F88u   /* the four fighters' addresses */
+#define O_SIDE_N       121
+#define O_FIGHTER_BITS 263           /* s8: a bit for each fighter it looks at */
+#define F_FREEZE_N     251
+#define F_502_N        502
+#define F_235_N        235
+
+void f_088627D0(Cpu *c);   /* (object, fighter): the fighter within its box's range */
+
+/* (object): 1 when a record in use of the other side stands within 80 of its x; 2 when a fighter of
+   its bits has +251 or +502 set, or with +235 is within its box's range; else 0. */
+SFA_FUNC(088625C0, near_other_side) {
+    gaddr o = ARG(0);
+    int8_t side = S8(o + O_SIDE_N);
+    int16_t x = S16(o + F_X);
+    static const gaddr LISTS[2] = { SHOTS_1, SHOTS_2 };
+    for (int l = 0; l < 2; l++)
+        for (uint32_t k = 0; k < SHOTS_EACH; k++) {
+            gaddr shot = LISTS[l] + k * SHOT_SIZE;
+            if (*B(shot) != 1 || (S8(shot + 136) & 0x80) || S8(shot + O_SIDE_N) == side) continue;
+            if ((uint32_t)(S16(shot + F_X) - x + 0x50) < 0xA0u) { RETURN(1); return; }
+        }
+    for (uint32_t k = 0; k < 4; k++) {
+        if ((S8(o + O_FIGHTER_BITS) & (1 << k)) == 0) continue;
+        gaddr fighter = *W(FIGHTER_TABLE + 4 * k);
+        if (S8(fighter + F_FREEZE_N) != 0 || S8(fighter + F_502_N) != 0) { RETURN(2); return; }
+        if (S8(fighter + F_235_N) == 0) continue;
+        ARG(0) = o; ARG(1) = fighter; f_088627D0(c);
+        if (c->r[2] != 0) { RETURN(2); return; }
+    }
+    RETURN(0);
 }

@@ -115,3 +115,18 @@ SFA_FUNC(0880AA74, game_start_fade_out)  { uint32_t r; FRAME(0x20, r = start_fad
 SFA_FUNC(0880ABD4, game_start_fade_in)   { start_fade(0x0880AC18); }
 /* void fade_setting(a, b) */
 SFA_FUNC(0880AA54, game_fade_setting)    { *W(FADE_SETTING_A) = ARG(0); *W(FADE_SETTING_B) = ARG(1); *W(FADE_SETTING) = 1; }
+
+void f_089E0BA8(Cpu *c);   /* graphics: the fade level (float, in $f12) */
+void f_0880B74C(Cpu *c);   /* the frame's next routine */
+
+/* The frame's fade: when a fade step left FADE_UPDATED set it is taken and the graphics get the level;
+   then the frame's next routine. */
+SFA_FUNC(08804E68, frame_fade_apply) {
+    ARG(1) = (uint32_t)S16(FADE_UPDATED);
+    if (ARG(1) != 0) {
+        *H(FADE_UPDATED) = 0;
+        c->f[12] = *W(FADE_LEVEL);
+        f_089E0BA8(c);
+    }
+    f_0880B74C(c);
+}

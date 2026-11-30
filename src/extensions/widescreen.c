@@ -14,6 +14,7 @@
  * both pads); screensetting.c draws the screen (0x088B78DC), the value's name from 0x08A37A78[value].
  */
 #include "rt.h"
+#include "select/slot_tables.h"
 #include <string.h>
 
 int rt_widescreen;
@@ -261,7 +262,7 @@ int widescreen_edge_shift(uint32_t sp) {
 static int picture_cols(uint32_t sp) {
     uint32_t frame = RH(RW(sp + 28) + 4);
     if (frame & 0x8000) return 0;
-    uint32_t list = RW(0x08E75AD8u + RH(sp + 86) * 4u);
+    uint32_t list = RW(list_pictures_at(RH(sp + 86)));
     return RB(list + frame * 12u + 4u);
 }
 int widescreen_edge_copy(uint32_t sp, int n) {

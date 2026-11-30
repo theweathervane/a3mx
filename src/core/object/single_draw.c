@@ -13,6 +13,7 @@
  * in. Only the drawing changes.
  */
 #include "../decomp.h"
+#include "../select/slot_tables.h"
 
 extern int rt_widescreen;   /* WIDE NATIVE: extensions/widescreen.c (extensions_off.c: 0) */
 
@@ -27,7 +28,6 @@ void f_0880D8C8(Cpu *c);   /* this file: a slot */
 
 #define SINGLE      0x092E5100u
 #define DRAW_STATE  0x08AD9320u
-#define PICTURES    0x08E75AD8u   /* +28: the picture list */
 #define TEXTURES    0x08E75A18u   /* +28: its texture page */
 enum { DS_X = 0, DS_Y = 2, DS_DEPTH = 44, DS_COLOUR = 48, DS_FLIP_X = 56, DS_FLIP_Y = 60,
        DS_BLEND = 85, DS_EFFECT = 86, DS_SCALED = 87 };
@@ -41,7 +41,7 @@ static void slot_picture(Cpu *c, gaddr ds, gaddr obj, gaddr slot) {
     *H(ds + DS_Y) = (uint16_t)(*H(slot + 4) - 16);
     if (rt_widescreen && x >= 384) return;          /* waiting past the 4:3 edge: not yet */
     uint32_t n = slot_record(slot) & 0xFFF;
-    gaddr list = *W(PICTURES + 28), picture = list + n * 12u;
+    gaddr list = *W(list_pictures_at(7)), picture = list + n * 12u;
     CALL1(f_089E0CF4, *W(TEXTURES + 28));
     CALL2(f_089E1464, 0, 0x1E);
     CALL2(f_089E1464, 1, 0x1E);

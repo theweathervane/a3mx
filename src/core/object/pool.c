@@ -219,3 +219,21 @@ SFA_FUNC(08822808, pools_168_reset) {
     pool_168_reset(0x0950FFB0u, 0x095176F0u, 0);
     pool_168_reset(0x09511090u, 0x095176F1u, 1);
 }
+
+/* ---- an object cleared for a new use ---- */
+
+#define FREE_COUNT     0x095176F0u   /* s8; +1 for the objects with +289 */
+
+/* (object): its fields cleared for a new use, +8 = 2, and the free count up by one. */
+SFA_FUNC(088230F4, object_clear_for_use) {
+    gaddr o = ARG(0);
+    for (uint32_t i = 0; i < 16; i += 4) *W(o + i) = 0;
+    *B(o + 136) = 0; *B(o + 123) = 0; *B(o + 72) = 0;
+    *H(o + 38) = 0;
+    for (uint32_t i = 40; i <= 56; i += 4) *W(o + i) = 0;
+    static const uint16_t CLEARED[] = { 255, 271, 138, 170, 171, 260, 311, 312, 80, 280 };
+    for (unsigned i = 0; i < sizeof CLEARED / sizeof CLEARED[0]; i++) *B(o + CLEARED[i]) = 0;
+    *B(o + 8) = 2;
+    gaddr count = FREE_COUNT + (S8(o + 289) != 0 ? 1 : 0);
+    *B(count) = (uint8_t)(S8(count) + 1);
+}

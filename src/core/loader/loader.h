@@ -1,6 +1,7 @@
 /* The game's loader: files, load requests and the .pac archive reader (docs/PAC_FORMAT.md). */
 #pragma once
 #include "../guest.h"
+#include "../select/slot_tables.h"   /* the per-character tables, by heap and by list */
 
 /* An open file: the descriptor (-1: none) and the path it was opened with. */
 typedef struct {
@@ -56,17 +57,17 @@ int32_t loader_file_read(Cpu *c, int32_t fd, gaddr buf, uint32_t size);
 
 /* ---------------------------------------------------------------- where archive entries go */
 /* destinations */
-#define FIGHTER_HEAP       0x08E87940u   /* fighter data is placed from here ... */
-#define FIGHTER_HEAP_USED  0x08E87880u   /* ... plus this many bytes (u32) */
-#define FIGHTER_A_TABLE    0x08E75AD8u   /* kind 0x00100000: per fighter slot */
-#define FIGHTER_B_TABLE    0x092D9D40u   /* kind 0x00200000 */
-#define FIGHTER_C_TABLE    0x092D9E00u   /* kind 0x00400000 */
+#define FIGHTER_HEAP       FIGHTER_HEAPS          /* fighter data is placed from here ... */
+#define FIGHTER_HEAP_USED  FIGHTER_HEAP_USED_AT   /* ... plus this many bytes (u32) */
+/* kinds 0x00100000 / 0x00200000 / 0x00400000 go in the list's picture / tile / palette word
+   (list_pictures_at / list_tiles_at / list_palettes_at, by the request's fighter_slot) and in the
+   heap's row (heap_pictures_at / heap_tiles_at / heap_palettes_at, by its fighter_heap). */
 #define TEXTURE_PAGES      0x08A05530u   /* texture pages: each a pointer to 12-byte slots */
 #define TEXTURE_LIST       0x08E76038u
 #define TEXTURE_STAGING    0x20800u      /* bytes */
-#define DATA_TABLE         0x08A055DCu   /* kinds 0x00000000 and 0x80000000 */
+#define DATA_TABLE         SLOT_NOTES     /* kinds 0x00000000 and 0x80000000 (the select slots' notes are in it) */
 #define SOUND_BANKS        0x08A0558Cu   /* voice banks: { u32 bank, u32 param } by type & 0xFF */
-#define TABLE_01000000     0x08A0562Cu
+#define TABLE_01000000     list_pictures_kept_at(0)   /* the kept picture lists, by list */
 #define TABLE_02000000     0x08A056D4u
 #define PALETTE_TABLE      0x08A0577Cu   /* kind 0x04000000 */
 #define TABLE_08000000     0x08A05824u   /* kind 0x08000000; [0] also the sound buffer */

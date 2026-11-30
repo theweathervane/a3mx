@@ -12,6 +12,7 @@
 #include "../decomp.h"
 
 #include "../guest_mem.h"
+#include "../select/slot_tables.h"
 
 #define GAME          0x08E75910u
 #define OPT           0x08E75912u   /* GAME + 2: + 0 state, + 1 cursor */
@@ -1472,3 +1473,79 @@ SFA_FUNC_WRAPPED(088BA8F4, game_option_kind4_run, exsetting_green_bar)       { F
 SFA_FUNC_WRAPPED(088BAA90, game_option_kind9_run, screensetting_bar)         { FRAME(0x20, bar_run(c, ARG(0), 10, SS_BAR_Y, 3)); }
 SFA_FUNC_WRAPPED(088BAB44, game_option_kind20_run, exsetting_save_load_bar)  { FRAME(0x20, bar_run(c, ARG(0), 20, SL_BAR_Y, 4)); }
 SFA_FUNC_WRAPPED(088BB268, game_option_picture_run, exsetting_attack_picture) { FRAME(0x20, picture_run(c, ARG(0))); }
+
+/* ---- an options page that steps two values --------------------------------------------------------- */
+
+
+void f_088CD120(Cpu *c);   /* (pad, value, top): the value stepped by left / right */
+void f_0887C4CC(Cpu *c);   /* (0, n, 0xC0): a sound */
+void f_0880A39C(Cpu *c);
+void f_0880AA74(Cpu *c);   /* (0x100) */
+void rt_call_indirect(Cpu *c, uint32_t addr);
+
+#define PAGE_STEPS     0x08A3C684u   /* by GAME + 6 */
+#define REPEAT_DELAY   0x08B02E76u   /* u8 */
+
+/* (arg): once GAME + 4 is set, the page's step by GAME + 6 (with the argument); else both players' pads
+   step GAME + 6 through 0 - 4; back (0x8080) leaves (sound 0x39, 0x0880A39C, GAME + 4 set, a repeat
+   delay of 20), confirm (0x100) 0x0880AA74, sound 0x2F, 0x0880A39C and GAME + 2 counted. */
+SFA_FUNC(088CC798, options_page_two) {
+    uint32_t arg = ARG(0);
+    if (*H(GAME + 4) != 0) {
+        uint32_t step = *W(PAGE_STEPS + ((uint32_t)*H(GAME + 6) << 2));
+        ARG(0) = arg; ARG(2) = step;
+        rt_call_indirect(c, step);
+        return;
+    }
+    *H(GAME + 6) = (uint16_t)CALL3(f_088CD120, pad_at(0), *H(GAME + 6), 4);
+    *H(GAME + 6) = (uint16_t)CALL3(f_088CD120, pad_at(1), *H(GAME + 6), 4);
+    uint32_t keys = *W(pad_at(0) + 12) | *W(pad_at(1) + 12);
+    if (keys & 0x8080) {
+        CALL3(f_0887C4CC, 0, 0x39, 0xC0);
+        f_0880A39C(c);
+        *H(GAME + 4) = 1;
+        *B(REPEAT_DELAY) = 0x14;
+    } else if (keys & 0x100) {
+        CALL1(f_0880AA74, 0x100);
+        CALL3(f_0887C4CC, 0, 0x2F, 0xC0);
+        f_0880A39C(c);
+        *H(GAME + 2) = (uint16_t)(*H(GAME + 2) + 1);
+    }
+}
+
+/* ---- a value stepped by left / right with a repeat --------------------------------------------- */
+
+void f_0887C4CC(Cpu *c);   /* (0, n, volume): a sound */
+
+#define VALUE_REPEAT   (0x08B02E70u + 6)   /* s8: frames until a held direction steps again */
+#define PAD_HELD_BITS  4             /* the pad's held word */
+#define PAD_NEW_BITS   12            /* the pad's newly pressed word */
+
+static void cursor_sound(Cpu *c) { ARG(0) = 0; ARG(1) = 0x38; ARG(2) = 0xC0; f_0887C4CC(c); }
+
+/* (pad, value, top): a press of left / right steps the value down / up, wrapping between 0 and top,
+   with the cursor's sound and a repeat wait of 20; held, it steps every 6 frames once that wait runs
+   out. Gives the value. */
+SFA_FUNC(088CD120, menu_value_repeat) {
+    gaddr pad = ARG(0);
+    int32_t value = (int32_t)ARG(1), top = (int8_t)(ARG(2) & 0xFF);
+    c->r[29] -= 0x80;   /* the PSP code keeps a copy of the pad here */
+    for (int k = 0; k < 11; k++) *W(c->r[29] + 60 + 4 * k) = *W(pad + 4 * k);
+    uint32_t pressed = *W(c->r[29] + 60 + PAD_NEW_BITS), held = *W(c->r[29] + 60 + PAD_HELD_BITS);
+    int step = 0;
+    if (pressed & 2) { step = -1; *B(VALUE_REPEAT) = 0x14; }
+    else if (pressed & 1) { step = 1; *B(VALUE_REPEAT) = 0x14; }
+    else if (held & 3) {
+        int8_t left = (int8_t)(S8(VALUE_REPEAT) - 1);
+        *B(VALUE_REPEAT) = (uint8_t)left;
+        if (left < 0) { step = (held & 2) ? -1 : 1; *B(VALUE_REPEAT) = 6; }
+    }
+    if (step != 0) {
+        cursor_sound(c);
+        value += step;
+        if (value < 0) value = top;
+        if (top < value) value = 0;
+    }
+    c->r[29] += 0x80;
+    RETURN((uint32_t)value);
+}

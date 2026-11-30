@@ -13,6 +13,7 @@
  * None of them has anything of WIDE NATIVE's: what they draw is cut where the original cuts it.
  */
 #include "../decomp.h"
+#include "../select/slot_tables.h"
 
 #include "../guest_mem.h"
 
@@ -22,7 +23,6 @@ void f_0880D214(Cpu *c);   /* sprite.c: a part's offset scaled and turned, onto 
 void f_0880E6E8(Cpu *c);   /* sprite.c: a sprite's anchor */
 
 #define DRAW          0x08AD9320u   /* the draw state */
-#define PICTURE_LISTS 0x08E75AD8u   /* u32[]: picture lists by the sprite's +86 */
 #define TEXTURE_LISTS 0x08E75A18u   /* u32[]: texture lists by the sprite's +86 */
 #define PIECE_TABLES  0x092E3E98u   /* u32[2]: piece tables for drawers 1 / 2 and 8 / 9 */
 
@@ -32,7 +32,7 @@ enum { DS_X = 0, DS_Y = 2, DS_EFFECT = 86, DS_SCALED = 87, DS_POS_X = 80, DS_POS
 enum { LAST = 0x8000, SKIP = 0x4000, PIC_MORE = 10, PIC_SIZE = 12 };
 
 static uint32_t sprite_frame(gaddr sp) { return *H(*W(sp + SP_FRAME) + 4); }
-static gaddr sprite_list(gaddr sp) { return *W(PICTURE_LISTS + (uint32_t)*H(sp + SP_LIST) * 4u); }
+static gaddr sprite_list(gaddr sp) { return *W(list_pictures_at(*H(sp + SP_LIST))); }
 static void copy_effects(gaddr ds, gaddr sp) {
     *B(ds + DS_EFFECT) = *B(sp + SP_EFFECT);
     *B(ds + DS_SCALED) = *B(sp + SP_SCALED);
@@ -196,7 +196,7 @@ static void fighter_extra(Cpu *c, gaddr f) {
     int32_t x = S16(ds + DS_X), dx = S16(pair + 2);
     *H(ds + DS_X) = (uint16_t)(*B(f + SP_FACING) ? x - dx : x + dx);
     uint16_t v = *H(entry + 4);
-    gaddr list = *W(PICTURE_LISTS + 5 * 4);
+    gaddr list = *W(list_pictures_at(5));
     if (v & 0x8000) return;
     *W(ds + 56) = *B(f + SP_FACING) & 1;
     *W(ds + 60) = *B(f + SP_FACING) >> 1;

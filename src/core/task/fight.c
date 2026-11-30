@@ -13,6 +13,7 @@
  */
 #include <string.h>
 #include "../decomp.h"
+#include "../select/slot_tables.h"
 #include "task.h"
 
 #define GAME           0x08E75910u
@@ -35,7 +36,7 @@
 #define SCREEN_10_STEPS 0x08A0E190u    /* by GAME + 6 */
 #define SCREEN_11_STEPS 0x08A0E2E0u    /* by GAME + 6 */
 #define PADS           0x08E75BA0u     /* the players' pads, 44 bytes each: +4 held, +12 pressed */
-#define PAD_SLOTS      0x08A0E024u     /* s8[4] by BATTLE + 154: each fighter's pad slot (-1 none) */
+#define TEAM_PADS      0x08A0E024u     /* s8[4] by BATTLE + 154: each fighter's pad slot (-1 none) */
 #define PAD_HELD       0x08A0E074u     /* by slot: a pointer to that pad's held buttons */
 #define SYS_OPTS       0x08A058A0u     /* system data (sysdata.c) */
 #define SPEEDS         0x08A0E748u     /* u8 by GAME + 0x30: the game speed */
@@ -204,7 +205,7 @@ static void stage_effect(Cpu *c) {
 static void fighters_pads(gaddr f0, gaddr f1, gaddr f2, gaddr f3) {
     const gaddr f[4] = { f0, f1, f2, f3 };
     for (int k = 0; k < 4; k++)
-        *B(f[k] + 775) = (uint8_t)S8(PAD_SLOTS + 4 * S8(BATTLE + 154) + k);
+        *B(f[k] + 775) = (uint8_t)S8(TEAM_PADS + 4 * S8(BATTLE + 154) + k);
     for (int k = 0; k < 3; k++) *H(f[k] + 364) = *H(f[k] + 362);
     for (int k = 0; k < 3; k++) *H(f[k] + 362) = (uint16_t)*W(W(PAD_HELD + 4 * S8(f[k] + 775))[0]);
 }
@@ -1593,3 +1594,70 @@ SFA_FUNC(088262C0, game_sides_down) {
     }
     RETURN(r);
 }
+
+/* ---- another fight's set-up, the course objects ---------------------------------------------------- */
+
+
+void f_08821FEC(Cpu *c); void f_08836538(Cpu *c); void f_088BE39C(Cpu *c); void f_088BE178(Cpu *c);
+void f_08812DDC(Cpu *c); void f_088288F0(Cpu *c); void f_08819984(Cpu *c); void f_0880AEE4(Cpu *c);
+void f_0884AE40(Cpu *c); void f_08819A20(Cpu *c); void f_0887C6E4(Cpu *c); void f_088379B8(Cpu *c);
+void f_08828C40(Cpu *c); void f_088386B0(Cpu *c); void f_08837B5C(Cpu *c); void f_088D42BC(Cpu *c);
+
+#define LAYER_1        0x092E8800u
+#define LAYER_2        0x092E88A0u
+#define LAYER_3        0x092E8940u
+
+/* (game, battle): a fight set up: the game's step on, its mode and a run of its and the battle's fields
+   cleared, the screen and the fight's pieces made ready, both first fighters' +432 set, the three
+   layers on, the battle's +2 / +9 / +10 = 3 / 0x13 / 0x3B, and the music for the stage. */
+SFA_FUNC(088BDE40, fight_setup_b) {
+    gaddr game = ARG(0), battle = ARG(1);
+    *H(game + 6) = (uint16_t)(*H(game + 6) + 1);
+    *B(game + G_MODE) = 0;
+    *B(battle + 48) = 0; *B(battle + 90) = 0; *H(battle + 56) = 0; *B(battle + 45) = 0;
+    *B(game + 72) = 0;
+    *B(battle + 4) = 0;
+    static const uint8_t cleared[] = { 56, 71, 69, 59, 93, 39, 38, 43, 57, 138, 89, 128 };
+    for (unsigned i = 0; i < sizeof cleared; i++) *B(game + cleared[i]) = 0;
+    *H(game + 32) = 0; *W(game + 60) = 0;
+    *B(LAYER_2 + 123) = 0;
+    ARG(0) = LAYER_2; ARG(1) = 0; f_08821FEC(c);
+    f_0880A39C(c);
+    *B(game + 73) = 7;
+    ARG(0) = 7; f_08836538(c);
+    *B(fighter_at(1) + 432) = 1; *B(fighter_at(0) + 432) = 1;
+    ARG(0) = 1; ARG(1) = fighter_at(0); f_088BE39C(c);
+    f_088BE178(c);
+    *B(LAYER_3) = 1; *B(LAYER_2) = 1; *B(LAYER_1) = 1;
+    *H(battle + 2) = 3; *B(battle + 9) = 0x13; *B(battle + 10) = 0x3B;
+    ARG(1) = 0x13;
+    ARG(0) = 0x13; f_08812DDC(c);
+    ARG(0) = 4; f_08812DDC(c);
+    f_088288F0(c);
+    ARG(0) = 1; f_08819984(c);
+    f_0880AEE4(c);
+    f_0884AE40(c);
+    f_08819A20(c);
+    ARG(0) = (uint32_t)S16(BATTLE); f_0887C6E4(c);
+    f_0881DF10(c);
+    f_088379B8(c);
+}
+
+/* (object, battle): an object's first step sets the fight up and picks the link play's course;
+   later steps go to `rest`. */
+static void course_step(Cpu *c, GuestFunc rest) {
+    gaddr object = ARG(0);
+    uint32_t battle = ARG(1);
+    uint32_t back = c->r[31];   /* the set-up waits for frames: its own frame, and the caller's return address back */
+    c->r[29] -= 0x20;
+    ARG(2) = *H(object);
+    if (*H(object) != 0) rest(c);
+    else {
+        f_08828C40(c);
+        ARG(0) = object; ARG(1) = battle; f_088386B0(c);
+    }
+    c->r[29] += 0x20;
+    c->r[31] = back;
+}
+SFA_FUNC(08837AFC, course_object_step_a) { course_step(c, f_08837B5C); }
+SFA_FUNC(088D425C, course_object_step_b) { course_step(c, f_088D42BC); }

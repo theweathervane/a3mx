@@ -1,5 +1,263 @@
 # Changelog
 
+## 0.223.0
+### For players
+- **More of the code made readable:** the game's random numbers, a hit's push spread and score, the fighters' routine tables and first state, the computer's first script and more script commands, a team's input and pad byte, the press counters, the object lists run each frame, objects cleared for reuse, the next round's flags, the ending's timed lines and camera, name swaps for the rankings, mask pictures, an object's next frame, and many screen pieces, panels and particles. Nothing plays differently.
+
+### Technical
+- Plan batch 17: `object/batch_mid4.c`, `batch_mid5.c`, `batch_mid6.c`, `batch_mid7.c` and `batch_mid8.c` are gone (89 functions), split by what each function does into `object/screen_pieces.c`, `object/effect_steps.c`, `object/lists.c`, `object/pool.c`, `object/animation.c`, `object/mask_layer.c`, `object/ranking.c`, `misc.c`, `fighter/buttons.c`, `fighter/cpu_scripts.c`, `fighter/fight_reset.c`, `fighter/round_setup.c`, `fighter/hit.c`, `fighter/step_choosers.c`, `hud/bar_numbers.c`, `hud/round_banner.c`, `select/battle_select.c`, `task/boot.c`, `task/ending.c` and `task/fight_round.c`.
+- The fighters read by side (the team input and pad byte, the routine tables, the next round's flags, the random fighters) go through `fighter_at()`, and the mask pictures' list through `list_pictures_at()` (`select/slot_tables.h`).
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.222.0), run one at a time; they run all 89 functions.
+- Snapshot test, 200 cases each: all identical; the script commands are checked up to where the script reader 0x0887A10C runs out of stack on its own.
+
+## 0.222.0
+### For players
+- **More of the code made readable:** the computer's scripts (the first script and command, commands that test the opponent, the state word, the attacks it asks for), the fight resets, the fighters' panels counting down, the intro's pieces coming in, the ending's camera lines and texts, the ENTRY and option screens' pieces, the particle field, shots counted down and effects made beside or under an object. Nothing plays differently.
+
+### Technical
+- Plan batch 16: `object/batch_mid12.c`, `batch_mid2.c` and `batch_mid3.c` are gone (84 functions), split by what each function does. New file: `fighter/cpu_scripts.c` (the computer's scripts); the rest went into `object/screen_pieces.c`, `object/effect_steps.c`, `fighter/fight_reset.c`, `fighter/buttons.c`, `hud/fighter_labels.c`, `hud/round_banner.c`, `hud/bar_numbers.c`, `select/battle_display.c`, `select/battle_select.c`, `task/ending.c`, `task/fight_round.c` and `task/fight_screens.c`.
+- The fight reset and the fight's objects reset read fighters 2 and 3 and the drawing order through `fighter_at()` (`select/slot_tables.h`).
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.221.0), run one at a time; they run all 84 functions.
+- Snapshot test, 200 cases each: identical after three fixes it found (the return address kept in three functions whose last call returns elsewhere: the screen step with the object lists, the ending's backdrop texts and its count before the fade-out); two differ only for a made-up object outside memory (0x08869A88, 0x088CEA34), and the script commands are checked up to where the script reader 0x0887A10C runs out of stack on its own.
+
+## 0.221.0
+### For players
+- **More of the code made readable:** a hit's damage and the push it counts, the spark a hit leaves, whether a fighter may throw or gets up early, the guard count at a round's start, a fighter's life by mode, the score a hit gives and the score panel, the fighters' name panels with their win counts, the rankings' score entry, the select cursor's reset and the entries in the character grid, the ENTRY screen, some characters' own set-ups, the computer's aggression, the continue checks, the fight resets and the ending task. Nothing plays differently.
+
+### Technical
+- Plan batch 15: `object/batch_large3.c`, `batch_large4.c`, `batch_large5.c`, `batch_large6.c`, `batch_mid10.c` and `batch_mid11.c` are gone (59 functions), split by what each function does. New files: `object/entry_screen.c` (the ENTRY screen) and `fighter/character_setups.c` (characters' own set-ups); the rest went into `fighter/guard.c`, `fighter/hit.c`, `fighter/hit_sparks.c`, `fighter/hit_check.c`, `fighter/throws.c`, `fighter/knockdown.c`, `fighter/buttons.c`, `fighter/state.c`, `fighter/fighter_frame.c`, `fighter/fight_reset.c`, `fighter/round_setup.c`, `fighter/cpu_counter.c`, `hud/bar_numbers.c`, `hud/fighter_labels.c`, `object/screen_pieces.c`, `object/ranking.c`, `select/cursor.c`, `select/battle_display.c`, `task/ending.c`, `task/fight_round.c`, `task/mode_menu.c` and `task/title.c`.
+- The four fighters' records are read through `fighter_at()` (`select/slot_tables.h`) in the new code (the stun gauge at a round part's start, character 0x1E's partner, the rankings' other player, the fight's two fighters paired, the special match).
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.220.0), run one at a time; they run all 59 functions.
+- Snapshot test, 200 cases each: all 59 identical except two that inherit what their callees already do with made-up data: 0x0885EB2C differs where 0x08862FF0 (the fighters pushed apart, unchanged) differs on its own, and 0x08879EB4 stops at case 11 where the script reader 0x0887A10C runs out of stack on its own (the 11 cases before are identical).
+
+## 0.220.0
+### For players
+- **More of the code made readable:** the fighters' name plates at the start of a fight, entering a name for the rankings, how much damage a guard takes off and when a fighter chooses to guard, a fighter's state cleared for a new round, effects made beside a fighter, the pieces of the screens around a fight, special-move starts with their launch speeds, and more move and effect steps. Nothing plays differently.
+
+### Technical
+- The last seven files of plan batch 14: `object/batch_moves223.c`, `batch_moves234.c`, `batch_tiny8.c`, `batch_tiny9.c`, `batch_moves227.c`, `batch_moves228.c` and `batch_large2.c` are gone (102 functions). `batch_large2.c` is split by what each function does: two new files, `object/screen_pieces.c` (the screen pieces and the ISM name box) and `hud/fighter_labels.c` (the name plates and the four fighters drawn), plus `fighter/guard.c`, `fighter/round_setup.c`, `fighter/fighter_frame.c`, `object/ranking.c` (name entry, reading its side's pad through `pad_at()`) and `object/effect_steps.c`. The rest went into `fighter/move_starts.c`, `object/effect_steps.c`, `fighter/palettes.c`, `gfx/palettes.c`, `fighter/cpu_counter.c`, `network/state.c` and `fighter/commands.c`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.219.0), run one at a time; they run 97 of the 102 functions.
+- Snapshot test, 200 cases each: all 102 identical after three fixes it found (the object steps keep s0 and their frame for the step they call, the meter gain by strength is not cut to 16 bits, the name box reads its owner's y where the PSP code does); two end the process in the original.
+
+## 0.219.0
+### For players
+- **More of the code made readable:** the round-end pose (win, lose or draw by life), the guard stance, being launched into a knock-down and the heavy landing, a part character's homing effect and dash, win poses that depend on the opponent, specials that start only when allowed, special starts that charge the meter, a screen's timed way out, and more move steps. Nothing plays differently.
+
+### Technical
+- Seven more files of plan batch 14: `object/batch_moves206.c`, `batch_tiny28.c`, `batch_moves174.c`, `batch_moves218.c`, `batch_moves224.c`, `batch_moves149.c` and `batch_moves191.c` are gone (69 functions), into `fighter/move_ticks.c`, `fighter/move_starts.c`, `fighter/specials.c`, `fighter/knockdown.c`, `fighter/landings.c` and `task/fight_screens.c`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.218.0), run one at a time; they run 68 of the 69 functions.
+- Snapshot test, 200 cases each: 68 of 69 identical; 0x0885D1F8 differs only for a made-up fighter pointer.
+
+## 0.218.0
+### For players
+- **More of the code made readable:** what happens after a fight is over (where the game goes next, the fight's record, the next round), a knock-down by weight, getting up after a knock-down, being knocked out, the bounce after a hit lifting the opponent, a select screen's background, shot pairs with a voice, rolls and leaps, and more move steps. Nothing plays differently.
+
+### Technical
+- Seven more files of plan batch 14: `object/batch_moves164.c`, `batch_moves179.c`, `batch_tiny92.c`, `batch_moves185.c`, `batch_engine431.c`, `batch_moves162.c` and `batch_moves204.c` are gone (46 functions), into `fighter/move_ticks.c`, `fighter/landings.c`, `fighter/knockdown.c` and `hud/menu_screen.c`; `batch_engine431.c` (what comes after a fight, which the PSP code also enters part-way) moved as it is into a new `task/after_fight.c`, with the four fighters read through `fighter_at()` (`select/slot_tables.h`).
+- The two creeps into the guard dash now share one routine.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.217.0), run one at a time; they run 45 of the 46 functions.
+- Snapshot test, 200 cases each: all 46 identical. One step leaves a different v0 in one case, which its callers do not read.
+
+## 0.217.0
+### For players
+- **More of the code made readable:** the palette copy every colour change goes through, throws (holds, launches, a part character's grab and landing), the block's second step, a held move, the menu cursor and a menu screen's countdown, the push between two fighters' boxes, a game mode's start and first screen, the lobby's pick under the cursor, special starts that charge the meter, and more move steps. Nothing plays differently.
+
+### Technical
+- Nine more files of plan batch 14: `object/batch_tiny5.c`, `batch_moves202.c`, `batch_moves170.c`, `batch_tiny82.c`, `batch_moves196.c`, `batch_steps322.c`, `batch_moves216.c`, `batch_moves175.c` and `batch_mixed425.c` are gone (82 functions), into a new `fighter/throws.c` (the thrower's steps) and into `gfx/palettes.c`, `fighter/move_ticks.c`, `fighter/move_starts.c`, `fighter/landings.c`, `fighter/move_ends.c`, `fighter/special_steps.c`, `fighter/meter.c`, `fighter/hit_check.c`, `hud/menu_screen.c`, `object/effect_steps.c`, `task/fight_screens.c` and `network/state.c`.
+- A mode's first screen reads the first fighters through `fighter_at()` (`select/slot_tables.h`).
+- Steps that may wait for frames (a mode's start and first screen) keep their own stack frame and the caller's return address, as the PSP code does.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.216.0), run one at a time; they run 80 of the 82 functions.
+- Snapshot test, 200 cases each: 80 of 82 identical; 0x088F81E0 differs only for a made-up fighter pointer, and 0x0893BCBC ends the test process (it runs identically in the scenarios). A few steps leave a different v0, which their callers do not read.
+
+## 0.216.0
+### For players
+- **More of the code made readable:** the fighter's step each frame, a round's set-up (the deciding round and its music), a mashed hold, a hop kept up by mashing, a held charge, a part character's teleport, a forward dash, a slide that grabs, helpers that come in, a projectile's frame, the shared attack step under each character's address, and many smaller move steps. Nothing plays differently.
+
+### Technical
+- The first 11 files of plan batch 14: `object/batch_moves182.c`, `batch_engine424.c`, `batch_moves260.c`, `batch_moves151.c`, `batch_moves140.c`, `batch_moves184.c`, `batch_steps303.c`, `batch_tiny105.c`, `batch_moves255.c`, `batch_moves209.c` and `batch_moves236.c` are gone (83 functions), into `fighter/state.c` (the fighter's step each frame), `fighter/round_setup.c` (a round's set-up and the win marks), `fighter/special_steps.c`, `fighter/move_ticks.c`, `fighter/move_starts.c`, `fighter/landings.c` and `object/effect_steps.c`. The two dash starts and the two guard dashes now share one routine each.
+- A round's set-up reads the four fighters through `fighter_at()` (`select/slot_tables.h`).
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.215.0), run one at a time; they run 79 of the 83 functions.
+- Snapshot test, 200 cases each: all 83 identical once a round's set-up kept its caller's return address (fixed); three run on their own after hanging or ending the process in the full list. Four steps leave a different v0 in a few cases, which their callers do not read.
+
+## 0.215.0
+### For players
+- **More of the code made readable:** the super meter's gain (and what a special costs), the win pose, many more landings and the steps that end in standing again, a jump's start by the guard, a leap at the opponent, the guard dash, rolls, timed recoveries, hits in a row, characters' move inputs tried in order, the run's lines, an options value stepped with a repeat, a menu item's frame and a few palettes. Nothing plays differently.
+
+### Technical
+- Plan batch 13 is finished: `object/batch_moves215.c`, `batch_tiny103.c`, `batch_moves152.c`, `batch_moves163.c`, `batch_moves153.c`, `batch_round160.c`, `batch_round159.c`, `batch_moves188.c`, `batch_moves165.c`, `batch_moves211.c`, `batch_steps330.c`, `batch_moves250.c`, `batch_moves247.c`, `batch_moves231.c` and `batch_tiny6.c` are gone (161 functions), into two new files, `fighter/meter.c` (the super meter) and `fighter/move_ends.c` (steps that end in standing again), and into `fighter/landings.c`, `fighter/move_ticks.c`, `fighter/move_starts.c`, `fighter/commands.c`, `hud/menu_screen.c`, `gfx/palettes.c`, `object/effect_steps.c`, `task/fight_screens.c` and `task/option_mode.c`.
+- The meter's team pairs and the run's lines read the fighters through `fighter_at()`, and the palettes loaded by number through `list_palettes_at()` (`select/slot_tables.h`).
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.214.0), run one at a time; they run 159 of the 161 functions.
+- Snapshot test, 200 cases each: 152 of 161 identical; the other 9 differ only for a made-up fighter pointer outside memory. Some steps leave a different v0 in a few cases, which their callers do not read.
+
+## 0.214.0
+### For players
+- **More of the code made readable:** special moves with steps of their own (a leap at the opponent, a slide to a stop, a mashed special, a held special let go), more landings, dashes and special starts, the meter's gain by a rate, the partners' frame, a fight between two parties, a run's ranking, the link play's lobby and parties sent over the link, the VS screen's start, menu resets and a fighter's palette by its colour mode. Nothing plays differently.
+
+### Technical
+- The first 22 files of plan batch 13: `object/batch_moves237.c`, `batch_moves183.c`, `batch_moves187.c`, `batch_moves253.c`, `batch_mixed331.c`, `batch_moves210.c`, `batch_tiny11.c`, `batch_tiny85.c`, `batch_moves222.c`, `batch_tiny87.c`, `batch_moves220.c`, `batch_steps409.c`, `batch_tiny81.c`, `batch_tiny89.c`, `batch_tiny78.c`, `batch_steps408.c`, `batch_tiny80.c`, `batch_tiny84.c`, `batch_steps351.c`, `batch_steps387.c`, `batch_mixed395.c` and `batch_steps415.c` are gone (105 functions), into three new files, `fighter/special_steps.c` (specials that run their own steps), `fighter/landings.c` (steps that end in a landing) and `syslib/heap.c` (the game's heap, kept as the PSP code runs it), and into `fighter/move_ticks.c`, `fighter/move_starts.c`, `fighter/step_choosers.c`, `fighter/rushes_and_charges.c`, `fighter/palettes.c`, `fighter/partners.c`, `fighter/round_setup.c`, `hud/menu_screen.c`, `hud/bar_numbers.c`, `object/effect_steps.c`, `object/ranking.c`, `select/battle_display.c`, `network/state.c`, `network/menu.c`, `task/fight.c`, `task/fight_round.c` and `task/fight_screens.c`.
+- The partners' frame, the parties' fight, the pair's game start, a fight won and the parties sent over the link read the fighters through `fighter_at()` (`select/slot_tables.h`), and the VS screen hands lists 22 and 23 their buffers through `list_*_at()`.
+- Steps that wait for frames (the VS screen, the lobby, the course objects) keep their own stack frame and the caller's return address, as the PSP code does.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.213.0), run one at a time; they run 98 of the 105 functions.
+- Snapshot test, 200 cases each: 101 of 105 identical; 0x088D6E74 differs only for a made-up record pointer, 0x0898F68C hangs on made-up data, and 0x0882BED4 and 0x0898FB48 end the test process (all four run identically in the scenarios). Two steps leave a different v0, which their callers do not read.
+
+## 0.213.0
+### For players
+- **More of the code made readable:** the round intros that drop or walk in, a summoned helper riding in, the sparks a hit leaves, the bounce after a hit and the roll that gets a fighter up, the jump's landing, the block's start, an air move's way down, lunges to a mark, a reaching grab, a rolling attack, held shots and shot pairs, the gauge helpers, a select portrait and an options page, and many more move steps. Nothing plays differently.
+
+### Technical
+- The second half of plan batch 12: `object/batch_tiny88.c`, `batch_moves212.c`, `batch_moves248.c`, `batch_round156.c`, `batch_steps302.c`, `batch_tiny79.c`, `batch_tiny90.c`, `batch_tiny86.c`, `batch_moves189.c`, `batch_moves190.c`, `batch_moves192.c`, `batch_moves213.c`, `batch_moves214.c`, `batch_moves243.c`, `batch_steps304.c` and `batch_steps305.c` are gone (73 functions), into `fighter/move_ticks.c` (21 copies of "stand once the animation ends, else tick" now one line each; two lunges, two shot pairs and the near-floor checks share one each), `fighter/knockdown.c`, `fighter/hit_check.c`, `object/effect_steps.c`, `hud/menu_screen.c`, `hud/bar_numbers.c`, `task/option_mode.c` and two new files: `fighter/arrivals.c` (intros, entrances, a part's arrival, a helper riding in) and `fighter/hit_sparks.c` (the sparks after a hit's cue).
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.212.0), run one at a time; they run 71 of the 73 functions.
+- Snapshot test, 200 cases each: 71 of the 73 identical; 0x0885D3F8 and 0x0891B39C differ only for a made-up fighter pointer. Two steps leave a different v0, which their callers do not read. The snapshot also caught the menu reset dropping its caller's return address and the block's start zeroing arguments its callees read; both fixed.
+
+## 0.212.0
+### For players
+- **More of the code made readable:** the pause menu's frame, a round's winner marked, the partners of a fight of two against one, the link's fighters set up again, a sound request by its kind, the menu's countdown voice, the win pose, a back-flip, a throw's hold, the push between fighters of the two sides, an attacker's hit against every fighter, a command step against the buttons held, and more specials and effects. Nothing plays differently.
+
+### Technical
+- The first half of plan batch 12: `object/batch_mixed346.c`, `batch_steps341.c`, `batch_tiny107.c`, `batch_tiny20.c`, `batch_tiny83.c`, `batch_tiny31.c`, `batch_starts1.c`, `batch_tiny102.c`, `batch_tiny101.c`, `batch_tiny109.c`, `batch_moves194.c` and `batch_moves265.c` are gone (64 functions), into `fighter/specials.c` (17 specials of one shape now one line each), `fighter/move_starts.c`, `fighter/move_ticks.c`, `fighter/commands.c`, `fighter/hit_check.c`, `fighter/palettes.c`, `fighter/partners.c`, `hud/menu_screen.c`, `hud/round_banner.c`, `hud/strips.c`, `syslib/sound_calls.c`, `task/fight_round.c`, `task/fight_network.c` and `object/effect_steps.c`; `batch_engine404.c` (two more fight frames) moved as it is to `fighter/fighter_frame.c`.
+- The partners made, the round's winner marked, the link's fighters, the push between the sides and the hit against every fighter read the fighters through `fighter_at()`, and the pause menu reads its pad through `pad_at()` (`select/slot_tables.h`).
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.211.0), run one at a time; they run 60 of the 66 functions.
+- Snapshot test, 200 cases each: 65 of the 66 identical; 0x08809D78 differs only for a made-up pointer (-1). Six steps leave a different v0, which their callers do not read.
+
+## 0.211.0
+### For players
+- **More of the code made readable:** the walk and its choices, an attack started from the buttons and the attack's frames, a round's end for the winner (one on one and with partners), the link play's frame and its wait for every peer's answer, the link's incoming messages, the computer's choice for a stage, the flash a fighter asks for, the fighters' extra pictures each frame, throws, a hop, a lunge, puppets and glows, shots and copies thrown on a cue, the select screen's buffers, and many more small move steps and effects. Nothing plays differently.
+
+### Technical
+- Plan batch 11 is done: `object/batch_moves203.c`, `batch_tiny72.c`, `batch_moves199.c`, `batch_tiny32.c`, `batch_tiny75.c`, `batch_moves208.c`, `batch_moves207.c`, `batch_moves193.c`, `batch_tiny62.c`, `batch_moves142.c`, `batch_moves244.c`, `batch_tiny76.c`, `batch_tiny13.c`, `batch_steps339.c`, `batch_steps352.c`, `batch_moves259.c`, `batch_steps320.c`, `batch_steps323.c` and `batch_tiny308.c` are gone (152 functions), into `fighter/move_ticks.c`, `fighter/move_starts.c`, `fighter/specials.c`, `fighter/step_choosers.c` (the walk), `fighter/palettes.c`, `fighter/hit_check.c`, `fighter/cpu_counter.c`, `gfx/textures.c`, `hud/menu_screen.c`, `hud/bar_numbers.c`, `network/state.c`, `stage/objects.c`, `task/fight_round.c` (a round's end), `task/fight_screens.c`, `task/fight_network.c`, `task/title.c` and `object/effect_steps.c`; `batch_engine403.c` (the fighters' frame and the fight's frame that runs it) moved as it is to `fighter/fighter_frame.c`, as close to the PSP code as the rest of that file.
+- The four fighters are read through `fighter_at()` (`select/slot_tables.h`) in the new readers: the extra pictures, the flash, a round's end and the per-fighter hit check; the link's pad reset uses `pad_at` / `pad_input_at`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.210.0), run one at a time; they run 128 of the 154 functions.
+- Snapshot test, 200 cases each: 146 identical; 0x0885A728, 0x0885A7B8, 0x0893E178 and 0x089C8074 left out (they end the test's process; all four run identical in the scenarios), 0x0893C174 and 0x089C338C hang on made-up data, 0x088EDF00 differs only for a made-up pointer, and 0x089072BC ticks whatever object its callee leaves in a0, as the PSP code does, which differs between the PSP callee and the decompiled one on made-up data. 0x088A93B0 (the attract mode's frame) now keeps the caller's return address, as a task's frame does.
+
+## 0.210.0
+### For players
+- **More of the code made readable:** partners called in and standing by, which team is fighting, a round's start once everyone is ready, a fighter beaten with a partner left, the attract mode's script and frame, a knockdown's fall and the recovery hop, throws and stance hops, a bouncing special and one that repeats on the button, the pieces that follow a fighter's frame, the pause menu's options row, a grid of palettes, the pads fed on the link's beat, the frame's fade, the hit spark, and many more small move steps and effects. Nothing plays differently.
+
+### Technical
+- Plan batch 10 is done: `object/batch_steps388.c`, `batch_mixed348.c`, `batch_steps350.c`, `batch_tiny17.c`, `batch_tiny73.c`, `batch_steps298.c`, `batch_tiny39.c`, `batch_moves201.c`, `batch_tiny14.c`, `batch_steps336.c`, `batch_tiny77.c`, `batch_tiny55.c`, `batch_moves200.c`, `batch_moves205.c`, `batch_moves141.c`, `batch_moves143.c`, `batch_moves241.c`, `batch_moves254.c` and `batch_tiny74.c` are gone (134 functions). New files: `fighter/partners.c` (the partner called in, whether it may come, the flagged fighter) and `fighter/knockdown.c` (the fall and the recovery); more in `fighter/move_ticks.c`, `fighter/move_starts.c` (guard_move takes a hook run before the move starts), `fighter/specials.c`, `fighter/step_choosers.c`, `fighter/palettes.c`, `fighter/hit_check.c`, `hud/menu_screen.c` (the options row the pause menu's FILTER row is built on), `network/state.c`, `syslib/callbacks.c`, `stage/objects.c`, `task/fade.c`, `task/fight_round.c`, `task/fight_screens.c`, `task/title.c` and `object/effect_steps.c` (the pieces that follow a fighter's frame share one routine).
+- `select/slot_tables.h` has the pads (`pad_at`, `pad_input_at`, PAD_SLOTS = 3, for 4P PRIORITY); the team lookup, the round's start and the link's pad feed read the fighters and pads through it. The callback flags at 0x092D9EEC sit in the fourth word of the loader's palette row by heap: noted in `syslib/callbacks.c` for the slot change.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.209.0), run one at a time; they run 130 of the 134 functions.
+- Snapshot test, 200 cases each: 128 identical; 0x0896E3B8 and 0x089BCE48 left out (they end the test's process; both run identical in the scenarios), 0x0896D594 and 0x089B86E8 hang on made-up step data, 0x0891DBD8 and 0x0898825C differ only for made-up pointers. 0x0882565C (a round's start) now keeps the caller's return address, as a task step does. Six steps leave a different v0, which their callers do not read.
+
+## 0.209.0
+### For players
+- **More of the code made readable:** a grid menu and a menu item's press, the combo texts and the play time, attacks that pick their move by button or distance, shots thrown on a cue, throws (a slam, a hold that turns, the stage-edge start), guard dashes, a hop to a spot, a taunt that throws something, a super started from the ground or the air, a dive kick, palette animations and a select portrait's colours, a fighter's gauge pieces and marks, a falling banner, the battle's settings from the link, and more specials and effects. Nothing plays differently.
+
+### Technical
+- Plan batch 9 is done: `object/batch_steps318.c`, `batch_steps300.c`, `batch_tiny71.c`, `batch_moves242.c`, `batch_tiny23.c`, `batch_moves262.c`, `batch_moves197.c`, `batch_tiny22.c`, `batch_tiny98.c`, `batch_tiny66.c`, `batch_tiny69.c`, `batch_tiny68.c`, `batch_tiny30.c`, `batch_tiny42.c` and `batch_tiny29.c` are gone (97 functions), into `fighter/specials.c` (more ways a special starts), `fighter/move_starts.c`, `fighter/move_ticks.c` (shots on a cue share one set-up), `fighter/step_choosers.c`, `fighter/palettes.c`, `fighter/hit_check.c`, `gfx/palettes.c`, `hud/menu_screen.c`, `hud/strips.c`, `hud/bar_numbers.c`, `hud/round_banner.c`, `network/state.c`, `stage/objects.c` and `object/effect_steps.c`.
+- Per-character slot tables (for 2X DRAMATIC's eight slots): the loader (`loader/loader.h`, `async.c`, `pac.c`), `misc.c` and the anthology select, I-ISM display and widescreen extensions now read the picture, tile and palette words and the select slots' notes through `select/slot_tables.h`, as do the new readers in this batch (character 0x1E's partner lookup by line-up, the combo texts, the stage's palette cycle). With three slots every name gives the address the PSP code uses.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.208.0), run one at a time; they run 92 of the 97 functions and the loader's fighter loads (the extensions with the features the scenarios turn on).
+- Snapshot test, 200 cases each: 93 identical; 0x0899F0F8 left out (it ends the test's process; it runs identical in the scenarios), 0x0899E38C hangs on made-up step data, 0x089C58A4 differs only for a made-up pointer, and 0x08993844 differs only in s0 after a made-up pointer wrote over the PSP code's saved copy. Fourteen attack and move steps leave a different v0, which their callers do not read.
+
+## 0.208.0
+### For players
+- **More of the code made readable:** command steps for a held direction, a fighter's buttons as a byte, a move's strength from the buttons, the computer's script step, palettes by shade and by mode, texture palettes, objects knocked about by a hit, a falling effect that lands with a helper, a helper fighter's start, the link's table of peers and its list, the screen object that carries out the frame's requests (fades, scrolls, the teams), a menu screen's frame, a dive and its landing, a fighter's value by the local pad, and more specials, effects and pieces that follow their fighter. Nothing plays differently.
+
+### Technical
+- Plan batch 8 is done: `object/batch_steps321.c`, `batch_moves146.c`, `batch_tiny47.c`, `batch_moves145.c`, `batch_tiny64.c`, `batch_tiny104.c`, `batch_tiny65.c`, `batch_tiny10.c`, `batch_tiny67.c`, `batch_tiny70.c`, `batch_steps301.c`, `batch_tiny45.c` and `batch_steps299.c` are gone (113 functions), into `fighter/commands.c`, `fighter/specials.c`, `fighter/move_starts.c` (guard_move now has the variant that will not start from part 5), `fighter/move_ticks.c`, `fighter/palettes.c`, `fighter/cpu_counter.c`, `fighter/step_choosers.c`, `gfx/palettes.c`, `gfx/textures.c`, `hud/menu_screen.c`, `hud/bar_numbers.c` (the mark beside a fighter), `network/state.c`, `task/fight_round.c`, `task/scripts.c` (the screen object's requests) and `object/effect_steps.c`.
+- `select/slot_tables.h` has `fighter_at(side)`, the four fighters' records (two players, two partners); the line-up lookup by the local pad (0x088E9EB0) reads them through it.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.207.0), run one at a time; they run 111 of the 113 functions.
+- Snapshot test, 200 cases each: 109 identical; 0x089B14B0 left out (it ends the test's process; it runs identical in the scenarios), 0x089B01BC hangs on made-up step data, 0x089245D0 differs only for a made-up pointer, and 0x089DF624 (the screen object's requests) differs only in a return address the PSP code leaves in a saved register context. 0x088F69D0 leaves a different v0, which its callers do not read.
+
+## 0.207.0
+### For players
+- **More of the code made readable:** how commands are read (held buttons, directions, releases, exact buttons and the random wait), a fight's frame while it can be left, a round's last frames, the link's time-outs, the library's callback tables, grabs and guard moves, a dive, follow-ups by button, a screen's way out, and many more specials and effects. Nothing plays differently.
+
+### Technical
+- Plan batch 7 is done: `object/batch_input276.c`, `batch_tiny26.c`, `batch_steps335.c`, `batch_steps297.c`, `batch_tiny54.c`, `batch_tiny33.c`, `batch_tiny63.c`, `batch_tiny36.c`, `batch_tiny52.c`, `batch_tiny19.c` and `batch_tiny27.c` are gone (84 functions): `syslib/callbacks.c` (new: the library's callback tables), and more in `fighter/commands.c` (a command's elements, with the argument registers the PSP code leaves kept), `fighter/hit.c`, `fighter/move_starts.c`, `fighter/specials.c`, `fighter/palettes.c`, `hud/menu_screen.c`, `network/state.c`, `task/fight_round.c` (its line-up read named), `task/mode_menu.c` and `object/effect_steps.c`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.206.0), run one at a time; they run 79 of the 84 functions. Snapshot test, 200 cases each: 83 identical; 0x088691A0 differs only for a made-up pointer.
+
+## 0.206.0
+### For players
+- **More of the code made readable:** the round's judge (the clock, time up, who won), the continue screen and a challenger coming in, a pause's start and end, the winner's gauge for the next fight, the attract mode's start, the link's start, the VS screen's fighters in their slots, the save screen's question, a character's punch and kick moves that turn into each other, and more specials, supers and effects. Nothing plays differently.
+
+### Technical
+- Plan batch 6 is done: `object/batch_steps340.c`, `batch_tiny37.c`, `batch_tiny56.c`, `batch_moves147.c`, `batch_tiny95.c`, `batch_tiny94.c`, `batch_steps332.c` and `batch_mixed347.c` are gone (79 functions), and `batch_supers258.c` with its `super_start.h` moved as they are to `fighter/supers.c` and `fighter/super_start.h` (75 super starts that already read as rows of a table).
+- New files: `task/fight_round.c` (the round's judge, a round's end by its screen, the winner's gauge, the pause, the continue screen and a challenger) and `select/vs_slots.c` (the VS fighters' slots, through `select/slot_tables.h`); more in `fighter/specials.c` (with fighter_may_start and the air special's condition, 0x0886C2B4), `fighter/move_starts.c`, `fighter/move_ticks.c`, `fighter/commands.c`, `fighter/palettes.c`, `gfx/textures.c` (the select portrait's colours), `hud/strips.c` (the text lines), `hud/menu_screen.c`, `network/state.c`, `save/dialog.c`, `task/title.c` (the attract mode's start), `task/fight_network.c` (the link's start) and `object/effect_steps.c`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (the 36 of 0.205.0, select_start_menu and arcade_join_select), run one at a time; they run 68 of the 79 functions. Snapshot test, 200 cases each: 74 identical in memory; 0x0899BF98 left out (it ends the test's process; it runs identical in the scenarios), one hangs on made-up step data, one differs only for a made-up pointer. 0x088944AC and 0x089DECE0 (fight-task steps) now keep the caller's return address, as the PSP code does.
+
+## 0.205.0
+### For players
+- **More of the code made readable:** more characters' attacks (first frames and later steps), specials on the ground or in the air, the block's first step, the taunt's wait, two menu screen objects, a move's object and the side mark, after-images, shots and helpers made for a fighter, and many more effects that rise, bounce, blink or follow their owner. Nothing plays differently.
+
+### Technical
+- Plan batch 5 is done: `object/batch_tiny59.c`, `batch_moves261.c`, `batch_tiny96.c`, `batch_tiny38.c`, `batch_tiny60.c`, `batch_tiny61.c`, `batch_starts2.c`, `batch_tiny46.c` and `batch_steps306.c` are gone (68 functions), into `fighter/specials.c` (with helpers for specials on the ground or in the air), `fighter/move_starts.c` (more attacks), `fighter/hit.c` (the block's first step, the taunt's wait), `fighter/step_choosers.c`, `hud/menu_screen.c` (two screen objects; they read palette list 28 through `select/slot_tables.h`), `network/state.c` (the link's entry for an address) and `object/effect_steps.c`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 36 scenarios (as for 0.204.0), run one at a time; they run 65 of the 68 functions. Snapshot test, 200 cases each: 65 identical in memory (seven attack steps leave a different v0, which their callers do not read); 0x08818D28 left out (it ends the test's process; it runs identical in the scenarios); 0x0885CE44 and 0x0885D36C differ only for made-up pointers outside memory.
+
+## 0.204.0
+### For players
+- **More of the code made readable:** a fight's start and its frame, the main menu's frame and the way back to the menus, the save screen's small pieces, the round-start banner, the combo voice, getting up from dizzy, a leap aimed at the opponent, shots thrown on a frame's cue, a menu's left / right pad, a palette list's colours, a small script reader, the strips drawn every frame, and many more specials and effects. Nothing plays differently.
+
+### Technical
+- Plan batch 4 is done: `object/batch_tiny57.c`, `batch_moves144.c`, `batch_mixed343.c`, `batch_steps333.c`, `batch_tiny16.c`, `batch_tiny97.c`, `batch_moves198.c` and `batch_tiny58.c` are gone (67 functions), and `batch_engine285.c` (the fighter's own frame: round start, handicaps, side numbers, timers, the dizzy wait) moved as it is to `src/core/fighter/fighter_frame.c`, its line-up reads named `B_LAYOUT`. It stays close to the PSP code on purpose: the handicaps (0x08865540) take a pair member's record from the caller's s4.
+- New files: `fighter/move_ticks.c` (short move steps round the animation's tick), `gfx/palettes.c` (palette lists), `hud/strips.c`, `hud/round_banner.c`, `save/dialog.c` (the save screen's pieces) and `task/scripts.c` (a small script reader); more in `fighter/specials.c`, `fighter/palettes.c`, `fighter/hit.c` (the combo voice), `fighter/rushes_and_charges.c`, `fighter/round_setup.c` (the round-start object), `hud/menu_screen.c` (a menu overlay, an owned object, the left / right pad), `task/fight_screens.c` (a fight's start and frame, the next opponent, the menu's frame by mode), `task/fight_network.c` (the link's two ways back into a fight), `task/mode_menu.c` (the main menu's frame, back to the menus) and `object/effect_steps.c`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 36 scenarios (the 33 of 0.203.0, free_battle_dramatic, save_load and pause_config), run one at a time; they run 63 of the 67 functions. Snapshot test, 200 cases each: 57 identical; 0x08917BE0 and 0x089CCD1C left out (they end the test's process; both run identical in the scenarios), two hang on made-up step data, and four differ only for made-up pointers outside memory. 0x088961DC (a fight's frame) and its wrapper now keep the caller's return address, as the PSP code does.
+
+## 0.203.0
+### For players
+- **More of the code made readable:** the fight task's screen starts (their music and set-up), the wait before the next fight's music is read ahead, a stage's turn in a run of fights, the modules loaded at start-up, a menu screen's frame and overlay, the match's start records for the link, a fighter's guard and hit marks, more specials and supers, and a good number of effects that land, slide, blink, follow or are thrown. Nothing plays differently.
+
+### Technical
+- `object/batch_tiny51.c`, `batch_tiny100.c`, `batch_tiny21.c`, `batch_tiny48.c`, `batch_tiny53.c`, `batch_tiny25.c`, `batch_steps407.c` and `batch_tiny35.c` are gone (60 functions): `src/core/task/fight_screens.c` (new: the fight task's screen starts, the wait for the fighters, a stage's turn), `hud/menu_cursor.c` renamed `hud/menu_screen.c` (now also the screen's start and frame, an overlay and a child object), and more in `fighter/specials.c`, `fighter/commands.c`, `fighter/hit.c`, `fighter/palettes.c`, `fighter/round_setup.c`, `fighter/rushes_and_charges.c`, `gfx/textures.c` (it reads list 39's tiles through `select/slot_tables.h`), `network/state.c`, `stage/objects.c`, `task/boot.c` and `object/effect_steps.c`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 33 scenarios (arcade_fight, arcade_match, arcade_ending, attract_mode, boot_to_menu, free_battle, free_battle_team, mode_menu, mode_tour, network_match, option_tour, select_choices, super_finish, stage_objects_01 and fighters 01-19), run one at a time; they run 59 of the 60 functions. Snapshot test, 200 cases each: 53 identical; 0x08804A08 (it loads the OS's modules) and 0x0885835C left out, as they end the test's process (the second runs identical in four scenarios); 0x088D4094 and 0x089BE4C8 differ only for made-up pointers outside memory; the two picture table copies (0x0892484C, 0x0898920C) differ in a saved register only, as 0x08961AA8 did; 0x088B2F2C's return address is now kept as the PSP code keeps it.
+
+## 0.202.0
+### For players
+- **Groundwork for more characters at once:** the tables where the game keeps what it has loaded for each character (three at most today) now have names in one place, so a later change to more slots (2X DRAMATIC) can be made there. Nothing plays differently.
+
+### Technical
+- `src/core/select/slot_tables.h` (new): the per-character slot tables (from the 2X DRAMATIC thread's list): the fighter heaps, the loader's rows by heap, the picture, tile and palette lists by sprite list and their kept copies, the loader row by side, the select slots' characters, notes and tile areas, behind accessors such as `list_pictures_at(list)` and `slot_character_live_at(slot)`. `SELECT_SLOTS` is 3, and every accessor gives the PSP's own address.
+- The named files that read these tables now go through the header: object/hud.c, mask_layer.c, single_draw.c, sprite_cache.c, sprite_drawers.c, sprite_drawers_more.c, super_backdrop.c, stage/setup.c, stage_load111.c, stage_start110.c, task/fight_pictures.c, mode_menu.c, title.c, fighter/palettes.c and gfx/textures.c. The numbered batch files (mostly `batch_select*`) and the loader move over as they are rewritten.
+- Checked: parity identical in 20 scenarios (arcade_fight, arcade_ending, attract_mode, boot_to_menu, free_battle, free_battle_team, free_battle_dramatic, mode_menu, network_match, option_tour, save_load, select_choices, super_finish, stage_objects 01, 10 and 29, fighters 01, 05, 12 and 18), run one at a time.
+
+## 0.201.0
+### For players
+- **More of the code made readable:** a hit landing on a fighter (the next step, the gauge's cost, the opponent's side of it), four characters' throw inputs, three entrances by who the opponent is, a direction input's step, two moves' steps, the link's work every frame and the fighters' set-ups sent over it, and a few more specials and effects. Nothing plays differently.
+
+### Technical
+- `object/batch_steps325.c` and `batch_tiny50.c` are gone (21 functions): more in `fighter/hit.c` (hit_lands, with the gauge's cost by the line-up), `fighter/step_choosers.c` (three entrances, two move steps), `fighter/specials.c` (the four throw inputs, specials 4 and 0xA), `fighter/commands.c` (a direction input's step), `fighter/palettes.c`, `network/state.c` (the link's every-frame work, the fighters' set-ups sent) and `object/effect_steps.c`. The line-up reads (BATTLE + 56) in hit_lands and attach_first_match are named `B_LAYOUT`, as in the 2X DRAMATIC notes.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 29 scenarios (the 28 of 0.200.0 and free_battle_team), run one at a time; they run all 21 functions. Snapshot test, 200 cases each: 20 identical; 0x08914344 differs in one case, as 0x08961AA8 did in 0.200.0: most likely a made-up picture table pointer that makes the original's copy overwrite its own saved register (the register only; memory is identical).
+
+## 0.200.0
+### For players
+- **More of the code made readable:** about twenty more characters' specials and supers that start without a command, effects set up from their owner, launched, flying or blinking, the select screen's tiles freed, a menu cursor's move and the teams switched on for a fight. Nothing plays differently.
+
+### Technical
+- `object/batch_tiny15.c`, `batch_tiny41.c`, `batch_tiny40.c`, `batch_tiny43.c` and `batch_tiny24.c` are gone (40 functions): `src/core/hud/menu_cursor.c` (new; renamed `hud/menu_screen.c` in 0.203.0), and more in `fighter/specials.c` (with helpers for a super at level 2), `fighter/palettes.c` (a fighter's picture table), `fighter/round_setup.c` (the teams), `gfx/textures.c` (the select screen's tiles), `network/state.c`, `task/mode_menu.c` (the portraits freed on the way back to the menu) and `object/effect_steps.c`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 28 scenarios (arcade_fight, arcade_ending, attract_mode, boot_to_menu, free_battle, mode_menu, network_match, select_choices, stage_objects_01 and fighters 01-19), run one at a time; they run all 40 functions. Snapshot test, 200 cases each: 37 identical; 0x089338D0 hangs in a case (a step table walked with made-up data, as for the reach checks), and 0x08961AA8 and 0x0896F940 differ in one case each, most likely made-up pointers writing over the stack (0x08961AA8: a register only) or outside the memory the test restores (0x0896F940: a0 = 0xFFFFFFF9); parity shows both identical.
+
+## 0.199.0
+### For players
+- **More of the code made readable:** a few characters' specials and supers that start without a command, effects that bounce, blink, flicker or play once, sparks thrown at random, a fighter's palettes by its shade and its move flags, and a sum over the link's list. Nothing plays differently.
+
+### Technical
+- `object/batch_tiny34.c`, `batch_tiny49.c` and `batch_tiny44.c` are gone (24 functions): `src/core/fighter/palettes.c` (new: the palettes by shade), and more in `fighter/specials.c` (specials 0, 4, 8, 0xC and super 0xA, and a start by the shots out), `fighter/move_starts.c` (the move flags), `network/state.c` (the sum over the link's list) and `object/effect_steps.c` (effects placed by their timer or owner, bouncing, made at a fighter, played once, a flickering light, a marker, a random spark).
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 28 scenarios (arcade_fight, arcade_ending, attract_mode, boot_to_menu, free_battle, mode_menu, network_match, select_choices, stage_objects_01 and fighters 01-19), run one at a time; they run all 24 functions. Snapshot test, 200 cases each: 24 of 24 identical.
+
 ## 0.198.2
 ### For players
 - **Two settings to come, shown now:** OPTION MODE > EX. SETTING's EX. GAME page has **EXTRA MODES** (OFF) and its EX. DISPLAY page **LANGUAGE** (ENGLISH). Both are greyed out, as the 4P rows are, until what they switch is ready: new modes on a page of the MODE MENU of their own, and translations.
