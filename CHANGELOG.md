@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.198.1
+### For players
+- **The rest of the overnight readable batch, checked and written up:** characters' steps that pick between two ways on, sparks and effects set up from their owner, three specials that start without a command, the sound thread's flags, the lists of pictures a screen loads and a few of the link's questions. They went up in 0.197.0; this release records them. Nothing plays differently.
+
+### Technical
+- 0.197.0 also removed `object/batch_tiny338.c`, `batch_tiny93.c`, `batch_steps296.c` and `batch_tiny18.c` (47 functions): `src/core/fighter/step_choosers.c` (new: steps by the opponent, by who plays the fighter, by a flag the move set, by a button), `src/core/gfx/picture_lists.c` (new), `src/core/syslib/sound_calls.c` (new), and more in `fighter/commands.c`, `fighter/specials.c`, `gfx/textures.c`, `network/state.c`, `object/effect_steps.c` and `task/boot.c`. Its changelog entry left them out.
+- docs/PSP_PROGRAM_MAP.md: the four rows point at the new files.
+- Checked on 0.197.0: parity identical in 28 scenarios (arcade_fight, arcade_ending, attract_mode, boot_to_menu, free_battle, mode_menu, network_match, select_choices, stage_objects_01 and fighters 01-19), run one at a time; they run 38 of the 47 functions. Snapshot test, 200 cases each: 46 of 46 identical in memory (0x088167CC, start-up only, left out). Two step choosers (0x089BBFFC, 0x08914648) leave a different v0 in some cases, a value their handlers leave relative to the stack, which now has no frame of its own; their callers do not read it.
+
 ## 0.198.0
 ### For players
 - **The ALPHA versions hit with their own game's damage** (EX. ANTHOLOGY > ALPHA SELECT, experimental, OFF by default): each older version's attacks take Hyper Street Fighter Alpha's damage levels (Alpha Ryu's standing jab is weaker than Alpha 3's, for example). Needs the Anthology disc imported again (the launcher's Build / Run), which now also writes the versions' numbers.
