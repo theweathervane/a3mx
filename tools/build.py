@@ -359,10 +359,12 @@ def launcher(env, cmake):
 
 def anthology_import(iso, env):
     """Extra content from the Street Fighter Alpha Anthology disc, once per disc image, for the game's
-    EX. SETTING (tools/anthology_hawk.py: T. Hawk's walk back; tools/anthology_hud.py: the S-ISM gauge).
+    EX. SETTING (tools/anthology_hawk.py: T. Hawk's walk back; tools/anthology_hud.py: the S-ISM gauge;
+    tools/anthology_numbers.py: the ALPHA versions' numbers).
     Never fails the build."""
     out = os.path.join(ROOT, 'assets', 'us', 'anthology', 'hawk_walkback')
     hud = os.path.join(ROOT, 'assets', 'us', 'anthology', 'hud')
+    versions = os.path.join(ROOT, 'assets', 'us', 'anthology', 'versions')
     stamp = os.path.join(out, 'imported_from.txt')
     if not os.path.isfile(iso):
         say('\n==> Anthology disc: %s not found, nothing imported' % iso)
@@ -370,13 +372,14 @@ def anthology_import(iso, env):
     st = os.stat(iso)
     want = '%s\n%d %d\n' % (os.path.abspath(iso), st.st_size, int(st.st_mtime))
     if (os.path.isfile(os.path.join(out, 'walkback.json')) and os.path.isfile(os.path.join(hud, 'sism_gauge.png'))
-            and os.path.isfile(stamp) and open(stamp).read() == want):
+            and os.path.isfile(os.path.join(versions, 'numbers.bin')) and os.path.isfile(stamp) and open(stamp).read() == want):
         say('\n==> Anthology disc: extra content already imported')
         return
     step('Anthology disc: extra content from Street Fighter Alpha Anthology (tools/anthology_hawk.py)')
     r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'anthology_hawk.py'), '--iso', iso, '--out', out], cwd=ROOT, env=env)
     r2 = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'anthology_hud.py'), '--iso', iso, '--out', hud], cwd=ROOT, env=env)
-    if r.returncode == 0 and r2.returncode == 0:
+    r3 = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'anthology_numbers.py'), '--iso', iso, '--out', versions], cwd=ROOT, env=env)
+    if r.returncode == 0 and r2.returncode == 0 and r3.returncode == 0:
         with open(stamp, 'w') as f: f.write(want)
     else:
         say('The import failed (above): the game runs without it, its EX. SETTING options stay greyed.')

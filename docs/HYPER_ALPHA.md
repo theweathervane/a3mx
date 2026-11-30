@@ -82,6 +82,17 @@ Jinraikyaku and Guy's Bushin Musou Renge (checked against SuperCombo Wiki's Alph
 lists; 0.191.0's first pass also took Sagat's Tiger Raid and Dan's Hissho Buraiken from ALPHA, which Alpha 1
 had: put back). Alpha 3's new Steel Rain (Rolento, qcf qcf + K, slot 0x368) and Yagura Reverse (Sodom, reverse dragon + K, slot 0x390) too. Still to tie to its slot: Sagat's Angry Charge. Moves the older games have that Alpha 3 lacks are still to come.
 
+**Each version's numbers.** Hyper keeps every version's attack records in Alpha 3's numbering: a record's
+number is the same attack in each version (the normals' and specials' animation lists point at the same
+record numbers in Alpha 3, Alpha and Alpha 2), and a record is Alpha 3's 32 bytes plus 8 of Hyper's own
+(this game's records are the arcade's 32, +20 halved). So `tools/anthology_numbers.py` (run by the
+launcher's Anthology import) writes, for each of the 58 versions, the records whose numbers differ from
+the character's Alpha 3 ones into `assets/us/anthology/versions/numbers.bin`: for now the damage level
+(+8, which the game turns into damage through its table at 0x08A1C0C8), 4,995 of them. A version's fighter
+gets its own copy of its ISM's attack records with those laid over (0x08862D88 wrapped, +224), so an Alpha 3
+fighter of the same character keeps the game's. Alpha Ryu's standing jab is level 4 where Alpha 3's is 6,
+for example. Still Alpha 3's: stun, hit stop, boxes and the moves' own frames.
+
 ## What Hyper is (from the footage, the maintainer and community documentation)
 
 Unlocked in the US release by beating Alpha 3, then every game in the collection; then hold Select on

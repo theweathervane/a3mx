@@ -538,7 +538,7 @@ SFA_FUNC(08859AD8, fighter_step_555) {
 
 /* The fighter's ISM data: the character table's +20 list holds a pointer for each ISM (after its first
    word) to seven words, kept in +128 (the pointer), +208 to +224, +200 and +300. */
-SFA_FUNC(08862D88, fighter_load_ism_data) {
+SFA_FUNC_WRAPPED(08862D88, fighter_load_ism_data, anthology_ism_data) {
     gaddr f = ARG(0);
     gaddr p = *W(*W(*W(f + 416) + 20) + (uint32_t)(S8(f + F_ISM) << 2) + 4);
     *W(f + 128) = p;

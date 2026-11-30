@@ -20,7 +20,8 @@
  *   in part 7 (0x08A19118: both 0x0885C1EC), so the super's own command and gauge tests still decide.
  *   Parry, as in Street Fighter III: forward tapped (down for a low hit) at most PARRY_WINDOW frames
  *   before a hit, free on the ground (standing, crouching or walking), and the hit doesn't land (0x08870A24, the hit
- *   landing, skipped): no damage, no stun, both held PARRY_HOLD frames, then the defender is free.
+ *   landing, skipped): no damage, no stun, both held PARRY_HOLD frames, then the defender is free;
+ *   a sound (parry_show).
  * - S-ISM C (green, A-ISM's moves): chains, as in Darkstalkers. A normal on the ground that has made
  *   contact (+123: hit or blocked) gives way to a stronger normal pressed (LP < LK < MP < MK < HP < HK):
  *   after the attack's frame (0x0885B7D4) the game's own attack start runs (0x088639CC) as from
@@ -36,6 +37,7 @@
 #include "rt.h"
 #include "ext_features.h"
 #include <string.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 typedef struct { int version, sism, guard; } AnthologyChoice;   /* anthology_select.c */
@@ -218,6 +220,17 @@ static void auto_guard_count(uint32_t d) {
     }
 }
 
+/* What a parry sounds like, for now with the game's own cue the gauge plays when it fills (0x31; Hyper's
+   own, and a flash, are still to be found: 0x08880034's sparks showed nothing in a fight). */
+void f_0887C408(Cpu *c);   /* (object, side, cue): a sound from where it stands */
+#define PARRY_CUE 0x31
+static void parry_show(Cpu *c, uint32_t d) {
+    uint32_t keep[8], s16 = c->r[16], s17 = c->r[17], ra = c->r[31], v0 = c->r[2];
+    memcpy(keep, &c->r[4], sizeof keep);
+    c->r[4] = d; c->r[5] = (uint32_t)(int32_t)(int8_t)RB(d + 337); c->r[6] = PARRY_CUE; f_0887C408(c);
+    memcpy(&c->r[4], keep, sizeof keep); c->r[16] = s16; c->r[17] = s17; c->r[31] = ra; c->r[2] = v0;
+}
+
 /* 0x08870A24 (attacker or its fireball, defender, hit): a hit landing. An S-ISM B defender parries it. */
 int anthology_hit_land(Cpu *c, uint32_t x, int after) {
     static uint32_t defender;
@@ -234,6 +247,7 @@ int anthology_hit_land(Cpu *c, uint32_t x, int after) {
     WB(d + 0x23A + (uint32_t)(int8_t)RB(x + 122), RB(h + 14) & 0x7F);   /* the hit spent, as a landing marks it */
     WB(x + F_HOLD, PARRY_HOLD);
     WB(d + F_HOLD, PARRY_HOLD);
+    parry_show(c, d);
     rt_log("anthology: fighter %#x S-ISM B parried a %s hit", d, low ? "low" : "high");
     return 1;
 }
@@ -376,5 +390,87 @@ int anthology_command(Cpu *c, uint32_t f, int after) {
       if (test_slot && (uint32_t)test_slot == slot) { c->r[2] = 0; return 1; } }
     for (const NoMove *m = NO_MOVE; m->character >= 0; m++)
         if (m->character == character && m->slot == slot && (m->versions & IN(version))) { c->r[2] = 0; return 1; }
+    return 0;
+}
+
+/* ---------------------------------------------------------------- the versions' numbers
+
+   Hyper keeps each version's attack records in Alpha 3's layout (a record's number is the same attack in
+   every version), so its numbers go over this game's Alpha 3 records one by one. tools/anthology_numbers.py
+   writes the ones that differ (for now the damage level, +8) from the user's disc into
+   assets/us/anthology/versions/numbers.bin. The fighter's attack records come with its ISM's data
+   (0x08862D88, wrapped: +224); a version's fighter gets its own copy of them, its numbers laid over, so
+   the other fighter (the same character, Alpha 3) keeps the game's. */
+extern char rt_assets_root[1024];
+#define F_ATTACKS    224     /* its ISM's attack records, 32 bytes each */
+#define COPY_RECORDS 256
+typedef struct { uint8_t version, character; uint16_t n; const uint8_t *patch; } Numbers;
+static Numbers numbers[96];
+static int numbers_n = -1;                 /* -1 not read yet */
+static uint8_t *numbers_blob;
+static uint32_t copies[4];                 /* each fighter's own records in guest memory */
+
+static void numbers_read(void) {
+    numbers_n = 0;
+    if (!rt_assets_root[0]) return;
+    char path[1200];
+    snprintf(path, sizeof path, "%s/anthology/versions/numbers.bin", rt_assets_root);
+    FILE *f = fopen(path, "rb");
+    if (!f) return;
+    fseek(f, 0, SEEK_END); long size = ftell(f); fseek(f, 0, SEEK_SET);
+    numbers_blob = size > 10 ? malloc((size_t)size) : NULL;
+    if (!numbers_blob || fread(numbers_blob, 1, (size_t)size, f) != (size_t)size || memcmp(numbers_blob, "A3MXNUM1", 8)) { fclose(f); return; }
+    fclose(f);
+    int count = numbers_blob[8] | numbers_blob[9] << 8;
+    long at = 10;
+    for (int k = 0; k < count && numbers_n < 96 && at + 4 <= size; k++) {
+        Numbers *e = &numbers[numbers_n];
+        e->version = numbers_blob[at]; e->character = numbers_blob[at + 1];
+        e->n = (uint16_t)(numbers_blob[at + 2] | numbers_blob[at + 3] << 8);
+        e->patch = numbers_blob + at + 4;
+        at += 4 + 3L * e->n;
+        if (at > size) break;
+        numbers_n++;
+    }
+    rt_log("anthology: the versions' numbers read (%d versions)", numbers_n);
+}
+
+/* Hyper's version number for a choice, or -1 (ALPHA3) */
+static int hyper_version(int version, int character) {
+    static const int8_t gold_classical[0x11] = { 0x7B, 0x7A, -1, -1, 0x7C, -1, -1, -1, -1, -1, 0x78, 0x79, -1, -1, -1, 0x76, 0x75 };
+    switch (version) {
+    case V_ALPHA:    return character <= 0x0C ? 0x30 + character : -1;
+    case V_ALPHA2:   return character <= 0x11 ? 0x40 + character : -1;
+    case V_ALPHA2G:  return character <= 0x11 ? 0x60 + character : -1;
+    case V_ALPHA2GC: return character <= 0x10 && gold_classical[character] >= 0 ? (uint8_t)gold_classical[character] : -1;
+    case V_ALPHA2C:  return character == 0x10 ? 0x55 : character == 0x0F ? 0x56 : -1;
+    }
+    return -1;
+}
+
+/* 0x08862D88 (fighter): the fighter's ISM data loaded. Afterwards a version's fighter gets its numbers. */
+int anthology_ism_data(Cpu *c, uint32_t f, int after) {
+    (void)c;
+    int k = slot_of_fighter(f);
+    if (!after || k < 0) return 0;
+    AnthologyChoice ch = choice_of(f);
+    int character = (int8_t)RB(f + F_CHARACTER);
+    int v = hyper_version(ch.version, character);
+    if (v < 0) return 0;
+    if (numbers_n < 0) numbers_read();
+    const Numbers *e = NULL;
+    for (int i = 0; i < numbers_n; i++) if (numbers[i].version == v && numbers[i].character == character) { e = &numbers[i]; break; }
+    if (!e || e->n == 0) { rt_log("anthology: no numbers for Hyper version %#x (character %#x)", v, character); return 0; }
+    if (!copies[k]) copies[k] = rt_alloc(COPY_RECORDS * 32u, 1, 64, "anthology version records");
+    if (!copies[k]) { rt_log("anthology: no room for fighter %#x's own attack records", f); return 0; }
+    uint32_t from = RW(f + F_ATTACKS);
+    if (!from || from == copies[k]) return 0;
+    memcpy(HOST(copies[k]), HOST(from), COPY_RECORDS * 32u);
+    for (int i = 0; i < e->n; i++) {
+        const uint8_t *p = e->patch + 3 * i;
+        if (p[1] < 32) WB(copies[k] + 32u * p[0] + p[1], p[2]);
+    }
+    WW(f + F_ATTACKS, copies[k]);
+    rt_log("anthology: fighter %#x Hyper version %#x: %d numbers over its attack records", f, v, e->n);
     return 0;
 }

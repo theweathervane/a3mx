@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.198.0
+### For players
+- **The ALPHA versions hit with their own game's damage** (EX. ANTHOLOGY > ALPHA SELECT, experimental, OFF by default): each older version's attacks take Hyper Street Fighter Alpha's damage levels (Alpha Ryu's standing jab is weaker than Alpha 3's, for example). Needs the Anthology disc imported again (the launcher's Build / Run), which now also writes the versions' numbers.
+- **S-ISM B's parry plays a sound** (the gauge-full chime for now).
+
+### Technical
+- `tools/anthology_numbers.py` (new, run by build.py's Anthology import): Hyper keeps every version's attack records in Alpha 3's numbering; the records whose damage level (+8) differs from the character's Alpha 3 one go to `assets/us/anthology/versions/numbers.bin` (58 versions, 4,995 numbers). `anthology_rules.c`: fighter_load_ism_data 0x08862D88 wrapped: a version's fighter gets its own copy of its ISM's attack records (+224) with those laid over; the parry plays cue 0x31 through 0x0887C408.
+- Checked headless: Alpha Ryu's own records read back Hyper's levels, the Alpha 3 opponent's untouched; a parry still parries. Not yet checked: damage dealt in a fight with clean hits.
+
 ## 0.197.0
 ### For players
 - **More of the code made readable:** a few characters' dashes, back-steps, rush and charge moves, effect scripts, a sliding piece and an arm piece, the air special and super starts, and lying down. Nothing plays differently.
