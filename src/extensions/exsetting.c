@@ -252,10 +252,12 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
 
 /* EX. SETTING: the project's options, on pages (0.127.0), each with its own banner in place of
  * "EX. SETTING" (0.165.0):
- *   EX. GAME      BOOT TO MODE MENU (from the next start), MODE MENU SHORTCUT, SHARED ENTRY POOL, 1P - 3P
- *                 PRIORITY and VIRTUAL PSPS
- *   EX. DISPLAY   MODE MENU ICONS, ISM PRESENTATION, SCALED ENDINGS, STAGE EXTENSIONS, and HEALTH GRADIENT (a
- *                 setting, not an extension: rt_health_gradient, object/hud.c's hud_health_solid)
+ *   EX. GAME      BOOT TO MODE MENU (from the next start), MODE MENU SHORTCUT, SHARED ENTRY POOL, EXTRA MODES
+ *                 (OFF, greyed as 4P's rows: a placeholder until the EX. MODE MENU is ready), 1P - 3P PRIORITY
+ *                 and VIRTUAL PSPS
+ *   EX. DISPLAY   MODE MENU ICONS, ISM PRESENTATION, SCALED ENDINGS, STAGE EXTENSIONS, HEALTH GRADIENT (a
+ *                 setting, not an extension: rt_health_gradient, object/hud.c's hud_health_solid), and LANGUAGE
+ *                 (ENGLISH, greyed: a placeholder until there are translations)
  *   EX. ANTHOLOGY ANTHOLOGY DATA first, FOUND or NOT FOUND: whether the launcher has imported the Street
  *                 Fighter Alpha Anthology disc (read only; the maintainer, 2026-11-27). Then ANTHOLOGY (the
  *                 Hyper Street Fighter Alpha imports, anthology.c, as a whole: the launcher's checkbox
@@ -286,6 +288,8 @@ void cheats_unlocks_default_entries(void);
 static const char *const v_priority[] = { "COM", "PLAYER", NULL };
 static const char *const v_off_on[] = { "OFF", "ON", NULL };
 static int no_fighter;              /* 4P's rows: shown, not used */
+static int stub_value;              /* EXTRA MODES and LANGUAGE (0.198.2): shown greyed at their first value, not used yet */
+static const char *const v_language[] = { "ENGLISH", NULL };
 extern int rt_hawk_walkback;        /* anthology.c */
 int anthology_files_present(void);
 extern int rt_alpha_select, rt_sism_select, rt_sism_presentation;     /* anthology_select.c */
@@ -358,6 +362,7 @@ static const Row page_game[] = {
     FEAT_ROW("BOOT TO MODE MENU", FEAT_BOOTMENU, "START ON THE MODE MENU - NO", "TITLE. FROM THE NEXT START."),
     FEAT_ROW("MODE MENU SHORTCUT", FEAT_QUITKEY, "F2 OR SELECT AND START - BACK", "TO THE MODE MENU. NO SAVING."),
     FEAT_ROW("SHARED ENTRY POOL", FEAT_I_ISM_SELECT, "ENTRY CHARACTERS CAN BE PICKED", "FOR THE OTHER SIDE TOO."),
+    { "EXTRA MODES", &stub_value, v_off_on, { "NEW MODES ON THE MODE MENU.", "COMING SOON." }, 1 },
     { "1P PRIORITY", &rt_join_in[0], v_priority, { "PLAYER - PAD 1 PLAYS A FIGHTER", "NOBODY STARTED. COM - THE CPU." }, 0 },
     { "2P PRIORITY", &rt_join_in[1], v_priority, { "PLAYER - PAD 2 PLAYS A FIGHTER", "NOBODY STARTED. COM - THE CPU." }, 0 },
     { "3P PRIORITY", &rt_join_in[2], v_priority, { "PLAYER - PAD 3 PLAYS A FIGHTER", "NOBODY STARTED. COM - THE CPU." }, 0 },
@@ -379,6 +384,7 @@ static const Row page_display[] = {
     FEAT_ROW("SCALED ENDINGS", FEAT_SCALED_ENDINGS, "ENDINGS FILL THE WIDE SCREEN.", "WITH WIDE NATIVE."),
     FEAT_ROW("STAGE EXTENSIONS", FEAT_STAGE_EXT, "NEW ART FOR THE STAGE EDGES IN", "WIDE NATIVE. EXPERIMENTAL."),
     { "HEALTH GRADIENT", &rt_health_gradient, v_off_on, { "ON - THE PSP SHADED HEALTH BARS.", "OFF - SOLID YELLOW, AS ARCADE." }, 0 },
+    { "LANGUAGE", &stub_value, v_language, { "THE MENUS' LANGUAGE.", "MORE COMING SOON." }, 1 },
     R_DEFAULT_ROW("ICONS, ENDINGS, GRADIENT ON."), R_EXIT_ROW,
 };
 /* EX. GAME and EX. DISPLAY always; EX. ANTHOLOGY with its extension; the cheats' pages after them, with

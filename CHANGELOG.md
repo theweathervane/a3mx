@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.198.2
+### For players
+- **Two settings to come, shown now:** OPTION MODE > EX. SETTING's EX. GAME page has **EXTRA MODES** (OFF) and its EX. DISPLAY page **LANGUAGE** (ENGLISH). Both are greyed out, as the 4P rows are, until what they switch is ready: new modes on a page of the MODE MENU of their own, and translations.
+
+### Technical
+- `exsetting.c`: two rows of `greyed = 1` (shown in the grey colours, their value can't be changed) on a placeholder value (`stub_value`), nothing saved in a3mx.cfg; LANGUAGE's names are `v_language` (ENGLISH).
+- Checked by eye: both pages, the rows in grey, the cursor's bar and descriptions on them.
+
 ## 0.198.1
 ### For players
 - **The rest of the overnight readable batch, checked and written up:** characters' steps that pick between two ways on, sparks and effects set up from their owner, three specials that start without a command, the sound thread's flags, the lists of pictures a screen loads and a few of the link's questions. They went up in 0.197.0; this release records them. Nothing plays differently.
