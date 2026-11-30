@@ -75,7 +75,7 @@ static const char *const *glyph(char ch, int *w) {
 }
 static int build(void) {
     if (tex) return 1;
-    uint32_t m = rt_alloc(TEX_W * TEX_H * 2 + 0x100, 1, 256, "join wait");
+    uint32_t m = rt_alloc_ext(TEX_W * TEX_H * 2 + 0x100, 256, "join wait");
     if (!m) return 0;
     uint8_t ink[TEX_H][TEX_W]; memset(ink, 0, sizeof ink);
     for (int w = 0; w < W_COUNT; w++) {

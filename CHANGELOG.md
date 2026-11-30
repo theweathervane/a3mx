@@ -1,5 +1,123 @@
 # Changelog
 
+## 0.234.0
+### For players
+- **Fewer out-of-memory stalls:** the extensions' big pictures and buffers (EX. SETTING, the grey font, the pad icons, the join wait, the stage strips, the ending stages and the Anthology select pictures) now live past the PSP's 32 MB, where a PSP-2000 has its second 32 MB, so they no longer take the room the game needs for its own tasks (the black screen after a PREVIEW fight).
+- **The link's join-room menu reports its failures properly:** when joining a room failed, the wrong error code went to the routine that shows it.
+- **More of the code made readable:** the rest of the select and VS screens, the link play (its sockets, worker, queue, handshake, input exchange, connection, disconnect, and the lobby's rules, room, pick and match screens), the fight's status display and the run's line, the super gauges, the menus' pieces, and a few fighter pieces. Nothing plays differently.
+
+### Technical
+- Plan batches 28 and 29, the end of section B: 46 more `object/batch_*.c` files are gone (135 functions), into four new files (`network/link.c`, `network/lobby.c`, `hud/menu_pieces.c`, `hud/status_display.c`) and `select/battle_display.c`, `select/screen.c`, `network/room.c`, `hud/health_bars.c`, `hud/menu_screen.c`, `task/fight_round.c`, `task/link_steps.c` and others.
+- `rt_alloc_ext` (`platform/mem.c`) hands out 0x0A000000 - 0x0C000000; the extensions above use it (from the Hyper Alpha work).
+- The lobby's player list stays close to the PSP code, since the PSP code enters it part-way.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios after each batch and with the memory move, run one at a time.
+- Snapshot test, 200 cases each: all identical, except where a case hands a made-up address or a thread waits on the system.
+
+## 0.233.0
+### For players
+- **More of the code made readable:** the program's start (the module's entry, the main thread, the C library's exit, the heap's first block, the wait for the disc and the first load), the select screen's slots, portraits, backgrounds and stage loading, the VS screen's objects, banner and fighter pictures, the arcade route and its rivals and bosses, the music's pace, the fight HUD's frame, and the link room's menus, kept names and packets. Nothing plays differently.
+
+### Technical
+- Plan batch 27: `object/batch_select3.c`, `select6`, `select8`, `select11`, `select12`, `select13`, `select14`, `select18`, `select21`, `select22`, `select27`, `select28`, `batch_boot393.c`, `boot427` and `batch_link356.c` are gone (69 functions) into `select/screen.c`, `select/battle_display.c`, `hud/menu_screen.c`, `task/fight_round.c`, `fighter/cpu_scripts.c`, `fighter/palettes.c` and others, and two new files: `task/program_start.c` (the start and end of the program) and `network/room.c` (the link's room).
+- The select-screen and first-load code reads its per-list and per-slot tables through `select/slot_tables.h`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.232.0), run one at a time.
+- Snapshot test, 200 cases each: all identical, except where a case hands a made-up address (the room's waiting menu then differs inside the session code it calls, the same with the original), a list with no end, or a thread that waits on the system. The main thread's parts and the program's exit are not snapshot-tested (they do not return); every parity scenario runs them.
+
+## 0.232.0
+### For players
+- **More of the code made readable:** the VS screen (its start, names, portraits, name plates and banners), the select screen's portrait timer and buffers, textures and slot loading, leaving the select screen, a pad's buttons and their repeat, the mode screens' set-ups, panels and flashing palettes, the ticker, the pause menu's cursor, the side bands, the fighters' drawing order, and the link play: joining, leaving, receiving, the link thread, the thread that brings the wireless link up, and the settings exchange before a link match. Nothing plays differently.
+
+### Technical
+- Plan batch 26, the start of section B: `object/batch_net117.c`, `net124`, `net125`, `net281`, `net307`, `batch_select7.c`, `select10`, `select15`, `select16`, `select19`, `select20`, `select24` and `select25` are gone (58 functions) into `network/state.c`, `select/battle_display.c`, `select/screen.c`, `select/vs_slots.c`, `task/mode_menu.c`, `hud/menu_screen.c`, `hud/strips.c`, `input/pad.c`, `fighter/fighter_frame.c` and others.
+- Every per-character table these read now goes through `select/slot_tables.h`, which gained `list_palettes_kept_at`, `list_tile_sets_at` and `slot_list_note_at`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.231.0), run one at a time; they run 56 of the 58 functions.
+- Snapshot test, 200 cases each: all identical, except where a case hands a made-up address, a list with no end (the CPU's character picks loop on it, as on the PSP), or a thread that waits on the system.
+
+## 0.231.0
+### For players
+- **More of the code made readable:** the last of the small character move leaves (super starts of one shape, grabs and counters by choice, dives, leaps, slides, rolls and repeats, held moves, entrances), the two-on-one fight's partners going down and coming back, a random opponent, the time as text, the trails, fades, the ending's camera pieces and more network leaves. Nothing plays differently.
+
+### Technical
+- Plan batches 24 and 25, the end of section A: `object/batch_steps9.c`, `batch_supers310.c` and `batch_tiny288.c`, `289`, `309`, `311`, `312`, `313` and `324` are gone (215 functions). New file: `fighter/move_leaves.c` (the small leaves under the move steps); the moves' starts went into `fighter/move_starts.c` (one shared "super allowed" check now serves every super of the usual shape), the rest into `task/fight_round.c`, `network/state.c`, `object/object_steps.c`, `fighter/trail.c`, `task/ending.c` and `hud/menu_screen.c`. The register-style frames, saved registers and return addresses these files carried are gone; the step handlers called through a table still get their object in s0.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.230.0), run one at a time; they run 12 of the 215 functions (most are character moves no scenario plays, so the snapshot test is their check).
+- Snapshot test, 200 cases each: all identical, except where a case hands a made-up address (a two-on-one record outside memory, a column count in the millions, a checksum over 140 MB).
+
+## 0.230.0
+### For players
+- **More of the code made readable:** the ad hoc link closed and its threads ended, the network menu's option texts and animations, text records, the pause menu's values, more CPU script checks, the trails of fighters 3 and 4, a fighter's slot marks, the line-up's fade, and more of the ending's and the intro's object steps. Nothing plays differently.
+
+### Technical
+- Plan batch 23: `object/batch_steps6.c`, `batch_steps7.c` and `batch_steps8.c` are gone (74 functions) into `network/state.c`, `network/menu.c`, `hud/menu_screen.c`, `fighter/cpu_scripts.c`, `fighter/state.c`, `fighter/trail.c`, `task/fight_round.c`, `task/ending.c` and `object/object_steps.c`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.229.0), run one at a time; they run 59 of the 74 functions.
+- Snapshot test, 200 cases each: all identical, except a script count given a made-up fighter address and the two thread enders (they wait on the system, so parity is their check).
+
+## 0.229.0
+### For players
+- **More of the code made readable:** the many small steps of the intro's, menus' and stage pieces (moving, sliding, swinging, counting down, starting with an animation), the ending's object steps, the ad hoc link's flags and connection, the network session's members, the CPU's script checks by ISM and health, and a fighter's layout record. Nothing plays differently.
+
+### Technical
+- Plan batch 22: `object/batch_steps4.c` and `batch_steps5.c` are gone (89 functions). New file: `object/object_steps.c` (the small object steps); the rest went into `network/state.c`, `fighter/cpu_scripts.c`, `fighter/state.c`, `task/fight_round.c` and `task/ending.c`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.228.0), run one at a time; they run 68 of the 89 functions.
+- Snapshot test, 200 cases each (script commands fewer): all 89 identical.
+
+## 0.228.0
+### For players
+- **More of the code made readable:** the fight HUD's health bars, the rankings (a name written into them and the ranking screen's rows), the fight's name plates, the pause menu's texts, the fighters pushed apart, the hit checks between objects, the network menu's rows, items and status line, ad hoc matching, the select grid's boxes, a round's results scored, a credits-style text scroller, banners fading, and many small object and record steps. Nothing plays differently.
+
+### Technical
+- Plan batch 21: `object/batch_steps2.c`, `batch_steps3.c`, `batch_steps15.c` - `batch_steps27.c` and `batch_steps31.c` are gone (98 functions) into the files they belong with: `network/state.c`, `network/menu.c`, `task/fight_round.c`, `object/ranking.c`, `object/small_routines.c`, `hud/fighter_labels.c`, `hud/round_banner.c`, `fighter/hit_check.c`, `fighter/cpu_scripts.c`, `stage/objects.c`, `select/cursor.c` and others. New file: `hud/health_bars.c`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.227.0), run one at a time; they run 76 of the 98 functions.
+- Snapshot test, 200 cases each (the script reader's caller 20): all identical, except `flock_by_row` given a made-up row past the table's nine (it reads on into the PSP code's saved registers).
+
+## 0.227.0
+### For players
+- **More of the code made readable:** the network thread (its starts, loop and end, the room's name from the console's address), the network heap, the gauge's digits, a fighter's reset when free, the CPU levels for a versus fight, a round's end and its markers, the screen banners, pictures by slot, the fight frame's objects and a thrown piece with its shadow. Nothing plays differently.
+
+### Technical
+- Plan batch 20: `object/batch_steps10.c`, `batch_steps11.c`, `batch_steps12.c`, `batch_steps13.c` and `batch_steps14.c` are gone (82 functions) into the files they belong with: `network/state.c`, `task/fight_round.c`, `object/effect_steps.c`, `fighter/counters.c`, `fighter/cpu_scripts.c`, `fighter/handicaps.c`, `hud/bar_numbers.c`, `hud/round_banner.c`, `hud/icon_row.c`, `stage/objects.c` and others.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.226.0), run one at a time; they run 69 of the 82 functions.
+- Snapshot test, 200 cases each: every function it can run identical (the network thread's starts and loop wait on the system, so parity is their check).
+
+## 0.226.0
+### For players
+- **More of the code made readable:** more character moves that start behind a command check (with a frozen screen, by the gauge, from a full gauge), the stage pick in both directions, a throw check, a move's strength kept, and the pieces some moves bring out. Nothing plays differently.
+
+### Technical
+- Plan batch 19: `object/batch_moves294.c` and `batch_moves295.c` are gone (24 functions) into `fighter/move_starts.c` and `fighter/character_setups.c`; `object/batch_small441.c` (the smallest routines, many of them entered part-way through a PSP function, so they keep working on the registers) is now `object/small_routines.c`.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.225.0), run one at a time; none of the scenarios runs the 24 rewritten functions (they need choices or moves the scenarios do not play), so the snapshot test is their check.
+- Snapshot test, 200 cases each: all 24 identical.
+
+## 0.225.0
+### For players
+- **More of the code made readable:** the counter out of a block (what it costs, every character's counter and its start), the move out of a guard, the paid escape, the strength and gauge such moves start with, the many character moves that start behind a command check, leaps, dives and runs in, the play clocks, and who is ahead on life. Nothing plays differently.
+
+### Technical
+- The rest of plan batch 18: `object/batch_moves257.c`, `batch_moves287.c`, `batch_moves290.c`, `batch_moves291.c`, `batch_moves292.c` and `batch_moves293.c` are gone (98 functions). New file: `fighter/counters.c` (the counters and the moves out of a guard); the rest went into `fighter/move_starts.c`, `fighter/character_setups.c`, `task/fight_round.c` and `task/ending.c`. The 28 counters and the 14 moves behind a check share one routine each.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.224.0), run one at a time; they run 3 of the 98 functions (the counters need a choice other than the default or a blocked attack, which no scenario plays: the snapshot test is their check).
+- Snapshot test, 200 cases each: all 98 identical.
+
+## 0.224.0
+### For players
+- **Back to 100% decompiled:** two small functions (a fighter's value by its health, 0x088FC444 and 0x08933350) were dropped by mistake in 0.220.0's rewrite, so the game quietly ran the static recompilation's copies of them and the progress bars showed 99.99%. They are hand-written C again, so the bars are back at 100%. Nothing plays differently.
+- **More of the code made readable:** the two-on-one fight's partners at a round's start and their waits, a round's winner and who leads on life (with the handicap), the lists of opponents (at random, from the kind's table, in pairs), the rankings' level table and a kind's ten best, a block landing, the combo count's text, the camera lines' starts, a hit's damage by the move and state, a leap, a grab, a super's start, a link peer removed, and more screen pieces. Nothing plays differently.
+
+### Technical
+- `object/effect_steps.c`: `value_by_health_a` / `_b` (0x088FC444, 0x08933350) back; 14,881 of 14,881 functions decompiled again.
+- The first part of plan batch 18: `object/batch_mid9.c`, `batch_mixed314.c`, `batch_mixed315.c`, `batch_mixed327.c` and `batch_mixed328.c` are gone (39 functions), split by what each function does into `fighter/partners.c`, `fighter/round_setup.c`, `fighter/guard.c`, `fighter/hit.c`, `fighter/move_starts.c`, `fighter/step_choosers.c`, `fighter/character_setups.c`, `task/fight_round.c`, `task/ending.c`, `hud/fighter_labels.c`, `hud/round_banner.c`, `hud/bar_numbers.c`, `object/ranking.c`, `object/screen_pieces.c`, `object/effect_steps.c` and `network/state.c`. The four fighters are read through `fighter_at()` (`select/slot_tables.h`).
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios (as for 0.223.0), run one at a time; they run 10 of the 41 functions (the rest belong to modes and moves the scenarios do not reach, so the snapshot test is their check).
+- Snapshot test, 200 cases each: all 41 identical.
+
 ## 0.223.0
 ### For players
 - **More of the code made readable:** the game's random numbers, a hit's push spread and score, the fighters' routine tables and first state, the computer's first script and more script commands, a team's input and pad byte, the press counters, the object lists run each frame, objects cleared for reuse, the next round's flags, the ending's timed lines and camera, name swaps for the rankings, mask pictures, an object's next frame, and many screen pieces, panels and particles. Nothing plays differently.

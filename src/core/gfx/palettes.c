@@ -155,3 +155,27 @@ SFA_FUNC(088AC488, palette_08A2C7A8) {
     c->r[8] = (uint32_t)lines;
     f_0880AEA8(c);
 }
+
+/* ---- the palettes uploaded each frame ---- */
+
+#define PALETTES_DIRTY 0x092E0980u   /* u32 */
+#define PALETTES_ALL   0x092DF980u   /* 0x800 colours */
+#define PALETTES_SENT  0x092E12E0u   /* the copy uploaded */
+#define PALETTES_TO_SEND 0x092E12D8u /* u32 */
+
+void f_089E11C8(Cpu *c);   /* (to, from, count): colours copied */
+void f_089E1254(Cpu *c);   /* (first, count, colours): uploaded */
+
+/* Each frame: when the palettes changed, all 0x800 colours copied and marked to send; when marked,
+   uploaded. */
+SFA_FUNC(0880B74C, palettes_upload) {
+    if (*W(PALETTES_DIRTY) != 0) {
+        *W(PALETTES_DIRTY) = 0;
+        *W(PALETTES_TO_SEND) = 1;
+        ARG(0) = PALETTES_SENT; ARG(1) = PALETTES_ALL; ARG(2) = 0x800; f_089E11C8(c);
+    }
+    if (*W(PALETTES_TO_SEND) != 0) {
+        *W(PALETTES_TO_SEND) = 0;
+        ARG(0) = 0; ARG(1) = 0x800; ARG(2) = PALETTES_SENT; f_089E1254(c);
+    }
+}

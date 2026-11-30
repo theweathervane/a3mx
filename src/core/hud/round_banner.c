@@ -236,3 +236,200 @@ SFA_FUNC(088569F0, at_battle_6_make_parts) {
         if (c->r[2] != 0) *W(c->r[2] + 124) = o;
     }
 }
+
+/* (): the intro's owner (kind 0, type 2) with its two pieces for the mode (the second pair in modes 6
+   and 7 and Free Battle's TEAM); in a set match only with BATTLE + 5 or in mode 6. */
+#define INTRO_PIECES   0x08A16DF8u   /* two pairs of types */
+#define B_SET_MATCH_RB 16
+#define B_5_RB         5
+#define B_159_RB       159
+SFA_FUNC(08855BD8, intro_owner_by_stage) {
+    ARG(0) = 0; ARG(1) = 2; f_08822E74(c);
+    gaddr owner = c->r[2];
+    if (owner == 0) return;
+    *B(owner) = 1;
+    int32_t mode = S8(GAME + 114);
+    if (S8(BATTLE + B_SET_MATCH_RB) != 0 && S8(BATTLE + B_5_RB) == 0 && mode != 6) return;
+    gaddr pair = INTRO_PIECES;
+    if (mode == 7 || mode == 6 || (mode == 0x10 && S8(BATTLE + B_159_RB) == 2)) pair += 2;
+    for (int i = 0; i < 2; i++) { ARG(0) = owner; ARG(1) = (uint32_t)S8(pair + (uint32_t)i) & 0xFF; ARG(2) = 0; f_08855D44(c); }
+}
+
+/* ---- a screen's banner by kind ---- */
+
+#define BANNER_ON      0x09525E00u   /* u8: a banner is shown; its object at +4 */
+#define BANNER_KIND    0x09358C4Eu   /* u16: the kind last asked for */
+#define BANNER_WAYS    0x08A01D20u   /* the way by kind (below 19), as PSP code addresses */
+#define G_93           93
+#define G_94           94
+
+void f_08823338(Cpu *c);   /* (kind, type): a list-3 object */
+void f_088233BC(Cpu *c);   /* (object): a list-3 object freed */
+
+static gaddr banner_make(Cpu *c, uint32_t type) { ARG(0) = 0xD; ARG(1) = type; f_08823338(c); return c->r[2]; }
+
+/* (kind): the banner shown before freed and the kind kept; by the kind's way: no banner (GAME +93 / +94
+   cleared), a banner of type kind + 0x10, the same behind one of type 0x17, the banner and +93 / +94
+   cleared, or only +93 cleared. Kinds 19 and up clear +93. */
+SFA_FUNC(089E0324, banner_by_kind) {
+    int32_t kind = (int16_t)ARG(0);
+    if (*B(BANNER_ON) != 0) {
+        *B(BANNER_ON) = 0;
+        ARG(0) = *W(BANNER_ON + 4); f_088233BC(c);
+    }
+    *H(BANNER_KIND) = (uint16_t)kind;
+    if ((uint32_t)kind >= 0x13u) { *B(GAME + G_93) = 0; return; }
+    uint32_t way = *W(BANNER_WAYS + (uint32_t)kind * 4);
+    uint32_t type = ((uint32_t)kind + 0x10) & 0xFF;
+    switch (way) {
+    case 0x089E0388u:   /* none */
+        *B(BANNER_ON) = 0; *B(GAME + G_93) = 0; *B(GAME + G_94) = 0;
+        break;
+    case 0x089E03A0u:   /* the banner */
+        *B(BANNER_ON) = 1;
+        *W(BANNER_ON + 4) = banner_make(c, type);
+        break;
+    case 0x089E03C4u:   /* type 0x17 kept, the banner over it */
+        *B(BANNER_ON) = 1;
+        *W(BANNER_ON + 4) = banner_make(c, 0x17);
+        banner_make(c, type);
+        break;
+    case 0x089E03F8u:   /* the banner, +93 / +94 cleared */
+        *B(BANNER_ON) = 1;
+        *W(BANNER_ON + 4) = banner_make(c, type);
+        *B(GAME + G_93) = 0; *B(GAME + G_94) = 0;
+        break;
+    case 0x089E042Cu:   /* +93 cleared */
+        *B(GAME + G_93) = 0;
+        break;
+    default: rt_bad_jump(c, way, 0x089E037Cu); return;
+    }
+}
+
+/* ---- a banner's fade by kind ---- */
+
+#define FADE_WAYS      0x08A01930u   /* the way by kind - 16 (below 20), as PSP code addresses */
+#define O_KIND_92      92            /* u8 */
+#define O_SHADE_136    136           /* u8: 0 clear, 0xFF solid */
+#define O_SHOWN_93     93
+#define O_WATCHED_124  124           /* what it waits on: gone once its first byte is 0 */
+
+/* The fade's end: GAME +93 cleared, +94 set. */
+static void fade_done(void) { *B(GAME + G_93) = 0; *B(GAME + G_94) = 1; }
+static void banner_gone(Cpu *c, gaddr o) { *B(o + O_SHOWN_93) = 0; ARG(0) = o; f_088233BC(c); }
+
+/* (banner): its fade by kind: up by 8 to solid, up by 8 to half (and gone when the banner shown is kind
+   0x1F), down by 8 to clear, down by 8 ending the banner, or up by 6 to solid (gone once what it waits
+   on is); each ends the fade at its limit. Gone whenever no banner is shown (except the last way). */
+SFA_FUNC(089DDCD4, banner_fade_step) {
+    gaddr o = ARG(0);
+    uint32_t k = (uint32_t)(int32_t)(int8_t)(*B(o + O_KIND_92) - 16);
+    if (k < 0x14u) {
+        uint32_t way = *W(FADE_WAYS + k * 4);
+        uint32_t v = *B(o + O_SHADE_136);
+        switch (way) {
+        case 0x089DDD20u:   /* up to solid */
+            if (v == 0xFF) fade_done();
+            else *B(o + O_SHADE_136) = (uint8_t)((int32_t)v < 248 ? v + 8 : 0xFF);
+            break;
+        case 0x089DDD5Cu:   /* up to half */
+            if (v != 0x80) *B(o + O_SHADE_136) = (uint8_t)(v + 8);
+            if (*B(*W(BANNER_ON + 4) + O_KIND_92) == 0x1F) { ARG(0) = o; f_088233BC(c); }
+            break;
+        case 0x089DDD9Cu:   /* down to clear */
+            if (v == 0) fade_done();
+            else *B(o + O_SHADE_136) = (uint8_t)(v - 8);
+            break;
+        case 0x089DDDC0u:   /* down to clear, ending the banner */
+            if (v == 0) { fade_done(); *B(BANNER_ON) = 0; }
+            else *B(o + O_SHADE_136) = (uint8_t)((int32_t)v < 8 ? 0 : v - 8);
+            break;
+        case 0x089DDDFCu: { /* up by 6 while what it waits on lasts */
+            if (v == 0xFF) fade_done();
+            else *B(o + O_SHADE_136) = (uint8_t)((int32_t)v < 248 ? v + 6 : 0xFF);
+            gaddr watched = *W(o + O_WATCHED_124);
+            if (watched == 0 || *B(watched) == 0) banner_gone(c, o);
+            return;
+        }
+        case 0x089DDE64u: break;
+        default: rt_bad_jump(c, way, 0x089DDD18u); return;
+        }
+    }
+    if (*B(BANNER_ON) == 0) banner_gone(c, o);
+}
+
+void f_089DDA68(Cpu *c);   /* (object): a panel by type */
+void f_089DDB68(Cpu *c);   /* (object): turned away, then freed with its parent */
+void f_089DDBD0(Cpu *c);   /* (object): a row's start by +92 */
+
+/* (object): by its kind (below 16 or not) and whether it has started (+128): a panel, then turning
+   away; or a banner's start, then its fade. */
+SFA_FUNC(089DD9F0, row_object_step) {
+    gaddr o = ARG(0);
+    uint32_t started = *B(o + 128);
+    ARG(1) = started;
+    if (*B(o + O_KIND_92) < 16) { if (started == 0) f_089DDA68(c); else f_089DDB68(c); }
+    else { if (started == 0) f_089DDBD0(c); else f_089DDCD4(c); }
+}
+
+/* ---- the intro banner ---- */
+
+#define BANNER_COLOURS 0x08A16B34u   /* u8 by stage: its palette (from 0x63C) */
+#define INTRO_BANNER_ANIMS 0x08A16A90u
+
+void f_088969BC(Cpu *c);   /* (palette, slot, count) */
+void f_08855D80(Cpu *c);   /* (object, kind, x, y): placed for the intro */
+
+/* (banner): the stage's palette into slot 0x1E, placed (kind 1 at 0xC0, -0x3E), set up (+148 0xB, its
+   pieces at +156, part 0x1E), its animation (2, or 0x1A with BATTLE +63), and drawn. */
+SFA_FUNC(08854D28, intro_banner) {
+    gaddr o = ARG(0);
+    ARG(0) = *B(BANNER_COLOURS + (uint32_t)(int32_t)S16(BATTLE)) + 0x63Cu; ARG(1) = 0x1E; ARG(2) = 1; f_088969BC(c);
+    ARG(0) = o; ARG(1) = 1; ARG(2) = 0xC0; ARG(3) = 0xFFFFFFC2u; f_08855D80(c);
+    *W(o + 148) = 0xB;
+    *W(o + 156) = INTRO_DRAW;
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *H(o + 82) = 0;
+    *B(o + 11) = 0;
+    *B(o + 7) = 0x1E;
+    *B(o + 79) = 0;
+    ARG(0) = o; ARG(1) = *W(INTRO_BANNER_ANIMS + (S8(BATTLE + 63) != 0 ? 0x1A : 2) * 4); f_0882196C(c);
+    ARG(0) = o; f_088215C4(c);
+}
+
+/* ---- the intro's second banner ---- */
+
+void f_08823338(Cpu *c);   /* (kind, type): a list-3 object */
+void f_08821424(Cpu *c);   /* (object): drawn if on screen */
+
+/* (banner): the intro's second banner: placed (kind 4 at 0xC0, 0x80), the stage's palette into slot
+   0x1E, BATTLE +44 cleared, set up (part 0x1E, 0xB4 frames); in a fight already going its animation
+   0x13; else with BATTLE +76 0x12; else it rests (part 0xF, layer 7) with a list-5 piece of type 0xA
+   pointing back at it. */
+SFA_FUNC(088555BC, intro_banner_2) {
+    gaddr o = ARG(0);
+    ARG(0) = o; ARG(1) = 4; ARG(2) = 0xC0; ARG(3) = 0x80; f_08855D80(c);
+    ARG(0) = *B(BANNER_COLOURS + (uint32_t)(int32_t)S16(BATTLE)) + 0x654u; ARG(1) = 0x1E; ARG(2) = 1; f_088969BC(c);
+    *B(BATTLE + 44) = 0;
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *B(o + 5) = 2;
+    *H(o + 82) = 0xB4;
+    *B(o + 7) = 0x1E;
+    *B(o + 79) = 8;
+    *W(o + 148) = 0xB;
+    *W(o + 156) = INTRO_DRAW;
+    uint32_t k;
+    if (S8(BATTLE + 13) != 0) k = 0x13;
+    else {
+        *B(o + 5) = 1; *B(o + 79) = 7;
+        if (S8(BATTLE + 76) != 0) k = 0x12;
+        else {
+            *B(o + 5) = 0; *B(o + 7) = 0xF; *B(o + 9) = 7; *H(o + 82) = 0x12; *B(o + 79) = 2;
+            ARG(0) = 5; ARG(1) = 0xA; f_08823338(c);
+            if (c->r[2] != 0) *W(c->r[2] + 124) = o;
+            return;
+        }
+    }
+    ARG(0) = o; ARG(1) = *W(INTRO_BANNER_ANIMS + k * 4); f_0882196C(c);
+    ARG(0) = o; f_08821424(c);
+}

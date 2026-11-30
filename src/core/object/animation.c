@@ -74,3 +74,16 @@ SFA_FUNC(08821AA8, object_next_frame) {
     *B(o + 76) = (uint8_t)S8(next + 2);
     *B(o + 77) = (uint8_t)S8(next + 3);
 }
+
+/* ---- an animation's jump ---- */
+
+void f_0886175C(Cpu *c);   /* (fighter): its animation step applied */
+
+/* (fighter): a step with +1 bit 6 ends the animation (+75 = -1); else the animation jumps by +6 steps
+   (10 bytes each) and the new step is applied. */
+SFA_FUNC(08904248, fighter_anim_jump) {
+    gaddr o = ARG(0), st = *W(o + 28);
+    if (S8(st + 1) & 0x40) { *B(o + 75) = 0xFF; return; }
+    *W(o + 28) = st + (uint32_t)(S16(st + 6) * 10);
+    f_0886175C(c);
+}

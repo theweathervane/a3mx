@@ -37,6 +37,9 @@ static inline uint32_t list_palettes_at(uint32_t list) { return 0x092D9E00u + 4 
 /* The kept copies of the same, by list. */
 static inline uint32_t list_pictures_kept_at(uint32_t list) { return 0x08A0562Cu + 4 * list; }
 static inline uint32_t list_tiles_kept_at(uint32_t list)    { return 0x08A050B0u + 4 * list; }
+static inline uint32_t list_palettes_kept_at(uint32_t list) { return 0x08A0577Cu + 4 * list; }
+/* The tile set a list has loaded, by list (0 while it has none). */
+static inline uint32_t list_tile_sets_at(uint32_t list) { return 0x08E75A18u + 4 * list; }
 
 /* ---- by fighter side -------------------------------------------------------------------------- */
 #define FIGHTER_RECORDS       0x092E3EA0u    /* the four fighters (two players, two partners) */
@@ -51,6 +54,7 @@ static inline uint32_t slot_character_live_at(uint32_t slot) { return 0x08E75C48
 static inline uint32_t slot_note_at(uint32_t slot)        { return SLOT_NOTES + 4 * slot; }
 static inline uint32_t slot_tile_area_note_at(uint32_t slot) { return SLOT_NOTES + 52 + 4 * slot; }
 static inline uint32_t slot_picture_note_at(uint32_t slot)   { return SLOT_NOTES + 68 + 4 * slot; }
+static inline uint32_t slot_list_note_at(uint32_t slot)      { return SLOT_NOTES + 40 + 4 * slot; }   /* its list's pictures */
 static inline uint32_t slot_tile_area(uint32_t slot)      { return 0x092DB240u + 0x800 * slot; }   /* 2 KB a slot */
 #define SLOT_PICTURE_TEXTURE  0x60           /* a slot's pictures use texture 0x60 + slot */
 

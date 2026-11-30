@@ -211,3 +211,75 @@ SFA_FUNC(08823ED4, cpu_hit_slot) {
     *H(fighter + F_HEALTH) = (uint16_t)value;
     *H(fighter + F_420) = (uint16_t)value;
 }
+
+/* ---- the CPU levels for a versus fight ---- */
+
+#define F_ROUNDS_374   374           /* s8 */
+#define LEVEL_STEPS    0x08A0F9F0u   /* s8 by a random 0 - 15 */
+#define ENTRY_LEVELS   0x08A0FA00u   /* by a saved entry's total level */
+#define SAVED_ENTRIES  0x09358528u   /* two of 0x354: +0 in use, +4 total level */
+#define SAVED_ENTRY_SIZE 0x354
+
+/* (): both levels 0x10, the side behind on +374 raised by a random step; a CPU playing a saved entry
+   takes its level from that entry. */
+SFA_FUNC(088366D8, cpu_levels_versus) {
+    gaddr f0 = FIGHTER(0), f1 = FIGHTER(1);
+    *B(f0 + F_LEVEL) = 0x10;
+    *B(f1 + F_LEVEL) = 0x10;
+    int32_t step = S8(LEVEL_STEPS + (CALL0(f_08821368) & 0xF));
+    int16_t ahead = (int16_t)(S8(f0 + F_ROUNDS_374) - S8(f1 + F_ROUNDS_374));
+    if (ahead > 0) *B(f1 + F_LEVEL) = (uint8_t)(S8(f1 + F_LEVEL) + step);
+    else if (ahead < 0) *B(f0 + F_LEVEL) = (uint8_t)(S8(f0 + F_LEVEL) + step);
+    for (uint32_t side = 0; side < 2; side++) {
+        gaddr entry = SAVED_ENTRIES + side * SAVED_ENTRY_SIZE, f = FIGHTER(side);
+        if (S8(entry) != 0 && S8(f + F_IS_CPU) < 0) *B(f + F_LEVEL) = *B(ENTRY_LEVELS + (*B(entry + 4) & 0x1F)) & 0x1F;
+    }
+}
+
+/* ---- the CPU levels for a fight, and the character a CPU fights as ---- */
+
+#define CPU_SPEED      0x09524A6Au   /* u16 */
+#define F_CHARACTER_338 338          /* s8 */
+#define B_66           66
+#define G_146          146
+#define CH_15       0x15          /* 0x25 counts as this character */
+#define CH_25     0x25
+
+void f_0883680C(Cpu *c);   /* (): the CPU levels by the line-up */
+void f_088366D8(Cpu *c);   /* (): the CPU levels for a versus fight */
+void f_088D5E44(Cpu *c);   /* (): 1 in a network battle */
+
+/* (): the CPU levels for a fight: the CPU's speed 0x280 with GAME +137, else 0x780; then by the line-up
+   when there is one, the versus way when both players fight, else 0x10 for each person. */
+SFA_FUNC(08836624, cpu_levels_for_fight) {
+    *H(CPU_SPEED) = S8(GAME + G_137) != 0 ? 0x280 : 0x780;
+    if (S16(BATTLE + B_LAYOUT) != 0) f_0883680C(c);
+    else if (S8(GAME + G_PLAYERS) == 3) f_088366D8(c);
+    else {
+        if (S8(FIGHTER(0) + F_IS_CPU) == 0) *B(FIGHTER(0) + F_LEVEL) = 0x10;
+        if (S8(FIGHTER(1) + F_IS_CPU) == 0) *B(FIGHTER(1) + F_LEVEL) = 0x10;
+    }
+}
+
+/* (fighter, character): the character a CPU fights as (0x25 counts as 0x15). Kept against an opponent of
+   0x21 for 0x15 and 0x23 for 0x1E; in mode 0 against 0x28 with a line-up it is 0x21, against 0x29 with
+   BATTLE +66 = 1 it is 0. Else, outside a network battle (or one with GAME +146), 0x15 (or any with a
+   line-up) becomes 0xA. A person keeps it. */
+SFA_FUNC(0889844C, cpu_character_swap) {
+    gaddr f = ARG(0);
+    uint32_t ch = ARG(1) == CH_25 ? CH_15 : ARG(1);
+    RETURN(ch);
+    if (S8(f + F_IS_CPU) == 0) return;
+    int32_t against = S8(*W(f + F_OPPONENT) + F_CHARACTER_338);
+    if (against == 0x21 && ch == CH_15) return;
+    if (against == 0x23 && ch == 0x1E) return;
+    if (S8(GAME + G_MODE) == 0) {
+        if (against == 0x28 && S16(BATTLE + B_LAYOUT) != 0) { RETURN(0x21); return; }
+        if (against == 0x29 && S8(BATTLE + B_66) == 1) { RETURN(0); return; }
+    }
+    f_088D5E44(c);
+    int network = c->r[2] != 0;
+    RETURN(ch);
+    if (network && S8(GAME + G_146) == 0) return;
+    if (ch == CH_15 || S16(BATTLE + B_LAYOUT) != 0) RETURN(0xA);
+}

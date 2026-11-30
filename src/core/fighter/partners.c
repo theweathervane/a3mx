@@ -132,3 +132,78 @@ SFA_FUNC(08825C08, partners_frame) {
     ARG(0) = battle; ARG(1) = fighter_at(2); f_08825D84(c);
     if (S8(battle + B_KIND_79) != 0xA) { ARG(0) = battle; ARG(1) = fighter_at(3); f_08825D84(c); }
 }
+
+/* ---- the two-on-one fight's partners at a round's start ---- */
+
+#define P_SECOND_ON    15            /* s8: the second partner comes in */
+#define P_WAIT_1       16            /* s16 */
+#define P_WAIT_2       18            /* s16 */
+#define F_MARKED_413   413
+#define F_HIDDEN_1     1
+
+void f_08824AA0(Cpu *c);   /* (game, battle): the partners' round goes on */
+void f_08861724(Cpu *c);   /* (fighter, n): animation n of its third list */
+
+/* (game, battle): the partners at a round's start. Without the second partner both are marked, the
+   battle's +107 and the two waits cleared, and the round goes on. With it: the first time (GAME + 8)
+   only fighter 3 is marked and fighter 2 hidden, with the battle's +15 and GAME + 72, +43 and +125
+   cleared; afterwards fighter 2 starts down and out (state 1.6.0.-1, 0x100 up, no life, animation
+   0x1B), the first wait 60, the battle's +107 = 1, and the round goes on. */
+SFA_FUNC(08824AC8, partners_round_start) {
+    gaddr game = ARG(0), battle = ARG(1);
+    gaddr second = fighter_at(2), fourth = fighter_at(3);
+    c->r[9] = PAIR_STATE; c->r[8] = 1; ARG(3) = second;
+    if (S8(PAIR_STATE + P_SECOND_ON) == 0) {
+        *B(second + F_MARKED_413) = 1; *B(fourth + F_MARKED_413) = 1;
+        ARG(2) = fourth;
+        *B(battle + 107) = 0;
+        *H(PAIR_STATE + P_WAIT_2) = 0; *H(PAIR_STATE + P_WAIT_1) = 0;
+        f_08824AA0(c);
+        return;
+    }
+    if (*H(game + 8) == 0) {
+        *B(battle + 15) = 0;
+        uint16_t n = *H(game + 8);
+        *B(game + 72) = 0; *B(game + 43) = 0; *B(game + 125) = 0;
+        *H(game + 8) = (uint16_t)(n + 1);
+        *B(second + F_MARKED_413) = 0; *B(fourth + F_MARKED_413) = 1;
+        *B(second + F_HIDDEN_1) = 0;
+        return;
+    }
+    *B(second + 4) = 1; *B(second + 5) = 6; *B(second + 6) = 0; *B(second + 7) = 0xFF;
+    *B(second + 599) = 1;
+    *B(second + 562) = 0; *B(second + 560) = 0; *B(second + 561) = 0; *B(second + 126) = 0;
+    *B(second + 579) = 1; *B(second + 671) = 1; *B(second + 591) = 0;
+    *B(second + 772) = 8;
+    *H(second + 22) = 0x100;
+    *H(second + F_HEALTH) = 0xFFFF;
+    ARG(2) = second;
+    ARG(0) = second; ARG(1) = 0x1B; f_08861724(c);
+    *H(PAIR_STATE + P_WAIT_1) = 0x3C;
+    *B(battle + 107) = 1;
+    ARG(0) = game; ARG(1) = battle; f_08824AA0(c);
+}
+
+/* ---- a partner's wait before coming back ---- */
+
+#define G_DOWN_107     107           /* s8: a bit for each partner that is down */
+#define G_WAITS_ON     109
+
+void f_08825E6C(Cpu *c);   /* (game, which): the partner comes back */
+
+static void comes_back(Cpu *c, gaddr game, uint32_t which) { ARG(0) = game; ARG(1) = which; f_08825E6C(c); }
+
+/* (game, battle): the partners that are down. Both: the one with the shorter wait comes back. One:
+   without waits it comes back at once, else once its wait has counted down. */
+SFA_FUNC(08825F50, partner_wait) {
+    gaddr game = ARG(0), battle = ARG(1);
+    int32_t down = S8(game + G_DOWN_107);
+    if (down == 3) { comes_back(c, game, S16(battle + 18) < S16(battle + 16) ? 1 : 0); return; }
+    if (down == 0) return;
+    int32_t which = (int8_t)(down >> 1);
+    if (S8(game + G_WAITS_ON) == 0) { comes_back(c, game, (uint32_t)which); return; }
+    gaddr wait = battle + 16 + (uint32_t)(which * 2);
+    int32_t left = S16(wait) - 1;
+    *H(wait) = (uint16_t)left;
+    if ((int16_t)left < 0) comes_back(c, game, (uint32_t)which);
+}

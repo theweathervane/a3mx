@@ -1093,3 +1093,2018 @@ SFA_FUNC(088D7E24, session_228_reached) {
     uint8_t role = *B(NET + N_ROLE);
     if (role == 2 || role == 4) c->r[2] = !((int32_t)c->r[2] < (int32_t)*W(NET + 12));
 }
+
+/* ---- a link peer taken off the list ---- */
+
+#define LINK_PEERS          0x09523820u   /* +232 the list, +236 the count, +240 held */
+#define PEER_LIST      232
+#define PEER_COUNT     236
+#define PEER_HELD      240
+#define PEER_ADDRESS   4             /* six bytes */
+#define PEER_BUFFER    148
+#define N_PLAY_44      44
+
+void f_089F33E4(Cpu *c);   /* (a, b, n): compared */
+void f_088E0B04(Cpu *c); void f_088DF6D4(Cpu *c);   /* (part): closed */
+void f_088DDB68(Cpu *c);   /* (buffer): freed */
+void f_088DC2C4(Cpu *c);   /* (peer): freed */
+void f_088DD040(Cpu *c);   /* (1, 1) */
+
+/* (address): the peer with this address taken off the list (unless the list is held): its two parts
+   closed, its buffer and itself freed, 0x088DD040 when the link play's +44 is 1, and the count one
+   down. Gives the count. */
+SFA_FUNC(088DCF0C, link_peer_remove) {
+    gaddr address = ARG(0);
+    if (S8(LINK_PEERS + PEER_HELD) == 0) {
+        gaddr before = 0;
+        for (gaddr at = *W(LINK_PEERS + PEER_LIST); at != 0; ) {
+            ARG(0) = address; ARG(1) = at + PEER_ADDRESS; ARG(2) = 6; f_089F33E4(c);
+            gaddr next = *W(at);
+            if (c->r[2] != 0) { before = at; at = next; continue; }
+            if (before == 0) *W(LINK_PEERS + PEER_LIST) = next; else *W(before) = next;
+            ARG(0) = at + 0xAC; f_088E0B04(c);
+            ARG(0) = at + 0x98; f_088DF6D4(c);
+            ARG(0) = *W(at + PEER_BUFFER); f_088DDB68(c);
+            *W(at + PEER_BUFFER) = 0;
+            ARG(0) = at; f_088DC2C4(c);
+            if (*B(NET + N_PLAY_44) == 1) { ARG(0) = 1; ARG(1) = 1; f_088DD040(c); }
+            *W(LINK_PEERS + PEER_COUNT) -= 1;
+            break;
+        }
+    }
+    RETURN(*W(LINK_PEERS + PEER_COUNT));
+}
+
+/* ---- a link node freed ---- */
+
+#define NODE_KEPT      154
+#define LIST_LAST      4
+#define LIST_COUNT     14            /* s16 */
+
+/* (list, node, before): the node taken out of its list (unless kept): its peer removed by address,
+   its buffer and itself freed, the count down. Gives the node after the next one (0 at the end). */
+SFA_FUNC(088DC48C, link_node_free) {
+    gaddr list = ARG(0), node = ARG(1), before = ARG(2);
+    gaddr at = node;
+    if (S8(node + NODE_KEPT) == 0) {
+        gaddr next = *W(node);
+        if (node == *W(list)) *W(list) = next;
+        if (node == *W(list + LIST_LAST)) *W(list + LIST_LAST) = before;
+        if (before != 0) *W(before) = *W(node);
+        ARG(0) = node + PEER_ADDRESS; f_088DCF0C(c);
+        ARG(0) = *W(node + PEER_BUFFER); f_088DDB68(c);
+        *W(node + PEER_BUFFER) = 0;
+        ARG(0) = node; f_088DC2C4(c);
+        *H(list + LIST_COUNT) = (uint16_t)(S16(list + LIST_COUNT) - 1);
+        at = next;
+    }
+    RETURN(at != 0 ? *W(at) : 0);
+}
+
+/* ---- the session's lists under the network lock, and the heap's freed blocks ---- */
+
+#define NET_SEMA       0x08A3EB88u   /* u32: the semaphore, once made */
+#define NET_LIST       0x095236D4u   /* first, last, count */
+#define LIST_EMPTY     0x81001000u
+#define RELEASED_NEXT  0x08B02EA8u
+#define HEAP_BASE      0x08B02EA0u   /* u32: the heap's first block */
+#define HEAP_SEMA      0x08B02EA4u
+#define HEAP_FREE      0x1AE49CF0u   /* a block's mark once freed */
+#define HEAP_SIZE      0x10000u
+#define MENU_ROW_TEXTS 0x08A3F650u   /* 12 bytes by row */
+
+void f_088DD84C(Cpu *c);   /* (record): released */
+void f_088E06D0(Cpu *c);   /* (list): every item unmarked */
+void f_088E0698(Cpu *c);   /* (list): its first item taken */
+
+static void net_lock(Cpu *c)   { if (*W(NET_SEMA) != 0) os_wait_sema(c, (int32_t)*W(NET_SEMA), 1, 0); else ARG(1) = 1; }
+static void net_unlock(Cpu *c) { if (*W(NET_SEMA) != 0) os_signal_sema(c, (int32_t)*W(NET_SEMA), 1); }
+static void unmark(Cpu *c, gaddr item) { ARG(0) = item; f_088DC2C4(c); }
+static void list_empty(Cpu *c, gaddr list) { ARG(0) = list; f_088E06D0(c); }
+
+/* The first item of `list` taken under the lock: its +12 into *out (+4 into *out2 when given), the item
+   unmarked; gives the list's count, or LIST_EMPTY. */
+static void net_take(Cpu *c, gaddr list, gaddr out, gaddr out2) {
+    net_lock(c);
+    ARG(0) = list; f_088E0698(c);
+    gaddr item = c->r[2];
+    net_unlock(c);
+    if (item == 0) { RETURN(LIST_EMPTY); return; }
+    *W(out) = *W(item + 12);
+    if (out2 != 0) *W(out2) = *W(item + 4);
+    unmark(c, item);
+    RETURN(*W(list + 8));
+}
+
+/* (record, out): the record released; the next one (its +0) into *out, or kept when out is 0. Gives it. */
+SFA_FUNC(088DD8AC, record_release_next) {
+    gaddr record = ARG(0), out = ARG(1);
+    uint32_t next = 0;
+    if (record != 0) {
+        next = *W(record);
+        if (out == 0) { ARG(1) = 0x08B00000u; *W(RELEASED_NEXT) = next; }
+        else *W(out) = next;
+        f_088DD84C(c);
+    }
+    RETURN(next);
+}
+
+/* (): the session's list emptied under the lock. */
+SFA_FUNC(088E12FC, net_session_list_clear) { net_lock(c); list_empty(c, NET_LIST); net_unlock(c); }
+
+/* (record): under the lock its data at +12 and +8 unmarked and cleared, its lists at +0x1C and +0x10
+   emptied. */
+SFA_FUNC(088E0B04, net_record_clear) {
+    gaddr record = ARG(0);
+    if (record == 0) return;
+    net_lock(c);
+    if (*W(record + 12) != 0) { unmark(c, *W(record + 12)); *W(record + 12) = 0; }
+    list_empty(c, record + 0x1C);
+    if (*W(record + 8) != 0) { unmark(c, *W(record + 8)); *W(record + 8) = 0; }
+    list_empty(c, record + 0x10);
+    net_unlock(c);
+}
+
+/* (-, record): under the lock its lists at +0 and +12 emptied, its data at +28 and +24 unmarked and
+   cleared; then +40 cleared. */
+SFA_FUNC(088E13AC, net_record_clear_lists) {
+    gaddr record = ARG(1);
+    net_lock(c);
+    list_empty(c, record);
+    list_empty(c, record + 0xC);
+    if (*W(record + 28) != 0) { unmark(c, *W(record + 28)); *W(record + 28) = 0; }
+    if (*W(record + 24) != 0) { unmark(c, *W(record + 24)); *W(record + 24) = 0; }
+    net_unlock(c);
+    *B(record + 40) = 0;
+}
+
+/* (out): the session list's first item taken. */
+SFA_FUNC(088E09AC, net_list_take) { net_take(c, NET_LIST, ARG(0), 0); }
+
+/* (record, out, out2): the first of the record's list at +0x1C taken. */
+SFA_FUNC(088E11C0, net_record_take) { net_take(c, ARG(0) + 0x1C, ARG(1), ARG(2)); }
+
+/* (): under the heap's lock, the freed blocks unlinked from its chain (+4 the next), inside its 64 KB. */
+SFA_FUNC(088DC0E0, heap_unlink_freed) {
+    gaddr before = *W(HEAP_BASE), at = before;
+    os_wait_sema(c, (int32_t)*W(HEAP_SEMA), 1, 0);
+    gaddr base = *W(HEAP_BASE), end = base + HEAP_SIZE;
+    while (at >= base && at < end) {
+        uint32_t mark = *W(at), next = *W(at + 4);
+        if (mark == HEAP_FREE) { *W(before + 4) = next; at = *W(before + 4); }
+        else { before = next; at = next; }
+    }
+    os_signal_sema(c, (int32_t)*W(HEAP_SEMA), 1);
+}
+
+/* (row): a network menu row's start: its next step (+128), its text by number, colours and flags set,
+   its colour bytes (but +40, +41, +46, +47) white. */
+SFA_FUNC(088EB6E4, net_menu_row_start) {
+    gaddr row = ARG(0);
+    *B(row + 128) = (uint8_t)(*B(row + 128) + 1);
+    *B(row + 54) = 0x12; *B(row + 88) = 2; *B(row + 55) = 7; *B(row + 56) = 0;
+    *B(row + 137) = 0; *B(row + 136) = 0xFF;
+    *W(row + 132) = MENU_ROW_TEXTS + *B(row + 92) * 12;
+    *B(row + 93) = 0; *B(row + 3) = 0; *B(row + 89) = 1; *B(row + 138) = 1;
+    static const uint8_t WHITE[] = { 51, 50, 49, 48, 45, 44, 43, 42, 39, 38, 37, 36 };
+    for (unsigned i = 0; i < sizeof WHITE; i++) *B(row + WHITE[i]) = 0xFF;
+    *W(row + 4) = 0; *W(row + 8) = 0;
+    *B(row + 129) = 1;
+}
+
+/* ---- the session's members, records, message box and thread ---- */
+
+#define SESSION_RECORDS        0x09523820u   /* +148, +228 its address, +232 its members */
+#define PEER_LOCKED_LIST 0x09523720u /* +0 first, +8 its lock */
+#define NET_THREAD_RECORD     0x09523740u   /* +0 the thread, +4 the result, +188 / +189 flags */
+#define NET_THREAD_NAME 0x08A01308u
+#define NET_THREAD_ENTRY 0x088DEA78u
+#define MESSAGE_TITLE  0x08A013C8u
+
+void f_088DD81C(Cpu *c);   /* (): 0x09523C20 cleared */
+void f_088D5E7C(Cpu *c);   /* (): waiting for the host */
+void f_088E3B8C(Cpu *c);   /* (shown): the message panel */
+void f_088E4044(Cpu *c);   /* (kind, 8, -16): a text record */
+void f_088E40D8(Cpu *c);   /* (text, ...): a text */
+void f_0880A7B0(Cpu *c);   /* (n, x, y): a text from the list */
+
+/* (): every released record taken off, 0x09523C20 cleared; under its lock +148 cleared down the peer
+   list, then down the session's members and the session. */
+SFA_FUNC(088DD8F4, net_records_release_all) {
+    do { ARG(0) = *W(RELEASED_NEXT); ARG(1) = 0; f_088DD8AC(c); } while (c->r[2] != 0);
+    f_088DD81C(c);
+    gaddr lock = *W(PEER_LOCKED_LIST + 8);
+    if (lock != 0) os_wait_sema(c, (int32_t)lock, 1, 0);
+    for (gaddr p = *W(PEER_LOCKED_LIST); p != 0; p = *W(p)) *W(p + 148) = 0;
+    if (*W(PEER_LOCKED_LIST + 8) != 0) os_signal_sema(c, (int32_t)*W(PEER_LOCKED_LIST + 8), 1);
+    for (gaddr p = *W(SESSION_RECORDS + 232); p != 0; p = *W(p)) *W(p + 148) = 0;
+    *W(SESSION_RECORDS + 148) = 0;
+}
+
+/* (count): *count down by one; the session for 0 and below (0 at exactly 0); while waiting for the host
+   the member whose address is the host's (the session first, else down its members, the last if none);
+   else the member count - 1 down its members (0 past the end). */
+SFA_FUNC(088DD418, session_member_by_count) {
+    gaddr count = ARG(0);
+    int32_t n = (int32_t)*W(count);
+    uint32_t member = 0;
+    if (n <= 0) {
+        if (n != 0) { member = SESSION_RECORDS; *W(count) = (uint32_t)(n - 1); }
+        ARG(0) = (uint32_t)(n - 1);
+        RETURN(member);
+        return;
+    }
+    f_088D5E7C(c);
+    int32_t k = (int32_t)*W(count) - 1;
+    *W(count) = (uint32_t)k;
+    if (c->r[2] != 0) {
+        uint32_t host = *W(NET + 12);
+        if (*W(SESSION_RECORDS + 228) == host) member = SESSION_RECORDS;
+        else {
+            member = *W(SESSION_RECORDS + 232);
+            if (member != 0) while (*W(member + 228) != host && *W(member) != 0) member = *W(member);
+        }
+    } else {
+        member = *W(SESSION_RECORDS + 232);
+        while (k > 0 && member != 0) { k--; member = *W(member); }
+    }
+    ARG(0) = (uint32_t)k;
+    RETURN(member);
+}
+
+/* (box): the network message box: its text record (kind +0 - 1, unless 0x100) made when first shown or
+   missing; with +24 its two texts (the title at 96, 152; list text 0 at 144, 152 in colour 8) made when
+   first shown or missing; then the panel shown by +4, and +25 set. */
+SFA_FUNC(088E3CD8, net_message_box) {
+    gaddr box = ARG(0);
+    if (S8(box + 25) == 0 || *W(box + 8) == 0) {
+        uint32_t kind = *W(box);
+        if (kind != 0x100) { ARG(0) = (kind - 1) & 0xFF; ARG(1) = 8; ARG(2) = 0xFFFFFFF0u; f_088E4044(c); *W(box + 8) = c->r[2]; }
+    }
+    if (S8(box + 24) != 0 && (S8(box + 25) == 0 || *W(box + 12) == 0)) {
+        ARG(0) = MESSAGE_TITLE; ARG(1) = 1; ARG(2) = 0x60; ARG(3) = 0x98; c->r[8] = 0xB; f_088E40D8(c);
+        *W(box + 12) = c->r[2];
+        ARG(0) = 0; ARG(1) = 0x90; ARG(2) = 0x98; f_0880A7B0(c);
+        *W(box + 16) = c->r[2];
+        if (c->r[2] != 0) *B(c->r[2] + 3) = 8;
+    }
+    ARG(0) = *W(box + 4) != 0;
+    f_088E3B8C(c);
+    *B(box + 25) = 1;
+}
+
+/* (): the network thread made and started once; 0 then, or when already running. If either fails:
+   the result kept when none is, the thread's info freed and the thread deleted, its handle -1, the
+   started flag cleared, the result given. */
+SFA_FUNC(088DECF4, net_thread_start) {
+    gaddr t = NET_THREAD_RECORD;
+    if (*B(t + 189) != 0) { RETURN(0); return; }
+    *B(t + 189) = 1;
+    int32_t r = os_create_thread(c, NET_THREAD_NAME, NET_THREAD_ENTRY, 0x40, 0x2000, 0, 0);
+    int failed = r < 0;
+    if (!failed) {
+        *W(t) = (uint32_t)r;
+        *B(t + 188) = 1;
+        r = os_start_thread(c, r, 0, 0);
+        if (r < 0) { failed = 1; os_delete_thread(c, (int32_t)*W(t)); }
+    }
+    if (!failed) { RETURN(0); return; }
+    if (*W(t + 4) == 0) *W(t + 4) = (uint32_t)r;
+    if ((int32_t)*W(t) >= 0) {
+        ARG(0) = *W(t); hle_sceNetFreeThreadinfo(c);
+        os_delete_thread(c, (int32_t)*W(t));
+    }
+    *W(t) = 0xFFFFFFFFu;
+    *B(t + 189) = 0;
+    RETURN((uint32_t)r);
+}
+
+/* ---- the members advanced, and the network thread's loop ---- */
+
+#define NET_STATE_ST   0x09523920u   /* +24, +30, +33, +36, +37, +42, +48 */
+#define MEMBER_COUNT_AT 0xD4         /* u16 */
+#define ADHOC_STOPPED  0x80410B08u
+
+void f_088DD3DC(Cpu *c);   /* (): the session's member count */
+void f_088DF0B8(Cpu *c);   /* (thread): matching ended */
+void f_088DF400(Cpu *c);   /* (thread): ad hoc closed */
+void f_088DF46C(Cpu *c);   /* (thread): its flags taken */
+
+/* (record, value): when the session is up, every member at count 1 moved to 2 with its counts cleared
+   (and the state's +30 / +33 / +42); then +36 = value, +33 / +37 / +30 cleared, +24 the record's +64.
+   The member count lives on the stack. */
+SFA_FUNC(088E348C, net_members_advance) {
+    gaddr record = ARG(0);
+    int32_t value = (int8_t)ARG(1);
+    if (S8(NET_STATE_ST + 48) == 0) return;
+    c->r[29] -= 0x30;
+    gaddr count = c->r[29] + 16;
+    f_088DD3DC(c);
+    *W(count) = c->r[2];
+    for (;;) {
+        ARG(0) = count; f_088DD418(c);
+        if (c->r[2] == 0) break;
+        gaddr m = c->r[2] + MEMBER_COUNT_AT;
+        if (*H(m) != 1) continue;
+        *H(m) = 2; *H(m + 2) = 0; *H(m + 6) = 0; *H(m + 4) = 0;
+        *H(NET_STATE_ST + 30) = 0; *B(NET_STATE_ST + 33) = 0; *B(NET_STATE_ST + 42) = 0;
+    }
+    *B(NET_STATE_ST + 36) = (uint8_t)value;
+    *B(NET_STATE_ST + 33) = 0; *B(NET_STATE_ST + 37) = 0;
+    *H(NET_STATE_ST + 30) = 0;
+    *H(NET_STATE_ST + 24) = (uint16_t)S16(record + 64);
+    c->r[29] += 0x30;
+}
+
+/* (): the network thread's loop: matching ended; while +190, ad hoc closed (stopping on 0x80410B08)
+   and its flags waited for in 1 s steps; again while the ad hoc control state isn't 0 (+190 set). +20
+   cleared; gives the last result. It waits, so the frame and the caller's return address stay. */
+SFA_FUNC(088DE924, net_thread_loop) {
+    gaddr t = NET_THREAD_RECORD;
+    uint32_t back = c->r[31];
+    c->r[29] -= 0x30;
+    gaddr state = c->r[29] + 16;
+    uint32_t result = 0;
+    for (;;) {
+        ARG(0) = t; f_088DF0B8(c);
+        if (*B(t + 190) != 0) {
+            *W(t + 20) = 3;
+            ARG(0) = t; f_088DF400(c);
+            result = c->r[2];
+            if ((int32_t)result < 0 && result == ADHOC_STOPPED) { *B(t + 190) = 0; break; }
+            *W(t + 20) = 3;
+            for (;;) {
+                ARG(0) = t; f_088DF46C(c);
+                result = c->r[2];
+                if (result != 0) break;
+                os_delay_thread(c, 1000000);
+            }
+        }
+        os_net_adhocctl_get_state(c, state);
+        if (*W(state) == 0) { *B(t + 190) = 0; break; }
+        if (*B(t + 190) == 0) *B(t + 190) = 1;
+    }
+    *W(t + 20) = 0;
+    RETURN(result);
+    c->r[29] += 0x30;
+    c->r[31] = back;
+}
+
+/* ---- the network thread's starts, entries and name, and the heap's allocation ---- */
+
+#define ROOM_THREAD_NAME  0x08A012F0u
+#define HOST_THREAD_NAME  0x08A0131Cu
+#define T_RESULT       4             /* u32: the first failure */
+#define T_VALUE        24            /* u32 */
+#define T_RUNNING      188           /* u8 */
+#define T_ADHOCCTL_HANDLER 12        /* s32: -1 for none */
+#define T_ADHOCCTL_ON  193
+#define T_ADHOC_ON     192
+#define T_NET_ON       191
+
+void f_088DE3D4(Cpu *c);   /* (value, out): its hex digit */
+void f_088DF288(Cpu *c);   /* (thread, name): its record named */
+void f_088DEA18(Cpu *c);   /* (): the network thread's entry */
+
+/* (out, mac): an 8-character name from a MAC address: the sum of its first three bytes in two hex
+   digits, then bytes 3 - 5 in two each. The digits pass through the stack, as the PSP code keeps them. */
+SFA_FUNC(088DF2F4, name_from_mac) {
+    gaddr out = ARG(0), mac = ARG(1);
+    c->r[29] -= 0x40;
+    gaddr high = c->r[29] + 0x10, low = c->r[29] + 0x11;
+    ARG(0) = out; ARG(1) = 0; ARG(2) = 8; f_089F3470(c);
+    for (int i = 2; i < 6; i++) {
+        uint32_t v = i == 2 ? (*B(mac) + *B(mac + 1) + *B(mac + 2)) & 0xFF : *B(mac + i);
+        ARG(0) = v >> 4; ARG(1) = high; f_088DE3D4(c);
+        ARG(0) = v & 0xF; ARG(1) = low; f_088DE3D4(c);
+        *B(out) = *B(high);
+        *B(out + 1) = *B(low);
+        out += 2;
+    }
+    c->r[29] += 0x40;
+}
+
+/* (name, value): a network thread made (priority 0x40, a 0x2000 stack) and started: its value kept,
+   its record named when a name is given, marked running; 0 then. If either fails: the first failure
+   kept, the thread's info freed and the thread deleted, its handle -1, its value cleared; the result. */
+static void thread_start_with(Cpu *c, uint32_t thread_name, uint32_t entry) {
+    gaddr t = NET_THREAD_RECORD, name = ARG(0), value = ARG(1);
+    int32_t r = os_create_thread(c, thread_name, entry, 0x40, 0x2000, 0, 0);
+    if (r >= 0) {
+        *W(t) = (uint32_t)r;
+        *W(t + T_VALUE) = value;
+        if (name != 0) { ARG(0) = t; ARG(1) = name; f_088DF288(c); }
+        *B(t + T_RUNNING) = 1;
+        r = os_start_thread(c, (int32_t)*W(t), 0, 0);
+        if (r >= 0) { RETURN(0); return; }
+    }
+    if (*W(t + T_RESULT) == 0) *W(t + T_RESULT) = (uint32_t)r;
+    if ((int32_t)*W(t) >= 0) {
+        ARG(0) = *W(t); hle_sceNetFreeThreadinfo(c);
+        os_delete_thread(c, (int32_t)*W(t));
+    }
+    *W(t) = 0xFFFFFFFFu;
+    *W(t + T_VALUE) = 0;
+    RETURN((uint32_t)r);
+}
+
+/* (name, value): the thread that runs the link (link_up_thread) started, to join a room. */
+SFA_FUNC(088DEB60, room_thread_start) { thread_start_with(c, ROOM_THREAD_NAME, 0x088DFC34u); }
+/* (name, value): the thread that runs link_up_entry started, to host. */
+SFA_FUNC(088DEEC4, host_thread_start) { thread_start_with(c, HOST_THREAD_NAME, 0x088DEAC4u); }
+
+/* (): the network thread's entry: its loop; then its ad hoc control handler removed, and ad hoc
+   control, ad hoc and the network ended. */
+SFA_FUNC(088DEA18, net_thread_entry) {
+    gaddr t = NET_THREAD_RECORD;
+    f_088DE924(c);
+    if ((int32_t)*W(t + T_ADHOCCTL_HANDLER) >= 0) {
+        os_net_adhocctl_del_handler(c, (int32_t)*W(t + T_ADHOCCTL_HANDLER));
+        *W(t + T_ADHOCCTL_HANDLER) = 0xFFFFFFFFu;
+    }
+    os_net_adhocctl_term(c);
+    *B(t + T_ADHOCCTL_ON) = 0;
+    os_net_adhoc_term(c);
+    *B(t + T_ADHOC_ON) = 0;
+    os_net_term(c);
+    *B(t + T_NET_ON) = 0;
+}
+
+/* (): the network thread's outer entry: marked running while net_thread_entry runs, its result cleared,
+   then its info freed and the thread ended. */
+SFA_FUNC(088DEA78, net_thread_main) {
+    gaddr t = NET_THREAD_RECORD;
+    *B(t + T_RUNNING) = 1;
+    f_088DEA18(c);
+    *W(t + T_RESULT) = 0;
+    *B(t + T_RUNNING) = 0;
+    os_net_free_threadinfo(c, os_get_thread_id(c));
+    os_exit_thread(c, 0);
+}
+
+/* (size): under the heap's lock, the first run of free blocks (merged as it goes) that holds size + 8
+   (rounded to 4) taken: marked in use, split when more than 8 bytes are left. Gives its data (block +
+   8), or 0. */
+SFA_FUNC(088DC18C, heap_alloc) {
+    uint32_t need = ARG(0) + 8;
+    if (need & 3) need = (need & ~3u) + 4;
+    gaddr at = *W(HEAP_BASE), run = at, got = 0;
+    os_wait_sema(c, (int32_t)*W(HEAP_SEMA), 1, 0);
+    gaddr base = *W(HEAP_BASE), end = base + HEAP_SIZE;
+    while (at >= base && at < end) {
+        uint32_t mark = *W(at), next = *W(at + 4);
+        if (mark != HEAP_FREE) { run = next; at = next; continue; }
+        if (run != at) { *W(run + 4) = next; at = run; next = *W(at + 4); }
+        if (next - at < need) { at = next; continue; }
+        gaddr rest = run + need;
+        if (rest + 8 < next) { *W(rest) = HEAP_FREE; *W(rest + 4) = *W(at + 4); }
+        else rest = next;
+        *W(run) = HEAP_FREE + 1;
+        *W(run + 4) = rest;
+        got = run + 8;
+        break;
+    }
+    os_signal_sema(c, (int32_t)*W(HEAP_SEMA), 1);
+    RETURN(got);
+}
+
+/* ---- the scan's results, and an item added to a record's list ---- */
+
+#define R_FLAGS        16            /* u32: bit 0 a result waits, bit 3 the scan is done */
+#define R_STAGE        20
+#define R_SCAN         184           /* the scan's results, from the heap */
+#define R_LIST         0x10
+
+void f_088DC18C(Cpu *c);   /* (size): heap_alloc */
+void f_088E066C(Cpu *c);   /* (list, item): appended */
+
+/* (record): stage 5; when the scan is done, stage 6 and its results read afresh into a block from the
+   heap (the length on the stack), 1 then or a failed read's result; a waiting result is given and
+   cleared; else 0. */
+SFA_FUNC(088DF5B4, net_scan_results) {
+    gaddr r = ARG(0);
+    c->r[29] -= 0x20;
+    gaddr length = c->r[29] + 16;
+    *W(length) = 0;
+    *W(r + R_STAGE) = 5;
+    uint32_t result = 0;
+    if (*W(r + R_FLAGS) & 8) {
+        *W(r + R_FLAGS) &= ~8u;
+        *W(r + R_STAGE) = 6;
+        if (*W(r + R_SCAN) != 0) { unmark(c, *W(r + R_SCAN)); *W(r + R_SCAN) = 0; }
+        int32_t e = os_net_adhocctl_get_scan_info(c, length, 0);
+        if (e < 0) { RETURN((uint32_t)e); c->r[29] += 0x20; return; }
+        result = 1;
+        if ((int32_t)*W(length) > 0) {
+            ARG(0) = *W(length); f_088DC18C(c);
+            gaddr block = c->r[2];
+            *W(r + R_SCAN) = block;
+            if (block != 0) {
+                e = os_net_adhocctl_get_scan_info(c, length, block);
+                if (e < 0) { RETURN((uint32_t)e); c->r[29] += 0x20; return; }
+                *W(length) = 0;
+            }
+        }
+    }
+    if (*W(r + R_FLAGS) & 1) { *W(r + R_FLAGS) &= ~1u; result = *W(r + 4); }
+    RETURN(result);
+    c->r[29] += 0x20;
+}
+
+/* (record, from, kind, value): a 16-byte item (+12 = *from, +4 value, +8 kind) from the heap added to the
+   record's list under the network lock; the append's result, or LIST_EMPTY without memory. */
+SFA_FUNC(088E0CC8, net_record_add) {
+    gaddr rec = ARG(0), from = ARG(1);
+    uint32_t kind = ARG(2) & 0xFF, value = ARG(3);
+    ARG(0) = 0x10; f_088DC18C(c);
+    gaddr item = c->r[2];
+    if (item == 0) { RETURN(LIST_EMPTY); return; }
+    ARG(0) = item; ARG(1) = 0; ARG(2) = 0x10; f_089F3470(c);
+    *W(item + 12) = *W(from);
+    *W(item + 4) = value;
+    *B(item + 8) = (uint8_t)kind;
+    net_lock(c);
+    ARG(0) = rec + R_LIST; ARG(1) = item; f_088E066C(c);
+    uint32_t result = c->r[2];
+    net_unlock(c);
+    RETURN(result);
+}
+
+/* ---- ad hoc matching started by mode ---- */
+
+#define T_MATCHING     8             /* the thread record's +8: the matching's id */
+#define MATCHING_PORT  0x22B
+
+void f_088D595C(Cpu *c);   /* (): the peers the network state allows */
+
+/* (mode, option, option length): ad hoc matching for modes 1 - 3 (else -1): initialised, made (port
+   0x22B, a 0x800 buffer, a 5 s hello, a 10 s ping, 3 tries every 0.5 s, the mode's handler), its id
+   kept, and started with the option. A failing step's result. Its arguments past the registers go on
+   a stack frame of its own. */
+SFA_FUNC(088DE734, net_matching_start) {
+    static const uint32_t HANDLERS[3] = { 0x088DE664u, 0x088DE680u, 0x088DE69Cu };
+    int32_t mode = (int32_t)ARG(0);
+    uint32_t option = ARG(1), option_length = ARG(2);
+    if (mode < 1 || mode > 3) { RETURN(0xFFFFFFFFu); return; }
+    c->r[29] -= 0x50;
+    int32_t r = os_net_adhoc_matching_init(c, 0x8000);
+    if (r >= 0) {
+        f_088D595C(c);
+        r = os_net_adhoc_matching_create(c, mode, (int32_t)c->r[2], MATCHING_PORT, 0x800, 5000000, 10000000, 3, 500000,
+                                         HANDLERS[mode - 1]);
+        if (r >= 0) {
+            *W(NET_THREAD_RECORD + T_MATCHING) = (uint32_t)r;
+            r = os_net_adhoc_matching_start(c, r, 0x10, 0x2000, 0x10, 0, (int32_t)option_length, option);
+        }
+    }
+    RETURN((uint32_t)r);
+    c->r[29] += 0x50;
+}
+
+void f_088DF0B8(Cpu *c);   /* (thread record): matching ended */
+
+/* (thread record, data): ad hoc matching in the record's mode (+24) with the data's +0x88 (4 bytes),
+   then the ad hoc control parameters read into +0x1C; on a failure the matching ended. The result. */
+SFA_FUNC(088DF10C, net_matching_for_record) {
+    gaddr t = ARG(0);
+    ARG(0) = *W(t + T_VALUE); ARG(1) = ARG(1) + 0x88; ARG(2) = 4;
+    f_088DE734(c);
+    int32_t r = (int32_t)c->r[2];
+    if (r >= 0) r = os_net_adhocctl_get_parameter(c, t + 0x1C);
+    if (r < 0) { ARG(0) = t; f_088DF0B8(c); }
+    RETURN((uint32_t)r);
+}
+
+/* (n, out): n as a hexadecimal digit's character. */
+SFA_FUNC(088DE3D4, hex_digit) {
+    int32_t n = (int32_t)ARG(0);
+    *B(ARG(1)) = (uint8_t)(n < 10 ? n + 0x30 : n + 0x37);
+}
+
+/* (): the session's 0xF4 bytes cleared. */
+SFA_FUNC(088DBF14, session_clear) {
+    CALL3(f_089F3470, SESSION_RECORDS, 0, 0xF4);
+}
+
+/* (n): the n-th entry of the session's list (+232, linked by +0), or 0. */
+SFA_FUNC(088DD1AC, session_list_nth) {
+    int32_t n = (int32_t)ARG(0);
+    uint32_t e = *W(SESSION_RECORDS + 232);
+    while (n > 0 && e != 0) { n--; e = *W(e); }
+    RETURN(e);
+}
+
+/* (list, item): the item added at the end of a list (+0 first, +4 last, +8 count); returns the count. */
+SFA_FUNC(088E066C, list_append) {
+    gaddr l = ARG(0);
+    uint32_t item = ARG(1), first = *W(l), last = *W(l + 4);
+    if (first == 0) *W(l) = item;
+    if (last != 0) *W(last) = item;
+    uint32_t n = *W(l + 8) + 1;
+    *W(l + 4) = item;
+    *W(l + 8) = n;
+    RETURN(n);
+}
+
+/* (bytes, n): the session's checksum: 0xA0E7949F plus each byte + 1. */
+SFA_FUNC(088DC054, session_checksum) {
+    gaddr p = ARG(0);
+    int32_t n = (int32_t)ARG(1);
+    uint32_t sum = 0xA0E7949Fu;
+    for (; n > 0; n--, p++) sum += (uint32_t)*B(p) + 1;
+    RETURN(sum);
+}
+
+/* (flag): with a session record at 0x09523960, its +24 = whether flag (a byte) is set. */
+SFA_FUNC(088E3F98, session_flag_24) {
+    gaddr s = NET_RECORD;
+    if (*W(s) != 0) *B(s + 24) = (int8_t)ARG(0) != 0;
+}
+
+/* (): 1 unless the session state's +48 is set and its +46 is under 2. */
+SFA_FUNC(088E376C, session_state_ok) {
+    gaddr s = NET_STATE_ST;
+    if (S8(s + 48) == 0) { RETURN(1); return; }
+    RETURN(!(S8(s + 46) < 2));
+}
+
+/* (): the answers needed = NET +265 + 4, asked again at 2, the beat every NET +266 frames. */
+SFA_FUNC(088E32BC, session_bytes_08A3EB96) {
+    gaddr s = NET;
+    *B(ANSWERS_NEEDED) = (uint8_t)(S8(s + 265) + 4);
+    *B(ANSWERS_AGAIN) = 2;
+    *B(LINK_BEAT_EVERY) = (uint8_t)S8(s + 266);
+}
+
+void f_088E0698(Cpu *c);
+void f_0880A6CC(Cpu *c);   /* (text, font, x, y, colour): a text */
+
+/* (list): its first item taken off (the second, +0, follows; the last, +4, too if it was the one
+   taken), the count +8 one less; answers the item, or 0 when the list is empty. */
+SFA_FUNC(088E0698, list_take_first) {
+    gaddr l = ARG(0);
+    uint32_t n = *W(l + 8);
+    if (n == 0) { RETURN(0); return; }
+    gaddr item = *W(l);
+    uint32_t next = *W(item);
+    *W(l) = next;
+    if (*W(l + 4) == item) *W(l + 4) = *W(item);
+    *W(l + 8) = n - 1;
+    RETURN(item);
+}
+
+/* (n): the session's place +228 moved by n: 0 past its end (+236), the end when below 0. */
+SFA_FUNC(088DD164, session_place_after) {
+    int32_t v = (int32_t)(*W(SESSION_RECORDS + 228) + ARG(0)), end = (int32_t)*W(SESSION_RECORDS + 236);
+    if (end < v) { RETURN(0); return; }
+    RETURN(v < 0 ? end : v);
+}
+
+/* (): 1 while this side waits for the host's choice, else the session's end (+236). */
+SFA_FUNC(088DD3DC, session_end_unless_waiting) {
+    f_088D5E7C(c);
+    if (c->r[2] == 0) RETURN(*W(SESSION_RECORDS + 236));
+}
+
+/* (): 3 when the session is in state 2 or 3 (NET +42) with +44 = 1, else 8. */
+SFA_FUNC(088D591C, net_state_3_or_8) {
+    uint32_t state = *B(NET + 42);
+    RETURN((state == 3 || state == 2) && *B(NET + 44) == 1 ? 3 : 8);
+}
+
+/* (record): a scan for ad-hoc groups started; the record's +20 = 5 unless it failed. Answers the scan's
+   result. */
+SFA_FUNC(088DF574, net_scan) {
+    gaddr r = ARG(0);
+    int32_t result = os_net_adhocctl_scan(c);
+    if (result >= 0) *W(r + 20) = 5;
+}
+
+/* (buffer): this PSP's MAC address at +0 and its nickname (system parameter 1, up to 0x80 bytes) at +8. */
+SFA_FUNC(088DE8F0, net_my_address_and_name) {
+    gaddr buf = ARG(0);
+    os_net_get_local_ether_addr(c, buf);
+    os_utility_get_system_param_string(c, 1, buf + 8, 0x80);
+}
+
+/* (text, kind, x, y, colour): a text request (game_text) with +3 = 8. */
+SFA_FUNC(088E40D8, game_text_8) {
+    ARG(1) = ARG(1) & 0xFF;
+    ARG(2) = (uint32_t)(int32_t)(int16_t)ARG(2);
+    ARG(3) = (uint32_t)(int32_t)(int16_t)ARG(3);
+    c->r[8] = c->r[8] & 0xFF;
+    f_0880A6CC(c);
+    if (c->r[2] != 0) *B(c->r[2] + 3) = 8;
+}
+
+/* ---- the peer list's lock, the ad hoc link's flags and calls, session members, the result numbers ---- */
+
+#define PEERS_SEMA_NAME 0x08A012C8u
+#define RESULT_PAIRS   0x08A3EBD8u   /* eleven (error, number) pairs */
+
+void f_088E3604(Cpu *c);   /* (): the session is down */
+void f_088D7F18(Cpu *c);   /* (): the session's failure */
+void f_0880AA74(Cpu *c);   /* (): the fade out started */
+void f_08821368(Cpu *c);   /* (): a random number */
+void f_089F33E4(Cpu *c);   /* (a, b, n): memcmp */
+
+/* (): the peer list's 20 bytes cleared and its lock made. */
+SFA_FUNC(088DC3D4, adhoc_init_sema) {
+    ARG(0) = PEERS; ARG(1) = 0; ARG(2) = 0x14;
+    f_089F3470(c);
+    int32_t id = os_create_sema(c, PEERS_SEMA_NAME, 0, 1, 1, 0);
+    if (id >= 0) *W(PEERS + 8) = (uint32_t)id;
+}
+
+/* (): 0x10 unless the session's +44 is 1; then 3 in states 2 / 3 (NET +42), else 8. */
+SFA_FUNC(088D595C, net_state_3_8_or_10) {
+    if (*B(NET + 44) != 1) { RETURN(0x10); return; }
+    uint32_t state = *B(NET + 42);
+    RETURN(state == 3 || state == 2 ? 3 : 8);
+}
+
+/* (): the link's data (+4) once its flag bit 0 (+16) is up, taking the bit down; 0 in states 1, 3, 5
+   (+20) or without the flag. */
+SFA_FUNC(088DF068, adhoc_take_data) {
+    uint32_t state = *W(NET_THREAD_RECORD + 20);
+    if (state == 1 || state == 3 || state == 5) { RETURN(0); return; }
+    uint32_t flags = *W(NET_THREAD_RECORD + 16);
+    if (!(flags & 1)) { RETURN(0); return; }
+    RETURN(*W(NET_THREAD_RECORD + 4));
+    *W(NET_THREAD_RECORD + 16) = flags & ~1u;
+}
+
+/* (link): state 3 (+20); a flag bit 2 (+16) taken down gives state 4 and 1; a bit 0 taken down gives
+   the link's data (+4). 0 when neither. */
+SFA_FUNC(088DF46C, adhoc_take_flags) {
+    gaddr l = ARG(0);
+    uint32_t flags = *W(l + 16);
+    *W(l + 20) = 3;
+    RETURN(0);
+    if (flags & 4) {
+        flags &= ~4u;
+        *W(l + 16) = flags;
+        *W(l + 20) = 4;
+        RETURN(1);
+    }
+    if (flags & 1) {
+        flags &= ~1u;
+        RETURN(*W(l + 4));
+        *W(l + 16) = flags;
+    }
+}
+
+/* (link): an ad-hoc group connected (named at +0xB0); +20 = 1 unless it failed. */
+SFA_FUNC(088DF4BC, adhoc_connect) {
+    gaddr l = ARG(0);
+    int32_t r = os_net_adhocctl_connect(c, l + 0xB0);
+    if (r >= 0) *W(l + 20) = 1;
+}
+
+/* (link): its matching (+8) stopped and deleted if there is one, the matching library ended, +8 = -1. */
+SFA_FUNC(088DF0B8, adhoc_matching_end) {
+    gaddr l = ARG(0);
+    int32_t id = (int32_t)*W(l + 8);
+    if (id > 0) {
+        os_net_adhoc_matching_stop(c, id);
+        os_net_adhoc_matching_delete(c, (int32_t)*W(l + 8));
+        *W(l + 8) = 0xFFFFFFFFu;
+    }
+    os_net_adhoc_matching_term(c);
+    *W(l + 8) = 0xFFFFFFFFu;
+}
+
+/* (object): while the session is up, the next step (+4), starting the fade out first unless the session
+   failed. */
+SFA_FUNC(088E9CE8, step_while_session_up) {
+    gaddr o = ARG(0);
+    f_088E3604(c);
+    if (c->r[2] != 0) {
+        f_088D7F18(c);
+        if (c->r[2] == 0) f_0880AA74(c);
+        *H(o + 4) = (uint16_t)(*H(o + 4) + 1);
+    }
+}
+
+/* (id): the session member with this id (+228; the first is the session itself, then its list +232),
+   as the address of its record (+4); the list's last when none has it, 0 when the list is empty. */
+SFA_FUNC(088DD23C, session_member) {
+    gaddr p = SESSION_RECORDS;
+    if (*W(SESSION_RECORDS + 228) != ARG(0)) {
+        p = *W(SESSION_RECORDS + 232);
+        while (p != 0 && *W(p + 228) != ARG(0)) {
+            gaddr next = *W(p);
+            if (next == 0) break;
+            p = next;
+        }
+    }
+    RETURN(p != 0 ? p + 4 : 0);
+}
+
+#define RANDOM_14      0x08A3EAADu   /* fourteen bytes */
+
+/* (object): +0, +98 and +100 one of the fourteen bytes, at random. */
+SFA_FUNC(088D63E8, random_of_14) {
+    gaddr o = ARG(0);
+    f_08821368(c);
+    uint32_t r = c->r[2];
+    c->lo = r / 14; c->hi = r % 14;   /* as the PSP code divides */
+    uint16_t v = *B(RANDOM_14 + c->hi);
+    *H(o) = v; *H(o + 98) = v; *H(o + 100) = v;
+}
+
+/* (record): +0 counts to 100: at 100 +20 = REC_RESTART and +24 cleared, else +8 cleared, +34 = 1 and +24
+   one more; +0, +2 and +47 cleared either way. */
+SFA_FUNC(088D6E1C, count_to_100) {
+    gaddr r = ARG(0);
+    if (*H(r) == 100) {
+        *W(r + 20) = REC_RESTART;
+        *H(r + 24) = 0;
+    } else {
+        *W(r + 8) = 0;
+        *B(r + 34) = 1;
+        *H(r + 24) = (uint16_t)(*H(r + 24) + 1);
+    }
+    *H(r + 2) = 0; *H(r) = 0; *B(r + 47) = 0;
+}
+
+/* The session member with this id (+228): the session itself, then its list (+232); the list's last
+   when none has it, 0 when the list is empty (as 0x088DD23C). */
+static gaddr session_find(Cpu *c, uint32_t id) {
+    gaddr p = SESSION_RECORDS;
+    if (*W(SESSION_RECORDS + 228) != id) {
+        p = *W(SESSION_RECORDS + 232);
+        while (p != 0 && *W(p + 228) != id) {
+            gaddr next = *W(p);
+            if (next == 0) break;
+            p = next;
+        }
+    }
+    return p;
+}
+
+/* (id): that member's +0x98 / +0xAC. */
+SFA_FUNC(088DD2A8, session_member_98) { gaddr p = session_find(c, ARG(0)); RETURN(p != 0 ? p + 0x98 : 0); }
+SFA_FUNC(088DD314, session_member_AC) { gaddr p = session_find(c, ARG(0)); RETURN(p != 0 ? p + 0xAC : 0); }
+
+/* (address): the first of the session's list (+232) whose six bytes at +4 are this address; 0 if none. */
+SFA_FUNC(088DCE0C, session_member_by_address) {
+    gaddr key = ARG(0);
+    gaddr p = *W(SESSION_RECORDS + 232);
+    while (p != 0) {
+        ARG(0) = key; ARG(1) = p + 4; ARG(2) = 6;
+        f_089F33E4(c);
+        if (c->r[2] == 0) break;
+        p = *W(p);
+    }
+    RETURN(p);
+}
+
+/* (record): +20, +24, +25 cleared, +0 - +10 = 0 - 5, the three 60-byte rows from +28 cleared. */
+SFA_FUNC(088D6440, record_clear_rows) {
+    gaddr r = ARG(0);
+    *H(r + 20) = 0; *B(r + 25) = 0; *B(r + 24) = 0;
+    for (uint32_t i = 0; i < 6; i++) *H(r + i * 2) = (uint16_t)i;
+    for (uint32_t k = 0; k < 3; k++)
+        for (uint32_t i = 0; i < 0x3C; i++) *B(r + 0x1C + k * 0x3C + i) = 0;
+}
+
+/* (data): under the heap's lock, its block (8 before it) marked free if it was in use. */
+SFA_FUNC(088DC2C4, unmark_under_lock) {
+    gaddr p = ARG(0) - 8;
+    os_wait_sema(c, (int32_t)*W(HEAP_SEMA), 1, 0);
+    if (*W(p) == HEAP_FREE + 1) *W(p) = HEAP_FREE;
+    os_signal_sema(c, (int32_t)*W(HEAP_SEMA), 1);
+}
+
+/* (code): the game's number for a result: n + 1 for 0 and up; for an error the one paired with it in
+   the eleven result pairs (+ 1), else 0x12 for the 0x8041xxxx errors and 1 for the rest. */
+SFA_FUNC(088E3B28, result_number) {
+    uint32_t code = ARG(0);
+    if ((int32_t)code >= 0) { RETURN(code + 1); return; }
+    for (gaddr p = RESULT_PAIRS + 10 * 8; p >= RESULT_PAIRS; p -= 8)
+        if (*W(p) == code) { RETURN(*W(p + 4) + 1); return; }
+    RETURN((code & 0xFFFF0000u) == 0x80410000u ? 0x12 : 1);
+}
+
+/* ---- the ad hoc link closed, its events, parameters and threads ended; text records ---- */
+
+#define TEXT_KINDS     0x092DF930u   /* four 20-byte text records */
+#define TEXT_KIND_ROWS 0x08A05834u   /* +20: the strings, 128 bytes a kind */
+
+void f_088DC2C4(Cpu *c);   /* unmark_under_lock */
+void f_088E3B28(Cpu *c);   /* result_number */
+void f_08821368(Cpu *c);   /* game_random */
+void f_0880A740(Cpu *c);   /* text_record_take */
+void f_088DD3DC(Cpu *c);   /* session_end_unless_waiting */
+void f_089F33E4(Cpu *c);   /* game_memcmp */
+
+/* (link): its marked data (+184) unmarked, its matching (+8) stopped, deleted and ended if there is
+   one, and the ad-hoc group left. */
+SFA_FUNC(088DF400, adhoc_close) {
+    gaddr l = ARG(0);
+    if (*W(l + 184) != 0) {
+        ARG(0) = *W(l + 184);
+        f_088DC2C4(c);
+        *W(l + 184) = 0;
+    }
+    int32_t id = (int32_t)*W(l + 8);
+    if (id >= 0) {
+        os_net_adhoc_matching_stop(c, id);
+        os_net_adhoc_matching_delete(c, (int32_t)*W(l + 8));
+        os_net_adhoc_matching_term(c);
+        *W(l + 8) = 0xFFFFFFFFu;
+    }
+    os_net_adhocctl_disconnect(c);
+}
+
+/* (code): the network step's first result kept: +0 its number (result_number), +4 the code if an
+   error, +8 - +16, +22, +24, +25 cleared. Later ones are left while +4 is set. */
+SFA_FUNC(088E3ED8, net_keep_result) {
+    uint32_t code = ARG(0);
+    if (*W(NET_STEP + 4) == 0) {
+        *B(NET_STEP + 22) = 0;
+        ARG(0) = code;
+        f_088E3B28(c);
+        *W(NET_STEP) = c->r[2];
+        *W(NET_STEP + 4) = (int32_t)code >= 0 ? 0 : code;
+        *B(NET_STEP + 24) = 0;
+        *W(NET_STEP + 8) = 0; *W(NET_STEP + 12) = 0; *W(NET_STEP + 16) = 0;
+        *B(NET_STEP + 25) = 0;
+    }
+}
+
+/* (link): state 1 (+20); a flag bit 1 (+16) taken down reads the group's parameters into +0x1C (its
+   error answered if that fails, else 1); a bit 0 taken down gives the link's data (+4). 0 when neither. */
+SFA_FUNC(088DF500, adhoc_take_parameters) {
+    gaddr l = ARG(0);
+    uint32_t flags = *W(l + 16);
+    *W(l + 20) = 1;
+    RETURN(0);
+    if (flags & 2) {
+        *W(l + 16) = flags & ~2u;
+        if (os_net_adhocctl_get_parameter(c, l + 0x1C) < 0) return;
+        RETURN(1);
+        flags = *W(l + 16);
+    }
+    if (flags & 1) {
+        RETURN(*W(l + 4));
+        *W(l + 16) = flags & ~1u;
+    }
+}
+
+/* (object): eight random bytes at +14 - +21, each one of the fourteen at random. */
+SFA_FUNC(088D605C, random_eight_of_14) {
+    gaddr o = ARG(0);
+    for (uint32_t i = 0; i < 8; i++) {
+        f_08821368(c);
+        c->lo = c->r[2] / 14; c->hi = c->r[2] % 14;
+        *B(o + 14 + i) = *B(RANDOM_14 + c->hi);
+    }
+}
+
+/* (what, data): the ad-hoc link's event flags (+16): 0 the data arrived (+4 = data, bit 0); 1 joined
+   (bit 1, +190 = 1); 2 left (bit 2, +190 cleared); 3 bit 3. */
+SFA_FUNC(088DE6B8, adhoc_event) {
+    uint32_t what = ARG(0);
+    gaddr t = NET_THREAD_RECORD;
+    if (what == 0) *W(t + 4) = ARG(1);
+    if (what == 1) *B(t + 190) = 1;
+    if (what == 2) *B(t + 190) = 0;
+    if (what <= 3) *W(t + 16) |= 1u << what;
+}
+
+/* (): 1 while the link is busy (+188); else its thread (+0) waited for, ended and deleted (+0 = -1), and
+   its data (+4) answered. */
+SFA_FUNC(088DEC74, adhoc_end_thread) {
+    if (*B(NET_THREAD_RECORD + 188) != 0) RETURN(1);
+    else {
+        if ((int32_t)*W(NET_THREAD_RECORD) >= 0) {
+            os_net_free_threadinfo(c, (int32_t)*W(NET_THREAD_RECORD));
+            os_wait_thread_end(c, (int32_t)*W(NET_THREAD_RECORD), 0);
+            os_terminate_thread(c, (int32_t)*W(NET_THREAD_RECORD));
+            os_delete_thread(c, (int32_t)*W(NET_THREAD_RECORD));
+            *W(NET_THREAD_RECORD) = 0xFFFFFFFFu;
+        }
+        RETURN(*W(NET_THREAD_RECORD + 4));
+    }
+}
+
+/* (target): the matching (+8) asked to pair with the target (its MAC at +0, 4 bytes from +0x88): +140 = 2
+   when it was sent (or already pending, 0x80410810); else the link's first error kept (+4). */
+SFA_FUNC(088DF188, adhoc_select_target) {
+    gaddr t = ARG(0);
+    int32_t r = os_net_adhoc_matching_select_target(c, (int32_t)*W(NET_THREAD_RECORD + 8), t, 4, t + 0x88);
+    if (r >= 0 || (uint32_t)r == 0x80410810u) *W(t + 140) = 2;
+    else if (*W(NET_THREAD_RECORD + 4) == 0) *W(NET_THREAD_RECORD + 4) = (uint32_t)r;
+}
+
+/* (): 1 unless the session's choice is on (+48) and its members' bytes +39 + n (n from the session's
+   end down to 1) and +38 are not all the same as +39. */
+SFA_FUNC(088E36EC, session_all_agree) {
+    int ok = 1;
+    if (S8(NET_STATE_ST + 48) != 0) {
+        f_088DD3DC(c);
+        int32_t n = (int32_t)c->r[2];
+        int8_t first = S8(NET_STATE_ST + 39);
+        for (; n > 0; n--)
+            if (S8(NET_STATE_ST + (uint32_t)n + 39) != first) { ok = 0; break; }
+        if (ok && S8(NET_STATE_ST + 38) != first) ok = 0;
+    }
+    RETURN(ok);
+}
+
+/* (box, x, y, byte, kind): a text record (text_record_take) for an open box (+13 set, +14 clear) with its
+   word the box's +4 rounded up past 32 bytes; the box's +12 = 4. */
+SFA_FUNC(088DDAEC, box_text_record) {
+    gaddr box = ARG(0);
+    int16_t x = (int16_t)ARG(1), y = (int16_t)ARG(2);
+    uint32_t byte = ARG(3) & 0xFF, kind = c->r[8] & 0xFF;
+    if (box == 0 || S8(box + 13) == 0 || S8(box + 14) != 0) return;
+    *B(box + 12) = 4;
+    ARG(0) = kind; ARG(1) = (uint32_t)(int32_t)x; ARG(2) = (uint32_t)(int32_t)y;
+    ARG(3) = (*W(box + 4) & 0xFFFFFFE0u) + 0x20;
+    c->r[8] = byte;
+    c->r[9] = 0; c->r[10] = 4; c->r[11] = 0xFFFFFFE0u;   /* as the PSP code leaves them */
+    f_0880A740(c);
+}
+
+/* (kind, x, y): the first free of four 20-byte text records for the string of this kind
+   (128-byte rows: its first byte at +17, the rest at +12), at (x + 0x33, y + 0x68);
+   +16 = 8. 0 when all are in use. */
+SFA_FUNC(088E4044, text_kind_record) {
+    uint32_t kind = ARG(0) & 0xFF;
+    int16_t x = (int16_t)ARG(1), y = (int16_t)ARG(2);
+    gaddr p = TEXT_KINDS;
+    for (uint32_t i = 0; i < 4; i++, p += 0x14) {
+        if (*B(p) != 0) continue;
+        gaddr t = *W(TEXT_KIND_ROWS + 20) + kind * 128;
+        *B(p + 17) = *B(t);
+        *B(p) = 1; *B(p + 1) = 1;
+        *B(p + 18) = 0;
+        *B(p + 16) = 8;
+        *H(p + 10) = (uint16_t)(y + 0x68);
+        *W(p + 12) = t + 1;
+        *H(p + 6) = (uint16_t)(x + 0x33);
+        RETURN(p);
+        return;
+    }
+    RETURN(0);
+}
+
+/* (): 1 while the link is busy (+188); else its thread (+0) ended as 0x088DEC74 does, the calling
+   thread's net info freed, and its data (+4) answered. With `clear_189`, +189 cleared with the thread. */
+static void end_threads(Cpu *c, int clear_189) {
+    if (*B(NET_THREAD_RECORD + 188) != 0) RETURN(1);
+    else {
+        if ((int32_t)*W(NET_THREAD_RECORD) >= 0) {
+            os_net_free_threadinfo(c, (int32_t)*W(NET_THREAD_RECORD));
+            os_wait_thread_end(c, (int32_t)*W(NET_THREAD_RECORD), 0);
+            os_terminate_thread(c, (int32_t)*W(NET_THREAD_RECORD));
+            os_delete_thread(c, (int32_t)*W(NET_THREAD_RECORD));
+            *W(NET_THREAD_RECORD) = 0xFFFFFFFFu;
+            if (clear_189) *B(NET_THREAD_RECORD + 189) = 0;
+        }
+        os_net_free_threadinfo(c, os_get_thread_id(c));
+        RETURN(*W(NET_THREAD_RECORD + 4));
+    }
+}
+
+SFA_FUNC(088DEFD8, adhoc_end_thread_and_own) { end_threads(c, 0); }
+
+SFA_FUNC(088DEDE4, adhoc_end_thread_and_own_189) { end_threads(c, 1); }
+
+/* (mac): the first peer whose six bytes at +4 are this address, looked for
+   under its semaphore (+8) when there is one; 0 if none. */
+SFA_FUNC(088DC6A0, adhoc_member_by_address) {
+    gaddr mac = ARG(0);
+    if (*W(PEERS + 8) != 0) os_wait_sema(c, (int32_t)*W(PEERS + 8), 1, 0);
+    gaddr p = *W(PEERS);
+    while (p != 0) {
+        ARG(0) = p + 4; ARG(1) = mac; ARG(2) = 6;
+        f_089F33E4(c);
+        if (c->r[2] == 0) break;
+        p = *W(p);
+    }
+    if (*W(PEERS + 8) != 0) os_signal_sema(c, (int32_t)*W(PEERS + 8), 1);
+    RETURN(p);
+}
+
+/* ---- the session's lists and records, a message after +181, the matching's target ---- */
+
+void f_088D605C(Cpu *c);   /* random_eight_of_14 */
+void f_088E0698(Cpu *c);   /* list_take_first */
+void f_088DC2C4(Cpu *c);   /* unmark_under_lock */
+void f_089F3470(Cpu *c);   /* game_memset */
+void f_088E3B8C(Cpu *c);   /* net_message_panel */
+void f_088E4044(Cpu *c);   /* text_kind_record */
+
+/* (record, fighter): a fighter's entry in a network record: +22 = its +1173 - 1, +0 / +2 / +5 / +8 / +11
+   from +438 / +338 / +386 / +376 / +439, +1 cleared, eight random bytes (random_eight_of_14). */
+SFA_FUNC(088D60D0, net_fighter_record) {
+    gaddr r = ARG(0), f = ARG(1);
+    *B(r + 22) = (uint8_t)(S8(f + 1173) - 1);
+    *B(r + 1) = 0;
+    *B(r) = *B(f + 438);
+    *B(r + 2) = *B(f + 338);
+    *B(r + 5) = *B(f + 386);
+    *B(r + 8) = *B(f + 376);
+    ARG(1) = (uint32_t)(int32_t)S8(f + 439);
+    ARG(2) = (uint32_t)(int32_t)S8(f + 376);
+    *B(r + 11) = (uint8_t)ARG(1);
+    f_088D605C(c);
+}
+
+/* (list): each item taken off and unmarked, then the list's three words cleared. */
+SFA_FUNC(088E06D0, list_unmark_all) {
+    gaddr l = ARG(0);
+    for (;;) {
+        ARG(0) = l;
+        f_088E0698(c);
+        ARG(0) = c->r[2];
+        if (c->r[2] == 0) break;
+        f_088DC2C4(c);
+    }
+    ARG(0) = l; ARG(1) = 0; ARG(2) = 0xC;
+    f_089F3470(c);
+}
+
+/* (record): its slot (+15) in 0x09523C20 cleared, its data (+4) and itself unmarked. */
+SFA_FUNC(088DD84C, record_release) {
+    gaddr r = ARG(0);
+    if (r != 0) {
+        uint32_t slot = *B(r + 15);
+        ARG(1) = 0x09520000u;
+        if (slot != 0) *W(0x09523C20u + slot * 4 - 4) = 0;
+        if (*W(r + 4) != 0) {
+            ARG(0) = *W(r + 4);
+            f_088DC2C4(c);
+            *W(r + 4) = 0;
+        }
+        ARG(0) = r; f_088DC2C4(c);
+    }
+}
+
+/* (object): +30 counts up; from 181 its text (kind 20 at 0, 0) made once into +20, and the message panel
+   shown (net_message_panel 0). */
+SFA_FUNC(088E307C, net_message_after_181) {
+    gaddr o = ARG(0);
+    *H(o + 30) = (uint16_t)(S16(o + 30) + 1);
+    ARG(1) = (uint32_t)(int32_t)S16(o + 30);
+    ARG(0) = S16(o + 30) < 181;
+    if (ARG(0) == 0) {
+        ARG(0) = 0x14;
+        if (*W(o + 20) == 0) {
+            ARG(1) = 0; ARG(2) = 0;
+            f_088E4044(c);
+            *W(o + 20) = c->r[2];
+        }
+        ARG(0) = 0;
+        f_088E3B8C(c);
+    }
+}
+
+/* (target, a1, a2, data, kind): under the list's semaphore (0x09523728), the target's +144 = a1, +152 =
+   a2 and, for kind 4, +140 = the word at data. */
+SFA_FUNC(088DCA5C, adhoc_target_set) {
+    gaddr t = ARG(0);
+    uint32_t a1 = ARG(1), a2 = ARG(2), data = ARG(3), kind = c->r[8];
+    uint32_t s[6] = { c->r[16], c->r[17], c->r[18], c->r[19], c->r[20], c->r[21] };
+    if (*W(0x09523720u + 8) != 0) os_wait_sema(c, (int32_t)*W(0x09523720u + 8), 1, 0);
+    *W(t + 144) = a1;
+    *H(t + 152) = (uint16_t)a2;
+    ARG(0) = 4;
+    if (kind == 4) { ARG(0) = *W(data); ARG(1) = t + 0x8C; *W(t + 140) = ARG(0); }
+    ARG(0) = *W(0x09523720u + 8);
+    if (ARG(0) != 0) os_signal_sema(c, (int32_t)ARG(0), 1);
+}
+
+/* ---- a link message passed on by kind ---- */
+
+#define LINK_KEYS      0x08A3EC50u   /* a word by kind */
+#define LINK_HANDLERS  0x08A3EC90u   /* a routine by kind, or 0 */
+
+void f_088E426C(Cpu *c);   /* (body, key): the body's check */
+
+/* (a, message, body): a link message starting 0xAC passed on by the low four bits of its second byte:
+   when its halfword at +2 is the body's check with the kind's key, the kind's handler (if any) gets a
+   and the body. */
+SFA_FUNC(088E428C, link_message_pass) {
+    gaddr a = ARG(0), msg = ARG(1), body = ARG(2);
+    if (*B(msg) != 0xAC) return;
+    uint32_t kind = *B(msg + 1) & 0xF, word = *H(msg + 2);
+    ARG(0) = body; ARG(1) = *W(LINK_KEYS + (kind << 2)); f_088E426C(c);
+    if (word != c->r[2]) return;
+    uint32_t handler = *W(LINK_HANDLERS + (kind << 2));
+    if (handler == 0) return;
+    uint32_t back = c->r[31];
+    c->r[29] -= 0x30;
+    ARG(0) = a; ARG(1) = body;
+    rt_call_indirect(c, handler);
+    c->r[29] += 0x30;
+    c->r[31] = back;
+}
+
+/* ---- a record opened, names compared, an entry by number ---- */
+
+void f_088E3ED8(Cpu *c);
+void f_088E35B8(Cpu *c);
+
+/* (record, value): a record's +8 set once: with it +0 = 100 and +47 cleared, then 0x088E3ED8 and
+   0x088E35B8. */
+SFA_FUNC(088D5680, net_record_open) {
+    gaddr rec = ARG(0); uint32_t v = ARG(1);
+    uint32_t have = *W(rec + 8);
+    if (have == 0) {
+        *W(rec + 8) = v;
+        *H(rec) = 100;
+        *B(rec + 47) = 0;
+        ARG(2) = 0x64;
+        ARG(0) = v; ARG(1) = rec; f_088E3ED8(c);
+        f_088E35B8(c);
+    }
+}
+
+/* (a, b): compares two names, eight characters at most: 0 when they match up to the end of either, -1
+   at the first difference. No frame. */
+SFA_FUNC(088DE388, net_names_match) {
+    gaddr a = ARG(0), b = ARG(1);
+    int32_t left = 7;
+    int8_t x = S8(a), y = S8(b);
+    for (;;) {
+        a++;
+        if (x != y) { RETURN(0xFFFFFFFFu); return; }
+        x = S8(a); b++;
+        if (x == 0) break;
+        y = S8(b); left--;
+        if (y == 0 || left < 0) break;
+    }
+    RETURN(0);
+}
+
+/* (id): the link's entry numbered id (the head 0x09523820 itself, or down its list at +232): its
+   +0xE0; the list's last entry stands in for one not found, and an empty list gives 0. No frame. */
+SFA_FUNC(088DD380, net_entry_by_number) {
+    uint32_t id = ARG(0);
+    gaddr e = 0x09523820u;
+    if (*W(e + 228) != id) {
+        e = *W(e + 232);
+        while (e != 0 && *W(e + 228) != id) {
+            gaddr next = *W(e);
+            if (next == 0) break;
+            e = next;
+        }
+    }
+    RETURN(e != 0 ? e + 0xE0 : 0);
+}
+
+/* ---- a link name by address, a checksum's low half, records and list numbers ---- */
+
+void f_088DC054(Cpu *c);
+void hle_sceNetAdhocctlGetNameByAddr(Cpu *c);
+
+/* A call with the caller's arguments passed on. */
+static void pass_on_net(Cpu *c, GuestFunc fn) { fn(c); }
+
+/* (...): the link's name for an address, the system's call behind a frame. */
+SFA_FUNC(088DE4A0, net_name_by_addr) { pass_on_net(c, hle_sceNetAdhocctlGetNameByAddr); }
+
+/* (...): 0x088DC054's result, its low half. */
+SFA_FUNC(088E426C, net_dc054_low) {
+    f_088DC054(c);
+    c->r[2] &= 0xFFFF;
+}
+
+/* (out): the link's record at 0x095236D4: its +8; and, with somewhere to put it and a first word set,
+   that word + 12 into out. */
+SFA_FUNC(088E0984, net_record_get) {
+    gaddr out = ARG(0);
+    if (out != 0) {
+        uint32_t first = *W(0x095236D4u);
+        if (first != 0) *W(out) = first + 0xC;
+    }
+    RETURN(*W(0x095236DCu));
+}
+
+/* (): numbers the link's list from 1 (each entry's +228; the list from 0x09523908, +0 the next), with
+   the head's own +228 cleared; returns 0x0952390C. */
+SFA_FUNC(088DD040, net_list_number) {
+    gaddr e = *W(0x09523820u + 232);
+    *W(0x09523820u + 228) = 0;
+    for (uint32_t n = 1; e != 0; n++) { *W(e + 228) = n; e = *W(e); }
+    RETURN(*W(0x09523820u + 236));
+}
+
+/* ---- the link joined, left when every peer is counted, and the network shut down ---- */
+
+#define LINK_STATE_JL  0x09523920u
+#define LEAVE_TEXT     0x08A0104Cu
+
+void f_0880ABD4(Cpu *c);   /* (n): the fade out */
+void f_088E336C(Cpu *c);   /* (task, delay): the link joined */
+void f_088E2F80(Cpu *c);   /* (link, game): the game leaves the link */
+void f_088E1EC4(Cpu *c); void f_088DCD40(Cpu *c); void f_088DC42C(Cpu *c);   /* worker, session, peers ended */
+void f_08814134(Cpu *c); void f_08814574(Cpu *c); void f_08814320(Cpu *c); void f_08813770(Cpu *c);   /* ad hoc layers closed */
+
+/* (task): the link joined for it (delay 1) and its step moved on. */
+SFA_FUNC(08824404, link_join_step) {
+    gaddr o = ARG(0);
+    ARG(1) = 1; f_088E336C(c);
+    *H(o + 6) = (uint16_t)(*H(o + 6) + 1);
+}
+
+/* (task): once the session is down, the game joins the link (delay 1), the task's step moves on with +8
+   cleared, and the fade out starts. */
+SFA_FUNC(08893DF4, link_join_when_ready) {
+    gaddr o = ARG(0);
+    f_088E3604(c);
+    if (c->r[2] == 0) return;
+    ARG(0) = GAME; ARG(1) = 1; f_088E336C(c);
+    uint32_t step = *H(o + 6);
+    *H(o + 8) = 0;
+    *H(o + 6) = (uint16_t)(step + 1);
+    ARG(0) = step + 1; f_0880ABD4(c);
+}
+
+/* (): the game leaves the link, the link's +37 and the game's +89 / +145 cleared. */
+SFA_FUNC(088E35B8, link_leave_game) {
+    ARG(0) = LINK_STATE_JL; ARG(1) = GAME; f_088E2F80(c);
+    *B(LINK_STATE_JL + 37) = 0;
+    *B(GAME + 89) = 0; *B(GAME + 145) = 0;
+}
+
+/* (link, peer): the peer's goodbye counted and the link's count up; once every member is counted the
+   game leaves the link. Gives 1. */
+SFA_FUNC(088E3014, link_peer_left) {
+    gaddr o = ARG(0), peer = ARG(1);
+    *H(peer + 212) = (uint16_t)(*H(peer + 212) + 1);
+    *B(o + 42) = (uint8_t)(*B(o + 42) + 1);
+    uint32_t n = *B(o + 42);
+    ARG(0) = n; f_088DD3DC(c);
+    if (n == c->r[2]) { ARG(0) = o; ARG(1) = GAME; f_088E2F80(c); }
+    RETURN(1);
+}
+
+/* (net state): the link shut down (worker, session, peers, the heap's freed blocks, the ad hoc layers);
+   with a block at +8 the leaving text; +0 / +2 / +47 cleared and the generation (+24) counted. */
+SFA_FUNC(088D78BC, net_shutdown) {
+    gaddr o = ARG(0);
+    f_088E1EC4(c); f_088DCD40(c); f_088DC42C(c); f_088DC0E0(c);
+    f_08814134(c); f_08814574(c); f_08814320(c); f_08813770(c);
+    if (*W(o + 8) != 0) { ARG(0) = LEAVE_TEXT; ARG(1) = 2; ARG(2) = 0x98; ARG(3) = 4; c->r[8] = 9; f_0880A6CC(c); }
+    uint32_t g = *H(o + 24);
+    *H(o + 2) = 0;
+    *H(o + 24) = (uint16_t)(g + 1);
+    *H(o) = 0;
+    *B(o + 47) = 0;
+}
+
+/* ---- sockets by id, the peers shut down, a peer's state, the handshake ---- */
+
+#define LINK_HELD      0x095236C0u   /* u32: the link's own state while set */
+#define HANDSHAKE      0x1CE14355u
+
+void f_088DF6D4(Cpu *c);   /* (socket): closed */
+void f_088DFB68(Cpu *c);   /* (socket): flushed */
+void f_088DC328(Cpu *c);   /* (list): emptied */
+void f_088DD124(Cpu *c);   /* (): our id */
+void f_088E0EF4(Cpu *c);   /* (id, record): its state */
+void f_088E0C6C(Cpu *c);   /* (n): reported */
+void f_088E2D78(Cpu *c);   /* (session, link): its wait answered */
+void hle_sceKernelDeleteSema(Cpu *c);
+
+/* (id): its socket closed. */
+SFA_FUNC(088DF754, link_socket_close_id) { f_088DD2A8(c); ARG(0) = c->r[2]; f_088DF6D4(c); }
+
+/* (id): its socket flushed. */
+SFA_FUNC(088DFC10, link_socket_flush_id) { f_088DD2A8(c); ARG(0) = c->r[2]; f_088DFB68(c); }
+
+/* (): the peer list emptied and its lock deleted. */
+SFA_FUNC(088DC42C, link_peers_shutdown) {
+    ARG(0) = PEERS; f_088DC328(c);
+    if (*W(PEERS + 8) == 0) return;
+    ARG(0) = *W(PEERS + 8); hle_sceKernelDeleteSema(c);
+    *W(PEERS + 8) = 0;
+}
+
+/* (id): the link's own state while it holds one or the id is ours, else that member's state. */
+SFA_FUNC(088E0F98, link_peer_state_id) {
+    uint32_t id = ARG(0);
+    if (*W(LINK_HELD) != 0) { RETURN(*W(LINK_HELD)); return; }
+    f_088DD124(c);
+    if (c->r[2] == id) { RETURN(*W(LINK_HELD)); return; }
+    ARG(0) = id; f_088DD314(c);
+    ARG(0) = id; ARG(1) = c->r[2]; f_088E0EF4(c);
+}
+
+/* (session, link): reported, the handshake word sent on the link's queue (from the stack, as the PSP
+   code passes it); once sent, +43 = 1, the link's counts (+0xD4: +2 on, +4 / +6 / +8 cleared) and its
+   wait answered; else 0. */
+SFA_FUNC(088E2E9C, link_handshake_send) {
+    gaddr o = ARG(0), l = ARG(1), counts = l + 0xD4;
+    c->r[29] -= 0x30;
+    gaddr word = c->r[29] + 0x10;
+    ARG(0) = 0; f_088E0C6C(c);
+    *W(word) = HANDSHAKE;
+    ARG(0) = l + 0xAC; ARG(1) = word; ARG(2) = 0; ARG(3) = *W(l + 228); f_088E0CC8(c);
+    if ((int32_t)c->r[2] <= 0) RETURN(0);
+    else {
+        *B(o + 43) = 1;
+        *H(counts + 8) = 0;
+        *H(counts + 2) = (uint16_t)(*H(counts + 2) + 1);
+        *H(counts + 6) = 0; *H(counts + 4) = 0;
+        ARG(0) = o; ARG(1) = l; f_088E2D78(c);
+    }
+    c->r[29] += 0x30;
+}
+
+/* ---- receiving on the link: by connection, the stream and datagram loops, the link thread ---- */
+
+#define LINK_ERR       0x095236C0u   /* u32: the link's kept error; +12 - +16 its flags */
+#define LINK_QUEUE_IN  0x095236ECu   /* the datagrams received */
+#define PACKET_SIZES   0x08A3EC50u   /* a word by kind */
+#define NO_DATA        0x80410709u
+#define NOT_CONNECTED  0x80410707u
+#define NO_PEER        0x81001000u
+#define NO_QUEUE       0x81001003u
+
+void f_088DCE0C(Cpu *c);   /* (address): the member with it */
+void f_088DF690(Cpu *c);   /* (connection): whether it is open */
+void f_088E087C(Cpu *c); void f_088E1518(Cpu *c); void f_088E1938(Cpu *c);   /* the link's steps */
+void hle_sceNetAdhocPtpRecv(Cpu *c); void hle_sceNetAdhocPdpRecv(Cpu *c);
+void hle_sceKernelSleepThread(Cpu *c); void hle_sceKernelCancelWakeupThread(Cpu *c);
+void hle_sceKernelGetThreadId(Cpu *c); void hle_sceKernelExitThread(Cpu *c);
+
+/* (address): the member with that address: its +228, or NO_PEER. */
+SFA_FUNC(088DD134, net_peer_of) {
+    f_088DCE0C(c);
+    gaddr p = c->r[2];
+    RETURN(p != 0 ? *W(p + 228) : NO_PEER);
+}
+
+/* (link, buffer, length, peer out): a receive on the link's connection (not open: NOT_CONNECTED): PTP
+   into the buffer, or PDP with the sender's member kept through the last argument. No data gives 0, an
+   error is kept in the connection's +4 and given, success (or a kind with no receive) gives the length
+   received. The length and the sender's address live on the stack, as the PSP code passes them. */
+SFA_FUNC(088DFA48, net_recv) {
+    gaddr buf = ARG(1), out = ARG(3);
+    uint32_t length = ARG(2);
+    c->r[29] -= 0x40;
+    gaddr sp = c->r[29], got = sp + 32, from = sp + 0x24;
+    *W(got) = length;
+    f_088DD2A8(c);
+    gaddr h = c->r[2];
+    ARG(0) = h; f_088DF690(c);
+    int32_t r;
+    if (c->r[2] == 0) r = (int32_t)NOT_CONNECTED;
+    else {
+        int32_t kind = (int32_t)*W(h + 8);
+        r = 0;
+        if (kind == 1) {
+            ARG(0) = *W(h); ARG(1) = buf; ARG(2) = got; ARG(3) = 0; c->r[8] = 1;
+            hle_sceNetAdhocPtpRecv(c);
+            r = (int32_t)c->r[2];
+        } else if (kind == 2) {
+            ARG(0) = *W(h); ARG(1) = from; ARG(2) = sp + 0x2A; ARG(3) = buf;
+            c->r[8] = got; c->r[9] = 0; c->r[10] = 1;
+            hle_sceNetAdhocPdpRecv(c);
+            r = (int32_t)c->r[2];
+            if (out != 0) { ARG(0) = from; f_088DD134(c); *W(out) = c->r[2]; }
+        }
+        if ((uint32_t)r == NO_DATA) { RETURN(0); c->r[29] += 0x40; return; }
+        if (r >= 0) { RETURN(*W(got)); c->r[29] += 0x40; return; }
+    }
+    *W(h + 4) = (uint32_t)r;
+    RETURN(r >= 0 ? NO_PEER : (uint32_t)r);
+    c->r[29] += 0x40;
+}
+
+static void link_lock(Cpu *c)   { ARG(1) = 1; if (*W(NET_SEMA) != 0) { ARG(0) = *W(NET_SEMA); ARG(1) = 1; ARG(2) = 0; hle_sceKernelWaitSema(c); } }
+static void link_unlock(Cpu *c) { if (*W(NET_SEMA) != 0) { ARG(0) = *W(NET_SEMA); ARG(1) = 1; hle_sceKernelSignalSema(c); } }
+
+/* (link): a stream connection's receive loop: unless it is our own link, its queue (none: NO_QUEUE kept);
+   each 16-byte packet (from the heap) is filled by receives (+4 counting the bytes still wanted), and a
+   full one is handed to the queue at +0x1C under the link lock; it stops on an error (kept) or when no
+   data is left. */
+SFA_FUNC(088E0728, net_stream_recv) {
+    gaddr link = ARG(0);
+    f_088DD124(c);
+    if (link == c->r[2]) return;
+    ARG(0) = link; f_088DD314(c);
+    gaddr q = c->r[2];
+    if (q == 0) { *W(LINK_ERR) = NO_QUEUE; return; }
+    for (;;) {
+        gaddr buf = *W(q + 12);
+        if (buf == 0) {
+            ARG(0) = 0x10; f_088DC18C(c);
+            buf = c->r[2];
+            *W(q + 12) = buf;
+            if (buf == 0) return;
+            ARG(0) = buf; ARG(1) = 0; ARG(2) = 0x10; f_089F3470(c);
+            *H(q + 4) = 4;
+            buf = *W(q + 12);
+        }
+        int32_t wanted = S16(q + 4);
+        ARG(0) = link; ARG(1) = buf + 0x10 - (uint32_t)wanted; ARG(2) = (uint32_t)wanted; ARG(3) = buf + 4;
+        f_088DFA48(c);
+        int32_t n = (int32_t)c->r[2];
+        if (n <= 0) { if (n < 0) *W(LINK_ERR) = (uint32_t)n; return; }
+        *H(q + 4) = (uint16_t)(S16(q + 4) - n);
+        if (S16(q + 4) == 0) {
+            link_lock(c);
+            ARG(0) = q + 0x1C; ARG(1) = *W(q + 12); f_088E066C(c);
+            *W(q + 12) = 0; *H(q + 4) = 0;
+            link_unlock(c);
+        }
+        if (*W(LINK_ERR) != 0) return;
+    }
+}
+
+/* (): the datagram receive loop: while the link is open (+14) with no error kept, each 0x10C-byte
+   packet (from the heap, cleared) receives up to 0x104 bytes on our link; one whose size matches its
+   kind is queued under the lock, the others freed; it stops when nothing arrives (an error kept). */
+SFA_FUNC(088E1650, net_datagram_recv) {
+    if (S8(LINK_ERR + 14) == 0 || *W(LINK_ERR) != 0) return;
+    for (;;) {
+        ARG(0) = 0x10C; f_088DC18C(c);
+        gaddr b = c->r[2];
+        if (b == 0) return;
+        ARG(0) = b; ARG(1) = 0; ARG(2) = 0x10C; f_089F3470(c);
+        f_088DD124(c);
+        ARG(0) = c->r[2]; ARG(1) = b + 8; ARG(2) = 0x104; ARG(3) = b + 4; f_088DFA48(c);
+        int32_t n = (int32_t)c->r[2];
+        if (n <= 0) {
+            if (n < 0) *W(LINK_ERR) = (uint32_t)n;
+            ARG(0) = b; f_088DC2C4(c);
+            return;
+        }
+        if ((int32_t)*W(b + 4) < 0 || *W(PACKET_SIZES + ((uint32_t)(*B(b + 9) & 0xF) << 2)) + 4 != (uint32_t)n) {
+            ARG(0) = b; f_088DC2C4(c);
+        } else {
+            link_lock(c);
+            ARG(0) = LINK_QUEUE_IN; ARG(1) = b; f_088E066C(c);
+            link_unlock(c);
+        }
+        if (*W(LINK_ERR) != 0) return;
+    }
+}
+
+/* (): while the stream link is open (+13) with no error kept, each member's stream received. The
+   members' count lives on the stack, as the PSP code steps it. */
+SFA_FUNC(088E08F4, net_stream_recv_all) {
+    if (S8(LINK_ERR + 13) == 0 || *W(LINK_ERR) != 0) return;
+    c->r[29] -= 0x20;
+    gaddr count = c->r[29] + 0x10;
+    f_088DD3DC(c);
+    *W(count) = c->r[2];
+    for (;;) {
+        ARG(0) = count; f_088DD418(c);
+        gaddr p = c->r[2];
+        if (p == 0 || S8(LINK_ERR + 13) == 0 || *W(LINK_ERR) != 0) break;
+        ARG(0) = *W(p + 228); f_088E0728(c);
+    }
+    c->r[29] += 0x20;
+}
+
+/* The link thread: +16 set; each round +15 = +12, the link's steps and the datagram and stream
+   receives, then it sleeps until woken; once +16 is cleared it frees its info and exits with the kept
+   error. It waits, so the frame and the caller's return address stay. */
+SFA_FUNC(088E1B3C, net_link_thread) {
+    uint32_t back = c->r[31];
+    c->r[29] -= 0x20;
+    *B(LINK_ERR + 16) = 1;
+    do {
+        *B(LINK_ERR + 15) = (uint8_t)S8(LINK_ERR + 12);
+        f_088E087C(c); f_088E1518(c); f_088E1938(c); f_088E1650(c); f_088E08F4(c);
+        hle_sceKernelSleepThread(c);
+        ARG(0) = 0; hle_sceKernelCancelWakeupThread(c);
+    } while (S8(LINK_ERR + 16) != 0);
+    hle_sceKernelGetThreadId(c);
+    ARG(0) = c->r[2]; hle_sceNetFreeThreadinfo(c);
+    ARG(0) = *W(LINK_ERR); hle_sceKernelExitThread(c);
+    c->r[29] += 0x20;
+    c->r[31] = back;
+}
+
+/* ---- the link shut down, its send round, left and joined ---- */
+
+#define LINK_SEND_CURSOR 0x08A3EB8Cu   /* u32: the members' count the send round steps */
+
+void f_088E0C48(Cpu *c); void f_088E1444(Cpu *c);   /* the worker stopped, its busy flags cleared */
+void f_088E1EF8(Cpu *c);   /* (id): its sends */
+void f_08804ECC(Cpu *c);   /* the pad records cleared (with what a0 holds) */
+void f_0882134C(Cpu *c);   /* (n) */
+void f_088D5ECC(Cpu *c);   /* (): the match is over */
+void f_088D5E44(Cpu *c);   /* (): 1 in a network battle */
+void f_088E0AC0(Cpu *c);   /* (): the worker started */
+
+/* (): the worker stopped, its busy flags cleared, the caller's thread info freed. */
+SFA_FUNC(088E1EC4, link_shutdown) {
+    f_088E0C48(c); f_088E1444(c);
+    hle_sceKernelGetThreadId(c);
+    ARG(0) = c->r[2]; hle_sceNetFreeThreadinfo(c);
+}
+
+/* (): while the link runs (+13) with nothing pending, the send round steps through the members (from
+   the count, started afresh at 0); the member it reaches sends, else the round starts again. */
+SFA_FUNC(088E087C, link_send_round) {
+    ARG(0) = LINK_ERR;
+    if (S8(LINK_ERR + 13) == 0) return;
+    ARG(0) = *W(LINK_ERR);
+    if (*W(LINK_ERR) != 0) return;
+    if (*W(LINK_SEND_CURSOR) == 0) { ARG(0) = 0; f_088DD3DC(c); *W(LINK_SEND_CURSOR) = c->r[2]; }
+    ARG(0) = LINK_SEND_CURSOR; f_088DD418(c);
+    gaddr p = c->r[2];
+    if (p == 0) *W(LINK_SEND_CURSOR) = 0;
+    else { ARG(0) = *W(p + 228); f_088E1EF8(c); }
+}
+
+/* The link's inputs cleared: the side's +32 / +33 / +59, the pad records, the shared link's words +0 -
+   +12 and +46, then 0x0882134C on its +24. */
+static void link_inputs_clear(Cpu *c, gaddr side, gaddr link) {
+    *B(side + 32) = 0; *B(side + 33) = 0; *B(side + 59) = 0;
+    f_08804ECC(c);
+    *W(link) = 0; *W(link + 12) = 0; *W(link + 8) = 0; *W(link + 4) = 0;
+    *B(link + 46) = 0;
+    ARG(0) = (uint32_t)(int32_t)S16(link + 24); f_0882134C(c);
+}
+
+/* (link, side): the link left: +48 / +16 / +26 / +28 / +42 cleared, its worker stopped, its own inputs
+   cleared, then the side's and the shared link's. */
+SFA_FUNC(088E2F80, link_leave) {
+    gaddr o = ARG(0), side = ARG(1);
+    *B(o + 48) = 0; *W(o + 16) = 0; *H(o + 26) = 0; *H(o + 28) = 0; *B(o + 42) = 0;
+    f_088E0C48(c);
+    f_08804ECC(c);
+    *W(o) = 0; *W(o + 12) = 0; *W(o + 8) = 0; *W(o + 4) = 0;
+    *B(o + 46) = 0;
+    *B(side + 32) = 0; *B(side + 33) = 0; *B(side + 59) = 0;
+    f_08804ECC(c);
+    *W(LINK_STATE_JL) = 0; *W(LINK_STATE_JL + 12) = 0; *W(LINK_STATE_JL + 8) = 0; *W(LINK_STATE_JL + 4) = 0;
+    *B(LINK_STATE_JL + 46) = 0;
+    ARG(0) = (uint32_t)(int32_t)S16(o + 24); f_0882134C(c);
+}
+
+/* (side, delay): in a network battle not yet over, the shared link joined: the first time every
+   member's handshake counts cleared, the link's state reset (+37 set, the delay at +47) and its worker
+   started; then +48 / +49 set and the inputs cleared. The members' count lives on the stack. */
+SFA_FUNC(088E336C, link_join) {
+    gaddr side = ARG(0);
+    int8_t delay = (int8_t)ARG(1);
+    f_088D5E44(c);
+    if (c->r[2] == 0) return;
+    f_088D5ECC(c);
+    if (c->r[2] != 0) return;
+    gaddr link = LINK_STATE_JL;
+    ARG(0) = (uint32_t)(int32_t)S8(link + 48);
+    if (S8(link + 48) == 0) {
+        c->r[29] -= 0x30;
+        gaddr count = c->r[29] + 0x10;
+        f_088DD3DC(c);
+        *W(count) = c->r[2];
+        for (;;) {
+            ARG(0) = count; f_088DD418(c);
+            gaddr p = c->r[2];
+            ARG(0) = p + 0xD4;
+            if (p == 0) break;
+            *H(p + 0xD4 + 2) = 0; *H(p + 0xD4) = 0; *H(p + 0xD4 + 6) = 0; *H(p + 0xD4 + 4) = 0;
+        }
+        c->r[29] += 0x30;
+        *B(link + 36) = 0; *B(link + 37) = 1; *H(link + 30) = 0; *B(link + 43) = 0; *B(link + 34) = 0;
+        *H(link + 26) = 0; *B(link + 35) = 0; *B(link + 32) = 0; *B(link + 33) = 0; *B(link + 42) = 0;
+        *W(link + 20) = 0; *B(link + 46) = 0; *B(link + 47) = (uint8_t)delay;
+        f_088E0AC0(c);
+    }
+    *B(link + 48) = 1; *B(link + 49) = 1;
+    link_inputs_clear(c, side, link);
+}
+
+/* ---- the link play's upper layers: every peer agreeing, a send by kind, the thread that brings the
+   wireless link up, and both sides' settings exchanged before a match ---- */
+
+#define SWAP_PACKET    0x09523AA0u   /* +0 a sum, +4 a mark, then 0xE0 bytes */
+#define LINK_PLAY      0x09523980u   /* the link play's own state */
+#define SIDE_SETTINGS  0x09523438u   /* each side's settings, 208 bytes each */
+#define FIRST_OPTIONS  0x09523C00u   /* the nine option bytes the first side decides */
+#define PACKET_MARK    0x12345678u
+#define ALREADY_UP     0x80410B07u
+#define NAMES_DIFFER   0x81001006u
+#define BAD_SUM        0x81001002u
+#define TIMED_OUT      0x81001001u
+#define LINK_MESSAGES  0x08A3EA04u   /* by +42 + +43 */
+#define ADHOCCTL_PARAM 0x08A3EB68u
+
+void f_088E233C(Cpu *c);   /* (x): every peer answered */
+void f_088DC53C(Cpu *c);   /* (peer, 0x401): a new link */
+void f_088DC6A0(Cpu *c);   /* (peer): its link */
+void f_088DCA5C(Cpu *c);   /* (link, channel, timeout, b, a): sent */
+void f_088DD22C(Cpu *c);   /* (): our own record */
+void f_088DF10C(Cpu *c);   /* (thread record, own): matching for the record */
+void f_088DF2F4(Cpu *c);   /* (out, own): a name from our address */
+void f_088DF4BC(Cpu *c);   /* (thread record): the group connected */
+void f_088DF500(Cpu *c);   /* (thread record): the group's parameters */
+void f_088DF574(Cpu *c);   /* (thread record): the scan started */
+void f_088DF5B4(Cpu *c);   /* (thread record): the scan's results */
+void f_088DE388(Cpu *c);   /* (a, b): the names match */
+void f_088DE8F0(Cpu *c);   /* (own): our address and name */
+void f_088D5680(Cpu *c);   /* (record, error): reported */
+void f_088D67C4(Cpu *c);   /* (x, packet): filled */
+void f_088DD114(Cpu *c);   /* (): how many members */
+void f_088DF778(Cpu *c);   /* (step, 0): reset */
+void f_088DF910(Cpu *c);   /* (connection, data, length, 0): sent */
+void f_088E3F44(Cpu *c);   /* (): ready */
+void f_089F3430(Cpu *c);   /* (to, from, n): memcpy */
+void hle_sceNetInit(Cpu *c); void hle_sceNetAdhocInit(Cpu *c); void hle_sceNetAdhocctlInit(Cpu *c);
+void hle_sceNetAdhocctlAddHandler(Cpu *c); void hle_sceKernelDelayThread(Cpu *c);
+
+/* (x): have all the peers answered alike? Each member in turn has its message read: with none left to
+   ask, the answers are checked; one with nothing yet is reported and counts a wait at +28. The first
+   answering the handshake word ends it: every member's +212 goes up with +214 - +218 cleared, and +43
+   is set with +30, +33, +42 and +46 cleared. The members' count, the message and the word last seen
+   live on the stack, as the PSP code keeps them. */
+SFA_FUNC(088E2694, link_all_agree) {
+    gaddr x = ARG(0);
+    c->r[29] -= 0x40;
+    gaddr sp = c->r[29], message = sp + 0x10, count = sp + 0x14, last = sp + 24;
+    f_088DD3DC(c);
+    *W(count) = c->r[2];
+    uint32_t seen = *W(last);
+    for (;;) {
+        ARG(0) = count; f_088DD418(c);
+        gaddr peer = c->r[2];
+        if (peer == 0) { *W(last) = seen; ARG(0) = x; f_088E233C(c); break; }
+        ARG(0) = *W(peer + 228); ARG(1) = message; f_088E1094(c);
+        if ((int32_t)c->r[2] <= 0) {
+            *W(last) = seen;
+            ARG(0) = 0; f_088E0C6C(c);
+            *H(x + 28) = (uint16_t)(*H(x + 28) + 1);
+            RETURN(0);
+            break;
+        }
+        uint32_t got = *W(*W(message));
+        seen = HANDSHAKE;
+        if (got != HANDSHAKE) continue;
+        *W(last) = HANDSHAKE;
+        ARG(0) = got; f_088DD3DC(c);
+        *W(count) = c->r[2];
+        for (;;) {
+            ARG(0) = count; f_088DD418(c);
+            peer = c->r[2];
+            if (peer == 0) break;
+            *H(peer + 214) = 0;
+            *H(peer + 212) = (uint16_t)(*H(peer + 212) + 1);
+            *H(peer + 218) = 0; *H(peer + 216) = 0;
+            *H(x + 30) = 0; *B(x + 33) = 0; *B(x + 42) = 0;
+        }
+        *B(x + 43) = 1; *B(x + 46) = 0;
+        RETURN(0);
+        break;
+    }
+    c->r[29] += 0x40;
+}
+
+/* (-, kind, peer, a, b): a message for a peer by its kind (1 - 10) on the peer's link (a new one when it
+   has none): the channel by kind, a 0x2D0 timeout for the first seven, then b and a. */
+SFA_FUNC(088DE4BC, link_send_kind) {
+    static const uint8_t CHANNELS[10] = { 1, 3, 4, 4, 4, 5, 5, 4, 4, 4 };
+    uint32_t kind = ARG(1), peer = ARG(2), a = ARG(3), b = c->r[8];
+    ARG(0) = peer; f_088DC6A0(c);
+    gaddr link = c->r[2];
+    if (link == 0) { ARG(0) = peer; ARG(1) = 0x401; f_088DC53C(c); link = c->r[2]; }
+    if (link == 0 || kind - 1 >= 10) return;
+    ARG(0) = link; ARG(1) = CHANNELS[kind - 1]; ARG(2) = kind - 1 < 7 ? 0x2D0 : 0; ARG(3) = b; c->r[8] = a;
+    f_088DCA5C(c);
+}
+
+/* Polls `step` every second until it answers. Gives the answer. */
+static int32_t poll_every_second(Cpu *c, GuestFunc step) {
+    for (;;) {
+        ARG(0) = NET_THREAD_RECORD; step(c);
+        if (c->r[2] != 0) return (int32_t)c->r[2];
+        ARG(0) = 1000000; hle_sceKernelDelayThread(c);
+    }
+}
+
+/* The thread that brings the wireless link up, marked running meanwhile. Whatever is not up yet is
+   started and marked: the network, the ad hoc library and its control ("already up" counts as up for
+   these two) and the event handler. Unless +24 is 2 the old group is scanned for first (polled every
+   second); then the group is connected (polled), our address and name read, and for +24 other than 0
+   or 2 every peer on the scan's list must have our name, or the result is NAMES_DIFFER. The list is
+   freed, the state 2, and with +24 set the matching starts. The first result is kept at +4, and the
+   thread frees its network data and exits with it. It waits, so the frame and the caller's return
+   address stay; the name is built on the stack. */
+SFA_FUNC(088DFC34, link_up_thread) {
+    const gaddr n = NET_THREAD_RECORD;
+    uint32_t back = c->r[31];
+    c->r[29] -= 0x50;
+    gaddr name = c->r[29] + 0x20;
+    f_088DD22C(c);
+    uint32_t own = c->r[2];
+    int32_t res = 0;
+    int net_up = S8(n + T_NET_ON) != 0;
+    *B(n + T_RUNNING) = 1;
+    if (!net_up) {
+        ARG(0) = 0x20000; ARG(1) = 0x20; ARG(2) = 0; ARG(3) = 0x20; c->r[8] = 0; hle_sceNetInit(c);
+        if ((res = (int32_t)c->r[2]) < 0) goto done;
+        *B(n + T_NET_ON) = 1;
+    }
+    if (S8(n + T_ADHOC_ON) == 0) {
+        ARG(0) = 0; hle_sceNetAdhocInit(c);
+        res = (int32_t)c->r[2];
+        if (res < 0 && (uint32_t)res != ALREADY_UP) goto done;
+        *B(n + T_ADHOC_ON) = 1;
+    }
+    if (S8(n + T_ADHOCCTL_ON) == 0) {
+        ARG(0) = 0x2000; ARG(1) = 0x30; ARG(2) = ADHOCCTL_PARAM; hle_sceNetAdhocctlInit(c);
+        res = (int32_t)c->r[2];
+        if (res < 0 && (uint32_t)res != ALREADY_UP) goto done;
+        *B(n + T_ADHOCCTL_ON) = 1;
+    }
+    if ((int32_t)*W(n + T_ADHOCCTL_HANDLER) < 0) {
+        ARG(0) = 0x088DE6B8u; ARG(1) = 0; hle_sceNetAdhocctlAddHandler(c);
+        if ((res = (int32_t)c->r[2]) < 0) goto done;
+        *W(n + T_ADHOCCTL_HANDLER) = (uint32_t)res;
+    }
+    if (*W(n + T_VALUE) == 2) *W(n + 20) = 1;
+    else {
+        ARG(0) = n; f_088DF574(c);
+        if ((res = (int32_t)c->r[2]) < 0) goto done;
+        *W(n + 20) = 5;
+        if ((res = poll_every_second(c, f_088DF5B4)) < 0) goto done;
+        *W(n + 20) = 1;
+    }
+    ARG(0) = n; f_088DF4BC(c);
+    if ((res = (int32_t)c->r[2]) < 0) goto done;
+    *W(n + 20) = 1;
+    if ((res = poll_every_second(c, f_088DF500)) < 0) goto done;
+    ARG(0) = own; f_088DE8F0(c);
+    {
+        int32_t mode = (int32_t)*W(n + T_VALUE);
+        gaddr list = *W(n + R_SCAN);
+        if (mode > 0 && mode != 2 && list != 0) {
+            ARG(0) = name; ARG(1) = own; f_088DF2F4(c);
+            for (gaddr at = *W(n + R_SCAN); at != 0; at = *W(at)) {
+                ARG(0) = at + 8; ARG(1) = name; f_088DE388(c);
+                if (c->r[2] == 0) { res = (int32_t)NAMES_DIFFER; goto done; }
+            }
+            list = *W(n + R_SCAN);
+        }
+        if (list != 0) { ARG(0) = list; f_088DC2C4(c); *W(n + R_SCAN) = 0; }
+    }
+    *W(n + 20) = 2;
+    if (*W(n + T_VALUE) != 0) {
+        ARG(0) = n; ARG(1) = own; f_088DF10C(c);
+        if ((res = (int32_t)c->r[2]) < 0) goto done;
+    }
+    res = 0;
+done:
+    if (*W(n + T_RESULT) == 0) *W(n + T_RESULT) = (uint32_t)res;
+    if (*W(n + R_SCAN) != 0) { ARG(0) = *W(n + R_SCAN); f_088DC2C4(c); *W(n + R_SCAN) = 0; }
+    *B(n + T_RUNNING) = 0;
+    hle_sceKernelGetThreadId(c);
+    ARG(0) = c->r[2]; hle_sceNetFreeThreadinfo(c);
+    ARG(0) = (uint32_t)res; hle_sceKernelExitThread(c);
+    c->r[29] += 0x50;
+    c->r[31] = back;
+}
+
+/* One side's 208 bytes of settings taken out of the packet. */
+static void keep_side_settings(uint32_t side) {
+    gaddr to = SIDE_SETTINGS + side * 208;
+    for (uint32_t i = 0; i < 208; i += 4) *W(to + i) = *W(SWAP_PACKET + 8 + i);
+}
+
+/* The first side's nine option bytes put where the game reads them; the link play's +265 / +266 say
+   whether more than one member is there (1 and 0x18) for kinds 2 and 3. */
+static void take_first_options(Cpu *c) {
+    ARG(0) = FIRST_OPTIONS; ARG(1) = SWAP_PACKET + 0xD8; ARG(2) = 9; f_089F3430(c);
+    *B(LINK_PLAY + 45) = *B(FIRST_OPTIONS);
+    *B(GAME + 73) = *B(FIRST_OPTIONS + 1); *B(GAME + 45) = *B(FIRST_OPTIONS + 1);
+    *B(GAME + 47) = *B(FIRST_OPTIONS + 2);
+    *B(GAME + 77) = *B(FIRST_OPTIONS + 3); *B(GAME + 76) = *B(FIRST_OPTIONS + 3);
+    *B(GAME + 46) = *B(FIRST_OPTIONS + 4); *B(GAME + 116) = *B(FIRST_OPTIONS + 4);
+    *B(GAME + 48) = *B(FIRST_OPTIONS + 5);
+    *B(GAME + 118) = *B(FIRST_OPTIONS + 6);
+    *B(GAME + 119) = *B(FIRST_OPTIONS + 7);
+    uint32_t kind = *B(LINK_PLAY + 42);
+    *B(GAME + 156) = *B(FIRST_OPTIONS + 8);
+    int many = 0;
+    if (kind == 3 || kind == 2) { f_088DD114(c); many = (int32_t)c->r[2] >= 2; }
+    *B(LINK_PLAY + 265) = many ? 1 : 0;
+    *B(LINK_PLAY + 266) = many ? 0x18 : 0;
+}
+
+static void keep_side_and_options(Cpu *c, uint32_t side) {
+    keep_side_settings(side);
+    if (side == 0) take_first_options(c);
+}
+
+/* A transfer's result: an error is reported; bytes moved come off what is left (+26), and with none
+   left the next step with a 0x2D0 timeout; nothing moved counts the timeout (+4) down, and at 0
+   reports TIMED_OUT. */
+static void transfer_moved(Cpu *c, gaddr x) {
+    int32_t got = (int32_t)c->r[2];
+    if (got < 0) { ARG(0) = x; ARG(1) = (uint32_t)got; f_088D5680(c); return; }
+    if (got > 0) {
+        *H(x + 26) = (uint16_t)(S16(x + 26) - got);
+        if (S16(x + 26) > 0) return;
+        *H(x) = (uint16_t)(*H(x) + 1);
+        *H(x + 4) = 0x2D0;
+        return;
+    }
+    int32_t t = S16(x + 4) - 1;
+    *H(x + 4) = (uint16_t)t;
+    if ((int16_t)t == 0) { ARG(0) = x; ARG(1) = TIMED_OUT; f_088D5680(c); }
+}
+
+/* (x): the settings exchange before a link match, by its step:
+   0, 1  the packet cleared with a 0x168 timeout and +6 whether a second round follows (more than one
+         member, kinds 2 and 3); then filled and kept as this side's settings (the side is +32 for the
+         link kinds 2 and 4, else ours), the first side's options taken, and marked and summed, with
+         0xE4 bytes to send;
+   2     sent;  3  once flushed, cleared for 0xE4 bytes to come;  4  received;
+   5     the sum checked (a wrong one reported);
+   6     in a second round what came is kept as side +16's and step 2 runs again; else it is the other
+         side's (not +32 for kinds 2 and 4, else +12);
+   7     waits until ready;  8  done: +24 goes up and the steps start over.
+   Any other step resets. It ends by drawing the message for +42 + +43. */
+SFA_FUNC(088DA91C, link_swap_settings) {
+    gaddr x = ARG(0);
+    switch (*H(x)) {
+    case 0: {
+        ARG(0) = SWAP_PACKET; ARG(1) = 0; ARG(2) = 0xE4; f_089F3470(c);
+        *H(x + 4) = 0x168;
+        uint32_t kind = *B(x + 42), rounds = 0;
+        if (kind == 3 || kind == 2) { f_088DD114(c); if ((int32_t)c->r[2] >= 2) rounds = 1; }
+        *H(x + 6) = (uint16_t)rounds;
+        *H(x) = (uint16_t)(*H(x) + 1);
+    }   /* fall through */
+    case 1: {
+        ARG(0) = x; ARG(1) = SWAP_PACKET; f_088D67C4(c);
+        uint32_t side, kind = *B(LINK_PLAY + 43);
+        if (kind == 2 || kind == 4) side = *B(x + 32);
+        else { f_088DD124(c); side = c->r[2]; }
+        keep_side_and_options(c, side);
+        *W(SWAP_PACKET + 4) = PACKET_MARK;
+        ARG(0) = SWAP_PACKET + 4; ARG(1) = 0xE0; f_088DC054(c);
+        *W(SWAP_PACKET) = c->r[2];
+        *H(x + 26) = 0xE4;
+        *H(x) = (uint16_t)(*H(x) + 1);
+    }   /* fall through */
+    case 2: {
+        uint32_t left = (uint32_t)(int32_t)S16(x + 26);
+        ARG(0) = *W(x + 12); ARG(1) = SWAP_PACKET - left + 0xE4; ARG(2) = left; ARG(3) = 0; f_088DF910(c);
+        transfer_moved(c, x);
+        break;
+    }
+    case 3:
+        ARG(0) = *W(x + 12); f_088DFC10(c);
+        if (c->r[2] != 0) {
+            ARG(0) = SWAP_PACKET; ARG(1) = 0; ARG(2) = 0xE4; f_089F3470(c);
+            *H(x + 26) = 0xE4;
+            *H(x) = (uint16_t)(*H(x) + 1);
+        }
+        break;
+    case 4: {
+        uint32_t left = (uint32_t)(int32_t)S16(x + 26);
+        ARG(0) = *W(x + 16); ARG(1) = SWAP_PACKET - left + 0xE4; ARG(2) = left; ARG(3) = 0; f_088DFA48(c);
+        transfer_moved(c, x);
+        break;
+    }
+    case 5:
+        ARG(0) = SWAP_PACKET + 4; ARG(1) = 0xE0; f_088DC054(c);
+        if (c->r[2] != *W(SWAP_PACKET)) { ARG(0) = x; ARG(1) = BAD_SUM; f_088D5680(c); }
+        *H(x) = (uint16_t)(*H(x) + 1);
+        break;
+    case 6:
+        if (S16(x + 6) != 0) {
+            keep_side_and_options(c, *W(x + 16));
+            *H(x + 26) = 0xE4;
+            *H(x + 6) = (uint16_t)(S16(x + 6) - 1);
+            *H(x) = 2;
+        } else {
+            uint32_t kind = *B(LINK_PLAY + 43);
+            keep_side_and_options(c, kind == 2 || kind == 4 ? *B(x + 32) ^ 1u : *W(x + 12));
+            *H(x) = (uint16_t)(*H(x) + 1);
+        }
+        break;
+    case 7:
+        f_088E3F44(c);
+        if (c->r[2] != 0) *H(x) = (uint16_t)(*H(x) + 1);
+        break;
+    case 8:
+        *H(x + 2) = 0;
+        *H(x + 24) = (uint16_t)(*H(x + 24) + 1);
+        *H(x) = 0;
+        *B(x + 47) = 0;
+        break;
+    default:
+        ARG(0) = *H(x); ARG(1) = 0; f_088DF778(c);
+        *W(x + 20) = REC_RESTART;
+        *H(x + 24) = 0; *H(x + 2) = 0; *H(x) = 0;
+        *B(x + 47) = 0;
+        break;
+    }
+    ARG(0) = *W(LINK_MESSAGES + (*B(x + 42) + *B(x + 43)) * 4); ARG(1) = 2; ARG(2) = 0x30; ARG(3) = 4; c->r[8] = 9;
+    f_0880A6CC(c);
+}

@@ -109,7 +109,7 @@ static int text_width(const char *t) {
 static uint32_t tex, desc, list, prim;
 static int build(void) {
     if (tex) return 1;
-    uint32_t m = rt_alloc(TEX_W * TEX_H * 2 + 0x100, 1, 256, "pad icons");
+    uint32_t m = rt_alloc_ext(TEX_W * TEX_H * 2 + 0x100, 256, "pad icons");
     if (!m) return 0;
     memset(HOST(m), 0, TEX_W * TEX_H * 2);
     static uint8_t mask[PH][PW];

@@ -567,3 +567,313 @@ SFA_FUNC(089DE8A4, timed_lines) {
         *B(BATTLE + B_82_E) = 2;
     }
 }
+
+/* ---- a camera line started ---- */
+
+#define LINE_LAYERS_BY_KIND 0x08AB7960u   /* three bytes by the ending's +134 */
+#define LINE_PLACES_0  0x08AB77B0u   /* (x, y) s16 by entry */
+#define LINE_PLACES_1  0x08AB7840u
+#define LINE_PLACES_2  0x08AB78D0u
+
+/* (line, entry): the camera record restarted: +28 by the ending's kind, +2 counted, its speeds
+   cleared and its place from the entry (y 16 up). */
+SFA_FUNC(089E0178, camera_line_start) {
+    uint32_t line = ARG(0), entry = ARG(1);
+    gaddr camera = CAMERA_LAYERS + line * CAMERA_SIZE;
+    *B(camera + 28) = *B(LINE_LAYERS_BY_KIND + (uint32_t)(S16(ENDING + 134) * 3) + line);
+    *B(camera + CAMERA_FLAG) = (uint8_t)(*B(camera + CAMERA_FLAG) + 1);
+    *W(camera + 16) = 0; *W(camera + 20) = 0;
+    gaddr places = line == 0 ? LINE_PLACES_0 : line == 1 ? LINE_PLACES_1 : LINE_PLACES_2;
+    gaddr place = places + entry * 4;
+    *H(camera + 10) = (uint16_t)S16(place);
+    *H(camera + 14) = (uint16_t)(S16(place + 2) - 16);
+}
+
+/* (ending): camera_tables_from_112 run with +144 - +148 standing in for +112 - +116, put back after. */
+SFA_FUNC(089DEB18, call_with_144) {
+    gaddr ending = ARG(0);
+    uint16_t kept[3];
+    for (int i = 0; i < 3; i++) kept[i] = *H(ending + 112 + 2 * i);
+    for (int i = 0; i < 3; i++) *H(ending + 112 + 2 * i) = (uint16_t)S16(ending + 144 + 2 * i);
+    ARG(0) = ending; f_089DEA64(c);
+    for (int i = 0; i < 3; i++) *H(ending + 112 + 2 * i) = kept[i];
+}
+
+/* ---- a row of the ending's screen ---- */
+
+#define ROW_BLENDS     0x08AB6F4Au   /* u8 by number - 16 */
+#define ROW_SHADE_WAYS 0x08A018E0u   /* by number - 16: which shade */
+
+/* (row): its next step, shown at (0, 0xF0), 0x180 x 0x80, blended by its number (- 16); its shades (and
+   +136) by the number's way (0xFFFF or 0x8000 with alpha 0, 0xFF or 0x80), else the number itself. */
+SFA_FUNC(089DDBD0, row_start_by_92) {
+    gaddr row = ARG(0);
+    *B(row + 128) = (uint8_t)(*B(row + 128) + 1);
+    *B(row + 93) = 1; *B(row + 2) = 0; *B(row + 55) = 7; *B(row + 3) = 0;
+    *H(row + 6) = 0; *H(row + 10) = 0xF0; *H(row + 12) = 0; *H(row + 24) = 0;
+    *H(row + 14) = 0x180; *H(row + 26) = 0x80;
+    uint32_t k = (uint32_t)(int32_t)(int8_t)(*B(row + 92) - 16);
+    *B(row + 56) = *B(ROW_BLENDS + k);
+    uint32_t shade = k;
+    if (k < 0x14u) {
+        uint32_t way = *W(ROW_SHADE_WAYS + k * 4);
+        shade = k << 2;
+        switch (way) {
+        case 0x089DDC5Cu: shade = 0xFFFF; *B(row + 136) = 0;    break;
+        case 0x089DDC68u: shade = 0x8000; *B(row + 136) = 0xFF; break;
+        case 0x089DDC78u: shade = 0x8000; *B(row + 136) = 0;    break;
+        case 0x089DDC84u: shade = 0xFFFF; *B(row + 136) = 0xFF; break;
+        case 0x089DDC94u: shade = 0x8000; *B(row + 136) = 0x80; break;
+        case 0x089DDCA0u: break;
+        default: rt_bad_jump(c, way, 0x089DDC54u); return;
+        }
+    }
+    static const uint8_t SHADES[] = { 39, 38, 37, 36, 45, 44, 43, 42, 51, 50, 49, 48 };
+    for (unsigned i = 0; i < sizeof SHADES; i++) *B(row + SHADES[i]) = (uint8_t)shade;
+}
+
+/* (object, n): the n-th animation of the ending's list (the ending's +280). */
+void f_0882196C(Cpu *c);   /* (object, animation) */
+
+SFA_FUNC(089DC074, ending_animation) {
+    ARG(1) = *W(*W(ENDING + 280) + (ARG(1) & 0xFFFF) * 4);
+    f_0882196C(c);
+}
+
+/* ---- the ending's small object steps ---- */
+
+void f_08821424(Cpu *c);   /* (object): drawn if on screen */
+void f_089DC074(Cpu *c);   /* (object, n): the ending's n-th animation */
+void f_089DA5DC(Cpu *c);   /* (object, record): its step */
+void f_08821044(Cpu *c);   /* (object): moved by its speeds */
+void f_08821AA8(Cpu *c);   /* (object, wait): its next frame */
+
+/* (object, record): the next step (+4) once the record's +2 reaches +119, else drawn if on screen. */
+SFA_FUNC(089DB634, step_at_119_else_draw) {
+    gaddr o = ARG(0), r = ARG(1);
+    if (S16(r + 2) >= (int32_t)*B(o + 119)) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    else f_08821424(c);
+}
+
+/* The next step (+4), the animation for +116 from the ending's list, then the step 0x089DA5DC with the
+   second argument. */
+static void ending_next_animation(Cpu *c) {
+    gaddr o = ARG(0), a1 = ARG(1);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    ARG(0) = o; ARG(1) = *B(o + 116);
+    f_089DC074(c);
+    ARG(0) = o; ARG(1) = a1;
+    f_089DA5DC(c);
+}
+
+SFA_FUNC(089D9BB4, ending_next_animation_089D9BB4) { ending_next_animation(c); }
+SFA_FUNC(089DA338, ending_next_animation_089DA338) { ending_next_animation(c); }
+
+/* (object): moved; +82 counts down, and past 0 it starts again from +138 with the next frame. */
+SFA_FUNC(089D4DD8, move_then_frame_by_82) {
+    gaddr o = ARG(0);
+    f_08821044(c);
+    int16_t n = (int16_t)(S16(o + 82) - 1);
+    *H(o + 82) = (uint16_t)n;
+    if (n < 0) {
+        *H(o + 82) = (uint16_t)(int16_t)S8(o + 138);
+        ARG(0) = o; ARG(1) = (uint32_t)(int32_t)S8(o + 138);
+        f_08821AA8(c);
+    }
+}
+
+/* (object, record): the next step (+4), +14 / +38 cleared, the animation for +116 from the ending's
+   list, then the step 0x089DA5DC with the record. */
+SFA_FUNC(089DA2DC, ending_next_animation_cleared) {
+    gaddr o = ARG(0), a1 = ARG(1);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *B(o + 14) = 0;
+    *H(o + 38) = 0;
+    ARG(0) = o; ARG(1) = *B(o + 116);
+    f_089DC074(c);
+    ARG(0) = o; ARG(1) = a1;
+    f_089DA5DC(c);
+}
+
+/* (object): GAME +93 and its +98 = 1; +110 the top four bits of +66, and for kinds 1 and 3 +162 - +168 from
+   +68 - +74. */
+SFA_FUNC(089DFBAC, set_kind_from_66) {
+    gaddr o = ARG(0);
+    *B(GAME + 93) = 1;
+    *B(o + 98) = 1;
+    uint32_t kind = (uint32_t)((int32_t)S16(o + 66) >> 12) & 0xF;
+    *H(o + 110) = (uint16_t)kind;
+    if (kind != 1 && kind != 3) return;
+    *H(o + 162) = (uint16_t)S16(o + 68);
+    *H(o + 164) = (uint16_t)S16(o + 70);
+    *H(o + 166) = (uint16_t)S16(o + 72);
+    *H(o + 168) = (uint16_t)S16(o + 74);
+}
+
+/* ---- more of the ending's object steps ---- */
+
+void f_08821424(Cpu *c);   /* object_draw_if_on_screen */
+void f_088215C4(Cpu *c);   /* object_draw */
+void f_08821AA8(Cpu *c);   /* object_next_frame */
+void f_089DBF60(Cpu *c);   /* speeds_to_fixed */
+void f_089DC074(Cpu *c);   /* ending_animation */
+void f_089DA5DC(Cpu *c);   /* step_089DA5DC */
+
+/* (object, record): the next part (+5) once the record's +2 reaches +120; before it +82 counts down,
+   and past 0 starts again from +138 with the next frame. */
+SFA_FUNC(089D4D60, frames_until_120) {
+    gaddr o = ARG(0), r = ARG(1);
+    int32_t limit = *B(o + 120);
+    ARG(2) = (uint32_t)limit;
+    if (!(S16(r + 2) < limit)) { *B(o + 5) = (uint8_t)(*B(o + 5) + 1); }
+    else {
+        int16_t n = (int16_t)(S16(o + 82) - 1);
+        *H(o + 82) = (uint16_t)n;
+        ARG(1) = (uint32_t)(int32_t)n;
+        if (n < 0) {
+            ARG(2) = (uint32_t)(int32_t)S8(o + 138);
+            *H(o + 82) = (uint16_t)ARG(2);
+            f_08821AA8(c);
+        }
+    }
+}
+
+/* (object, record): until the record's +2 reaches +119 its part (+5) from 0x08AB6758 (with the record),
+   then drawn; after, step 2. */
+SFA_FUNC(089D4CA4, parts_until_119) {
+    gaddr o = ARG(0), r = ARG(1);
+    ARG(0) = r;
+    if (S16(r + 2) < *B(o + 119)) {
+        gaddr h = *W(0x08AB6758u + *B(o + 5) * 4u);
+        uint32_t ra = c->r[31];
+        ARG(0) = o; ARG(1) = r; ARG(2) = h; c->r[31] = 0x089D4CF8u;
+        rt_call_indirect(c, h);
+        c->r[31] = ra;
+        ARG(0) = o; f_088215C4(c);
+    } else { *B(o + 4) = 2; }
+}
+
+/* (object, record): the next step (+4) once the record's +2 reaches +119; before it its part (+5) from
+   0x08AB6B10 (with the record), drawn if on screen. */
+SFA_FUNC(089DA7F0, parts_then_draw_until_119) {
+    gaddr o = ARG(0), r = ARG(1);
+    ARG(0) = r;
+    if (!(S16(r + 2) < *B(o + 119))) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    else {
+        gaddr h = *W(0x08AB6B10u + *B(o + 5) * 4u);
+        uint32_t ra = c->r[31];
+        ARG(0) = o; ARG(1) = r; ARG(2) = h; c->r[31] = 0x089DA854u;
+        rt_call_indirect(c, h);
+        c->r[31] = ra;
+        ARG(0) = o; f_08821424(c);
+    }
+}
+
+/* (object, record): the next step (+4) once the record's +2 reaches +119; before it its part (+5) from
+   0x08AB6C80 (with the record). */
+SFA_FUNC(089DB780, parts_until_119_undrawn) {
+    gaddr o = ARG(0), r = ARG(1);
+    ARG(1) = o; ARG(0) = r;
+    if (!(S16(r + 2) < *B(o + 119))) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    else {
+        gaddr h = *W(0x08AB6C80u + *B(o + 5) * 4u);
+        uint32_t ra = c->r[31];
+        ARG(0) = o; ARG(1) = r; ARG(2) = r; ARG(3) = h; c->r[31] = 0x089DB7F0u;
+        rt_call_indirect(c, h);
+        c->r[31] = ra;
+    }
+}
+
+/* (object, record): the next step (+4), its speeds to fixed point, +88 = -(+100), the camera layer
+   0x092E8940's +18 / +22 from 0x0951F950 +314 / +318, +16 / +20 cleared; the animation for +116 from the
+   ending's list, then the step 0x089DA5DC with the record. */
+SFA_FUNC(089D9A80, ending_start_with_camera) {
+    gaddr o = ARG(0), r = ARG(1);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    ARG(0) = o; f_089DBF60(c);
+    *W(o + 88) = 0u - *W(o + 100);
+    *H(0x092E8940u + 18) = (uint16_t)S16(0x0951F950u + 314);
+    *H(0x092E8940u + 22) = (uint16_t)S16(0x0951F950u + 318);
+    *H(o + 20) = 0; *H(o + 16) = 0;
+    ARG(2) = 0x092E8940u;
+    ARG(0) = o; ARG(1) = *B(o + 116);
+    f_089DC074(c);
+    ARG(0) = o; ARG(1) = r;
+    f_089DA5DC(c);
+}
+
+/* ---- the ending's objects moving the camera layers ---- */
+
+#define CAM_A          0x092E88A0u   /* camera layer records */
+#define CAM_B          0x092E8940u
+#define ECAM           0x0951F950u   /* the ending's cameras */
+void f_089D4D60(Cpu *c);   /* frames_until_120 */
+void f_089DBF60(Cpu *c);   /* speeds_to_fixed */
+void f_089DBEC0(Cpu *c);   /* swing_100 */
+void f_089DA5DC(Cpu *c);   /* step_089DA5DC */
+void f_088219B0(Cpu *c);   /* object_animate */
+void f_08821424(Cpu *c);   /* object_draw_if_on_screen */
+
+/* (object, record): +138 one less, the next part (+5), +82 = +138; then framed until the record's +2
+   reaches +120 (frames_until_120). */
+SFA_FUNC(089D4D20, next_part_by_138) {
+    gaddr o = ARG(0);
+    *B(o + 138) = (uint8_t)(S8(o + 138) - 1);
+    ARG(3) = (uint32_t)(int32_t)S8(o + 138);
+    *B(o + 5) = (uint8_t)(*B(o + 5) + 1);
+    ARG(2) = ARG(3);
+    *H(o + 82) = (uint16_t)ARG(2);
+    f_089D4D60(c);
+}
+
+/* (object, record): the next step (+4), its speeds to fixed point, +88 = -(+100), +14 = 2; the camera
+   layers 0x092E88A0 / 0x092E8940 at the ending cameras' (0x0951F950 +162 / +166, +314 / +318); +16 / +20
+   cleared; then the step 0x089DA5DC with the record. */
+SFA_FUNC(089D9B10, ending_start_with_cameras) {
+    gaddr o = ARG(0), r = ARG(1);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    ARG(0) = o; f_089DBF60(c);
+    *W(o + 88) = 0u - *W(o + 100);
+    *B(o + 14) = 2;
+    *H(CAM_A + 18) = (uint16_t)S16(ECAM + 162);
+    *H(CAM_A + 22) = (uint16_t)S16(ECAM + 166);
+    *H(CAM_B + 18) = (uint16_t)S16(ECAM + 314);
+    *H(CAM_B + 22) = (uint16_t)S16(ECAM + 318);
+    *H(o + 20) = 0; *H(o + 16) = 0;
+    ARG(2) = CAM_B; ARG(3) = (uint32_t)(int32_t)S16(ECAM + 166);
+    ARG(0) = o; ARG(1) = r;
+    f_089DA5DC(c);
+}
+
+/* (object, record): the next step (+4) once the record's +2 reaches +119; before it +20 moves by +100,
+   the ending camera +312 and the layer 0x092E8940 +16 by +96; swinging, animated, drawn if on screen. */
+SFA_FUNC(089DA6A8, ending_pan_and_swing) {
+    gaddr o = ARG(0), r = ARG(1);
+    if (!(S16(r + 2) < *B(o + 119))) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    else {
+        *W(o + 20) += *W(o + 100);
+        *W(ECAM + 312) += *W(o + 96);
+        *W(CAM_B + 16) += *W(o + 96);
+        ARG(2) = CAM_B;
+        ARG(0) = o; f_089DBEC0(c);
+        ARG(0) = o; f_088219B0(c);
+        ARG(0) = o; f_08821424(c);
+    }
+}
+
+/* (object, record): the next step (+4) once the record's +2 reaches +119; before it the cameras move
+   instead of the object: ending camera +164 and layer 0x092E88A0 +20 by -(+100), +312 and 0x092E8940
+   +16 by +96; swinging. */
+SFA_FUNC(089DA74C, ending_pan_cameras) {
+    gaddr o = ARG(0), r = ARG(1);
+    ARG(2) = 0x09520000u;
+    if (!(S16(r + 2) < *B(o + 119))) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    else {
+        *W(ECAM + 164) -= *W(o + 100);
+        *W(ECAM + 312) += *W(o + 96);
+        *W(CAM_A + 20) -= *W(o + 100);
+        *W(CAM_B + 16) += *W(o + 96);
+        ARG(1) = CAM_B;
+        f_089DBEC0(c);
+    }
+}

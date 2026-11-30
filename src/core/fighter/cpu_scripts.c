@@ -378,3 +378,477 @@ SFA_FUNC(0887BC44, fighter_cpu_random_start) {
     *B(fighter + F_496) = (uint8_t)low;
     if ((low >> 1) == 2) *H(fighter + F_LEVEL_CS) = (uint16_t)S16(fighter + F_STATE_494);
 }
+
+/* (fighter, script): the state word from the script; while the opponent is in the air above that
+   height over its floor, or rising, routine 1 with script step 0.4 (gives the script after the word);
+   else the script read on. */
+SFA_FUNC(0887773C, script_wait_opponent_height) {
+    gaddr fighter = ARG(0), script = ARG(1), opponent = *W(fighter + F_OPPONENT);
+    int16_t height = S16(script);
+    *H(fighter + F_STATE_WORD) = (uint16_t)height;
+    int wait = 0;
+    if (S8(opponent + F_AIR_CS) == 1) {
+        int16_t at = (int16_t)(height + S16(opponent + 132));
+        wait = at < S16(opponent + 22) || (int32_t)*W(opponent + F_SPEED_Y_CS) >= 0;
+    }
+    if (!wait) { ARG(1) = script + 2; f_0887A10C(c); return; }
+    *B(fighter + F_SCRIPT_STEP) = 0; *B(fighter + F_SCRIPT_483) = 4;
+    *B(fighter + 4) = 1; *B(fighter + 7) = 0; *B(fighter + 6) = 0; *B(fighter + 5) = 0;
+    RETURN(script + 2);
+}
+
+/* ---- a script's special by ISM ---- */
+
+#define F_SCRIPT_FROM_S 488          /* s8 */
+#define F_693          693
+
+void f_08877F44(Cpu *c);   /* (fighter, script): back to routine 1 */
+
+/* The script's special: routine 1 part 8, script step `kind`.`second`, facing the opponent, +235 set. */
+static void script_special(gaddr fighter, uint8_t kind, uint8_t second) {
+    *B(fighter + F_SCRIPT_STEP) = kind; *B(fighter + F_SCRIPT_483) = second;
+    *B(fighter + 4) = 1; *B(fighter + 6) = 8; *B(fighter + 7) = 0; *B(fighter + 5) = 0;
+    *B(fighter + 235) = 1;
+    *B(fighter + F_FACING) = (uint8_t)S8(fighter + F_TOWARDS);
+}
+
+/* (fighter, script): the state word from the script. Without +488: the CPU's state from it; V-ISM back
+   to routine 1 with script step 0.8; with 48 of gauge (exactly 0x90 unless A-ISM, which also takes
+   heavy strength) and its own routine, a super (the pair's +356 = 2 from 1.1.2.0). With +488: V-ISM
+   with 72 of gauge, no frozen screen and its own routine starts its activation by +491. Else the
+   script read on. Gives the script after the word. */
+SFA_FUNC(0887BED0, script_special_by_ism) {
+    gaddr fighter = ARG(0), script = ARG(1), after = script + 2;
+    *H(fighter + F_STATE_WORD) = (uint16_t)S16(script);
+    if (S8(fighter + F_SCRIPT_FROM_S) == 0) {
+        ARG(0) = fighter; ARG(1) = *H(fighter + F_STATE_WORD); f_0887B528(c);
+        int32_t ism = S8(fighter + F_ISM_CS);
+        if (ism == 1) {
+            *H(fighter + F_LEVEL_CS) = 1;
+            *B(fighter + F_SCRIPT_STEP) = 0; *B(fighter + F_SCRIPT_483) = 8;
+            ARG(0) = fighter; ARG(1) = after; f_08877F44(c);
+            return;
+        }
+        int16_t gauge = S16(fighter + 366);
+        int read = gauge < 48;
+        if (!read && ism != 0) { if (gauge != 0x90) read = 1; else *B(fighter + 194) = 2; }
+        if (!read) {
+            ARG(0) = fighter; f_0887B504(c);
+            if (c->r[2] != 0) {
+                if (in_state(fighter, 1, 1) && *B(fighter + 6) == 2 && *B(fighter + 7) == 0) {
+                    ARG(0) = fighter; f_0886B468(c);
+                    *B(c->r[2] + 356) = 2;
+                }
+                script_special(fighter, 5, 0);
+                *B(fighter + 696) = 0; *B(fighter + 123) = 0;
+                ARG(0) = fighter; f_0886DC3C(c);
+                RETURN(after);
+                return;
+            }
+        }
+    } else if (S8(fighter + F_ISM_CS) == 1 && S16(fighter + 366) >= 72 && S8(fighter + 251) == 0) {
+        ARG(0) = fighter; f_0887B504(c);
+        if (c->r[2] != 0) {
+            script_special(fighter, 5, 1);
+            *B(fighter + F_693) = 0; *B(fighter + 696) = 0; *B(fighter + 123) = 0;
+            *B(fighter + 236) = (uint8_t)S8(fighter + F_STATE_WORD);
+            int32_t k = S8(fighter + F_STATE_WORD + 1);
+            *B(fighter + F_STATE_492) = 0;
+            static const uint8_t T548[3] = { 0, 0, 4 }, T662[3] = { 0xF, 0x30, 0x51 }, T664[3] = { 5, 0x10, 0x1B };
+            if (k >= 0 && k < 3) { *B(fighter + 548) = T548[k]; *H(fighter + 662) = T662[k]; *H(fighter + 664) = T664[k]; }
+            *B(fighter + 270) = 1;
+            RETURN(after);
+            return;
+        }
+    }
+    ARG(0) = fighter; ARG(1) = after; f_0887A10C(c);
+}
+
+/* ---- the fight's own routine by matchup (+772) ---- */
+
+#define GAME_CS        0x08E75910u
+#define BATTLE_CS      0x092E1228u
+#define F_IS_CPU_CS    373           /* s8 */
+#define F_CHARACTER_CS 338           /* s8 */
+#define F_ID_CS        337
+#define MATCHUP_LISTS  0x08A21778u   /* by character: (opponent, value) pairs, ended by bit 7 */
+#define MATCHUP_PERSON 0x08A1988Au   /* s8 by value */
+#define MATCHUP_CPU    0x08A19890u
+#define NET_ROUTINE_ON 0x09517E2Au   /* s16 */
+
+void f_088D5E44(Cpu *c);   /* (): 1 in a network battle */
+void f_0887A10C(Cpu *c);   /* (fighter, script, count): the script read */
+
+/* Whether this fight leaves the matchup table out: GAME +74 or +137, line-up 3, BATTLE +79 or +159, no
+   BATTLE +5, or modes 1, 6, 0xD, 0x11, 0x12 and 0x13. */
+static int matchups_left_out(void) {
+    int32_t mode = S8(GAME_CS + 114);
+    return S8(GAME_CS + 74) != 0 || S16(BATTLE_CS + 56) == 3 || S8(BATTLE_CS + 79) != 0 || S8(BATTLE_CS + 5) == 0
+        || S8(GAME_CS + 137) != 0 || mode == 1 || mode == 0xD || mode == 0x13 || mode == 6 || S8(BATTLE_CS + 159) != 0
+        || mode == 0x11 || mode == 0x12;
+}
+
+/* (fighter): its +772 by matchup. A person in routine 1 / 4 against a CPU, or a CPU in routine 1 / 5 or
+   1 / 6 against a person, takes the value its pair has in the attacker's list (through the person's or
+   the CPU's table). Where the table is left out: in a network battle without GAME +146 0, or 3 when
+   0x09517E2A is 0; with BATTLE +79 at 7 or 0xA, side 2 in routine 1 / 6 gets 8 (the others 0). */
+SFA_FUNC(08867060, fighter_flag_772) {
+    gaddr f = ARG(0);
+    gaddr opp = *W(f + F_OPPONENT);
+    if (!matchups_left_out()) {
+        gaddr list; int32_t want; int cpu;
+        if (S8(f + F_IS_CPU_CS) == 0) {
+            if (*B(f + 4) != 1 || *B(f + 5) != 4 || S8(opp + F_IS_CPU_CS) == 0) return;
+            list = *W(MATCHUP_LISTS + (uint32_t)(int32_t)S8(f + F_CHARACTER_CS) * 4);
+            want = S8(opp + F_CHARACTER_CS); cpu = 0;
+        } else {
+            if (S8(opp + F_IS_CPU_CS) != 0 || *B(f + 4) != 1) return;
+            if (*B(f + 5) != 6 && *B(f + 5) != 5) return;
+            list = *W(MATCHUP_LISTS + (uint32_t)(int32_t)S8(opp + F_CHARACTER_CS) * 4);
+            want = S8(f + F_CHARACTER_CS); cpu = 1;
+        }
+        for (gaddr p = list; !(S8(p) & 0x80); p += 2) {
+            if (S8(p) != want) continue;
+            *B(f + F_OWN_ROUTINE) = (uint8_t)S8((cpu ? MATCHUP_CPU : MATCHUP_PERSON) + (uint32_t)(int32_t)S8(p + 1));
+            break;
+        }
+        return;
+    }
+    f_088D5E44(c);
+    int32_t kind = S8(BATTLE_CS + 79);
+    int side_2_kind = (kind == 7 || kind == 0xA) && (S8(f + F_ID_CS) & 2);
+    if (c->r[2] != 0 && S8(GAME_CS + 146) == 0) {
+        *B(f + F_OWN_ROUTINE) = 0;
+        if (S16(NET_ROUTINE_ON) == 0) { *B(f + F_OWN_ROUTINE) = 3; return; }
+        if (side_2_kind && *B(f + 4) == 1 && *B(f + 5) == 6) *B(f + F_OWN_ROUTINE) = 8;
+    } else if (side_2_kind) {
+        *B(f + F_OWN_ROUTINE) = 0;
+        if (*B(f + 4) == 1 && *B(f + 5) == 6) *B(f + F_OWN_ROUTINE) = 8;
+    }
+}
+
+/* ---- scripts started and read ---- */
+
+/* (fighter, script): the CPU's script count +550 on, then the script read. */
+SFA_FUNC(0887A094, fighter_script_550_read) {
+    gaddr f = ARG(0);
+    ARG(2) = (uint32_t)(S8(f + 550) + 1);
+    *B(f + 550) = (uint8_t)ARG(2);
+    f_0887A10C(c);
+}
+
+/* (fighter, script): its script started at the script's word (+506), routine 1 / 0 / 0 / 0; returns the
+   script after the word. */
+SFA_FUNC(08877610, fighter_script_begin) {
+    gaddr f = ARG(0), p = ARG(1);
+    *B(f + 483) = 0;
+    *B(f + 482) = 0;
+    *H(f + 506) = (uint16_t)S16(p);
+    *B(f + 4) = 1;
+    *B(f + 7) = 0;
+    *B(f + 6) = 0;
+    *B(f + 5) = 0;
+    RETURN(p + 2);
+}
+
+/* (fighter, script): its script started at the script's word (+506), routine 1 / 0 / 2 / 0, +482 = 1,
+   +483 = 3; returns the script after the word. */
+SFA_FUNC(08878148, fighter_script_begin_3) {
+    gaddr f = ARG(0), p = ARG(1);
+    *H(f + 506) = (uint16_t)S16(p);
+    *B(f + 482) = 1;
+    *B(f + 483) = 3;
+    *B(f + 4) = 1; *B(f + 6) = 2; *B(f + 7) = 0; *B(f + 5) = 0;
+    *B(f + 78) = 0;
+    *B(f + 497) = 0;
+    RETURN(p + 2);
+}
+
+/* The same with +483 = 4, and +78 / +497 set. */
+SFA_FUNC(08878184, fighter_script_begin_4) {
+    gaddr f = ARG(0), p = ARG(1);
+    *H(f + 506) = (uint16_t)S16(p);
+    *B(f + 482) = 1;
+    *B(f + 483) = 4;
+    *B(f + 4) = 1; *B(f + 6) = 2; *B(f + 7) = 0; *B(f + 5) = 0;
+    *B(f + 78) = 1;
+    *B(f + 497) = 1;
+    RETURN(p + 2);
+}
+
+#define SCRIPTS_BY_HEALTH 0x08A43C44u   /* by type (from 3): a table by health */
+
+void f_08876998(Cpu *c);   /* (fighter): five copied on from +128 */
+void f_08879C8C(Cpu *c);   /* (fighter, script): the block left */
+
+/* (fighter): the script's entry for its type (+346) and health (+112) into +128, then copied on
+   (copy_five_from_128). */
+SFA_FUNC(088F16D4, script_by_health) {
+    gaddr f = ARG(0);
+    gaddr t = *W(SCRIPTS_BY_HEALTH + (uint32_t)(int32_t)S8(f + 346) * 4 - 12);
+    ARG(3) = SCRIPTS_BY_HEALTH;   /* the registers as the PSP code leaves them for the copy */
+    ARG(2) = (uint32_t)((int32_t)S16(f + 112) << 2);
+    ARG(1) = *W(t + ARG(2));
+    *W(f + 128) = ARG(1);
+    f_08876998(c);
+}
+
+/* A script command that reads on (fighter_script_read) or leaves its block (fighter_script_leave_block),
+   with the fighter and the script as given; `t7` is what the original leaves in t3. */
+static void script_read_or_leave(Cpu *c, int leave, uint32_t t7) {
+    gaddr f = ARG(0), p = ARG(1);
+    ARG(3) = t7;
+    ARG(0) = f; ARG(1) = p; ARG(2) = p;
+    if (leave) f_08879C8C(c); else f_0887A10C(c);
+}
+
+/* (fighter, script): leaves the block when the fighter's ISM (+386) is X (0), else reads on. */
+SFA_FUNC(088798BC, script_if_not_x) {
+    int32_t ism = S8(ARG(0) + 386);
+    script_read_or_leave(c, ism == 0, (uint32_t)ism);
+}
+
+/* (fighter, script): leaves the block when the opponent's (+92) +696 is clear, else reads on. */
+SFA_FUNC(08878C80, script_if_opponent_696) {
+    script_read_or_leave(c, S8(*W(ARG(0) + 92) + 696) == 0, ARG(1));
+}
+
+/* (fighter, script): leaves the block when the ISM (+386) is V (1), else reads on. */
+SFA_FUNC(08879A18, script_if_not_v) {
+    int32_t ism = S8(ARG(0) + 386);
+    c->r[8] = 1;
+    script_read_or_leave(c, ism == 1, (uint32_t)ism);
+}
+
+/* (fighter, script): reads on when the opponent's (+92) health (+112) is below its own, else leaves the
+   block. */
+SFA_FUNC(088792C4, script_if_ahead_on_health) {
+    gaddr f = ARG(0), p = ARG(1);
+    int32_t mine = *H(f + 112), theirs = S16(*W(f + 92) + 112);
+    ARG(3) = (uint32_t)theirs; c->r[8] = p;
+    ARG(0) = f; ARG(1) = p; ARG(2) = p;
+    if (theirs < mine) f_0887A10C(c); else f_08879C8C(c);
+}
+
+/* ---- CPU script commands: counts, the opponent's state, a special opponent ---- */
+
+#include "../select/slot_tables.h"
+#define GAME_CS2       0x08E75910u
+#define BATTLE_CS2     0x092E1228u
+void f_0887A10C(Cpu *c);   /* fighter_script_read */
+void f_08877F44(Cpu *c);   /* fighter_to_routine_1 */
+void f_08879C8C(Cpu *c);   /* fighter_script_leave_block */
+
+/* (fighter, script): +490 = the script's count; below +508 it reads on, else its script ends there
+   (routine 1 / 0 / 2 / 0, +482 / +483 = 1, +78 / +497 = 1). Returns the script after the count. */
+SFA_FUNC(0887802C, script_count_to_508) {
+    gaddr f = ARG(0), p = ARG(1);
+    int16_t v = S16(p);
+    *H(f + 490) = (uint16_t)v;
+    int16_t d = (int16_t)(v - S16(f + 508));
+    ARG(2) = (uint32_t)(int32_t)d;
+    ARG(3) = (uint32_t)(int32_t)(v - S16(f + 508));
+    RETURN(p + 2);
+    if (d < 0) {
+        ARG(1) = p + 2;
+        f_0887A10C(c);
+    } else {
+        *B(f + 483) = 1; *B(f + 482) = 1;
+        *B(f + 4) = 1; *B(f + 6) = 2; *B(f + 7) = 0; *B(f + 5) = 0;
+        *B(f + 78) = 1; *B(f + 497) = 1;
+    }
+}
+
+/* (fighter, default): 2 for the CPU (+373) outside mode 0 against character 40 in a layout (BATTLE_CS2 +56)
+   other than 0, or against character 41 with BATTLE_CS2 +66 = 1; else the default. */
+SFA_FUNC(088983D0, cpu_special_opponent) {
+    gaddr f = ARG(0), opp = *W(f + 92);
+    RETURN(ARG(1));
+    if (S8(f + 373) == 0) return;
+    if (S8(GAME_CS2 + 114) != 0) return;
+    int32_t ch = S8(opp + 338);
+    if (ch == 40) {
+        if (S16(BATTLE_CS2 + 56) != 0) { RETURN(2); return; }
+        return;
+    }
+    if (ch != 41) return;
+    if (S8(BATTLE_CS2 + 66) == 1) RETURN(2);
+}
+
+/* A script command that reads on or leaves its block, as the originals set the registers. */
+static void leave_or_read(Cpu *c, int leave, gaddr f, gaddr p) {
+    ARG(0) = f; ARG(1) = p; ARG(2) = p;
+    if (leave) f_08879C8C(c); else f_0887A10C(c);
+}
+
+/* (fighter, script): reads on when the opponent (+92) has +73 = 1 and +78 clear, else leaves the block. */
+SFA_FUNC(08878FC0, script_if_opponent_73) {
+    gaddr f = ARG(0), p = ARG(1), opp = *W(f + 92);
+    ARG(3) = p; c->r[9] = 1;
+    c->r[8] = (uint32_t)(int32_t)S8(opp + 73);
+    leave_or_read(c, !(S8(opp + 73) == 1 && S8(opp + 78) == 0), f, p);
+}
+
+/* (fighter, script): with objects out (+536) and one at +228, its script part 9 (+482 cleared, +483 = 9)
+   back to routine 1 (fighter_to_routine_1); else it reads on. */
+SFA_FUNC(08877AD4, script_if_object_out) {
+    gaddr f = ARG(0), p = ARG(1);
+    ARG(3) = *B(f + 536);
+    if (ARG(3) != 0 && *W(f + 228) != 0) {
+        ARG(2) = p;
+        *B(f + 482) = 0;
+        *B(f + 483) = 9;
+        ARG(0) = f; ARG(1) = p;
+        f_08877F44(c);
+    } else {
+        ARG(2) = p;
+        ARG(0) = f; ARG(1) = p;
+        f_0887A10C(c);
+    }
+}
+
+/* (fighter, script): +490 = the script's count and +506 its next word; below +508 it reads on, else its
+   script ends there (routine 1 / 0 / 2 / 0, +482 = 1, +483 = 6, +78 / +497 = 1). Returns the script
+   after both. */
+SFA_FUNC(08878244, script_count_to_508_6) {
+    gaddr f = ARG(0), p = ARG(1);
+    int16_t v = S16(p);
+    *H(f + 506) = (uint16_t)S16(p + 2);
+    int16_t d = (int16_t)(v - S16(f + 508));
+    *H(f + 490) = (uint16_t)v;
+    ARG(2) = (uint32_t)(int32_t)d; c->r[8] = (uint32_t)(int32_t)S16(f + 508);
+    RETURN(p + 4);
+    if (d < 0) {
+        ARG(1) = p + 4;
+        f_0887A10C(c);
+    } else {
+        *B(f + 482) = 1; *B(f + 483) = 6;
+        *B(f + 4) = 1; *B(f + 6) = 2; *B(f + 7) = 0; *B(f + 5) = 0;
+        *B(f + 78) = 1; *B(f + 497) = 1;
+    }
+}
+
+/* ---- a script count near +508 ---- */
+
+void f_0887B6B8(Cpu *c);   /* (fighter): the script's end reached */
+void f_0887B7CC(Cpu *c);   /* (fighter): the next script */
+void f_0887B1A8(Cpu *c);   /* (fighter): the script read on */
+
+/* (fighter): as 0x0887ABC4 with the count +506 counted down first: at the script's end the next one;
+   reading on outside routine 6, at a count of 0, at a wall, or within 3 of the reach; else +497 says
+   whether it is still short of the reach. */
+SFA_FUNC(0887AE5C, cpu_script_count_near_508) {
+    gaddr f = ARG(0);
+    ARG(0) = f; f_0887B6B8(c);
+    if (c->r[2] != 0) { ARG(0) = f; f_0887B7CC(c); return; }
+    int read_on = *B(f + 6) == 0;
+    if (!read_on) {
+        int16_t v = S16(f + 506);
+        if (v == 0) read_on = 1;
+        else {
+            *H(f + 506) = (uint16_t)(v - 1);
+            if (S8(f + 238) != 0) read_on = 1;
+            else {
+                int32_t a = S16(f + 490), b = S16(f + 508);
+                if ((int32_t)(((uint32_t)(a - b) + 3) & 0xFFFF) < 6) read_on = 1;
+                else { *B(f + 497) = 0; if (a >= b) *B(f + 497) = (uint8_t)(S8(f + 497) + 1); }
+            }
+        }
+    }
+    if (read_on) { ARG(0) = f; f_0887B1A8(c); }
+}
+
+/* ---- script commands near +508 ---- */
+
+/* (fighter): at the script's end the next one; reading on outside routine 6, at a wall, or within 3
+   of the reach; else +497 says whether it has reached it. */
+SFA_FUNC(0887ABC4, cpu_script_near_508) {
+    gaddr f = ARG(0);
+    ARG(0) = f; f_0887B6B8(c);
+    if (c->r[2] != 0) { ARG(0) = f; f_0887B7CC(c); return; }
+    int read_on = *B(f + 6) == 0 || S8(f + 238) != 0;
+    if (!read_on) {
+        int32_t a = S16(f + 490), b = S16(f + 508);
+        if ((int32_t)(((uint32_t)(a - b) + 3) & 0xFFFF) < 6) read_on = 1;
+        else { *B(f + 497) = 0; if (a >= b) *B(f + 497) = (uint8_t)(S8(f + 497) + 1); }
+    }
+    if (read_on) { ARG(0) = f; f_0887B1A8(c); }
+}
+
+/* (fighter): as 0x0887AAA4 with the count +506 counted down first: at the script's end the next one;
+   reading on outside routine 6, at a count of 0, once +490 reaches +508, or with +78 at a wall. */
+SFA_FUNC(0887ACFC, cpu_script_count_490) {
+    gaddr f = ARG(0);
+    ARG(0) = f; f_0887B6B8(c);
+    if (c->r[2] != 0) { ARG(0) = f; f_0887B7CC(c); return; }
+    int read_on = *B(f + 6) == 0;
+    if (!read_on) {
+        int16_t v = S16(f + 506);
+        if (v == 0) read_on = 1;
+        else {
+            *H(f + 506) = (uint16_t)(v - 1);
+            read_on = S16(f + 490) >= S16(f + 508) || (S8(f + 78) != 0 && S8(f + 238) != 0);
+        }
+    }
+    if (read_on) { ARG(0) = f; f_0887B1A8(c); }
+}
+
+/* ---- the script checks ---- */
+
+void f_0887B1A8(Cpu *c);   /* (fighter): its first script and command cleared */
+void f_0887BD00(Cpu *c); void f_0887BD60(Cpu *c);
+
+/* (fighter): the CPU's script checks: its first script and command cleared when +6 is 0, or when +123
+   is set and 0x0887BD00 says so; with +483 set, also when +542 and +498 are set (+498 cleared) and
+   0x0887BD60 says so. */
+SFA_FUNC(0887AF50, cpu_script_checks) {
+    gaddr f = ARG(0);
+    if (*B(f + 6) == 0) { ARG(0) = f; f_0887B1A8(c); return; }
+    if (S8(f + 123) == 0) return;
+    uint8_t b483 = *B(f + 483);
+    ARG(0) = f; f_0887BD00(c);
+    if (c->r[2] != 0) { ARG(0) = f; f_0887B1A8(c); }
+    else if (b483 != 0 && S8(f + 542) != 0 && S8(f + 498) != 0) {
+        *B(f + 498) = 0;
+        ARG(0) = f; f_0887BD60(c);
+        if (c->r[2] != 0) { ARG(0) = f; f_0887B1A8(c); }
+    }
+}
+
+void f_0887B6B8(Cpu *c);   /* (fighter): a new script wanted */
+void f_0887B7CC(Cpu *c);   /* (fighter): the new script taken */
+
+/* (fighter): a new script when 0x0887B6B8 says so; else its first script and command cleared when +6 is
+   0, when its count +506 has run out (else counted down), or while +78 and +238 are both set. */
+SFA_FUNC(0887AC70, cpu_script_count_78) {
+    gaddr f = ARG(0);
+    f_0887B6B8(c);
+    if (c->r[2] != 0) { ARG(0) = f; f_0887B7CC(c); return; }
+    int16_t left = S16(f + 506);
+    ARG(0) = f;
+    if (*B(f + 6) == 0 || left == 0) { f_0887B1A8(c); return; }
+    *H(f + 506) = (uint16_t)(left - 1);
+    if (S8(f + 78) != 0 && S8(f + 238) != 0) f_0887B1A8(c);
+}
+
+/* (fighter): a new script when 0x0887B6B8 says so; else its first script and command cleared when +6 is
+   0, when +490 has reached +508, or while +78 and +238 are both set. */
+SFA_FUNC(0887AAA4, cpu_script_490_508) {
+    gaddr f = ARG(0);
+    f_0887B6B8(c);
+    ARG(0) = f;
+    if (c->r[2] != 0) f_0887B7CC(c);
+    else if (*B(f + 6) == 0 || S16(f + 490) >= S16(f + 508) || (S8(f + 78) != 0 && S8(f + 238) != 0)) f_0887B1A8(c);
+}
+
+/* (fighter): a new script when 0x0887B6B8 says so; else its count +506 down, its first script and
+   command cleared when it was or becomes 0. */
+SFA_FUNC(0887A468, cpu_script_count) {
+    gaddr f = ARG(0);
+    f_0887B6B8(c);
+    ARG(0) = f;
+    if (c->r[2] != 0) { f_0887B7CC(c); return; }
+    int16_t left = S16(f + 506);
+    if (left != 0) { *H(f + 506) = (uint16_t)(left - 1); if (S16(f + 506) != 0) return; }
+    f_0887B1A8(c);
+}

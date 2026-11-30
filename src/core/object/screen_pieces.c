@@ -1791,3 +1791,94 @@ SFA_FUNC(088ABD4C, move_and_count_kind) {
     *B(KIND_COUNTS + COUNTS[kind].at) = n;
     RETURN((int32_t)n >= (int32_t)COUNTS[kind].need);
 }
+
+/* ---- the ending's pieces started, a particle's wait, pictures by type, options placed ---- */
+
+#define START_STEPS_6158 0x08AB6158u /* by type */
+#define PARTICLE_WAITS 0x08A37548u   /* s8 by number */
+#define PARTICLES_TABLE_B 0x08A36F60u
+#define OPTION_XS      0x08A3CAC0u   /* u16 by the owner's +7 */
+#define OPTION_YS      0x08A3CAC4u   /* u16 by the owner's +8 */
+
+void f_089CEF38(Cpu *c);   /* (object, 0): its speeds x 256 */
+void f_089CD714(Cpu *c);   /* step_by_kind_or_119 */
+
+/* (object, value): once the value's +2 reaches +118, the next step, its speeds scaled, its start step
+   by type and the step by type. The steps may read the value and object from s0 / s1. */
+SFA_FUNC(089CD29C, start_at_118) {
+    gaddr o = ARG(0), value = ARG(1);
+    if (S16(value + 2) < (int32_t)*B(o + 118)) return;
+    uint32_t s[2] = { c->r[16], c->r[17] };
+    c->r[16] = value; c->r[17] = o;
+    next_step(o);
+    *B(o + 14) = 0; *H(o + 38) = 0;
+    ARG(0) = o; ARG(1) = 0; f_089CEF38(c);
+    gaddr step = *W(START_STEPS_6158 + (uint32_t)*B(o + O_TYPE) * 4);
+    ARG(0) = o; ARG(1) = step;
+    rt_call_indirect(c, step);
+    ARG(0) = o; ARG(1) = value; f_089CD714(c);
+    c->r[16] = s[0]; c->r[17] = s[1];
+}
+
+/* (particle): cleared, the next substep, set up (the particles' table the second one), its wait by
+   number; started at once when there is none. */
+SFA_FUNC(088B4B84, particle_wait_by_78) {
+    gaddr o = ARG(0);
+    f_088B54FC(c);
+    *B(o + O_SUBSTEP) = (uint8_t)(*B(o + O_SUBSTEP) + 1);
+    *W(o + O_KIND) = 1; *H(o + O_DRAW) = 0xA;
+    *W(SELECT_TABLE) = PARTICLES_TABLE_B;
+    *B(o + 9) = 1;
+    *B(o + 15) = 0; *B(o + 14) = 0; *B(o + 13) = 0; *B(o + 12) = 0; *B(o + O_FACING) = 0;
+    *H(o + 24) = 7; *H(o + 26) = 3; *H(o + 34) = 0;
+    *B(o + O_COUNT_79) = 0;
+    *B(o + O_COUNT_73) = (uint8_t)S8(PARTICLE_WAITS + (uint32_t)(int32_t)S8(o + O_NUMBER));
+    if (S8(o + O_COUNT_73) == 0) { ARG(0) = o; f_088B4C74(c); }
+}
+
+/* (object): the next step, set up as one of four pictures by type (0 - 1 and 4, 2, 3). */
+SFA_FUNC(08847CF8, setup_picture_by_kind) {
+    gaddr o = ARG(0);
+    next_step(o);
+    *B(o + 9) = 0; *H(o + 24) = 7; *B(o + 14) = 0; *B(o + O_FACING) = 0; *B(o + 12) = 1;
+    uint32_t type = *B(o + O_TYPE);
+    if ((int32_t)type < 2 || type == 4) { *B(o + 13) = 0xD; *H(o + O_DRAW) = 0x12; *H(o + 84) = 0x14; }
+    else if (type == 2) { *B(o + 13) = 0xF; *H(o + O_DRAW) = 0x21; *H(o + 84) = 0x58; }
+    else if (type == 3) { *B(o + 13) = 0x11; *H(o + O_DRAW) = 0x1C; *H(o + 84) = 8; }
+    *W(o + O_KIND) = 3;
+}
+
+/* (object): the option pulse, its place by its owner's +7 / +8; shown on screens 1 and 3 while the
+   screen runs, on screen 2 when the owner's +1 is 2. */
+SFA_FUNC(088CF7A4, option_place_by_mode) {
+    gaddr o = ARG(0), owner = *W(o + 124);
+    f_088BAC18(c);
+    *H(o + 6) = *H(OPTION_XS + (uint32_t)(int32_t)S8(owner + 7) * 2);
+    *H(o + 10) = *H(OPTION_YS + (uint32_t)(int32_t)S8(owner + 8) * 2);
+    uint32_t screen = *H(GAME + 6);
+    if (screen >= 5) return;
+    if (screen == 1 || screen == 3) *B(o + 93) = *H(GAME + 4) != 0 ? 1 : 0;
+    else if (screen == 2) *B(o + 93) = S8(owner + 1) == 2 ? 1 : 0;
+    else *B(o + 93) = 0;
+}
+
+/* (panel): in three parts (+129): moving by +104 for +98 frames, then at 0xC0; waiting for BATTLE + 18
+   to be 0 (11 frames set); then moving by +108 for them and +128 = 2. Shown each frame. */
+SFA_FUNC(08887E00, slide_wait_slide) {
+    gaddr o = ARG(0);
+    uint32_t part = *B(o + 129);
+    if (part == 0) {
+        *H(o + 6) = (uint16_t)(S16(o + 6) + *W(o + 104));
+        uint16_t left = (uint16_t)(*H(o + 98) - 1);
+        *H(o + 98) = left;
+        if (left & 0x8000) { *B(o + 129) = 1; *H(o + 6) = 0xC0; }
+    } else if (part == 1) {
+        if (S16(0x092E1228u + 18) == 0) { *B(o + 129) = 2; *H(o + 98) = 0xB; }
+    } else {
+        *H(o + 10) = (uint16_t)(S16(o + 10) + *W(o + 108));
+        uint16_t left = (uint16_t)(*H(o + 98) - 1);
+        *H(o + 98) = left;
+        if (left & 0x8000) *B(o + 128) = 2;
+    }
+    *B(o + 93) = 1;
+}

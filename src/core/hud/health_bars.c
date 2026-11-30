@@ -1,0 +1,387 @@
+/* The fight HUD's health bars: who each side shows (by the line-up), the bars' lengths with the red
+ * "damage" part catching up every fourth frame, their markers, and their colours (dimmed while halted
+ * or paused).
+ * Written by reading the translations; checked with the snapshot test and the parity scenarios.
+ */
+#include "../decomp.h"
+#include "../guest_mem.h"
+#include "../select/slot_tables.h"
+
+#define GAME      0x08E75910u
+#define BATTLE    0x092E1228u
+#define MARKS     0x08A26D40u   /* a side's marker by the fighter's +337 */
+#define POS_X     0x08A26D76u   /* x nudge by the fighter's +338 */
+#define POS_Y     0x08A26D4Cu
+#define COLOURS   0x08A26CA8u   /* a bar's colour (BGR555) by HUD +16 / +36 */
+#define LOW       0x39E         /* the colour at under 43 health */
+#define FULL      0x90          /* a bar's longest */
+
+/* HUD fields: +20 / +40 the two sides' health shown, +22 / +42 their red part, +24 / +44 the red part's
+   step counters, +12 / +32 the fighters shown; bars at +0x1B4 (side 1), +0x1F4 (its red part), +0x7F4
+   (side 2), +0x834 (its red part), shades of the frames at +0x274 / +0x874. */
+
+static int32_t set16(gaddr a, int32_t v) { *H(a) = (uint16_t)v; return S16(a); }
+
+/* A fighter's partner (+92) or, without one, the given stand-in. */
+static gaddr partner(gaddr f, gaddr none) { gaddr p = *W(f + 92); return p ? p : none; }
+
+/* A bar's length (+14) from a value; 0 shown as 1 while the value is above 0 (it can't be here). */
+static int32_t bar_len(gaddr bar, gaddr value_at, int32_t v) {
+    int32_t n = set16(bar + 14, v);
+    if (n == 0 && S16(value_at) > 0) n = set16(bar + 14, 1);
+    return n;
+}
+
+static void quads(gaddr s, uint8_t b, uint8_t g, uint8_t r) {
+    *B(s + 36) = b; *B(s + 42) = g; *B(s + 48) = r;
+    for (int i = 1; i < 4; i++) { *B(s + 36 + i) = b; *B(s + 42 + i) = g; *B(s + 48 + i) = r; }
+}
+
+/* A bar's colour: corners 36 / 42 / 48 and 39 / 45 / 51 take c (left) or the fixed shade, and
+   37 - 38 / 43 - 44 / 49 - 50 the other; `sh` 0 dimmed (>> 8 / >> 3 / << 2, shade 0x78 / 0x70 / 0),
+   1 bright (>> 7 / >> 2 / << 3, shade 0xF0 / 0xE0 / 0). Side 2 is mirrored. */
+static void bar_colour(gaddr bar, uint32_t c, int bright, int mirrored) {
+    uint8_t r = (uint8_t)(bright ? (c & 0x7C00) >> 7 : (c & 0x7C00) >> 8);
+    uint8_t g = (uint8_t)(bright ? (c & 0x3E0) >> 2 : (c & 0x3E0) >> 3);
+    uint8_t b = (uint8_t)(bright ? (c & 0x1F) << 3 : (c & 0x1F) << 2);
+    uint8_t fb = bright ? 0xF0 : 0x78, fg = bright ? 0xE0 : 0x70;
+    uint8_t ob = mirrored ? fb : b, og = mirrored ? fg : g, orr = mirrored ? 0 : r;   /* outer corners */
+    uint8_t ib = mirrored ? b : fb, ig = mirrored ? g : fg, ir = mirrored ? r : 0;    /* inner */
+    *B(bar + 36) = ob; *B(bar + 39) = ob; *B(bar + 37) = ib; *B(bar + 38) = ib;
+    *B(bar + 42) = og; *B(bar + 45) = og; *B(bar + 43) = ig; *B(bar + 44) = ig;
+    *B(bar + 48) = orr; *B(bar + 51) = orr; *B(bar + 49) = ir; *B(bar + 50) = ir;
+}
+
+static uint32_t colour_of(gaddr f, gaddr hud_index) {
+    if (S16(f + 112) < 43) return LOW;
+    return *H(COLOURS + (uint32_t)(int32_t)S8(hud_index) * 2);
+}
+
+/* (hud): each side's fighter and health shown, the red parts catching up, the bars' lengths and
+   colours. */
+SFA_FUNC(0888F0EC, hud_health_bars) {
+    gaddr o = ARG(0);
+    int32_t step1 = S16(o + 24), step2 = S16(o + 44);
+    int32_t order = S16(BATTLE + 56);
+    gaddr f1, f2;   /* side 1 / side 2's fighter (an unknown order leaves the original's raw values) */
+
+    if (order == 0) {
+        f1 = fighter_at(0); f2 = fighter_at(1);
+        *H(o + 20) = *H(f1 + 112);
+        *H(o + 40) = *H(f2 + 112);
+        *B(o + 694) = 0; *B(o + 2294) = 0x40;
+    } else {
+        if (order == 1) {
+            f1 = fighter_at(0); f2 = partner(fighter_at(0), fighter_at(2));
+            *B(o + 694) = 0;
+            *H(o + 42) = *H(f2 + 112);
+            *B(o + 2294) = (uint8_t)*W(MARKS + (uint32_t)(int32_t)S8(f2 + 337) * 4 - 4);
+        } else if (order == 2) {
+            f2 = fighter_at(1); f1 = partner(fighter_at(1), fighter_at(2));
+            *H(o + 22) = *H(f1 + 112);
+            *B(o + 2294) = 0;
+            *B(o + 694) = (uint8_t)*W(MARKS + (uint32_t)(int32_t)S8(f1 + 337) * 4 - 4);
+        } else if (order == 3) {
+            gaddr lead = *W(BATTLE + 136);
+            if (S8(lead + 337) == 2) {
+                f1 = fighter_at(2); f2 = partner(fighter_at(2), fighter_at(0));
+                *B(o + 694) = 0x48;
+                *H(o + 42) = *H(f2 + 112);
+                *B(o + 2294) = (uint8_t)*W(MARKS + (uint32_t)(int32_t)S8(f2 + 337) * 4);
+            } else {
+                f2 = fighter_at(2); f1 = partner(fighter_at(2), fighter_at(0));
+                *H(o + 22) = *H(f1 + 112);
+                *B(o + 2294) = 0x48;
+                *B(o + 694) = (uint8_t)*W(MARKS + (uint32_t)(int32_t)S8(f1 + 337) * 4);
+            }
+        } else {
+            f1 = 2; f2 = (gaddr)order;   /* as the original: no fighters */
+        }
+        *H(o + 20) = *H(f1 + 112);
+        *H(o + 40) = *H(f2 + 112);
+    }
+    int32_t hp1 = S16(o + 20), hp2 = S16(o + 40), red2 = S16(o + 42), red1 = S16(o + 22);
+
+    *W(o + 12) = f1; *W(o + 32) = f2;
+    *H(o + 752)  = (uint16_t)(*B(POS_X + (uint32_t)(int32_t)S8(f1 + 338)) + 0x17D);
+    *H(o + 816)  = (uint16_t)(*B(POS_Y + (uint32_t)(int32_t)S8(f1 + 338)) + 0xF6);
+    *H(o + 2352) = (uint16_t)(*B(POS_X + (uint32_t)(int32_t)S8(f2 + 338)) + 0x1AA);
+    *H(o + 2416) = (uint16_t)(*B(POS_Y + (uint32_t)(int32_t)S8(f2 + 338)) + 0x125);
+
+    int halted = S8(GAME + 89) != 0 || S8(GAME + 145) != 0;
+    if (!halted) {   /* the red parts move every fourth frame */
+        set16(o + 24, step1 + 1); set16(o + 44, step2 + 1);
+        step1 = set16(o + 24, S16(o + 24) & 3);
+        step2 = set16(o + 44, S16(o + 44) & 3);
+    }
+    if (step1 == 0) red1 = set16(o + 22, red1 - (hp1 < red1));
+    if (step2 == 0) red2 = set16(o + 42, red2 - (hp2 < red2));
+    if (red1 < hp1) red1 = set16(o + 22, hp1);
+    if (red2 < hp2) red2 = set16(o + 42, hp2);
+    if (red1 < 0) red1 = set16(o + 22, 0);
+    if (hp1 < 0)  hp1 = set16(o + 20, 0);
+    if (red2 < 0) red2 = set16(o + 42, 0);
+    if (hp2 < 0)  hp2 = set16(o + 40, 0);
+    if (red1 > FULL) set16(o + 22, FULL);
+    if (hp1 > FULL)  hp1 = set16(o + 20, FULL);
+    if (red2 > FULL) set16(o + 42, FULL);
+    if (hp2 > FULL)  set16(o + 40, FULL);
+
+    /* Lengths (+14); side 1's run from the right (x +6 = 0xB0 - length). */
+    *H(o + 0x1B4 + 6) = (uint16_t)(0xB0 - bar_len(o + 0x1B4, o + 20, hp1));
+    *H(o + 0x1F4 + 6) = (uint16_t)(0xB0 - bar_len(o + 0x1F4, o + 22, S16(o + 22)));
+    bar_len(o + 0x7F4, o + 40, S16(o + 40));
+    bar_len(o + 0x834, o + 42, S16(o + 42));
+
+    if (S8(BATTLE + 37) != 0 || halted) {
+        /* Dimmed: frames dark, bars at half, red parts 0x50 (side 2's with the original's odd corners). */
+        quads(o + 0x274, 0, 0, 0);
+        quads(o + 0x874, 0, 0, 0);
+        bar_colour(o + 0x1B4, colour_of(f1, o + 16), 0, 0);
+        bar_colour(o + 0x7F4, colour_of(f2, o + 36), 0, 1);
+        quads(o + 0x1F4, 0x50, 0, 0);
+        quads(o + 0x834, 0x50, 0, 0);
+        *B(o + 0x834 + 37) = 0; *B(o + 0x834 + 49) = 0x50;
+    } else {
+        uint32_t c1 = *H(COLOURS + (uint32_t)(int32_t)S8(o + 16) * 2);
+        uint32_t c2 = *H(COLOURS + (uint32_t)(int32_t)S8(o + 36) * 2);
+        quads(o + 0x274, (uint8_t)((c1 & 0x1F) << 2), (uint8_t)((c1 & 0x3E0) >> 3), (uint8_t)((c1 & 0x7C00) >> 8));
+        quads(o + 0x874, (uint8_t)((c2 & 0x1F) << 2), (uint8_t)((c2 & 0x3E0) >> 3), (uint8_t)((c2 & 0x7C00) >> 8));
+        bar_colour(o + 0x1B4, colour_of(f1, o + 16), 1, 0);
+        bar_colour(o + 0x7F4, colour_of(f2, o + 36), 1, 1);
+        quads(o + 0x1F4, 0xA0, 0, 0);
+        quads(o + 0x834, 0xA0, 0, 0);
+    }
+}
+
+/* ---- the fight HUD's frame ---- */
+
+#define HUD_CELLS      54            /* 64 bytes each from +0x34 */
+
+void f_0888D8BC(Cpu *c); void f_0888F9D4(Cpu *c); void f_0888FF38(Cpu *c);   /* the pop-ups, the stun gauges */
+void f_0888D924(Cpu *c); void f_0888DA7C(Cpu *c);
+
+/* (hud): each frame its cells' shades (three colour bytes and the three after each) dim (0x40) while
+   halted or paused, else full; then the health bars and the rest of the HUD. */
+SFA_FUNC(0888D788, hud_frame) {
+    gaddr o = ARG(0);
+    uint8_t shade = (S8(BATTLE + 37) != 0 || S8(GAME + 89) != 0 || S8(GAME + 145) != 0) ? 0x40 : 0xFF;
+    for (uint32_t n = 0; n < HUD_CELLS; n++) {
+        gaddr p = o + 0x34 + 0x40 * n;
+        for (int i = 0; i < 4; i++) { *B(p + 36 + i) = shade; *B(p + 42 + i) = shade; *B(p + 48 + i) = shade; }
+    }
+    static const GuestFunc PARTS[6] = { f_0888F0EC, f_0888D8BC, f_0888F9D4, f_0888FF38, f_0888D924, f_0888DA7C };
+    for (int i = 0; i < 6; i++) { ARG(0) = o; PARTS[i](c); }
+}
+
+/* ---- the super gauge ---- */
+
+#define HUD_CELLS_AT   0x092E51C0u   /* the HUD's 64-byte cells; a cell's picture at +60, its y at +6 */
+#define HUD_BLINK      (HUD_CELLS_AT + 6)   /* u16: bit 6 the MAX cell's blink */
+#define HUD_PULSE      (HUD_CELLS_AT + 9)   /* u8: the flashing palette's count */
+#define GAUGE_FULL     144
+#define GAUGE_LEVEL    72
+#define HIDDEN         0x8000
+#define DIGIT_0        0x30E
+#define DIGIT_RANDOM_0 0x318
+#define GAUGE_PALETTES (0x092D9E00u + 64)   /* u32: list 16's palettes */
+
+void f_08821368(Cpu *c);   /* (): a random number */
+void f_0880AEA8(Cpu *c);   /* (1, set, 0, slot, count) */
+
+static uint16_t *hud_cell(uint32_t at) { return H(HUD_CELLS_AT + at + 60); }
+
+/* A side's cells: the bar, MAX, the level marks, the level cell and its three digits. */
+typedef struct { uint32_t bar, bar_base, max, marks, level, digits[3], palette_slot; } GaugeCells;
+static const GaugeCells GAUGE_CELLS[2] = {
+    { 0x474, 0x1EC, 0x4B4, 0x4F4, 0x5F4, { 0x534, 0x574, 0x5B4 }, 0xF },
+    { 0xAB4, 0x27D, 0xAF4, 0xB34, 0xC34, { 0xB74, 0xBB4, 0xBF4 }, 0x11 },
+};
+
+/* (-, fighter, side): one side's super gauge each frame (the fighter's gauge at +366, 0 - 144): the
+   bar; MAX (blinking, hidden under 144 or while the gauge is held (+251) or maxed (+237); in the
+   line-ups whose partners or both fighters share the side, their flags together); the level marks;
+   the level cell, placed by the gauge and nudged by its place in its 32; while held the level digits
+   (gauge x 100 / 0x5A0, then x 100 / 0x90 mod 10, the last one at random), or the top's three at 10 or
+   more; then its flashing palette into slot 0xF or 0x11. */
+SFA_FUNC(08891354, hud_super_gauge) {
+    gaddr f = ARG(1);
+    uint32_t side = ARG(2);
+    const GaugeCells *g = &GAUGE_CELLS[side != 0];
+    int32_t gauge = S16(f + 366), lineup = S16(BATTLE + 56);
+    int person_first = (S8(GAME + 53) & 1) != 0;
+    gaddr x = 0, y = 0;
+    if (lineup == (side == 0 ? 2 : 1)) { x = fighter_at(2); y = fighter_at(3); }
+    else if (lineup == 3 && person_first == (side == 0)) { x = fighter_at(0); y = fighter_at(1); }
+    int32_t maxed, held;
+    if (x != 0) { maxed = S8(x + 237) | S8(y + 237); held = S8(x + 251) | S8(y + 251); }
+    else { maxed = S8(f + 237); held = S8(f + 251); }
+
+    *hud_cell(g->bar) = (uint16_t)(gauge + g->bar_base);
+    if (S16(f + 366) < GAUGE_FULL || (held | maxed) != 0) *hud_cell(g->max) = HIDDEN;
+    else *hud_cell(g->max) = (*H(HUD_BLINK) & 0x40) ? 0x157 : 0x158;
+
+    uint32_t pulse = 0x13;
+    if (S16(f + 366) >= GAUGE_LEVEL || held != 0) {
+        uint32_t t = *B(HUD_PULSE) & 7;
+        pulse = t < 4 ? t + 0x13 : 0x1B - t;
+    }
+    if (maxed != 0) pulse = (*B(HUD_PULSE) & 1) ? 0x13 : 0x17;
+
+    *hud_cell(g->marks) = HIDDEN;
+    if (S16(f + 366) >= GAUGE_LEVEL) *hud_cell(g->marks) = S16(f + 366) >= GAUGE_FULL ? 0x323 : 0x322;
+    if (held != 0) *hud_cell(g->marks) = HIDDEN;
+
+    int32_t v = S16(f + 366);
+    *H(HUD_CELLS_AT + g->level + 6) = (uint16_t)(side == 0 ? 0xB1 - v : v + 0xD0);
+    *hud_cell(g->level) = 0x324;
+    if (held == 0) { for (int i = 0; i < 3; i++) *hud_cell(g->digits[i]) = HIDDEN; }
+    else {
+        if (S16(f + 366) % 32 >= 24) *hud_cell(g->level) = (uint16_t)(*hud_cell(g->level) - 1);
+        if (S16(f + 366) % 32 >= 16) *hud_cell(g->level) = (uint16_t)(*hud_cell(g->level) + 1);
+        if (S16(f + 366) % 32 >= 8) *hud_cell(g->level) = (uint16_t)(*hud_cell(g->level) + 1);
+        int32_t level = S16(f + 366) * 100 / 0x5A0;
+        if (level >= 10) { *hud_cell(g->digits[0]) = 0x317; *hud_cell(g->digits[1]) = 0x317; *hud_cell(g->digits[2]) = 0x321; }
+        else {
+            *hud_cell(g->digits[0]) = (uint16_t)(level + DIGIT_0);
+            *hud_cell(g->digits[1]) = (uint16_t)(S16(f + 366) * 100 / 0x90 % 10 + DIGIT_0);
+            f_08821368(c);
+            uint32_t r = c->r[2] & 0xF;
+            if (r >= 10) r -= 10;
+            *hud_cell(g->digits[2]) = (uint16_t)(r + DIGIT_RANDOM_0);
+        }
+    }
+    ARG(0) = 0; ARG(1) = *W(GAUGE_PALETTES) + (pulse << 5); ARG(2) = 0; ARG(3) = g->palette_slot; c->r[8] = 1;
+    f_0880AEA8(c);
+}
+
+/* ---- the super gauge's stocks ---- */
+
+#define SUPER_FLASH    0x08B02712u   /* u8 by side: the gauge when the super started (at most 0x60) */
+#define STOCK_CELLS    48            /* gauge units a stock */
+#define SEGMENT_GREEN  0xC0
+
+/* A segment's three corner colours set (each byte copied to its three neighbours). */
+static void segment_colour(gaddr q, uint8_t r, uint8_t g, uint8_t b) {
+    *B(q + 48) = b; *B(q + 42) = g; *B(q + 36) = r;
+    for (int i = 1; i <= 3; i++) { *B(q + 36 + i) = r; *B(q + 42 + i) = g; *B(q + 48 + i) = b; }
+}
+
+/* The flash while a super runs: white on blinking frames, the segment shown full. */
+static void segment_flash(gaddr q) {
+    if (*B(HUD_PULSE) & 1) segment_colour(q, 0xFF, 0xFF, 0xFF);
+    *H(q + 14) = 0x30;
+}
+
+/* Dimmed while the other fighter's super runs, or while halted or paused. */
+static void segment_dim(gaddr q, gaddr f) {
+    if (S8(*W(f + 92) + 237) == 0 && S8(GAME + 89) == 0 && S8(GAME + 145) == 0) return;
+    segment_colour(q, (uint8_t)(*B(q + 36) >> 1), (uint8_t)(*B(q + 42) >> 1), (uint8_t)(*B(q + 48) >> 1));
+}
+
+/* A side's cells: the MAX flag, the stock count, the three segments. */
+typedef struct { uint32_t max, count, segments[3], palette_slot; } StockCells;
+static const StockCells STOCK_CELLS_BY_SIDE[2] = {
+    { 0x4B4, 0x4F4, { 0x534, 0x574, 0x5B4 }, 0xF },
+    { 0xAF4, 0xB34, { 0xB74, 0xBB4, 0xBF4 }, 0x11 },
+};
+
+/* (-, fighter, side): the stock super gauge each frame (the fighter's gauge at +366, up to 144, 48 a
+   stock). The flash counter takes the gauge when the fighter's super (+237) starts and clears after.
+   The MAX flag blinks at three stocks; the count shows 0x159 + stocks. The three segments fill by the
+   gauge in green, flash while the super's stocks last, and dim while the other fighter's super runs or
+   the game halts; side 0's are placed by their height. Then the colour row (0x18, 0x18 + stocks on
+   blinking frames, 0x18 during the super) into slot 0xF or 0x11. */
+SFA_FUNC(0889086C, hud_super_stocks) {
+    gaddr f = ARG(1);
+    uint32_t side = ARG(2);
+    const StockCells *cells = &STOCK_CELLS_BY_SIDE[side != 0];
+    gaddr flash = SUPER_FLASH + side;
+    if (S8(f + 237) == 0) { if (*B(flash) != 0) *B(flash) = 0; }
+    else if (*B(flash) == 0) {
+        *B(flash) = (uint8_t)S16(f + 366);
+        if (*B(flash) >= 97) *B(flash) = 0x60;
+    }
+    int32_t gauge = S16(f + 366);
+    uint32_t stocks = (gauge >= 48) + (gauge >= 96) + (gauge >= 144);
+    uint32_t row = 0x18;
+    if (stocks != 0 && (*B(HUD_PULSE) & 1)) row = stocks + 0x18;
+    if (S8(f + 237) != 0) row = 0x18;
+    if (stocks != 3) *hud_cell(cells->max) = HIDDEN;
+    else if (*H(HUD_BLINK) & 0x3F) *hud_cell(cells->max) = (*H(HUD_BLINK) & 0x40) ? 0x154 : 0x156;
+    *hud_cell(cells->count) = stocks == 0 ? HIDDEN : (uint16_t)(stocks + 0x159);
+
+    int super = S8(f + 237) != 0;
+    int32_t level = S8(f + 194), started = *B(flash);
+    gaddr q = HUD_CELLS_AT + cells->segments[0];
+    gauge = S16(f + 366);
+    *H(q + 14) = (uint16_t)(gauge < 49 ? gauge : 0x30);
+    segment_colour(q, 0, SEGMENT_GREEN, 0);
+    if (super && started < 48) segment_flash(q);
+    segment_dim(q, f);
+    if (side == 0) *H(q + 6) = (uint16_t)(0xB3 - S16(q + 14));
+
+    q = HUD_CELLS_AT + cells->segments[1];
+    gauge = S16(f + 366);
+    *H(q + 14) = (uint16_t)(gauge < 49 ? 0 : gauge < 97 ? gauge - 0x30 : 0x30);
+    segment_colour(q, 0, SEGMENT_GREEN, 0);
+    if (super) {
+        level = S8(f + 194); started = *B(flash);
+        if (started + 48 * level >= 48 && (level == 0 ? 48 : 0) + started != 0x90) segment_flash(q);
+    }
+    segment_dim(q, f);
+    if (side == 0) *H(q + 6) = (uint16_t)(0x83 - S16(q + 14));
+
+    q = HUD_CELLS_AT + cells->segments[2];
+    gauge = S16(f + 366);
+    *H(q + 14) = (uint16_t)(gauge < 97 ? 0 : gauge - 0x60);
+    segment_colour(q, 0, SEGMENT_GREEN, 0);
+    if (super && (int32_t)*B(flash) + 48 * S8(f + 194) >= 96) segment_flash(q);
+    segment_dim(q, f);
+    if (side == 0) *H(q + 6) = (uint16_t)(0x53 - S16(q + 14));
+
+    ARG(0) = 0; ARG(1) = *W(GAUGE_PALETTES) + (row << 5); ARG(2) = 0; ARG(3) = cells->palette_slot; c->r[8] = 1;
+    f_0880AEA8(c);
+}
+
+/* ---- the level gauge's colours ---- */
+
+#define GAUGE_COLOURS  0x092DF980u   /* the palettes' colours: +508 side 0's bar, +572 side 1's */
+
+/* A bar's three corner colours from a 15-bit colour. */
+static void bar_colour_from(gaddr q, uint32_t colour) {
+    segment_colour(q, (uint8_t)((colour & 0x1F) << 3), (uint8_t)((int32_t)(colour & 0x3E0) >> 2),
+                   (uint8_t)((int32_t)(colour & 0x7C00) >> 7));
+}
+
+/* (-, fighter, side): the level gauge's colours each frame: its MAX flag (hidden under 144, else 0x331
+   / 0x332) and its flash row (cycling 0xE - 0x16 by the HUD's pulse, 0xE at rest) into slot 0xF or
+   0x11; the bar (its length the gauge) in its colour, full and lit white on blinking frames during
+   the fighter's super, dimmed while the other's super runs or the game halts; side 0's bar placed by
+   its length, side 1's at 0xCF. */
+SFA_FUNC(08890440, hud_super_gauge_colours) {
+    gaddr f = ARG(1);
+    uint32_t side = ARG(2);
+    gaddr flag = HUD_CELLS_AT + (side != 0 ? 0xB34 : 0x4F4);
+    uint32_t row;
+    if (S16(f + 366) < GAUGE_FULL) { *H(flag + 60) = HIDDEN; row = 0x1C0; }
+    else {
+        *H(flag + 60) = side != 0 ? 0x332 : 0x331;
+        uint32_t t = *B(HUD_CELLS_AT + 8) & 7;
+        row = (t < 4 ? t + 0xE : 0x16 - t) << 5;
+    }
+    gaddr q = HUD_CELLS_AT + (side != 0 ? 0xA34 : 0x3F4);
+    *H(q + 14) = (uint16_t)S16(f + 366);
+    bar_colour_from(q, *H(GAUGE_COLOURS + (side != 0 ? 572 : 508)));
+    if (S8(f + 237) != 0) {
+        *H(q + 14) = 0x90;
+        if (*B(HUD_PULSE) & 1) {
+            if (side == 0) *H(q + 6) = (uint16_t)(0xB0 - S16(q + 14));
+            segment_colour(q, 0xFF, 0xFF, 0xFF);
+        }
+    }
+    segment_dim(q, f);
+    *H(q + 6) = (uint16_t)(side == 0 ? 0xB1 - S16(q + 14) : 0xCF);
+    ARG(0) = 0; ARG(1) = *W(GAUGE_PALETTES) + row; ARG(2) = 0; ARG(3) = side != 0 ? 0x11 : 0xF; c->r[8] = 1;
+    f_0880AEA8(c);
+}

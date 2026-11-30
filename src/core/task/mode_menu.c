@@ -822,3 +822,163 @@ SFA_FUNC(08889200, panel_flash_by_92) {
     ARG(1) = (uint32_t)(int32_t)(int8_t)colour; ARG(2) = PANEL_COLOURS; ARG(3) = number; c->r[8] = 0x08A20000u;
     f_088892C4(c);
 }
+
+/* ---- a mode screen's two set-ups ---- */
+
+#define MODE_ROWS      0x08A2CBE4u   /* 8 bytes a row: by kind - 3 and +78 */
+#define MODE_SPEEDS    0x08A2CC14u   /* 4 bytes by kind - 3 */
+#define MODE_COLOURS   0x08A31718u
+#define MODE_COLOURS_2 0x08A31758u
+#define MODE_PIECES    0x092E3E98u   /* u32 */
+#define MODE_PIECES_OWN 0x08A2CCA0u
+#define MODE_PIECES_PLAIN 0x08A2CE88u
+#define MODE_ANIM_OF   0x08A2D08Cu   /* u8 by +78 */
+#define MODE_ANIMS_OWN 0x08A2CE68u
+#define MODE_ANIMS     0x08A2D044u
+#define SCREEN_OWN_MM  0x09525DE3u   /* s8: the screen's own steps */
+
+void f_0880AEA8(Cpu *c);   /* (1, colours, 0, slot, count): a palette loaded */
+void f_088AD2D8(Cpu *c);   /* (screen) */
+void f_0882196C(Cpu *c);   /* (object, animation) */
+
+static void palette_into_1(Cpu *c, uint32_t colours) { ARG(0) = 1; ARG(1) = colours; ARG(2) = 0; ARG(3) = 1; c->r[8] = 2; f_0880AEA8(c); }
+
+/* (screen): a mode screen's set-up by its kind (+3, from 3) and +78: its row's halves into +100 / +108
+   and +22, the high halves of +96 / +104 from the kind's speeds (+16 = +96), the palette into slot 1,
+   then 0x088AD2D8. */
+SFA_FUNC(088AD00C, mode_screen_setup) {
+    gaddr o = ARG(0);
+    int16_t k2 = (int16_t)((int16_t)(*B(o + 3) - 3) * 2);
+    int16_t row = (int16_t)(k2 + S8(o + 78));
+    *B(o + 10) = 0;
+    gaddr e = MODE_ROWS + 2u * (uint32_t)(int32_t)(int16_t)(row << 2);
+    *W(o + 100) = (uint32_t)*H(e) | ((uint32_t)*H(e + 4) << 16);
+    *W(o + 108) = (uint32_t)*H(e + 2) | ((uint32_t)*H(e + 6) << 16);
+    *H(o + 22) = *H(e);
+    gaddr g = MODE_SPEEDS + 2u * (uint32_t)(int32_t)k2;
+    uint32_t w96 = (*W(o + 96) | ((uint32_t)*H(g) << 16)) & 0xFFFF0000u;
+    *W(o + 104) |= (uint32_t)*H(g + 2) << 16;
+    *W(o + 96) = w96;
+    *W(o + 16) = w96;
+    palette_into_1(c, MODE_COLOURS);
+    ARG(0) = o; f_088AD2D8(c);
+}
+
+/* (screen): a mode screen's other set-up: running, +32 GAME +16's low byte, its pieces by the screen's
+   own steps, x 0x198 sliding in at 0x10 slowing 0x18000 each way, the palette into slot 1 and its
+   animation by +78. */
+SFA_FUNC(088AD89C, mode_screen_setup_2) {
+    gaddr o = ARG(0);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *H(o + 32) = (uint16_t)((uint32_t)(int32_t)S16(GAME + 16) & 0xFF);
+    *W(o + 148) = 1;
+    *H(o + 86) = 0xC;
+    *W(o + 164) = 0;
+    *W(MODE_PIECES) = S8(SCREEN_OWN_MM) != 0 ? MODE_PIECES_OWN : MODE_PIECES_PLAIN;
+    *B(o + 12) = 1; *B(o + 13) = 1;
+    *H(o + 38) = 0; *B(o + 15) = 0; *B(o + 14) = 0; *B(o + 11) = 0;
+    *H(o + 26) = 1;
+    *W(o + 16) = 0x01980000u;
+    *W(o + 96) = 0x00100000u;
+    *W(o + 104) = 0x18000u;
+    *W(o + 20) = 0;
+    *W(o + 108) = 0x18000u;
+    palette_into_1(c, MODE_COLOURS_2);
+    uint32_t k = *B(MODE_ANIM_OF + (uint32_t)(int32_t)S8(o + 78));
+    ARG(0) = o; ARG(1) = *W((S8(SCREEN_OWN_MM) != 0 ? MODE_ANIMS_OWN : MODE_ANIMS) + k * 4); f_0882196C(c);
+}
+
+/* ---- a VS panel's speeds ---- */
+
+#define PANEL_ROWS     0x08A2CB78u   /* 16 bytes by +3 x 2 + +78: the fractions, then the whole parts */
+#define PANEL_FALLS    0x08A2CBD8u   /* two s16 by +3 */
+#define VS_PANEL_COLOURS  0x08A316D8u
+
+/* (object): its speeds from its row (each word's low half the fraction from the row, high half the
+   whole part), its falls by +3; x from the row, y the fall; two palettes into slot 1; then
+   0x088AD2D8. */
+SFA_FUNC(088ACEEC, vs_panel_speeds) {
+    gaddr o = ARG(0);
+    uint32_t b3x2 = (uint32_t)*B(o + 3) << 1;
+    *B(o + 10) = 0;
+    gaddr e = PANEL_ROWS + ((b3x2 + (uint32_t)(int32_t)S8(o + 78)) << 4);
+    uint32_t v96 = (((*W(o + 96) & 0xFFFF0000u) | *W(e)) & 0xFFFF) | (*W(e + 8) << 16);
+    uint32_t v104 = (((*W(o + 104) & 0xFFFF0000u) | *W(e + 4)) & 0xFFFF) | (*W(e + 12) << 16);
+    *W(o + 96) = v96;
+    *W(o + 104) = v104;
+    *H(o + 18) = (uint16_t)v96;
+    gaddr t = PANEL_FALLS + (b3x2 << 1);
+    uint32_t v100 = (*W(o + 100) | ((uint32_t)(int32_t)S16(t) << 16)) & 0xFFFF0000u;
+    *W(o + 108) |= (uint32_t)(int32_t)S16(t + 2) << 16;
+    *W(o + 100) = v100;
+    *W(o + 20) = v100;
+    palette_into_1(c, VS_PANEL_COLOURS);
+    ARG(0) = o; f_088AD2D8(c);
+}
+
+/* ---- a mode screen's flashing palette ---- */
+
+#define FLASH_COLOURS  0x08A30718u   /* 28 palettes of 32 bytes */
+
+void f_088B01A0(Cpu *c);   /* (object) */
+
+/* (screen): a mode screen's flashing palette into slot 0x1F: kind 7 steps every 3 frames; the others
+   from frame 13 step every frame (into palette set 0 while GAME +93). With +78 clear, from frame 13 it
+   moves 2 a frame. Then 0x088B01A0. */
+SFA_FUNC(088AFE7C, mode_flash) {
+    gaddr o = ARG(0);
+    if (*B(o + 3) == 7) {
+        ARG(0) = 1; ARG(1) = FLASH_COLOURS + ((uint32_t)*B(o + 10) << 5); ARG(2) = 0; ARG(3) = 0x1F; c->r[8] = 1; f_0880AEA8(c);
+        if (*B(o + 10) >= 28) *B(o + 10) = 0;
+        int16_t t = (int16_t)(S16(o + 34) + 1);
+        *H(o + 34) = (uint16_t)t;
+        if (t == 3) { *H(o + 34) = 0; *B(o + 10) = (uint8_t)(*B(o + 10) + 1); }
+    } else if (S16(o + 34) >= 13) {
+        ARG(0) = S8(GAME + 93) != 0 ? 0 : 1;
+        ARG(1) = FLASH_COLOURS + ((uint32_t)*B(o + 10) << 5); ARG(2) = 0; ARG(3) = 0x1F; c->r[8] = 1; f_0880AEA8(c);
+        uint32_t v = *B(o + 10) + 1u;
+        *B(o + 10) = (uint8_t)v;
+        if ((v & 0xFF) >= 28) *B(o + 10) = 0;
+    }
+    if (S8(o + 78) == 0) {
+        int16_t t = (int16_t)(S16(o + 34) + 1);
+        *H(o + 34) = (uint16_t)t;
+        if (t >= 13) *H(o + 18) = (uint16_t)(S16(o + 18) + 2);
+    }
+    ARG(0) = o; f_088B01A0(c);
+}
+
+/* ---- a mode screen's panel ---- */
+
+#define PANEL_LAYER    0x092E8940u   /* the panel is placed from its x / y */
+#define PANEL_INDEX    0x08A2EDB0u   /* s8 by step */
+#define PANEL_COLOURS_OWN 0x08A35100u
+#define PANEL_COLOURS_PLAIN 0x08A35180u
+#define PANEL_ANIMS_OWN 0x08A2EBA0u
+#define PANEL_ANIMS_PLAIN 0x08A2ED04u
+
+/* (panel): a mode screen's panel set-up: running, +32 GAME +16's low byte, its step 0 for kind 0xC or 2
+   for kind 7, set up and placed from its layer (x + 0xC0, y - 0x30), its animation and eight palettes
+   by the step (by the screen's own steps) into slot 0x20; then the step on. */
+SFA_FUNC(088AF3E0, mode_panel_setup) {
+    gaddr o = ARG(0);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *H(o + 32) = (uint16_t)((uint32_t)(int32_t)S16(GAME + 16) & 0xFF);
+    *W(o + 148) = 0;
+    *H(o + 86) = 0x14;
+    *W(o + 164) = 1;
+    int32_t kind = S8(o + 78);
+    if (kind == 0xC) *W(o + 96) = 0;
+    else if (kind == 7) *W(o + 96) = 2;
+    *H(o + 38) = 0; *B(o + 15) = 0; *B(o + 11) = 0; *H(o + 82) = 0; *B(o + 5) = 0; *W(o + 100) = 0;
+    *B(o + 12) = 0xFF; *B(o + 13) = 0x20; *H(o + 24) = 5; *H(o + 26) = 2; *B(o + 14) = 3;
+    *H(o + 18) = (uint16_t)(S16(PANEL_LAYER + 18) + 0xC0);
+    *H(o + 22) = (uint16_t)(S16(PANEL_LAYER + 22) - 0x30);
+    uint32_t step = *W(o + 96);
+    uint32_t idx = (uint32_t)(int32_t)S8(PANEL_INDEX + step) << 2;
+    int own = S8(SCREEN_OWN_MM) != 0;
+    gaddr colours = *W((own ? PANEL_COLOURS_OWN : PANEL_COLOURS_PLAIN) + idx);
+    ARG(0) = o; ARG(1) = *W((own ? PANEL_ANIMS_OWN : PANEL_ANIMS_PLAIN) + (step << 2)); f_0882196C(c);
+    ARG(0) = 1; ARG(1) = colours; ARG(2) = 0; ARG(3) = 0x20; c->r[8] = 8; f_0880AEA8(c);
+    *W(o + 96) += 1;
+}

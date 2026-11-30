@@ -14,6 +14,7 @@
  * 0x088A8F48. Not reached by any scenario, left translated: 0x088A8488 - 0x088A8E64 (22 functions).
  */
 #include "select.h"
+#include "slot_tables.h"
 
 void rt_call_indirect(Cpu *c, uint32_t addr);
 void f_0887C4CC(Cpu *c);   /* (bank, sound, volume) */
@@ -656,3 +657,1138 @@ SFA_FUNC(0889C04C, row_start_by_side) {
     *W(record + 96) = S8(player + F_SLOT) == 0 ? 0x00018000u : 0xFFFE8000u;
     ARG(0) = record; ARG(1) = player; f_0889C0D4(c);
 }
+
+/* ---- the rows by character ---- */
+
+#define ROW_STEPS      0x08A2AC6Cu   /* u16 by character: low byte the step, bit 15 lifts every second row */
+#define ROW_TOPS       0x08ACCABCu   /* u8 by character: + 0xF4 */
+#define ROWS           0x08A297ECu   /* six bytes a row: +2 y, +4 top */
+
+/* (object, fighter): the rows set for the fighter's character: from -256, 0x28 then the step in turn
+   (the top on every second row), up to the top + 0x28, eleven at most; the rest at -256. +77 = step
+   + 0x28; gives the top. */
+SFA_FUNC(0889D830, rows_by_character) {
+    gaddr o = ARG(0), fighter = ARG(1);
+    int32_t character = S8(fighter + 338);
+    uint32_t h = *H(ROW_STEPS + (uint32_t)character * 2), lift = h & 0x8000, step = h & 0xFF;
+    uint32_t top = *B(ROW_TOPS + (uint32_t)character) + 0xF4;
+    *B(o + 77) = (uint8_t)(step + 0x28);
+    int32_t limit = (int32_t)top + 0x28, y = -256;
+    gaddr row = ROWS;
+    uint32_t k = 0xB, n = 0xA;
+    int plain = 1;
+    if (limit >= -256) {
+        for (;;) {
+            if (plain) { y += 0x28; *H(row + 2) = (uint16_t)y; }
+            else {
+                y += (int32_t)step;
+                *H(row + 2) = (uint16_t)y;
+                if (lift) *H(row + 2) = (uint16_t)(S16(row + 2) - 8);
+                *H(row + 4) = (uint16_t)top;
+            }
+            k = n; n = (k - 1) & 0xFFFF; row += 6;
+            if (k == 0 || limit < y) break;
+            plain = !plain;
+        }
+    }
+    while (k != 0) { k = n; *H(row + 2) = 0xFF00; n = (k - 1) & 0xFFFF; row += 6; }
+    RETURN(top);
+}
+
+/* ---- the VS screen's name and portrait arriving ---- */
+
+#define VS_PALETTE_A   0x60          /* the object's two palette lists */
+#define VS_PALETTE_B   0x68
+
+void f_0889FC84(Cpu *c);   /* (object, list): its palette list stepped */
+void f_088215C4(Cpu *c);   /* (object): drawn */
+void f_088988FC(Cpu *c);   /* (fighter): its display side */
+void f_0889CF90(Cpu *c);   /* (object, n) */
+void f_0889FBF8(Cpu *c);   /* (object, side, stage): its pictures */
+void f_0889EAE0(Cpu *c);   /* (object): at once */
+
+/* (object): the VS name: step 0 waits +82 frames (none when the labels show at once), then sets its bit
+   (1 << +10) in GAME +20; step 1 waits for GAME +20 bit 15, then moves on (bit 2 set for the first).
+   Every frame its two palette lists step on and it is drawn. */
+SFA_FUNC(0889E8E4, vs_name) {
+    gaddr o = ARG(0);
+    uint8_t step = *B(o + 5);
+    if (step == 0) {
+        if (S8(BATTLE + 81) != 0) *B(o + 5) = 1;
+        else {
+            int16_t n = (int16_t)(S16(o + 82) - 1);
+            *H(o + 82) = (uint16_t)n;
+            if (n == 0) {
+                *B(o + 5) = (uint8_t)(step + 1);
+                *H(GAME + 20) = (uint16_t)((uint32_t)(int32_t)S16(GAME + 20) | (1u << (*B(o + 10) & 31)));
+            }
+        }
+    } else if (S16(GAME + 20) < 0) {
+        *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+        if (*B(o + 10) == 0) *H(GAME + 20) = (uint16_t)((uint32_t)(int32_t)S16(GAME + 20) | 4);
+    }
+    ARG(0) = o; ARG(1) = o + VS_PALETTE_A; f_0889FC84(c);
+    ARG(0) = o; ARG(1) = o + VS_PALETTE_B; f_0889FC84(c);
+    ARG(0) = o; f_088215C4(c);
+}
+
+/* (object): the VS portrait: its first frame sets it up (x 0x78 or 0x108 by its fighter's display side,
+   its pictures by the stage); then it moves on at once when the labels show at once, or with the
+   screen's step 2. */
+SFA_FUNC(0889E9F8, vs_portrait) {
+    gaddr o = ARG(0);
+    if (*B(o + 5) == 0) {
+        *B(o + 5) = 1;
+        *W(o + 148) = 0;
+        *H(o + 86) = 8;
+        ARG(0) = o; ARG(1) = 0; f_0889CFE8(c);
+        ARG(0) = *W(o + 92); f_088988FC(c);
+        uint32_t side = c->r[2];
+        *H(o + 18) = side != 0 ? 0x108 : 0x78;
+        ARG(0) = o; ARG(1) = 0x14; f_0889CF90(c);
+        ARG(0) = o; ARG(1) = side & 0xFFFF; ARG(2) = *H(BATTLE); f_0889FBF8(c);
+    } else if (S8(BATTLE + 81) != 0) { ARG(0) = o; f_0889EAE0(c); }
+    else if (((uint32_t)(int32_t)S16(GAME + 20) & 0xFF00) == 0x200) {
+        *B(o + 5) = 0;
+        *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    }
+}
+
+/* ---- the VS portrait's other half ---- */
+
+#define VS_HALF_STEPS  0x08A2B158u   /* by +10 */
+
+void f_0889CEE4(Cpu *c);   /* (object, motion) */
+void f_0889EF00(Cpu *c);   /* (object): at once */
+
+/* (object): the VS portrait's other half: its first frame sets it up (its motion 0x15 + display side;
+   side 1's second half starts off the right edge at 0x1F0, 0x80 sliding in) and runs its step by +10;
+   then it moves on at once when the labels show at once, or with the screen's step 2. */
+SFA_FUNC(0889EC8C, vs_portrait_2) {
+    gaddr o = ARG(0);
+    if (*B(o + 5) == 0) {
+        *B(o + 5) = 1;
+        *W(o + 148) = 0;
+        *H(o + 86) = 8;
+        ARG(0) = o; ARG(1) = 0; f_0889CFE8(c);
+        ARG(0) = *W(o + 92); f_088988FC(c);
+        uint32_t side = c->r[2] & 0xFF;
+        ARG(0) = o; ARG(1) = (side + 0x15) & 0xFFFF; f_0889CEE4(c);
+        uint8_t k = *B(o + 10);
+        if (side != 0 && k == 1) {
+            *H(o + 112) = 0x1F0; *H(o + 18) = 0x1F0;
+            *H(o + 114) = 0x80;
+            *W(o + 96) = 0xFFD4B500u;
+            *W(o + 104) = 0x2B400u;
+        }
+        gaddr step = *W(VS_HALF_STEPS + (uint32_t)k * 4);
+        uint32_t back = c->r[31], s16 = c->r[16];
+        c->r[29] -= 0x20;
+        c->r[16] = o;   /* the steps read the object from s0 */
+        ARG(0) = o; ARG(1) = step;
+        rt_call_indirect(c, step);
+        c->r[29] += 0x20;
+        c->r[16] = s16; c->r[31] = back;
+    } else if (S8(BATTLE + 81) != 0) { ARG(0) = o; f_0889EF00(c); }
+    else if (((uint32_t)(int32_t)S16(GAME + 20) & 0xFF00) == 0x200) {
+        *B(o + 5) = 0;
+        *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    }
+}
+
+/* ---- the VS portrait kept to its fighter ---- */
+
+#define PORTRAIT_STAND_IN 0x08A2AA2Cu   /* u8 by character: the other side's stand-in */
+#define PORTRAIT_ANIMS    0x08A27A50u   /* by choice: 8 bytes by character */
+
+void f_0889697C(Cpu *c);   /* (character, 0, colour, slot): its palette */
+
+/* (portrait, fighter): the VS portrait kept to its fighter: +73 / +81 / +117 follow +78 / +80 / +116; the
+   character the fighter's, or with +10 bit 7 the other side's stand-in (0x24 while GAME +191). When the
+   character or colour changed: kept, the palette (0x25 as 0x15) and the animation by choice and
+   character; then drawn. */
+SFA_FUNC(0889B3B4, vs_portrait_follow) {
+    gaddr o = ARG(0), f = ARG(1);
+    uint32_t was = (uint32_t)(int32_t)S8(o + 78);
+    uint32_t choice_was = (uint32_t)(int32_t)S8(o + 80) & 0xFFFF;
+    uint32_t v116 = *B(o + 116);
+    if (was != (uint32_t)(int32_t)S8(o + 73) || choice_was != (uint32_t)(int32_t)S8(o + 81) || v116 != *B(o + 117)) {
+        *B(o + 73) = (uint8_t)was; *B(o + 81) = (uint8_t)choice_was; *B(o + 117) = (uint8_t)v116;
+    }
+    uint32_t ch = (uint32_t)(int32_t)S8(f + 338) & 0xFFFF;
+    uint32_t choice = (uint32_t)(int32_t)S8(f + 386);
+    uint32_t colour = (uint32_t)(int32_t)S8(f + 376) & 0xFFFF;
+    if (*B(o + 10) & 0x80) {
+        gaddr other = fighter_at(S8(f + 337) != 0 ? 0 : 1);
+        ch = S8(GAME + 191) != 0 ? 0x24 : *B(PORTRAIT_STAND_IN + (uint32_t)(int32_t)S8(other + 338));
+    }
+    if (was != ch || *B(o + 117) != colour) {
+        *B(o + 78) = (uint8_t)ch;
+        *B(o + 80) = (uint8_t)choice;
+        *B(o + 116) = (uint8_t)colour;
+        if (ch == 0x25) ch = 0x15;
+        ARG(0) = ch; ARG(1) = 0; ARG(2) = colour; ARG(3) = *B(o + 13); f_0889697C(c);
+        ARG(0) = o; ARG(1) = *W(PORTRAIT_ANIMS + (choice << 2)) + (ch << 3); f_0882196C(c);
+    }
+    ARG(0) = o; f_088215C4(c);
+}
+
+/* ---- the VS screen's fighter banner ---- */
+
+#define BANNER_SCRIPT  0x08A46154u
+#define BANNER_ROWS    0x08A4604Cu
+#define BANNER_352     0x08A45F50u
+#define BANNER_356     0x08A45FD0u
+#define BANNER_Y       0x08A4941Au   /* s16 by kind */
+#define BANNER_X       0x08A49410u   /* s16 by kind */
+#define BANNER_SPEED_X 0x08A49424u   /* by side */
+#define BANNER_SPEED_Y 0x08A49460u   /* by side */
+
+void f_08876998(Cpu *c);   /* (object): five copied on from +128 */
+void f_088FC444(Cpu *c);   /* (object) */
+void f_0887684C(Cpu *c);   /* (object, n): its frame */
+void f_088FBFD4(Cpu *c);   /* (object): flip_349_then_step */
+
+/* (banner): the VS screen's fighter banner, from its parent: on, its look and layers the parent's, its
+   tables set, its place and speeds by kind and side (turned when not facing right), its frame by side;
+   kind 1 under a parent with +78 -1 a step faster; then its step. */
+SFA_FUNC(088FBE4C, vs_banner_setup) {
+    gaddr o = ARG(0), p = *W(o + 88);
+    *B(o + 4) = 1;
+    *B(o + 9) = 0;
+    *B(o + 13) = *B(p + 13);
+    *B(o + 350) = *B(o + 13);
+    *W(o + 128) = BANNER_SCRIPT;
+    *W(o + 200) = BANNER_ROWS;
+    ARG(0) = o; f_08876998(c);
+    *H(o + 24) = *H(p + 24);
+    *H(o + 86) = *H(p + 86);
+    *W(o + 164) = *W(p + 164);
+    if (*B(o + 3) != 0) { ARG(0) = o; f_088FC444(c); }
+    uint32_t k2 = 2u * *B(o + 3);
+    *H(o + 22) = (uint16_t)(S16(o + 22) + S16(BANNER_Y + k2));
+    int32_t side = S8(o + 346);
+    int32_t dx = S16(BANNER_X + k2);
+    uint32_t k4 = (uint32_t)side << 2;
+    *W(o + 100) = *W(BANNER_SPEED_Y + k4);
+    uint32_t sx = *W(BANNER_SPEED_X + k4);
+    if (*B(o + 11) == 0) { dx = (int16_t)-dx; sx = 0u - sx; }
+    *W(o + 96) = sx;
+    *H(o + 18) = (uint16_t)(S16(o + 18) + dx);
+    *W(o + 352) = BANNER_352;
+    *W(o + 356) = BANNER_356;
+    ARG(0) = o; ARG(1) = (uint32_t)side & 0xFFFF; f_0887684C(c);
+    if (*B(o + 3) == 1 && S8(p + 78) == -1) *W(o + 96) += *B(o + 11) != 0 ? 0xFFFF0000u : 0x10000u;
+    ARG(0) = o; f_088FBFD4(c);
+}
+
+/* ---- the VS screen's start ---- */
+
+#define VS_READY       (0x092E5100u + 15)   /* u8: bit 7 once the fight's set */
+#define LOADER_DONE    (0x08E76068u + 4)    /* u8 */
+#define VS_COLOURS_LIST 15                  /* the VS palettes' kept list */
+#define SELECT_FREED_VS 0x08E75C50u         /* u16 */
+#define STAGE_LOADED   0x092E89F8u          /* u16 */
+
+void f_088D7C1C(Cpu *c);   /* (): a network battle's pause */
+void f_08819144(Cpu *c);   /* (): the VS backdrop drawn */
+void f_08821F9C(Cpu *c);   /* (n) */
+void f_088158A4(Cpu *c);   /* (characters): the fighters matched to their heaps */
+void f_0881304C(Cpu *c);   /* (a, b, partner): the fighters' colours */
+void f_0880AEA8(Cpu *c);   /* (set, colours, 0, slot, count) */
+
+/* (screen, match): the VS screen's start, once the fight is set and loaded (and not held in a network
+   battle with +145): the next step, +8 / +10 / +128 cleared, the slots' characters live, the fighters
+   matched to their heaps, their colours by the line-up, the VS palettes into slot 0x38, the stage kept,
+   y 0x3C and +157 -1. Otherwise the VS backdrop drawn (it waits, so the frame and the caller's return
+   address stay). */
+SFA_FUNC(088965E4, vs_start) {
+    static const uint8_t SIDES[4][3] = { { 0, 1, 9 }, { 0, 2, 3 }, { 1, 2, 3 }, { 0, 1, 2 } };
+    gaddr o = ARG(0), m = ARG(1);
+    uint32_t back = c->r[31];
+    c->r[29] -= 0x30;
+    if (!(*B(VS_READY) & 0x80) || *B(LOADER_DONE) == 0) { f_08819144(c); goto done; }
+    f_088D7C1C(c);
+    if (c->r[2] != 0 && S8(o + 145) != 0) { f_08819144(c); goto done; }
+    *H(o + 10) = 0;
+    uint32_t step = *H(o + 6) + 1u;
+    *H(o + 6) = (uint16_t)step;
+    *H(o + 8) = 0;
+    *B(o + 128) = 0;
+    ARG(0) = step; f_08821F9C(c);
+    for (uint32_t slot = 0; slot < 3; slot++) *H(slot_character_live_at(slot)) = *H(slot_character_at(slot));
+    ARG(0) = slot_character_live_at(0); f_088158A4(c);
+    int32_t lineup = S16(m + 56);
+    if (lineup >= 0 && lineup <= 3) {
+        ARG(0) = fighter_at(SIDES[lineup][0]); ARG(1) = fighter_at(SIDES[lineup][1]);
+        ARG(2) = SIDES[lineup][2] == 9 ? 0 : fighter_at(SIDES[lineup][2]);
+        f_0881304C(c);
+    }
+    ARG(0) = 1; ARG(1) = *W(list_palettes_kept_at(VS_COLOURS_LIST)); ARG(2) = 0; ARG(3) = 0x38; c->r[8] = 6; f_0880AEA8(c);
+    *H(SELECT_FREED_VS) = *H(STAGE_LOADED);
+    *H(o + 18) = 0x3C;
+    *B(o + 157) = 0xFF;
+done:
+    c->r[29] += 0x30;
+    c->r[31] = back;
+}
+
+/* ---- the VS screen's name plate ---- */
+
+#define PLATE_PICKS    0x08A2A0ECu  /* s8 by character: the one picked */
+
+void f_088D5E44(Cpu *c);   /* (n): 1 in a network battle */
+void f_088983D0(Cpu *c);   /* (fighter, colour): the CPU's special opponent's colour */
+void f_0889844C(Cpu *c);   /* (fighter, character): the character it fights as */
+void f_0889693C(Cpu *c);   /* (pictures, choice, colour, slot) */
+void f_0889858C(Cpu *c);   /* (object, n): +84 from its table */
+
+/* (plate): the VS screen's name plate by its step: 0 slides in for +82 frames, then rests at +112
+   keeping the selection; 1 follows the selection: 0 slides it out (+82 = 0xB); a change for this
+   plate's side sets its character and pictures again (the fighter's, the one picked with bit 14 or in
+   a network battle with GAME +146, or the fourth fighter's with bit 14 in a network battle); 2 slides
+   out for +82 frames and ends. Drawn. */
+SFA_FUNC(088986F4, vs_name_plate_step) {
+    gaddr o = ARG(0), f = *W(o + 92);
+    uint32_t step = *B(o + 5);
+    if (step == 0) {
+        *H(o + 18) = (uint16_t)(S16(o + 18) + *W(o + 96));
+        int16_t t = (int16_t)(S16(o + 82) - 1);
+        *H(o + 82) = (uint16_t)t;
+        if (t < 0) {
+            *B(o + 5) = 1;
+            *H(o + 18) = *H(o + 112);
+            *W(o + 104) = (uint32_t)(int32_t)S16(BATTLE + 18);
+        }
+    } else if (step == 1) {
+        uint32_t v = (uint32_t)(int32_t)S16(BATTLE + 18);
+        if (v == 0) { *B(o + 5) = 2; *H(o + 82) = 0xB; }
+        else if (v != *W(o + 104) && (int32_t)((v & 0x8000) >> 15) == S8(f + 373)) {
+            ARG(0) = v; f_088D5E44(c);
+            int network = c->r[2] != 0, bit14 = (S16(BATTLE + 18) & 0x4000) != 0;
+            uint32_t ch = (uint32_t)(int32_t)S8(f + 338), colour;
+            if (network ? S8(GAME + 146) != 0 : bit14) { ch = (uint32_t)(int32_t)S8(PLATE_PICKS + ch); colour = 2; }
+            else if (network && bit14) { ch = (uint32_t)(int32_t)S8(fighter_at(3) + 338); colour = (uint32_t)(int32_t)S8(fighter_at(3) + 376); }
+            else colour = (uint32_t)(int32_t)S8(f + 376);
+            *B(o + 78) = (uint8_t)ch;
+            ARG(0) = f; ARG(1) = colour; f_088983D0(c);
+            uint32_t special = c->r[2];
+            ARG(0) = f; ARG(1) = ch; f_0889844C(c);
+            uint32_t pics = c->r[2];
+            ARG(0) = pics; ARG(1) = (uint32_t)(int32_t)S8(f + 386); ARG(2) = special; ARG(3) = *B(o + 13); f_0889693C(c);
+            ARG(0) = o; ARG(1) = (uint32_t)(int32_t)(int16_t)pics; f_0889858C(c);
+            *W(o + 104) = (uint32_t)(int32_t)S16(BATTLE + 18);
+        } else *W(o + 104) = v;
+    } else if (step == 2) {
+        *H(o + 22) = (uint16_t)(S16(o + 22) + *W(o + 100));
+        int16_t t = (int16_t)(S16(o + 82) - 1);
+        *H(o + 82) = (uint16_t)t;
+        if (t < 0) *B(o + 4) = 2;
+    }
+    ARG(0) = o; f_088215C4(c);
+}
+
+/* ---- the VS screen's stage name ---- */
+
+#define STAGE_NAME_ROWS 0x08A2B120u   /* 6 bytes by +10: layer, depth, y */
+
+void f_0889FC34(Cpu *c);   /* (object, n, list): a palette list */
+
+/* (name): the VS screen's stage name: its first frame sets it up (x 0x100, its layer, depth and y by
+   +10), its pictures by the stage and its two palette lists; then it moves on at once when the labels
+   show at once, or with the screen's step 1 (+82 = 0x10). */
+SFA_FUNC(0889E7B0, vs_stage_name) {
+    gaddr o = ARG(0);
+    if (*B(o + 5) == 0) {
+        *B(o + 5) = 1;
+        *W(o + 148) = 0;
+        *H(o + 86) = 8;
+        ARG(0) = o; ARG(1) = 0; f_0889CFE8(c);
+        uint32_t k = *B(o + 10);
+        *H(o + 18) = 0x100;
+        gaddr e = STAGE_NAME_ROWS + k * 6;
+        *B(o + 14) = (uint8_t)S16(e);
+        *H(o + 24) = *H(e + 2);
+        *H(o + 22) = *H(e + 4);
+        ARG(0) = o; ARG(1) = (k + 4) & 0xFFFF; ARG(2) = *H(BATTLE); f_0889FBF8(c);
+        ARG(0) = o; ARG(1) = (uint32_t)*B(o + 10) & 0xFFFF; ARG(2) = o + 0x60; f_0889FC34(c);
+        ARG(0) = o; ARG(1) = ((uint32_t)*B(o + 10) + 2) & 0xFFFF; ARG(2) = o + 0x68; f_0889FC34(c);
+    } else if (S8(BATTLE + 81) != 0) { *B(o + 5) = 1; *B(o + 4) = 1; }
+    else if (((uint32_t)(int32_t)S16(GAME + 20) & 0xFF00) == 0x100) {
+        *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+        *B(o + 5) = 0;
+        *H(o + 82) = 0x10;
+    }
+}
+
+/* ---- a VS portrait's set-up ---- */
+
+void f_0889CD8C(Cpu *c);   /* (object, n): its picture */
+void f_0889CDC8(Cpu *c);   /* (object, n): a part */
+
+/* (portrait, fighter): with the fighter's +424 bit 3 it moves on; otherwise set up (0x600 frames),
+   facing the fighter's side, its picture by the screen's step and its two parts by side. */
+SFA_FUNC(0889CAF8, vs_portrait_setup) {
+    gaddr o = ARG(0), f = ARG(1);
+    if ((uint32_t)(int32_t)S16(f + 424) & 8) { *B(o + 4) = (uint8_t)(*B(o + 4) + 1); *B(o + 5) = 0; return; }
+    *B(o + 6) = (uint8_t)(*B(o + 6) + 1);
+    *H(o + 82) = 0x600;
+    *W(o + 148) = 0;
+    ARG(0) = o; ARG(1) = 1; f_0889CFE8(c);
+    int8_t side = S8(f + 337);
+    *B(o + 13) = (uint8_t)side;
+    if ((uint8_t)side != 0) *B(o + 12) = 0xFF;
+    ARG(0) = o; ARG(1) = (uint32_t)(int32_t)S16(GAME + 20) & 0xFF; f_0889CD8C(c);
+    uint32_t s = (uint32_t)(int32_t)S8(f + 337);
+    ARG(0) = o; ARG(1) = (s + 0xC) & 0xFFFF; f_0889CEE4(c);
+    ARG(0) = o; ARG(1) = (s + 0x18) & 0xFFFF; f_0889CDC8(c);
+}
+
+/* ---- the VS screen's start sparkle ---- */
+
+#define SPARKLE_PICTURES (0x08A05834u + 8)   /* u32: eight 128-byte pictures */
+
+void f_0889DBE4(Cpu *c);   /* (battle object): its objects */
+void f_08822F8C(Cpu *c);   /* (kind, type): a list-1 object */
+void f_08821368(Cpu *c);   /* (): a random number */
+
+/* (screen, battle object): the VS screen's next step: the battle object's objects, its +82 cleared,
+   and a sparkle with one of eight pictures at random. */
+SFA_FUNC(08827E38, vs_start_sparkle) {
+    gaddr o = ARG(0), b = ARG(1);
+    *H(o + 6) = (uint16_t)(*H(o + 6) + 1);
+    ARG(0) = b; f_0889DBE4(c);
+    *B(b + 82) = 0;
+    ARG(0) = 1; ARG(1) = 0; f_08822F8C(c);
+    gaddr n = c->r[2];
+    if (n == 0) return;
+    *B(n) = 1; *B(n + 3) = 1; *B(n + 14) = 0; *B(n + 42) = 0xC;
+    *H(n + 26) = 0x39; *H(n + 30) = 0xB8; *H(n + 32) = 0x1001;
+    f_08821368(c);
+    *W(n + 44) = *W(SPARKLE_PICTURES) + ((c->r[2] & 7) << 7);
+}
+
+/* ---- the VS screen's fighter name plate ---- */
+
+/* (plate): the VS screen's fighter name plate: running, set up (15 frames); by its fighter's display
+   side its look, facing, start off screen, step and rest (0x40 or 0x140); its height and step by
+   whether the fighter is the CPU; then its pictures: the character it fights as, the special
+   opponent's colour, the picture set and its table. */
+SFA_FUNC(088985B0, vs_name_plate) {
+    gaddr o = ARG(0), f = *W(o + 92);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    ARG(0) = o; ARG(1) = 0; f_0889CFE8(c);
+    *W(o + 148) = 3;
+    *H(o + 86) = 8;
+    *H(o + 82) = 0xF;
+    *B(o + 12) = 0xFF;
+    ARG(0) = f; ARG(1) = 0xFFFFFFFFu; f_088988FC(c);
+    if (c->r[2] == 0) { *B(o + 13) = 0x15; *B(o + 11) = 1; *H(o + 18) = 0xFEC0; *W(o + 96) = 0x18; *H(o + 112) = 0x40; }
+    else { *B(o + 13) = 0x19; *B(o + 11) = 0; *H(o + 18) = 0x2C0; *W(o + 96) = 0xFFFFFFE8u; *H(o + 112) = 0x140; }
+    if (S8(f + 373) == 0) { *H(o + 22) = 0xC8; *W(o + 100) = 8; }
+    else { *H(o + 22) = 0x48; *W(o + 100) = 0xFFFFFFF8u; }
+    int32_t ch = S8(f + 338);
+    *B(o + 78) = (uint8_t)ch;
+    ARG(0) = f; ARG(1) = (uint32_t)ch; f_0889844C(c);
+    uint32_t pics = c->r[2];
+    ARG(0) = f; ARG(1) = (uint32_t)(int32_t)S8(f + 376); f_088983D0(c);
+    ARG(0) = pics; ARG(1) = (uint32_t)(int32_t)S8(f + 386); ARG(2) = c->r[2]; ARG(3) = *B(o + 13); f_0889693C(c);
+    ARG(0) = o; ARG(1) = (uint32_t)(int32_t)(int16_t)pics; f_0889858C(c);
+}
+
+/* ---- palettes from the stage's frame lists ---- */
+
+#define STAGE_COLOUR_LISTS 0x08A2AF04u   /* by BATTLE +102 x 4 + k */
+
+void f_0889FCCC(Cpu *c);   /* (x, reader): the list's next palette */
+
+/* (x, reader): the reader's count down; at 0 the list's next palette. */
+SFA_FUNC(0889FC84, palette_list_count) {
+    uint32_t x = ARG(0); gaddr r = ARG(1);
+    int16_t n = (int16_t)(S16(r + 4) - 1);
+    *H(r + 4) = (uint16_t)n;
+    if (n != 0) return;
+    ARG(0) = x; ARG(1) = r; ARG(2) = r; f_0889FCCC(c);
+}
+
+/* (x, k, reader): the reader started on list k of the stage's colour set, then its first palette. */
+SFA_FUNC(0889FC34, palette_list_start) {
+    gaddr r = ARG(2);
+    uint32_t i = ((uint32_t)(int32_t)S16(BATTLE + 102) << 2) + (ARG(1) & 0xFFFF);
+    *H(r + 6) = 0;
+    *W(r) = *W(STAGE_COLOUR_LISTS + i * 4);
+    ARG(1) = r;
+    f_0889FCCC(c);
+}
+
+/* ---- the VS screen's mode banner ---- */
+
+#define MODE_BANNER_ANIMS 0x08A283ECu   /* by 7 + display side */
+
+void f_0889FB94(Cpu *c);   /* (object): its base height */
+void f_0889F5F8(Cpu *c);   /* (object, side): its pictures */
+void f_0889F7F4(Cpu *c);   /* (object): at once */
+
+/* (banner): the VS screen's mode banner: its first frame sets it up (its height from its base and the
+   fight's number, its pictures and motion by its fighter's display side, its animation); then it moves
+   on at once when the labels show at once, or with the screen's step 4. */
+SFA_FUNC(0889F4C8, vs_mode_banner) {
+    gaddr o = ARG(0);
+    if (*B(o + 5) == 0) {
+        *B(o + 5) = 1;
+        *B(o + 12) = 0xFF; *B(o + 13) = 0xB;
+        *W(o + 148) = 2;
+        *H(o + 86) = 8;
+        ARG(0) = o; ARG(1) = 0; f_0889CFE8(c);
+        ARG(0) = o; f_0889FB94(c);
+        *H(o + 22) = (uint16_t)(c->r[2] + ((uint32_t)(int32_t)S16(BATTLE + 20) << 4));
+        ARG(0) = *W(o + 92); f_088988FC(c);
+        uint32_t side = (uint32_t)(int32_t)(int16_t)c->r[2];
+        ARG(0) = o; ARG(1) = side & 0xFFFF; f_0889F5F8(c);
+        ARG(0) = o; ARG(1) = (side + 0x12) & 0xFFFF; f_0889CEE4(c);
+        ARG(0) = o; ARG(1) = *W(MODE_BANNER_ANIMS + ((side != 0 ? 8u : 7u) << 2)); f_0882196C(c);
+    } else if (S8(BATTLE + 81) != 0) { ARG(0) = o; f_0889F7F4(c); }
+    else if (((uint32_t)(int32_t)S16(GAME + 20) & 0xFF00) == 0x400) {
+        *B(o + 5) = 0;
+        *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    }
+}
+
+/* ---- the select screen's big portrait, and the VS screen's fighter picture ---- */
+
+#define BIG_PORTRAIT_ANIMS 0x08A296C0u   /* by character */
+#define FIGHTER_PIC_ROWS   0x08A2B2C8u   /* 4 bytes by side: facing, x */
+#define FIGHTER_PIC_ANIMS  (0x08A27A4Cu + 32)   /* u32: 8 bytes by character */
+
+void f_088219B0(Cpu *c);   /* (object): animated */
+void f_088969BC(Cpu *c);   /* (palette, slot, count) */
+
+/* (portrait, fighter): the select screen's big portrait kept to its fighter: +73 / +81 / +117 follow
+   +78 / +80 / +116, +171 set for characters 0x26 - 0x29; when the character or colour changed: kept,
+   its animation (0x25 as 0x15) and palettes (0x538 + 6 x character + colour into slot 0x20 + 2 x side;
+   two for character 0x29; characters 20 and 0x1C one more into the next slot); else animated. Drawn. */
+SFA_FUNC(0889D074, select_portrait_follow) {
+    gaddr o = ARG(0), f = ARG(1);
+    uint32_t was = (uint32_t)(int32_t)S8(o + 78), choice_was = (uint32_t)(int32_t)S8(o + 80), v116 = *B(o + 116);
+    if (was != (uint32_t)(int32_t)S8(o + 73) || choice_was != (uint32_t)(int32_t)S8(o + 81) || v116 != *B(o + 117)) {
+        *B(o + 73) = (uint8_t)was; *B(o + 81) = (uint8_t)choice_was; *B(o + 117) = (uint8_t)v116;
+    }
+    uint32_t ch = (uint32_t)(int32_t)S8(f + 338), choice = (uint32_t)(int32_t)S8(f + 386);
+    uint32_t colour = (uint32_t)(int32_t)S8(f + 376);
+    *B(o + 171) = (ch >= 0x26 && ch <= 0x29) ? 1 : 0;
+    if (was == ch && v116 == colour) { ARG(0) = o; f_088219B0(c); }
+    else {
+        *B(o + 78) = (uint8_t)ch;
+        *B(o + 80) = (uint8_t)choice;
+        *B(o + 116) = (uint8_t)colour;
+        if (ch == 0x25) ch = 0x15;
+        ARG(0) = o; ARG(1) = *W(BIG_PORTRAIT_ANIMS + (ch << 2)); f_0882196C(c);
+        uint32_t base = 6u * ch + 0x538;
+        uint32_t slot = ((uint32_t)(int32_t)S8(f + 337) << 1) + 0x20;
+        if (S8(f + 338) == 0x29) { ARG(0) = base + 2u * colour; ARG(1) = slot; ARG(2) = 2; }
+        else { ARG(0) = base + colour; ARG(1) = slot; ARG(2) = 1; }
+        f_088969BC(c);
+        int32_t now = S8(f + 338);
+        uint32_t next = ((uint32_t)(int32_t)S8(f + 337) << 1) + 0x21;
+        if (now == 20) { ARG(0) = 0x63A; ARG(1) = next; ARG(2) = 1; f_088969BC(c); }
+        else if (now == 0x1C) { ARG(0) = 0x63B; ARG(1) = next; ARG(2) = 1; f_088969BC(c); }
+    }
+    ARG(0) = o; f_088215C4(c);
+}
+
+/* (picture): the VS screen's fighter picture. Its first frame sets it up (y 0xD0): with +10 a banner
+   sliding left (its animation by the frame's bit 0); else by the fighter's display side (in line-up 3
+   the partner side as side + 2, flipped) its facing and x, its animation by character (0x25 as 0x15)
+   and palette. Later it moves on at once when the labels show at once, or with the screen's step 5. */
+SFA_FUNC(0889F924, vs_fighter_picture) {
+    gaddr o = ARG(0), f = *W(o + 92);
+    if (*B(o + 5) != 0) {
+        if (S8(BATTLE + 81) != 0 || ((uint32_t)(int32_t)S16(GAME + 20) & 0xFF00) == 0x500) {
+            *B(o + 5) = 0;
+            *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+        }
+        return;
+    }
+    ARG(0) = o; ARG(1) = 0; f_0889CFE8(c);
+    *B(o + 5) = (uint8_t)(*B(o + 5) + 1);
+    *B(o + 14) = 1;
+    if (*B(o + 10) != 0) {
+        *W(o + 148) = 1;
+        *H(o + 86) = 8;
+        *W(o + 16) = 0;
+        *B(o + 11) = 0;
+        *H(o + 22) = 0xD0;
+        *W(o + 96) = 0xFFFF0000u;
+        *B(o + 76) = 0; *B(o + 77) = 0x10;
+        ARG(0) = o; ARG(1) = *W(MODE_BANNER_ANIMS + ((uint32_t)(*B(GAME + 32) & 1) << 2)); f_0882196C(c);
+        return;
+    }
+    *H(o + 86) = 8;
+    *W(o + 148) = 0;
+    ARG(0) = f; f_088988FC(c);
+    uint32_t side = c->r[2];
+    if (S16(BATTLE + 56) == 3 && ((S8(GAME + 57) + S8(f + 337)) & 1) == 0) { *B(o + 12) = 0xFF; *B(o + 13) = 4; side += 2; }
+    gaddr row = FIGHTER_PIC_ROWS + (side << 2);
+    *B(o + 11) = (uint8_t)S16(row);
+    *H(o + 22) = 0xD0;
+    *H(o + 18) = *H(row + 2);
+    uint32_t ch = (uint32_t)(int32_t)S8(f + 338);
+    if (ch == 0x25) ch = 0x15;
+    ARG(0) = o; ARG(1) = *W(FIGHTER_PIC_ANIMS) + (ch << 3); f_0882196C(c);
+    ARG(0) = ch; ARG(1) = 0; ARG(2) = (uint32_t)(int32_t)S8(f + 376); ARG(3) = *B(o + 13); f_0889693C(c);
+}
+
+/* ---- the VS screen's objects, and the two fighters' select slots ---- */
+
+#define VS_PIECES      0x092E3E98u   /* u32 */
+#define VS_PIECES_SET  0x08A29768u
+#define VS_TYPES       0x08A2AD10u   /* three bytes */
+#define SLOTS_USED     (0x09358410u + 1984)   /* u32 by side: the slot its pictures are in */
+
+void f_0889DB48(Cpu *c);   /* (character, colour) */
+void f_08812FD4(Cpu *c);   /* (fighter): the character it shows */
+void f_08813538(Cpu *c);   /* (row, character, slot): a slot loaded */
+void f_088158A4(Cpu *c);   /* (characters): the fighters matched to their heaps */
+void f_08812FCC(Cpu *c);   /* (fighter) */
+void f_08822EAC(Cpu *c);   /* (kind, type): an object from the pool of 32 */
+void f_08823338(Cpu *c);   /* (kind, type): a list-3 object */
+
+/* (): the VS screen's objects: its pieces, the fighter whose turn it is (as for the portrait); from 7
+   free three objects of kind 0x12 pointing at it; three list-1 pieces (one at x 0x20, two sliding in
+   from either side); the kind-0x12 types 3 and, with BATTLE +61, 2 pointing at the fighter (else type
+   6); then 0x0889DB48 for its character and colour and the stage's palettes into slot 0x1B. */
+SFA_FUNC(0889DBE4, vs_objects_make) {
+    *W(VS_PIECES) = VS_PIECES_SET;
+    int32_t k = S8(BATTLE + 64);
+    gaddr f;
+    if (k >= 1 && k <= 3) f = fighter_at((uint32_t)k);
+    else { f = *W(BATTLE + 112); if (f == 0) f = fighter_at((S8(GAME + 53) & 1) ? 0 : 1); }
+    if (S8(0x095176F3u) >= 7)
+        for (uint32_t i = 0; i < 3; i++) {
+            ARG(0) = 0x12; ARG(1) = *B(VS_TYPES + i); f_08822EAC(c);
+            *B(c->r[2]) = 1;
+            *W(c->r[2] + 88) = f;
+        }
+    ARG(0) = 1; ARG(1) = 1; f_08823338(c);
+    if (c->r[2] != 0) { gaddr n = c->r[2]; *W(n + 8) = 0x200000; *W(n + 108) = 0; *H(n + 26) = 0x20; }
+    int made = 0;
+    if (S8(GAME + 69) == 0) {
+        ARG(0) = 0x12; ARG(1) = 3; f_08822EAC(c);
+        *B(c->r[2]) = 1;
+        if (S8(BATTLE + 61) != 0) {
+            ARG(0) = 0x12; ARG(1) = 2; f_08822EAC(c);
+            *B(c->r[2]) = 1;
+            *W(c->r[2] + 88) = f;
+            made = 1;
+        }
+    }
+    if (!made) { ARG(0) = 0x12; ARG(1) = 6; f_08822EAC(c); *B(c->r[2]) = 1; }
+    ARG(0) = 1; ARG(1) = 0; f_08823338(c);
+    if (c->r[2] != 0) { gaddr n = c->r[2]; *W(n + 8) = 0x1100000; *W(n + 108) = 0xFFFD0000u; *W(n + 116) = 0xF00000; *H(n + 26) = 0x38; }
+    ARG(0) = 1; ARG(1) = 0; f_08823338(c);
+    if (c->r[2] != 0) { gaddr n = c->r[2]; *W(n + 8) = 0xFFF00000u; *W(n + 108) = 0x30000; *W(n + 116) = 0x180000; *H(n + 26) = 0x30; }
+    ARG(0) = (uint32_t)(int32_t)S8(f + 338); ARG(1) = (uint32_t)(int32_t)S8(f + 376); f_0889DB48(c);
+    ARG(0) = ((uint32_t)(int32_t)S16(BATTLE + 102) << 2) + 0x68D; ARG(1) = 0x1B; ARG(2) = 4; f_088969BC(c);
+}
+
+/* The free select slot by the heap match's bits: 0 with none in 0xF0, 1 with none in 0xF00, 2 with
+   none in 0xF000, else `was`. */
+static uint32_t free_slot_by(uint32_t bits, uint32_t was) {
+    if ((bits & 0xF0) == 0) return 0;
+    if ((bits & 0xF00) == 0) return 1;
+    if ((bits & 0xF000) == 0) return 2;
+    return was;
+}
+
+/* A fighter's select pictures from a slot's picture copy (and 0x208 past it). */
+static void fighter_select_pictures(gaddr f, uint32_t slot) {
+    uint32_t v = *W(slot_picture_note_at(slot));
+    *W(*W(f + 416) + 192) = v;
+    *W(*W(f + 416) + 196) = v + 0x208;
+}
+
+/* (): the two fighters' select-slot pictures: the live characters kept; each fighter (bit 0 / 1 of the
+   heap match) takes the slot it already has, or a free one is found and loaded with its character;
+   then their lists are their sides and 0x08812FCC runs on both. With no free slot the last one stays
+   (at first what the caller leaves in s3, as the PSP code reads it). */
+SFA_FUNC(08815D60, fighters_select_slots) {
+    uint32_t slot = c->r[19];
+    for (uint32_t i = 0; i < 3; i++) *H(slot_character_at(i)) = *H(slot_character_live_at(i));
+    for (uint32_t side = 0; side < 2; side++) {
+        gaddr f = fighter_at(side);
+        ARG(0) = slot_character_at(0); f_088158A4(c);
+        uint32_t bits = c->r[2];
+        if (bits & (1u << side)) fighter_select_pictures(f, *W(SLOTS_USED + 4 * side));
+        else {
+            slot = free_slot_by(bits, slot);
+            ARG(0) = f; f_08812FD4(c);
+            ARG(0) = side; ARG(1) = c->r[2] & 0xFFFF; ARG(2) = slot; f_08813538(c);
+            fighter_select_pictures(f, slot);
+        }
+    }
+    *H(fighter_at(0) + 86) = (uint16_t)(int32_t)S8(fighter_at(0) + 337);
+    *H(fighter_at(1) + 86) = (uint16_t)(int32_t)S8(fighter_at(1) + 337);
+    ARG(0) = fighter_at(0); f_08812FCC(c);
+    ARG(0) = fighter_at(1); f_08812FCC(c);
+}
+
+/* ---- the VS screen's name plate and the portrait's steps ---- */
+
+#define PLATE_X        0x08A1776Cu   /* s16 by +3 (+0x10 for side 1) */
+#define PLATE_PIECES   0x08A17360u
+
+void f_08858B00(Cpu *c);   /* (object, n): its picture */
+void f_088589FC(Cpu *c);   /* (object) */
+void f_0889CE64(Cpu *c);   /* (): the portraits may move on */
+
+/* (plate): the VS screen's name plate set up: on a step, at (PLATE_X by +3, 0xB6) with its layer and
+   look, its picture by +3, its pieces; then 0x088589FC. */
+SFA_FUNC(0885893C, vs_name_plate_set) {
+    gaddr o = ARG(0);
+    *B(o + 11) = 0;
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *B(o + 14) = 0;
+    *H(o + 24) = 7;
+    *B(o + 12) = 1; *B(o + 13) = 0x17;
+    *H(o + 82) = 9;
+    uint8_t which = *B(o + 3);
+    uint32_t i = S8(o + 78) != 0 ? which + 0x10u : which;
+    *H(o + 18) = (uint16_t)S16(PLATE_X + i * 2);
+    *H(o + 22) = 0xB6;
+    *H(o + 86) = 5;
+    *W(o + 148) = 6;
+    ARG(0) = o; ARG(1) = (uint32_t)(int32_t)(int16_t)which; ARG(2) = 6; f_08858B00(c);
+    *W(o + 156) = PLATE_PIECES;
+    ARG(0) = o; f_088589FC(c);
+}
+
+/* (portrait, fighter): when the portraits may move on, gone with +10 bit 7, else on a step; then kept
+   to its fighter. */
+SFA_FUNC(0889B344, vs_portrait_step_end) {
+    gaddr o = ARG(0), f = ARG(1);
+    f_0889CE64(c);
+    if (c->r[2] != 0) {
+        if (*B(o + 10) & 0x80) { ARG(0) = o; f_088231C8(c); }
+        else *B(o + 6) = (uint8_t)(*B(o + 6) + 1);
+    }
+    ARG(0) = o; ARG(1) = f; f_0889B3B4(c);
+}
+
+/* (portrait, fighter): when the portraits may move on, on a step with x from +114; then kept to its
+   fighter. */
+SFA_FUNC(0889B254, vs_portrait_step_in) {
+    gaddr o = ARG(0), f = ARG(1);
+    f_0889CE64(c);
+    if (c->r[2] != 0) {
+        *B(o + 6) = (uint8_t)(*B(o + 6) + 1);
+        *H(o + 18) = (uint16_t)S16(o + 114);
+    }
+    ARG(0) = o; ARG(1) = f; f_0889B3B4(c);
+}
+
+/* (portrait, fighter): on a step (+114 from +112, +96 cleared) once the fighter is ready: with +10 bit 7
+   when the other side's fighter's +78 low nibble is 0xF, else when this one's +78 bit 0 is set; then
+   kept to its fighter. */
+SFA_FUNC(0889B2AC, vs_portrait_wait) {
+    gaddr o = ARG(0), f = ARG(1);
+    int go;
+    if (*B(o + 10) & 0x80) go = (S8(fighter_at(S8(f + 337) != 0 ? 0 : 1) + 78) & 0xF) == 0xF;
+    else go = (S8(f + 78) & 1) != 0;
+    if (go) {
+        *B(o + 6) = (uint8_t)(*B(o + 6) + 1);
+        *H(o + 114) = (uint16_t)S16(o + 112);
+        *W(o + 96) = 0;
+    }
+    ARG(0) = o; ARG(1) = f; f_0889B3B4(c);
+}
+
+/* ---- three fighters' select slots shown ---- */
+
+void f_08815F9C(Cpu *c);   /* (a, b, c): three fighters' select slots */
+
+/* (a, b, c): the slots' live characters kept, the three fighters' select slots set and each one's
+   pictures put up. */
+SFA_FUNC(088131E0, fighters_select_slots_3_show) {
+    gaddr fa = ARG(0), fb = ARG(1), fc = ARG(2);
+    for (uint32_t slot = 0; slot < 3; slot++) *H(slot_character_at(slot)) = (uint16_t)S16(slot_character_live_at(slot));
+    ARG(0) = fa; ARG(1) = fb; ARG(2) = fc; f_08815F9C(c);
+    ARG(0) = fa; f_08812FCC(c);
+    ARG(0) = fb; f_08812FCC(c);
+    ARG(0) = fc; f_08812FCC(c);
+}
+
+/* ---- three fighters' select-slot pictures ---- */
+
+#define LINEUP_SLOT_ROWS 0x08A05874u   /* s8 by 4 x line-up + side: the row of SLOTS_USED */
+
+void f_08813538(Cpu *c);   /* (side, character, slot): a slot loaded */
+
+/* (a, b, c): three fighters' select-slot pictures: each one (its bit of the heap match) takes the slot
+   its line-up row already has, or a free one is found and loaded with its character; then +86 = each
+   one's side. With no free slot the last one stays (at first what the caller leaves in s4, as the PSP
+   code reads it). */
+SFA_FUNC(08815F9C, fighters_select_slots_3) {
+    const gaddr fs[3] = { ARG(0), ARG(1), ARG(2) };
+    uint32_t slot = c->r[20];
+    for (uint32_t n = 0; n < 3; n++) {
+        gaddr f = fs[n];
+        ARG(0) = slot_character_at(0); f_088158A4(c);
+        uint32_t bits = c->r[2];
+        if (bits & (1u << n)) {
+            uint32_t row = (uint32_t)(int32_t)S8(LINEUP_SLOT_ROWS + ((uint32_t)(int32_t)S16(BATTLE + 56) << 2) + (uint32_t)(int32_t)S8(f + 337));
+            fighter_select_pictures(f, *W(SLOTS_USED + 4 * row));
+        } else {
+            slot = free_slot_by(bits, slot);
+            ARG(0) = f; f_08812FD4(c);
+            ARG(0) = (uint32_t)(int32_t)S8(f + 337); ARG(1) = c->r[2] & 0xFFFF; ARG(2) = slot; f_08813538(c);
+            fighter_select_pictures(f, slot);
+        }
+    }
+    for (uint32_t n = 0; n < 3; n++) *H(fs[n] + 86) = (uint16_t)(int32_t)S8(fs[n] + 337);
+}
+
+/* ---- the VS screen's name banner, and a select-screen fighter picture ---- */
+
+#define BOSS_FLAGS     (0x09358410u + 280)   /* s8, 0x354 bytes by side */
+#define NAME_ANIMS     0x08A27730u   /* u32: 8 bytes by choice from +8; +16 the boss's */
+#define PICTURE_ANIMS  0x08A27A4Cu   /* u32 by choice, from +4: 8 bytes by character */
+#define SHOW_ROWS      0x08A2A126u   /* u8 by 4 x line-up + side */
+
+void f_08898308(Cpu *c);   /* (banner): at once */
+void f_08898954(Cpu *c);   /* (picture) */
+void f_0889697C(Cpu *c);   /* (character, choice, shade, slot): its palette */
+
+/* Whether this match shows the special rows: modes 0x13, 0xD and 0x11; or, with a fight state (BATTLE
+   +79), GAME +137 or BATTLE +159 set, the object's +127 at 4. */
+static int banner_special_rows(gaddr o) {
+    int32_t m = S8(GAME + 114);
+    if (m == 0x13 || m == 0xD || m == 0x11) return 1;
+    if (S8(BATTLE + 79) != 0 || S8(GAME + 137) != 0 || S8(BATTLE + 159) != 0) return S8(o + 127) == 4;
+    return 0;
+}
+
+/* (banner): the VS screen's fighter name banner (its fighter at +92). Its first frame sets it up (drawn
+   as a plain piece unless 0x088D5E44 says so without GAME +146), y 0x35 (0x3D for line-up 3 or the
+   special rows), its slot 0xC + display side, its picture 0x3D + side, its palette (the choice's, or
+   the boss's), +4 = 2 when the fighter is out (+431 for a person, or +371 = 2), and its name
+   animation as for the drawing. Later it moves on at once with the labels showing at once, or at GAME
+   +20's low byte 0x1F. */
+SFA_FUNC_WRAPPED(08898F5C, vs_name_banner, anthology_vs_banner) {
+    gaddr o = ARG(0);
+    if (*B(o + 5) != 0) {
+        if (S8(BATTLE + 81) != 0) {
+            *B(o + 5) = 0;
+            *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+            ARG(0) = o; f_08898308(c);
+        } else if (((uint32_t)(int32_t)S16(GAME + 20) & 0xFF) == 0x1F) {
+            *B(o + 5) = 0;
+            *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+        }
+        return;
+    }
+    gaddr f = *W(o + 92);
+    *B(o + 5) = 1;
+    ARG(0) = 1; f_088D5E44(c);
+    if (c->r[2] == 0 || S8(GAME + 146) != 0) { *W(o + 148) = 0; *H(o + 86) = 8; }
+    ARG(0) = o; ARG(1) = 0; f_0889CFE8(c);
+    *H(o + 22) = (S16(BATTLE + 56) == 3 || banner_special_rows(o)) ? 0x3D : 0x35;
+    ARG(0) = f; f_088988FC(c);
+    int32_t side = (int16_t)(c->r[2] & 0xFF);
+    uint32_t slot = (uint32_t)(side + 0xC);
+    *B(o + 12) = 1;
+    *B(o + 13) = (uint8_t)slot;
+    ARG(0) = o; ARG(1) = (uint32_t)(side + 0x3D); f_0889CEE4(c);
+    int32_t s = S8(f + 337);
+    int boss = s < 2 && S8(BOSS_FLAGS + (uint32_t)(s * 0x354)) != 0;
+    ARG(0) = boss ? 0x147 : (uint32_t)(int32_t)S8(f + 386) + 0x145; ARG(1) = slot; ARG(2) = 1; f_088969BC(c);
+    if ((S8(f + 431) != 0 && S8(f + 373) == 0) || S8(f + 371) == 2) *B(o + 4) = 2;
+    f_088D5E44(c);
+    if (c->r[2] == 0 || S8(GAME + 146) != 0) {
+        ARG(0) = o;
+        ARG(1) = boss ? *W(NAME_ANIMS + 16) : *W(NAME_ANIMS) + ((uint32_t)(int32_t)S8(f + 386) << 3) + 8;
+        f_0882196C(c);
+    }
+}
+
+/* (picture): a select-screen fighter picture's set-up (its fighter at +92): on a step, drawn as kind
+   0xB, 0x08898954; then by the match its facing (from the display side), its slot (4 x the row) and its
+   picture (0x1B + 8 x +10, 6 more for type 4), from the line-up, the fighter's side, who is a person
+   (GAME +57), the fight state and the special rows (character 0xA takes shade 2; 0x1F the other row);
+   y 0x78 (or from +10 = 2 on, the motion kept and y from +114); then its palette (0x25 as 0x15) and its
+   animation by its choice and character. */
+SFA_FUNC(08898988, select_fighter_picture) {
+    gaddr o = ARG(0), f = *W(o + 92);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    uint32_t shade = (uint32_t)(int32_t)S8(f + 376) & 0xFFFF;
+    *H(o + 86) = 0xB;
+    *W(o + 148) = 0;
+    *W(o + 164) = 1;
+    ARG(0) = o; f_08898954(c);
+    ARG(0) = f; f_088988FC(c);
+    uint32_t side = c->r[2], pic = side, row = side;
+    int32_t lineup = S16(BATTLE + 56);
+    if (lineup != 0) {
+        int32_t s = S8(f + 337), people = S8(GAME + 57);
+        row = (uint32_t)s;
+        int to_rows = lineup == 3 || (people & (1 << (s & 31))) || S8(BATTLE + 79) != 0 || S8(o + 127) == 4;
+        if (!to_rows) {
+            int32_t ch = S8(f + 338);
+            if (ch == 0xA) { shade = 2; row = side; }
+            else {
+                uint32_t other = (people & 2) == 0;
+                if (ch == 0x1F) other ^= 1;
+                pic = (people & 1) == 0 ? other + 2 : 5 - other;
+                row = ch == 0x1F ? 2 : side;
+            }
+        } else if (banner_special_rows(o)) {
+            if (lineup == 1) {
+                if ((s & 2) == 0) pic = (uint32_t)(s + 2);
+                else { pic = (uint32_t)(7 - s); if (s == 2) *B(o + 9) = (uint8_t)(*B(o + 9) + 1); }
+            } else pic = (s & 2) == 0 ? (uint32_t)(5 - s) : (uint32_t)s;
+            row = *B(SHOW_ROWS + ((uint32_t)lineup << 2) + (uint32_t)s);
+        } else if ((s & 2) == 0) pic = (S8(GAME + 57) & 1) == 0 ? (uint32_t)(5 - s) : (uint32_t)(s + 2);
+    }
+    *B(o + 12) = 0xFF;
+    *B(o + 11) = (uint8_t)((side ^ 1) & 1);
+    *B(o + 13) = (uint8_t)(row << 2);
+    if (*B(o + 3) == 4) pic += 6;
+    ARG(0) = o; ARG(1) = pic + ((uint32_t)*B(o + 10) << 3) + 0x1B; f_0889CEE4(c);
+    if (*B(o + 10) < 2) *H(o + 22) = 0x78;
+    else {
+        *W(o + 100) = *W(o + 96);
+        *W(o + 108) = *W(o + 104);
+        *H(o + 22) = (uint16_t)S16(o + 114);
+        *H(o + 114) = 0x78;
+    }
+    uint32_t ch = (uint32_t)(int32_t)S8(f + 338);
+    if (ch == 0x25) ch = 0x15;
+    ARG(0) = ch; ARG(1) = (uint32_t)(int32_t)S8(f + 386); ARG(2) = shade; ARG(3) = *B(o + 13); f_0889697C(c);
+    ARG(0) = o; ARG(1) = *W(PICTURE_ANIMS + ((uint32_t)(int32_t)S8(f + 386) << 2) + 4) + (ch << 3); f_0882196C(c);
+}
+
+/* ---- a palette from a list, and a name panel's set-up ---- */
+
+void f_088A0594(Cpu *c);   /* (object, n): its speed */
+void f_088A053C(Cpu *c);   /* (object, n) */
+
+/* (-, reader): the next of a list of half-words (bit 15 ends it, back to the first): palette 0x20 + it
+   into the list's slot (its second half-word); the list's first half-word kept at +4. */
+SFA_FUNC(0889FCCC, palette_from_list) {
+    gaddr r = ARG(1), p = *W(r);
+    uint32_t i = *H(r + 6);
+    *H(r + 4) = *H(p);
+    uint32_t slot = *H(p + 2), e = *H(p + 4 + i * 2);
+    if (e & 0x8000) { i = 0; e = *H(p + 4); }
+    *H(r + 6) = (uint16_t)(i + 1);
+    ARG(0) = e + 0x20; ARG(1) = slot; ARG(2) = 1; f_088969BC(c);
+}
+
+/* (panel, from): a name panel set up from another (its look +14 / +15, layer +24 and +38), drawn as kind
+   8, facing and +36 / +148 cleared, on a step; its speed from +38 and +36 from the other's +77. */
+SFA_FUNC(088A01BC, name_panel_setup_77) {
+    gaddr o = ARG(0), src = ARG(1);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *W(o + 148) = 0;
+    *H(o + 86) = 8;
+    *B(o + 11) = 0;
+    *B(o + 14) = *B(src + 14);
+    *B(o + 15) = *B(src + 15);
+    *H(o + 24) = *H(src + 24);
+    int16_t b38 = S16(src + 38);
+    *H(o + 36) = 0;
+    *H(o + 38) = (uint16_t)b38;
+    ARG(0) = o; ARG(1) = (uint32_t)(int32_t)b38; f_088A0594(c);
+    ARG(0) = o; ARG(1) = (uint32_t)(int32_t)S8(src + 77) & 0xFFFF; f_088A053C(c);
+}
+
+/* ---- the ISM box's steps ---- */
+
+void f_0889AD44(Cpu *c);   /* (box) */
+
+/* The ISM box: when the portraits may move on, on a step (and with `set_x` x from +114); then the box
+   and drawn. */
+static void ism_box_step(Cpu *c, gaddr o, int set_x) {
+    f_0889CE64(c);
+    if (c->r[2] != 0) {
+        int16_t x = S16(o + 114);
+        *B(o + 6) = (uint8_t)(*B(o + 6) + 1);
+        if (set_x) *W(o + 16) = (uint32_t)x << 16;
+    }
+    ARG(0) = o; f_0889AD44(c);
+    ARG(0) = o; f_088215C4(c);
+}
+
+/* (box): the ISM box waiting. */
+SFA_FUNC(0889ACFC, ism_box_wait) { ism_box_step(c, ARG(0), 0); }
+
+/* (box): the ISM box arriving. */
+SFA_FUNC(0889AC50, ism_box_arrive) { ism_box_step(c, ARG(0), 1); }
+
+/* (box, row): once the row's +78 has bit 1 (confirmed), on a step, +114 from +112 and its speed
+   cleared; then the box and drawn. */
+SFA_FUNC(0889ACA4, ism_box_confirmed) {
+    gaddr o = ARG(0);
+    if (S8(ARG(1) + 78) & 2) {
+        int16_t y = S16(o + 112);
+        *B(o + 6) = (uint8_t)(*B(o + 6) + 1);
+        *H(o + 114) = (uint16_t)y;
+        *W(o + 96) = 0;
+    }
+    ARG(0) = o; f_0889AD44(c);
+    ARG(0) = o; f_088215C4(c);
+}
+
+/* ---- the ISM box ---- */
+
+#define ISM_BOX_Y      0x08A2A9DCu   /* s16 by ISM + 1 */
+
+/* (box): the ISM box: when its fighter's ISM (+386) changed it is kept (+80) with its height from the
+   table; its blink (+0x52 the frame 0 - 3, +0x53 the count from 6) steps on; when the frame or the ISM
+   changed, palette 0x138 + 4 x (ISM + 1) + frame into slot 0x14 + the fighter's side. */
+SFA_FUNC(0889AD44, ism_box) {
+    gaddr o = ARG(0), f = *W(o + 92), blink = o + 0x52;
+    int8_t ism = S8(f + 386);
+    if (S8(o + 80) != ism) {
+        *B(o + 80) = (uint8_t)ism;
+        *H(o + 22) = (uint16_t)S16(ISM_BOX_Y + (uint32_t)(ism + 1) * 2);
+    }
+    int8_t now = S8(o + 80);
+    *B(blink + 1) = (uint8_t)(*B(blink + 1) - 1);
+    if (*B(blink + 1) == 0) {
+        *B(blink + 1) = 6;
+        *B(blink) = (uint8_t)((*B(blink) + 1) & 3);
+    } else if (S8(o + 81) == now) return;
+    *B(o + 81) = (uint8_t)now;
+    ARG(0) = ((uint32_t)(now + 1) << 2) + *B(blink) + 0x138; ARG(1) = (uint32_t)(S8(f + 337) + 0x14); ARG(2) = 1;
+    f_088969BC(c);
+}
+
+/* ---- the select screen's big portrait's steps, the objects arriving, a name panel ---- */
+
+void f_0889CEA4(Cpu *c);   /* (object): arrived */
+void f_0889EAE0(Cpu *c); void f_0889EF00(Cpu *c);
+
+/* (portrait, fighter): when the portraits may move on, on a step; then kept to its fighter. */
+SFA_FUNC(0889AAC0, select_portrait_step) {
+    gaddr o = ARG(0), f = ARG(1);
+    f_0889CE64(c);
+    if (c->r[2] != 0) *B(o + 6) = (uint8_t)(*B(o + 6) + 1);
+    ARG(0) = o; ARG(1) = f; f_0889D074(c);
+}
+
+/* (portrait, fighter): on a step (+114 from +112, +96 cleared) once the fighter's +78 bit 0 is set;
+   then kept to its fighter. */
+SFA_FUNC(0889AA6C, select_portrait_wait) {
+    gaddr o = ARG(0), f = ARG(1);
+    if (S8(f + 78) & 1) {
+        *B(o + 6) = (uint8_t)(*B(o + 6) + 1);
+        *H(o + 114) = (uint16_t)S16(o + 112);
+        *W(o + 96) = 0;
+    }
+    ARG(0) = o; ARG(1) = f; f_0889D074(c);
+}
+
+/* (portrait, fighter): when the portraits may move on, on a step with x from +114; then kept to its
+   fighter. */
+SFA_FUNC(0889AA10, select_portrait_step_in) {
+    gaddr o = ARG(0), f = ARG(1);
+    f_0889CE64(c);
+    if (c->r[2] != 0) {
+        *B(o + 6) = (uint8_t)(*B(o + 6) + 1);
+        *W(o + 16) = (uint32_t)(int32_t)S16(o + 114) << 16;
+    }
+    ARG(0) = o; ARG(1) = f; f_0889D074(c);
+}
+
+/* Where an arriving object's place goes: y, x by +10, or x by +3. */
+enum { ARRIVE_Y, ARRIVE_X_10, ARRIVE_X };
+
+/* (object): with the labels showing at once, `at_once`; otherwise once `arrived` says so: on a substep,
+   its place from +114, and its bit (1 << +3, or +10) set in GAME +20. */
+static void arrive(Cpu *c, GuestFunc at_once, GuestFunc arrived, int kind) {
+    gaddr o = ARG(0);
+    if (S8(BATTLE + 81) != 0) { ARG(0) = o; at_once(c); return; }
+    ARG(0) = o; arrived(c);
+    if (c->r[2] == 0) return;
+    *B(o + 5) = (uint8_t)(*B(o + 5) + 1);
+    int16_t v = S16(o + 114);
+    unsigned bit;
+    if (kind == ARRIVE_Y) { *H(o + 22) = (uint16_t)v; *H(o + 20) = 0; bit = *B(o + 3); }
+    else if (kind == ARRIVE_X_10) { *H(o + 18) = (uint16_t)v; *H(o + 16) = 0; bit = *B(o + 10); }
+    else { *W(o + 16) = (uint32_t)v << 16; bit = *B(o + 3); }
+    *H(GAME + 20) = (uint16_t)((uint32_t)(int32_t)S16(GAME + 20) | (1u << (bit & 31)));
+}
+
+/* (object): arriving down to its y. */
+SFA_FUNC(0889EB40, arrive_y) { arrive(c, f_0889EAE0, f_0889CEA4, ARRIVE_Y); }
+
+/* (object): arriving across to its x (its bit by +10). */
+SFA_FUNC(0889EF94, arrive_x_10) { arrive(c, f_0889EF00, f_0889CE64, ARRIVE_X_10); }
+
+/* (object): arriving across to its x. */
+SFA_FUNC(0889F76C, arrive_x) { arrive(c, f_0889F7F4, f_0889CE64, ARRIVE_X); }
+
+/* (panel, from): a name panel set up from another (its look, layer and +38), drawn as kind 8, facing
+   and +36 / +148 cleared, on a step; its speed from +38 and +36 from 0x18 + its fighter's side. */
+SFA_FUNC(088A02EC, name_panel_setup) {
+    gaddr o = ARG(0), src = ARG(1), f = *W(src + 92);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *W(o + 148) = 0;
+    *H(o + 86) = 8;
+    *B(o + 11) = 0;
+    *B(o + 14) = *B(src + 14);
+    *B(o + 15) = *B(src + 15);
+    *H(o + 24) = *H(src + 24);
+    int16_t b38 = S16(src + 38);
+    *H(o + 36) = 0;
+    *H(o + 38) = (uint16_t)b38;
+    ARG(0) = o; ARG(1) = (uint32_t)(int32_t)b38; f_088A0594(c);
+    ARG(0) = o; ARG(1) = (uint32_t)(S8(f + 337) + 0x18) & 0xFFFF; f_088A053C(c);
+}
+
+/* ---- the menus' choice and cursor steps ---- */
+
+void f_0889C640(Cpu *c); void f_0889CCD4(Cpu *c); void f_0889C954(Cpu *c); void f_0889D01C(Cpu *c);
+
+/* (menu, x): when the portraits may move on, on a step (with `keep` x from +114); then `then`
+   (menu, x), and drawn when `draw`. */
+static void step_when(Cpu *c, int keep, GuestFunc then, int draw) {
+    gaddr m = ARG(0), x = ARG(1);
+    f_0889CE64(c);
+    if (c->r[2] != 0) {
+        uint32_t k = *H(m + 114);
+        *B(m + 6) = (uint8_t)(*B(m + 6) + 1);
+        if (keep) *W(m + 16) = (uint32_t)(int32_t)(int16_t)k << 16;
+    }
+    ARG(0) = m; ARG(1) = x; then(c);
+    if (draw) { ARG(0) = m; f_088215C4(c); }
+}
+
+/* (menu, x): a choice's step. */
+SFA_FUNC(0889C5AC, menu_choice_step) { step_when(c, 0, f_0889C640, 1); }
+
+/* (menu, x): a choice's step, x kept. */
+SFA_FUNC(0889C4D4, menu_choice_step_keep) { step_when(c, 1, f_0889C640, 1); }
+
+/* (menu, x): the game cursor's step, x kept. */
+SFA_FUNC(0889CBC4, menu_cursor_game_keep) { step_when(c, 1, f_0889CCD4, 0); }
+
+/* (menu, item): with the item's +78 bit `bit` on a step, +114 from +112, +96 cleared and the cursor's
+   cue; then `then` (menu, item). */
+static void confirm(Cpu *c, uint32_t bit, GuestFunc then) {
+    gaddr m = ARG(0), item = ARG(1);
+    if (S8(item + 78) & bit) {
+        int32_t k = S16(m + 112);
+        *B(m + 6) = (uint8_t)(*B(m + 6) + 1);
+        *H(m + 114) = (uint16_t)k;
+        *W(m + 96) = 0;
+        ARG(0) = m; f_0889D01C(c);
+    }
+    ARG(0) = m; ARG(1) = item; then(c);
+}
+
+/* (menu, item): an item confirmed (bit 2). */
+SFA_FUNC(0889C8A0, menu_item_confirm) { confirm(c, 4, f_0889C954); }
+
+/* (menu, item): the game confirmed (bit 3). */
+SFA_FUNC(0889CC20, menu_game_confirm) { confirm(c, 8, f_0889CCD4); }

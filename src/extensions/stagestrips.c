@@ -148,7 +148,7 @@ static int strip_folder(int stage, char *out, size_t n) {
 
 static int alloc_texture(void) {
     if (tex) return 1;
-    uint32_t m = rt_alloc(TEX_W * TEX_H * 2 + 0x100, 1, 256, "stage strips");
+    uint32_t m = rt_alloc_ext(TEX_W * TEX_H * 2 + 0x100, 256, "stage strips");
     if (!m) return 0;
     tex = m;
     desc = m + TEX_W * TEX_H * 2;

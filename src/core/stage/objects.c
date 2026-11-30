@@ -1584,3 +1584,168 @@ SFA_FUNC(0887EDD8, stage_object_palettes) {
     *H(object + 112) = *H(PALETTE_ROWS + 2 * kind + 8);
     CALL5(f_0880AEA8, 0, *W(STAGE_COLOURS) + ((uint32_t)S16(object + 112) << 5), 0, 0x14, 1);
 }
+
+/* ---- a thrown piece with its shadow ---- */
+
+#define THROWN_ANIMS   0x08A165A8u   /* the piece's animation by +3 */
+#define SHADOW_KIND    0x4F
+#define SHADOW_TYPE    7
+
+void f_08822F1C(Cpu *c);   /* (kind, type): an object from the pool of 16 */
+
+/* (object): lit, its animation by +3, drawn; thrown up and back (speeds -0x15000 / 0x7000, pulls 0 /
+   -0x800), +112 -1; its shadow made at height 0x30 following it (layer 1). Drawn again. */
+SFA_FUNC(08853CC0, thrown_with_shadow) {
+    gaddr o = ARG(0);
+    *B(o + 15) = 1; *B(o + 4) = 1; *B(o + 12) = 0;
+    *H(o + 86) = 4;
+    ARG(0) = o; ARG(1) = *W(THROWN_ANIMS + *B(o + 3) * 4); f_0882196C(c);
+    ARG(0) = o; f_08821424(c);
+    *W(o + 96) = 0xFFFEB000u;
+    *W(o + 104) = 0;
+    *W(o + 100) = 0x7000;
+    *W(o + 108) = 0xFFFFF800u;
+    *B(o + 116) = 0;
+    *H(o + 112) = 0xFFFF;
+    ARG(0) = SHADOW_KIND; ARG(1) = SHADOW_TYPE; f_08822F1C(c);
+    gaddr shadow = c->r[2];
+    if (shadow != 0) {
+        *H(shadow + 18) = *H(o + 18);
+        *H(shadow + 22) = 0x30;
+        *B(shadow + 78) = 1; *B(shadow + 11) = 0; *B(shadow + 14) = 2;
+        *H(shadow + 26) = 0; *H(shadow + 24) = 7;
+        *B(shadow + 9) = 1;
+        *H(shadow + 38) = 6; *H(shadow + 86) = 4;
+        *W(shadow + 148) = 7; *W(shadow + 164) = 1;
+        *W(shadow + 88) = o;
+        *B(shadow + 160) = 0xFF;
+    }
+    ARG(0) = o; f_08821424(c);
+}
+
+/* ---- a flock of four by row ---- */
+
+#define FLOCK_ROWS     0x08A15FBCu   /* 0x48 bytes: four x (u16) a row, 0xFFFF ends one */
+#define FLOCK_KIND     0x48
+#define FLOCK_FAST     0xFFE80000u   /* the speed between camera x 4864 and 12288 */
+#define FLOCK_SLOW     0xFFF60000u
+
+void f_089F3430(Cpu *c);   /* (to, from, n): memcpy */
+void f_08821368(Cpu *c);   /* (): a random number */
+
+static uint32_t random_number(Cpu *c) { f_08821368(c); return c->r[2]; }
+
+/* (-, row): up to four flying objects of kind 0x48 from the row's x list: each at x + random 0 - 31, high (0x10)
+   one time in four else 0x20, less random 0 - 31; flying left fast in the middle of the stage, else
+   slowly. The rows are copied to the stack, as the PSP code reads them (rows past the ninth read on
+   into its saved values). */
+SFA_FUNC(08852DB0, flock_by_row) {
+    uint32_t row = ARG(1) & 0xFF;
+    c->r[29] -= 0x90;
+    gaddr sp = c->r[29], list = sp + 0x10 + row * 8;
+    ARG(0) = sp + 0x10; ARG(1) = FLOCK_ROWS; ARG(2) = 0x48; f_089F3430(c);
+    *W(sp + 88) = LAYER_0;      /* the PSP code keeps these beside the rows: a row past the */
+    *W(sp + 92) = list - 0x10;  /* ninth reads them as its places */
+    for (uint32_t i = 0; i < 4; i++) {
+        uint32_t x = *H(list + i * 2);
+        if (x == 0xFFFF) break;
+        ARG(0) = FLOCK_KIND; ARG(1) = 0; f_08822F1C(c);
+        gaddr o = c->r[2];
+        if (o == 0) break;
+        uint32_t high = (random_number(c) & 3) == 0;
+        *H(o + 18) = (uint16_t)x;
+        *B(o + 3) = (uint8_t)high;
+        *H(o + 18) = (uint16_t)(S16(o + 18) + (int32_t)(random_number(c) & 0x1F));
+        *H(o + 22) = high ? 0x10 : 0x20;
+        *H(o + 22) = (uint16_t)(S16(o + 22) - (int32_t)(random_number(c) & 0x1F));
+        int32_t camera_x = S16(LAYER_0 + 18) + S16(o + 18);
+        *W(o + 96) = (camera_x >= 4864 && camera_x < 12289) ? FLOCK_FAST : FLOCK_SLOW;
+        *B(o + 9) = 0; *B(o + 78) = 1; *B(o + 11) = 0; *B(o + 14) = 0;
+        *H(o + 26) = 0; *H(o + 24) = 3; *H(o + 38) = 0;
+        *W(o + 164) = 1;
+        *H(o + 86) = 0xF;
+        *W(o + 148) = 0;
+    }
+    c->r[29] += 0x90;
+}
+
+/* ---- a critter wandering the stage ---- */
+
+#define CR_FACES       112           /* s16: 1 right, -1 left */
+#define CR_WAIT        116           /* u8: frames it rests; 0 while walking */
+#define CR_MAY_REST    76            /* s8 */
+#define CR_PACED       77            /* s8: its pace from the way it faces */
+#define CR_FRAMES      82            /* s16 */
+#define CR_FLOOR       64
+#define CR_RIGHT_EDGE  1120
+#define CR_LEFT_EDGE   160
+#define CR_PACE        0x15000
+#define CRITTER_LEFT   0x08A165A8u   /* the animation facing left */
+#define CRITTER_RIGHT  0x08A165ACu
+#define B_HALT_37      37
+#define B_HALT_52      52
+#define G_FRAME_32     32
+
+void f_08821044(Cpu *c);   /* (object): moved by its speeds */
+void f_088219B0(Cpu *c);   /* (object): animated */
+
+/* (critter): unless the fight is halted. Walking, it moves and animates down to the floor; there, when
+   it may rest, one time in four it rests 60 - 123 frames with a slowing pace; now and then it hops; when
+   paced, its pace from the way it faces; at the edges it turns. Resting, it counts down, or eases its
+   pace toward the way it faces every other frame. Drawn if on screen. */
+SFA_FUNC(0885414C, critter_step) {
+    gaddr o = ARG(0);
+    if ((S8(BATTLE + B_HALT_37) | S8(BATTLE + B_HALT_52)) != 0) { ARG(0) = o; f_08821424(c); return; }
+    uint32_t wait = *B(o + CR_WAIT);
+    if (wait == 0) {
+        ARG(0) = o; f_08821044(c);
+        ARG(0) = o; f_088219B0(c);
+        if (S16(o + 22) < CR_FLOOR) *H(o + 22) = CR_FLOOR;
+        if (S16(o + 22) == CR_FLOOR) {
+            if (S8(o + CR_MAY_REST) != 0 && (random_number(c) & 3) == 0) {
+                *B(o + CR_WAIT) = (uint8_t)((random_number(c) & 0x3F) + 0x3C);
+                *B(o + CR_MAY_REST) = 0;
+                *H(o + CR_FRAMES) = 0;
+                if (S16(o + CR_FACES) == 1) { *W(o + 96) = 0xA000; *W(o + 104) = 0xFFFFFE00u; }
+                else { *W(o + 96) = 0xFFFF6000u; *W(o + 104) = 0x200; }
+            }
+            if (((random_number(c) + *B(GAME + G_FRAME_32)) & 0x1F) != 0) { *W(o + 100) = 0; *W(o + 108) = 0; }
+            else {
+                *W(o + 100) = 0x7000;
+                *W(o + 108) = 0xFFFFFC00u - ((random_number(c) & 3) << 8);
+            }
+        }
+        if (S8(o + CR_PACED) != 0) {
+            uint32_t pace = (uint32_t)((int64_t)S16(o + CR_FACES) * CR_PACE);
+            *W(o + 96) = pace + ((random_number(c) & 7) << 12);
+        }
+        int32_t x = S16(o + 18);
+        if (S16(o + CR_FACES) == 1) {
+            if (x > CR_RIGHT_EDGE) {
+                *W(o + 96) = (uint32_t)-CR_PACE;
+                *H(o + CR_FACES) = 0xFFFF;
+                ARG(0) = o; ARG(1) = *W(CRITTER_LEFT); f_0882196C(c);
+            }
+        } else if (x < CR_LEFT_EDGE) {
+            *W(o + 96) = CR_PACE;
+            *H(o + CR_FACES) = 1;
+            ARG(0) = o; ARG(1) = *W(CRITTER_RIGHT); f_0882196C(c);
+        }
+    } else {
+        if (wait == 1) {
+            *W(o + 96) = S16(o + CR_FACES) == 1 ? (uint32_t)CR_PACE : (uint32_t)-CR_PACE;
+            *W(o + 104) = 0;
+        }
+        if (S8(o + CR_MAY_REST) != 0) *B(o + CR_WAIT) = (uint8_t)(wait - 1);
+        else {
+            if (S16(o + CR_FRAMES) & 1) { ARG(0) = o; f_088219B0(c); }
+            uint32_t v = *W(o + 96) + *W(o + 104);
+            if (S16(o + CR_FACES) == 1) { if ((int32_t)v < 0) v = 1; }
+            else { if ((int32_t)v >= 0) v = 0xFFFFFFFFu; }
+            *W(o + 96) = v;
+            *W(o + 16) += v;
+            *H(o + CR_FRAMES) = (uint16_t)(S16(o + CR_FRAMES) + 1);
+        }
+    }
+    ARG(0) = o; f_08821424(c);
+}

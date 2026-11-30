@@ -114,3 +114,33 @@ SFA_FUNC(088D6D74, rect_pulse) {
     c->r[2] = (uint32_t)h;
     f_0880E788(c);
 }
+
+/* ---- the two black side bands ---- */
+
+#define BANDS          0x08AD92F0u   /* four vertices of 12 bytes: x, y, depth (s16), colour (u32 at +8) */
+#define BAND_EDGE      0x08E75A04u   /* float: where the left band ends */
+#define BAND_SCALE     0x08E759E8u   /* float: the screen's width scale */
+
+void f_089E10D8(Cpu *c);   /* (vertices, 4, 0): a flat quad drawn */
+
+static float float_at(gaddr a) { uint32_t w = RW(a); float f; memcpy(&f, &w, 4); return f; }
+
+/* One band from x `left` to x `right`, y 8 - 0xE8 at depth 0x15, black. */
+static void band(Cpu *c, int32_t left, int32_t right) {
+    gaddr v = BANDS;
+    for (int i = 0; i < 4; i++) {
+        *W(v + i * 12 + 8) = 0xFF000000u;
+        *H(v + i * 12) = (uint16_t)(i == 0 || i == 1 ? left : right);
+        *H(v + i * 12 + 2) = i == 0 || i == 2 ? 8 : 0xE8;
+        *H(v + i * 12 + 4) = 0x15;
+    }
+    ARG(0) = v; ARG(1) = 4; ARG(2) = 0; f_089E10D8(c);
+}
+
+/* Each frame: two black bands, from x -0x30 to the left edge, and from the left edge plus 384 x the
+   width scale to x 0x1B0. */
+SFA_FUNC(0880A930, side_bands) {
+    float edge = float_at(BAND_EDGE);
+    band(c, -0x30, CVT_TRUNC(c, edge));
+    band(c, CVT_TRUNC(c, edge + float_at(BAND_SCALE) * 384.0f), 0x1B0);
+}

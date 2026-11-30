@@ -503,3 +503,296 @@ SFA_FUNC(088288F0, fight_routine_tables) {
     f_08812F90(c);
     ARG(0) = 0; f_088D7EA0(c);
 }
+
+/* ---- the list of opponents ---- */
+
+#define OPPONENT_COUNTS 0x08A0F22Eu  /* s8 by kind: how many more than one */
+#define OPPONENT_STARTS 0x08A0F234u  /* s16 by kind: where its list starts */
+#define OPPONENT_LISTS 0x08A0F23Eu
+#define NO_CHOICE      0x08A0F2D2u   /* s8 by character: takes no choice */
+#define OPPONENTS      0x09517988u
+#define OPPONENT_CHOICES 0x095179B0u
+#define G_AFTER_29     192
+
+/* (-, battle, choices): the opponents for the kind of fight (from 1): how many (kept at the battle's
+   +72) and who from the kind's list, each with its choice (0 for those that take none, else the next
+   given; -1 turns characters 4 and 6 into 0x12 and 0x14). Whoever follows character 0x29 is also kept
+   at GAME + 192. */
+SFA_FUNC(0882EBB0, opponents_list) {
+    gaddr battle = ARG(1), choices = ARG(2);
+    int32_t kind = (int16_t)(S8(battle + B_KIND) - 1);
+    int32_t more = S8(OPPONENT_COUNTS + (uint32_t)kind);
+    gaddr list = OPPONENT_LISTS + (uint32_t)(int32_t)S16(OPPONENT_STARTS + (uint32_t)(kind * 2));
+    *H(battle + B_72) = (uint16_t)more;
+    if (more + 1 > 0) { c->r[2] = OPPONENTS; c->r[3] = 6; }
+    for (int32_t i = 0; i < more + 1; i = (int16_t)(i + 1)) {
+        uint32_t character = *B(list++), choice = 0;
+        if (S8(NO_CHOICE + character) == 0) {
+            choice = *B(choices++);
+            if (choice == 0xFF) {
+                if (character == 4) character = 0x12;
+                if (character == 6) character = 0x14;
+            }
+        }
+        *B(OPPONENTS + (uint32_t)i) = (uint8_t)character;
+        *B(OPPONENT_CHOICES + (uint32_t)i) = (uint8_t)choice;
+        if (i > 0 && *B(OPPONENTS + (uint32_t)i - 1) == 0x29) *B(GAME + G_AFTER_29) = *B(OPPONENTS + (uint32_t)i);
+    }
+}
+
+/* ---- three random opponents, and a fighter's stored entry at a round's start ---- */
+
+#define F_CPU_441      441
+#define B_STAGE_100    100
+#define ENTRY_RECORDS  0x09358528u   /* 0x354 bytes by side */
+#define SAVED_RECORDS  0x09519588u   /* six of 0x354 */
+#define RECORD_BYTES   0x354u
+#define G_EDIT_137     137
+#define G_SIDES_53     53
+
+void f_0882F9D0(Cpu *c);   /* (character at, kind at, d, e): a random opponent */
+void f_0883021C(Cpu *c);   /* (character): its stage at random */
+void f_088D5E44(Cpu *c);   /* (1): a network battle */
+void f_08838C88(Cpu *c);   /* (fighter, which): its stored entry started */
+
+static void random_opponent(Cpu *c, gaddr party, uint32_t i) {
+    ARG(0) = party + 3 + i; ARG(1) = party + 6 + i;
+    ARG(2) = fighter_at(1) + 0x1B6; ARG(3) = fighter_at(1) + 0x495;
+    f_0882F9D0(c);
+}
+
+/* (): three random opponents for the second side's list (length 2) with fighter 1 the computer: the
+   second drawn again while it is the first (sixteen tries at most), the third while it is either of
+   the others; the stage at random by the first. */
+SFA_FUNC(0882FB0C, random_three) {
+    gaddr cpu = fighter_at(1);
+    *B(cpu + F_IS_CPU) = 1; *B(cpu + F_CPU_441) = 1;
+    *B(PARTY_2) = 2;
+    random_opponent(c, PARTY_2, 0);
+    uint32_t tries = 0x10;
+    do { random_opponent(c, PARTY_2, 1); tries = (tries - 1) & 0xFF; }
+    while (tries != 0 && S8(PARTY_2 + 4) == S8(PARTY_2 + 3));
+    tries = 0x10;
+    do { random_opponent(c, PARTY_2, 2); tries = (tries - 1) & 0xFF; }
+    while (tries != 0 && (S8(PARTY_2 + 5) == S8(PARTY_2 + 3) || S8(PARTY_2 + 5) == S8(PARTY_2 + 4)));
+    ARG(0) = (uint32_t)(int32_t)S8(PARTY_2 + 3); f_0883021C(c);
+    *H(0x092E1228u + B_STAGE_100) = (uint16_t)c->r[2];
+}
+
+/* (fighter, set): a fighter's stored entry at a round's start. In the edit mode, for a side not
+   marked in GAME + 53: choice 2 becomes 0 with +440 and +371 = 2 (+439 for character 10), and in a
+   network battle the stored entry is started; a marked side stops here. Then the side's entry record
+   cleared, or copied from the saved entry the set picks. */
+SFA_FUNC(08831924, stored_block_round_start) {
+    gaddr fighter = ARG(0), set = ARG(1);
+    int32_t which = S8(set + 1);
+    if (S8(GAME + G_EDIT_137) != 0) {
+        if ((uint32_t)S8(GAME + G_SIDES_53) & (1u << (S8(fighter + F_ID) & 31))) return;
+        if (S8(fighter + F_CHOICE) == 2) {
+            *B(fighter + F_CHOICE) = 0;
+            *B(fighter + 440) = 1;
+            int32_t character = S8(fighter + F_CHARACTER);
+            *B(fighter + 371) = 2;
+            if (character == 0xA) *B(fighter + 439) = 1;
+        }
+        ARG(0) = 1; f_088D5E44(c);
+        if (c->r[2] != 0) { ARG(0) = fighter; ARG(1) = (uint32_t)which; f_08838C88(c); }
+    }
+    gaddr record = ENTRY_RECORDS + (uint32_t)(S8(fighter + F_ID) * RECORD_BYTES);
+    int32_t pick = S8(set + (uint32_t)which + 18);
+    if (pick == 0) { for (uint32_t i = 0; i < RECORD_BYTES; i++) *B(record + i) = 0; return; }
+    gaddr saved = SAVED_RECORDS + (uint32_t)((pick - 1) * RECORD_BYTES);
+    for (uint32_t i = 0; i < RECORD_BYTES; i += 4) *W(record + i) = *W(saved + i);
+}
+
+/* ---- lists of opponents: at random, from the kind's table, in pairs and in random pairs ---- */
+
+#define RUN_COUNT      0x095179E0u   /* a word: fights so far in the run */
+#define LIST_ENTRIES   0x095179F8u   /* four bytes each: +1, the characters at +2 / +3 */
+#define B_RANDOM_33    33
+#define B_RANDOM_34    34
+#define B_RANDOM_80    80
+#define B_OUR_SIDE     48
+#define B_LIST_AT      20            /* s16 */
+#define RANDOM_10_SHIFT 0x08B01F38u
+#define RANDOM_PAIRS_SHIFT 0x08B01F48u
+#define PLACE_RULES    0x08A0F1EEu
+#define KIND_CHOICES   0x08A0EE08u   /* ten by +34's low three bits */
+#define PAIR_LIST      0x08A0F1F5u   /* nineteen of (character, character, choice) */
+#define PAIR_COUNTS    0x08A0F414u   /* s8 by +33's low three bits */
+#define PAIR_FIRSTS    0x08A0F41Cu   /* three bytes by pick */
+#define PAIR_RULES_EARLY 0x08A0F408u
+#define PAIR_RULES_LATE 0x08A0F40Fu
+#define CHARACTERS_N   0x2A
+
+void f_08836538(Cpu *c);   /* (n): the run's start */
+void f_08821368(Cpu *c);   /* (): a random number */
+void f_0882F024(Cpu *c);   /* (character, place, rules): allowed there */
+void f_0882EB74(Cpu *c);   /* (character, choice): the character for the choice */
+void f_08831A78(Cpu *c);   /* (battle, character): the fight set up */
+void f_08830384(Cpu *c);   /* (character, fighter): held back */
+void f_089F3430(Cpu *c);   /* (to, from, n): copied */
+
+static uint32_t random_byte(Cpu *c) { f_08821368(c); return c->r[2]; }
+
+/* A random choice: -1, 0 or 1. */
+static uint8_t random_choice(Cpu *c) { random_byte(c); DIV(c, c->r[2], 3); return (uint8_t)(c->hi - 1); }
+
+/* A random character the place's rules allow, made right for the choice. */
+static uint32_t random_for_place(Cpu *c, uint32_t place, gaddr rules, gaddr choice_at) {
+    uint32_t character;
+    do {
+        random_byte(c);
+        DIV(c, c->r[2], CHARACTERS_N);
+        character = c->hi & 0xFF;
+        ARG(0) = character; ARG(1) = place; ARG(2) = rules; f_0882F024(c);
+    } while (c->r[2] == 0);
+    ARG(0) = character; ARG(1) = *B(choice_at); f_0882EB74(c);
+    return c->r[2];
+}
+
+/* At a run's start (no fights yet): its start, and the battle's three random bytes. */
+static void run_start(Cpu *c, gaddr battle, uint32_t a0) {
+    ARG(0) = a0; f_08836538(c);
+    *B(battle + B_RANDOM_33) = (uint8_t)random_byte(c);
+    *B(battle + B_RANDOM_34) = (uint8_t)random_byte(c);
+    *B(battle + B_RANDOM_80) = (uint8_t)random_byte(c);
+}
+
+/* (-, battle): ten random opponents (+72 = 9), each a random choice and a random character its place
+   allows; the first, every 50 fights, character 0x24 or 10 by chance with choice 0. Then the fight
+   set up. */
+SFA_FUNC(0882E5A0, random_ten) {
+    gaddr battle = ARG(1);
+    if (*W(RUN_COUNT) == 0) {
+        run_start(c, battle, LIST_ENTRIES);
+        *W(RANDOM_10_SHIFT) = ((uint32_t)S8(battle + B_RANDOM_80) & 0xF) << 3;
+    }
+    *H(battle + B_72) = 9;
+    for (int32_t i = 0; i < 10; i = (int16_t)(i + 1)) {
+        uint32_t fights = *W(RUN_COUNT);
+        DIV(c, fights, 0x32);
+        gaddr how = OPPONENT_CHOICES + (uint32_t)i, who = OPPONENTS + (uint32_t)i;
+        gaddr entry = LIST_ENTRIES + ((uint32_t)i << 2);
+        if ((c->hi | (uint32_t)i) == 0 && fights != 0) {
+            *B(how) = 0;
+            uint32_t character = (random_byte(c) & 1) != 0 ? 0x24 : 0xA;
+            *B(who) = (uint8_t)character;
+            *B(entry + 2) = (uint8_t)character;
+            continue;
+        }
+        *B(how) = random_choice(c);
+        *B(who) = (uint8_t)random_for_place(c, (uint32_t)i & 0xFF, PLACE_RULES, how);
+        *B(entry + 2) = *B(who);
+    }
+    ARG(0) = battle; ARG(1) = 0; f_08831A78(c);
+}
+
+/* (game, battle): the kind's list of opponents (with the ten choices +34 picks), then the first
+   fight: in kinds 4 and 5 fighters 0 and 1 share +400 / +404 and the opponent is fighter 2, else the
+   fighter across from GAME + 57's side. The first on the list not held back (up to its length) is
+   kept and becomes the opponent's character and choice; then the fight set up. */
+SFA_FUNC(0882E790, list_first_fight) {
+    gaddr game = ARG(0), battle = ARG(1);
+    uint32_t pick = (uint32_t)S8(battle + B_RANDOM_34) & 7;
+    ARG(0) = game; ARG(1) = battle; ARG(2) = KIND_CHOICES + ((pick * 10) & 0xFF); f_0882EBB0(c);
+    int32_t kind = S8(battle + B_KIND);
+    gaddr us, them;
+    if (kind == 4 || kind == 5) {
+        gaddr a = fighter_at(0), b = fighter_at(1);
+        uint32_t w = *W(a + 400) | *W(b + 400);
+        uint16_t h = (uint16_t)(S16(a + 404) | S16(b + 404));
+        *W(b + 400) = w; *W(a + 400) = w; *H(b + 404) = h; *H(a + 404) = h;
+        us = a; them = fighter_at(2);
+    } else if (S8(game + G_SIDES) & 1) { us = fighter_at(0); them = fighter_at(1); }
+    else { us = fighter_at(1); them = fighter_at(0); }
+    *B(battle + B_OUR_SIDE) = (uint8_t)S8(us + F_ID);
+    int32_t at = 0;
+    uint32_t character;
+    for (;;) {
+        character = *B(OPPONENTS + (uint32_t)at);
+        if (S16(battle + B_72) < at) break;
+        ARG(0) = (uint32_t)(int32_t)(int16_t)character; ARG(1) = us; f_08830384(c);
+        if (c->r[2] == 0) break;
+        at = (int16_t)(at + 1);
+    }
+    *H(battle + B_LIST_AT) = (uint16_t)at;
+    *B(them + F_CHARACTER) = (uint8_t)character;
+    *B(them + F_CHOICE) = *B(OPPONENT_CHOICES + (uint32_t)at);
+    ARG(0) = battle; ARG(1) = (uint32_t)(int32_t)S8(them + F_CHARACTER); f_08831A78(c);
+}
+
+/* (game, battle): nineteen pairs of opponents (+72 = 0x12) from the pairs' list, copied to the stack:
+   two characters and a choice (-2 a random one), the characters made right for the choice; our side
+   by GAME + 57, fighters 2 and 3 the pair at the list's place; then the fight set up. */
+SFA_FUNC(0882E920, list_of_pairs) {
+    gaddr game = ARG(0), battle = ARG(1);
+    c->r[29] -= 0x80;
+    gaddr copy = c->r[29] + 0x10;
+    ARG(0) = copy; ARG(1) = PAIR_LIST; ARG(2) = 0x39; f_089F3430(c);
+    *H(battle + B_72) = 0x12;
+    for (int32_t i = 0; i < 19; i = (int16_t)(i + 1)) {
+        gaddr pair = copy + (uint32_t)i * 3;
+        uint32_t first = *B(pair), second = *B(pair + 1);
+        int32_t choice = S8(pair + 2);
+        if (choice == -2) choice = (int8_t)random_choice(c);
+        *B(OPPONENT_CHOICES + (uint32_t)i) = (uint8_t)choice;
+        gaddr entry = LIST_ENTRIES + ((uint32_t)i << 2);
+        ARG(0) = first; ARG(1) = (uint32_t)choice & 0xFF; f_0882EB74(c);
+        *B(entry + 2) = (uint8_t)c->r[2];
+        ARG(0) = second; ARG(1) = (uint32_t)choice & 0xFF; f_0882EB74(c);
+        *B(entry + 3) = (uint8_t)c->r[2];
+    }
+    gaddr mine = (S8(game + G_SIDES) & 1) ? fighter_at(0) : fighter_at(1);
+    uint32_t place = (uint32_t)(int32_t)S16(battle + B_LIST_AT);
+    *B(battle + B_OUR_SIDE) = (uint8_t)S8(mine + F_ID);
+    gaddr entry = LIST_ENTRIES + (place << 2);
+    *B(fighter_at(2) + F_CHARACTER) = (uint8_t)S8(entry + 2);
+    *B(fighter_at(2) + F_CHOICE) = *B(OPPONENT_CHOICES + place);
+    *B(fighter_at(3) + F_CHARACTER) = (uint8_t)S8(entry + 3);
+    *B(fighter_at(3) + F_CHOICE) = *B(OPPONENT_CHOICES + place);
+    ARG(3) = fighter_at(2); c->r[8] = fighter_at(3);
+    ARG(0) = battle; ARG(1) = (uint32_t)(int32_t)S8(fighter_at(2) + F_CHARACTER); f_08831A78(c);
+    c->r[29] += 0x80;
+}
+
+/* (-, battle): random pairs of opponents. At a run's start its start and the random bytes. +33 picks
+   how many pairs and each entry's first byte; each pair gets a random choice and two random
+   characters for its two places (the early rules below 100 fights, then the late), the entry's +1 set
+   one time in sixteen, and the fight set up after each. */
+SFA_FUNC(08830FE4, random_pairs) {
+    gaddr battle = ARG(1);
+    if (*W(RUN_COUNT) == 0) {
+        run_start(c, battle, 0);
+        *W(RANDOM_PAIRS_SHIFT) = ((uint32_t)S8(battle + B_RANDOM_80) & 3) << 5;
+    }
+    uint32_t pick = (uint32_t)S8(battle + B_RANDOM_33) & 7;
+    int32_t pairs = S8(PAIR_COUNTS + pick);
+    for (int32_t j = 0; j < pairs; j = (int16_t)(j + 1))
+        *B(LIST_ENTRIES + ((uint32_t)j << 2)) = (uint8_t)S8(PAIR_FIRSTS + pick * 3 + (uint32_t)j);
+    *H(battle + B_72) = (uint16_t)(pairs - 1);
+    for (int32_t i = 0; i < pairs; i = (int16_t)(i + 1)) {
+        uint8_t choice = random_choice(c);
+        gaddr how = OPPONENT_CHOICES + (uint32_t)i, entry = LIST_ENTRIES + ((uint32_t)i << 2);
+        gaddr who = OPPONENTS + (uint32_t)(i * 2);
+        gaddr rules = (int32_t)*W(RUN_COUNT) < 100 ? PAIR_RULES_EARLY : PAIR_RULES_LATE;
+        *B(how) = choice;
+        *B(who) = (uint8_t)random_for_place(c, (uint32_t)(i * 2) & 0xFF, rules, how);
+        *B(entry + 2) = *B(who);
+        *B(who + 1) = (uint8_t)random_for_place(c, (uint32_t)(i * 2 + 1) & 0xFF, rules, how);
+        *B(entry + 3) = *B(who + 1);
+        *B(entry + 1) = (random_byte(c) & 0xF) == 0 ? 1 : 0;
+        ARG(0) = battle; ARG(1) = 0; f_08831A78(c);
+    }
+}
+
+/* (): the computers' levels by the line-up: 1 fighter 0 at 0x18, 2 and 3 by the growing value / 8; 2
+   fighter 1 at 0x18 and the same; 3 fighters 0 and 1 at 8, 2 by it. */
+#define F_CPU_LEVEL_RS 375
+SFA_FUNC(0883680C, cpu_levels_by_layout) {
+    int32_t layout = S16(0x092E1228u + B_LAYOUT);
+    uint8_t v = (uint8_t)(((int32_t)S16(0x09524A68u) >> 3) & 0x1F);
+    if (layout == 1) { *B(fighter_at(0) + F_CPU_LEVEL_RS) = 0x18; *B(fighter_at(3) + F_CPU_LEVEL_RS) = v; *B(fighter_at(2) + F_CPU_LEVEL_RS) = v; }
+    else if (layout == 2) { *B(fighter_at(1) + F_CPU_LEVEL_RS) = 0x18; *B(fighter_at(3) + F_CPU_LEVEL_RS) = v; *B(fighter_at(2) + F_CPU_LEVEL_RS) = v; }
+    else if (layout == 3) { *B(fighter_at(0) + F_CPU_LEVEL_RS) = 8; *B(fighter_at(1) + F_CPU_LEVEL_RS) = 8; *B(fighter_at(2) + F_CPU_LEVEL_RS) = v; }
+}

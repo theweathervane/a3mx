@@ -6,6 +6,7 @@
  */
 #include "../decomp.h"
 #include "../guest_mem.h"
+#include "../select/slot_tables.h"
 
 #define GAME           0x08E75910u
 #define G_LABELS       20            /* s16: low byte 0x1F once every label is ready; bits 5 on by side */
@@ -239,4 +240,198 @@ SFA_FUNC(08834430, fighter_press_step) {
     int32_t wait = *B(fighter + F_PANEL_WAIT);
     if (wait > 0) *B(fighter + F_PANEL_WAIT) = (uint8_t)(wait - 1);
     ARG(0) = fighter; ARG(1) = (uint32_t)wait;
+}
+
+/* ---- the combo count's text ---- */
+
+#define PARTY_1_L      0x09517A28u   /* +0 the length, +1 the place, +3 on the entries */
+#define PARTY_2_L      0x09517A50u
+#define TEXT_PLAIN     0x089FE2A4u
+#define TEXT_COUNT     0x089FE2ACu
+#define ENTRY_NUDGES   0x08A0F7C0u   /* s8 by entry */
+#define ENTRY_TEXTS    0x08A0F718u   /* by entry */
+
+static void text_at(Cpu *c, gaddr t, uint32_t x, uint32_t colour) {
+    ARG(0) = t; ARG(1) = 1; ARG(2) = x; ARG(3) = 0; c->r[8] = colour; f_0880A6CC(c);
+}
+
+/* (fighter, x, y): its combo count's text while its panel is shown, from its side's list: at the
+   list's end, or in the first quarter of each 256 frames, the plain text at y; else the count's text
+   at x (the first side's moved by its entry) with the entry's own text 0x24 further on. */
+SFA_FUNC(08832728, combo_text) {
+    gaddr fighter = ARG(0);
+    int32_t x = (int16_t)ARG(1), y = (int16_t)ARG(2);
+    if (S8(fighter + F_PANEL_SHOWN) == 0) return;
+    gaddr party = S8(fighter + F_ID) == 0 ? PARTY_1_L : PARTY_2_L;
+    int32_t at = (int16_t)(S8(party + 1) + 1);
+    if (party == PARTY_1_L) x = (int16_t)(x + S8(ENTRY_NUDGES + (uint32_t)(int32_t)S8(party + (uint32_t)at + 3)));
+    if (at >= S8(party) + 1) { text_at(c, TEXT_PLAIN, (uint32_t)y, 4); return; }
+    int32_t entry = S8(party + (uint32_t)at + 3);
+    if (*B(GAME + G_FRAME_L) < 64) { text_at(c, TEXT_PLAIN, (uint32_t)y, 4); return; }
+    text_at(c, TEXT_COUNT, (uint32_t)x, 5);
+    text_at(c, *W(ENTRY_TEXTS + (uint32_t)(entry << 2)), (uint32_t)(int32_t)(int16_t)(x + 0x24), 1);
+}
+
+/* (fighter, x): its wins (+426) as text at (x, 0): the "1" text for one, else two digits (a space for
+   no tens) in the shared buffer. */
+#define WINS_ONE_TEXT  0x089FEF64u
+#define WINS_BUFFER    0x08A25A48u   /* a word: the buffer */
+SFA_FUNC(0888722C, show_count_426) {
+    gaddr fighter = ARG(0);
+    int32_t x = (int16_t)ARG(1);
+    int32_t wins = S16(fighter + 426);
+    ARG(2) = (uint32_t)x;
+    if (wins == 0) return;
+    gaddr shown = WINS_ONE_TEXT;
+    if (wins != 1) {
+        shown = *W(WINS_BUFFER);
+        DIV(c, (uint32_t)wins, 10);
+        *B(shown) = c->lo == 0 ? 0x20 : (uint8_t)(c->lo + 0x30);
+        *B(shown + 1) = (uint8_t)(c->hi + 0x30);
+    }
+    ARG(0) = shown; ARG(1) = 1; ARG(3) = 0; c->r[8] = 5; f_0880A6CC(c);
+    *B(c->r[2] + 3) = 7;
+    *B(c->r[2] + 12) = 1;
+}
+
+/* ---- the fight's name plates ---- */
+
+#define POOL_32_FREE   0x095176F3u   /* s8: how many of the pool of 32 are free */
+#define PLATE_PAIRS    0x08A27361u   /* (type, which fighter) pairs, -1 ends; bit 7: only for sets 3 on */
+#define F_HAS_4TH      411           /* s8: bit 5, the fourth fighter shows too */
+#define G_BUSY_40      40
+#define G_FRAME_32_FL  32
+#define PLATE_X        0x08A2A136u   /* s16 by display side */
+#define PLATE_HEIGHT   0x08A2A13Eu   /* s16 by side */
+#define PLATE_Y        0x08A2A144u   /* s8 by side */
+#define PLATE_Y_MOVING 0x08A2A13Au   /* s8 by side */
+#define PLATE_ANIM     0x08A2773Cu
+
+void f_08822EAC(Cpu *c);   /* (kind, type): an object from the pool of 32 */
+void f_08819144(Cpu *c);   /* (): the VS backdrop drawn */
+void f_0889CEE4(Cpu *c);   /* (object, motion): its motion by mode */
+void f_08897E2C(Cpu *c);   /* (object): arrived, reported */
+
+/* The plates' set: the line-up, or 3 more for 1 and 2 in modes 0xD / 0x11 / 0x13 and the special
+   fights (BATTLE +79, GAME +137, BATTLE +159); the modes take 3 more for any line-up. */
+static uint32_t plate_set(gaddr g, gaddr rec) {
+    uint32_t layout = (uint32_t)(int32_t)S16(rec + B_LAYOUT);
+    int32_t mode = S8(g + G_MODE);
+    if (mode == 0xD || mode == 0x13 || mode == 0x11) return (layout + 3) & 0xFFFF;
+    if ((S8(rec + B_KIND) != 0 || S8(g + G_137) != 0 || S8(rec + B_159) != 0) && (layout == 1 || layout == 2))
+        return (layout + 3) & 0xFFFF;
+    return layout & 0xFFFF;
+}
+
+/* (game, record): unless the game is busy or fewer than 10 of the pool of 32 are free, the fight's name
+   plates for the set's three fighters (each pair's type and which of them), and one more for fighter 4
+   when sets 1 or 2 lead with a fighter whose fourth shows. The VS backdrop drawn (it waits, so the frame
+   and the caller's return address stay). */
+SFA_FUNC(0889783C, fight_name_plates) {
+    gaddr g = ARG(0), rec = ARG(1);
+    uint32_t back = c->r[31];
+    c->r[29] -= 0x40;
+    if (S8(g + G_BUSY_40) == 0 && S8(POOL_32_FREE) >= 10) {
+        *H(g + 10) = (uint16_t)(*H(g + 10) + 1);
+        uint32_t colour = *B(g + G_FRAME_32_FL) & 3;
+        gaddr three = c->r[29] + 16;   /* on the stack: set 0 leaves its third as the stack has it */
+        *W(three) = *W(rec + 136); *W(three + 4) = *W(rec + 140);
+        uint32_t set = plate_set(g, rec);
+        gaddr f0 = fighter_at(0), f1 = fighter_at(1), f2 = fighter_at(2), f3 = fighter_at(3);
+        if (set == 1) {
+            *W(three) = f0; *W(three + 4) = f2; *W(three + 8) = f1;
+            if ((S8(f0 + F_HAS_4TH) & 0x20) == 0) { *W(three + 4) = f1; *W(three + 8) = f2; }
+        }
+        if (set == 2) {
+            *W(three) = f1; *W(three + 4) = f2; *W(three + 8) = f0;
+            if ((S8(f1 + F_HAS_4TH) & 0x20) == 0) { *W(three + 4) = f0; *W(three + 8) = f2; }
+        }
+        if (set == 3) {
+            *W(three) = f0; *W(three + 4) = f2; *W(three + 8) = f1;
+            if ((S8(g + G_SIDES) & 1) == 0) { *W(three) = f1; *W(three + 8) = f0; }
+        }
+        if (set & 4) {
+            *W(three) = (set & 1) ? f1 : f0; *W(three + 4) = f2; *W(three + 8) = f3;
+            set = 4;
+        }
+        for (gaddr p = PLATE_PAIRS; S8(p) != -1; p += 2) {
+            int32_t type = S8(p);
+            if (type < 0 && (int32_t)set < 3) continue;
+            ARG(0) = 0xE; ARG(1) = (uint32_t)type & 0x7F; f_08822EAC(c);
+            gaddr o = c->r[2];
+            *B(o + 10) = (uint8_t)colour;
+            *B(o + L_FIGHT_KIND) = (uint8_t)set;
+            *W(o + L_FIGHTER) = *W(three + (uint32_t)(int32_t)S8(p + 1) * 4);
+        }
+        if ((set == 1 || set == 2) && (S8(*W(three) + F_HAS_4TH) & 0x20)) {
+            ARG(0) = 0xE; ARG(1) = 0; f_08822EAC(c);
+            gaddr o = c->r[2];
+            if (o != 0) {
+                *B(o) = 1; *B(o + 10) = (uint8_t)colour;
+                *W(o + L_FIGHTER) = f3;
+                *B(o + L_FIGHT_KIND) = (uint8_t)set;
+            }
+        }
+    }
+    f_08819144(c);
+    c->r[29] += 0x40;
+    c->r[31] = back;
+}
+
+/* The side for a plate's place: its fighter's side bit 0, or 2 when bit 1 is clear. */
+static uint32_t plate_side(gaddr fighter) {
+    int32_t s = S8(fighter + F_ID);
+    return (s & 2) ? (uint32_t)(s & 1) : 2;
+}
+
+/* Whether the plate goes by its fighter's side: modes 0xD / 0x13 / 0x11, or a special fight with the
+   plate's set at 4. */
+static int plate_by_side(gaddr o) {
+    int32_t mode = S8(GAME + G_MODE);
+    if (mode == 0xD || mode == 0x13 || mode == 0x11) return 1;
+    if (S8(BATTLE + B_KIND) != 0 || S8(GAME + G_137) != 0 || S8(BATTLE + B_159) != 0) return S8(o + L_FIGHT_KIND) == 4;
+    return 0;
+}
+
+/* (plate): a name plate's start: set up on layer 0 facing its fighter's display side; without +10 bit 1
+   it slides in from its side's x to its height (by side in line-up 3 or when it goes by side, else 0x100
+   / 0x28); with it a motion by mode at its height. Then it waits until the labels show at once (and
+   reports it arrived) or the labels are ready. */
+SFA_FUNC(08898C6C, name_plate_start) {
+    gaddr o = ARG(0);
+    if (*B(o + L_SET_UP) == 0) {
+        gaddr fighter = *W(o + L_FIGHTER);
+        *B(o + L_SET_UP) = 1;
+        *W(o + 148) = 0;
+        *H(o + 86) = 8;
+        ARG(0) = o; ARG(1) = 0; f_0889CFE8(c);
+        ARG(0) = fighter; f_088988FC(c);
+        uint32_t side = c->r[2];
+        *B(o + 12) = side != 0 ? 0xFF : 0;
+        *B(o + 11) = (uint8_t)side;
+        *B(o + 13) = (uint8_t)side;
+        int lineup_3 = S16(BATTLE + B_LAYOUT) == 3, by_side = plate_by_side(o);
+        uint32_t at = by_side ? plate_side(fighter) : (uint32_t)(int32_t)S8(fighter + F_ID);
+        if ((*B(o + 10) & 2) == 0) {
+            int32_t height = 0x100, y = 0x28;
+            if (lineup_3 || by_side) { height = S16(PLATE_HEIGHT + at * 2); y = S8(PLATE_Y + at); }
+            *H(o + 112) = (uint16_t)height;
+            *H(o + 114) = (uint16_t)y;
+            *W(o + 100) = 0xFFE69700u;
+            *W(o + 108) = 0x19600;
+            *H(o + 18) = *H(PLATE_X + side * 2);
+            *H(o + 22) = *H(o + 112);
+        } else {
+            ARG(0) = o; ARG(1) = side + 0x3B; f_0889CEE4(c);
+            *H(o + 22) = (uint16_t)(lineup_3 || by_side ? S8(PLATE_Y_MOVING + at) : 0x28);
+        }
+        ARG(0) = o; ARG(1) = *W(PLATE_ANIM); f_0882196C(c);
+    } else if (S8(BATTLE + B_SHOW_NOW) != 0) {
+        *B(o + L_SET_UP) = 0;
+        *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+        ARG(0) = o; f_08897E2C(c);
+    } else if ((S16(GAME + G_LABELS) & 0xFF) == 3) {
+        *B(o + L_SET_UP) = 0;
+        *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    }
 }

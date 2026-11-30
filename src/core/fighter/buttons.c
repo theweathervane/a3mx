@@ -198,3 +198,27 @@ SFA_FUNC(08863600, fighter_record_team_input) {
         else { record_input(c, fighter_at(0)); record_input(c, fighter_at(1)); }
     }
 }
+
+/* (object): outside a network battle, 1 when a pad its +53 names (bits 0 - 2) pressed one of the buttons
+   0x83F0; else 0. */
+void f_088D5E44(Cpu *c);   /* (): a network battle */
+SFA_FUNC(0882B9BC, named_pad_pressed) {
+    gaddr o = ARG(0);
+    f_088D5E44(c);
+    if (c->r[2] != 0) { RETURN(0); return; }
+    uint32_t pads = (uint32_t)(int32_t)S8(o + 53), pressed = 0;
+    for (uint32_t i = 0; i < 3; i++)
+        if ((pads & (1u << i)) && (*W(pad_at(i) + 12) & 0x83F0)) pressed = 1;
+    RETURN(pressed);
+}
+
+/* (fighter): 1 with bit 14 pressed (+760), or with bit 4 held (+752) and bit 15 pressed or released
+   (+760 / +762); else 0. */
+SFA_FUNC(088688EC, fighter_pressed_4000_or_8000) {
+    gaddr f = ARG(0);
+    uint32_t pressed = *H(f + 760);
+    if (pressed & 0x4000) { RETURN(1); return; }
+    RETURN(0);
+    if ((*H(f + 752) & 0x10) == 0) return;
+    if ((pressed | *H(f + 762)) & 0x8000) RETURN(1);
+}

@@ -1017,3 +1017,63 @@ SFA_FUNC(0890EC3C, fighter_step_by_192_193) {
     ARG(1) = routine; ARG(2) = table;
     rt_call_indirect(c, routine);
 }
+
+/* ---- a roll that turns, and an object that leaps back ---- */
+
+#define F_MARK_334     0x334         /* s8: 7 the roll that may turn */
+#define F_STRENGTH_SC  194
+#define F_PRESSED_SC   760           /* u16: 0x200 heavy kick */
+#define F_123_SC       123
+#define F_STICK_SC     290           /* u16: 4 down */
+#define F_CHOICE_SC    386
+
+void f_0890F2D4(Cpu *c);   /* (fighter): the roll goes on */
+void f_0890F268(Cpu *c);   /* (fighter): the turn */
+void f_0886A66C(Cpu *c);   /* (fighter, n): allowed */
+void f_088616EC(Cpu *c);   /* (fighter, n): animation n of its second list */
+void f_08921850(Cpu *c);   /* (object): whether it is done */
+void f_08922AC0(Cpu *c); void f_08922B08(Cpu *c);   /* (object[, n]) */
+void f_08821368(Cpu *c);   /* (): a random number */
+void f_08861848(Cpu *c);   /* (fighter): its animation ticked */
+
+/* (fighter): a roll's turn, only from roll 7 at heavy strength with heavy kick and +123: without down
+   held the turn; with it and no choice, step 3 and animation 0x31 when allowed (0x64), else the turn.
+   Anything else rolls on. */
+SFA_FUNC(0890F16C, roll_turn) {
+    gaddr fighter = ARG(0);
+    if (S8(fighter + F_MARK_334) != 7 || S8(fighter + F_STRENGTH_SC) != 2 || !(*H(fighter + F_PRESSED_SC) & 0x200)
+        || S8(fighter + F_123_SC) == 0) { ARG(0) = fighter; f_0890F2D4(c); return; }
+    if (!(*H(fighter + F_STICK_SC) & 4)) { ARG(0) = fighter; f_0890F268(c); return; }
+    if (!(S8(fighter + F_CHOICE_SC) & 0x80)) { ARG(0) = fighter; f_0890F2D4(c); return; }
+    ARG(0) = fighter; ARG(1) = 0x64; f_0886A66C(c);
+    if (c->r[2] == 0) { ARG(0) = fighter; f_0890F268(c); return; }
+    *B(fighter + 7) = 3;
+    ARG(0) = fighter; ARG(1) = 0x31; f_088616EC(c);
+}
+
+/* (object): 0x08922AC0 once done. Else near the top of its flight (under 5 a frame up or down), one
+   time in sixteen it leaps back (0 - 2; a fourth draw nothing); ticked either way. */
+SFA_FUNC(089229C0, object_9229c0) {
+    gaddr o = ARG(0);
+    f_08921850(c);
+    if (c->r[2] != 0) { ARG(0) = o; f_08922AC0(c); return; }
+    int32_t whole = S16(o + 102);
+    if ((int32_t)*W(o + 100) < 0) whole = (int16_t)-whole;
+    if ((int32_t)((uint32_t)whole & 0xFFFF) < 5) {
+        ARG(0) = 1; f_08821368(c);
+        if ((c->r[2] & 0xF) == 0) {
+            ARG(0) = 0; f_08821368(c);
+            uint32_t how = c->r[2] & 3;
+            if (how != 3) { ARG(0) = o; ARG(1) = how; f_08922B08(c); }
+        }
+    }
+    ARG(0) = o; f_08861848(c);
+}
+
+/* (fighter): its +696 cleared, its step (+7) on, and a walk started. */
+SFA_FUNC(0885A700, walk_start_step_on) {
+    gaddr f = ARG(0);
+    *B(f + 696) = 0;
+    *B(f + 7) = (uint8_t)(*B(f + 7) + 1);
+    f_0885A728(c);
+}

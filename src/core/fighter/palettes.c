@@ -673,3 +673,149 @@ SFA_FUNC(0886F904, palette_by_657) {
     ARG(3) = *B(fighter + F_SLOT); c->r[8] = 1;
     f_0880AEA8(c);
 }
+
+/* ---- three fighters' colours made to differ ---- */
+
+void f_088A1ED8(Cpu *c);   /* (a, b): b's colour picked again when it is a's */
+
+/* Same character for colours: equal, or 0x15 and 0x25 either way. */
+static int same_for_colours(int32_t x, int32_t y) {
+    return x == y || (x == 0x15 && y == 0x25) || (x == 0x25 && y == 0x15);
+}
+
+static int colour_clash(gaddr x, gaddr y) {
+    return same_for_colours(S8(x + F_CHARACTER), S8(y + F_CHARACTER)) && S8(x + F_COLOUR) == S8(y + F_COLOUR);
+}
+
+/* (a, b, d): the three fighters' colours picked again (a / b, b / d, a / d) while two of the same
+   character share a colour, at most 15 more times. */
+SFA_FUNC(088A1BA4, colours_differ) {
+    gaddr a = ARG(0), b = ARG(1), d = ARG(2);
+    for (int tries = 0; ; tries++) {
+        ARG(0) = a; ARG(1) = b; f_088A1ED8(c);
+        ARG(0) = b; ARG(1) = d; f_088A1ED8(c);
+        ARG(0) = a; ARG(1) = d; f_088A1ED8(c);
+        if (tries >= 15) break;
+        if (!colour_clash(a, b) && !colour_clash(b, d) && !colour_clash(a, d)) break;
+    }
+}
+
+/* ---- the VS screen's fighters' colours ---- */
+
+void f_0880AEA8(Cpu *c);   /* (set, colours, 0, slot, count): palettes loaded */
+
+/* One fighter's colours into palette slot `slot` of set 0, from its side's palette list at its colour:
+   8 palettes of 256 bytes for character 0x29, else 5 of 160. */
+static void fighter_colours_into(Cpu *c, gaddr f, uint32_t slot) {
+    gaddr base = *W(list_palettes_at((uint32_t)(int32_t)S8(f + F_ID)));
+    uint32_t colour = (uint32_t)(int32_t)S8(f + F_COLOUR);
+    int big = S8(f + F_CHARACTER) == 0x29;
+    ARG(0) = 0; ARG(1) = base + (big ? colour << 8 : colour * 160u); ARG(2) = 0; ARG(3) = slot; c->r[8] = big ? 8 : 5;
+    f_0880AEA8(c);
+}
+
+/* (fighter, fighter, partner or 0): the VS screen's fighters' colours into slots 0, 0x40 and (with a
+   partner) 0x48. */
+SFA_FUNC(0881304C, vs_fighter_colours) {
+    gaddr f1 = ARG(0), f2 = ARG(1), f3 = ARG(2);
+    fighter_colours_into(c, f1, 0);
+    fighter_colours_into(c, f2, 0x40);
+    if (f3 != 0) fighter_colours_into(c, f3, 0x48);
+}
+
+/* ---- a team's colours kept apart, a fighter's effect and side palettes ---- */
+
+void f_08824164(Cpu *c);   /* (a, b): b's colour picked again when it is a's */
+
+/* (a, b, d, flag): no two of a team's fighters in the same colour: with flag 1 b and d against a (b
+   twice), else a against b and d, then b against d and a against d again. */
+SFA_FUNC(08824200, team_colours) {
+    gaddr a = ARG(0), b = ARG(1), d = ARG(2);
+    c->r[8] = 1;
+    if (ARG(3) == 1) {
+        ARG(0) = b; ARG(1) = a; f_08824164(c);
+        ARG(0) = d; ARG(1) = a; f_08824164(c);
+        ARG(0) = b; ARG(1) = a; f_08824164(c);
+    } else {
+        ARG(0) = a; ARG(1) = b; f_08824164(c);
+        ARG(0) = a; ARG(1) = d; f_08824164(c);
+        ARG(0) = b; ARG(1) = d; f_08824164(c);
+        ARG(0) = a; ARG(1) = d; f_08824164(c);
+    }
+}
+
+/* (fighter, n): unless its shade is already n, two palettes of its table's effect row (5 x colour + 3)
+   into its slot + 3 on, and its colour's palette from its side's list into its slot. */
+SFA_FUNC(0886F5D8, palettes_effect_and_side) {
+    gaddr f = ARG(0);
+    int8_t n = (int8_t)ARG(1);
+    if (S8(f + F_SHADE) == n) return;
+    uint32_t effects = *W(*W(f + F_DATA) + 132);
+    uint32_t row = ((uint32_t)(int32_t)S8(f + F_COLOUR) * 5 + 3) & 0xFFFF;
+    ARG(0) = 0; ARG(1) = effects + (row << 5); ARG(2) = 0; ARG(3) = *B(f + F_SLOT) + 3u; c->r[8] = 2; f_0880AEA8(c);
+    uint32_t colour = (uint32_t)(int32_t)S8(f + F_COLOUR);
+    ARG(0) = 0; ARG(1) = *W(list_palettes_at((uint32_t)(int32_t)S8(f + F_ID))) + (colour << 7) + (colour << 5);
+    ARG(2) = 0; ARG(3) = *B(f + F_SLOT); c->r[8] = 1; f_0880AEA8(c);
+}
+
+/* ---- a fighter's palette by its kind ---- */
+
+/* One palette (32 bytes) into a slot. */
+static void palette_into(Cpu *c, gaddr from, uint32_t slot) {
+    ARG(0) = 0; ARG(1) = from; ARG(2) = 0; ARG(3) = slot; c->r[8] = 1; f_0880AEA8(c);
+}
+
+/* (fighter, n): the fighter's palette n (1 up, 64 bytes each from its data's +128) by its palette kind
+   (+593, 0 - 5): the first 32 bytes or (GAME +59 bit 0) the second into its slot (+13), and for kinds
+   2 - 5 one more into the next slot. Kind 1's one and the others' second come from 0x300 further,
+   except kind 4, whose two are the same. */
+SFA_FUNC(088702C8, fighter_palette_by_kind) {
+    gaddr f = ARG(0);
+    int32_t n = (int8_t)ARG(1);
+    int32_t k = (int8_t)((n - 1) << 1);
+    gaddr p = *W(*W(f + 416) + 128) + ((uint32_t)k << 5) + ((S8(GAME + 59) & 1) ? 0x20 : 0);
+    uint32_t kind = (uint32_t)(int32_t)S8(f + 593);
+    switch (kind) {
+    case 0: palette_into(c, p, *B(f + 13)); break;
+    case 1: palette_into(c, p + 0x300, *B(f + 13)); break;
+    case 2: case 3: case 5:
+        palette_into(c, p, *B(f + 13));
+        palette_into(c, p + 0x300, *B(f + 13) + 1u);
+        break;
+    case 4:
+        palette_into(c, p, *B(f + 13));
+        palette_into(c, p, *B(f + 13) + 1u);
+        break;
+    default: break;
+    }
+}
+
+/* ---- a mirror match's colour, and the colour by side ---- */
+
+void f_08830334(Cpu *c);   /* (character): the one it counts as */
+
+/* (fighter, other): when the two are the same character (as 0x08830334 counts them, 0x15 and 0x25 one)
+   in the same colour, the other's colour moves on (0 - 5). */
+SFA_FUNC(08824164, mirror_match_colour) {
+    gaddr f = ARG(0), g = ARG(1);
+    ARG(0) = (uint32_t)(int32_t)S8(f + 338); f_08830334(c);
+    uint32_t a = c->r[2] & 0xFF;
+    ARG(0) = (uint32_t)(int32_t)S8(g + 338); f_08830334(c);
+    uint32_t b = c->r[2] & 0xFF;
+    if (a != b && !(a == 0x15 && b == 0x25) && !(a == 0x25 && b == 0x15)) return;
+    int8_t theirs = S8(g + 376);
+    if (S8(f + 376) != theirs) return;
+    *B(g + 376) = (uint8_t)(theirs + 1);
+    if (S8(g + 376) >= 6) *B(g + 376) = 0;
+}
+
+/* (fighter, n): unless +657 is n, its colour of its side's palettes (list = side) into its slot (+13):
+   three palettes, 256 bytes a colour for Ingrid (0x29), else 160. */
+SFA_FUNC(0886EE28, palette_by_side) {
+    gaddr f = ARG(0);
+    if (S8(f + 657) == (int8_t)ARG(1)) return;
+    gaddr t = *W(list_palettes_at((uint32_t)(int32_t)S8(f + 337)));
+    uint32_t colour = (uint32_t)(int32_t)S8(f + 376);
+    ARG(0) = 0; ARG(1) = t + (S8(f + 338) == 0x29 ? colour << 8 : colour * 160); ARG(2) = 0; ARG(3) = *B(f + 13); c->r[8] = 3;
+    f_0880AEA8(c);
+}

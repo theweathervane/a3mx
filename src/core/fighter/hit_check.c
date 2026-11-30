@@ -910,3 +910,294 @@ SFA_FUNC(088625C0, near_other_side) {
     }
     RETURN(0);
 }
+
+/* ---- two boxes overlapping ---- */
+
+/* (a, b, box a, box b): 1 when the two boxes (x, y, half width, half height; x turned by the facing)
+   placed at the fighters overlap; else 0. */
+SFA_FUNC(088739CC, fighter_boxes_overlap) {
+    gaddr a = ARG(0), b = ARG(1), box_a = ARG(2), box_b = ARG(3);
+    int16_t xa = *B(a + F_FACING) ? (int16_t)(S16(a + F_X) - S16(box_a)) : (int16_t)(S16(box_a) + S16(a + F_X));
+    int16_t xb = *B(b + F_FACING) ? (int16_t)(S16(b + F_X) - S16(box_b)) : (int16_t)(S16(box_b) + S16(b + F_X));
+    int16_t dx = (int16_t)(xb - xa);
+    if (dx < 0) dx = (int16_t)-dx;
+    int overlap = 0;
+    if ((int16_t)(S16(box_a + 4) + S16(box_b + 4)) >= dx) {
+        int16_t dy = (int16_t)((int16_t)(S16(box_b + 2) + S16(b + F_Y)) - (int16_t)(S16(box_a + 2) + S16(a + F_Y)));
+        if (dy < 0) dy = (int16_t)-dy;
+        overlap = (int16_t)(S16(box_a + 6) + S16(box_b + 6)) >= dy;
+    }
+    RETURN(overlap);
+}
+
+/* ---- the objects in the two hit lists against each other ---- */
+
+#define HITTERS        0x09517700u   /* the objects that hit */
+#define HITTERS_COUNT  0x095177C0u   /* u8 */
+#define HITTABLE       0x09517760u   /* the objects that can be hit */
+#define HITTABLE_COUNT 0x095177C1u   /* u8 */
+#define O_OUT_270      270           /* s8: out of the checks */
+
+void f_088743CC(Cpu *c);   /* (hitter, hit): the hitter's step by +255 */
+
+/* An object in a hit list that takes part (not out, not kind 0x17 / 0x22, running) gives its live box
+   (its +256's first byte); 0 for none. */
+static uint32_t live_hit_box(gaddr o) {
+    if (S8(o + O_OUT_270) != 0) return 0;
+    uint32_t kind = *B(o + F_KIND);
+    if (kind == 0x17 || kind == 0x22 || *B(o) != 1) return 0;
+    return *B(*W(o + F_HURT_NOW));
+}
+
+/* (): each hitter (last first) against the hittable objects (last first): the first other one whose
+   live box overlaps its own runs the hitter's step. */
+SFA_FUNC(08874224, hit_checks) {
+    if (*B(HITTERS_COUNT) == 0 || *B(HITTABLE_COUNT) == 0) return;
+    for (int32_t n = *B(HITTERS_COUNT) - 1; n >= 0; n--) {
+        gaddr a = *W(HITTERS + (uint32_t)n * 4);
+        uint32_t box_a = live_hit_box(a);
+        if (box_a == 0) continue;
+        for (int32_t j = (int32_t)*B(HITTABLE_COUNT) - 1; j >= 0; j--) {
+            gaddr b = *W(HITTABLE + (uint32_t)j * 4);
+            if (a == b) continue;
+            uint32_t box_b = live_hit_box(b);
+            if (box_b == 0) continue;
+            ARG(0) = a; ARG(1) = b;
+            ARG(2) = *W(a + F_HURT_BOXES) + box_a * 8;
+            ARG(3) = *W(b + F_HURT_BOXES) + box_b * 8;
+            f_088739CC(c);
+            if (c->r[2] == 0) continue;
+            ARG(0) = a; ARG(1) = b; f_088743CC(c);
+            break;
+        }
+    }
+}
+
+/* ---- two fighters' bodies pushed apart, and the pairs by line-up ---- */
+
+#define F_IN_AIR_73    73            /* s8 */
+#define F_PUSHES_135   135           /* s8: it doesn't push */
+#define F_AT_WALL      238           /* s8: 1 left, 2 right */
+#define F_NO_PUSH_282  282           /* s8 */
+#define F_PUSHED       648           /* s8: counts the pushes */
+#define F_PUSH_FIRST   653           /* s8: it is pushed first */
+#define F_IN_AIR_712   712           /* s8 */
+
+/* Move a fighter's x (+16, 16.16) by `d`. */
+static void move_x(gaddr f, uint32_t d) { *W(f + 16) += d; }
+
+/* Away from the wall at `wall` (1 left: to the right): the whole push. */
+static uint32_t off_wall(int32_t wall, uint32_t push) { return wall == 1 ? push : 0u - push; }
+
+/* Both free to move: each half the push, away from the other (by which side of it b is, and their x
+   when b is on the left). */
+static void push_both(gaddr a, gaddr b, uint32_t push, int b_left) {
+    uint32_t half = (uint32_t)((int32_t)push >> 1), ma = 0u - half, mb = half;
+    if (b_left && !(S16(a + F_X) < S16(b + F_X))) { ma = half; mb = 0u - half; }
+    move_x(a, ma);
+    move_x(b, mb);
+}
+
+/* (a, b): two fighters' bodies (the +3 box of each one's +256 frame, from its +220 boxes: x, y, half
+   width, half height) pushed apart when they overlap and neither has +135 or negative health: both
+   counted; unless either has +282, a fighter at a wall stays and the other takes the whole overlap;
+   else one in the air is pushed alone, or both by half. */
+SFA_FUNC(08875FB8, fighters_push_apart) {
+    gaddr a = ARG(0), b = ARG(1);
+    uint32_t ka = *B(*W(a + F_HURT_NOW) + 3), kb;
+    if (ka == 0 || (kb = *B(*W(b + F_HURT_NOW) + 3)) == 0) return;
+    if (S8(a + F_PUSHES_135) != 0 || S8(b + F_PUSHES_135) != 0) return;
+    if (S16(a + F_HEALTH) < 0 || S16(b + F_HEALTH) < 0) return;
+    gaddr ba = *W(a + 220) + ka * 8, bb = *W(b + 220) + kb * 8;
+    int32_t dy = (S16(bb + 2) + S16(b + F_Y)) - (S16(ba + 2) + S16(a + F_Y));
+    if (dy < 0) dy = -dy;
+    if (dy - (S16(ba + 6) + S16(bb + 6)) >= 0) return;
+    int32_t xa = *B(a + F_FACING) ? S16(a + F_X) - S16(ba) : S16(ba) + S16(a + F_X);
+    int32_t xb = *B(b + F_FACING) ? S16(b + F_X) - S16(bb) : S16(bb) + S16(b + F_X);
+    int32_t d = xb - xa;
+    int b_left = 0;
+    if (d < 0) { d = -d; b_left = 1; }
+    int32_t over = d - (S16(ba + 4) + S16(bb + 4));
+    if (over > 0) return;
+    *B(a + F_PUSHED) = (uint8_t)(S8(a + F_PUSHED) + 1);
+    *B(b + F_PUSHED) = (uint8_t)(S8(b + F_PUSHED) + 1);
+    if (S8(a + F_NO_PUSH_282) != 0 || S8(b + F_NO_PUSH_282) != 0) return;
+    uint32_t push = (uint32_t)(-over) << 16;
+    int32_t wall_a = S8(a + F_AT_WALL), wall_b = S8(b + F_AT_WALL);
+    int a_air = S8(a + F_IN_AIR_712) != 0 || S8(a + F_IN_AIR_73) != 0;
+    int b_air = S8(b + F_IN_AIR_712) != 0 || S8(b + F_IN_AIR_73) != 0;
+    if (wall_a != 0) {
+        if (wall_b == 0 || (!a_air && b_air)) move_x(b, off_wall(wall_a, push));
+        else move_x(a, off_wall(wall_b, push));
+        return;
+    }
+    if (wall_b != 0) { move_x(a, off_wall(wall_b, push)); return; }
+    if (a_air && !b_air) move_x(a, b_left ? push : 0u - push);
+    else if (b_air && !a_air) move_x(b, b_left ? 0u - push : push);
+    else push_both(a, b, push, b_left);
+}
+
+/* A pair pushed apart, both counts cleared first. */
+static void push_pair(Cpu *c, gaddr a, gaddr b) {
+    *B(b + F_PUSHED) = 0; *B(a + F_PUSHED) = 0;
+    ARG(0) = a; ARG(1) = b; f_08875FB8(c);
+}
+
+/* (): the pairs pushed apart by the line-up: 0 fighters 1 and 2 (2 first when fighter 1 is to be pushed
+   first, which is then cleared on both), 1 fighter 1 with 3 and 4, 2 fighter 2 with 3 and 4, 3 fighters
+   1 and 2 with 3. */
+SFA_FUNC(08873D5C, fighters_push_by_layout) {
+    gaddr f0 = fighter_at(0), f1 = fighter_at(1), f2 = fighter_at(2), f3 = fighter_at(3);
+    switch (S16(BATTLE + B_LAYOUT)) {
+    case 0:
+        *B(f1 + F_PUSHED) = 0; *B(f0 + F_PUSHED) = 0;
+        if (S8(f0 + F_PUSH_FIRST) != 0) {
+            *B(f1 + F_PUSH_FIRST) = 0; *B(f0 + F_PUSH_FIRST) = 0;
+            ARG(0) = f1; ARG(1) = f0;
+        } else { ARG(0) = f0; ARG(1) = f1; }
+        f_08875FB8(c);
+        break;
+    case 1: push_pair(c, f0, f2); push_pair(c, f0, f3); break;
+    case 2: push_pair(c, f1, f2); push_pair(c, f1, f3); break;
+    case 3: push_pair(c, f0, f2); push_pair(c, f1, f2); break;
+    }
+}
+
+/* ---- a fighter's figures for a row ---- */
+
+#define FIGURES_1      0x09358468u   /* 8 bytes a row: +0 value, +2 the highest figure, +4 the box's width */
+#define FIGURES_2      0x093584C8u
+
+void f_0886CF78(Cpu *c);   /* (fighter, entry): a figure */
+
+/* (fighter, entry, n, value): row n of the side's table: the value, the width of the entry's box, and
+   the highest of up to three figures picked by the entry's row bytes (a missing third counts as the
+   fighter's own address, as the PSP code leaves it). */
+SFA_FUNC(0886CE24, fighter_figures) {
+    gaddr f = ARG(0), e = ARG(1);
+    uint32_t n = ARG(2), value = ARG(3);
+    gaddr row = (S8(f + 337) != 0 ? FIGURES_2 : FIGURES_1) + 8u * n;
+    *H(row) = (uint16_t)value;
+    gaddr box = *W(f + 224) + ((uint32_t)*B(e + 1) << 5);
+    *H(row + 4) = (uint16_t)(S16(box + 4) - S16(box));
+    gaddr pick = *W(f + 200) + ((uint32_t)*B(e) << 2);
+    uint32_t fig[3] = { *B(pick), *B(pick + 1), f };
+    static const uint32_t LISTS[3] = { 208, 212, 216 };
+    for (int i = 0; i < 3; i++) {
+        uint32_t k = *B(pick + i);
+        if (k != 0) { ARG(0) = f; ARG(1) = *W(f + LISTS[i]) + 8u * k; f_0886CF78(c); fig[i] = c->r[2]; }
+    }
+    int32_t a = (int32_t)fig[0], b = (int32_t)fig[1], d = (int32_t)fig[2];
+    uint32_t most = (a >= b && a >= d) ? fig[0] : (b < a ? fig[2] : (b < d ? fig[2] : fig[1]));
+    *H(row + 2) = (uint16_t)most;
+}
+
+/* ---- all twelve figures ---- */
+
+/* (fighter): its twelve figures (0x0886CE24 for n = 11 down to 0): each walks its chain of 10-byte
+   steps adding up their times (+0) until one whose 12-byte row (by +8) has +1 set; a step with +1 bit
+   7 ends the chain with no figure. */
+SFA_FUNC(0886CD5C, fighter_all_figures) {
+    gaddr f = ARG(0);
+    gaddr chains = *W(*W(f + 416) + 12);
+    for (int32_t n = 11; n >= 0; n--) {
+        gaddr step = *W(chains + 4 * (uint32_t)n);
+        gaddr rows = *W(*W(f + 416) + 16);
+        gaddr row = rows + 12u * *H(step + 8);
+        uint32_t time = 0;
+        for (;;) {
+            if (*B(row + 1) != 0) { ARG(0) = f; ARG(1) = row; ARG(2) = (uint32_t)n; ARG(3) = time; f_0886CE24(c); break; }
+            time += *B(step);
+            int last = (S8(step + 1) & 0x80) != 0;
+            step += 10;
+            if (last) break;
+            row = rows + 12u * *H(step + 8);
+        }
+    }
+}
+
+/* ---- a hit taken ---- */
+
+#define HIT_RECORD     0x09358410u
+#define HIT_KIND_STEPS 0x08A21DCCu   /* by the hit's +13, as PSP code addresses */
+
+void f_08871828(Cpu *c); void f_08871A84(Cpu *c); void f_088748FC(Cpu *c);
+
+/* (fighter, hit): a hit taken. With +73 clear and the hit record's +72 set it is blocked: +588 cleared,
+   guarding (+696) 0x08871828, else +117 = 5 and 0x08871A84. Otherwise +698 / +539 set, +590 cleared,
+   +117 the hit's kind (+13), 0x088748FC, and the kind's own step (fighter, hit), which reads the hit and
+   the fighter from s0 / s1 as the PSP code leaves them. */
+SFA_FUNC(08871358, take_hit) {
+    gaddr f = ARG(0), x = ARG(1);
+    if (S8(f + 73) == 0 && *B(HIT_RECORD + 72) != 0) {
+        *B(f + 588) = 0;
+        if (S8(f + 696) != 0) { ARG(0) = f; ARG(1) = x; f_08871828(c); }
+        else { *B(f + 117) = 5; ARG(0) = f; ARG(1) = x; f_08871A84(c); }
+        return;
+    }
+    *B(f + 698) = 1; *B(f + 539) = 1; *B(f + 590) = 0;
+    uint8_t kind = *B(x + 13);
+    *B(f + 117) = kind;
+    ARG(0) = f; ARG(1) = kind; f_088748FC(c);
+    gaddr step = *W(HIT_KIND_STEPS + (uint32_t)*B(x + 13) * 4);
+    uint32_t back = c->r[31], s0 = c->r[16], s1 = c->r[17];
+    c->r[29] -= 0x20;
+    c->r[16] = x; c->r[17] = f;
+    ARG(0) = f; ARG(1) = x; ARG(2) = step;
+    rt_call_indirect(c, step);
+    c->r[16] = s0; c->r[17] = s1;
+    c->r[29] += 0x20;
+    c->r[31] = back;
+}
+
+/* ---- a hit's mark by the other's state ---- */
+
+void f_08871A44(Cpu *c); void f_08871808(Cpu *c); void f_088718B4(Cpu *c);
+
+/* (fighter, hit): the mark by the state (0x08871A44) and guard (+696): guarding 0x08871808 / 0x08871828
+   (0x088718B4 with +588 set), else +117 = `first` / `second` and 0x08871A84. */
+static void mark_by_state(Cpu *c, uint8_t first, uint8_t second) {
+    gaddr f = ARG(0), x = ARG(1);
+    ARG(0) = f; ARG(1) = x; f_08871A44(c);
+    ARG(0) = f; ARG(1) = x;
+    if (c->r[2] != 0) {
+        if (S8(f + 696) != 0) f_08871808(c);
+        else { *B(f + 117) = first; f_08871A84(c); }
+    } else if (S8(f + 588) != 0) f_088718B4(c);
+    else if (S8(f + 696) != 0) f_08871828(c);
+    else { *B(f + 117) = second; f_08871A84(c); }
+}
+
+/* (fighter, hit): marks 4 / 5. */
+SFA_FUNC(088715C0, mark_4_5) { mark_by_state(c, 4, 5); }
+
+/* (fighter, hit): marks 7 / 8. */
+SFA_FUNC(08871730, mark_7_8) { mark_by_state(c, 7, 8); }
+
+void f_088718DC(Cpu *c);
+
+/* (fighter, hit): +117 = 0xC unless +698, +702, the hit's +19 or +588 is set; then 0x088718DC instead. */
+SFA_FUNC(08871848, mark_C_or_088718DC) {
+    gaddr f = ARG(0), x = ARG(1);
+    if (S8(f + 698) != 0 || S8(f + 702) != 0 || *B(x + 19) != 0 || S8(f + 588) != 0) {
+        ARG(0) = f; ARG(1) = x; ARG(2) = x; f_088718DC(c);
+        return;
+    }
+    *B(f + 117) = 0xC;
+}
+
+/* ---- the gauges filled by a hit ---- */
+
+void f_08855B3C(Cpu *c); void f_0882581C(Cpu *c);
+
+/* (attacker, hit): for a hit of kind 3 (+44) once the count at 0x095176F2 reaches 8, the attacker's +8
+   counts on and 0x08855B3C with it; then the gauges fill (0x0882581C). */
+SFA_FUNC(08825520, hit_gauges) {
+    gaddr a = ARG(0), h = ARG(1);
+    if (S8(h + 44) == 3 && S8(0x095176F2u) >= 8) {
+        uint32_t n = (uint32_t)*H(a + 8) + 1;
+        *H(a + 8) = (uint16_t)n;
+        ARG(0) = n; f_08855B3C(c);
+    }
+    ARG(0) = a; ARG(1) = h; f_0882581C(c);
+}

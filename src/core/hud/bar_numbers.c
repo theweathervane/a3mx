@@ -631,7 +631,7 @@ SFA_FUNC(08857CFC, score_then_animate) {
 
 /* ---- a number as digit pictures ---- */
 
-#define DIGIT_0        0x49
+#define PICTURE_DIGIT_0        0x49
 #define BLANK_PICTURE  0x4000
 
 /* (pictures, value, divisor): the value's digits (as many as the divisor has) as pictures 0x49 + digit,
@@ -644,12 +644,105 @@ SFA_FUNC(088576EC, digits_as_pictures) {
     for (; digits >= 0; digits--, at += 6) {
         DIVU(c, value, divisor);
         if ((c->lo | started) == 0) *H(at + 4) = BLANK_PICTURE;
-        else { started = 1; *H(at + 4) = (uint16_t)(c->lo + DIGIT_0); }
+        else { started = 1; *H(at + 4) = (uint16_t)(c->lo + PICTURE_DIGIT_0); }
         value = c->hi;
         DIVU(c, divisor, 10);
         divisor = c->lo;
     }
-    if (started == 0) *H(at - 2) = DIGIT_0;
-    ARG(1) = DIGIT_0;
+    if (started == 0) *H(at - 2) = PICTURE_DIGIT_0;
+    ARG(1) = PICTURE_DIGIT_0;
     RETURN(at);
+}
+
+/* ---- the reward count's shapes ---- */
+
+#define B_7_BN         7
+#define SHAPE_PICKS    0x08A17208u   /* s8 by the wait */
+#define SHAPES_BN      0x08A17218u   /* four s16 */
+
+void f_088585B0(Cpu *c);   /* (object): the reward counted */
+
+/* (object, fighter): +139 counts down through its shapes; the reward counted and the next step with 60
+   more unless the fighter shows its hits; with BATTLE + 7 step 3 instead. Drawn. */
+SFA_FUNC(08857F8C, reward_count_shapes) {
+    gaddr o = ARG(0), fighter = ARG(1);
+    if (S8(o + 139) != 0) {
+        *B(o + 139) = (uint8_t)(S8(o + 139) - 1);
+        gaddr shape = SHAPES_BN + (uint32_t)(int32_t)S8(SHAPE_PICKS + (uint32_t)(int32_t)S8(o + 139)) * 2;
+        *H(o + 0x70) = (uint16_t)S16(shape); *H(o + 0x72) = (uint16_t)S16(shape + 2);
+        *H(o + 0x78) = (uint16_t)S16(shape + 4); *H(o + 0x7A) = (uint16_t)S16(shape + 6);
+    }
+    if (S8(BATTLE + B_7_BN) != 0) { *B(o + 7) = 3; *B(o + 127) = 0x15; *B(o + 119) = 0x15; }
+    else if (S8(fighter + F_HITS_SHOWN_E) == 0) {
+        ARG(0) = o; f_088585B0(c);
+        *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
+        *B(o + 139) = 0x3C;
+    }
+    ARG(0) = o; f_088215C4(c);
+}
+
+/* ---- the gauge's digits ---- */
+
+#define B_GAUGE_RECORD 92            /* the record whose gauge is shown */
+#define GAUGE_ROWS     0x08A29888u   /* six bytes a row, from +0x96 down */
+#define GAUGE_TENS     0x08A24B28u   /* u16 by digit */
+#define GAUGE_ONES     0x08A24B14u
+
+/* (object): the gauge's two numbers from the shown record (+346 x 10 / 128, and +348); when they change,
+   its x fraction cleared, kept at +73 / +112, and the 13 row pairs given their glyphs (blank once the
+   count is spent); +154's bit 15 set. */
+SFA_FUNC(088812AC, gauge_digits) {
+    gaddr o = ARG(0), record = *W(BATTLE + B_GAUGE_RECORD);
+    int16_t tens = (int16_t)((int32_t)(int16_t)(S16(record + 346) * 10) >> 7);
+    int16_t ones = S16(record + 348);
+    if (S8(o + 73) == tens && S16(o + 112) == ones) return;
+    *W(o + 16) = 0;
+    *B(o + 73) = (uint8_t)tens;
+    *H(o + 112) = (uint16_t)ones;
+    gaddr row = GAUGE_ROWS + 0x96;
+    for (int16_t n = 0xC; ; ) {
+        gaddr next = row - 6;
+        if (ones < 0) { *H(row + 4) = 0x4000; *H(next + 4) = 0x4000; }
+        else {
+            *H(row + 4) = *H(GAUGE_TENS + (uint32_t)(int32_t)tens * 2);
+            *H(next + 4) = *H(GAUGE_ONES + (uint32_t)(int32_t)ones * 2);
+            tens = (int16_t)(tens - 1);
+            if (tens < 0) { ones = (int16_t)(ones - 1); tens = 9; }
+        }
+        row = next - 6;
+        int16_t was = n; n = (int16_t)(n - 1);
+        if (was == 0) break;
+    }
+    *H(GAUGE_ROWS + 154) |= 0x8000;
+}
+
+#define GAUGE_ROWS_KEPT 0x092E3E98u  /* u32: the rows the digits draw from */
+#define GAUGE_DIGITS_ANIM 0x08A29A24u
+#define G_PAUSE_69     69            /* s8: below 0 while the fight is held */
+#define G_FIGHTING_42  42            /* u8 */
+
+void f_08881D9C(Cpu *c);   /* (object, kind, x, y): set up */
+void f_0882196C(Cpu *c);   /* (object, animation) */
+
+/* (object): the gauge digits' start: set up as kind 0 at (0, 0x8C), its rows kept, +148 = 1, the digits
+   drawn and its animation set. */
+SFA_FUNC(088811C8, gauge_digits_start) {
+    gaddr o = ARG(0);
+    *H(o + 112) = 0;
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    ARG(0) = o; ARG(1) = 0; ARG(2) = 0; ARG(3) = 0x8C; f_08881D9C(c);
+    *W(GAUGE_ROWS_KEPT) = GAUGE_ROWS;
+    *W(o + 148) = 1;
+    ARG(0) = o; f_088812AC(c);
+    ARG(0) = o; ARG(1) = *W(GAUGE_DIGITS_ANIM); f_0882196C(c);
+}
+
+/* (object): the gauge digits' step: ended once the fight is held or over; else slid 0xA000 down, the
+   digits and drawn. */
+SFA_FUNC(08881240, gauge_digits_step) {
+    gaddr o = ARG(0);
+    if (S8(GAME + G_PAUSE_69) < 0 || S8(GAME + G_FIGHTING_42) == 0) { *B(o + 4) = (uint8_t)(*B(o + 4) + 1); return; }
+    *W(o + 16) += 0xA000;
+    ARG(0) = o; f_088812AC(c);
+    ARG(0) = o; f_088215C4(c);
 }

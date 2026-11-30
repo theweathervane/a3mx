@@ -160,3 +160,26 @@ SFA_FUNC(088CE18C, setup_by_kind_c94c) {
     kind = *B(o + 3);
     if (kind == 6 || kind == 7) { *H(o + 82) = 0; *B(o + 1) = 0; }
 }
+
+/* ---- an ENTRY panel ---- */
+
+void f_088CE89C(Cpu *c);   /* (panel, look): its record */
+
+/* (panel): an ENTRY panel set up: on a step, drawn as kind 0x12 on layer 6 with look entry + 7; then its
+   record. */
+SFA_FUNC(088CE834, entry_panel_setup) {
+    gaddr o = ARG(0);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *B(o + 1) = 1;
+    *W(o + 148) = 3;
+    *H(o + 86) = 0x12;
+    *W(o + 164) = 0;
+    *H(o + 24) = 6;
+    *B(o + 9) = 0;
+    int8_t entry = S8(o + 78);
+    *B(o + 14) = 0;
+    *B(o + 11) = 0;
+    *B(o + 12) = 1;
+    *B(o + 13) = (uint8_t)(entry + 7);
+    ARG(0) = o; ARG(1) = (uint32_t)(entry + 7); f_088CE89C(c);
+}

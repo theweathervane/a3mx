@@ -47,6 +47,9 @@ void rt_fatal(const char *fmt, ...);
 int      rt_mem_init(void);
 uint32_t rt_alloc(uint32_t size, int high, uint32_t align, const char *name);   /* 0 on failure */
 uint32_t rt_alloc_at(uint32_t addr, uint32_t size, const char *name);
+#define EXT_LO  0x0A000000u                  /* the extensions' own memory, past the PSP's (mem.c) */
+#define EXT_HI  0x0C000000u
+uint32_t rt_alloc_ext(uint32_t size, uint32_t align, const char *name);   /* 0 on failure */
 int      rt_free(uint32_t addr);
 void     rt_reserve(uint32_t lo, uint32_t hi, const char *name);
 static inline char *rt_str(uint32_t a) { return a ? (char *)HOST(a) : NULL; }

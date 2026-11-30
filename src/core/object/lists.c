@@ -165,3 +165,22 @@ SFA_FUNC(088377A8, run_lists_0950ffb0) {
     f_08837854(c);
     c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2];
 }
+
+/* ---- an object queued by its layer ---- */
+
+#define LAYER_COUNTS_A 0x092E2898u   /* u8 by layer */
+#define LAYER_LISTS_A  0x092E28A0u   /* 64 bytes a layer */
+#define LAYER_COUNTS_B 0x092E2920u
+#define LAYER_LISTS_B  0x092E2928u
+#define B_HIDE_OBJECTS (0x092E1228u + 36)
+
+/* (object): queued in its layer's two lists; not while the fight's objects are hidden, unless +72. */
+SFA_FUNC(088218C4, object_queue_by_layer) {
+    gaddr o = ARG(0);
+    if (S8(B_HIDE_OBJECTS) != 0 && S8(o + 72) == 0) return;
+    uint32_t layer = *B(o + 9), n = *B(LAYER_COUNTS_A + layer);
+    *W(LAYER_LISTS_A + layer * 64 + n * 4) = o;
+    *W(LAYER_LISTS_B + layer * 64 + n * 4) = o;
+    *B(LAYER_COUNTS_A + layer) = (uint8_t)(n + 1);
+    *B(LAYER_COUNTS_B + layer) = (uint8_t)(n + 1);
+}

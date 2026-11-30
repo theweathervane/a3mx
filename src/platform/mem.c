@@ -62,6 +62,26 @@ uint32_t rt_alloc(uint32_t size, int high, uint32_t align, const char *name) {
     return 0;
 }
 
+/* Memory for the extensions' own pictures and data, past the PSP's 32 MB (0x0A000000 - 0x0C000000, where
+   a PSP-2000 has its extra RAM): the game never allocates there, so what an extension keeps never takes
+   room the game counts on for its own (a task's thread stack, 128 KB, needs it while the menus run:
+   0.223.1, the black screen after a PREVIEW fight). The GE and the recompiled code reach it as any other
+   address (HOST); it is not in --snap's user RAM. Lowest first; 0 on failure. */
+uint32_t rt_alloc_ext(uint32_t size, uint32_t align, const char *name) {
+    if (align < 256) align = 256;
+    size = (size + 255) & ~255u;
+    uint32_t cand = EXT_LO;
+    for (int i = 0; i <= nblocks; i++) {
+        if (i < nblocks && blocks[i].hi <= EXT_LO) continue;
+        uint32_t a = (cand + align - 1) & ~(align - 1);
+        uint32_t limit = i < nblocks ? blocks[i].lo : EXT_HI;
+        if (limit > EXT_HI) limit = EXT_HI;
+        if (a + size <= limit && a + size > a) { insert(a, a + size, name); return a; }
+        if (i < nblocks && blocks[i].hi > cand) cand = blocks[i].hi;
+    }
+    return 0;
+}
+
 uint32_t rt_alloc_at(uint32_t addr, uint32_t size, const char *name) {
     size = (size + 255) & ~255u;
     for (int i = 0; i < nblocks; i++)

@@ -567,7 +567,7 @@ static void grey_font_on(void) {
     if (!list || (grey_mem && list == GREY_LIST && RW(e) == GREY_TEX)) return;   /* not loaded yet, or ours already */
     static int warned;
     if (n != 8 || RW(e) != 0 || !RW(e8)) { if (!warned++) rt_log("exsetting: the font isn't as expected, no grey colours"); return; }
-    if (!grey_mem && !(grey_mem = rt_alloc(0x20080u + 12u * 9u, 1, 256, "grey font"))) return;
+    if (!grey_mem && !(grey_mem = rt_alloc_ext(0x20080u + 12u * 9u, 256, "grey font"))) return;
     memset(HOST(GREY_TEX), 0, 0x20000);
     memcpy(HOST(GREY_DESC), HOST(RW(e8 + 0x14)), 0x44); WW(GREY_DESC, GREY_PAGE);
     for (int k = 0; k < 5; k++) WW(e + 4u * (uint32_t)k, k == 0 ? GREY_TEX : RW(e8 + 4u * (uint32_t)k));   /* as the font's own pages */
@@ -936,7 +936,7 @@ static void pedit_screen(Cpu *c) {
 
 static int ensure_mem(void) {
     if (mem) return 1;
-    mem = rt_alloc(0x40180 + 0x20 * S_COUNT, 1, 256, "ex. setting");
+    mem = rt_alloc_ext(0x40180 + 0x20 * S_COUNT, 256, "ex. setting");
     if (!mem) return 0;
     memset(HOST(TEX), 0, 256 * 256 * 2);
     for (int i = 0; i < S_COUNT; i++) strcpy((char *)HOST(STR(i)), strings[i]);

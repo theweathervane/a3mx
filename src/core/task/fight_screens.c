@@ -607,3 +607,37 @@ SFA_FUNC(088BBFA0, screen_step_lists_vs) {
     c->r[29] += 0x20;
     c->r[31] = back;
 }
+
+/* ---- a frame by screen ---- */
+
+#define G_PAUSED_145   145
+#define B_SKIP_23      23
+#define FRAME_SCREENS  0x08A3F310u   /* the screens' routines by GAME + 4 */
+
+void f_088379B8(Cpu *c);   /* (): the object list 2 */
+void f_0881DF10(Cpu *c);   /* (): the fight's effects */
+
+/* (game, battle): a frame by screen: in mode 6 on screen 0 only that screen's routine; else, unless
+   paused or the battle skips it, the screen's routine and the three object lists; then the fight's
+   effects (not in mode 6) and the frame's end. The screens may wait for frames, so the caller's return
+   address and the frame stay as the PSP code has them. */
+SFA_FUNC(088E9DD8, frame_by_screen) {
+    gaddr game = ARG(0), battle = ARG(1);
+    uint32_t back = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 24) = back;
+    if (S8(game + 114) == 6 && *H(game + 4) == 0) {
+        ARG(0) = game; ARG(1) = battle; ARG(2) = battle;
+        rt_call_indirect(c, *W(FRAME_SCREENS));
+    } else {
+        if (S8(game + G_PAUSED_145) == 0 && S8(battle + B_SKIP_23) == 0) {
+            ARG(0) = game; ARG(1) = 0;
+            rt_call_indirect(c, *W(FRAME_SCREENS + *H(game + 4) * 4));
+            f_08837690(c); f_088379B8(c); f_08887AFC(c);
+        }
+        if (S8(game + 114) != 6) f_0881DF10(c);
+        f_0880B6CC(c);
+    }
+    c->r[29] += 0x20;
+    c->r[31] = back;
+}

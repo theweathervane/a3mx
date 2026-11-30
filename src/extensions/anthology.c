@@ -88,7 +88,7 @@ static int build(void) {
         }
     uint32_t pic_bytes = 12 * COUNT, cell_bytes = (uint32_t)(COUNT * COLS * ROWS * 3 + 16) & ~3u;
     uint32_t size = pic_bytes + cell_bytes + (uint32_t)cells * 4u * TILE_BYTES;
-    if (!(block = rt_alloc(size, 1, 16, "anthology: T. Hawk walk back"))) return 0;
+    if (!(block = rt_alloc_ext(size, 16, "anthology: T. Hawk walk back"))) return 0;
     pics = block; tiles = block + pic_bytes + cell_bytes;
     uint32_t at = block + pic_bytes; int id = 0;
     for (int k = 0; k < COUNT; k++) {

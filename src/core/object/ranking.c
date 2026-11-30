@@ -307,3 +307,320 @@ SFA_FUNC(08892438, name_replace) {
     }
     RETURN(last);
 }
+
+/* ---- whether a record keeps its place ---- */
+
+#define R_472          472
+#define R_TIME         478           /* u16 */
+#define R_THREE        469           /* three s8 */
+#define REC_SET        12
+#define REC_TIME       10            /* u16 */
+#define REC_THREE      13
+
+static int32_t three_bytes(gaddr at) {
+    return (int32_t)(((uint32_t)S8(at) << 16) | ((uint32_t)S8(at + 1) << 8) | (uint32_t)S8(at + 2));
+}
+
+/* (entry, record): 0 when the entry beats the record, else 1. A record not set loses to an entry with
+   +472. Else the time (less wins), then the three bytes (more wins), then the score. */
+SFA_FUNC(088934BC, record_keeps_place) {
+    gaddr entry = ARG(0), record = ARG(1);
+    if (S8(entry + R_472) != 0 && S8(record + REC_SET) == 0) { RETURN(1); return; }
+    int32_t a = *H(entry + R_TIME), b = *H(record + REC_TIME);
+    if (a != b) { RETURN(a < b ? 0 : 1); return; }
+    int32_t a3 = three_bytes(entry + R_THREE), b3 = three_bytes(record + REC_THREE);
+    if (a3 != b3) { RETURN(b3 < a3 ? 0 : 1); return; }
+    RETURN((int32_t)*W(entry + R_SCORE) < (int32_t)*W(record) ? 0 : 1);
+}
+
+/* ---- a result put into the rankings by its level ---- */
+
+#define LEVEL_TABLES   (TABLES + 0xBE0)   /* by ISM, 760 bytes each */
+#define LEVEL_ENTRIES_TABLE (TABLES + 0x14C8)
+#define R_PLACE_LEVEL  461
+
+/* (fighter): its level (BCD) into the level rankings for its ISM (the entries' table for an entry),
+   38 records: its character's own record (or, below it, from under the table, "not placed") is where
+   it starts; records its level is not below move down one and it goes in as "CAP" with its score,
+   character, colour and ISM. +461 its place + 2. */
+SFA_FUNC(088932A4, ranking_insert_by_level) {
+    gaddr fighter = ARG(0);
+    gaddr table = LEVEL_TABLES + (uint32_t)(S8(fighter + R_ISM) * 760);
+    int32_t character = S8(fighter + R_CHARACTER);
+    gaddr entry = *W(fighter + R_ENTRY);
+    uint32_t raw = (uint32_t)(int32_t)S8(fighter + R_LEVEL);
+    if (entry != 0 && S8(entry) != 0) table = LEVEL_ENTRIES_TABLE;
+    gaddr at = table + (RECORDS - 1) * RECORD_SIZE;
+    int32_t place = RECORDS - 1;
+    while (!same_character(character, S8(at + REC_CHARACTER))) {
+        int32_t was = place;
+        place = (int16_t)(place - 1);
+        at -= RECORD_SIZE;
+        if (was == 0) { place = RECORDS; break; }
+    }
+    ARG(2) = 4; ARG(3) = 0x12; c->r[8] = 6; c->r[9] = 0x14;
+    ARG(0) = raw; ARG(1) = (uint32_t)(int32_t)S8(at + REC_CHARACTER); f_088212F4(c);
+    int32_t level = (int32_t)c->r[2];
+    if (level < S16(at + REC_LEVEL)) { place = RECORDS; at = table + RECORDS * RECORD_SIZE; }
+    place = (int16_t)(place - 1);
+    if (place == RECORDS - 1) { *B(fighter + R_PLACE_LEVEL) = NOT_PLACED; return; }
+    if (place >= 0) {
+        for (gaddr above = at - RECORD_SIZE; level >= S16(above + REC_LEVEL); above = at - RECORD_SIZE) {
+            *W(at) = *W(above);
+            for (int i = 4; i <= 10; i++) *B(at + i) = *B(above + i);
+            *B(at + REC_PLACE) = *B(above + REC_PLACE);
+            *H(at + REC_LEVEL) = *H(above + REC_LEVEL);
+            int32_t was = place;
+            at = above;
+            place = (int16_t)(place - 1);
+            if (was == 0) break;
+        }
+    }
+    ARG(0) = *W(fighter + R_SCORE); f_088212F4(c);
+    *W(at) = c->r[2];
+    *B(at + REC_NAME) = 'C'; *B(at + REC_NAME + 1) = 'A'; *B(at + REC_NAME + 2) = 'P';
+    *B(at + REC_CHARACTER) = (uint8_t)S8(fighter + R_CHARACTER);
+    *B(at + REC_COLOUR) = (uint8_t)S8(fighter + R_COLOUR);
+    *H(at + REC_LEVEL) = (uint16_t)level;
+    *B(at + REC_ISM) = (uint8_t)S8(fighter + R_ISM);
+    *B(fighter + R_PLACE_LEVEL) = (uint8_t)(place + 2);
+}
+
+/* ---- a result among a kind's ten best ---- */
+
+#define BEST_TEN       0x08A07268u   /* 160 bytes a kind (the kinds from 7 after the first six) */
+#define BEST_SIZE      16
+#define R_BEST_SHOWN   474
+#define B_KIND_R       79
+
+void f_088934BC(Cpu *c);   /* record_keeps_place */
+
+static int beats(Cpu *c, gaddr fighter, gaddr record) { ARG(0) = fighter; ARG(1) = record; f_088934BC(c); return c->r[2] != 0; }
+
+/* (fighter): its result among its kind's ten best: one that does not beat the last is out (+460 = 3,
+   +474 = -1); else those it beats move down one and it is written where it stops ("CAP", character,
+   ISM (2 for an entry), time and bytes), its place at +460 and +474 = 1. */
+SFA_FUNC(088924E8, best_ten_insert) {
+    gaddr fighter = ARG(0);
+    int32_t kind = S8(BATTLE + B_KIND_R);
+    kind = kind < 7 ? kind - 1 : kind - 4;
+    gaddr slot = BEST_TEN + (uint32_t)kind * 160 + 9 * BEST_SIZE;
+    if (!beats(c, fighter, slot)) { *B(fighter + R_PLACE_A) = 3; *B(fighter + R_BEST_SHOWN) = 0xFF; return; }
+    uint32_t place = 9;
+    for (;;) {
+        gaddr above = slot - BEST_SIZE;
+        if (!beats(c, fighter, above)) break;
+        for (uint32_t i = 0; i < BEST_SIZE; i++) *B(slot + i) = *B(above + i);
+        place -= 1;
+        slot = above;
+        if (place == 0) break;
+    }
+    *B(fighter + R_PLACE_A) = (uint8_t)place;
+    *B(fighter + R_BEST_SHOWN) = 1;
+    *W(slot) = *W(fighter + R_SCORE);
+    *B(slot + 4) = 'C'; *B(slot + 5) = 'A'; *B(slot + 6) = 'P';
+    *B(slot + 8) = (uint8_t)S8(fighter + R_CHARACTER);
+    *B(slot + 9) = S8(*W(fighter + R_ENTRY)) != 0 ? 2 : (uint8_t)S8(fighter + R_ISM);
+    *H(slot + 10) = *H(fighter + R_TIME);
+    *B(slot + 12) = (uint8_t)S8(fighter + R_472);
+    for (int i = 0; i < 3; i++) *B(slot + 13 + i) = (uint8_t)S8(fighter + R_THREE + i);
+}
+
+/* ---- a fighter's name written into the rankings, and the ranking screen's rows ---- */
+
+#define G_NAME_DONE    82            /* u8: a name entry has finished */
+#define B_KIND_79      79            /* s8: the other modes' fights */
+#define MODE_RANKINGS  0x08A07268u   /* the other modes' tables: 160 bytes a mode, 16 an entry */
+#define NAME_LETTERS   0x08A26DC0u   /* the name entry's letters */
+#define ROW_CELLS      0x08A3848Cu   /* 84 bytes a row: 6-byte cells (x, y, glyph) */
+#define ROW_SHADOWS    0x08A392CCu   /* 18 bytes a row */
+#define ROW_ANIMS      0x08A39234u   /* by row */
+
+void f_08892438(Cpu *c);   /* (name): replaced */
+void f_088BD2F0(Cpu *c);   /* (letter): its glyph, or -1 */
+void f_08822F54(Cpu *c);   /* (kind, type): an object from the pool of 42 */
+void f_08821330(Cpu *c);   /* (object): its layer's camera */
+void f_08822EAC(Cpu *c);   /* (kind, type): an object from the pool of 32 */
+void f_08823338(Cpu *c);   /* (kind, type): a list-3 object */
+void f_0882196C(Cpu *c);   /* (object, animation) */
+
+/* The fighter's three name letters (+456 - +458) into a ranking entry's name (+4). */
+static void put_name(gaddr f, gaddr entry) {
+    for (int k = 0; k < 3; k++) *B(entry + 4 + k) = *B(NAME_LETTERS + (uint32_t)(int32_t)S8(f + 456 + k));
+}
+
+/* (fighter): after its name entry step, unless the time (+350, then +346) runs on and the name isn't
+   finished (+463 = 4; then the panel's texts): GAME +82 set, +341 on, +347 0x3C, +459 0x2D, the name
+   replaced, and the name written into its places: the score table (1 + ISM, or 6 for an entry, +784)
+   at the better of +460 / +461 (+462), and the versus table (4 + ISM, or 7) at +461, for places under
+   38. With BATTLE +79 (the other modes' tables) only at
+   +460 + 1, for places under 10. */
+SFA_FUNC(08892A98, record_ranking) {
+    gaddr f = ARG(0);
+    f_0889229C(c);
+    int32_t b79 = S8(BATTLE + B_KIND_79);
+    int32_t place = S8(f + 460);
+    int32_t done = S8(f + 463);
+    if (b79 == 0) {
+        int32_t vs = S8(f + 461);
+        if (vs < place) place = vs;
+        *B(f + 462) = (uint8_t)place;
+        int finish = done == 4;
+        if (!finish) {
+            uint16_t t = *H(f + 350); *H(f + 350) = (uint16_t)(t - 1);
+            if (t == 0) finish = 1;
+            else {
+                uint16_t u = *H(f + 346); *H(f + 346) = (uint16_t)(u - 1);
+                if (u == 0) finish = 1;
+            }
+        }
+        if (!finish) { ARG(0) = f; ARG(1) = 1; f_08892020(c); return; }
+        *B(GAME + G_NAME_DONE) = 1;
+        *B(f + 341) = (uint8_t)(S8(f + 341) + 1);
+        *B(f + 347) = 0x3C; *B(f + 459) = 0x2D;
+        ARG(0) = f + 0x1C8; f_08892438(c);
+        int32_t ism = S8(f + 450);
+        gaddr entry = *W(f + 784);
+        int is_entry = entry != 0 && S8(entry) != 0;
+        gaddr tbl = is_entry ? TABLES + TABLE_SIZE * 6 : TABLES + (uint32_t)((1 + ism) * TABLE_SIZE);
+        int32_t at = S8(f + 460);
+        if (at < 38) put_name(f, tbl + (uint32_t)(at * 20) - 20);
+        ism = S8(f + 450);
+        entry = *W(f + 784);
+        is_entry = entry != 0 && S8(entry) != 0;
+        tbl = is_entry ? TABLES + TABLE_SIZE * 7 : TABLES + (uint32_t)((4 + ism) * TABLE_SIZE);
+        at = S8(f + 461);
+        if (at < 38) put_name(f, tbl + (uint32_t)(at * 20) - 20);
+    } else {
+        *B(f + 462) = (uint8_t)(place + 1);
+        if (done != 4) { ARG(0) = f; ARG(1) = 1; f_08892020(c); return; }
+        *B(f + 341) = (uint8_t)(S8(f + 341) + 1);
+        *B(f + 347) = 0x3C; *B(f + 459) = 0x2D;
+        int32_t mode = S8(BATTLE + 79);
+        mode = mode < 7 ? mode - 1 : mode - 4;
+        gaddr entry = MODE_RANKINGS + (uint32_t)(mode * 160) + (uint32_t)(place * 16);
+        ARG(0) = f + 0x1C8; f_08892438(c);
+        if (S8(f + 460) < 10) put_name(f, entry);
+    }
+}
+
+
+/* ---- the ranking screen's rows ---- */
+
+/* One 6-byte cell: x, y, glyph. */
+static gaddr cell(gaddr p, int32_t x, int32_t y, uint32_t g) {
+    *H(p) = (uint16_t)x; *H(p + 2) = (uint16_t)y; *H(p + 4) = (uint16_t)g;
+    return p + 6;
+}
+
+/* An object of kind 0x22 for a list of cells: type `type`, following the row (+88), kept at the row's
+   `slot` and `slot2`. */
+static void cells_object(Cpu *c, gaddr row, uint32_t type, uint32_t slot, uint32_t slot2) {
+    ARG(0) = 0x22; ARG(1) = type; f_08822F54(c);
+    gaddr o = c->r[2];
+    if (o != 0) { *W(o + 88) = row; *W(row + slot) = o; *W(row + slot2) = o; }
+}
+
+/* (row): row n's (+10) cells from its entry (20 bytes apart in the table shown): into its 84 bytes of ROW_CELLS its place
+   (rank + 0x87 and a suffix 0x9A + n for the first three, else 0x9D; two digits + 0x63 from 10), the
+   name's letters (index_in_3af8c + 0x6D, 16 apart from -0x68) with their shadows into its 18 bytes of
+   ROW_SHADOWS (an object of type 4 at +104 / +48 for them), then the score's digits (+0, leading zeros left
+   out, from -0x28) or for kinds 3 and up (+14) the count +12 with 0x9E; its last cell marked (bit 15)
+   and an object of type 5 at +108 / +40. */
+SFA_FUNC(088BD4A0, ranking_row_cells) {
+    gaddr row = ARG(0);
+    uint32_t n = *B(row + 10);
+    gaddr e = *W(SCREEN_TABLE) + n * 20;
+    gaddr p = ROW_CELLS + n * 84, sh = ROW_SHADOWS + n * 18;
+    int32_t rank = (int16_t)(n + 1);
+    const int32_t y = -12;
+    if (rank < 10) {
+        p = cell(p, -0x98, y, (uint32_t)(rank + 0x87));
+        p = cell(p, -0x88, y, rank < 4 ? *B(row + 10) + 0x9Au : 0x9Du);
+    } else {
+        DIV(c, (uint32_t)rank, 10);
+        p = cell(p, -0x98, y, c->lo + 0x63);
+        p = cell(p, -0x90, y, c->hi + 0x63);
+        p = cell(p, -0x88, y, 0x9D);
+    }
+    uint32_t letters = 0;
+    int32_t x = -0x68, xs = -0x65;
+    for (uint32_t ch = *B(e + 4); ch != 0; ch = *B(e + letters + 4), x += 0x10, xs += 0x10) {
+        ARG(0) = ch; f_088BD2F0(c);
+        int32_t g = (int32_t)c->r[2];
+        letters++;
+        if (g < 0) continue;
+        p = cell(p, x, y, (uint32_t)(g + 0x6D));
+        sh = cell(sh, xs, -10, (uint32_t)(g + 0x6D));
+    }
+    if (letters != 0) {
+        *H(sh - 6 + 4) |= 0x8000;
+        cells_object(c, row, 4, 104, 48);
+    }
+    gaddr last;
+    if (S8(e + 14) < 3) {
+        int drawn = 0;
+        int32_t dx = -0x28;
+        for (int32_t i = 6, shift = 0x18; i >= 0; i--, shift -= 4, dx += 0x10) {
+            uint32_t d = (uint32_t)((int32_t)*W(e) >> shift) & 0xF;
+            if (d == 0 && i != 0 && !drawn) continue;
+            p = cell(p, dx, y, d + 0x87);
+            drawn = 1;
+        }
+        last = p - 6;
+    } else {
+        int32_t v = S16(e + 12);
+        uint32_t tens = (uint32_t)(v >> 4) & 0xF;
+        if (tens != 0) { p = cell(p, -0x18, y, tens + 0x87); v = S16(e + 12); }
+        p = cell(p, -8, y, ((uint32_t)v & 0xF) + 0x87);
+        last = p;
+        cell(p, 8, y, 0x9E);
+    }
+    *H(last + 4) |= 0x8000;
+    cells_object(c, row, 5, 108, 40);
+}
+
+/* (row): a ranking row's start: lit (+1, +12 1, +13 0xB, +14 1, +24 7, layer 0), the entry's new flag
+   (+15) taken into +121, placed from its layer's camera (+0xE0, +0x104) sliding left (-0x80000); the
+   face (kind 0x23 type 1, its ISM plate kind 0xB / (+14 mod 3) + 1 linked both ways), the profile box
+   (kind 0x23 type 9), its cells; +86 0x16, +164 1, its cells at +156, +148 6, animation
+   by row; a new first-place row (type 0xA) 0x180 further right. */
+SFA_FUNC(088BCDD8, ranking_row_start) {
+    gaddr o = ARG(0);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *B(o + 1) = 1; *B(o + 9) = 0; *B(o + 14) = 1; *H(o + 24) = 7; *B(o + 11) = 0;
+    *B(o + 12) = 1; *B(o + 13) = 0xB;
+    gaddr e = *W(SCREEN_TABLE) + *B(o + 10) * 20;
+    *B(o + 121) = (uint8_t)S8(e + 15);
+    *B(e + 15) = 0;
+    ARG(0) = o; f_08821330(c);
+    gaddr cam = c->r[2];
+    *H(o + 18) = (uint16_t)(S16(cam + 18) + 0xE0);
+    *H(o + 22) = (uint16_t)(S16(cam + 22) + 0x104);
+    *W(o + 96) = 0xFFF80000u;
+    ARG(0) = 0x23; ARG(1) = 1; f_08822EAC(c);
+    gaddr face = c->r[2];
+    if (face != 0) {
+        *W(face + 88) = o;
+        *B(face + 10) = *B(o + 10);
+        DIV(c, (uint32_t)(int32_t)S8(e + 14), 3);
+        ARG(0) = 0xB; ARG(1) = (c->hi + 1) & 0xFF; f_08823338(c);
+        gaddr plate = c->r[2];
+        if (plate != 0) { *W(plate + 124) = face; *W(face + 92) = plate; }
+        ARG(0) = 0x23; ARG(1) = 9; f_08822EAC(c);
+        if (c->r[2] != 0) *W(c->r[2] + 88) = o;
+    }
+    ARG(0) = o; f_088BD4A0(c);
+    *H(o + 86) = 0x16;
+    *W(o + 164) = 1;
+    *W(o + 156) = ROW_CELLS;
+    *W(o + 148) = 6;
+    ARG(0) = o; ARG(1) = *W(ROW_ANIMS + *B(o + 10) * 4); f_0882196C(c);
+    if (*B(o + 3) == 0xA && S8(o + 121) != 0) *H(o + 18) = (uint16_t)(S16(o + 18) + 0x180);
+}
+
+/* (row): GAME +10 = 0xFF78, then the row's start. */
+SFA_FUNC(088BD158, ranking_first_row_start) {
+    *H(GAME + 10) = 0xFF78;
+    f_088BCDD8(c);
+}

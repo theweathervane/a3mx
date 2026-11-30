@@ -617,7 +617,7 @@ static uint16_t rgb(int r, int g, int b) { return (uint16_t)(0x8000 | (r & 31) |
 static int build(void) {
     if (tex) return 1;
     if (!RW(FONT_LIST) || RW(FONT_LIST + 4) < 8) return 0;   /* the font isn't loaded yet */
-    uint32_t m = rt_alloc(TEX_W * TEX_H * 2 + 0x100, 1, 256, "anthology select");
+    uint32_t m = rt_alloc_ext(TEX_W * TEX_H * 2 + 0x100, 256, "anthology select");
     if (!m) return 0;
     memset(px, 0, sizeof px);
     for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) px[BLOCK_V + y][BLOCK_U + x] = rgb(31, 31, 31);
@@ -1521,7 +1521,7 @@ static int gauge_load(void) {
     snprintf(path, sizeof path, "%s/anthology/hud/sism_gauge.png", rt_assets_root);
     if (png_decode_file(path, &img, err, sizeof err) != 0) { rt_log("anthology: no S-ISM gauge (%s): the game's own", err); return 0; }
     if (img.w > G_TEX_W || img.h > G_TEX_H || img.h < 3 * G_BAND) { rt_log("anthology: %s is %d x %d: not used", path, img.w, img.h); png_free(&img); return 0; }
-    uint32_t m = rt_alloc(G_TEX_W * G_TEX_H * 2 + 0x100, 1, 256, "anthology S-ISM gauge");
+    uint32_t m = rt_alloc_ext(G_TEX_W * G_TEX_H * 2 + 0x100, 256, "anthology S-ISM gauge");
     if (!m) { png_free(&img); return 0; }
     for (int y = 0; y < G_TEX_H; y++) for (int x = 0; x < G_TEX_W; x++) {
         uint16_t v = 0;

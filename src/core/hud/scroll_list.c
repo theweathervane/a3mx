@@ -145,3 +145,72 @@ SFA_FUNC(08885FE8, scroll_step_settle) {
     *B(list + L_STEP) = (uint8_t)(*B(list + L_STEP) + 1);
     entries_home(list, 6, 1);
 }
+
+/* ---- a text scroller ---- */
+
+#define SCROLL_SPEED   20            /* u32, 16.16 */
+#define SCROLL_X       24            /* u32, 16.16 */
+#define SCROLL_Y       28            /* u32, 16.16; the whole pixels at +30 */
+#define SCROLL_LINE    40            /* s16: the first line shown */
+#define SCROLL_LINES   0x08AB7378u   /* u16 by line: an entry, 0 blank, 0xFFFF the end */
+#define SCROLL_ENTRIES 0x08AB6F60u   /* 8 bytes an entry: colour (u16), x (s16), text */
+#define SCROLL_SHOWN   18            /* lines drawn at once */
+
+void f_0880A6CC(Cpu *c);   /* (text, font, x, y, colour): a text */
+
+/* The top 16 bits of a 16.16 value, rounded toward 0. */
+static int32_t whole_part(uint32_t v) {
+    uint32_t round = (uint32_t)((int32_t)v >> 16) >> 16;
+    return (int32_t)(v + round) >> 16;
+}
+
+/* The scroll's slope: speed << 12 over speed, as the PSP code divides it (left in lo / hi). */
+static uint32_t scroll_slope(Cpu *c, uint32_t speed) { DIV(c, speed << 12, speed); return c->lo; }
+
+/* (scroller): moved up and right by its speed; past y -23 the next line comes in 16 lower. Up to 18
+   lines are drawn 16 pixels apart, each lower line further left by the slope; the end of the lines
+   ends the scroller. */
+SFA_FUNC(089DDEEC, text_scroller) {
+    gaddr o = ARG(0);
+    uint32_t speed = *W(o + SCROLL_SPEED);
+    *W(o + SCROLL_Y) -= speed;
+    uint32_t across = *W(o + SCROLL_X) + speed;
+    *W(o + SCROLL_X) = across;
+    int32_t y = S16(o + SCROLL_Y + 2);
+    if (y < -23) {
+        uint32_t slope = scroll_slope(c, speed);
+        *H(o + SCROLL_LINE) = (uint16_t)(S16(o + SCROLL_LINE) + 1);
+        *H(o + SCROLL_Y + 2) = (uint16_t)(y + 0x10);
+        y = S16(o + SCROLL_Y + 2);
+        across -= slope << 8;
+        *W(o + SCROLL_X) = across;
+    }
+    int32_t x = (int16_t)whole_part(across);
+    for (int32_t i = 0; i < SCROLL_SHOWN; i++) {
+        uint32_t line = *H(SCROLL_LINES + (uint32_t)(S16(o + SCROLL_LINE) + i) * 2);
+        if (line == 0xFFFF) { *B(o + 4) = (uint8_t)(*B(o + 4) + 1); return; }
+        if (line != 0) {
+            gaddr e = SCROLL_ENTRIES + line * 8;
+            int32_t lean = whole_part(scroll_slope(c, speed) * 4352);
+            c->r[9] = (uint32_t)lean;   /* as the PSP code leaves it */
+            ARG(0) = *W(e + 4); ARG(1) = 7;
+            ARG(2) = (uint32_t)(int32_t)(int16_t)(x + S16(e + 2) - lean + 0x110);
+            ARG(3) = (uint32_t)y;
+            c->r[8] = *H(e) & 0xFF;
+            f_0880A6CC(c);
+            speed = *W(o + SCROLL_SPEED);
+        }
+        uint32_t slope = scroll_slope(c, speed);
+        y = (int16_t)(y + 0x10);
+        across -= slope << 8;
+        x = (int16_t)whole_part(across);
+    }
+}
+
+/* (scroller): started at its first line and run once. */
+SFA_FUNC(089DDEC4, text_scroller_start) {
+    gaddr o = ARG(0);
+    *B(o + 4) = 1; *H(o + SCROLL_LINE) = 0; *B(o + 1) = 0;
+    ARG(1) = 1;
+    f_089DDEEC(c);
+}

@@ -57,3 +57,77 @@ static uint32_t read_pad(Cpu *c) {
 
 /* u32 pad_read(void): once a frame */
 SFA_FUNC(088051BC, game_pad_read) { RETURN(read_pad(c)); }
+
+#include "../guest_mem.h"
+
+/* ---- a pad's buttons and their repeat ---- */
+
+#define BUTTON_MASKS   0x08A02DF4u   /* sixteen words: a button is held when the input has any bit of its mask */
+#define P_READ         0             /* u16: 1 once read */
+#define P_HELD         4
+#define P_WAS_HELD     8
+#define P_PRESSED      12
+#define P_RELEASED     16
+#define P_FIRED        20            /* pressed, or held past its repeat */
+#define P_COUNTS       24            /* u8 by button */
+#define P_FIRST_WAIT   40            /* u8 */
+#define P_REPEAT_WAIT  41            /* u8 */
+
+void f_08804EB0(Cpu *c);   /* (pad): read the plain way */
+
+/* (pad, input): a pad's buttons for this frame. With no input only the plain read. Else the last held
+   buttons kept; with input kind 1 the sixteen buttons read through their masks, pressed and released
+   found; otherwise the plain read. Then the repeat: a pressed button fires and waits its first wait, a
+   held one counts down and fires again every repeat wait. */
+SFA_FUNC(08804F50, pad_read) {
+    gaddr pad = ARG(0), in = ARG(1);
+    if (*H(in + 2) == 0) { ARG(0) = pad; f_08804EB0(c); return; }
+    uint32_t prev = *W(pad + P_HELD);
+    *W(pad + P_HELD) = 0;
+    *W(pad + P_WAS_HELD) = prev;
+    uint32_t held, pressed;
+    if (*H(in + 2) == 1) {
+        *H(pad + P_READ) = 1;
+        held = *W(pad + P_HELD);
+        for (int n = 15; n >= 0; n--)
+            if (*W(in + 4) & *W(BUTTON_MASKS + 4u * (uint32_t)n)) { held |= 1u << n; *W(pad + P_HELD) = held; }
+        pressed = held & ~prev;
+        *W(pad + P_PRESSED) = pressed;
+        *W(pad + P_RELEASED) = prev & ~held;
+    } else {
+        ARG(0) = pad; f_08804EB0(c);
+        held = *W(pad + P_HELD);
+        pressed = *W(pad + P_PRESSED);
+    }
+    uint8_t wait = *B(pad + P_FIRST_WAIT), every = *B(pad + P_REPEAT_WAIT);
+    uint32_t fire = 0;
+    *W(pad + P_FIRED) = 0;
+    for (int n = 0; n < 16; n++) {
+        uint32_t bit = 1u << n;
+        if (pressed & bit) { *B(pad + P_COUNTS + n) = wait; fire |= bit; }
+        else if (held & bit) {
+            uint8_t v = (uint8_t)(*B(pad + P_COUNTS + n) - 1u);
+            *B(pad + P_COUNTS + n) = v;
+            if (v == 0) { *B(pad + P_COUNTS + n) = every; fire |= bit; }
+        }
+    }
+    *W(pad + P_FIRED) = fire;
+}
+
+/* ---- the pads reset ---- */
+
+#define PAD_RECORDS    0x08E75BA0u   /* three, 0x2C apart */
+#define PAD_WORD       0x08AD8FE0u
+
+void f_08804EB0(Cpu *c);   /* (record): cleared */
+void f_08804EA4(Cpu *c);   /* (record, first, then): its repeat */
+
+/* The three pad records reset with their repeat at 0x18 / 6, and PAD_WORD cleared. */
+SFA_FUNC(08804ECC, pads_reset) {
+    for (uint32_t k = 0; k < 3; k++) {
+        gaddr r = PAD_RECORDS + 0x2C * k;
+        ARG(0) = r; f_08804EB0(c);
+        ARG(0) = r; ARG(1) = 0x18; ARG(2) = 6; f_08804EA4(c);
+    }
+    *W(PAD_WORD) = 0;
+}

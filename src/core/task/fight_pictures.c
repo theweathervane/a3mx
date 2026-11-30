@@ -140,3 +140,42 @@ SFA_FUNC(088B2E68, fight_step_reset) {
     f_0881CBDC(c);
     c->r[31] = back;
 }
+
+/* ---- the fight's common pictures ---- */
+
+#define LOADER_RECORDS 0x08E76088u   /* 216 bytes a record, the current one at 0x08E76084 */
+#define LOADER_CURRENT 0x08E76084u   /* u8 */
+
+void f_088D7EA0(Cpu *c);   /* (on): the loader's lock */
+void f_08808424(Cpu *c);   /* (archive): queued */
+void f_089E1234(Cpu *c);   /* (texture, size): made */
+
+/* The loader's current record cleared for a new load. */
+static void loader_record_clear(void) {
+    gaddr rec = LOADER_RECORDS + (uint32_t)*B(LOADER_CURRENT) * 216;
+    *B(rec + 202) = 0; *B(rec + 203) = 0; *H(rec + 208) = 0; *B(rec + 204) = 0;
+}
+
+/* List `list`'s tiles and pictures (and list 17's palettes) put back from the kept copies when it has
+   none, then its archive queued. Gives whether it did. */
+static int list_back(Cpu *c, uint32_t list, uint32_t archive) {
+    if (*W(list_tile_sets_at(list)) != 0) return 0;
+    *W(list_tile_sets_at(list)) = *W(list_tiles_kept_at(list));
+    *W(list_pictures_at(list)) = *W(list_pictures_kept_at(list));
+    if (list == 17) *W(list_palettes_at(list)) = *W(list_palettes_kept_at(list));
+    ARG(0) = archive; f_08808424(c);
+    return 1;
+}
+
+/* (): the fight's common pictures under the loader's lock: the record cleared; lists 9, 7, 17 and 24 put
+   back with their archives where missing; with list 17 also its twelve textures 0x20 - 0x2B. */
+SFA_FUNC(08813F44, fight_common_load) {
+    ARG(0) = 1; f_088D7EA0(c);
+    loader_record_clear();
+    list_back(c, 9, 0x15);
+    list_back(c, 7, 1);
+    if (list_back(c, 17, 2))
+        for (uint32_t t = 0; t < 12; t++) { ARG(0) = 0x20 + t; ARG(1) = t == 10 ? 0x62 : 0x3F; f_089E1234(c); }
+    list_back(c, 24, 0x1A);
+    ARG(0) = 0; f_088D7EA0(c);
+}

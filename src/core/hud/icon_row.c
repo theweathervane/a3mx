@@ -91,3 +91,100 @@ SFA_FUNC(0889F254, icon_row_fill) {
         *H(GAME + G_SIGNALS) = (uint16_t)(S16(GAME + G_SIGNALS) | 0x20);
     }
 }
+
+/* ---- a picture by slot ---- */
+
+#define SLOT_OWNER     88            /* the object's owner */
+#define SLOT_PICTURES  0x08A3CC78u   /* the animations by picture */
+#define SLOT_WANTED    0x08A058A0u   /* s16: slot * 20 + wanted * 2, the picture it names */
+
+void f_088D0BA8(Cpu *c);   /* (out, slot): the slot's eight halfwords */
+void f_0882196C(Cpu *c);   /* (object, animation) */
+void f_088215C4(Cpu *c);   /* (object): drawn */
+
+/* (object, slot, first, wanted): the owner's record for the slot read; its entry at +3 - first, under 15,
+   picks the picture: with the owner's +3 bit for the slot, that place's picture (6 and up show 14); else
+   at the wanted place the picture the table names, when under 15. Drawn unless it stopped there. The
+   record lives on the stack, as the PSP code keeps it. */
+SFA_FUNC(088D0C08, picture_by_slot) {
+    gaddr o = ARG(0);
+    uint32_t slot = ARG(1) & 0xFF, first = ARG(2) & 0xFF, wanted = ARG(3) & 0xFF;
+    c->r[29] -= 0x40;
+    gaddr own = *W(o + SLOT_OWNER), record = c->r[29] + 0x10;
+    ARG(0) = record; ARG(1) = slot; f_088D0BA8(c);
+    uint32_t place = *B(o + 3) - first;
+    int draw = 0;
+    if (*H(record + place * 2) < 15) {
+        if ((uint32_t)(int32_t)S8(own + 3) & (1u << (slot & 31))) {
+            int32_t pic = (int16_t)place;
+            if (pic >= 6) pic = 0xE;
+            ARG(0) = o; ARG(1) = *W(SLOT_PICTURES + (uint32_t)pic * 4); f_0882196C(c);
+            draw = 1;
+        } else if (place != wanted) draw = 1;
+        else {
+            int32_t pic = (int16_t)*H(SLOT_WANTED + slot * 20 + wanted * 2);
+            if (pic < 15) {
+                ARG(0) = o; ARG(1) = *W(SLOT_PICTURES + (uint32_t)pic * 4); f_0882196C(c);
+                draw = 1;
+            }
+        }
+    }
+    if (draw) { ARG(0) = o; f_088215C4(c); }
+    c->r[29] += 0x40;
+}
+
+/* ---- picture objects by type ---- */
+
+#define PICTURE_TYPES  0x08A3CB40u   /* 8 bytes a type: picture, -, x (s16), y (s16), layer */
+#define OPTIONS_KIND   0x0950FF4Au   /* u8 */
+
+void f_088B9F50(Cpu *c);   /* (kind): taken off the options */
+
+/* The slot a picture type names: types 1 - 7 slot 0, 9 - 15 slot 1, 17 - 23 slot 2; -1 for the rest. */
+static int slot_of_type(int32_t type) {
+    if (type > 0 && type < 8) return 0;
+    if (type >= 9 && type < 16) return 1;
+    if (type >= 17 && type < 24) return 2;
+    return -1;
+}
+
+/* (object): its slot's picture (picture_by_slot, with the owner's byte for it) for types that name a
+   slot, types 24 / 25 just drawn; then, unless the options' kind is 3, kind 0 taken off the options. */
+SFA_FUNC(088D0D64, picture_by_type_slot) {
+    gaddr o = ARG(0);
+    int32_t type = *B(o + 3);
+    int slot = slot_of_type(type);
+    if (slot >= 0) {
+        ARG(0) = o; ARG(1) = (uint32_t)slot; ARG(2) = (uint32_t)slot * 8 + 1;
+        ARG(3) = *B(*W(o + SLOT_OWNER) + slot);
+        f_088D0C08(c);
+    } else if (type == 0x18 || type == 0x19) {
+        ARG(0) = o; f_088215C4(c);
+    }
+    if (*B(OPTIONS_KIND) != 3) { ARG(0) = 0; f_088B9F50(c); }
+}
+
+/* (object): a picture object's start: running, its layer and place by type; types 0 / 8 / 16 / 24 / 25
+   show the type's own picture, the others their slot's (when under 15). */
+SFA_FUNC(088D09A8, picture_object_start) {
+    gaddr o = ARG(0);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *W(o + 148) = 7; *H(o + 86) = 0x18; *W(o + 164) = 1;
+    *B(o + 13) = 0; *B(o + 12) = 0; *H(o + 38) = 0; *B(o + 14) = 0; *B(o + 11) = 0;
+    int32_t type = *B(o + 3);
+    *H(o + 24) = 7; *B(o + 168) = 1; *B(o + 72) = 1;
+    gaddr e = PICTURE_TYPES + (uint32_t)type * 8;
+    *B(o + 9) = *B(e + 6);
+    *H(o + 18) = *H(e + 2);
+    *H(o + 22) = *H(e + 4);
+    int32_t pic = -1;
+    int slot = slot_of_type(type);
+    if (slot < 0) { if (type == 0 || type == 8 || type == 16 || type == 24 || type == 25) pic = *B(e); }
+    else {
+        int16_t v = S16(SLOT_WANTED + (uint32_t)slot * 20 + (uint32_t)(type - (slot * 8 + 1)) * 2);
+        if (v < 15) pic = v;
+    }
+    if (pic >= 0) { ARG(0) = o; ARG(1) = *W(SLOT_PICTURES + (uint32_t)pic * 4); f_0882196C(c); }
+    *H(o + 82) = 0;
+    *B(o + 1) = 0; *B(o + 5) = 0;
+}

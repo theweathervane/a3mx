@@ -526,3 +526,52 @@ SFA_FUNC(088585B0, count_reward) {
     c->r[29] += 0x20;
     c->r[16] = saved;
 }
+
+/* ---- an intro object ---- */
+
+void f_08858D38(Cpu *c); void f_088215C4(Cpu *c); void f_0882319C(Cpu *c);
+
+/* (object): step 0 moves it by +96 and counts +82 down (below 0 on to step 1 and 0x08858D38), then
+   draws it; step 1 ends it (0x0882319C) from the intro's stage 4 (BATTLE +44), else 0x08858D38 and
+   drawn. */
+SFA_FUNC(08858C5C, intro_object) {
+    gaddr o = ARG(0);
+    if (*B(o + 5) == 0) {
+        *W(o + 16) += *W(o + 96);
+        int16_t n = (int16_t)(S16(o + 82) - 1);
+        *H(o + 82) = (uint16_t)n;
+        if (n < 0) { *B(o + 5) = 1; ARG(0) = o; f_08858D38(c); }
+        ARG(0) = o; f_088215C4(c);
+    } else if (S8(0x092E1228u + 44) >= 4) { ARG(0) = o; f_0882319C(c); }
+    else { ARG(0) = o; f_08858D38(c); ARG(0) = o; f_088215C4(c); }
+}
+
+/* ---- the intro's name plate ---- */
+
+#define INTRO_PLATE_PIECES 0x08A177B0u
+
+void f_08858D04(Cpu *c);   /* (object, picture, 5) */
+
+/* (plate): the intro's name plate set up: on a step, at x 0x180 (side 1) or -0xA0, y 0xA8; its picture
+   side x 16 + +3 (to 0x1F, or 0x20 - 0x3F with +3 bit 5); its pieces; then its step. */
+SFA_FUNC(08858BA0, intro_name_plate) {
+    gaddr o = ARG(0);
+    *B(o + 12) = 0;
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *B(o + 11) = 0;
+    *B(o + 14) = 0;
+    *H(o + 24) = 7;
+    *H(o + 82) = 9;
+    int32_t side = S8(o + 78);
+    *H(o + 18) = (uint16_t)(side != 0 ? 0x180 : -0xA0);
+    uint8_t which = *B(o + 3);
+    uint32_t picture = (((uint32_t)side << 4) + which) & 0x1F;
+    if (which & 0x20) picture = (uint32_t)(int32_t)(int16_t)(picture + 0x20);
+    *H(o + 22) = 0xA8;
+    *H(o + 86) = 5;
+    *W(o + 148) = 5;
+    *B(o + 12) = 0; *B(o + 13) = 0;
+    ARG(0) = o; ARG(1) = picture; ARG(2) = 5; f_08858D04(c);
+    *W(o + 156) = INTRO_PLATE_PIECES;
+    ARG(0) = o; f_08858C5C(c);
+}

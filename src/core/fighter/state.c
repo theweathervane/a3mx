@@ -1912,3 +1912,369 @@ SFA_FUNC(08988FAC, fighter_unpack_lists_fixed) {
         0x15, 0x16, 0x17, 0x17, 0x17 };
     unpack_lists(c, *W(ARG(0) + F_ROUTINES), PLACES, NUMBERS);
 }
+
+#include "../select/slot_tables.h"
+
+/* ---- small fighter steps: copies, pairs, layout records, CPU starts, strength and tables ---- */
+
+#define LAYOUT_RECORD_OF 0x08A22DC0u  /* s8 by line-up * 4 + slot */
+#define LAYOUT_RECORDS 0x09523CA8u
+#define LAYOUT_RECORD_SIZE 0x480
+#define ROUTINES_8     0x08A8B6A8u   /* 39 words */
+#define CPU_78_MASKS   0x08A9D5DCu   /* u16 by level */
+#define FLIP_STEPS     0x08A4991Cu
+
+void f_0886B468(Cpu *c);   /* (fighter): the battle record (+136 or +140) */
+void f_0886DC3C(Cpu *c);   /* (fighter): +644 cleared */
+void f_08836E60(Cpu *c);   /* (n): added to 0x09524 */
+void f_0896A6C4(Cpu *c);   /* (fighter, n) */
+void f_08821368(Cpu *c);   /* (): a random number */
+
+/* (object, source): the next step (+4); +24, +12 - +14, +86 and +164 copied from the source, +3 from its
+   character (+338); +78 cleared. */
+SFA_FUNC(08908C84, copy_from_fighter) {
+    gaddr o = ARG(0), s = ARG(1);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *H(o + 24) = *H(s + 24);
+    *B(o + 3) = *B(s + 338);
+    *B(o + 12) = *B(s + 12);
+    *B(o + 13) = *B(s + 13);
+    *B(o + 78) = 0;
+    *B(o + 14) = *B(s + 14);
+    *H(o + 86) = *H(s + 86);
+    *W(o + 164) = *W(s + 164);
+}
+
+/* (fighter or record, a, b): a and b to fighter 1 when +337 has bit 1; else a = fighter 3 and b =
+   fighter 4 (fighter 3 when fighter 4's +810 is 4). */
+SFA_FUNC(088633BC, pair_for_side) {
+    gaddr a = ARG(1), b = ARG(2);
+    if (S8(ARG(0) + F_SIDE) & 2) { *W(b) = fighter_at(0); *W(a) = fighter_at(0); return; }
+    *W(a) = fighter_at(2);
+    *W(b) = S8(fighter_at(3) + 810) != 4 ? fighter_at(3) : fighter_at(2);
+}
+
+/* (fighter): +7 = 3 when it or its opponent (+92) is the CPU (+373) and the opponent is character 11;
+   else the next part (+7). */
+SFA_FUNC(08905718, part_3_against_11) {
+    gaddr f = ARG(0), opp = *W(f + F_OPPONENT);
+    if ((S8(f + 373) | S8(opp + 373)) != 0 && S8(opp + 338) == 11) { *B(f + 7) = 3; return; }
+    *B(f + 7) = (uint8_t)(*B(f + 7) + 1);
+}
+
+/* (fighter): its layout record for this line-up and its slot (+78). */
+SFA_FUNC(0887CA88, fighter_layout_record) {
+    gaddr f = ARG(0);
+    int32_t n = S8(LAYOUT_RECORD_OF + (uint32_t)((int32_t)S16(BATTLE + BT_LAYOUT) * 4 + S8(f + 78)));
+    RETURN(LAYOUT_RECORDS + (uint32_t)n * LAYOUT_RECORD_SIZE);
+}
+
+/* (fighter): +0 = 1, +1 / +2 cleared, the CPU (+373) on; +420 = 0x90, +422 cleared; outside mode 16
+   +376 = (ISM +386 + 1) * 2. */
+SFA_FUNC(08824114, fighter_cpu_start) {
+    gaddr f = ARG(0);
+    *B(f) = 1;
+    *B(f + 2) = 0; *B(f + 1) = 0;
+    *B(f + 373) = 1;
+    if (S8(GAME + 114) != 16) *B(f + 376) = (uint8_t)((S8(f + 386) + 1) << 1);
+    *H(f + 420) = 0x90;
+    *H(f + 422) = 0;
+}
+
+/* (fighter, flag): unless flag, the battle record's (battle_136_or_140) +356 = 2; then +696 / +270
+   cleared, +81 from +564, and +644 cleared (fighter_clear_644). */
+SFA_FUNC(0886C040, fighter_reset_81) {
+    gaddr f = ARG(0);
+    if (ARG(1) == 0) {
+        ARG(0) = f; f_0886B468(c);
+        *B(c->r[2] + 356) = 2;
+    }
+    *B(f + 696) = 0;
+    *B(f + 81) = *B(f + 564);
+    *B(f + 270) = 0;
+    ARG(0) = f; f_0886DC3C(c);
+}
+
+/* (fighter): +502 = 1; a human's button strength (+194) * 2 + 2 added (add_to_09524) unless GAME +57 is 3. */
+SFA_FUNC(088370D8, fighter_add_strength) {
+    gaddr f = ARG(0);
+    *B(f + 502) = 1;
+    if (S8(GAME + 57) != 3 && S8(f + 373) == 0) {
+        ARG(0) = (uint32_t)(int32_t)(int16_t)(S8(f + 194) * 2 + 2);
+        f_08836E60(c);
+    }
+}
+
+/* (object, other): the other's +260 = 14 when the object's +7 is 10, else 12; +311 = 2, +312 = 8. */
+SFA_FUNC(088EF8C8, set_260_by_7) {
+    gaddr p = ARG(1);
+    *B(p + 260) = *B(ARG(0) + 7) == 10 ? 0xE : 0xC;
+    *B(p + 311) = 2;
+    *B(p + 312) = 8;
+}
+
+/* (fighter): +171 cleared, +12 = -1, its routine table (+416) copied from the 39 words of table 8,
+   +164 = 1, then 0x0896A6C4 with 0x18. */
+SFA_FUNC(0896688C, fighter_table_from_8B6A8) {
+    gaddr f = ARG(0);
+    *B(f + 171) = 0;
+    *B(f + 12) = 0xFF;
+    gaddr d = *W(f + 416), s = ROUTINES_8;
+    for (uint32_t i = 0; i < 0x27; i++) *W(d + i * 4) = *W(s + i * 4);
+    ARG(2) = s + 0x27 * 4; ARG(3) = 0x27; c->r[8] = 0;
+    *W(f + 164) = 1;
+    ARG(1) = 0x18;
+    f_0896A6C4(c);
+}
+
+/* (fighter): for the CPU (+373), +78 = -1 when a random one of the sixteen bits of its level's (+375)
+   mask is set. */
+SFA_FUNC(089A3F24, cpu_random_78) {
+    gaddr f = ARG(0);
+    if (S8(f + 373) != 0) {
+        uint32_t mask = *H(CPU_78_MASKS + (uint32_t)(int32_t)S8(f + 375) * 2);
+        f_08821368(c);
+        if (mask & (1u << (c->r[2] & 0xF))) *B(f + 78) = 0xFF;
+    }
+}
+
+/* (fighter): from type 3 (+3) up, +349 flips between 0 and 1 and +13 = +349 + +350; then its step by
+   +5. */
+SFA_FUNC(088FBFD4, flip_349_then_step) {
+    gaddr f = ARG(0);
+    if (!(*B(f + 3) < 3)) {
+        *B(f + 349) = (uint8_t)(S8(f + 349) ^ 1);
+        *B(f + 13) = (uint8_t)(S8(f + 349) + S8(f + 350));
+    }
+    run_step(c, *B(f + 5), FLIP_STEPS, 5, 0x088FC028u);
+}
+
+/* ---- more small fighter steps: targets, tables, holds, pairs and strength ---- */
+
+void f_08821424(Cpu *c);   /* object_draw_if_on_screen */
+void f_08821368(Cpu *c);   /* game_random */
+void f_0887684C(Cpu *c);   /* fighter_set_frame */
+void f_088768F0(Cpu *c);   /* fighter_next_frame */
+void f_0886EB48(Cpu *c);   /* fighter_unpack_lists */
+void f_0886DC3C(Cpu *c);   /* fighter_clear_644 */
+
+/* (fighter, a, b): its target (+92) the nearer of a and b with health left (+112), looked at again
+   every 30 frames (60 for the second side, +337 bit 1; always 30 in mode 13) by +574, or at once when
+   one of them is out; a +135 set keeps to a unless a's +135 is clear. Two fighters at step 9 (+5) start
+   the count over. */
+SFA_FUNC(088594D0, fighter_pick_target) {
+    gaddr f = ARG(0), a = ARG(1), b = ARG(2);
+    if (S8(f + 135) != 0) {
+        ARG(3) = (uint32_t)(int32_t)S8(a + 135);
+        *W(f + 92) = ARG(3) == 0 ? b : a;
+        return;
+    }
+    if (*B(a + 5) == 9 && *B(b + 5) == 9) *B(f + 574) = 0;
+    if (!(S16(a + 112) < 0) && !(S16(b + 112) < 0)) {
+        int32_t n = S8(f + 574);
+        if (n != 0) { *B(f + 574) = (uint8_t)(n - 1); return; }
+    }
+    int16_t x = S16(f + 18);
+    uint8_t wait = 0x1E;
+    if (S8(GAME + 114) != 13 && (S8(f + 337) & 2)) wait = 0x3C;
+    *B(f + 574) = wait;
+    int16_t da = (int16_t)(S16(a + 18) - x), db = (int16_t)(S16(b + 18) - x);
+    int16_t ada = da < 0 ? (int16_t)-da : da, adb = db < 0 ? (int16_t)-db : db;
+    c->r[10] = (uint32_t)(int32_t)adb; 
+    if (!(S16(a + 112) < 0)) {
+        *W(f + 92) = a;
+        if (!(adb < ada)) return;
+    }
+    if (S16(b + 112) < 0) return;
+    *W(f + 92) = b;
+}
+
+/* (record): the fighter ahead: in round kind 3 (+42) the one with more +348, then more +346 (fighter 1
+   on a tie); else fighter 1 for odd kinds, fighter 2 for even. */
+SFA_FUNC(0882B4E4, fighter_ahead) {
+    int32_t kind = S8(ARG(0) + 42);
+    if (kind != 3) {
+        ARG(0) = (uint32_t)kind & 1;
+        RETURN(ARG(0) ? fighter_at(0) : fighter_at(1));
+        return;
+    }
+    int32_t w1 = *H(fighter_at(0) + 348), w2 = *H(fighter_at(1) + 348);
+    RETURN(fighter_at(0));
+    if (w2 < w1) { return; }
+    if (w1 < w2) { RETURN(fighter_at(1)); return; }
+    int32_t p1 = *H(fighter_at(0) + 346), p2 = *H(fighter_at(1) + 346);
+    if (p1 < p2) RETURN(fighter_at(1));
+}
+
+/* (fighter): +692 a random one of the bytes at 0x08A85E90: of the first 16 below 128 health (+112), of
+   the second 16 from 128, of the third 16 whenever the layout (BATTLE +56) is not 0. */
+SFA_FUNC(089610E4, random_692_by_health) {
+    gaddr f = ARG(0);
+    f_08821368(c);
+    uint32_t i = c->r[2] & 0xF;
+    ARG(1) = (uint32_t)(int32_t)S16(BATTLE + 56);
+    if (ARG(1) != 0) i = (i + 0x20) & 0xFF;
+    else if (!(S16(f + 112) < 128)) i = (i + 0x10) & 0xFF;
+    ARG(0) = *B(0x08A85E90u + i);
+    *B(f + 692) = (uint8_t)ARG(0);
+}
+
+/* +171 cleared, +12 = -1, the 39 words at `src` copied to the routine table (+416), its lists unpacked
+   (fighter_unpack_lists with n and `lists`), +164 = 1. */
+static void fighter_table_from(Cpu *c, gaddr src, uint32_t n, gaddr lists) {
+    gaddr f = ARG(0);
+    *B(f + 171) = 0;
+    *B(f + 12) = 0xFF;
+    gaddr d = *W(f + 416);
+    for (uint32_t i = 0; i < 0x27; i++) *W(d + i * 4) = *W(src + i * 4);
+    ARG(3) = 0;
+    ARG(0) = f; ARG(1) = n; ARG(2) = lists;
+    f_0886EB48(c);
+    ARG(0) = 1;
+    *W(f + 164) = 1;
+}
+
+SFA_FUNC(0895BEEC, fighter_table_from_858C4) { fighter_table_from(c, 0x08A858C4u, 0x16, 0x08A85960u); }
+
+SFA_FUNC(089A2778, fighter_table_from_9D3B8) { fighter_table_from(c, 0x08A9D3B8u, 0x22, 0x08A9D454u); }
+
+/* (object): the first time (+5 from 0) the owner's (+88) +228 cleared and frame 6; after that the next
+   frame, back to step 3 once +75 is negative; drawn if on screen. */
+SFA_FUNC(088F1624, frames_until_75) {
+    gaddr o = ARG(0);
+    gaddr owner = *W(o + 88);
+    ARG(1) = owner;
+    if (*B(o + 5) == 0) {
+        *B(o + 5) = 1;
+        *W(owner + 228) = 0;
+        ARG(0) = o; ARG(1) = 6;
+        f_0887684C(c);
+    } else {
+        if (S8(o + 75) < 0) { *B(o + 4) = 3; *B(o + 5) = 0; *B(o + 6) = 0; *B(o + 7) = 0; }
+        ARG(0) = o; f_088768F0(c);
+    }
+    ARG(0) = o; f_08821424(c);
+}
+
+/* (record, -, fighter): unless the record's +43 / +40 / +72, when its side's bits 4 - 9 at 0x08E75BAC
+   (0x08E75BD8 for the second side, +337) are up, the fighter's +348 counts down: +346 = 0x7F and
+   +350 = 1 while it lasts, +346 = 1 and +350 cleared at 0. */
+SFA_FUNC(08834298, fighter_hold_348) {
+    gaddr r = ARG(0), f = ARG(2);
+    if (S8(r + 43) != 0 || S8(r + 40) != 0) return;
+    if (S8(r + 72) != 0) return;
+    ARG(3) = (uint32_t)(int32_t)S8(f + 337);
+    uint32_t bits = (ARG(3) == 0 ? *W(0x08E75BA0u + 12) : *W(0x08E75BA0u + 56)) & 0xFFFF;
+    ARG(0) = bits & 0x3F0;
+    if (ARG(0) == 0) return;
+    uint32_t n = *H(f + 348);
+    if (n == 0) { *H(f + 350) = 0; *H(f + 346) = 1; return; }
+    *H(f + 348) = (uint16_t)(n - 1);
+    *H(f + 350) = 1;
+    *H(f + 346) = 0x7F;
+}
+
+/* (object, a, b): both fighter 3 for the second side (+337 bit 1 clear); else a = fighter 1 and b =
+   fighter 2, but while GAME +137 is set a fighter at step 1 / part 6 stands for both. */
+SFA_FUNC(0886346C, pair_for_side_2) {
+    gaddr a = ARG(1), b = ARG(2);
+    if ((S8(ARG(0) + 337) & 2) == 0) { *W(b) = fighter_at(2); *W(a) = fighter_at(2); ARG(0) = fighter_at(2); return; }
+    *W(a) = fighter_at(0); *W(b) = fighter_at(1);
+    ARG(0) = (uint32_t)(int32_t)S8(GAME + 137);
+    if (ARG(0) == 0) return;
+    ARG(0) = 1;
+    if (*B(fighter_at(0) + 4) == 1 && *B(fighter_at(0) + 5) == 6) { *W(b) = fighter_at(0); return; }
+    ARG(2) = *B(fighter_at(1) + 4);
+    if (ARG(2) != 1) return;
+    ARG(0) = *B(fighter_at(1) + 5); 
+    if (ARG(0) != 6) return;
+    *W(a) = fighter_at(1);
+}
+
+/* (fighter, kick): its button strength (+194, also +552) from the punch (or kick) buttons pressed or
+   released: the heavy one gives 2 from +366 = 144, 1 from 96, else 0; the medium one 1 from 96, else 0;
+   none 0. Then +644 cleared (fighter_clear_644). */
+SFA_FUNC(0886D34C, fighter_strength_by_366) {
+    gaddr f = ARG(0);
+    uint32_t b = (*H(f + 760) | *H(f + 762)) & 0xFFFF;
+    c->r[8] = ARG(1);
+    uint32_t heavy = ARG(1) == 0 ? b & 0x40 : b & 0x200, mid = ARG(1) == 0 ? b & 0x20 : b & 0x100;
+    int32_t m = S16(f + 366);
+    uint32_t s = 0;
+    if (heavy) s = !(m < 144) ? 2 : !(m < 96) ? 1 : 0;
+    else if (mid) s = !(m < 96) ? 1 : 0;
+    ARG(1) = s;
+    *B(f + 194) = (uint8_t)s;
+    *B(f + 552) = (uint8_t)s;
+    f_0886DC3C(c);
+}
+
+/* (fighter): +696 = 0 and its step by +7 from 0x08A9D4BC when +192 is clear; else +696 = 1 and from
+   0x08A9D4CC with +193, 0x08A9D4C4 without. */
+SFA_FUNC(089A2AF0, step_by_192_193) {
+    gaddr f = ARG(0);
+    uint32_t s = *B(f + 7);
+    if (S8(f + 192) == 0) { *B(f + 696) = 0; run_step(c, s, 0x08A9D4BCu, 5, 0x089A2B24u); }
+    else {
+        *B(f + 696) = 1;
+        ARG(3) = (uint32_t)(int32_t)S8(f + 193);
+        if (ARG(3) != 0) run_step(c, s, 0x08A9D4CCu, 5, 0x089A2B7Cu);
+        else run_step(c, s, 0x08A9D4C4u, 5, 0x089A2B58u);
+    }
+}
+
+/* (object): the first time (+5 from 0) frame 16 for types (+3) 1 and 4, else 15; after that the next
+   frame, back to step 3 once +75 is negative; drawn if on screen. */
+SFA_FUNC(088FC37C, frames_by_type) {
+    gaddr o = ARG(0);
+    if (*B(o + 5) == 0) {
+        *B(o + 5) = 1;
+        uint32_t t = *B(o + 3);
+        ARG(2) = t == 1 ? 1 : 4;
+        ARG(0) = o; ARG(1) = (t == 1 || t == 4) ? 0x10 : 0xF;
+        f_0887684C(c);
+    } else {
+        if (S8(o + 75) < 0) { *B(o + 4) = 3; *B(o + 5) = 0; *B(o + 6) = 0; *B(o + 7) = 0; }
+        ARG(0) = o; f_088768F0(c);
+    }
+    ARG(0) = o; f_08821424(c);
+}
+
+/* ---- a fighter's start in the round ---- */
+
+#define ENTRY_STEPS        0x08A21C4Cu   /* by the player's +13 */
+#define ENTRY_STEPS_MOVING 0x08A21D0Cu   /* the same with +702 or in the air */
+
+void f_0887335C(Cpu *c);   /* (fighter) */
+void f_08872174(Cpu *c);   /* (battle object, fighter, player) */
+void f_08872080(Cpu *c);   /* (fighter, player) */
+void f_08871358(Cpu *c);   /* (fighter, player): down from the start */
+
+/* (battle object, fighter, player): a fighter's start: its entry wait (0xC; with the battle object's +80,
+   0x18 for +637, else 0xC / 0x12 / 0x18 by the player's +19; a CPU adds half its level), +592 2 -> 3;
+   then with no health left its own start, else its entry step by the player's +13. The steps read the
+   player, the fighter and the battle object from s0 - s2. */
+SFA_FUNC(088711F0, fighter_start) {
+    gaddr o = ARG(0), f = ARG(1), p = ARG(2);
+    ARG(0) = f; f_0887335C(c);
+    *B(f + 539) = 1;
+    uint8_t wait;
+    if (S8(o + 80) == 0) wait = 0xC;
+    else if (S8(f + 637) != 0) wait = 0x18;
+    else { uint8_t q = *B(p + 19); wait = q == 0 ? 0xC : q == 1 ? 0x12 : 0x18; }
+    *B(f + 586) = wait;
+    ARG(0) = o; ARG(1) = f; ARG(2) = p; f_08872174(c);
+    if (S8(f + 373) != 0) *B(f + 586) = (uint8_t)(S8(f + 586) + ((S8(f + 375) >> 1) & 0xF));
+    ARG(0) = f; ARG(1) = p; f_08872080(c);
+    if (S8(f + 592) == 2) *B(f + 592) = 3;
+    if (S16(f + 112) < 0) { ARG(0) = f; ARG(1) = p; f_08871358(c); return; }
+    int moving = S8(f + 702) != 0 || S8(f + 73) != 0;
+    gaddr step = *W((moving ? ENTRY_STEPS_MOVING : ENTRY_STEPS) + ((uint32_t)*B(p + 13) << 2));
+    uint32_t back = c->r[31], s16 = c->r[16], s17 = c->r[17], s18 = c->r[18];
+    c->r[29] -= 0x20;
+    c->r[16] = p; c->r[17] = f; c->r[18] = o;
+    ARG(0) = f; ARG(1) = p; ARG(2) = step;
+    rt_call_indirect(c, step);
+    c->r[29] += 0x20;
+    c->r[16] = s16; c->r[17] = s17; c->r[18] = s18; c->r[31] = back;
+}

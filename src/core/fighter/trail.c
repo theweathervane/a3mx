@@ -4,6 +4,7 @@
  * (s16 x at +512, y at +768) and the facing (u8 at +1024).
  */
 #include "../decomp.h"
+#include "../guest_mem.h"
 
 #define F_FACING    11
 #define F_X         18
@@ -46,3 +47,87 @@ static void trail_step(Cpu *c, int n, gaddr place, gaddr trail) {
 }
 SFA_FUNC(0882D6FC, fighter_1_trail_step) { c->r[29] -= 0x20; trail_step(c, 0, TRAIL_FRAME_1, ARG(0)); c->r[29] += 0x20; }
 SFA_FUNC(0882D794, fighter_2_trail_step) { c->r[29] -= 0x20; trail_step(c, 1, TRAIL_FRAME_2, ARG(0)); c->r[29] += 0x20; }
+
+/* ---- the trails of fighters 3 and 4 ---- */
+
+#include "../select/slot_tables.h"
+void f_0882D95C(Cpu *c);   /* fighter_record_trail */
+
+/* (value): fighter 3's (or 4's) trail recorded with its counter (0x09523C9C / 9A, round 128), unless
+   another fighter's +237 is set while its own +237 is clear and +549 set. */
+static void trail_for(Cpu *c, gaddr f, gaddr o1, gaddr o2, gaddr o3, gaddr counter) {
+    uint32_t v = ARG(0);
+    ARG(1) = f; ARG(2) = v;
+    int go = 1;
+    if (S8(f + 237) == 0 && (S8(o1 + 237) | S8(o2 + 237) | S8(o3 + 237)) != 0) {
+        ARG(2) = (uint32_t)(int32_t)S8(f + 549);
+        if (ARG(2) != 0) go = 0; else ARG(2) = v;
+    }
+    if (go) {
+        uint16_t n = (uint16_t)((*H(counter) + 1) & 0x7F);
+        *H(counter) = n;
+        ARG(0) = f; ARG(1) = v; ARG(2) = n; ARG(3) = n;
+        f_0882D95C(c);
+    }
+}
+
+SFA_FUNC(0882D82C, trail_fighter_3) { trail_for(c, fighter_at(2), fighter_at(0), fighter_at(1), fighter_at(3), 0x09523C9Cu); }
+
+SFA_FUNC(0882D8C4, trail_fighter_4) { trail_for(c, fighter_at(3), fighter_at(0), fighter_at(1), fighter_at(2), 0x09523C9Au); }
+
+/* ---- the trails recorded in turn ---- */
+
+#define TRAILS_T       0x09523CA8u   /* the fighters' trail records, 0x480 apart */
+void f_0882D6FC(Cpu *c);   /* fighter_1_trail_step */
+void f_0882D794(Cpu *c);   /* fighter_2_trail_step */
+void f_0882D82C(Cpu *c);   /* trail_fighter_3 */
+void f_0882D8C4(Cpu *c);   /* trail_fighter_4 */
+
+/* (): the trails of fighter 1, 3 and 4 recorded in turn. */
+SFA_FUNC(0882D648, trails_1_3_4) {
+    ARG(0) = TRAILS_T; f_0882D6FC(c);
+    ARG(0) = TRAILS_T + 0x480; f_0882D82C(c);
+    ARG(0) = TRAILS_T + 0x900; f_0882D8C4(c);
+}
+
+/* (): the trails of fighter 1, 2 and 3 recorded in turn. */
+SFA_FUNC(0882D6C0, trails_1_2_3) {
+    ARG(0) = TRAILS_T; f_0882D6FC(c);
+    ARG(0) = TRAILS_T + 0x480; f_0882D794(c);
+    ARG(0) = TRAILS_T + 0x900; f_0882D82C(c);
+}
+
+/* ---- three trail objects started on their owner ---- */
+
+#define TRAIL_OBJECTS  0x08A22DFCu   /* three pointers to the objects' pointers */
+#define TRAIL_TIMES    0x08A22E08u   /* s16 each */
+#define TRAIL_COLOURS  0x08A22E0Eu   /* s16 each: added to the colour */
+#define F_OFF_80       80            /* s8 */
+
+void f_0887CAD0(Cpu *c);   /* (side): the halfword its pointer names */
+void f_0887CB3C(Cpu *c);   /* (): the trails may start */
+void f_0887CC00(Cpu *c);   /* (owner, object, 2): started on the owner */
+
+/* (owner, w): unless the owner's +80, and when the trails may start: the three trail objects started
+   on the owner as kind 0xB, with the owner's side's value at +96, its +14, their own time and colour
+   step, and w at +100. */
+SFA_FUNC(0887CF24, three_trails) {
+    gaddr owner = ARG(0);
+    uint32_t w = ARG(1);
+    if (S8(owner + F_OFF_80) != 0) return;
+    ARG(0) = (uint32_t)(int32_t)S8(owner + 337); f_0887CAD0(c);
+    uint32_t side_value = c->r[2];
+    f_0887CB3C(c);
+    if (c->r[2] == 0) return;
+    for (uint32_t i = 0; i < 3; i++) {
+        gaddr p = *W(*W(TRAIL_OBJECTS + i * 4));
+        ARG(0) = owner; ARG(1) = p; ARG(2) = 2; f_0887CC00(c);
+        *B(p + 2) = 0xB;
+        *W(p + 96) = side_value;
+        *B(p + 14) = *B(owner + 14);
+        uint8_t colour = *B(p + 13);
+        *H(p + 82) = *H(TRAIL_TIMES + i * 2);
+        *B(p + 13) = (uint8_t)(colour + S16(TRAIL_COLOURS + i * 2));
+        *W(p + 100) = w;
+    }
+}

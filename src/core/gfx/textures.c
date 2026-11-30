@@ -297,3 +297,51 @@ SFA_FUNC(0881515C, select_page_buffers) {
     CALL1(f_088D7EA0, 0);
     c->r[31] = back;
 }
+
+/* ---- texture sets freed ---- */
+
+#define TEXTURE_SET_A  0x08A054C0u
+#define TEXTURE_SET_B  0x08A05048u
+#define TEXTURE_SET_C  0x09358408u
+#define SET_C_HELD     0x092E22E4u   /* u32 */
+#define SET_C_OTHER    0x092E22E0u   /* u32 */
+
+void f_089E157C(Cpu *c);   /* (set): freed */
+
+/* (): two texture sets freed. */
+SFA_FUNC(08813744, free_texture_sets_a) {
+    ARG(0) = TEXTURE_SET_A; f_089E157C(c);
+    ARG(0) = TEXTURE_SET_B; f_089E157C(c);
+}
+
+/* (): a third texture set freed when it is held; both its words cleared. */
+SFA_FUNC(088AC618, free_texture_set_09358408) {
+    if (*W(SET_C_HELD) != 0) { *W(SET_C_HELD) = 0; ARG(0) = TEXTURE_SET_C; f_089E157C(c); }
+    *W(SET_C_OTHER) = 0;
+}
+
+/* ---- textures freed ---- */
+
+/* (n): texture n freed; gives 0. */
+SFA_FUNC(089E0C24, texture_free_answer) { f_089E06BC(c); RETURN(0); }
+
+/* (set): each of its +4 textures (12-byte entries from +0, the texture at +8) freed; gives 0. */
+SFA_FUNC(089E157C, texture_set_free) {
+    gaddr set = ARG(0);
+    for (uint32_t n = 0; n < *W(set + 4); n++) { ARG(0) = *W(*W(set) + 12 * n + 8); f_089E06BC(c); }
+    RETURN(0);
+}
+
+void f_089E0540(Cpu *c);   /* (copy): let go */
+
+/* (n): texture slot n freed: its copy (+0; or +4 when it is in the pool, +8 bit 0) let go, the slot
+   cleared and the count of textures one less. */
+SFA_FUNC(089E06BC, texture_free) {
+    gaddr t = SLOTS + ARG(0) * 24;
+    int pooled = (*W(t + S_FLAGS) & 1) != 0;
+    uint32_t copy = *W(t + (pooled ? S_WAS : S_PIXELS));
+    if (copy == 0) return;
+    ARG(0) = copy; f_089E0540(c);
+    *W(t + 4) = 0; *W(t) = 0; *W(t + 8) = 0; *W(t + 16) = 0;
+    *W(0x08ACCD84u) -= 1;
+}

@@ -725,3 +725,55 @@ SFA_FUNC(088939DC, select_entries_into_grid) {
         }
     }
 }
+
+/* ---- the grid's boxes barred or shown, and the entry rows ---- */
+
+#define GRID_SHOWN     0x08A28418u   /* the grid drawn: 6 bytes a box, the picture at +4 (second layer at +688) */
+#define BOX_GRID_AT    0x08A26FCEu   /* s8 [36]: each box's place in GRID */
+#define BOX_DRAWN_AT   0x08A2708Cu   /* s8 [36]: each box's place in GRID_SHOWN */
+#define GRID_PICTURES   0x08A27020u   /* u16 by character: its picture */
+#define NO_ENTRY_LOOKS 0x08A27080u   /* u16 by side, 6 bytes apart: an empty entry's look */
+#define BOX_BLANK      0x4000
+#define NET_STATE_SEL  0x09523980u   /* +35: a network message is up */
+#define S_NET_OFF      184           /* s8: the screen's own: no network entry rows */
+
+/* (screen): the 36 grid boxes: a barred character's box emptied and its picture moved to the second
+   layer, the others shown on the first. Then, unless a network message is up or the screen's +184, each side's three
+   network entries shown in their boxes (the character * 2 | 0x80 | side) or left empty; else the two
+   entries a player plays as cleared. */
+SFA_FUNC(08896B8C, select_grid_cells) {
+    gaddr o = ARG(0);
+    for (uint32_t i = 0; i < 36; i++) {
+        ARG(0) = i; f_0889472C(c);
+        uint16_t pic = *H(GRID_PICTURES + i * 2);
+        gaddr e = GRID_SHOWN + (uint32_t)(int32_t)S8(BOX_DRAWN_AT + i) * 6;
+        uint16_t first = pic, second = BOX_BLANK;
+        if (c->r[2] != 0) {
+            *B(GRID + (uint32_t)(int32_t)S8(BOX_GRID_AT + i)) = 0xFF;
+            first = BOX_BLANK; second = pic;
+        }
+        *H(e + 4) = (uint16_t)((*H(e + 4) & 0x8000) | first);
+        *H(e + 688) = (uint16_t)((*H(e + 688) & 0x8000) | second);
+    }
+    if (*B(NET_STATE_SEL + 35) != 0 || S8(o + S_NET_OFF) != 0) {
+        for (uint32_t i = 0; i < 2 * ENTRY_SIZE; i++) *B(ENTRIES + i) = 0;
+        return;
+    }
+    for (uint32_t side = 0; side < 2; side++)
+        for (uint32_t j = 0; j < 3; j++) {
+            gaddr entry = NET_ENTRIES + side * 0xD0 + j * NET_ENTRY_SIZE;
+            uint32_t n = j * 2 + side;
+            gaddr box = GRID + (uint32_t)(int32_t)S8(ENTRY_BOXES + n);
+            gaddr e = GRID_SHOWN + n * 6;
+            if (S8(entry) != 0) {
+                int32_t ch = S8(entry + 1);
+                *B(box) = (uint8_t)((uint32_t)(ch << 1) | 0x80 | side);
+                *H(e + 286) = 0x27;
+                *H(e + 4) = *H(GRID_PICTURES + (uint32_t)ch * 2);
+            } else {
+                *B(box) = 0xFF;
+                *H(e + 4) = BOX_BLANK;
+                *H(e + 286) = *H(NO_ENTRY_LOOKS + side * 6);
+            }
+        }
+}

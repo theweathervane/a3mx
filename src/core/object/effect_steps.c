@@ -7290,3 +7290,630 @@ SFA_FUNC(089130D4, effect_follow_frame) {
     *B(o + 127) = (uint8_t)n;
     ARG(0) = o; ARG(1) = *W(FOLLOW_ANIMS + n * 4); f_0882196C(c);
 }
+
+/* ---- a fighter's value by its health (lost in 0.220.0, back in 0.224.0) ---- */
+
+#define F_HEALTH_V     112           /* s16 */
+#define F_HEALTH_ROW   346           /* s8: where its character's values start */
+#define F_VALUE        128
+
+void f_08876998(Cpu *c);   /* (fighter, value, table): the value used */
+
+/* (fighter): its value for its health, from its character's start in `starts` into `values`; then the
+   value used (0x08876998), with the caller's return address and frame kept as the PSP code has them. */
+static void value_for_health(Cpu *c, gaddr starts, gaddr values) {
+    gaddr fighter = ARG(0);
+    uint32_t i = *B(starts + (uint32_t)(int32_t)S8(fighter + F_HEALTH_ROW)) + (uint32_t)(int32_t)S16(fighter + F_HEALTH_V);
+    uint32_t value = *W(values + i * 4);
+    ARG(2) = values; ARG(1) = value;
+    *W(fighter + F_VALUE) = value;
+    uint32_t back = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = back;
+    f_08876998(c);
+    c->r[29] += 0x20;
+    c->r[31] = back;
+}
+SFA_FUNC(088FC444, value_by_health_a) { value_for_health(c, 0x08A4993Cu, 0x08A4732Cu); }
+SFA_FUNC(08933350, value_by_health_b) { value_for_health(c, 0x08A6DD25u, 0x08A6D0ACu); }
+
+/* ---- a piece that follows its owner ---- */
+
+typedef struct { gaddr offsets, picks, anims; } Follower;
+
+/* (piece, owner): without a live owner the next step; while the owner's frame has no +3, +78 cleared
+   and hidden. Else shown at the owner's height facing the same way, the offset by its +10 in front; a
+   new +3 is kept at +78 and starts its animation (by twice the +3 plus +10); the same one is ticked. */
+static void follower_piece(Cpu *c, const Follower *t) {
+    gaddr o = ARG(0), owner = ARG(1);
+    *B(o + 1) = 0;
+    if (*B(owner) == 0) { *B(o + 4) = (uint8_t)(*B(o + 4) + 1); return; }
+    if (S8(*W(owner + 28) + 3) == 0) { *B(o + 78) = 0; return; }
+    uint8_t facing = *B(owner + O_FACING);
+    uint32_t k = *B(o + 10);
+    *B(o + O_FACING) = facing;
+    int32_t dx = S16(t->offsets + k * 2);
+    if (facing != 0) dx = (int16_t)-dx;
+    *H(o + O_X + 2) = (uint16_t)(S16(owner + O_X + 2) + dx);
+    *B(o + 1) = 1;
+    *H(o + O_Y + 2) = (uint16_t)(int16_t)S16(owner + O_Y + 2);
+    int32_t v = S8(*W(owner + 28) + 3);
+    ARG(2) = (uint32_t)v;
+    if (v == S8(o + 78)) { ARG(0) = o; f_088219B0(c); return; }
+    *B(o + 78) = (uint8_t)v;
+    int32_t pick = S8(t->picks + (uint32_t)(S8(*W(owner + 28) + 3) << 1) + k);
+    uint32_t animation = *W(t->anims + (uint32_t)(pick << 2));
+    ARG(2) = animation;
+    ARG(0) = o; ARG(1) = animation; f_0882196C(c);
+}
+SFA_FUNC(088F1938, follower_piece_f1938) {
+    static const Follower t = { 0x08A43C70u, 0x08A43C74u, 0x08A3F9E0u };
+    follower_piece(c, &t);
+}
+SFA_FUNC(089661D4, follower_piece_661d4) {
+    static const Follower t = { 0x08A8AAD4u, 0x08A8AAD8u, 0x08A861B0u };
+    follower_piece(c, &t);
+}
+
+/* ---- effects that follow a fighter, are thrown, or come in threes ---- */
+
+#define POOL_32_FREE_E 0x095176F3u
+#define THREE_MADE     0x08B02690u   /* three addresses, lowest first */
+#define TYPE_MOTIONS   0x08A15458u   /* two words by type */
+#define SPAWN_73_PICKS 0x08A244FEu   /* u8 [16] */
+#define CAMERA_0_X     (0x092E8800u + 18)
+#define CAMERA_ANIM    0x08A15F18u
+
+void f_088F16D4(Cpu *c);   /* (fighter): its script by health */
+void f_0884F8AC(Cpu *c);   /* (object): its step by type, drawn */
+void f_0884FB5C(Cpu *c);   /* (object): its animation by type and way */
+void f_0884FC04(Cpu *c);   /* (object): +82 at random by type */
+void f_08880A04(Cpu *c);   /* (object): freed by its owner */
+void f_08880A30(Cpu *c);   /* (object): at its owner's point */
+void f_08880B1C(Cpu *c);   /* (object, n): a random animation */
+void f_0887DF88(Cpu *c);   /* (object, n): animation n */
+void f_0889DB8C(Cpu *c);   /* (object, kind, x, y): placed */
+void f_08821368(Cpu *c);   /* (): a random number */
+
+/* (fighter): unless the fight is paused, the first time its script by health and its next frame with a
+   wait of 2; after, the wait counts down and at 0 routine 1. Drawn if on the screen. */
+SFA_FUNC(088F1528, script_then_countdown) {
+    gaddr o = ARG(0);
+    if (S8(BATTLE_E + B_HALT_37) == 0 && S8(BATTLE_E + B_HALT_78) == 0) {
+        if (*B(o + 6) == 0) {
+            *B(o + 6) = 1;
+            ARG(0) = o; f_088F16D4(c);
+            *H(o + 82) = 2;
+            ARG(0) = o; f_088768F0(c);
+        } else {
+            int16_t left = (int16_t)(S16(o + 82) - 1);
+            *H(o + 82) = (uint16_t)left;
+            if (left == 0) { *B(o) = 1; *B(o + 4) = 1; *B(o + 5) = 0; *B(o + 6) = 0; *B(o + 7) = 0; }
+        }
+    }
+    ARG(0) = o; f_08821424(c);
+}
+
+/* (): 1 when three effects (kind 3) can be made, kept lowest address first; else 0. */
+SFA_FUNC(0887CB3C, make_three_sorted) {
+    if (S8(POOL_32_FREE_E) < 3) { RETURN(0); return; }
+    for (int i = 0; i < 3; i++) { ARG(0) = 3; ARG(1) = 0; f_08822EAC(c); *W(THREE_MADE + 4 * i) = c->r[2]; }
+    uint32_t a = *W(THREE_MADE), b = *W(THREE_MADE + 4), n = c->r[2];
+    if (b < a) { *W(THREE_MADE) = b; *W(THREE_MADE + 4) = a; uint32_t t = a; a = b; b = t; }
+    if (n < a) { *W(THREE_MADE) = n; *W(THREE_MADE + 8) = a; n = a; }
+    if (n < b) { *W(THREE_MADE + 4) = n; *W(THREE_MADE + 8) = b; }
+    RETURN(1);
+}
+
+/* (object): +15 and its state 1, its place copied to +0x70, +0x80 = number x 16, its motion by type
+   into +0x78 and its speed, +0x7C at random 0 or 1.0; then its wait, animation and step by type. */
+SFA_FUNC(0884F7FC, start_by_type_table) {
+    gaddr o = ARG(0);
+    *B(o + 15) = 1; *B(o + O_STATE) = 1;
+    *W(o + 0x70) = *W(o + O_X); *W(o + 0x74) = *W(o + O_Y);
+    *H(o + 0x82) = 0;
+    *H(o + 0x80) = (uint16_t)(S8(o + 78) << 4);
+    *B(o + 12) = 0;
+    gaddr motion = TYPE_MOTIONS + *B(o + O_KIND) * 8;
+    *W(o + 0x78) = *W(motion);
+    *W(o + O_SPEED_X) = *W(motion + 4);
+    *W(o + 0x7C) = (random_number(c) & 1) << 16;
+    ARG(0) = o; f_0884FC04(c);
+    ARG(0) = o; f_0884FB5C(c);
+    ARG(0) = o; f_0884F8AC(c);
+}
+
+/* (object): while +73 is set, every 16th frame (8th unless +73 is 1) an effect (kind 6, type +3 + 0x12)
+   with its number, its +73 at random from the picks (the second eight unless +73 is 1). */
+SFA_FUNC(0887EBA4, spawn_by_73) {
+    gaddr o = ARG(0);
+    int32_t k = S8(o + O_SIDE);
+    if (k == 0) return;
+    if ((*B(0x08E75910u + 32) & (k == 1 ? 0xF : 7)) != 0) return;
+    ARG(0) = 6; ARG(1) = (*B(o + O_KIND) + 0x12) & 0xFF; f_08822EAC(c);
+    gaddr made = c->r[2];
+    if (made == 0) return;
+    *B(made + 78) = (uint8_t)S8(o + 78);
+    uint32_t i = random_number(c) & 7;
+    if (k != 1) i += 8;
+    *B(made + O_SIDE) = *B(SPAWN_73_PICKS + i);
+}
+
+/* (fighter, kind): two effects (three for kind 4), types 0, 2, 4, at the fighter's side: drawn as it,
+   number the kind, +82 its character, owned by it. */
+SFA_FUNC(08880B84, make_side_effects) {
+    gaddr fighter = ARG(0);
+    uint32_t kind = ARG(1);
+    int count = kind == 4 ? 3 : 2;
+    for (int i = 0; i < count; i++) {
+        ARG(0) = 0xA; ARG(1) = ((uint32_t)i * 2) & 0xFF; f_08822EAC(c);
+        gaddr made = c->r[2];
+        if (made == 0) continue;
+        *B(made + 14) = *B(fighter + 14);
+        *H(made + 24) = *H(fighter + 24);
+        *B(made + 78) = (uint8_t)kind;
+        *H(made + 82) = (uint16_t)(int16_t)S8(fighter + 338);
+        *W(made + O_OWNER) = fighter;
+    }
+}
+
+/* (object): its animation started once the first camera layer scrolls into 1281 - 1535 (state 0, then
+   1), and again at 14337 - 14591 (back to 0); drawn if on the screen when it starts. */
+SFA_FUNC(08853070, animate_at_camera_x) {
+    gaddr o = ARG(0);
+    uint32_t state = *B(o + 7);
+    int32_t x = S16(CAMERA_0_X);
+    if (state == 0 && x >= 1281 && x < 1536) { *B(o + 5) = 1; *B(o + 7) = 1; }
+    else if (state == 1 && x >= 14337 && x < 14592) { *B(o + 5) = 1; *B(o + 7) = 0; }
+    else return;
+    ARG(0) = o; ARG(1) = *W(CAMERA_ANIM); f_0882196C(c);
+    ARG(0) = o; f_08821424(c);
+}
+
+/* An effect following a fighter's picture: while the fighter is its character, the picture by the
+   fighter's frame from `pictures` (started when it changes) at its place and facing (`nudged`: 5 left
+   when facing right, its own facing 0); else the next step. */
+static void follow_picture(Cpu *c, gaddr o, gaddr fighter, gaddr pictures, int nudged) {
+    *B(o + 1) = 0;
+    if ((uint32_t)(int32_t)S8(fighter + 338) != *B(o + O_KIND)) { *B(o + O_STATE) = (uint8_t)(*B(o + O_STATE) + 1); return; }
+    uint8_t picture = *B(*W(fighter + 296) + 10);
+    int8_t n = (int8_t)picture;
+    if (n == 0) { *B(o + 78) = 0; return; }
+    *H(o + O_X + 2) = (uint16_t)S16(fighter + O_X + 2);
+    *H(o + O_Y + 2) = (uint16_t)S16(fighter + O_Y + 2);
+    if (nudged) {
+        *B(o + O_FACING) = 0;
+        ARG(1) = *B(fighter + O_FACING);
+        if (ARG(1) != 0) *H(o + O_X + 2) = (uint16_t)(S16(o + O_X + 2) - 5);
+        ARG(1) = 1;
+    } else {
+        ARG(1) = *B(fighter + O_FACING);
+        *B(o + O_FACING) = (uint8_t)ARG(1);
+    }
+    *B(o + 1) = 1;
+    ARG(0) = o;
+    if (n == S8(o + 78)) { f_088219B0(c); return; }
+    *B(o + 78) = picture;
+    ARG(1) = *W(pictures + (uint32_t)(int32_t)n * 4); f_0882196C(c);
+}
+SFA_FUNC(08908CD0, follow_picture_51888) { follow_picture(c, ARG(0), ARG(1), 0x08A51888u, 0); }
+SFA_FUNC(088F5B9C, follow_picture_43f8c) { follow_picture(c, ARG(0), ARG(1), 0x08A43F8Cu, 0); }
+SFA_FUNC(08933420, follow_picture_6c0f8) { follow_picture(c, ARG(0), ARG(1), 0x08A6C0F8u, 0); }
+SFA_FUNC(088FC514, follow_picture_45700) { follow_picture(c, ARG(0), ARG(1), 0x08A45700u, 1); }
+
+/* (effect): on its owner: first a random animation at the owner's point; then there and animated until
+   the owner frees it (animation 0x33 + 2 x number next); then animated until its animation ends (step
+   2). Drawn each frame. */
+SFA_FUNC(088807D8, effect_on_owner) {
+    gaddr o = ARG(0);
+    uint32_t substep = *B(o + 5);
+    if (substep == 0) {
+        *B(o + 5) = 1;
+        ARG(0) = o; ARG(1) = (uint32_t)(int32_t)S8(o + 78); f_08880B1C(c);
+        ARG(0) = o; f_08880A30(c);
+    } else if (substep == 1) {
+        ARG(0) = o; f_08880A04(c);
+        if (c->r[2] != 0) {
+            *B(o + 5) = 2;
+            ARG(0) = o; ARG(1) = (uint32_t)(S8(o + 78) * 2 + 0x33) & 0xFFFF; f_0887DF88(c);
+        }
+        ARG(0) = o; f_08880A30(c);
+        ARG(0) = o; f_088219B0(c);
+    } else if (S8(o + 75) >= 0) { ARG(0) = o; f_088219B0(c); }
+    else *B(o + O_STATE) = 2;
+    ARG(0) = o; f_088215C4(c);
+}
+
+/* (object): thrown from its owner: placed (kind 1, -408, 120), colour 13, drawn, the owner's size,
+   speeds 50.0 / -2.0, its animation; for some characters 0x4B0 further right and both speeds turned. */
+#define THROWN_ANIM    0x08A2AB88u
+#define THROWN_TURNED  0x08A2ABC8u   /* by character */
+SFA_FUNC(0889D2AC, thrown_from_owner) {
+    gaddr o = ARG(0), owner = *W(o + O_OWNER);
+    *B(o + O_STATE) = (uint8_t)(*B(o + O_STATE) + 1);
+    ARG(0) = o; ARG(1) = 1; ARG(2) = 0xFFFFFE68u; ARG(3) = 0x78; f_0889DB8C(c);
+    *W(o + 148) = 0; *H(o + O_COLOUR) = 0xD; *W(o + O_FOLLOWS) = 1;
+    *H(o + 24) = *H(owner + 24);
+    *W(o + O_SPEED_X) = 0x320000u; *W(o + O_SPEED_Y) = 0xFFFE0000u;
+    ARG(0) = o; ARG(1) = THROWN_ANIM; f_0882196C(c);
+    if (*B(THROWN_TURNED + (uint32_t)(int32_t)S8(owner + 338)) == 0) return;
+    *H(o + O_X + 2) = (uint16_t)(S16(o + O_X + 2) + 0x4B0);
+    *W(o + O_SPEED_X) = 0u - *W(o + O_SPEED_X);
+    *W(o + O_SPEED_Y) = 0u - *W(o + O_SPEED_Y);
+}
+
+/* ---- effects started from a fighter or placed on their owner ---- */
+
+#include "../select/slot_tables.h"
+
+#define OFFSET_KEPT    0x08B03F94u   /* s16 */
+#define OWNER_ANIM_A   0x08A518E8u
+#define OWNER_ANIM_B   0x08A84534u
+#define OWNER_ANIM_C   0x08A84538u
+#define START_SPEEDS   0x08A9D770u   /* by +346 */
+
+void f_088F5B9C(Cpu *c); void f_088FC514(Cpu *c); void f_08933420(Cpu *c);   /* follow_picture_* */
+void f_0887CA88(Cpu *c);   /* (object): its layout record */
+void f_0887CAF4(Cpu *c);   /* (object, record): the record stepped */
+void f_088231C8(Cpu *c);   /* (object): freed */
+void f_08876998(Cpu *c);   /* (object): five copied from +128 */
+void f_089A5490(Cpu *c);   /* (object): its step */
+
+/* (effect, fighter): running, drawn as the fighter with its character, picture 0; then it follows. */
+static void start_following(Cpu *c, GuestFunc follow) {
+    gaddr o = ARG(0), fighter = ARG(1);
+    *B(o + O_STATE) = 1;
+    *H(o + 24) = *H(fighter + 24);
+    *B(o + O_KIND) = (uint8_t)S8(fighter + 338);
+    *B(o + 12) = (uint8_t)S8(fighter + 12);
+    *B(o + 13) = *B(fighter + 13);
+    *B(o + 78) = 0;
+    *B(o + 14) = *B(fighter + 14);
+    ARG(2) = *B(fighter + 14);
+    follow(c);
+}
+SFA_FUNC(088F5B50, start_following_43f8c) { start_following(c, f_088F5B9C); }
+SFA_FUNC(088FC4C8, start_following_45700) { start_following(c, f_088FC514); }
+SFA_FUNC(089333D4, start_following_6c0f8) { start_following(c, f_08933420); }
+
+/* (effect): placed on its owner: the next step, layer 1, +72 set, its number the owner's character,
+   drawn as the owner at its place, picture 0x19 (+12 = 1), moved by its speed (turned round facing
+   right) and +108, its colour and drawing the owner's; its animation. */
+SFA_FUNC(08908DF4, placed_on_owner_offset) {
+    gaddr o = ARG(0), owner = *W(o + O_OWNER);
+    *B(o + O_STATE) = (uint8_t)(*B(o + O_STATE) + 1);
+    *B(o + 72) = 1; *B(o + 9) = 1;
+    *B(o + 78) = (uint8_t)S8(owner + 338);
+    *H(o + 24) = *H(owner + 24);
+    *B(o + 13) = *B(owner + 13); *B(o + 14) = *B(owner + 14); *B(o + O_FACING) = *B(owner + O_FACING);
+    *H(o + 38) = (uint16_t)S16(owner + 38);
+    *H(o + O_X + 2) = (uint16_t)S16(owner + O_X + 2);
+    *B(o + 12) = 1;
+    *H(o + O_Y + 2) = (uint16_t)S16(owner + O_Y + 2);
+    *B(o + 13) = 0x19;
+    *H(OFFSET_KEPT) = (uint16_t)*W(o + O_SPEED_Y);
+    int32_t d = S16(OFFSET_KEPT);
+    if (*B(o + O_FACING) != 0) { *H(OFFSET_KEPT) = (uint16_t)(0 - d); d = S16(OFFSET_KEPT); }
+    *H(o + O_X + 2) = (uint16_t)(S16(o + O_X + 2) + d);
+    *H(o + O_Y + 2) = (uint16_t)(S16(o + O_Y + 2) + *W(o + O_BRAKE_Y));
+    *H(o + O_COLOUR) = *H(owner + O_COLOUR);
+    *W(o + O_FOLLOWS) = *W(owner + O_FOLLOWS);
+    ARG(0) = o; ARG(1) = *W(OWNER_ANIM_A); f_0882196C(c);
+}
+
+/* (effect): placed on its owner at the owner's floor: the next step, layer 1, +72 set, drawn as it;
+   type 0 its first animation; else turned round, 0x80 on the side it now faces, 0x20 lower, picture
+   + 4 and the second animation. */
+SFA_FUNC(0896162C, placed_on_owner_height) {
+    gaddr o = ARG(0), owner = *W(o + O_OWNER);
+    *B(o + O_STATE) = (uint8_t)(*B(o + O_STATE) + 1);
+    *B(o + 72) = 1;
+    *H(o + 24) = *H(owner + 24);
+    *B(o + 12) = (uint8_t)S8(owner + 12); *B(o + 13) = *B(owner + 13);
+    *B(o + O_FACING) = *B(owner + O_FACING); *B(o + 14) = *B(owner + 14);
+    *H(o + 38) = (uint16_t)S16(owner + 38);
+    *H(o + O_X + 2) = (uint16_t)S16(owner + O_X + 2);
+    *H(o + O_Y + 2) = (uint16_t)S16(owner + O_FLOOR);
+    *B(o + 9) = 1;
+    ARG(2) = 1;
+    gaddr animation = OWNER_ANIM_B;
+    if (*B(o + O_KIND) != 0) {
+        *B(o + 13) = (uint8_t)(*B(o + 13) + 4);
+        uint8_t facing = (uint8_t)(*B(o + O_FACING) ^ 1);
+        *B(o + O_FACING) = facing;
+        *H(o + O_X + 2) = (uint16_t)(S16(o + O_X + 2) + (facing != 0 ? -0x80 : 0x80));
+        *H(o + O_Y + 2) = (uint16_t)(S16(o + O_Y + 2) + 0x20);
+        animation = OWNER_ANIM_C;
+    }
+    ARG(0) = o; ARG(1) = *W(animation); f_0882196C(c);
+}
+
+/* (effect): first its layout record taken and stepped (layer 2, +12 -1, the owner's size); then,
+   unless the fight is halted, +32 counts up while its wait runs; at the end +32 back to +34 and the
+   next record, unless type 2 with the record's bit 7 or another type whose owner isn't in 0x010007xx /
+   0x0107xxxx (then step 2). Drawn while the owner is shown; freed from step 2. */
+SFA_FUNC(088FC7F4, follower_records) {
+    gaddr o = ARG(0), owner = *W(o + O_OWNER);
+    uint32_t state = *B(o + O_STATE);
+    if (state == 0) {
+        *B(o + O_STATE) = 1; *B(o + 9) = 2; *B(o + 12) = 0xFF;
+        *H(o + 24) = *H(owner + 24);
+        ARG(0) = o; f_0887CA88(c);
+        ARG(0) = o; ARG(1) = c->r[2]; f_0887CAF4(c);
+        return;
+    }
+    if (state != 1) { ARG(0) = o; f_088231C8(c); return; }
+    if (S8(BATTLE_E + B_HALT_37) == 0) {
+        int16_t left = (int16_t)(S16(o + 82) - 1);
+        *H(o + 82) = (uint16_t)left;
+        if (left >= 0) *H(o + 32) = (uint16_t)(S16(o + 32) + 1);
+        else {
+            *H(o + 32) = (uint16_t)S16(o + 34);
+            *H(o + 82) = 0;
+            int next;
+            if (*B(o + O_KIND) == 2) next = (*B(*W(o + O_SPEED_Y)) & 0x80) == 0;
+            else {
+                uint32_t w = *W(owner + 4);
+                next = (w & 0xFFFFFF00u) == 0x01000700u || (w & 0xFFFF0000u) == 0x01070000u;
+            }
+            if (!next) { *B(o + O_STATE) = 2; return; }
+            ARG(0) = o; f_0887CA88(c);
+            ARG(0) = o; ARG(1) = c->r[2]; f_0887CAF4(c);
+        }
+    }
+    if (*B(owner + 1) != 0) { ARG(0) = o; f_088215C4(c); }
+}
+
+/* (effect): unless the fight is paused, types 1 and 4 fall by their speeds until 16 above their floor,
+   then stand there (state 2, frame 0x10); others move by their speeds. Then the next frame and the
+   off-screen check; drawn if on the screen. */
+SFA_FUNC(088FC034, fall_to_height) {
+    gaddr o = ARG(0);
+    if ((S8(BATTLE_E + B_HALT_37) | S8(BATTLE_E + B_HALT_78)) == 0) {
+        uint32_t type = *B(o + O_KIND);
+        int moves = 1;
+        if (type == 4 || type == 1) {
+            int16_t floor = S16(o + O_FLOOR);
+            if (floor + 16 >= S16(o + O_Y + 2)) {
+                moves = 0;
+                *B(o + 4) = 2; *B(o + 5) = 0; *B(o + 6) = 0; *B(o + 7) = 0;
+                *H(o + O_Y + 2) = (uint16_t)floor;
+                ARG(0) = o; ARG(1) = 0x10; f_0887684C(c);
+            }
+        }
+        if (moves) { *W(o + O_X) += *W(o + O_SPEED_X); *W(o + O_Y) += *W(o + O_SPEED_Y); }
+        ARG(0) = o; f_088768F0(c);
+        ARG(0) = o; f_08821384(c);
+    }
+    ARG(0) = o; f_08821424(c);
+}
+
+/* (object): one step (+78 by 8) toward the nearer of fighters 0 and 1 (0 / 8 / 16 / 24 as it is past
+   -128 / 0 / 128 of it); 0 when already facing that way, else 1. */
+SFA_FUNC(0884E5A0, turn_toward_nearest) {
+    gaddr o = ARG(0);
+    int16_t x = S16(o + O_X + 2);
+    int16_t d0 = (int16_t)(S16(fighter_at(0) + 18) - x), d1 = (int16_t)(S16(fighter_at(1) + 18) - x);
+    if (d0 < 0) d0 = (int16_t)-d0;
+    if (d1 < 0) d1 = (int16_t)-d1;
+    gaddr near = d0 < d1 ? fighter_at(0) : fighter_at(1);
+    int16_t diff = (int16_t)(S16(near + 18) - x);
+    int32_t want = 0, at = -128;
+    for (int i = 0; i < 3 && diff >= at; i++) { want += 8; at += 0x80; }
+    int32_t now = S8(o + 78);
+    if (now == want) { RETURN(0); return; }
+    *B(o + 78) = (uint8_t)(now + (now < want ? 8 : 0));
+    RETURN(1);
+}
+
+/* (object): a fighter-like object's start: the next step, layer 0, +344 = -1, its owner's size, its
+   lists, five copied from +128; speed by +346 (turned round facing left), 0x60 to the side it faces,
+   0x44 lower; frame +346, then its step. */
+SFA_FUNC(089A53A8, start_from_owner_346) {
+    gaddr o = ARG(0), owner = *W(o + O_OWNER);
+    *B(o + O_STATE) = (uint8_t)(*B(o + O_STATE) + 1);
+    *B(o + 9) = 0; *B(o + 344) = 0xFF;
+    *H(o + 24) = *H(owner + 24);
+    *W(o + 352) = 0x08A9C3C8u; *W(o + 356) = 0x08A9C3D8u; *W(o + 128) = 0x08A9C524u; *W(o + 200) = 0x08A9C42Cu;
+    ARG(0) = o; f_08876998(c);
+    int32_t k = S8(o + 346);
+    *B(o + O_SIDE) = 0;
+    *W(o + O_SPEED_Y) = 0;
+    uint32_t speed = *W(START_SPEEDS + (uint32_t)k * 4);
+    if (*B(o + O_FACING) != 0) { *W(o + O_SPEED_X) = speed; *H(o + O_X + 2) = (uint16_t)(S16(o + O_X + 2) + 0x60); }
+    else { *W(o + O_SPEED_X) = 0u - speed; *H(o + O_X + 2) = (uint16_t)(S16(o + O_X + 2) - 0x60); }
+    *H(o + O_Y + 2) = (uint16_t)(S16(o + O_Y + 2) + 0x44);
+    ARG(0) = o; ARG(1) = (uint32_t)k & 0xFFFF; f_0887684C(c);
+    ARG(0) = o; f_089A5490(c);
+}
+
+/* ---- a watcher that turns, and objects that drift ---- */
+
+#define WATCH_ANIMS    0x08A150CCu   /* by type */
+#define DRIFT_ANIMS    0x08A15F24u   /* by type */
+#define B_HALT_52      52
+#define B_HALT_15      15
+
+void f_0884E518(Cpu *c);   /* (object): its frame by +78 */
+void f_0884E570(Cpu *c);   /* (object): +82 at random */
+void f_088214E8(Cpu *c);   /* (object, margin): drawn if on the screen */
+void f_08823220(Cpu *c);   /* (object): freed */
+void f_0889D830(Cpu *c);   /* rows_by_character */
+
+/* (object): unless the fight is halted: while its wait runs, at its end the animation by type, before
+   that every +74 frames one step toward the nearer fighter (and its frame); with no wait, animated
+   until its animation ends, then +78 = 8, its frame and a new wait. Drawn with a margin of 0x20. */
+SFA_FUNC(0884E420, turning_watcher) {
+    gaddr o = ARG(0);
+    if ((S8(BATTLE_E + B_HALT_37) | S8(BATTLE_E + B_HALT_52)) == 0) {
+        int16_t left = S16(o + 82);
+        if (left != 0) {
+            left = (int16_t)(left - 1);
+            *H(o + 82) = (uint16_t)left;
+            if (left == 0) { ARG(0) = o; ARG(1) = *W(WATCH_ANIMS + *B(o + O_KIND) * 4); f_0882196C(c); }
+            else if (S8(o + 74) != 0) *B(o + 74) = (uint8_t)(S8(o + 74) - 1);
+            else {
+                ARG(0) = o; f_0884E5A0(c);
+                if (c->r[2] != 0) { ARG(0) = o; f_0884E518(c); }
+            }
+        } else if (S8(o + 75) >= 0) { ARG(0) = o; f_088219B0(c); }
+        else {
+            *B(o + 78) = 8;
+            ARG(0) = o; f_0884E518(c);
+            ARG(0) = o; f_0884E570(c);
+        }
+    }
+    ARG(0) = o; ARG(1) = 0x20; f_088214E8(c);
+}
+
+/* (object): placed (kind 0 at 0x164, 0), the next step, its animation, its rows by the owner's
+   character, rising at 1.0. */
+SFA_FUNC(0889D7B8, rows_object_start) {
+    gaddr o = ARG(0);
+    ARG(1) = 0; ARG(2) = 0x164; ARG(3) = 0; f_0889DB8C(c);
+    *B(o + O_STATE) = (uint8_t)(*B(o + O_STATE) + 1);
+    *W(o + 148) = 1;
+    gaddr owner = *W(o + O_OWNER);
+    ARG(0) = o; ARG(1) = *W(0x08A29880u); f_0882196C(c);
+    ARG(0) = o; ARG(1) = owner; f_0889D830(c);
+    *W(o + O_SPEED_Y) = 0xFFFF0000u;
+}
+
+/* (object): state 0 starts it (shown, picture 0x29, colour 15, its animation by type); 1 drifts it by
+   its speed (unless the fight is halted) until left of -192, then 2; 2 frees it. Drawn in 0 and 1. */
+SFA_FUNC(08852A7C, drift_left_object) {
+    gaddr o = ARG(0);
+    uint32_t state = *B(o + O_STATE);
+    if (state == 0) {
+        *B(o + 15) = 1; *B(o + O_STATE) = 1; *B(o + 12) = 0xFF; *B(o + 13) = 0x29;
+        *H(o + O_COLOUR) = 0xF;
+        ARG(0) = o; ARG(1) = *W(DRIFT_ANIMS + *B(o + O_KIND) * 4); f_0882196C(c);
+        ARG(0) = o; f_08821424(c);
+    } else if (state == 1) {
+        if (S16(o + O_X + 2) < -192) { *B(o + O_STATE) = 2; return; }
+        if ((S8(BATTLE_E + B_HALT_37) | S8(BATTLE_E + B_HALT_52) | S8(BATTLE_E + B_HALT_15)) == 0) *W(o + O_X) += *W(o + O_SPEED_X);
+        ARG(0) = o; f_08821424(c);
+    } else if (state == 2) { ARG(0) = o; f_08823220(c); }
+}
+
+/* ---- followers of an owner's routine, objects moving to a target, a row's shades ---- */
+
+#define FOLLOW_WAIT    82            /* s16: frames to the next record */
+#define FOLLOW_ROUTINE 100           /* u32: the owner's routine (+4 / +5 / +6 as the top three bytes) */
+#define TARGET_START   120           /* u8: the timer's +2 it waits for */
+#define TARGET_X       112           /* s16 */
+#define TARGET_Y       114           /* s16 */
+
+void f_0887CA88(Cpu *c);   /* (object): its layout record */
+void f_0887CAF4(Cpu *c);   /* (object, record): the next of 128 */
+void f_088231C8(Cpu *c);   /* (object): freed (pool of 32) */
+void f_08821044(Cpu *c);   /* (object): moved by its speeds */
+
+static void follower_next_record(Cpu *c, gaddr o) {
+    ARG(0) = o; f_0887CA88(c);
+    ARG(0) = o; ARG(1) = c->r[2]; f_0887CAF4(c);
+}
+
+/* (object): a follower: first its owner's +24 and +171 taken (layer 2) and a layout record stepped;
+   then each time its wait runs out the next one, ending once the owner's routine is no longer the one
+   it kept; drawn while the owner's +1 is set. Freed from step 2. */
+SFA_FUNC(0887C978, follower_by_owner_routine) {
+    gaddr o = ARG(0);
+    switch (*B(o + O_STATE)) {
+    case 0: {
+        gaddr own = *W(o + O_OWNER);
+        *B(o + O_STATE) = 1;
+        *B(o + O_9) = 2;
+        *H(o + 24) = *H(own + 24);
+        *B(o + O_171) = *B(own + O_171);
+        follower_next_record(c, o);
+        break;
+    }
+    case 1: {
+        int16_t wait = (int16_t)(S16(o + FOLLOW_WAIT) - 1);
+        *H(o + FOLLOW_WAIT) = (uint16_t)wait;
+        if (wait >= 0) break;
+        gaddr own = *W(o + O_OWNER);
+        *H(o + FOLLOW_WAIT) = 0;
+        uint32_t routine = (uint32_t)*B(own + 4) << 24 | (uint32_t)*B(own + 5) << 16 | (uint32_t)*B(own + 6) << 8;
+        if (routine != *W(o + FOLLOW_ROUTINE)) *B(o + O_STATE) = 2;
+        follower_next_record(c, o);
+        if (*B(own + 1) != 0) { ARG(0) = o; f_088215C4(c); }
+        break;
+    }
+    case 2:
+        ARG(0) = o; f_088231C8(c);
+        break;
+    }
+}
+
+/* One axis of move_to_target_after: when it moves (speed + brake not 0), stopped at the target once
+   reached or passed. Gives whether it moved. */
+static int axis_to_target(gaddr o, uint32_t speed, uint32_t brake, uint32_t at, uint32_t target) {
+    if (*W(o + speed) + *W(o + brake) == 0) return 0;
+    int16_t now = S16(o + at), to = S16(o + target);
+    int short_of = (int32_t)*W(o + speed) >= 0 ? now < to : to < now;
+    if (!short_of) { *H(o + at) = (uint16_t)to; *W(o + brake) = 0; *W(o + speed) = 0; }
+    return 1;
+}
+
+/* (object, timer): waits until the timer's +2 reaches +120; then moves, each axis stopping at its
+   target (+112 / +114); once neither moves, the next step. Drawn. */
+SFA_FUNC(089CD800, move_to_target_after) {
+    gaddr o = ARG(0);
+    uint32_t step = *B(o + 5);
+    if (step == 0) {
+        if (S16(ARG(1) + 2) >= (int16_t)*B(o + TARGET_START)) *B(o + 5) = 1;
+    } else if (step == 1) {
+        ARG(0) = o; f_08821044(c);
+        int moving = axis_to_target(o, O_SPEED_X, O_BRAKE_X, O_X + 2, TARGET_X);
+        moving |= axis_to_target(o, O_SPEED_Y, O_BRAKE_Y, O_Y + 2, TARGET_Y);
+        if (!moving) *B(o + 5) = (uint8_t)(*B(o + 5) + 1);
+    }
+    ARG(0) = o; f_088215C4(c);
+}
+
+/* (object): a row object's look by +102 (0 - 2): colour 7 / 0xA, size 0xB0 x 0x10, its three shade sets
+   green, cyan or yellow. */
+SFA_FUNC(08888F00, shade_by_102) {
+    static const uint8_t SHADES[3][3] = { { 0, 0xFF, 0 }, { 0, 0xFF, 0xFF }, { 0xFF, 0xFF, 0 } };
+    gaddr o = ARG(0);
+    *B(o + 55) = 7; *B(o + 1) = 8; *B(o + 56) = 0xA; *B(o + 3) = 0; *B(o + 136) = 0xFF;
+    *H(o + 12) = 0; *H(o + 24) = 0; *H(o + 98) = 0xFF; *H(o + 94) = 0;
+    int16_t kind = S16(o + 102);
+    if (kind < 0 || kind > 2) return;
+    for (int set = 0; set < 3; set++)
+        for (int i = 0; i < 4; i++) *B(o + 36 + set * 6 + i) = SHADES[kind][set];
+    *H(o + 14) = 0xB0; *H(o + 26) = 0x10;
+}
+
+/* ---- a fighter's three effect objects ---- */
+
+#define EFFECT_LISTS   0x08A22DE0u   /* u32 by n: the list whose first object is effect n */
+#define EFFECT_KINDS   0x08A22DF8u   /* s8 by n */
+#define EFFECT_COUNTERS 0x08A22DECu  /* s16 by n */
+#define EFFECT_LOOKS   0x08A22DF2u   /* s16 by n: added to +13 */
+
+void f_0887CAD0(Cpu *c);   /* (side): its value */
+void f_0887CB3C(Cpu *c);   /* (): allowed */
+
+/* (fighter): unless +80 is set, and when 0x0887CB3C allows it, its three effect objects set up from it
+   (0x0887CC00 with their kinds) with +2 = 0xB, +96 its side's value, +14 its own, +82 and +13 from the
+   tables. */
+SFA_FUNC(0887CE20, effect_objects) {
+    gaddr f = ARG(0);
+    if (S8(f + 80) != 0) return;
+    ARG(0) = (uint32_t)(int32_t)S8(f + 337); f_0887CAD0(c);
+    uint32_t side_value = c->r[2];
+    f_0887CB3C(c);
+    if (c->r[2] == 0) return;
+    for (uint32_t n = 0; n < 3; n++) {
+        gaddr obj = *W(*W(EFFECT_LISTS + 4 * n));
+        ARG(0) = f; ARG(1) = obj; ARG(2) = (uint32_t)S8(EFFECT_KINDS + n) & 0xFF; f_0887CC00(c);
+        *B(obj + 2) = 0xB;
+        *W(obj + 96) = side_value;
+        *B(obj + 14) = *B(f + 14);
+        *H(obj + 82) = (uint16_t)S16(EFFECT_COUNTERS + 2 * n);
+        *B(obj + 13) = (uint8_t)(*B(obj + 13) + S16(EFFECT_LOOKS + 2 * n));
+    }
+}

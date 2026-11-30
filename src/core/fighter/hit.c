@@ -734,3 +734,41 @@ SFA_FUNC(088734B4, score_for_hit) {
     ARG(0) = (uint32_t)(int32_t)S8(scores + level); ARG(1) = attacker;
     f_088211CC(c);
 }
+
+/* ---- damage scaled by the move and the fighter's state ---- */
+
+#define MOVE_SCALES    0x08A21E8Cu   /* s8 by the move's +21 x 4 + the frame's +5 */
+#define F_STATUS_D     792
+
+/* (attacker, defender, move, n): n scaled by the move's row for the defender's frame (1: x 1.25, else
+   x 1.5), then by the attacker's state (0x4000 x 1.375, 0x40000 x 3, 0x20000 x 2.5, 0x10000 x 2,
+   0x40 x 1.375). */
+SFA_FUNC(08871D60, damage_scale) {
+    gaddr attacker = ARG(0), defender = ARG(1), move = ARG(2);
+    uint32_t n = ARG(3);
+    int32_t row = S8(MOVE_SCALES + (uint32_t)*B(move + 21) * 4 + *B(*W(defender + 296) + 5));
+    uint32_t flags = *W(attacker + F_STATUS_D);
+    if (row != 0) n = row == 1 ? n + (n >> 2) : n + (n >> 1);
+    if (flags & 0x4000) n = (n >> 2) + (n >> 3) + n;
+    else if (flags & 0x40000) n = n + (n << 1);
+    else if (flags & 0x20000) n = n + (n >> 1) + n;
+    else if (flags & 0x10000) n = n + n;
+    else if (flags & 0x40) n = (n >> 2) + (n >> 3) + n;
+    RETURN(n);
+}
+
+/* ---- a hit's reaction by kind ---- */
+
+void f_08871508(Cpu *c); void f_08871564(Cpu *c); void f_088715C0(Cpu *c);   /* below +724 */
+void f_08871678(Cpu *c); void f_088716D4(Cpu *c); void f_08871730(Cpu *c);   /* the others */
+
+/* (fighter, hit): the reaction by the hit's kind (+13: 0, 1, the rest) and whether +722 is below +724. */
+SFA_FUNC(08871420, hit_reaction) {
+    gaddr f = ARG(0), x = ARG(1);
+    static const GuestFunc LOWER[3] = { f_08871508, f_08871564, f_088715C0 };
+    static const GuestFunc OTHER[3] = { f_08871678, f_088716D4, f_08871730 };
+    uint32_t kind = *B(x + 13) < 2 ? *B(x + 13) : 2;
+    int lower = (int32_t)*H(f + 722) < (int32_t)*H(f + 724);
+    ARG(0) = f; ARG(1) = x; ARG(2) = x;
+    (lower ? LOWER : OTHER)[kind](c);
+}

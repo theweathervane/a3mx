@@ -407,3 +407,54 @@ SFA_FUNC(0885EB2C, fighter_round_step) {
     if (step == 0) f_0885EB74(c); else f_0885ECE8(c);
     ARG(0) = fighter; f_08862FF0(c);
 }
+
+/* ---- a block landing ---- */
+
+#define F_BLOCKS       649           /* s8 */
+#define F_GUARD_LEFT   556           /* s8 */
+#define F_GUARD_KEPT   646
+#define F_LAST_PUSH    650           /* s8 */
+#define F_PUSH_TIME    816           /* a word */
+#define F_790_G        790
+#define BLOCK_CLASSES  0x08A213F4u   /* s8 by character */
+#define BLOCK_BASES    0x08A191F0u   /* s8 by class */
+#define BLOCK_BY_PUSH  0x08A191F6u   /* s8 by +650, to 16 */
+#define BLOCK_CHANCES  0x08A19206u   /* s8 [32] */
+
+void f_08861724(Cpu *c);   /* (fighter, n): animation n of its third list */
+
+/* (fighter): a block lands: its guard kept, the counts cleared and its blocks counted. A score from its
+   character's class, its last push (8 from 16), less 1, 2 or 4 for being one, two or more blocks ahead
+   of the opponent, and a random term, sets how long the push lasts (0x3C - 0x54; twice against an
+   opponent in state 3) and, outside mode 2, how much guard it costs (4 - 0x14, keeping at least 16).
+   Then the block's animation: 0x12 in the air, 0xF crouching, 0xC standing. */
+SFA_FUNC(0885CA48, block_lands) {
+    gaddr fighter = ARG(0), opponent = *W(fighter + F_OPPONENT);
+    *B(fighter + F_GUARD_KEPT) = (uint8_t)S8(fighter + F_GUARD_LEFT);
+    int32_t blocks = S8(fighter + F_BLOCKS);
+    *B(fighter + 699) = 0; *B(fighter + 700) = 0; *B(fighter + 555) = 0; *B(fighter + 557) = 0;
+    *B(fighter + F_BLOCKS) = (uint8_t)(blocks + 1);
+    int32_t score = S8(BLOCK_BASES + (uint32_t)(int32_t)S8(BLOCK_CLASSES + (uint32_t)(int32_t)S8(fighter + 338)));
+    int32_t push = S8(fighter + F_LAST_PUSH);
+    score += push < 16 ? S8(BLOCK_BY_PUSH + (uint32_t)push) : 8;
+    int32_t ahead = S8(fighter + F_BLOCKS) - S8(opponent + F_BLOCKS);
+    int32_t less = ahead <= 0 ? 0 : (uint32_t)ahead >= 3u ? -4 : (uint32_t)ahead < 2u ? -1 : -2;
+    ARG(0) = (uint32_t)score;
+    f_08821368(c);
+    int32_t v = score + less + S8(BLOCK_CHANCES + (c->r[2] & 0x1F));
+    int32_t cost; uint32_t time;
+    if (v < 0 || v >= 8) { cost = 0x14; time = 0x54; }
+    else if (v >= 7) { cost = 0x10; time = 0x4E; }
+    else if (v >= 4) { cost = 0xC; time = 0x48; }
+    else if (v >= 3) { cost = 8; time = 0x42; }
+    else { cost = 4; time = 0x3C; }
+    *W(fighter + F_PUSH_TIME) = time;
+    if (S8(opponent + F_790_G) == 3) *W(fighter + F_PUSH_TIME) = *W(fighter + F_PUSH_TIME) << 1;
+    if (S8(GAME_G + G_MODE_G) != 2) {
+        *B(fighter + F_GUARD_LEFT) = (uint8_t)(S8(fighter + F_GUARD_LEFT) - cost);
+        if (S8(fighter + F_GUARD_LEFT) < 16) *B(fighter + F_GUARD_LEFT) = 0x10;
+    }
+    ARG(0) = fighter;
+    ARG(1) = S8(fighter + F_AIRBORNE) != 0 ? 0x12 : S8(fighter + F_CROUCHING) == 0 ? 0xC : 0xF;
+    f_08861724(c);
+}

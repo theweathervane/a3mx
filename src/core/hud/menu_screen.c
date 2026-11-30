@@ -1142,3 +1142,756 @@ SFA_FUNC(088AE2E8, select_background_start) {
     else if (page == 4) bg_piece(c, background, 4, 44);
     else if (page == 0) bg_piece(c, background, 5, 44);
 }
+
+/* ---- the pause menu's texts ---- */
+
+#define G_PAUSED_SIDES 89            /* s8: bits 0 - 2, the sides that paused */
+#define PAUSE_TITLES   { 0x089FE360u, 0x089FE36Cu, 0x089FE378u }   /* by the first side paused */
+#define PAUSE_ROWS     0x08A0F96Cu   /* four rows of 12 bytes: text, font, -, x (s16), y (s16) */
+#define PAUSE_QUESTION 0x08A0F960u   /* its byte 9 set to 0x9C */
+#define PAUSE_YES      0x089FE384u
+#define PAUSE_NO       0x089FE388u
+#define LIT            3
+#define UNLIT          9
+
+void f_0880A6CC(Cpu *c);   /* (text, font, x, y, colour): a text */
+
+static void pause_text(Cpu *c, uint32_t text, uint32_t font, uint32_t x, uint32_t y, uint32_t colour) {
+    ARG(0) = text; ARG(1) = font; ARG(2) = x; ARG(3) = y; c->r[8] = colour;
+    f_0880A6CC(c);
+}
+
+/* (game, -, record, confirm): the pause menu's texts: the title by the first side paused, then the four
+   rows with the chosen one (+8) lit; or, to confirm, the question and its two answers, the chosen one
+   lit. Wrapped by pausefilter.c: the pause menu's FILTER row (the shaders feature). */
+SFA_FUNC_WRAPPED(08834FF0, pause_menu_texts, screensetting_pause_texts) {
+    static const uint32_t TITLES[3] = PAUSE_TITLES;
+    gaddr g = ARG(0), rec = ARG(2);
+    uint32_t confirm = ARG(3);
+    uint32_t sides = (uint32_t)(int32_t)S8(g + G_PAUSED_SIDES), first = 0;
+    while (!(sides & (1u << first)) && ++first < 3) {}
+    pause_text(c, TITLES[first < 3 ? first : 2], 3, 0x90, 0x58, 2);
+    if (confirm == 0) {
+        for (uint32_t row = 0; row < 4; row++) {
+            gaddr p = PAUSE_ROWS + row * 12;
+            if (*W(p) == 0) continue;
+            c->r[9] = (uint32_t)(int32_t)S16(p + 8);   /* as the PSP code leaves it */
+            pause_text(c, *W(p), *B(p + 4), (uint32_t)(int32_t)S16(p + 6), (uint32_t)(int32_t)S16(p + 8),
+                       row == *B(rec + 8) ? LIT : UNLIT);
+        }
+    } else {
+        *B(PAUSE_QUESTION + 9) = 0x9C;
+        pause_text(c, PAUSE_QUESTION, 3, 0x84, 0x68, UNLIT);
+        pause_text(c, PAUSE_YES, 3, 0xAE, 0x78, *B(rec + 8) != 0 ? UNLIT : LIT);
+        pause_text(c, PAUSE_NO, 3, 0xB4, 0x88, *B(rec + 8) != 0 ? LIT : UNLIT);
+    }
+}
+
+/* ---- a text record taken; the pause menu's values ---- */
+
+#define TEXTS          0x092DF840u   /* ten 24-byte text records */
+#define PAUSE_PADS     0x08E75BA0u   /* 44 bytes a pad */
+void f_088B9CEC(Cpu *c);   /* game_pause_value_ud */
+
+/* (kind, x, y, word, byte): the first free of the ten text records: in use, +6 / +10 = x /
+   y, +12 = kind, +16 = word, +20 = byte. 0 when all are in use. */
+SFA_FUNC(0880A740, text_record_take) {
+    uint8_t kind = (uint8_t)ARG(0), b = (uint8_t)c->r[8];
+    int16_t x = (int16_t)ARG(1), y = (int16_t)ARG(2);
+    uint32_t word = ARG(3);
+    gaddr p = TEXTS;
+    for (uint32_t i = 0; i < 10; i++, p += 0x18) {
+        if (*B(p) != 0) continue;
+        *B(p + 1) = 1; *B(p) = 1;
+        *H(p + 6) = (uint16_t)x;
+        *H(p + 10) = (uint16_t)y;
+        *B(p + 12) = kind;
+        *B(p + 20) = b;
+        *W(p + 16) = word;
+        RETURN(p);
+        return;
+    }
+    RETURN(0);
+}
+
+/* (-, which, values): the pause value `which` (0 - 2) moved by the pad (game_pause_value_ud, one of 11)
+   from that pad's record. */
+SFA_FUNC(088B932C, pause_values) {
+    gaddr v = ARG(2);
+    uint32_t which = ARG(1) & 0xFF;
+    if (which <= 2) {
+        ARG(0) = PAUSE_PADS + which * 0x2C;
+        ARG(1) = (uint32_t)(int32_t)S8(v + which);
+        ARG(2) = 0xB;
+        f_088B9CEC(c);
+        *B(v + which) = (uint8_t)c->r[2];
+    }
+}
+
+/* ---- a cursor on a grid four wide ---- */
+
+#define GRID_CURSOR    0x08B01F34u   /* s8 */
+#define GRID_BYTES     0x08A0E778u   /* by place */
+
+void f_0887C4CC(Cpu *c);   /* (0, sound, 0xC0): a sound */
+
+/* (object): the cursor moves on a grid four wide: on (back three from a row's end, back one from 10),
+   or back (on three from a row's start, on one from 9); below 8 a sound. The object's +79 the byte
+   for the place. */
+static void cursor_move(Cpu *c, int forward) {
+    gaddr o = ARG(0);
+    int32_t v = S8(GRID_CURSOR), col = v % 4;
+    if (forward) v = col == 3 ? v - 3 : v == 10 ? v - 1 : v + 1;
+    else v = col == 0 ? v + 3 : v == 9 ? v + 1 : v - 1;
+    *B(GRID_CURSOR) = (uint8_t)v;
+    if (S8(GRID_CURSOR) < 8) { ARG(0) = 0; ARG(1) = 0x38; ARG(2) = 0xC0; f_0887C4CC(c); }
+    *B(o + 79) = *B(GRID_BYTES + (uint32_t)(int32_t)S8(GRID_CURSOR));
+}
+SFA_FUNC(0882C410, cursor_next) { cursor_move(c, 1); }
+SFA_FUNC(0882C558, cursor_prev) { cursor_move(c, 0); }
+
+/* ---- the ticker's palette cycle ---- */
+
+#define TICKER_COLOURS     0x08A30718u   /* 28 palettes of 32 bytes, with the screen's own steps */
+#define TICKER_COLOURS_OWN 0x08A30A98u
+
+void f_0880AEA8(Cpu *c);   /* (1, colours, 0, 0x20, 1): a palette loaded */
+void f_088B1D10(Cpu *c);   /* (object) */
+
+/* (object): with the screen showing (GAME +16's high byte), the next of 28 palettes into slot 0x20; from
+   GAME +16's low byte 24 on it moves on; then 0x088B1D10. */
+SFA_FUNC(088B1C3C, ticker_palette) {
+    gaddr o = ARG(0);
+    if ((((uint32_t)(int32_t)S16(GAME + G_PRESS) & 0xFF00) >> 8) != 0) {
+        ARG(0) = 1;
+        ARG(1) = (S8(SCREEN_OWN) != 0 ? TICKER_COLOURS : TICKER_COLOURS_OWN) + ((uint32_t)*B(o + 10) << 5);
+        ARG(2) = 0; ARG(3) = 0x20; c->r[8] = 1;
+        f_0880AEA8(c);
+        uint32_t n = *B(o + 10) + 1u;
+        *B(o + 10) = (uint8_t)n;
+        if ((int32_t)(n & 0xFF) >= 28) *B(o + 10) = 0;
+    }
+    if (((uint32_t)(int32_t)S16(GAME + G_PRESS) & 0xFF) >= 24) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    ARG(0) = o; f_088B1D10(c);
+}
+
+/* ---- the ticker's picture ---- */
+
+#define TICKER_LAYER   0x092E8940u   /* +22: at -0xB20 the ticker is in place */
+#define TICKER_INDEX   0x08A2EDDCu   /* s8 by +96 */
+#define TICKER_COLOURS_8 0x08A35100u  /* by index, with the screen's own steps */
+#define TICKER_COLOURS_8_PLAIN 0x08A35180u
+#define TICKER_PICTURES 0x08A2EBA0u   /* by +96, with the screen's own steps */
+#define TICKER_PICTURES_PLAIN 0x08A2ED04u
+
+void f_088B01A0(Cpu *c);   /* (object) */
+
+/* (object): with GAME +10 set, the ticker in place and +100 still 0: eight palettes into slot 0x20 and
+   the picture for +96, +100 on; then 0x088B01A0. */
+SFA_FUNC(088AFB30, ticker_picture) {
+    gaddr o = ARG(0);
+    if (*H(GAME + 10) != 0 && S16(TICKER_LAYER + 22) == -0xB20 && *W(o + 100) == 0) {
+        uint32_t k = (uint32_t)(int32_t)S8(TICKER_INDEX + *W(o + 96)) << 2;
+        int own = S8(SCREEN_OWN) != 0;
+        ARG(0) = 1; ARG(1) = *W((own ? TICKER_COLOURS_8 : TICKER_COLOURS_8_PLAIN) + k); ARG(2) = 0; ARG(3) = 0x20; c->r[8] = 8;
+        f_0880AEA8(c);
+        ARG(0) = o; ARG(1) = *W((own ? TICKER_PICTURES : TICKER_PICTURES_PLAIN) + (*W(o + 96) << 2)); f_0882196C(c);
+        *W(o + 100) += 1;
+    }
+    ARG(0) = o; f_088B01A0(c);
+}
+
+/* ---- a menu's set-up ---- */
+
+#define MENU_COLOURS   0x08A31898u
+#define MENU_COLOURS_2 0x08A32BD8u
+#define MENU_COLOURS_3 0x08A32A18u
+#define BG_LOOK_MS     0x0951CE52u   /* u16: its high byte's bits 1 - 2 */
+
+void f_088AC3A8(Cpu *c);   /* (n): the menu's page */
+void f_088AA84C(Cpu *c);   /* () */
+void f_08822EAC(Cpu *c);   /* (kind, type): an object from the pool of 32 */
+
+static void menu_palette(Cpu *c, uint32_t colours, uint32_t slot, uint32_t count) {
+    ARG(0) = 1; ARG(1) = colours; ARG(2) = 0; ARG(3) = slot; c->r[8] = count; f_0880AEA8(c);
+}
+
+/* (menu): a menu's set-up: +8 on (its page), the three cursors reset, +9 and GAME +10 cleared, GAME +22
+   from +94 with the look's bits; from 7 free in the pool, six objects of kind 0x33 (types 0 - 2, side 0
+   then 1) and one of 0x36 (type 3); 0x088AA84C; the menu's palettes into slots 0, 2 and 0x1F. */
+SFA_FUNC(088AA4AC, menu_setup) {
+    static const gaddr CURSORS[3] = MENU_CURSORS;
+    gaddr o = ARG(0);
+    uint32_t page = *B(o + 8) + 1u;
+    *B(o + 8) = (uint8_t)page;
+    ARG(0) = page; f_088AC3A8(c);
+    for (int i = 0; i < 3; i++) { *H(CURSORS[i] + 18) = 0; *H(CURSORS[i] + 16) = 0; }
+    *W(CURSORS[0] + 4) = 0; *B(o + 9) = 0; *W(CURSORS[0]) = 0;
+    *W(CURSORS[1] + 4) = 0; *W(CURSORS[1]) = 0;
+    *W(CURSORS[2] + 4) = 0; *W(CURSORS[2]) = 0;
+    *H(GAME + 10) = 0;
+    int32_t look = (int8_t)((*H(BG_LOOK_MS) & 0xFF00) >> 8);
+    *H(GAME + 22) = (uint16_t)((uint32_t)*B(o + 94) | ((uint32_t)((look & 6) >> 1) << 8));
+    if (S8(SCREEN_LEVEL) >= 7)
+        for (uint32_t n = 0; n < 7; n++) {
+            ARG(0) = n == 6 ? 0x36 : 0x33; ARG(1) = n == 6 ? 3 : n % 3; f_08822EAC(c);
+            *B(c->r[2]) = 1;
+            *B(c->r[2] + 78) = n < 3 ? 0 : 1;
+        }
+    else ARG(0) = 0x33;
+    f_088AA84C(c);
+    menu_palette(c, MENU_COLOURS, 0, 2);
+    menu_palette(c, MENU_COLOURS_2, 2, 1);
+    menu_palette(c, MENU_COLOURS_3, 0x1F, 1);
+}
+
+/* ---- the pause menu's cursor pulse ---- */
+
+#define PAUSE_MENU     0x0950FF40u   /* +0 the kind, +8 the row, +10 the state */
+#define CURSOR_ROWS    0x08A261BCu   /* two s16 by row */
+#define CUR_STARTED    129
+#define CUR_RISING     131
+
+void f_08888EE4(Cpu *c);   /* (cursor): with no menu */
+
+/* (cursor): with no menu its own step. Until started it waits for state 2. Then its shades pulse by 2
+   a frame between 0x40 and 0xA0 (three copies each); in state 3 it hides, else it shows at its row's
+   height (the first half for kind 1). Wrapped by pausefilter.c: on the pause menu's FILTER row the bar
+   goes by its own row. */
+SFA_FUNC_WRAPPED(088889A0, cursor_pulse, screensetting_pause_cursor) {
+    gaddr o = ARG(0);
+    if (*B(PAUSE_MENU + 10) == 0) { f_08888EE4(c); return; }
+    if (*B(o + CUR_STARTED) == 0) { if (*B(PAUSE_MENU + 10) == 2) *B(o + CUR_STARTED) = 1; return; }
+    uint8_t rising = *B(o + CUR_RISING);
+    if (rising == 0) {
+        int32_t v = (int32_t)*B(o + 48) - 2;
+        if (v < 64) { *B(o + CUR_RISING) = 1; *B(o + 42) = 0x40; *B(o + 48) = 0x40; }
+        else { *B(o + 48) = (uint8_t)v; *B(o + 42) = (uint8_t)(*B(o + 42) - 2); }
+    } else {
+        int32_t v = (int32_t)*B(o + 48) + 2;
+        if (v < 161) { *B(o + 48) = (uint8_t)v; *B(o + 42) = (uint8_t)(*B(o + 42) + 2); }
+        else { *B(o + CUR_RISING) = (uint8_t)(rising ^ 1); *B(o + 42) = 0xA0; *B(o + 48) = 0xA0; }
+    }
+    uint8_t a = *B(o + 42), b = *B(o + 48);
+    *B(o + 45) = a; *B(o + 44) = a; *B(o + 43) = a;
+    *B(o + 51) = b; *B(o + 50) = b; *B(o + 49) = b;
+    if (*B(PAUSE_MENU + 10) == 3) { *B(o + 93) = 0; return; }
+    *B(o + 93) = 1;
+    gaddr row = CURSOR_ROWS + 2u * *B(PAUSE_MENU + 8);
+    *H(o + 10) = (uint16_t)(*B(PAUSE_MENU) == 1 ? S16(row) : S16(row + 2));
+}
+
+/* ---- the main menu's set-up and title ---- */
+
+#define MAIN_COLOURS   0x08A31758u
+#define MAIN_COLOURS_2 0x08A329D8u
+#define TITLE_FLASH    0x08A321F8u   /* four palettes of 32 bytes */
+#define TITLE_COLOURS  0x08A34158u   /* 32 palettes */
+#define TITLE_ANIMS_OWN 0x08A2EBA0u  /* +72: by the page and a random bit */
+#define TITLE_ANIMS    0x08A2ED04u
+#define LAYER_2_LOOK   (0x092E8940u + 122)
+
+void f_08821368(Cpu *c);   /* (): a random number */
+
+/* (menu): the main menu's set-up: +8 on (its page), +84 / +88 cleared, the three cursors reset (the
+   first's +4 0xF4E00000), +9 / +12 / +78 / +79 and GAME +10 cleared, +80 set, the second layer's look 2;
+   from two free in the pool, a list-0x31 object and a list-0x36 one (its +78 the look's high byte);
+   +13 the look's high byte; the menu's palettes into slots 1 (two) and 0x1F. */
+SFA_FUNC(088A9BF0, main_menu_setup) {
+    static const gaddr CURSORS[3] = MENU_CURSORS;
+    gaddr o = ARG(0);
+    uint32_t page = *B(o + 8) + 1u;
+    *B(o + 8) = (uint8_t)page;
+    *W(o + 88) = 0; *W(o + 84) = 0;
+    ARG(0) = page; f_088AC3A8(c);
+    for (int i = 0; i < 3; i++) { *H(CURSORS[i] + 18) = 0; *H(CURSORS[i] + 16) = 0; }
+    *W(CURSORS[0] + 4) = 0; *W(CURSORS[0]) = 0;
+    *W(CURSORS[1] + 4) = 0; *W(CURSORS[1]) = 0;
+    *B(o + 79) = 0; *B(o + 78) = 0; *B(o + 9) = 0;
+    *H(GAME + 10) = 0;
+    *B(o + 80) = 1;
+    *B(LAYER_2_LOOK) = 2;
+    *W(CURSORS[0]) = 0;
+    *W(CURSORS[0] + 4) = 0xF4E00000u;
+    *B(o + 12) = 0;
+    if (S8(SCREEN_LEVEL) >= 2) {
+        ARG(0) = 0x31; ARG(1) = 0; f_08822EAC(c); *B(c->r[2]) = 1;
+        ARG(0) = 0x36; ARG(1) = 0; f_08822EAC(c); *B(c->r[2]) = 1;
+        *B(c->r[2] + 78) = (uint8_t)(*H(BG_LOOK_MS) >> 8);
+    }
+    *B(o + 13) = (uint8_t)(*H(BG_LOOK_MS) >> 8);
+    menu_palette(c, MAIN_COLOURS, 1, 2);
+    menu_palette(c, MAIN_COLOURS_2, 0x1F, 1);
+}
+
+/* (title): the main menu's title: it counts frames; its height by the row (0xC8 / 0x80 / 0x38); on page 0
+   its palette flashes (four steps into slot 0x20); on page 2 the 32 palettes and its animation by the
+   page and a random bit; then 0x088B01A0, and from frame 24 it moves on. */
+SFA_FUNC(088AFD14, main_menu_title) {
+    gaddr o = ARG(0);
+    *H(o + 82) = (uint16_t)(S16(o + 82) + 1);
+    uint32_t row = *H(GAME + 10) & 0xFF;
+    if (row == 0) *H(o + 22) = 0xC8;
+    else if (row == 1) *H(o + 22) = 0x80;
+    else if (row == 2) *H(o + 22) = 0x38;
+    int32_t page = ((int32_t)S16(GAME + 22) & 0xFF00) >> 8;
+    if (page == 0) menu_palette(c, TITLE_FLASH + (((uint32_t)(int32_t)S16(o + 82) & 3) << 5), 0x20, 1);
+    else if (page == 2) {
+        menu_palette(c, TITLE_COLOURS, 0x20, 0x20);
+        f_08821368(c);
+        uint32_t k = (uint32_t)((((int32_t)S16(GAME + 22) & 0xFF00) >> 8) + (int32_t)(c->r[2] & 2)) << 2;
+        ARG(0) = o; ARG(1) = *W((S8(SCREEN_OWN) != 0 ? TITLE_ANIMS_OWN : TITLE_ANIMS) + k + 72); f_0882196C(c);
+    }
+    ARG(0) = o; f_088B01A0(c);
+    if (S16(o + 82) >= 24) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+}
+
+/* ---- a mode screen's cursors reset ---- */
+
+#define MODE_COLOURS_T 0x08A32BD8u   /* +0x40 + 32 x +2, and +0xA0 */
+
+/* (screen): +8 on (its page), the three cursors reset (the first's +4 0x2000000), +9 and GAME +10
+   cleared; with 4 free in the pool, four objects of kind 0x35 (types 3, 4, 5 and +2); then its
+   palettes into slots 0 and 0x1F. */
+SFA_FUNC(088ABE98, mode_tickers_reset) {
+    static const gaddr CURSORS[3] = MENU_CURSORS;
+    gaddr o = ARG(0);
+    uint32_t page = *B(o + 8) + 1u;
+    *B(o + 8) = (uint8_t)page;
+    ARG(0) = page; f_088AC3A8(c);
+    for (int i = 0; i < 3; i++) { *H(CURSORS[i] + 18) = 0; *H(CURSORS[i] + 16) = 0; }
+    *W(CURSORS[0]) = 0;
+    *B(o + 9) = 0;
+    *W(CURSORS[1] + 4) = 0; *W(CURSORS[1]) = 0;
+    *W(CURSORS[2] + 4) = 0; *W(CURSORS[2]) = 0;
+    *H(GAME + 10) = 0;
+    *W(CURSORS[0] + 4) = 0x2000000u;
+    if (S8(SCREEN_LEVEL) >= 4) {
+        for (uint32_t i = 0; i < 4; i++) {   /* the fourth's type read only once the first three are made */
+            ARG(0) = 0x35; ARG(1) = i < 3 ? 3 + i : *H(o + 2) & 0xFF; f_08822EAC(c); *B(c->r[2]) = 1;
+        }
+    }
+    menu_palette(c, MODE_COLOURS_T + ((uint32_t)*H(o + 2) << 5) + 0x40, 0, 1);
+    menu_palette(c, MODE_COLOURS_T + 0xA0, 0x1F, 1);
+}
+
+/* ---- a ticker's start ---- */
+
+#define TICKER_START_COLOURS_OWN 0x08A317D8u
+#define TICKER_START_COLOURS     0x08A34C58u
+
+void f_088B1AB4(Cpu *c);   /* (object, 1) */
+
+/* (object): a ticker's start: running, set up, 0x088B1AB4, its six palettes (by the screen's own
+   steps) and a random wait of 1 - 32 in +82's high byte. */
+SFA_FUNC(088B15F4, ticker_start) {
+    gaddr o = ARG(0);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *W(o + 148) = 0;
+    *H(o + 86) = 0xC;
+    *W(o + 164) = 0;
+    *H(o + 38) = 0;
+    *B(o + 15) = 0; *B(o + 14) = 0; *B(o + 11) = 0; *B(o + 9) = 0;
+    *W(o + 100) = 0;
+    *B(o + 12) = 1; *B(o + 13) = 0;
+    *H(o + 24) = 5;
+    *H(o + 36) = 0;
+    ARG(0) = o; ARG(1) = 1; f_088B1AB4(c);
+    menu_palette(c, S8(SCREEN_OWN) != 0 ? TICKER_START_COLOURS_OWN : TICKER_START_COLOURS, 0, 6);
+    f_08821368(c);
+    uint32_t wait = (c->r[2] & 0x1F) + 1;
+    *H(o + 82) = (uint16_t)(((uint32_t)(int32_t)S16(o + 82) & 0xFF) | (wait << 8));
+}
+
+/* ---- a mode screen's set-up by mode, and a menu icon ---- */
+
+#define MODE_PANELS_OWN   0x08A35100u   /* eight palettes by mode, with the screen's own steps */
+#define MODE_PANELS_PLAIN 0x08A35180u
+#define MODE_SHARED       0x08A31718u
+#define MODE_EDGE         0x08A30398u
+#define ICON_BOXES        0x08A2E5C8u   /* 4 bytes by place: left, top */
+#define ICON_ANIMS        (0x08A2E550u + 0x4C)   /* u32: 8 bytes by +10 */
+
+void f_088A9AD8(Cpu *c);   /* (4, 4) */
+void f_08823338(Cpu *c);   /* (kind, type): a list-3 object */
+void f_08821424(Cpu *c);   /* (object): drawn if on screen */
+
+static void menu_palette_2(Cpu *c, uint32_t colours, uint32_t slot, uint32_t count) {
+    ARG(0) = 2; ARG(1) = colours; ARG(2) = 0; ARG(3) = slot; c->r[8] = count; f_0880AEA8(c);
+}
+
+/* (screen): a mode screen's set-up: +8 on (its page), the cursors reset (the second at 0x400000, the
+   first at 0x6800000), +9 / +76 and GAME +10 cleared, +77 the mode, 0x088A9AD8; from two free in the
+   pool, a list-0x36 type-2 object (+78 by the mode), two list-7 ones (types 6 and 7; none made ends
+   the set-up here) and a list-0x36 type-5 one; then the mode's eight palettes into slot 0x20 and the
+   shared ones into slots 1 and 0x1F (set 2). */
+SFA_FUNC(088AC974, mode_screen_by_mode) {
+    static const gaddr CURSORS[3] = MENU_CURSORS;
+    gaddr o = ARG(0);
+    uint32_t page = *B(o + 8) + 1u;
+    *B(o + 8) = (uint8_t)page;
+    ARG(0) = page; f_088AC3A8(c);
+    for (int i = 0; i < 3; i++) { *H(CURSORS[i] + 18) = 0; *H(CURSORS[i] + 16) = 0; }
+    *B(o + 9) = 0;
+    *W(CURSORS[0] + 4) = 0; *W(CURSORS[1] + 4) = 0; *W(CURSORS[2] + 4) = 0; *W(CURSORS[2]) = 0;
+    *H(GAME + 10) = 0;
+    *W(CURSORS[1]) = 0x400000;
+    *W(CURSORS[0]) = 0x6800000;
+    *B(o + 77) = (uint8_t)((*H(BG_LOOK_MS) & 0xFF00) >> 8);
+    *B(o + 76) = 0;
+    ARG(0) = 4; ARG(1) = 4; f_088A9AD8(c);
+    if (S8(SCREEN_LEVEL) >= 2) {
+        ARG(0) = 0x36; ARG(1) = 2; f_08822EAC(c);
+        gaddr n = c->r[2];
+        *B(n) = 1;
+        switch (*B(o + 77)) {
+        case 5: *B(n + 78) = 7; break;
+        case 6: *B(n + 78) = 8; break;
+        case 8: *B(n + 78) = 4; break;
+        case 11: *B(n + 78) = 6; break;
+        case 14: *B(n + 78) = 9; break;
+        case 17: *B(n + 78) = 5; break;
+        }
+        for (uint32_t type = 6; type < 8; type++) {
+            ARG(0) = 7; ARG(1) = type; f_08823338(c);
+            if (c->r[2] == 0) return;
+        }
+        ARG(0) = 0x36; ARG(1) = 5; f_08822EAC(c);
+        *B(c->r[2]) = 1;
+    }
+    uint32_t k4 = (uint32_t)(*B(o + 77) & 0x1F) << 2;
+    menu_palette_2(c, *W((S8(SCREEN_OWN) != 0 ? MODE_PANELS_OWN : MODE_PANELS_PLAIN) + k4), 0x20, 8);
+    menu_palette_2(c, MODE_SHARED, 1, 2);
+    menu_palette_2(c, MODE_EDGE, 0x1F, 1);
+}
+
+/* (icon): a menu icon (+3 its place): under the cursor it is bright, jitters by a random step inside
+   its box (6 either side, turned at the edges) and plays its animation; else dim; its shade by +78;
+   the menu's palettes; drawn while the screen shows, else it moves on; it counts frames and from 24
+   moves on. */
+SFA_FUNC(088AEAA4, menu_icon) {
+    gaddr o = ARG(0);
+    *B(o + 160) = 0x68;
+    int32_t dx = 0, dy = 0;
+    uint32_t shade = 0x101;
+    if ((*H(GAME + 10) & 0xFF) == *B(o + 3)) {
+        *B(o + 160) = 0xFF;
+        f_08821368(c);
+        int32_t v = (int16_t)(c->r[2] & 0xFF);
+        dx = (int16_t)((v & 7) - 4);
+        dy = dx;
+        ARG(0) = o; ARG(1) = *W(ICON_ANIMS) + ((uint32_t)*B(o + 10) << 3); f_0882196C(c);
+        shade = 0x100;
+    }
+    gaddr box = ICON_BOXES + ((uint32_t)*B(o + 3) << 2);
+    int32_t x = S16(o + 18), y = S16(o + 22);
+    if (S8(o + 78) != 0) shade = 0x102;
+    *B(o + 12) = (uint8_t)((shade & 0xFF00) >> 8);
+    *B(o + 13) = (uint8_t)(shade & 0xFF);
+    int32_t left = *H(box), top = *H(box + 2);
+    if (left + 6 < x && dx > 0) dx = (int16_t)~dx;
+    if (x < left - 6 && dx < 0) dx = (int16_t)~dx;
+    if (top + 6 < y && dy > 0) dy = (int16_t)~dy;
+    if (y < top - 6 && dy < 0) dy = (int16_t)~dy;
+    *H(o + 18) = (uint16_t)(x + dx);
+    *H(o + 22) = (uint16_t)(y + dy);
+    *B(o + 1) = 0;
+    menu_palette(c, MENU_COLOURS, 0, 2);
+    menu_palette(c, MENU_COLOURS_2, 2, 1);
+    if ((((int32_t)S16(GAME + 16) & 0xFF00) >> 8) == 0) { ARG(0) = o; f_08821424(c); }
+    else *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *H(o + 82) = (uint16_t)(S16(o + 82) + 1);
+    if (S16(o + 82) >= 24) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+}
+
+/* ---- the option and mode screens: their palettes, then their step by kind ---- */
+
+#define OPTION_COLOURS 0x08A13128u   /* five palettes */
+#define OPTION_EXTRA   0x08ACCD34u   /* kind 6's slot 0x12 */
+#define OPTION_STEPS   0x08A1326Cu   /* by +3 */
+#define MODE_SCREEN_COLOURS 0x08A3C6A8u
+#define MODE_SCREEN_STEPS   0x08A3C8CCu   /* by +3 */
+#define MENU_SHARED_3  0x08ACCCB4u   /* +0x20 on: three palettes */
+
+void f_088D5E44(Cpu *c);   /* (): 1 in a network battle */
+void f_088215C4(Cpu *c);   /* (object): drawn */
+
+static void palette_set_2(Cpu *c, uint32_t colours, uint32_t slot) { ARG(0) = 2; ARG(1) = colours; ARG(2) = 0; ARG(3) = slot; c->r[8] = 1; f_0880AEA8(c); }
+
+/* A menu's eight palettes: five from `base` into slots 0, 1, 2, 0xD and 0xE, and the three shared ones
+   into slots 0xF - 0x11. */
+static void menu_eight_palettes(Cpu *c, gaddr base) {
+    static const uint8_t SLOTS[5] = { 0, 1, 2, 0xD, 0xE };
+    for (uint32_t k = 0; k < 5; k++) palette_set_2(c, base + 0x20u * k, SLOTS[k]);
+    for (uint32_t k = 0; k < 3; k++) palette_set_2(c, MENU_SHARED_3 + 0x20u * (k + 1), 0xF + k);
+}
+
+/* A screen's step by its kind, called as the PSP code calls it: (screen, step), s0 the screen. */
+static void screen_step_by_kind(Cpu *c, gaddr o, gaddr steps) {
+    gaddr step = *W(steps + (uint32_t)*B(o + 3) * 4);
+    uint32_t back = c->r[31], s16 = c->r[16];
+    c->r[29] -= 0x30;
+    c->r[16] = o;
+    ARG(0) = o; ARG(1) = step;
+    rt_call_indirect(c, step);
+    c->r[29] += 0x30;
+    c->r[16] = s16; c->r[31] = back;
+}
+
+/* (screen): OPTION MODE's screen: its palettes (kind 6 one more into slot 0x12), then its step by kind. */
+SFA_FUNC(0884644C, option_screen) {
+    gaddr o = ARG(0);
+    menu_eight_palettes(c, OPTION_COLOURS);
+    if (*B(o + 3) == 6) palette_set_2(c, OPTION_EXTRA, 0x12);
+    screen_step_by_kind(c, o, OPTION_STEPS);
+}
+
+/* (screen): a mode screen: its palettes for kinds under 19, 0x088D5E44, its step by kind, and drawn
+   while shown. */
+SFA_FUNC(088CDFE0, mode_screen) {
+    gaddr o = ARG(0);
+    if (*B(o + 3) < 19) menu_eight_palettes(c, MODE_SCREEN_COLOURS);
+    f_088D5E44(c);
+    screen_step_by_kind(c, o, MODE_SCREEN_STEPS);
+    if (*B(o + 1) != 0) { ARG(0) = o; f_088215C4(c); }
+}
+
+/* ---- an ENTRY panel ---- */
+
+#define ENTRY_RECORDS  0x09519588u   /* 0x354 bytes each: +0 in use, +1 its look */
+#define ENTRY_PLACES   0x08A3C9DCu   /* x, y by entry */
+#define ENTRY_LOOKS    0x08ACCC0Cu   /* u8 by look: the picture from 0x2B */
+#define ENTRY_COLOURS  0x08ACC480u   /* 32 bytes by look */
+
+/* (panel): shown while its ENTRY record is in use: placed, its picture by the record's look, and the
+   look's palette into slot 7 + the entry. */
+SFA_FUNC(088CE89C, entry_panel) {
+    gaddr o = ARG(0);
+    int32_t k = S8(o + 78);
+    int64_t m = (int64_t)k * 0x354;
+    c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+    gaddr e = ENTRY_RECORDS + c->lo;
+    *B(o + 1) = 0;
+    if (S8(e) == 0) return;
+    *B(o + 1) = 1;
+    gaddr t = ENTRY_PLACES + (uint32_t)k * 4;
+    *H(o + 18) = *H(t);
+    *H(o + 22) = *H(t + 2);
+    *H(o + 84) = (uint16_t)(*B(ENTRY_LOOKS + (uint32_t)(int32_t)S8(e + 1)) + 0x2B);
+    palette_set_2(c, ENTRY_COLOURS + ((uint32_t)(int32_t)S8(e + 1) << 5), (uint32_t)(k + 7));
+}
+
+/* ---- cycled colours and palettes, the ticker's move ---- */
+
+#define CYCLE_COLOURS  0x092EEDC0u   /* u16 colours */
+#define CYCLE_TO       0x092E0160u
+#define CYCLE_DIRTY    0x092E0980u   /* u32: the palettes changed */
+#define CYCLE_PALETTES 0x08A30398u   /* 32 bytes each */
+
+void f_089E11C8(Cpu *c);   /* (to, from, count): colours copied */
+void f_088B01A0(Cpu *c); void f_088B1B00(Cpu *c); void f_088B1D10(Cpu *c);
+void f_08821368(Cpu *c);   /* (): a random number */
+
+/* (object): every third frame (+82) 16 colours from CYCLE_COLOURS + 2 x +32 (stepping by 16 and back
+   to 0 at 48) into CYCLE_TO, marked changed. */
+SFA_FUNC(088AD7CC, cycle_colours) {
+    gaddr o = ARG(0);
+    int16_t n = (int16_t)(S16(o + 82) + 1);
+    *H(o + 82) = (uint16_t)n;
+    if (n != 3) return;
+    *H(o + 82) = 0;
+    *H(o + 32) = (uint16_t)(S16(o + 32) + 0x10);
+    ARG(0) = CYCLE_TO; ARG(1) = CYCLE_COLOURS + (uint32_t)(int32_t)S16(o + 32) * 2; ARG(2) = 0x10; f_089E11C8(c);
+    *W(CYCLE_DIRTY) = 1;
+    if (S16(o + 32) >= 48) *H(o + 32) = 0;
+}
+
+/* (object): palette +10 (cycling 0 - 27) into slot 0x1F (set 0 with GAME +93, else 1); then
+   0x088B01A0. */
+SFA_FUNC(088AFFE0, cycle_palette_1F) {
+    gaddr o = ARG(0);
+    ARG(0) = S8(GAME + 93) != 0 ? 0 : 1; ARG(1) = CYCLE_PALETTES + ((uint32_t)*B(o + 10) << 5); ARG(2) = 0; ARG(3) = 0x1F; c->r[8] = 1;
+    f_0880AEA8(c);
+    *B(o + 10) = (uint8_t)(*B(o + 10) + 1);
+    if (*B(o + 10) >= 28) *B(o + 10) = 0;
+    ARG(0) = o; f_088B01A0(c);
+}
+
+/* (ticker): x moved by +96; past 640 it stops (+5) and +82's high byte becomes a random 0 - 15; while
+   GAME +16's low byte is under 24, its palettes (0x088B1B00) and 0x088B1D10. */
+SFA_FUNC(088B1810, ticker_move) {
+    gaddr o = ARG(0);
+    *H(o + 18) = (uint16_t)(S16(o + 18) + *W(o + 96));
+    if (S16(o + 18) >= 641) {
+        *B(o + 5) = 0;
+        ARG(0) = 0; f_08821368(c);
+        *H(o + 82) = (uint16_t)(((uint32_t)(int32_t)S16(o + 82) & 0xFF) | ((c->r[2] & 0xF) << 8));
+    }
+    if (((uint32_t)(int32_t)S16(GAME + 16) & 0xFF) < 24) {
+        ARG(0) = o; f_088B1B00(c);
+        ARG(0) = o; f_088B1D10(c);
+    }
+}
+
+/* ---- the mode's title panel ---- */
+
+#define MODE_TITLES    0x08A37790u   /* u8 by mode */
+#define TITLE_PALETTES (0x092D9E00u + 72)   /* u32: list 18's palettes */
+
+void f_08821424(Cpu *c);   /* (object) */
+
+/* (panel): the mode's title panel set up: on a step, its picture 0x18 + the mode's title at (0xC0,
+   0x24), drawn as kind 0x12; one palette into slot 0; then 0x08821424. */
+SFA_FUNC(088B58D8, mode_title_panel) {
+    gaddr o = ARG(0);
+    *B(o + 9) = 0;
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *B(o + 14) = 0; *B(o + 12) = 1; *B(o + 13) = 0;
+    *H(o + 24) = 7;
+    *B(o + 11) = 0;
+    *H(o + 84) = (uint16_t)(*B(MODE_TITLES + (uint32_t)(int32_t)S8(GAME + 114)) + 0x18);
+    *H(o + 18) = 0xC0; *H(o + 22) = 0x24;
+    *B(o + 1) = 0;
+    *H(o + 86) = 0x12;
+    *W(o + 148) = 3;
+    *W(o + 164) = 0;
+    *B(o + 169) = 1;
+    *B(o + 10) = 0;
+    ARG(0) = 0; ARG(1) = *W(TITLE_PALETTES); ARG(2) = 0; ARG(3) = 0; c->r[8] = 1; f_0880AEA8(c);
+    ARG(0) = o; f_08821424(c);
+}
+
+/* ---- the pause menu's panel, and the ticker's step ---- */
+
+#define PAUSE_RECORD   0x0950FF40u   /* +10 its state */
+
+void f_08888EE4(Cpu *c);
+void f_08823220(Cpu *c);   /* (object): gone */
+void f_088B18A4(Cpu *c); void f_088B19F0(Cpu *c); void f_088B1AD0(Cpu *c);
+
+/* (panel): the pause menu's panel: with the record's state clear, 0x08888EE4; else until +129 is set it
+   grows (+14 by 10 to 160, +26 half of it), then +129 is set and the state becomes 2; once set, +93
+   says whether the state is not 3. */
+SFA_FUNC_WRAPPED(088888E8, grow_14_to_160, pausefilter_panel) {   /* the pause menu's panel (extensions/pausefilter.c) */
+    gaddr o = ARG(0);
+    uint8_t state = *B(PAUSE_RECORD + 10);
+    if (state == 0) { ARG(1) = PAUSE_RECORD; f_08888EE4(c); return; }
+    uint8_t grown = *B(o + 129);
+    if (grown != 0) { *B(o + 93) = state != 3; return; }
+    int16_t width = S16(o + 14);
+    if (width >= 160) { *B(o + 129) = (uint8_t)(grown + 1); *B(PAUSE_RECORD + 10) = 2; return; }
+    *H(o + 14) = (uint16_t)(width + 10);
+    *H(o + 26) = (uint16_t)(S16(o + 14) * 5 / 10);
+}
+
+/* (ticker): from GAME +16's low byte 20 on, gone; otherwise +82's high byte counts down, and at 0 it
+   starts again (+5 on and its five set-ups). */
+SFA_FUNC(088B174C, ticker_step) {
+    gaddr o = ARG(0);
+    if (((uint32_t)(int32_t)S16(GAME + 16) & 0xFF) >= 20) { ARG(0) = o; f_08823220(c); return; }
+    int16_t n = (int16_t)((int16_t)(S16(o + 82) >> 8) - 1);
+    if (n == 0) {
+        *B(o + 5) = (uint8_t)(*B(o + 5) + 1);
+        static const GuestFunc AGAIN[5] = { f_088B18A4, f_088B19F0, f_088B1AD0, f_088B1B00, f_088B1D10 };
+        for (int i = 0; i < 5; i++) { ARG(0) = o; AGAIN[i](c); }
+    }
+    *H(o + 82) = (uint16_t)(((uint32_t)(int32_t)S16(o + 82) & 0xFF) | ((uint32_t)(int32_t)n << 8));
+}
+
+/* ---- the pause panel by mode, the six title palettes, a mode screen's set-up ---- */
+
+#define TITLE_SET_A    0x08A317D8u
+#define TITLE_SET_B    0x08A34C58u
+#define TITLE_SET_FLAG 0x09525DE3u   /* s8 */
+#define MODE_PALETTES  0x08A35058u   /* u32 by mode (low 5 bits) */
+#define MODE_SCREEN_MODE 0x0951CE52u /* u16: its high byte the mode */
+
+void f_088A9AD8(Cpu *c); void f_088AC3A8(Cpu *c);
+
+/* (object): 0x08888EE4 in mode 2 when the pause record says 1, and again unless its state is 3. */
+SFA_FUNC(08888E70, run_by_mode_2) {
+    gaddr o = ARG(0);
+    if (S8(GAME + 114) == 2 && *B(PAUSE_RECORD) == 1) { ARG(0) = o; f_08888EE4(c); }
+    if (*B(PAUSE_RECORD + 10) != 3) { ARG(0) = o; f_08888EE4(c); }
+}
+
+/* With GAME +17 set: six palettes into slots 0 on, from TITLE_SET_A while its flag is set, else
+   TITLE_SET_B. */
+SFA_FUNC(088B1B00, palettes_by_game_17) {
+    if (((uint32_t)(int32_t)S16(GAME + 16) & 0xFF00) == 0) return;
+    ARG(0) = 1; ARG(1) = S8(TITLE_SET_FLAG) != 0 ? TITLE_SET_A : TITLE_SET_B; ARG(2) = 0; ARG(3) = 0; c->r[8] = 6;
+    f_0880AEA8(c);
+}
+
+/* +78 of the mode's list-0x36 object by the mode. */
+static void mode_kind(gaddr n, uint32_t mode) {
+    switch (mode) {
+    case 5: *B(n + 78) = 7; break;
+    case 6: *B(n + 78) = 8; break;
+    case 8: *B(n + 78) = 4; break;
+    case 11: *B(n + 78) = 6; break;
+    case 14: *B(n + 78) = 9; break;
+    case 17: *B(n + 78) = 5; break;
+    default: break;
+    }
+}
+
+/* The mode's 4 palettes with the title flag clear: a word of MODE_PALETTES for the listed modes; any
+   other mode passes 1 (0 past mode 29), as the PSP code leaves it. */
+static uint32_t mode_palettes(uint32_t mode) {
+    static const struct { uint8_t mode, off; } ROWS[] = {
+        { 1, 92 }, { 6, 112 }, { 8, 104 }, { 11, 48 }, { 22, 124 }, { 24, 132 }, { 25, 84 }, { 26, 140 },
+        { 27, 136 }, { 28, 120 }, { 29, 128 },
+    };
+    if (mode - 1u >= 0x1Du) return 0;
+    for (unsigned k = 0; k < sizeof ROWS / sizeof ROWS[0]; k++)
+        if (ROWS[k].mode == mode) return *W(MODE_PALETTES + ROWS[k].off);
+    return 1;
+}
+
+static void mode_palette_into(Cpu *c, uint32_t from, uint32_t slot, uint32_t count) {
+    ARG(0) = 2; ARG(1) = from; ARG(2) = 0; ARG(3) = slot; c->r[8] = count; f_0880AEA8(c);
+}
+
+/* (screen): a mode screen's set-up: +8 on and 0x088AC3A8 with it, the tickers reset, +9 / +76 / +84
+   and GAME +10 cleared, +80 = 1, +77 the mode, 0x088A9AD8 (0, 4); with two players or more two
+   list-0x36 objects (type 1 with its kind by the mode, and 4); two list-7 pieces (types 4, 5; none
+   free ends the set-up there); the mode's 4 palettes into slot 0x20, then two into slot 1 and one into
+   slot 0x1F. */
+SFA_FUNC(088AC654, mode_screen_by_mode_2) {
+    gaddr o = ARG(0);
+    uint32_t step = *B(o + 8) + 1u;
+    *B(o + 8) = (uint8_t)step;
+    ARG(0) = step; f_088AC3A8(c);
+    *H(0x08B02810u + 18) = 0; *H(0x08B02810u + 16) = 0;
+    *H(0x08B027E0u + 18) = 0; *H(0x08B027E0u + 16) = 0;
+    *H(0x08B027B0u + 18) = 0; *H(0x08B027B0u + 16) = 0;
+    *W(0x08B02810u) = 0; *W(0x08B02814u) = 0;
+    *W(0x08B027E0u) = 0; *W(0x08B027E4u) = 0;
+    *W(0x08B027B4u) = 0; *W(0x08B027B0u) = 0;
+    *B(o + 9) = 0;
+    *H(GAME + 10) = 0;
+    *W(o + 84) = 0;
+    *B(o + 80) = 1;
+    *B(0x092E8940u + 122) = 2;
+    *W(0x08B02810u) = 0;
+    *W(0x08B02814u) = 0xFD000000u;
+    *B(o + 77) = (uint8_t)((*H(MODE_SCREEN_MODE) & 0xFF00) >> 8);
+    *B(o + 76) = 0;
+    ARG(0) = 0; ARG(1) = 4; f_088A9AD8(c);
+    if (S8(0x095176F3u) >= 2) {
+        ARG(0) = 0x36; ARG(1) = 1; f_08822EAC(c);
+        *B(c->r[2]) = 1;
+        mode_kind(c->r[2], *B(o + 77));
+        ARG(0) = 0x36; ARG(1) = 4; f_08822EAC(c);
+        *B(c->r[2]) = 1;
+    }
+    for (uint32_t type = 4; type < 6; type++) {
+        ARG(0) = 7; ARG(1) = type; f_08823338(c);
+        if (c->r[2] == 0) return;
+    }
+    uint32_t mode = *B(o + 77);
+    mode_palette_into(c, S8(TITLE_SET_FLAG) != 0 ? *W(MODE_PALETTES + ((mode & 0x1F) << 2)) : mode_palettes(mode), 0x20, 4);
+    mode_palette_into(c, 0x08A316D8u, 1, 2);
+    mode_palette_into(c, 0x08A30718u, 0x1F, 1);
+}

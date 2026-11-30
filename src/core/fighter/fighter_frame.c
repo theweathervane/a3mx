@@ -1035,3 +1035,85 @@ SFA_FUNC(08865BEC, fighter_life_by_mode) {
     life_set(fighter, (int16_t)*B(EDIT + E_LIFE));
     if (S8(fighter + F_PARTY_413) != 0) second_side_party(fighter);
 }
+
+#include "../select/slot_tables.h"
+
+/* ---- the fighters' drawing order by line-up ---- */
+
+void f_0886D764(Cpu *c);   /* (): two fighters */
+void f_0886D944(Cpu *c);   /* (a, b, d): three fighters */
+
+/* (): the fighters' drawing order by the line-up: 0 the two fighters; 1 player 1 and the partners;
+   2 player 2 and the partners; 3 the partners, then players 1 and 2. */
+SFA_FUNC(0886D874, fighters_draw_order_by_lineup) {
+    static const uint8_t ORDER[4][3] = { { 0 }, { 0, 2, 3 }, { 1, 2, 3 }, { 2, 0, 1 } };
+    int32_t lineup = S16(0x092E1228u + 56);
+    if (lineup == 0) { f_0886D764(c); return; }
+    if (lineup < 1 || lineup > 3) return;
+    ARG(0) = fighter_at(ORDER[lineup][0]); ARG(1) = fighter_at(ORDER[lineup][1]); ARG(2) = fighter_at(ORDER[lineup][2]);
+    f_0886D944(c);
+}
+
+/* ---- three fighters in drawing order ---- */
+
+#define DRAW_ORDER     0x092E22E8u   /* three words */
+
+void f_0886D860(Cpu *c);   /* (a, b): two words swapped */
+
+/* The height of a fighter's current frame row (its +7 byte). */
+static int32_t frame_row_height(gaddr f) {
+    return *B(*W(*W(f + 416) + 16) + 12u * *H(*W(f + 28) + 8) + 7);
+}
+
+/* (a, b, d): three fighters put in drawing order: by +135 (one ahead, one behind) and +261 when a has
+   +135 set, else by their frame rows' heights, smallest first. The three live on the stack, where the
+   swap works on them. */
+SFA_FUNC(0886D944, fighters_draw_order) {
+    c->r[29] -= 0x40;
+    gaddr sp = c->r[29], order = sp + 16;
+    *W(order) = ARG(0); *W(order + 4) = ARG(1); *W(order + 8) = ARG(2);
+#define SWAP(x, y) do { ARG(0) = order + (x); ARG(1) = order + (y); f_0886D860(c); } while (0)
+    gaddr a = *W(order), b = *W(order + 4), d = *W(order + 8);
+    int32_t k = S8(a + 135);
+    if (k > 0) {
+        if (S8(b + 135) == 0) SWAP(4, 8);
+        if (S8(*W(order + 4) + 261) == 0) SWAP(0, 4);
+    } else if (k < 0) {
+        if (S8(b + 135) == 0) SWAP(4, 8);
+        if (S8(*W(order) + 261) != 0) SWAP(0, 4);
+    } else {
+        int32_t ha = frame_row_height(a), hb = frame_row_height(b), hd = frame_row_height(d);
+        if (hb >= ha) {
+            SWAP(0, 4);
+            if (hd >= ha) { SWAP(4, 8); if (hd >= hb) SWAP(0, 4); }
+        } else if (hd >= hb) { SWAP(4, 8); if (hd >= ha) SWAP(0, 4); }
+    }
+#undef SWAP
+    *W(DRAW_ORDER) = *W(order);
+    *W(DRAW_ORDER + 4) = *W(order + 4);
+    *W(DRAW_ORDER + 8) = *W(order + 8);
+    c->r[29] += 0x40;
+}
+
+/* ---- the two fighters' drawing order ---- */
+
+/* (): which of fighters 1 and 2 is drawn in front: by +135 (set: by the other's or its own +261), else
+   by their frame rows' heights (the larger behind). The two live on the stack, where the swap works
+   on them. */
+SFA_FUNC(0886D764, fighters_order) {
+    c->r[29] -= 0x20;
+    gaddr order = c->r[29] + 16;
+    *W(order) = fighter_at(0);
+    *W(order + 4) = fighter_at(1);
+    gaddr f1 = *W(order);
+    int8_t v = S8(f1 + 135);
+    int swap;
+    if (v == 0) swap = frame_row_height(f1) < frame_row_height(*W(order + 4));
+    else if (v < 0) swap = S8(f1 + 261) != 0;
+    else swap = S8(*W(order + 4) + 261) == 0;
+    if (swap) { ARG(0) = order; ARG(1) = order + 4; f_0886D860(c); }
+    *W(DRAW_ORDER) = *W(order);
+    *W(DRAW_ORDER + 4) = *W(order + 4);
+    ARG(0) = DRAW_ORDER;
+    c->r[29] += 0x20;
+}

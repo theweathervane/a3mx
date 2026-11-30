@@ -189,3 +189,156 @@ SFA_FUNC(0896A6C4, fighter_unpack_lists_6a6c4) {
     *W(routines + 8) = routines + 0x548; *W(routines + 12) = routines + 0x788;
     *W(routines + 28) = routines + 0x9F0; *W(routines + 36) = routines + 0x9FC;
 }
+
+/* ---- companion objects made in sets ---- */
+
+void f_08822EAC(Cpu *c);   /* (kind, type): an object made */
+
+static gaddr companion_of(Cpu *c, gaddr owner, uint8_t kind, uint32_t type) {
+    ARG(0) = kind; ARG(1) = type; f_08822EAC(c);
+    gaddr made = c->r[2];
+    if (made == 0) return 0;
+    *B(made) = 1; *B(made + 1) = 0; *B(made + 2) = kind;
+    return made;
+}
+
+/* (owner): four companions (kind 0x15, type 3) with the owner's side and drawing, and the waits 16,
+   12, 8 and 4. */
+SFA_FUNC(0890E558, four_timed_objects) {
+    gaddr owner = ARG(0);
+    for (uint32_t i = 0; i < 4; i++) {
+        gaddr made = companion_of(c, owner, 0x15, 3);
+        if (made == 0) continue;
+        *B(made + 3) = 3;
+        *W(made + 88) = owner;
+        *H(made + 82) = (uint16_t)(0x10 - 4 * i);
+        *H(made + F_SIDE_SETTING) = (uint16_t)S8(owner + F_SIDE);
+        *W(made + F_DRAWN) = *W(owner + F_DRAWN);
+    }
+}
+
+/* (owner): seven companions (kind 0x15) with the owner's side and drawing, +78 = -1 and their own +9,
+   +10 and facing. */
+SFA_FUNC(089140AC, seven_objects_15) {
+    static const struct { uint8_t type, b9, b10, facing; } SET[7] = {
+        { 8, 1, 3, 1 }, { 9, 1, 4, 0 }, { 4, 1, 2, 1 }, { 5, 1, 1, 1 }, { 6, 2, 2, 0 }, { 7, 2, 3, 0 }, { 10, 2, 5, 0 },
+    };
+    gaddr owner = ARG(0);
+    for (uint32_t i = 0; i < 7; i++) {
+        gaddr made = companion_of(c, owner, 0x15, SET[i].type);
+        if (made == 0) continue;
+        *B(made + 9) = SET[i].b9; *B(made + 10) = SET[i].b10;
+        *B(made + 78) = 0xFF;
+        *B(made + F_FACING) = SET[i].facing;
+        *W(made + 88) = owner;
+        *H(made + F_SIDE_SETTING) = (uint16_t)S8(owner + F_SIDE);
+        *W(made + F_DRAWN) = *W(owner + F_DRAWN);
+    }
+}
+
+/* (owner): five companions (kind 0x72) facing right, drawn, with the side of the owner's opponent and
+   their own +9, +10 and +78. */
+SFA_FUNC(08982B1C, five_objects_72) {
+    static const struct { uint8_t type, b9, b10, b78; } SET[5] = {
+        { 0x12, 2, 2, 3 }, { 0xE, 2, 3, 4 }, { 0xF, 2, 6, 8 }, { 0x10, 3, 1, 1 }, { 0x11, 3, 4, 5 },
+    };
+    gaddr owner = ARG(0), opponent = *W(owner + 92);
+    for (uint32_t i = 0; i < 5; i++) {
+        gaddr made = companion_of(c, owner, 0x72, SET[i].type);
+        if (made == 0) continue;
+        *B(made + 9) = SET[i].b9; *B(made + 10) = SET[i].b10; *B(made + 78) = SET[i].b78;
+        *B(made + F_FACING) = 1;
+        *W(made + 88) = owner;
+        int32_t side = S8(opponent + F_SIDE);
+        *W(made + F_DRAWN) = 1;
+        *H(made + F_SIDE_SETTING) = (uint16_t)side;
+    }
+}
+
+/* (owner): 1 when a companion (kind 0x22, type 0) is made, drawn as the owner; else 0. */
+SFA_FUNC(0898DAAC, spawn_22_like_owner) {
+    gaddr owner = ARG(0);
+    ARG(0) = 0x22; ARG(1) = 0; f_08822EAC(c);
+    gaddr made = c->r[2];
+    if (made == 0) { RETURN(0); return; }
+    *W(made + 88) = owner;
+    *H(made + F_SIDE_SETTING) = *H(owner + F_SIDE_SETTING);
+    *W(made + F_DRAWN) = *W(owner + F_DRAWN);
+    *W(made + 148) = *W(owner + 148);
+    RETURN(1);
+}
+
+/* (owner): two hidden companions (kind 0x1F): the first (+10 = 0) kept at +48, the second (+10 = 1)
+   at +44; none after one that found no room. */
+static void two_pieces(Cpu *c) {
+    gaddr owner = ARG(0);
+    for (uint32_t i = 0; i < 2; i++) {
+        ARG(0) = 0x1F; ARG(1) = 0; f_08822F54(c);
+        gaddr made = c->r[2];
+        if (made == 0) return;
+        *B(made + 1) = 0; *B(made + 10) = (uint8_t)i; *W(made + 88) = owner;
+        *W(owner + (i == 0 ? 48 : F_COMPANION_2)) = made;
+    }
+}
+SFA_FUNC(088F1AD4, two_pieces_f1ad4) { two_pieces(c); }
+SFA_FUNC(08966370, two_pieces_66370) { two_pieces(c); }
+
+/* (owner): a companion (kind 0x29, type 11) at its place, facing and drawn as it. */
+SFA_FUNC(0891F038, spawn_29_like_owner) {
+    gaddr owner = ARG(0);
+    ARG(0) = 0x29; ARG(1) = 0xB; f_08822EAC(c);
+    gaddr made = c->r[2];
+    if (made == 0) return;
+    *B(made + 14) = *B(owner + 14); *B(made + 12) = (uint8_t)S8(owner + 12); *B(made + 13) = *B(owner + 13);
+    *H(made + 38) = (uint16_t)S16(owner + 38);
+    uint16_t size = *H(owner + 24);
+    *W(made + 88) = owner;
+    *H(made + 24) = size;
+    *H(made + 18) = (uint16_t)S16(owner + 18); *H(made + 22) = (uint16_t)S16(owner + 22);
+    *B(made + F_FACING) = *B(owner + F_FACING);
+    *H(made + F_SIDE_SETTING) = *H(owner + F_SIDE_SETTING);
+    *W(made + F_DRAWN) = *W(owner + F_DRAWN);
+}
+
+/* (fighter): character kind 5's routines and lists, drawn, and its companion (kind 5) following it at
+   its place, facing and drawn as it, with its character. */
+SFA_FUNC(08905614, fighter_start_table_5) {
+    gaddr fighter = ARG(0);
+    routines_from(fighter, 0x08A53774u);
+    lists_by(c, fighter, 5, 0x08A53810u);
+    *W(fighter + F_DRAWN) = 1;
+    gaddr companion = companion_made(c, 5);
+    if (companion == 0) return;
+    *W(companion + 88) = fighter;
+    *W(fighter + F_COMPANION) = companion;
+    *W(companion + 16) = *W(fighter + 16); *W(companion + 20) = *W(fighter + 20);
+    *B(companion + F_FACING) = *B(fighter + F_FACING);
+    *B(companion + 14) = *B(fighter + 14);
+    *B(companion + F_DRAW) = (uint8_t)S8(fighter + F_DRAW);
+    *B(companion + 13) = *B(fighter + 13);
+    *B(companion + 3) = (uint8_t)S8(fighter + F_CHARACTER);
+}
+
+/* A character's routines and lists, its side setting, drawn, and its companion of the same kind
+   following it with its side, drawing and +12 - +14 (+549 cleared for kind 2). */
+static void start_with_companion(Cpu *c, gaddr routines, uint32_t kind, gaddr numbers, int clear_549) {
+    gaddr fighter = ARG(0);
+    uint32_t s0 = c->r[16];   /* a callee leaves s0 changed; the PSP code puts it back */
+    routines_from(fighter, routines);
+    ARG(0) = fighter; ARG(1) = kind; ARG(2) = numbers; f_0886EB48(c);
+    if (clear_549) *B(fighter + 549) = 0;
+    side_setting(fighter);
+    gaddr companion = companion_made(c, kind);
+    c->r[16] = s0;
+    if (companion == 0) return;
+    *W(companion + 88) = fighter;
+    *H(companion + F_SIDE_SETTING) = (uint16_t)(int16_t)S8(fighter + F_SIDE);
+    *W(companion + F_DRAWN) = *W(fighter + F_DRAWN);
+    *W(fighter + F_COMPANION) = companion;
+    *B(companion + F_DRAW) = (uint8_t)S8(fighter + F_DRAW);
+    *B(companion + 13) = *B(fighter + 13);
+    *B(companion + 14) = *B(fighter + 14);
+}
+SFA_FUNC(088F2138, fighter_start_table_1) { start_with_companion(c, 0x08A45328u, 1, 0x08A453C4u, 0); }
+SFA_FUNC(088F601C, fighter_start_table_2) { start_with_companion(c, 0x08A49504u, 2, 0x08A495A0u, 1); }
+SFA_FUNC(0892F4A8, fighter_start_table_d) { start_with_companion(c, 0x08A6D9A0u, 0xD, 0x08A6DA3Cu, 0); }
