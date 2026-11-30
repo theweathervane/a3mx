@@ -114,3 +114,40 @@ SFA_FUNC(088D34F4, meter_gain16) {
     ARG(1) = (uint32_t)(int16_t)ARG(1);
     f_0886CA2C(c);
 }
+
+/* ---- the meter filled and changed, with its "ready" cue ---- */
+
+#define METER_READY    0x31          /* the voice when the meter is full */
+#define METER_WAIT     0x09517A00u   /* u32 */
+
+/* (attacker, fighter, meter's fighter): unless held off (the attacker's +137 clear and a fighter in
+   state 7 whose meter waits (+373 clear, METER_WAIT set), or in state 4 / 5 with side bit 2 clear and
+   +20 set), a live meter (+0 set, +313 clear) fills by 2; reaching 144 it plays the "ready" voice from
+   its side once, and is held at 144. */
+SFA_FUNC(08825908, gauge_fill) {
+    gaddr a = ARG(0), f = ARG(1), g = ARG(2);
+    if (S8(a + 137) == 0) {
+        int32_t state = S8(f + 79);
+        if (state == 7 && S8(g + 373) == 0 && *W(METER_WAIT) != 0) return;
+        if ((state == 4 || state == 5) && (S8(g + F_SIDE) & 2) == 0 && S16(f + 20) != 0) return;
+    }
+    if (*B(g) == 0 || S8(g + F_NO_METER_313) != 0) return;
+    int16_t v = (int16_t)(S16(g + F_METER) + 2);
+    *H(g + F_METER) = (uint16_t)v;
+    if (v < 144) return;
+    if (S16(g + F_METER) != 0x90) *H(g + F_METER) = 0x90;
+    else { ARG(0) = g; ARG(1) = (uint32_t)(int32_t)S8(g + F_SIDE); ARG(2) = METER_READY; f_0887C408(c); }
+}
+
+/* (fighter, change): the meter changed, held to 0 - 144; reaching 144 from below plays the "ready"
+   voice from its side. */
+SFA_FUNC(0886CBFC, gauge_change) {
+    gaddr g = ARG(0);
+    int32_t old = S16(g + F_METER);
+    int16_t v = (int16_t)((uint32_t)old + ARG(1));
+    *H(g + F_METER) = (uint16_t)v;
+    if (v < 0) *H(g + F_METER) = 0;
+    else if (S16(g + F_METER) >= 144) *H(g + F_METER) = 0x90;
+    int32_t now = S16(g + F_METER);
+    if (old != now && now == 0x90) { ARG(0) = g; ARG(1) = (uint32_t)(int32_t)S8(g + F_SIDE); ARG(2) = METER_READY; f_0887C408(c); }
+}

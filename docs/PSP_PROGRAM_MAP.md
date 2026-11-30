@@ -1051,10 +1051,10 @@ owner at + 88, and frame data at + 296.
 | (2 functions) | (`object/batch_sound128.c`) a sound cue queued plainly (0x0887C4CC) and from an object, by side and screen position (0x0887C408) |
 | (1 function) | (`object/batch_dmg129.c`) the current hit's damage taken off a fighter's vitality and added to the combo damage (0x088729C4) |
 | (11 functions) | (`object/batch_sound130.c`) an object's fixed sound cues from its side and plain menu cues |
-| (13 functions) | (`object/batch_sound131.c`) the super-gauge fill and its ready cue (0x08825908), menu steps that play a cue as they move on, a random announcer cue (0x0887C680) |
-| (8 functions) | (`object/batch_sound132.c`) a fighter's taunt voice, menu cursor cues, hit voices by attack (0x0887DFB8: 0x08A2436C), the super gauge's change (0x0886CBFC) |
-| (7 functions) | (`object/batch_sound133.c`) a voice looked up by key (0x088D2E54: 0x08A3E798), effects spawned with their cue, a state's voice list (0x088D2C8C: 0x08A3E6D8), a three-way menu toggle, a stage step's voice |
-| (6 functions) | (`object/batch_sound134.c`) a menu's blinking cursor with its choice cue, an effect at a random offset with its cue, an animation frame's sound, the cues of being hit |
+| (13 functions) | (`fighter/meter.c`, `sound/cues.c`) the super-gauge fill and its ready cue (0x08825908), menu steps that play a cue as they move on, a random announcer cue (0x0887C680) |
+| (8 functions) | (`sound/cues.c`, `fighter/meter.c`) a fighter's taunt voice, menu cursor cues, hit voices by attack (0x0887DFB8: 0x08A2436C), the super gauge's change (0x0886CBFC) |
+| (7 functions) | (`sound/cues.c`) a voice looked up by key (0x088D2E54: 0x08A3E798), effects spawned with their cue, a state's voice list (0x088D2C8C: 0x08A3E6D8), a three-way menu toggle, a stage step's voice |
+| (6 functions) | (`sound/cues.c`) a menu's blinking cursor with its choice cue, an effect at a random offset with its cue, an animation frame's sound, the cues of being hit |
 | (5 functions) | (`object/batch_anim135.c`) a fighter's animation step applied (0x08861900 and three copies) and the super gauges filled after a hit (0x0882581C) |
 | (8 functions) | (`object/batch_anim136.c`) a fighter's animation picked from its three lists, a part's animation set, a one-off cue set, menu cursors that step on |
 | (7 functions) | (`select/battle_display.c`, `fighter/hit_check.c`, `object/animation.c`) menu cursor steps and confirms, the gauges after a hit (0x08825520), a fighter's animation jump (0x08904248) |
@@ -1336,17 +1336,17 @@ owner at + 88, and frame data at + 296.
 | (2 functions) | (`network/lobby.c`) The lobby's list of players drawn (and its plain-name entry) |
 | (2 functions) | (`task/fight_round.c`, `network/lobby.c`) The lobby's loop, a fight's step that sets it up |
 | (5 functions) | (`hud/menu_pieces.c`) A menu screen's pieces: start, step and frame by kind |
-| (2 functions) | (`object/batch_sound413.c`) The queue of sound requests served |
+| (2 functions) | (`sound/engine.c`) The queue of sound requests served |
 | (5 functions) | (`object/batch_lib414.c`) Library: the frame's text drawn, the screens swapped |
 | (2 functions) | (`object/batch_steps415.c`, now in `task/fight_round.c`) A screen's wait for the player |
-| (17 functions) | (`object/batch_seq416.c`) Sound engine: a voice's settings set and read |
-| (11 functions) | (`object/batch_seq417.c`) Sound engine: a note started on a bank's program |
-| (11 functions) | (`object/batch_seq418.c`) Sound engine: a voice found for a new note |
-| (1 functions) | (`object/batch_seq419.c`) Sound engine: a voice given a new note's settings |
-| (5 functions) | (`object/batch_seq420.c`) Sound engine: a sequence's note on and pitch bend |
-| (5 functions) | (`object/batch_seq421.c`) Sound engine: a track's event read and carried out |
-| (8 functions) | (`object/batch_seq422.c`) Sound engine: the tick that plays sequences and moves voices |
-| (3 functions) | (`object/batch_sound423.c`) The sound's thread, memory for sound files |
+| (17 functions) | (`sound/voices.c`) Sound engine: a voice's settings set and read |
+| (11 functions) | (`sound/voices.c`) Sound engine: a note started on a bank's program |
+| (11 functions) | (`sound/voices.c`) Sound engine: a voice found for a new note |
+| (1 functions) | (`sound/voices.c`) Sound engine: a voice given a new note's settings |
+| (5 functions) | (`sound/sequencer.c`) Sound engine: a sequence's note on and pitch bend |
+| (5 functions) | (`sound/sequencer.c`) Sound engine: a track's event read and carried out |
+| (8 functions) | (`sound/sequencer.c`) Sound engine: the tick that plays sequences and moves voices |
+| (3 functions) | (`sound/engine.c`) The sound's thread, memory for sound files |
 | (2 functions) | (`object/batch_engine424.c`, now in `fighter/round_setup.c`) A round's set-up |
 | (3 functions) | (`object/batch_mixed425.c`, now in `network/state.c` and `task/fight_screens.c`) A mode's start and first screen, the lobby's cursor pick |
 | (1 functions) | (`network/lobby.c`) The lobby's pick screen |

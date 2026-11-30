@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.235.0
+### For players
+- **More of the code made readable:** the sound. That covers the routines that play the fighters' voices, the menus' cues and the announcer, the game's queue of sound requests, the sound's thread, and the sound engine's voices and sequences. Nothing sounds different.
+
+### Technical
+- Plan batch 30, section C: `object/batch_sound131.c` - `sound134`, `sound413`, `sound423` and `batch_seq416.c` - `seq422` are gone (95 functions) into a new `sound/` folder: `sound/cues.c`, `sound/engine.c`, `sound/voices.c` and `sound/sequencer.c`. The meter's fill and change go to `fighter/meter.c`.
+- The sound engine's routines that the PSP code enters part-way (loop ends and tails) stay close to the PSP code, register for register.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked: parity identical in 38 scenarios, run one at a time.
+- Snapshot test, 200 cases each: all identical, except where a case hands a made-up address, or where a routine the PSP code enters part-way starts from random registers.
+
 ## 0.234.0
 ### For players
 - **Fewer out-of-memory stalls:** the extensions' big pictures and buffers (EX. SETTING, the grey font, the pad icons, the join wait, the stage strips, the ending stages and the Anthology select pictures) now live past the PSP's 32 MB, where a PSP-2000 has its second 32 MB, so they no longer take the room the game needs for its own tasks (the black screen after a PREVIEW fight).
