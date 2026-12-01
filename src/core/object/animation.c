@@ -400,3 +400,129 @@ SFA_FUNC(08904744, special_92_turn_4) {
     frame_s0_out_tails472(c);
 }
 
+
+
+void f_08904520(Cpu *c);
+void f_089046FC(Cpu *c);
+
+/* By the fighter's +192: 2 runs on2, anything else other (a2 left 2). */
+static void by_192_is_2(Cpu *c, void (*on2)(Cpu *), uint32_t b1, void (*other)(Cpu *), uint32_t b2) {
+    c->r[29] -= 0x20;
+    ARG(1) = (uint32_t)S8(ARG(0) + 192);
+    ARG(2) = 2;
+    *W(c->r[29] + 16) = c->r[31];
+    if (ARG(1) == ARG(2)) { c->r[31] = b1; on2(c); }
+    else { c->r[31] = b2; other(c); }
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): 0x089046FC when +192 is 2, else 0x08904520. */
+SFA_FUNC(089044E0, by_192_46fc_4520) { by_192_is_2(c, f_089046FC, 0x08904500u, f_08904520, 0x08904514u); }
+
+
+
+void f_088370D8(Cpu *c);
+void f_0886163C(Cpu *c);
+void f_0886D440(Cpu *c);
+
+/* A fighter's step that runs 0x0886D440 and 0x088370D8 and then move 0x2B (0x2F with +73). */
+static void move_2b_or_2f(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b3, int mask) {
+    c->r[31] = b1; f_0886D440(c);
+    ARG(0) = c->r[16]; c->r[31] = b2; f_088370D8(c);
+    ARG(1) = (uint32_t)S8(c->r[16] + 73);
+    ARG(0) = ARG(1) != 0 ? 0x2F : 0x2B;
+    ARG(1) = mask ? ARG(0) & 0xFFFF : ARG(0);
+    ARG(0) = c->r[16]; c->r[31] = b3; f_0886163C(c);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): state 1 (+7), then move 0x2B / 0x2F (a second kind). */
+SFA_FUNC(089043AC, state1_move_2b_b) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = 1;
+    *B(c->r[16] + 7) = (uint8_t)ARG(0);
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = c->r[16];
+    move_2b_or_2f(c, 0x089043CCu, 0x089043D4u, 0x089043F0u, 1);
+}
+
+
+
+void f_08861848(Cpu *c);
+void f_088823E0(Cpu *c);
+void f_08904B1C(Cpu *c);
+
+/* With +76 set: state 2 (+7), out of play (+237 -1), +82 30, 0x088823E0 (fighter, dx, look) by +73
+ * (clear / set pairs) and fn; then 0x08861848. */
+static void out_by_76(Cpu *c, uint32_t dx0, uint32_t lk0, uint32_t dx1, uint32_t lk1,
+                      void (*fn)(Cpu *), uint32_t b1, uint32_t b2, uint32_t b3) {
+    c->r[29] -= 0x20;
+    ARG(1) = (uint32_t)S8(ARG(0) + 76);
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    if (ARG(1) != 0) {
+        ARG(0) = 2; ARG(1) = 0xFFFFFFFFu;
+        *B(c->r[16] + 7) = (uint8_t)ARG(0);
+        *B(c->r[16] + 237) = (uint8_t)ARG(1);
+        ARG(0) = 0x1E;
+        ARG(1) = (uint32_t)S8(c->r[16] + 73);
+        *H(c->r[16] + 82) = (uint16_t)ARG(0);
+        if (ARG(1) != 0) { ARG(1) = dx1; ARG(0) = lk1; }
+        else { ARG(1) = dx0; ARG(0) = lk0; }
+        ARG(2) = ARG(0);
+        ARG(0) = c->r[16]; c->r[31] = b1; f_088823E0(c);
+        ARG(0) = c->r[16]; c->r[31] = b2; fn(c);
+    }
+    ARG(0) = c->r[16]; c->r[31] = b3; f_08861848(c);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): out on +76, then 0x08904B1C. */
+SFA_FUNC(08904400, out_by_76_4b1c) { out_by_76(c, 0xFFFFFFF9u, 0x47, 0xFFFFFFFDu, 0x50, f_08904B1C, 0x08904458u, 0x08904460u, 0x08904468u); }
+
+
+
+void f_08861848(Cpu *c);
+void f_0886DC78(Cpu *c);
+
+/* One of two routines on x (a0) in a fresh 0x20 frame with ra at +16: `b` when take_b. */
+static void ra20_pick(Cpu *c, int take_b, void (*a)(Cpu *), uint32_t ra_a, void (*b)(Cpu *), uint32_t ra_b) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    if (take_b) { c->r[31] = ra_b; b(c); }
+    else { c->r[31] = ra_a; a(c); }
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* The landing step: with +73 set the step bytes +4..+7 become 1, 0, 3, 1. */
+static void land_steps(uint32_t x) {
+    if (S8(x + 73) == 0) return;
+    *B(x + 4) = 1;
+    *B(x + 5) = 0;
+    *B(x + 6) = 3;
+    *B(x + 7) = 1;
+}
+
+/* (x): the +82 timer down; at 0 the landing steps and 0x0886DC78, else 0x08861848. */
+static void timer82_land(Cpu *c, uint32_t ra_land, uint32_t ra_run) {
+    ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1;
+    ARG(3) = ARG(2) << 16;
+    ARG(1) = (uint32_t)((int32_t)ARG(3) >> 16);
+    *H(ARG(0) + 82) = (uint16_t)ARG(2);
+    int done = ARG(1) == 0;
+    if (done) {
+        ARG(1) = (uint32_t)S8(ARG(0) + 73);
+        land_steps(ARG(0));
+        if (ARG(1) != 0) { ARG(1) = 1; ARG(2) = 3; } else ARG(1) = 1;
+    }
+    ra20_pick(c, done, f_08861848, ra_run, f_0886DC78, ra_land);
+}
+
+SFA_FUNC(08904478, timer82_land_d) { timer82_land(c, 0x089044C0u, 0x089044D4u); }
+

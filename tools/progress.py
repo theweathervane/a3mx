@@ -56,8 +56,12 @@ def readability(core):
         heads = list(re.finditer(r'^SFA_FUNC(?:_WRAPPED)?\(([0-9A-Fa-f]{8}),', text, re.M))
         for i, m in enumerate(heads):
             body = text[m.end(): heads[i + 1].start() if i + 1 < len(heads) else len(text)]
-            end = re.search(r'^\}', body, re.M)
-            own = body[:end.end()] if end else body
+            line = text[m.start():text.find('\n', m.start())]
+            if line.rstrip().endswith('}') and line.count('{') == line.count('}'):
+                own = line   # a one-line function: what follows it is not its body
+            else:
+                end = re.search(r'^\}', body, re.M)
+                own = body[:end.end()] if end else body
             addr = int(m.group(1), 16)
             if len(re.findall(r'c->r\[', own)) <= 2: readable.add(addr)
             if not in_batch: named.add(addr)

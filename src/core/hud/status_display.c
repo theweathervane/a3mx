@@ -470,3 +470,151 @@ SFA_FUNC(0883323C, run_line) {
 out:
     return;
 }
+
+
+void f_08809FC8(Cpu *c);
+void f_0880A6CC(Cpu *c);
+void f_0880A7B0(Cpu *c);
+void f_0880B6CC(Cpu *c);
+void f_08817834(Cpu *c);
+void f_08821B6C(Cpu *c);
+void f_08821F9C(Cpu *c);
+void f_08822EAC(Cpu *c);
+void f_08823338(Cpu *c);
+void f_08837690(Cpu *c);
+void f_0887C4CC(Cpu *c);
+void f_08887AFC(Cpu *c);
+
+/* (a): the pad (as 08832DDC) to 0x09524A38; by the step +6: 0 0x08809FC8, on, 0x08821F9C, the
+ * eight 0x08823338 rows, two 0x08822EAC (0x9A, 7) pieces (+10 0 and 1) and the 0x09524A28 menu
+ * (0xFF, 0, 2, 0); 1 with a direction 0x08821B6C on the menu, else a confirm (0x39) to its row +
+ * 2 or a cancel (0x2F) to 4; 2 0x08817834 (1, 0), 0x08821F9C and 3; 4 0x08821F9C and the page
+ * cleared; always the two 0x0880A6CC lines (0x089FE2BC, 0x089FE2D4), 0x0880A7B0 (0, 0x98, 0xCA),
+ * 0x08837690, 0x08887AFC and 0x0880B6CC. */
+SFA_FUNC(088338C8, yes_no_menu_steps) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 32) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = (uint32_t)S8(c->r[16] + 53);
+    c->r[7] = ARG(0) & 1;
+    c->r[5] = 0x09520000u;
+    c->r[6] = c->r[7] != 0 ? 0x08E75BA0u : 0x08E75BCCu;
+    *W(c->r[29] + 36) = c->r[31];
+    ARG(0) = 0x09524A38u;
+    {
+        uint32_t w[11];
+        for (int i = 0; i < 11; i++) w[i] = *W(c->r[6] + 4 * i);
+        for (int i = 0; i < 11; i++) *W(ARG(0) + 4 * i) = w[i];
+        c->r[5] = w[9];
+        c->r[7] = w[7];
+        c->r[8] = w[8];
+        c->r[9] = w[2];
+    }
+    c->r[6] = *H(c->r[16] + 6);
+    c->r[5] = c->r[6] < 5u;
+    if (c->r[5] == 0) { ARG(0) = 0x08A00000u; goto tail; }
+    switch (c->r[6]) {
+    case 0:
+        c->r[1] = 4;
+        f_08809FC8(c);
+        ARG(0) = *H(c->r[16] + 6) + 1;
+        *H(c->r[16] + 6) = (uint16_t)ARG(0); f_08821F9C(c);
+        {
+            static const uint8_t rows[8][2] = { { 6, 0x10 }, { 6, 0x11 }, { 6, 0x12 }, { 6, 0x13 },
+                                                { 6, 0x14 }, { 6, 0x19 }, { 0x18, 1 }, { 0x10, 6 } };
+            for (int i = 0; i < 8; i++) {
+                ARG(0) = rows[i][0];
+                c->r[5] = rows[i][1]; c->r[31] = 0x088339ACu + 12 * i; f_08823338(c);
+            }
+        }
+        ARG(0) = 0x9A;
+        c->r[5] = 7; f_08822EAC(c);
+        *B(c->r[2] + 10) = 0;
+        ARG(0) = 0x9A;
+        c->r[5] = 7; f_08822EAC(c);
+        ARG(0) = 1;
+        *B(c->r[2] + 10) = 1;
+        ARG(0) = 0xFF;
+        c->r[5] = 0x09520000u;
+        c->r[6] = 0x09524A28u;
+        *B(c->r[6]) = 0xFF;
+        *B(c->r[6] + 3) = 0;
+        ARG(0) = 2;
+        *B(c->r[6] + 1) = 0;
+        *B(c->r[6] + 2) = 2;
+        break;
+    case 1:
+        c->r[1] = 2;
+        c->r[5] = *W(ARG(0) + 4) & 0xF;
+        {
+            int none = c->r[5] == 0;
+            c->r[5] = ARG(0);
+            if (!none) {
+                ARG(0) = 0x09524A28u; f_08821B6C(c);
+                ARG(0) = 0x08A00000u;
+                goto tail;
+            }
+        }
+        ARG(0) = *W(ARG(0) + 12);
+        c->r[5] = ARG(0) & 0x80;
+        ARG(0) &= 0x100;
+        if (c->r[5] != 0) {
+            ARG(0) = 0;
+            c->r[5] = 0x39;
+            c->r[6] = 0xC0; f_0887C4CC(c);
+            ARG(0) = *B(0x09524A29u) + 2;
+            *H(c->r[16] + 6) = (uint16_t)ARG(0);
+            break;
+        }
+        {
+            int none = ARG(0) == 0;
+            ARG(0) = 0x08A00000u;
+            if (none) goto tail;
+        }
+        ARG(0) = 0;
+        c->r[5] = 0x2F;
+        c->r[6] = 0xC0; f_0887C4CC(c);
+        ARG(0) = 4;
+        *H(c->r[16] + 6) = 4;
+        break;
+    case 2:
+        c->r[1] = 3;
+        ARG(0) = 1;
+        c->r[5] = 0; f_08817834(c);
+        f_08821F9C(c);
+        ARG(0) = 3;
+        *H(c->r[16] + 6) = 3;
+        break;
+    case 3:
+        c->r[1] = 4;
+        break;
+    default:
+        c->r[1] = 4;
+        f_08821F9C(c);
+        *H(c->r[16] + 4) = 0;
+        *H(c->r[16] + 6) = 0;
+        break;
+    }
+    ARG(0) = 0x08A00000u;
+tail:
+    c->r[5] = 2;
+    c->r[6] = 0x88;
+    c->r[7] = 5;
+    c->r[8] = 0xB;
+    ARG(0) = 0x089FE2BCu; f_0880A6CC(c);
+    ARG(0) = 0x089FE2D4u;
+    c->r[5] = 1;
+    c->r[6] = 0x68;
+    c->r[7] = 0xCA;
+    c->r[8] = 0xB; f_0880A6CC(c);
+    ARG(0) = 0;
+    c->r[5] = 0x98;
+    c->r[6] = 0xCA; f_0880A7B0(c);
+    f_08837690(c);
+    f_08887AFC(c);
+    f_0880B6CC(c);
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+

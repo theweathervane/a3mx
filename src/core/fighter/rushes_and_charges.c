@@ -733,3 +733,27 @@ SFA_FUNC(0898C4C4, by_77_e3cc_pair_b68c_64) {
     tail_s0_s1(c);
 }
 
+
+
+void f_0898C690(Cpu *c);
+
+/* An object's state handler (the table at tab by its +at, signed or not) called, then after. */
+static void state_table(Cpu *c, uint32_t at, int sgn, uint32_t tab, uint32_t back,
+                        void (*after)(Cpu *), uint32_t b2) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    ARG(0) = sgn ? (uint32_t)S8(c->r[16] + at) : *B(c->r[16] + at);
+    ARG(1) = tab;
+    ARG(0) <<= 2;
+    ARG(0) += ARG(1);
+    ARG(1) = *W(ARG(0));
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = c->r[16];
+    c->r[31] = back; rt_call_indirect(c, ARG(1));
+    ARG(0) = c->r[16]; c->r[31] = b2; after(c);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (obj): its state handler (0x08A957F4), then 0x0898C690. */
+SFA_FUNC(0898C35C, state_table_57f4) { state_table(c, 7, 0, 0x08A957F4u, 0x0898C38Cu, f_0898C690, 0x0898C394u); }

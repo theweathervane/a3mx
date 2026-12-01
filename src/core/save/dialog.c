@@ -655,3 +655,540 @@ SFA_FUNC(0881753C, three_choice_menu) {
     c->r[29] += 0x30;
 }
 
+
+
+void f_088168E0(Cpu *c);
+void f_088177A0(Cpu *c);
+void f_088179FC(Cpu *c);
+void f_088325DC(Cpu *c);
+
+/* (rec): the record marked (+0 1, +1 0) and reset (0x088177A0). */
+SFA_FUNC(08817518, rec_mark_and_reset) {
+    c->r[29] -= 0x20;
+    ARG(1) = 1;
+    *B(ARG(0)) = (uint8_t)ARG(1);
+    *W(c->r[29] + 16) = c->r[31];
+    *B(ARG(0) + 1) = 0;
+    f_088177A0(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* (): back to the mode menu (0x088325DC (0x08E75910, 0x092E1228)). */
+SFA_FUNC(08817778, back_to_mode_menu) {
+    c->r[29] -= 0x20;
+    ARG(0) = 0x08E75910u;
+    ARG(1) = 0x092E1228u;
+    *W(c->r[29] + 16) = c->r[31];
+    f_088325DC(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* (): the 0x09523C60 table's byte for its +6 (0x088179FC). */
+SFA_FUNC(08818634, table_byte_by_3c66) {
+    c->r[29] -= 0x20;
+    ARG(0) = 0x09523C60u;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) = (uint32_t)S8(ARG(0) + 6);
+    f_088179FC(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* (): the save screen's save (0x088168E0 (1, 0x09523C60's +6)). */
+SFA_FUNC(08818658, save_screen_save_now) {
+    c->r[29] -= 0x20;
+    ARG(0) = 0x09523C60u;
+    ARG(1) = (uint32_t)S8(ARG(0) + 6);
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) = 1; f_088168E0(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_0880A6CC(Cpu *c);
+void f_08816EDC(Cpu *c);
+void f_08816FC4(Cpu *c);
+void f_088177A0(Cpu *c);
+void f_08817834(Cpu *c);
+
+/* (screen): 0x08816FC4's answer: -1 leaves it, 0 sets the step (+2) to 4 and +4 to 0x37, others +4
+ * 0xF. */
+SFA_FUNC(08818A00, by_6fc4_answer) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[16];
+    *W(c->r[29] + 4) = c->r[31];
+    c->r[16] = ARG(0);
+    f_08816FC4(c);
+    ARG(0) = c->r[2];
+    c->r[5] = 0xFFFFFFFFu;
+    int none = ARG(0) == c->r[5];
+    c->r[5] = 4;
+    if (!none) {
+        *B(c->r[16] + 2) = (uint8_t)c->r[5];
+        ARG(0) = ARG(0) != 0 ? 0xF : 0x37;
+        *B(c->r[16] + 4) = (uint8_t)ARG(0);
+    }
+    c->r[16] = *W(c->r[29]);
+    c->r[31] = *W(c->r[29] + 4);
+    c->r[29] += 0x10;
+}
+
+/* (): 1 when any of the eight slots answers 0x08816EDC (3, slot), else 0. */
+SFA_FUNC(08816F04, any_slot_6edc) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = 0;
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = 3;
+    do {
+        c->r[5] = c->r[16];
+        f_08816EDC(c);
+        int hit = c->r[2] != 0;
+        c->r[16] += 1;
+        if (hit) { c->r[2] = 1; goto out; }
+        ARG(0) = (int32_t)c->r[16] < 8;
+        int more = ARG(0) != 0;
+        ARG(0) = 3;
+        if (!more) break;
+    } while (1);
+    c->r[2] = 0;
+out:
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (rec): the 0x089FE0A4 message (at 0x78, 5), 0x08817834 (0, 0), the record reset (0x088177A0) and
+ * marked (+0 1). */
+SFA_FUNC(08817720, rec_message_reset) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 32) = c->r[16];
+    ARG(0) = 0x089FE0A4u;
+    ARG(1) = 2; ARG(2) = 0x78; ARG(3) = 5; c->r[8] = 0xB;
+    *W(c->r[29] + 36) = c->r[31];
+    f_0880A6CC(c);
+    ARG(0) = 0;
+    ARG(1) = 0; f_08817834(c);
+    ARG(0) = c->r[16]; f_088177A0(c);
+    ARG(0) = 1;
+    *B(c->r[16]) = (uint8_t)ARG(0);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_0880A6CC(Cpu *c);
+void f_088177A0(Cpu *c);
+void f_08817834(Cpu *c);
+
+/* (rec): the 0x089FE098 message (at 0x78, 5), 0x08817834 (1, 0), the record reset and marked. */
+SFA_FUNC(088176C0, rec_message_reset_1) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 32) = c->r[16];
+    ARG(0) = 0x089FE098u;
+    ARG(1) = 2; ARG(2) = 0x78; ARG(3) = 5; c->r[8] = 0xB;
+    *W(c->r[29] + 36) = c->r[17];
+    *W(c->r[29] + 40) = c->r[31];
+    f_0880A6CC(c);
+    ARG(0) = 1;
+    ARG(1) = 0; f_08817834(c);
+    ARG(0) = c->r[16]; f_088177A0(c);
+    *B(c->r[16]) = (uint8_t)c->r[17];
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_088054F0(Cpu *c);
+void f_0880B6CC(Cpu *c);
+void f_08818CB8(Cpu *c);
+void f_08818CD8(Cpu *c);
+void f_08837690(Cpu *c);
+void f_08887AFC(Cpu *c);
+void f_088D2B5C(Cpu *c);
+
+/* (): the save screen's endless loop on 0x09523C60 (+0 / +1 cleared first): 0x08818CB8, its page
+ * handler (+0 into 0x08A077D0), the shared passes, 0x08818CD8, the end of frame and the wait for the
+ * next frame. It never returns. */
+SFA_FUNC(0881749C, save_screen_loop) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = 0x09523C60u;
+    *B(c->r[16]) = 0;
+    *B(c->r[16] + 1) = 0;
+    *W(c->r[29] + 20) = c->r[31];
+    for (;;) {
+        f_08818CB8(c);
+        ARG(0) = (uint32_t)S8(c->r[16]);
+        c->r[5] = 0x08A077D0u;
+        ARG(0) <<= 2;
+        ARG(0) += c->r[5];
+        c->r[5] = *W(ARG(0));
+        ARG(0) = c->r[16];
+        rt_call_indirect(c, c->r[5]);
+        f_08887AFC(c);
+        f_08837690(c);
+        f_088D2B5C(c);
+        f_08818CD8(c);
+        f_0880B6CC(c);
+        ARG(0) = 1; f_088054F0(c);
+    }
+}
+
+
+
+void f_08816FC4(Cpu *c);
+
+/* (): the save check's answer (0x08816FC4) as a state: -1 gives 0, 0 gives 1, -245 gives -2 and
+ * anything else -1. */
+SFA_FUNC(08818680, save_check_state) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[31];
+    f_08816FC4(c);
+    ARG(0) = c->r[2];
+    c->r[2] = 0xFFFFFFFFu;
+    int none = ARG(0) == c->r[2];
+    c->r[5] = (int32_t)ARG(0) < -244;
+    if (none) c->r[2] = 0;
+    else if (c->r[5] == 0) {
+        if (ARG(0) == 0) c->r[2] = 1;
+    } else {
+        ARG(0) = (int32_t)ARG(0) < -245;
+        if (ARG(0) == 0) c->r[2] = 0xFFFFFFFEu;
+    }
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+
+
+void f_08816EDC(Cpu *c);
+
+/* (slot): first (+7 clear) the slot set to state 19 (+8 1, +2 4, +11 -1); after it +4 0x4F,
+ * 0x08816EDC (1, +3) and +2 6. */
+SFA_FUNC(0881821C, slot_state_19_or_4f) {
+    c->r[29] -= 0x20;
+    c->r[5] = (uint32_t)S8(ARG(0) + 7);
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    if (c->r[5] == 0) {
+        ARG(0) = 1; c->r[5] = 0x13;
+        *B(c->r[16] + 8) = (uint8_t)ARG(0);
+        ARG(0) = 4;
+        *B(c->r[16] + 4) = (uint8_t)c->r[5];
+        c->r[5] = 0xFFFFFFFFu;
+        *B(c->r[16] + 2) = (uint8_t)ARG(0);
+        *B(c->r[16] + 11) = (uint8_t)c->r[5];
+    } else {
+        ARG(0) = 0x4F;
+        c->r[5] = (uint32_t)S8(c->r[16] + 3);
+        *B(c->r[16] + 4) = (uint8_t)ARG(0);
+        ARG(0) = 1; f_08816EDC(c);
+        ARG(0) = 6;
+        *B(c->r[16] + 2) = (uint8_t)ARG(0);
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08816A78(Cpu *c);
+void f_08816B74(Cpu *c);
+void f_089E32CC(Cpu *c);
+void f_089E3838(Cpu *c);
+
+/* (task): once 0x089E32CC is done, by 0x089E3838's result: 0 step 2 and 0x08816A78 (1, +3); -251
+ * or -191 step 7 and 0x08816B74 (+3, 1); else step 4 with +4 0x13 and +9 cleared. */
+SFA_FUNC(08818424, io_result_step) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    f_089E32CC(c);
+    ARG(0) = 0xFFFFFFFFu;
+    if (c->r[2] != ARG(0)) {
+        f_089E3838(c);
+        ARG(0) = c->r[2];
+        c->r[5] = 0xFFFFFF05u;
+        if (ARG(0) == 0) {
+            ARG(0) = 2;
+            c->r[5] = (uint32_t)S8(c->r[16] + 3);
+            *B(c->r[16] + 2) = (uint8_t)ARG(0);
+            ARG(0) = 1; f_08816A78(c);
+        } else {
+            int err = ARG(0) == c->r[5];
+            c->r[5] = 0xFFFFFF41u;
+            if (!err) err = ARG(0) == c->r[5];
+            if (!err) ARG(0) = 4;
+            if (err) {
+                ARG(0) = 7;
+                c->r[5] = (uint32_t)S8(c->r[16] + 3);
+                *B(c->r[16] + 2) = (uint8_t)ARG(0);
+                ARG(0) = c->r[5];
+                c->r[5] = 1; f_08816B74(c);
+            } else {
+                c->r[5] = 0x13;
+                *B(c->r[16] + 2) = (uint8_t)ARG(0);
+                *B(c->r[16] + 4) = (uint8_t)c->r[5];
+                *B(c->r[16] + 9) = 0;
+            }
+        }
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08816B90(Cpu *c);
+void f_089E32CC(Cpu *c);
+void f_089E358C(Cpu *c);
+
+/* (task): once 0x089E32CC is done, by 0x089E358C's result: negative step 4 with +4 0x13; past
+ * 0x08816B90 (+3, 1) step 3 with +4 cleared, +11 -1 and +5 4; else step 0 with +11 cleared and +6
+ * from +3. */
+SFA_FUNC(088184C4, io_size_step) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[18];
+    *W(c->r[29] + 28) = c->r[31];
+    c->r[16] = ARG(0);
+    f_089E32CC(c);
+    c->r[18] = 0xFFFFFFFFu;
+    if (c->r[2] != c->r[18]) {
+        f_089E358C(c);
+        c->r[17] = c->r[2];
+        ARG(0) = 4;
+        if ((int32_t)c->r[17] < 0) {
+            c->r[5] = 0x13;
+            *B(c->r[16] + 2) = (uint8_t)ARG(0);
+            *B(c->r[16] + 4) = (uint8_t)c->r[5];
+            *B(c->r[16] + 9) = 0;
+        } else {
+            ARG(0) = (uint32_t)S8(c->r[16] + 3);
+            c->r[5] = 1; f_08816B90(c);
+            ARG(0) = (int32_t)c->r[17] < (int32_t)c->r[2];
+            int big = ARG(0) != 0;
+            ARG(0) = 3;
+            if (big) {
+                *B(c->r[16] + 2) = (uint8_t)ARG(0);
+                *B(c->r[16] + 4) = 0;
+                ARG(0) = 4;
+                *B(c->r[16] + 11) = (uint8_t)c->r[18];
+                *B(c->r[16] + 5) = (uint8_t)ARG(0);
+            } else {
+                ARG(0) = (uint32_t)S8(c->r[16] + 3);
+                *B(c->r[16] + 2) = 0;
+                *B(c->r[16] + 11) = 0;
+                *B(c->r[16] + 6) = (uint8_t)ARG(0);
+            }
+        }
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[31] = *W(c->r[29] + 28);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08816B74(Cpu *c);
+void f_088179FC(Cpu *c);
+void f_08818BA4(Cpu *c);
+
+/* (task): by 0x08818BA4: -1 step 0; 1 with +9 not negative: without 0x088179FC (0) step 1 with +4
+ * 0x13, else without 0x08816B74 (0, 2) step 1 with +4 0x35; negative +9 step 0. */
+SFA_FUNC(08818A94, io_check_step) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[31];
+    f_08818BA4(c);
+    ARG(0) = c->r[2];
+    ARG(1) = 0xFFFFFFFFu;
+    int fail = ARG(0) == ARG(1);
+    if (fail) { *B(c->r[16] + 2) = 0; goto done; }
+    if (ARG(0) != c->r[17]) goto done;
+    ARG(0) = (uint32_t)S8(c->r[16] + 9);
+    if ((int32_t)ARG(0) < 0) { *B(c->r[16] + 2) = 0; goto done; }
+    ARG(0) = 0; f_088179FC(c);
+    {
+        int none = c->r[2] == 0;
+        ARG(0) = 0x13;
+        if (none) { *B(c->r[16] + 2) = (uint8_t)c->r[17]; *B(c->r[16] + 4) = (uint8_t)ARG(0); goto done; }
+    }
+    ARG(0) = 0;
+    ARG(1) = 2; f_08816B74(c);
+    {
+        int none = c->r[2] == 0;
+        ARG(0) = 0x35;
+        if (none) { *B(c->r[16] + 2) = (uint8_t)c->r[17]; *B(c->r[16] + 4) = (uint8_t)ARG(0); }
+    }
+done:
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088054F0(Cpu *c);
+void f_0880A39C(Cpu *c);
+void f_0880A6CC(Cpu *c);
+void f_0880B6CC(Cpu *c);
+void f_08816AE4(Cpu *c);
+void f_08816F5C(Cpu *c);
+void f_08818CB8(Cpu *c);
+void f_08818CD8(Cpu *c);
+void f_08822934(Cpu *c);
+void f_08823304(Cpu *c);
+void f_08837690(Cpu *c);
+void f_08887AFC(Cpu *c);
+void f_088D2B5C(Cpu *c);
+
+/* The 0x09523C60 dialog loop: +8 / +10 set, then each frame its +2 step handler (0x08A07820 table)
+ * with the frame's usual calls and the 0x089FE098 message, until the step is 0; 0x0880A39C,
+ * 0x08822934, 0x08823304 and its +11 returned. */
+SFA_FUNC(08818094, dialog_loop_7820) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 40) = c->r[18];
+    ARG(0) = 1;
+    *W(c->r[29] + 32) = c->r[16];
+    *W(c->r[29] + 36) = c->r[17];
+    *B(c->r[18] + 8) = (uint8_t)ARG(0);
+    *B(c->r[18] + 10) = (uint8_t)ARG(0);
+    *W(c->r[29] + 44) = c->r[31];
+    do {
+        f_08818CB8(c);
+        f_08816AE4(c);
+        ARG(1) = (uint32_t)S8(c->r[18] + 2) << 2;
+        ARG(1) += c->r[17];
+        ARG(1) = *W(ARG(1));
+        ARG(0) = c->r[18]; rt_call_indirect(c, ARG(1));
+        f_08887AFC(c);
+        f_08837690(c);
+        f_08818CD8(c);
+        ARG(0) = c->r[16]; ARG(1) = 2; ARG(2) = 0x78; ARG(3) = 5;
+        c->r[8] = 0xB; f_0880A6CC(c);
+        f_088D2B5C(c);
+        f_0880B6CC(c);
+        ARG(0) = 1; f_088054F0(c);
+        ARG(0) = (uint32_t)S8(c->r[18] + 2);
+    } while (ARG(0) != 0);
+    f_0880A39C(c);
+    f_08822934(c);
+    f_08823304(c);
+    c->r[2] = (uint32_t)S8(c->r[18] + 11);
+    c->r[31] = *W(c->r[29] + 44);
+    c->r[29] += 0x30;
+}
+
+/* The 0x09523C60 dialog loop from step 0: each frame its +2 step handler (0x08A07844 table) with
+ * the frame's usual calls and the 0x089FE0B0 message, until the step is 0; then 0x0880A39C,
+ * 0x08822934, 0x08823304 and 0x08816F5C. */
+SFA_FUNC(088186F8, dialog_loop_7844) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 40) = c->r[18];
+    *W(c->r[29] + 32) = c->r[16];
+    *W(c->r[29] + 36) = c->r[17];
+    *B(c->r[18] + 2) = 0;
+    *W(c->r[29] + 44) = c->r[31];
+    do {
+        f_08818CB8(c);
+        f_08816AE4(c);
+        ARG(1) = (uint32_t)S8(c->r[18] + 2) << 2;
+        ARG(1) += c->r[17];
+        ARG(1) = *W(ARG(1));
+        ARG(0) = c->r[18]; rt_call_indirect(c, ARG(1));
+        f_08887AFC(c);
+        f_08837690(c);
+        ARG(0) = c->r[16]; ARG(1) = 2; ARG(2) = 0x88; ARG(3) = 5;
+        c->r[8] = 0xB; f_0880A6CC(c);
+        f_088D2B5C(c);
+        f_08818CD8(c);
+        f_0880B6CC(c);
+        ARG(0) = 1; f_088054F0(c);
+        ARG(0) = (uint32_t)S8(c->r[18] + 2);
+    } while (ARG(0) != 0);
+    f_0880A39C(c);
+    f_08822934(c);
+    f_08823304(c);
+    f_08816F5C(c);
+    c->r[31] = *W(c->r[29] + 44);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_0880A6CC(Cpu *c);
+void f_0880A7B0(Cpu *c);
+void f_08816B74(Cpu *c);
+void f_088179FC(Cpu *c);
+void f_08818BA4(Cpu *c);
+
+/* (task): the 0x089FE0B8 message and 0x0880A7B0 (0, 0x98, 0xB4) drawn; then by 0x08818BA4: -1 step
+ * 0; 1 with +9 not negative: without 0x088179FC (0) step 1 with +4 0x13, else without 0x08816B74
+ * (0, 2) step 1 with +4 0x35; negative +9 step 0. */
+SFA_FUNC(08818918, io_check_step_msg) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 32) = c->r[16];
+    *W(c->r[29] + 36) = c->r[17];
+    ARG(0) = 0x08A00000u;
+    ARG(1) = 1; ARG(2) = 0x68; ARG(3) = 0xCA; c->r[8] = 0xB;
+    *W(c->r[29] + 40) = c->r[31];
+    ARG(0) += 0xFFFFE0B8u; f_0880A6CC(c);
+    ARG(0) = 0; ARG(1) = 0x98;
+    ARG(2) = 0xB4; f_0880A7B0(c);
+    ARG(0) = c->r[16]; f_08818BA4(c);
+    ARG(0) = c->r[2];
+    ARG(1) = 0xFFFFFFFFu;
+    if (ARG(0) == ARG(1)) { *B(c->r[16] + 2) = 0; goto done; }
+    if (ARG(0) != c->r[17]) goto done;
+    ARG(0) = (uint32_t)S8(c->r[16] + 9);
+    if ((int32_t)ARG(0) < 0) { *B(c->r[16] + 2) = 0; goto done; }
+    ARG(0) = 0; f_088179FC(c);
+    {
+        int none = c->r[2] == 0;
+        ARG(0) = 0x13;
+        if (none) { *B(c->r[16] + 2) = (uint8_t)c->r[17]; *B(c->r[16] + 4) = (uint8_t)ARG(0); goto done; }
+    }
+    ARG(0) = 0;
+    ARG(1) = 2; f_08816B74(c);
+    {
+        int none = c->r[2] == 0;
+        ARG(0) = 0x35;
+        if (none) { *B(c->r[16] + 2) = (uint8_t)c->r[17]; *B(c->r[16] + 4) = (uint8_t)ARG(0); }
+    }
+done:
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+
+
+/* Tails of the stick check: none present. */
+SFA_FUNC(089E3DE8, stick_present_none_a) { c->r[2] = 0; }
+
+SFA_FUNC(089E3DF0, stick_present_none_b) { c->r[2] = 0; }
+
+SFA_FUNC(089E3DF8, stick_present_none_c) { c->r[2] = 0; }
+
+/* Tail of the stick check: nothing more to do. */
+SFA_FUNC(089E3E70, stick_present_done) { (void)c; }
+
+/* Tail of the save status fetch: the status byte at 0x08AD7CCD. */
+SFA_FUNC(089E3E9C, save_status_byte) {
+    c->r[2] = *B(0x08AD7CCDu);
+}
+

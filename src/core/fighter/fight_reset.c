@@ -317,3 +317,17 @@ SFA_FUNC(0884A158, set_sides_by_386_3864) {
     }
 }
 
+
+
+void f_0884A158(Cpu *c);
+
+/* (): both sides set (0x0884A158 for side 0 then side 1). */
+SFA_FUNC(0884A1EC, set_both_sides) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) = 0; f_0884A158(c);
+    ARG(0) = 1; f_0884A158(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+

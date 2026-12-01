@@ -561,3 +561,90 @@ SFA_FUNC(089F31AC, lib_sprintf) {
     *B(ARG(0)) = 0;
     c->r[31] = ra; c->r[29] += 0x90;
 }
+
+
+void f_08804904(Cpu *c);
+void f_088049C0(Cpu *c);
+void f_088049DC(Cpu *c);
+void hle_sceIoClose(Cpu *c);
+void hle_sceIoRename(Cpu *c);
+void hle_sceKernelLibcClock(Cpu *c);
+void hle_sceKernelLibcGettimeofday(Cpu *c);
+void hle_sceKernelLibcTime(Cpu *c);
+
+/* A system call in a 0x10 frame whose return is the shared frame end that follows. */
+static void sys_call_then(Cpu *c, void (*sys)(Cpu *), uint32_t back, void (*tail)(Cpu *)) {
+    *W(c->r[29]) = c->r[31];
+    c->r[31] = back; sys(c);
+    tail(c);
+}
+
+/* (old, new): rename a file (sceIoRename), the frame closed by 0x08804904. */
+SFA_FUNC(088048F4, io_rename) { sys_call_then(c, hle_sceIoRename, 0x08804904u, f_08804904); }
+
+/* (): the C library's clock(). */
+SFA_FUNC(08804994, libc_clock) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[31];
+    hle_sceKernelLibcClock(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* (t): the C library's time(), the frame closed by 0x088049C0. */
+SFA_FUNC(088049B0, libc_time) { sys_call_then(c, hle_sceKernelLibcTime, 0x088049C0u, f_088049C0); }
+
+/* (tv, tz): the C library's gettimeofday(), the frame closed by 0x088049DC. */
+SFA_FUNC(088049CC, libc_gettimeofday) { sys_call_then(c, hle_sceKernelLibcGettimeofday, 0x088049DCu, f_088049DC); }
+
+/* (tail, v0 the file or an error): the file closed (sceIoClose) and its result returned, or -9 when
+ * it never opened (the 0x10 frame closed). */
+SFA_FUNC(08804880, io_close_tail) {
+    c->r[3] = 0xFFFFFFF7u;
+    if ((int32_t)c->r[2] >= 0) {
+        ARG(0) = c->r[2];
+        hle_sceIoClose(c);
+        c->r[3] = c->r[2];
+    }
+    c->r[31] = *W(c->r[29]);
+    c->r[2] = c->r[3];
+    c->r[29] += 0x10;
+}
+
+
+
+void f_08804974(Cpu *c);
+void hle_sceKernelFreePartitionMemory(Cpu *c);
+
+/* (): the heap block (0x08ADF8CC) given back to the system (sceKernelFreePartitionMemory) and
+ * forgotten, then the shared frame end 0x08804974. */
+SFA_FUNC(08804958, heap_free) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[16];
+    c->r[16] = 0x08AE0000u;
+    c->r[3] = *W(c->r[16] - 28724);
+    *W(c->r[29] + 4) = c->r[31];
+    ARG(0) = c->r[3];
+    if (c->r[3] != 0) {
+        hle_sceKernelFreePartitionMemory(c);
+        *W(c->r[16] - 28724) = 0;
+    }
+    f_08804974(c);
+}
+
+
+
+void f_089F5820(Cpu *c);
+
+/* (r, a, b): 0x089F5820 (r's +84, r, a, b). */
+SFA_FUNC(089F57F8, f5820_with_84) {
+    c->r[29] -= 0x20;
+    ARG(3) = ARG(2);
+    ARG(2) = ARG(1);
+    ARG(1) = ARG(0);
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) = *W(ARG(1) + 84);
+    f_089F5820(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}

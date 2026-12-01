@@ -1338,3 +1338,220 @@ SFA_FUNC(089EDC34, sequences_shutdown) {
     c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x10;
 }
 
+
+
+/* A return of v0 through register `via` (the original's move), popping a 0x10 frame with ra at
+ * +0: the shared end of the checked sound and sequence calls. */
+static void pop16_return(Cpu *c, int via) {
+    c->r[via] = c->r[2];
+    c->r[31] = *W(c->r[29]);
+    c->r[2] = c->r[via];
+}
+
+/* Tail: v1 returned, s0/s1 and ra restored, the 0x10 frame popped. */
+SFA_FUNC(089ED40C, tail_ed33c_end) {
+    c->r[31] = *W(c->r[29] + 8);
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[16] = *W(c->r[29]);
+    c->r[2] = c->r[3];
+    c->r[29] += 0x10;
+}
+
+SFA_FUNC(089EE634, record_state_end_a) { pop16_return(c, 5); }
+
+SFA_FUNC(089EE670, record_state_end_b) { pop16_return(c, 6); }
+
+SFA_FUNC(089EE6AC, record_state_end_c) { pop16_return(c, 6); }
+
+SFA_FUNC(089EE6E8, record_state_end_d) { pop16_return(c, 5); }
+
+
+
+void f_089EE6FC(Cpu *c);
+
+/* A 0x10 frame with ra at +0 around one call. */
+static void ra10_call(Cpu *c, void (*fn)(Cpu *), uint32_t back) {
+    *W(c->r[29]) = c->r[31];
+    c->r[31] = back; fn(c);
+    c->r[31] = *W(c->r[29]);
+}
+
+/* (a, b, d, e, f): 0x089EE6FC (a, b, 0xFF, d, 0, 0, e, f) / (a, b, 0xFF, 0xFF, d, 0, e, f). */
+SFA_FUNC(089EDD4C, ee6fc_d) {
+    c->r[10] = c->r[7];
+    c->r[11] = c->r[8];
+    c->r[7] = c->r[6];
+    c->r[8] = 0;
+    c->r[6] = 0xFF;
+    c->r[9] = 0;
+    ra10_call(c, f_089EE6FC, 0x089EDD70u);
+}
+
+SFA_FUNC(089EDD7C, ee6fc_ff_d) {
+    c->r[11] = c->r[8];
+    c->r[10] = c->r[7];
+    c->r[8] = c->r[6];
+    c->r[7] = 0xFF;
+    c->r[6] = 0xFF;
+    c->r[9] = 0;
+    ra10_call(c, f_089EE6FC, 0x089EDDA0u);
+}
+
+
+
+/* The sequence slots at 0x08E74308 (129): slot n's entry, or 0 (v0 0x80540007) for a bad or
+ * empty slot. */
+static uint32_t seq_slot(Cpu *c, uint32_t n) {
+    c->r[3] = 0x08E74308u + (n << 2);
+    c->r[2] = 0x80540007u;
+    if (!(n < 0x81)) return 0;
+    c->r[3] = *W(c->r[3]);
+    return c->r[3];
+}
+
+/* (n): slot n's byte +40 / +41 / +42 / +43. */
+SFA_FUNC(089EF97C, seq_slot_byte40) { uint32_t s = seq_slot(c, ARG(0)); if (s) c->r[2] = *B(s + 40); }
+
+SFA_FUNC(089EFFC8, seq_slot_byte41) { uint32_t s = seq_slot(c, ARG(0)); if (s) c->r[2] = *B(s + 41); }
+
+SFA_FUNC(089EFF8C, seq_slot_byte42) { uint32_t s = seq_slot(c, ARG(0)); if (s) c->r[2] = *B(s + 42); }
+
+SFA_FUNC(089F0004, seq_slot_byte43) { uint32_t s = seq_slot(c, ARG(0)); if (s) c->r[2] = *B(s + 43); }
+
+/* (n, v): slot n's +20 set to v; 0. */
+SFA_FUNC(089EFF00, seq_slot_set20) {
+    uint32_t s = seq_slot(c, ARG(0));
+    if (s) { *W(s + 20) = ARG(1); c->r[2] = 0; }
+}
+
+
+/* The sequence slots at 0x08E74308 (129): slot n's entry, or 0 (v0 0x80540007). */
+static uint32_t seq_slot_tails539(Cpu *c, uint32_t n) {
+    c->r[3] = 0x08E74308u + (n << 2);
+    c->r[2] = 0x80540007u;
+    if (!(n < 0x81)) return 0;
+    c->r[3] = *W(c->r[3]);
+    return c->r[3];
+}
+
+/* (n): slot n's +16 + +20, at least 0. */
+SFA_FUNC(089EFF40, seq_slot_sum) {
+    uint32_t s = seq_slot_tails539(c, ARG(0));
+    if (s) {
+        c->r[11] = *W(s + 20);
+        c->r[10] = *W(s + 16);
+        c->r[9] = c->r[10] + c->r[11];
+        c->r[2] = (uint32_t)((int32_t)c->r[9] > 0 ? (int32_t)c->r[9] : 0);
+    }
+}
+
+/* (n): slot n's +44 set to -1; 0. */
+SFA_FUNC(089F007C, seq_slot_44_reset) {
+    uint32_t s = seq_slot_tails539(c, ARG(0));
+    if (s) { *W(s + 44) = 0xFFFFFFFFu; c->r[2] = 0; }
+}
+
+/* (n, p): slot n's half +44 into *p; 0 or 0x80540007. */
+SFA_FUNC(089F00C0, seq_slot_44_get) {
+    uint32_t n = ARG(0);
+    c->r[3] = 0x08E74308u + (n << 2);
+    c->r[2] = n < 0x81;
+    ARG(2) = 0x80540007u;
+    if (c->r[2] != 0) {
+        c->r[3] = *W(c->r[3]);
+        c->r[2] = 0x80540000u;
+        if (c->r[3] != 0) {
+            ARG(0) = *H(c->r[3] + 44);
+            ARG(2) = 0;
+            *W(ARG(1)) = ARG(0);
+        }
+    }
+    c->r[2] = ARG(2);
+}
+
+
+/* The sequence slots at 0x08E74308 (129): slot n's entry, or 0 for a bad or empty slot. */
+static uint32_t seq_slot_at(uint32_t n) {
+    if (!(n < 0x81)) return 0;
+    return *W(0x08E74308u + (n << 2));
+}
+
+/* (n): a slot in state 2 moved to 1: 0, 0x80540007 or 0x8054000C. */
+SFA_FUNC(089EF688, seq_slot_state_1) {
+    uint32_t s = seq_slot_at(ARG(0)), r = 0x80540007u;
+    if (s) {
+        r = 0x8054000Cu;
+        if (*B(s) == 2) { *B(s) = 1; r = 0; }
+    }
+    c->r[2] = r;
+}
+
+/* (n, bit): bit (under 16) of slot n's +44 cleared. */
+SFA_FUNC(089EFDE4, seq_slot_bit_clear) {
+    uint32_t s = seq_slot_at(ARG(0)), r = 0x80540007u;
+    if (s) {
+        r = 0x8054000Au;
+        if (ARG(1) < 16) { *W(s + 44) &= ~(1u << ARG(1)); r = 0; }
+    }
+    c->r[2] = r;
+}
+
+/* (n, v): the low half of slot n's +44 set to v. */
+SFA_FUNC(089EFE48, seq_slot_44_low) {
+    uint32_t s = seq_slot_at(ARG(0)), r = 0x80540007u;
+    if (s) { *W(s + 44) = (*W(s + 44) & 0xFFFF0000u) | (ARG(1) & 0xFFFF); r = 0; }
+    c->r[2] = r;
+}
+
+
+#define VOICE_STATE 0x08AD80D0u
+
+void f_089EE634(Cpu *c);
+void f_089EE670(Cpu *c);
+void f_089EE6AC(Cpu *c);
+void f_089EE6E8(Cpu *c);
+void f_089EFDE4(Cpu *c);
+void f_089EFE48(Cpu *c);
+void f_089F007C(Cpu *c);
+void f_089F00C0(Cpu *c);
+void f_089F2844(Cpu *c);
+
+/* A checked library call: 0x80450001 (in register `err`) while the voice library is not
+ * started; else fn in a 0x10 frame with ra at +0, its end `then` returning its result. */
+static void checked_then(Cpu *c, int err, void (*fn)(Cpu *), uint32_t back, void (*then)(Cpu *)) {
+    c->r[3] = 0x08AE0000u;
+    uint32_t st = *W(VOICE_STATE);
+    c->r[2] = 0x80450000u;
+    *W(c->r[29]) = c->r[31];
+    c->r[err] = 0x80450001u;
+    if (st == 0xFFFFFFFFu) {
+        c->r[31] = *W(c->r[29]);
+        c->r[2] = c->r[err];
+        return;
+    }
+    c->r[31] = back; fn(c);
+    then(c);
+}
+
+/* The same with the end inline: the result kept in `err`. */
+static void checked_inline(Cpu *c, int err, void (*fn)(Cpu *), uint32_t back) {
+    c->r[3] = 0x08AE0000u;
+    uint32_t st = *W(VOICE_STATE);
+    c->r[2] = 0x80450000u;
+    *W(c->r[29]) = c->r[31];
+    c->r[err] = 0x80450001u;
+    if (st != 0xFFFFFFFFu) { c->r[31] = back; fn(c); c->r[err] = c->r[2]; }
+    c->r[31] = *W(c->r[29]);
+    c->r[2] = c->r[err];
+}
+
+SFA_FUNC(089EE60C, checked_seq_44_reset) { checked_then(c, 5, f_089F007C, 0x089EE634u, f_089EE634); }
+
+SFA_FUNC(089EE648, checked_seq_44_low) { checked_then(c, 6, f_089EFE48, 0x089EE670u, f_089EE670); }
+
+SFA_FUNC(089EE684, checked_seq_44_get) { checked_then(c, 6, f_089F00C0, 0x089EE6ACu, f_089EE6AC); }
+
+SFA_FUNC(089EE6C0, checked_bank_byte1) { checked_then(c, 5, f_089F2844, 0x089EE6E8u, f_089EE6E8); }
+
+SFA_FUNC(089EE5D0, checked_seq_bit_clear) { checked_inline(c, 6, f_089EFDE4, 0x089EE5F8u); }
+

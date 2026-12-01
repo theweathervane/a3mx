@@ -518,3 +518,126 @@ SFA_FUNC(089E1B34, textured_polygon_queue) {
     c->r[29] += 0x40;
 }
 
+
+
+void f_089E06BC(Cpu *c);
+void f_089E1D2C(Cpu *c);
+void f_089E1F78(Cpu *c);
+
+/* (holder): the held texture freed (0x089E06BC) and 0 returned. */
+SFA_FUNC(089E11E4, free_held_texture) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) = *W(ARG(0));
+    f_089E06BC(c);
+    c->r[2] = 0;
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* (tail): the records entered (0x089E1F78), then the shared end 0x089E1D2C. */
+SFA_FUNC(089E1D24, enter_records_tail) {
+    f_089E1F78(c);
+    f_089E1D2C(c);
+}
+
+
+#define TEX_LAST 0x08AD7EA0u
+#define TEX_LAST_FORMAT 0x08AD7EA4u
+
+void f_089E1D24(Cpu *c);
+void f_089E2004(Cpu *c);
+void f_089E7E34(Cpu *c);
+void f_089E7E8C(Cpu *c);
+void f_089E8010(Cpu *c);
+void f_089E89EC(Cpu *c);
+void f_089E8A28(Cpu *c);
+
+/* A record's texture (+4, format +24, palette +25 into the 0x08AD7EB8 table) bound unless it is
+ * the one already bound (`format` the caller's copy of +24): 0x089E89EC (the palette, 0, 0xFF,
+ * 0), then 0x089E8A28 (mode, the texture). */
+static void record_texture_bind(Cpu *c, uint32_t rec, uint32_t format, uint32_t mode, uint32_t ra) {
+    uint32_t tex = *W(rec + 4);
+    if (*B(TEX_LAST_FORMAT) == format && *W(TEX_LAST) == tex) return;
+    *W(TEX_LAST) = tex;
+    *B(TEX_LAST_FORMAT) = *B(rec + 24);
+    ARG(0) = *W(0x08AD7EB8u + ((uint32_t)*B(rec + 25) << 2));
+    ARG(1) = 0; ARG(2) = 0xFF; ARG(3) = 0;
+    c->r[31] = ra; f_089E89EC(c);
+    ARG(0) = mode; ARG(1) = *W(rec + 4);
+    c->r[31] = ra + 0xC; f_089E8A28(c);
+}
+
+/* The end of the textured record draw (s0 the record): the state 4 on or off by +12, the +16
+ * vertices at +0 as a strip of type 0x80011E; s0 and ra restored, the 0x30 frame popped. */
+static void textured_end(Cpu *c) {
+    uint32_t rec = c->r[16];
+    ARG(0) = 4;
+    if (*W(rec + 12) != 0) { f_089E7E34(c); }
+    else { f_089E7E8C(c); }
+    ARG(2) = *W(rec + 16);
+    ARG(0) = 4; ARG(1) = 0x0080011Eu; ARG(3) = 0; c->r[8] = c->r[16];
+    f_089E8010(c);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+
+/* The end of the flagged record draw (s0 the record, s1 its vertex type): the state 4 by +12's
+ * 0x40, the +16 vertices at +0 as a strip (5) or list (2) by +12's 0x20; s0, s1 and ra restored,
+ * the 0x30 frame popped. */
+static void flagged_end(Cpu *c) {
+    uint32_t rec = c->r[16];
+    ARG(0) = 4;
+    if (*W(rec + 12) & 0x40) { f_089E7E34(c); }
+    else { f_089E7E8C(c); }
+    uint32_t strip = *W(rec + 12) & 0x20;
+    ARG(2) = *W(rec + 16);
+    ARG(0) = strip ? 5 : 2; ARG(1) = c->r[17]; ARG(3) = 0; c->r[8] = c->r[16];
+    c->r[31] = strip ? 0x089E5510u : 0x089E552Cu; f_089E8010(c);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+/* Tails of 089E50D4's textured record draw (s0 the record, a0 its format): the texture bound
+ * for formats under 2 (mode 1 for format 0, 0x10 otherwise), then the end. */
+SFA_FUNC(089E5194, textured_draw_tail_format) {
+    uint32_t format = ARG(0);
+    if ((int32_t)format < 2) record_texture_bind(c, c->r[16], format, 0x10, 0x089E526Cu);
+    textured_end(c);
+}
+
+SFA_FUNC(089E51A8, textured_draw_tail_format0) {
+    record_texture_bind(c, c->r[16], ARG(0), 1, 0x089E5200u);
+    textured_end(c);
+}
+
+SFA_FUNC(089E5214, textured_draw_tail_format1) {
+    record_texture_bind(c, c->r[16], ARG(0), 0x10, 0x089E526Cu);
+    textured_end(c);
+}
+
+/* Tails of 089E52D4's flagged record draw, the same way. */
+SFA_FUNC(089E53B8, flagged_draw_tail_format) {
+    uint32_t format = ARG(0);
+    if ((int32_t)format < 2) record_texture_bind(c, c->r[16], format, 0x10, 0x089E5490u);
+    flagged_end(c);
+}
+
+SFA_FUNC(089E53CC, flagged_draw_tail_format0) {
+    record_texture_bind(c, c->r[16], ARG(0), 1, 0x089E5424u);
+    flagged_end(c);
+}
+
+SFA_FUNC(089E5438, flagged_draw_tail_format1) {
+    record_texture_bind(c, c->r[16], ARG(0), 0x10, 0x089E5490u);
+    flagged_end(c);
+}
+
+/* 0x089E2004 in a 0x10 frame, then on at 0x089E1D24 (which pops it). */
+SFA_FUNC(089E1D14, polygon_queue_flush_then_on) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[31];
+    f_089E2004(c);
+    f_089E1D24(c);
+}
+

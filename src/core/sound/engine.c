@@ -674,3 +674,113 @@ callback:
     c->r[29] += 0x30;
 }
 
+
+
+void f_089E04EC(Cpu *c);
+void f_089E0540(Cpu *c);
+void f_089ED540(Cpu *c);
+void f_089EE210(Cpu *c);
+
+/* (tail, s1 the index, s0 the arg, frame 0x30): the 0x08D52380 slot (0xA414 apart) is released
+ * (0x089ED540, 0x089E0540 twice, its 128 0x148 entries' +24 through 0x089EE210) and reopened by
+ * 0x089E04EC; s0..s4 and ra restored. */
+SFA_FUNC(089E2ED0, slot_release_tail) {
+    ARG(0) = 0xA414;
+    { int64_t m = (int64_t)(int32_t)c->r[19] * (int32_t)ARG(0); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
+    c->r[18] = 0x08D52380u;
+    c->r[17] = c->lo;
+    c->r[19] = c->r[17] + c->r[18];
+    ARG(0) = *W(c->r[19]);
+    if (ARG(0) != 0) {
+        ARG(0) = *W(c->r[19] + 8);
+        c->r[20] = c->r[17];
+        f_089ED540(c);
+        ARG(0) = *W(c->r[19]);
+        *W(c->r[19] + 8) = 0;
+        f_089E0540(c);
+        ARG(0) = *W(c->r[19] + 4);
+        *W(c->r[19]) = 0;
+        f_089E0540(c);
+        *W(c->r[19] + 4) = 0;
+        c->r[17] = 0;
+        c->r[18] = c->r[20] + c->r[18];
+        do {
+            ARG(0) = *W(c->r[18] + 20);
+            if (ARG(0) != 0) {
+                ARG(0) = *W(c->r[18] + 24);
+                f_089EE210(c);
+                *W(c->r[18] + 24) = 0;
+            }
+            c->r[17] += 1;
+            ARG(0) = (int32_t)c->r[17] < 128;
+            c->r[18] += 0x148;
+        } while (ARG(0) != 0);
+    }
+    ARG(0) = c->r[16]; f_089E04EC(c);
+    *W(c->r[19]) = c->r[2];
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[20] = *W(c->r[29] + 32);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_089E04EC(Cpu *c);
+void f_089E0540(Cpu *c);
+void f_089ED540(Cpu *c);
+void f_089EE210(Cpu *c);
+
+/* (tail, a0 the kind, s1 the index, s0 the arg, frame 0x30): kinds below 2 release the 0x08D52380
+ * slot's second handle (0x089ED540, 0x089E0540 twice, its 128 entries through 0x089EE210) and reopen
+ * it with 0x089E04EC; s0..s4 and ra restored. */
+SFA_FUNC(089E2EBC, slot_release_tail_b) {
+    ARG(0) = (int32_t)ARG(0) < 2;
+    int low = ARG(0) != 0;
+    ARG(0) = 0xA414;
+    if (low) {
+        { int64_t m = (int64_t)(int32_t)c->r[19] * (int32_t)ARG(0); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
+        c->r[18] = 0x08D52380u;
+        c->r[17] = c->lo;
+        c->r[19] = c->r[17] + c->r[18];
+        ARG(0) = *W(c->r[19] + 4);
+        if (ARG(0) != 0) {
+            ARG(0) = *W(c->r[19] + 8);
+            c->r[20] = c->r[17];
+            f_089ED540(c);
+            ARG(0) = *W(c->r[19]);
+            *W(c->r[19] + 8) = 0;
+            f_089E0540(c);
+            ARG(0) = *W(c->r[19] + 4);
+            *W(c->r[19]) = 0;
+            f_089E0540(c);
+            *W(c->r[19] + 4) = 0;
+            c->r[17] = 0;
+            c->r[18] = c->r[20] + c->r[18];
+            do {
+                ARG(0) = *W(c->r[18] + 20);
+                if (ARG(0) != 0) {
+                    ARG(0) = *W(c->r[18] + 24);
+                    f_089EE210(c);
+                    *W(c->r[18] + 24) = 0;
+                }
+                c->r[17] += 1;
+                ARG(0) = (int32_t)c->r[17] < 128;
+                c->r[18] += 0x148;
+            } while (ARG(0) != 0);
+        }
+        ARG(0) = c->r[16]; f_089E04EC(c);
+        *W(c->r[19] + 4) = c->r[2];
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[20] = *W(c->r[29] + 32);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+

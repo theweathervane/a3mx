@@ -460,3 +460,56 @@ SFA_FUNC(089E20DC, slot_check_ee594) {
     c->r[29] += 0x20;
 }
 
+
+
+void hle_sceIoClose(Cpu *c);
+void hle_sceIoRead(Cpu *c);
+
+/* (tail, s0 the file, s1 the size, s7 the record, frame 0xD0): the file read and closed, the
+ * record's entry count (+4096) and its entry offsets (+4100..) set from the loaded header; 0
+ * returned; s0..s7, fp and ra restored. */
+SFA_FUNC(089E29F4, load_index_tail) {
+    ARG(0) = c->r[16];
+    c->r[6] = c->r[17]; hle_sceIoRead(c);
+    ARG(0) = c->r[16]; hle_sceIoClose(c);
+    c->r[8] = *W(c->r[29] + 164);
+    ARG(0) = *W(c->r[23] + 24);
+    c->r[7] = *W(c->r[29] + 160);
+    c->r[16] = c->r[8] + ARG(0);
+    c->r[16] += c->r[7];
+    c->r[5] = *W(c->r[16] + 20);
+    c->r[6] = *W(c->r[16] + 16);
+    ARG(0) = 0;
+    c->r[5] = c->r[5] - c->r[6] + 1;
+    *W(c->r[23] + 4096) = c->r[5];
+    c->r[23] = c->r[5];
+    c->r[5] = (int32_t)ARG(0) < (int32_t)c->r[23];
+    int any = c->r[5] != 0;
+    c->r[5] = c->r[16] + 0x20;
+    if (any) {
+        c->r[6] = c->r[8] + c->r[7];
+        do {
+            c->r[7] = *W(c->r[16] + 8);
+            { int64_t m = (int64_t)(int32_t)c->r[7] * (int32_t)ARG(0); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
+            ARG(0) += 1;
+            c->r[7] = (int32_t)ARG(0) < (int32_t)c->r[23];
+            c->r[8] = c->lo;
+            c->r[8] = c->r[5] + c->r[8];
+            *W(c->r[6] + 4100) = c->r[8];
+            c->r[6] += 4;
+        } while (c->r[7] != 0);
+    }
+    c->r[2] = 0;
+    c->r[16] = *W(c->r[29] + 168);
+    c->r[17] = *W(c->r[29] + 172);
+    c->r[18] = *W(c->r[29] + 176);
+    c->r[19] = *W(c->r[29] + 180);
+    c->r[20] = *W(c->r[29] + 184);
+    c->r[21] = *W(c->r[29] + 188);
+    c->r[22] = *W(c->r[29] + 192);
+    c->r[23] = *W(c->r[29] + 196);
+    c->r[30] = *W(c->r[29] + 200);
+    c->r[31] = *W(c->r[29] + 204);
+    c->r[29] += 0xD0;
+}
+

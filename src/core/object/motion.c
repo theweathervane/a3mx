@@ -431,3 +431,60 @@ SFA_FUNC(0887D990, object_set_animation_by_type) {
     f_0882196C(c);
     c->r[29] += 0x20;
 }
+
+
+void f_0886E3CC(Cpu *c);
+void f_0887C408(Cpu *c);
+void f_0887DEE4(Cpu *c);
+void f_0887E5E4(Cpu *c);
+
+/* (fighter): the 0x08A24408 offset pair by +338 (x mirrored when facing 0); an 0x0887E5E4 (0, 2,
+ * 0x12) effect moved by it, 0x0887DEE4 (x, y), 0x0887C408 (+337, 0x36) and 0x0886E3CC (9, owner's
+ * +127) for its owner. */
+SFA_FUNC(0887E14C, effect_offset_e5e4) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = (uint32_t)S8(c->r[16] + 338);
+    c->r[5] = 0x08A24408u;
+    ARG(0) <<= 1;
+    ARG(0) += c->r[5];
+    c->r[5] = (uint32_t)S8(ARG(0));
+    ARG(0) = (uint32_t)S8(ARG(0) + 1);
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[18];
+    c->r[18] = (uint32_t)((int32_t)(c->r[5] << 24) >> 24);
+    c->r[17] = (uint32_t)((int32_t)(ARG(0) << 24) >> 24);
+    ARG(0) = c->r[16];
+    c->r[5] = 0;
+    c->r[6] = 2;
+    *W(c->r[29] + 28) = c->r[31];
+    c->r[7] = 0x12; f_0887E5E4(c);
+    ARG(0) = c->r[2];
+    if (ARG(0) != 0) {
+        c->r[5] = (uint32_t)S16(ARG(0) + 22) + c->r[17];
+        *H(ARG(0) + 22) = (uint16_t)c->r[5];
+        c->r[5] = *B(c->r[16] + 11);
+        int face = c->r[5] != 0;
+        c->r[5] = 0 - c->r[18];
+        if (!face) c->r[18] = (uint32_t)((int32_t)(c->r[5] << 16) >> 16);
+        c->r[5] = (uint32_t)S16(ARG(0) + 18) + c->r[18];
+        *H(ARG(0) + 18) = (uint16_t)c->r[5];
+    }
+    ARG(0) = c->r[16];
+    c->r[5] = c->r[18];
+    c->r[6] = c->r[17]; f_0887DEE4(c);
+    c->r[5] = (uint32_t)S8(c->r[16] + 337);
+    ARG(0) = c->r[16];
+    c->r[6] = 0x36; f_0887C408(c);
+    ARG(0) = *W(c->r[16] + 92);
+    c->r[5] = (uint32_t)S8(ARG(0) + 127) << 24;
+    c->r[6] = (uint32_t)((int32_t)c->r[5] >> 24) & 0xFFFF;
+    c->r[5] = 9; f_0886E3CC(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[31] = *W(c->r[29] + 28);
+    c->r[29] += 0x20;
+}
+

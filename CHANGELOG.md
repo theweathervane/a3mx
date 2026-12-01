@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.252.0
+### For players
+- **More of the game's code sits with the thing it belongs to:** another 1,633 short routine ends moved out of 62 numbered files into the files for the characters, objects and screens they belong to. Nothing plays or looks different.
+
+### Technical
+- Plan batches 75 - 97 (section F): `object/batch_tails478.c` to `batch_tails541.c` (62 files) are gone. As in 0.244.0 and 0.249.0, each routine went to the file of the nearest named routine below it in the program, the routine it is the end of.
+- Before moving, each file went through the readable-pass tools. A routine whose tidied text failed to build, or differed from the original in the snapshot test, kept its old text. Most of these tails read the caller's saved registers or frame and stay register-level.
+- tools/progress.py: a one-line function's body ends on its own line. Before, it ran on to the next `}` at the start of a line, so helpers placed after a one-line routine counted against it. With the fix the readable count was 9,953 before these batches and is 9,984 after.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Readable pass: 9,984 functions without register code (67.09%), 12,569 in named files (84.46%, up from 10,936).
+- Checked on top of 0.250.0: parity identical in 38 scenarios. Snapshot test, 200 cases each, on every routine that changed text: all identical.
+
 ## 0.250.0
 ### For players
 - **The pause menu is wider, in every language:** its panel and highlight bar are as wide as the longest row needs in the language chosen, with a letter's room to spare each side, and never narrower than before. In English the box is a little wider than the PSP's (the room is the same for every language), so CONFIG TASTI and the like sit well inside it.

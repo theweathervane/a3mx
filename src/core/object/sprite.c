@@ -248,3 +248,72 @@ SFA_FUNC(0880D214, sprite_part_place) {
     *H(d + 2) = (uint16_t)((int16_t)*H(d + 82) + y);
     RETURN(r2);
 }
+
+
+void f_089E12F0(Cpu *c);
+
+/* (x, y, z, w, colour, depth): a two-vertex quad edge from the four screen coordinates scaled by
+ * the 0x08E759E8/0x08E759EC factors and moved by 0x08E75A04/0x08E75A0C, drawn by 0x089E12F0 (the
+ * vertex list on the stack, 2, 0x40). */
+SFA_FUNC(0880E898, draw_scaled_line) {
+    c->r[29] -= 0x40;
+    ARG(0) = (uint32_t)((int32_t)(ARG(0) << 16) >> 16);
+    ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
+    c->f[12] = ARG(0);
+    ARG(3) <<= 16;
+    c->f[13] = ARG(2);
+    ARG(0) = (uint32_t)((int32_t)ARG(3) >> 16);
+    FSET(c, 12, (float)(int32_t)c->f[12]);
+    FSET(c, 13, (float)(int32_t)c->f[13]);
+    ARG(1) = (uint32_t)((int32_t)(ARG(1) << 16) >> 16);
+    ARG(3) = 0x08E70000u;
+    c->f[14] = *W(ARG(3) + 23016);
+    c->f[15] = ARG(1);
+    ARG(2) = 0x08E70000u;
+    ARG(1) = c->r[29] + 0x20;
+    FSET(c, 12, FS(c, 12) * FS(c, 14));
+    c->f[16] = *W(ARG(2) + 23044);
+    FSET(c, 13, FS(c, 13) * FS(c, 14));
+    ARG(2) = c->r[29] + 0x28;
+    *W(c->r[29] + 16) = ARG(1);
+    FSET(c, 15, (float)(int32_t)c->f[15]);
+    *W(c->r[29] + 20) = ARG(2);
+    *W(c->r[29] + 24) = 0;
+    ARG(1) = 0x08E70000u;
+    c->f[14] = *W(ARG(1) + 23020);
+    c->f[17] = ARG(0);
+    FSET(c, 17, (float)(int32_t)c->f[17]);
+    FSET(c, 15, FS(c, 15) * FS(c, 14));
+    FSET(c, 12, FS(c, 12) + FS(c, 16));
+    FSET(c, 13, FS(c, 13) + FS(c, 16));
+    ARG(0) = 2;
+    *W(c->r[29] + 28) = ARG(0);
+    ARG(0) = 0x08E70000u;
+    FSET(c, 14, FS(c, 17) * FS(c, 14));
+    c->f[16] = *W(ARG(0) + 23052);
+    c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 12));
+    FSET(c, 15, FS(c, 15) + FS(c, 16));
+    c->f[13] = (uint32_t)CVT_TRUNC(c, FS(c, 13));
+    FSET(c, 14, FS(c, 14) + FS(c, 16));
+    ARG(0) = c->f[12];
+    *H(c->r[29] + 32) = (uint16_t)ARG(0);
+    c->f[15] = (uint32_t)CVT_TRUNC(c, FS(c, 15));
+    ARG(0) = c->f[13];
+    c->f[14] = (uint32_t)CVT_TRUNC(c, FS(c, 14));
+    *H(c->r[29] + 36) = (uint16_t)ARG(0);
+    *W(c->r[29] + 44) = c->r[8];
+    *W(c->r[29] + 40) = c->r[8];
+    ARG(0) = c->f[15];
+    c->f[12] = c->r[9];
+    *H(c->r[29] + 34) = (uint16_t)ARG(0);
+    ARG(2) = c->f[14];
+    ARG(1) = 2;
+    FSET(c, 12, (float)(int32_t)c->f[12]);
+    ARG(0) = c->r[29] + 0x10;
+    *H(c->r[29] + 38) = (uint16_t)ARG(2);
+    *W(c->r[29] + 48) = c->r[31];
+    ARG(2) = 0x40; f_089E12F0(c);
+    c->r[31] = *W(c->r[29] + 48);
+    c->r[29] += 0x40;
+}
+

@@ -396,3 +396,34 @@ SFA_FUNC(089E0AE8, percent_of_49fc) {
     c->r[29] += 0x10;
 }
 
+
+
+void f_089E04EC(Cpu *c);
+void f_089E0540(Cpu *c);
+
+/* A 0x20 frame with ra at +16 around one call. */
+static void ra20_call(Cpu *c, void (*fn)(Cpu *), uint32_t back) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    c->r[31] = back; fn(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* (a, n): 0x089E04EC (n, or 1 for 0). */
+SFA_FUNC(089E4BC4, e04ec_at_least_1) {
+    if (c->r[5] == 0) c->r[5] = 1;
+    ARG(0) = c->r[5];
+    ra20_call(c, f_089E04EC, 0x089E4BDCu);
+}
+
+/* (a, p): 0x089E0540 (p) for a nonzero p. */
+SFA_FUNC(089E4BE8, e0540_if_set) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) = ARG(1);
+    if (ARG(1) != 0) { f_089E0540(c); }
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+

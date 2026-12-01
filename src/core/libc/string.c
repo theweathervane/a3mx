@@ -251,3 +251,13 @@ SFA_FUNC(089F8E84, mbtowc_reent) {
     for (int i = 0; i < 6; i++) c->r[16 + i] = sv[i];
     c->r[31] = sv[6]; c->r[29] += 0x30;
 }
+
+
+/* Tail of mbtowc: *s4 = 0, 1 returned, s0..s5 and ra restored, the 0x30 frame popped. */
+SFA_FUNC(089F9128, mbtowc_one) {
+    *W(c->r[20]) = 0;
+    c->r[2] = 1;
+    for (int k = 0; k < 6; k++) c->r[16 + k] = *W(c->r[29] + 20 + 4 * k);
+    c->r[31] = *W(c->r[29] + 44);
+    c->r[29] += 0x30;
+}

@@ -2354,3 +2354,267 @@ SFA_FUNC(089EDF0C, voice_take_or_free_checked) {
     c->r[31] = ra; c->r[29] += 0x10;
 }
 
+
+
+/* A return of v0 through register `via` (the original's move), popping a 0x10 frame with ra at
+ * +0: the shared end of the checked sound and sequence calls. */
+static void pop16_return(Cpu *c, int via) {
+    c->r[via] = c->r[2];
+    c->r[31] = *W(c->r[29]);
+    c->r[2] = c->r[via];
+}
+
+SFA_FUNC(089EDEBC, tail_ede3c_end_a) { pop16_return(c, 5); }
+
+SFA_FUNC(089EDEF8, tail_ede3c_end_b) { pop16_return(c, 6); }
+
+/* Tail of the voice byte set: bit s0 of v0 returned, s0 and ra restored. */
+SFA_FUNC(089EE17C, voice_bit_return) {
+    ARG(0) = c->r[2] >> (c->r[16] & 31);
+    ARG(1) = ARG(0) & 1;
+    c->r[31] = *W(c->r[29] + 4);
+    c->r[16] = *W(c->r[29]);
+    c->r[2] = ARG(1);
+    c->r[29] += 0x10;
+}
+
+SFA_FUNC(089EE1C0, voice_byte99_end_a) { pop16_return(c, 5); }
+
+SFA_FUNC(089EE1FC, voice_byte99_end_b) { pop16_return(c, 7); }
+
+SFA_FUNC(089EE2EC, sequence_start_end) { pop16_return(c, 5); }
+
+SFA_FUNC(089EE3A0, sequence_stop_end_a) { pop16_return(c, 5); }
+
+SFA_FUNC(089EE3DC, sequence_stop_end_b) { pop16_return(c, 6); }
+
+SFA_FUNC(089EE418, sequence_stop_end_c) { pop16_return(c, 5); }
+
+SFA_FUNC(089EE454, sequence_stop_end_d) { pop16_return(c, 6); }
+
+SFA_FUNC(089EE490, sequence_stop_end_e) { pop16_return(c, 5); }
+
+SFA_FUNC(089EE4CC, sequence_stop_end_f) { pop16_return(c, 6); }
+
+SFA_FUNC(089EE508, sequence_stop_end_g) { pop16_return(c, 5); }
+
+SFA_FUNC(089EE544, sequence_stop_end_h) { pop16_return(c, 6); }
+
+SFA_FUNC(089EE580, sequence_stop_end_i) { pop16_return(c, 5); }
+
+/* (a, b, d, v): v returned. */
+SFA_FUNC(089EF228, tail_ef194_return_a3) { c->r[2] = ARG(3); }
+
+
+
+/* Tail of a pitch step: the 16-bit pitch ((t2 + t1 * 12 + t4 - 0x90) + (t3 + a1 + 1) / 128) << 8
+ * plus the fine part ((t3 + a1 + 1) & 0x7E). */
+SFA_FUNC(089EEDEC, pitch_from_note) {
+    uint32_t fine = (c->r[11] + ARG(1) + 1) & 0xFFFF;
+    uint32_t note = (c->r[10] + c->r[9] * 12 + c->r[12] - 0x90) & 0xFFFF;
+    c->r[3] = note;
+    c->r[2] = ((((note + (fine >> 7)) & 0xFFFF) << 8) + (fine & 0x7E)) & 0xFFFF;
+}
+
+
+void f_089F1808(Cpu *c);
+
+/* Tail of the next-voice start: 0x089F1808 (a0, sp + 16); its result, or s0 when it is not
+ * negative, returned; s0..s2 and ra restored, the 0x80 frame popped. */
+SFA_FUNC(089EE850, next_voice_result) {
+    c->r[5] = c->r[29] + 0x10;
+    f_089F1808(c);
+    int32_t r = (int32_t)c->r[2];
+    c->r[10] = r < 0;
+    c->r[12] = r < 0 ? c->r[2] : c->r[16];
+    c->r[31] = *W(c->r[29] + 124);
+    c->r[18] = *W(c->r[29] + 120);
+    c->r[17] = *W(c->r[29] + 116);
+    c->r[16] = *W(c->r[29] + 112);
+    c->r[2] = c->r[12];
+    c->r[29] += 0x80;
+}
+
+
+/* (n, pa, pb): voice n's pair of words (+0/+4 or +8/+12 of the 0x08E74104 table, 16 each) into
+ * *pa and *pb: 0, or 0x80450001 while the voice state at 0x08AD80D0 is -1. */
+static void voice_pair(Cpu *c, uint32_t off) {
+    c->r[11] = 0x08AE0000u;
+    c->r[10] = 0x08E70000u;
+    c->r[9] = *W(0x08AD80D0u);
+    ARG(3) = ARG(0) << 4;
+    c->r[8] = 0x08E74104u;
+    ARG(0) = ARG(3) + c->r[8];
+    c->r[3] = 0x80450000u;
+    ARG(3) = 0x80450001u;
+    if (c->r[9] != 0xFFFFFFFFu) {
+        c->r[2] = *W(ARG(0) + off);
+        ARG(3) = 0;
+        *W(ARG(1)) = c->r[2];
+        ARG(1) = *W(ARG(0) + off + 4);
+        *W(ARG(2)) = ARG(1);
+    }
+    c->r[2] = ARG(3);
+}
+
+SFA_FUNC(089EDB7C, voice_pair_0) { voice_pair(c, 0); }
+
+SFA_FUNC(089EDBC0, voice_pair_8) { voice_pair(c, 8); }
+
+
+
+void f_089ED0A8(Cpu *c);
+void f_089ED9B0(Cpu *c);
+void f_089F1C68(Cpu *c);
+void f_089F2794(Cpu *c);
+
+/* (a, n): while the voice state at 0x08AD80D0 is set and n is under 0x4000, 0x089F2794 (a,
+ * 0x089ED0A8 (a, n)); else 0x80450001 / 0x8054000A. */
+SFA_FUNC(089EE00C, voice_size_call) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[16];
+    *W(c->r[29] + 4) = c->r[31];
+    ARG(2) = 0x80450001u;
+    if (*W(0x08AD80D0u) != 0xFFFFFFFFu) {
+        ARG(2) = 0x8054000Au;
+        if (ARG(1) < 0x4000) {
+            f_089ED0A8(c);
+            ARG(1) = c->r[2];
+            ARG(0) = c->r[16]; f_089F2794(c);
+            ARG(2) = c->r[2];
+        }
+    }
+    c->r[31] = *W(c->r[29] + 4);
+    c->r[2] = ARG(2);
+    c->r[29] += 0x10;
+}
+
+/* (): every one of the 32 voices stopped (0x089ED9B0 (v, 0), 0x089F1C68 (v)): 0, or 0x80450001
+ * while the voice state at 0x08AD80D0 is unset. */
+SFA_FUNC(089EE0E8, voices_stop_all) {
+    c->r[29] -= 0x10;
+    *W(c->r[29] + 4) = c->r[31];
+    *W(c->r[29]) = c->r[16];
+    ARG(0) = 0x80450001u;
+    if (*W(0x08AD80D0u) != 0xFFFFFFFFu) {
+        for (c->r[16] = 0; c->r[16] < 0x20;) {
+            ARG(0) = c->r[16]; c->r[5] = 0;
+            f_089ED9B0(c);
+            ARG(0) = c->r[16]; c->r[16] += 1;
+            f_089F1C68(c);
+        }
+        ARG(0) = 0;
+    }
+    c->r[31] = *W(c->r[29] + 4);
+    c->r[16] = *W(c->r[29]);
+    c->r[2] = ARG(0);
+    c->r[29] += 0x10;
+}
+
+/* (n): the +1 byte of sound bank n (0x08E74534, 0x68 each, under the 0x08E74508 count), or
+ * 0x80450001 (no sound state at 0x08AD81EC) / 0x80540011. */
+SFA_FUNC(089F2844, bank_byte1) {
+    uint32_t r = 0x80450001u;
+    if (*W(0x08AD81ECu) != 0xFFFFFFFFu) {
+        r = 0x80540011u;
+        if (ARG(0) < *W(0x08E74508u)) {
+            int64_t m = (int64_t)(int32_t)ARG(0) * 0x68;
+            c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+            r = (uint32_t)S8(c->lo + 0x08E74534u + 1);
+        }
+    }
+    c->r[2] = r;
+}
+
+
+
+#define VOICE_STATE 0x08AD80D0u
+
+void f_089ECECC(Cpu *c);
+void f_089ECF08(Cpu *c);
+void f_089EDEBC(Cpu *c);
+void f_089EE17C(Cpu *c);
+void f_089EE1C0(Cpu *c);
+void f_089EE2EC(Cpu *c);
+void f_089EE3A0(Cpu *c);
+void f_089EE418(Cpu *c);
+void f_089EE490(Cpu *c);
+void f_089EE508(Cpu *c);
+void f_089EE580(Cpu *c);
+void f_089EF688(Cpu *c);
+void f_089EF97C(Cpu *c);
+void f_089EFF00(Cpu *c);
+void f_089EFF40(Cpu *c);
+void f_089EFF8C(Cpu *c);
+void f_089EFFC8(Cpu *c);
+void f_089F0004(Cpu *c);
+void f_089F1C68(Cpu *c);
+
+/* A checked library call: 0x80450001 (in register `err`) while the voice library is not
+ * started; else fn in a 0x10 frame with ra at +0, its end `then` returning its result. */
+static void checked_then(Cpu *c, int err, void (*fn)(Cpu *), uint32_t back, void (*then)(Cpu *)) {
+    c->r[3] = 0x08AE0000u;
+    uint32_t st = *W(VOICE_STATE);
+    c->r[2] = 0x80450000u;
+    *W(c->r[29]) = c->r[31];
+    c->r[err] = 0x80450001u;
+    if (st == 0xFFFFFFFFu) {
+        c->r[31] = *W(c->r[29]);
+        c->r[2] = c->r[err];
+        return;
+    }
+    c->r[31] = back; fn(c);
+    then(c);
+}
+
+/* The same with the end inline: the result kept in `err`. */
+static void checked_inline(Cpu *c, int err, void (*fn)(Cpu *), uint32_t back) {
+    c->r[3] = 0x08AE0000u;
+    uint32_t st = *W(VOICE_STATE);
+    c->r[2] = 0x80450000u;
+    *W(c->r[29]) = c->r[31];
+    c->r[err] = 0x80450001u;
+    if (st != 0xFFFFFFFFu) { c->r[31] = back; fn(c); c->r[err] = c->r[2]; }
+    c->r[31] = *W(c->r[29]);
+    c->r[2] = c->r[err];
+}
+
+/* The checked calls of the voice and sequence library. */
+SFA_FUNC(089EDE94, checked_voice_1c68) { checked_then(c, 5, f_089F1C68, 0x089EDEBCu, f_089EDEBC); }
+
+SFA_FUNC(089EE198, checked_voice_cf08) { checked_then(c, 5, f_089ECF08, 0x089EE1C0u, f_089EE1C0); }
+
+SFA_FUNC(089EE2C4, checked_seq_state1) { checked_then(c, 5, f_089EF688, 0x089EE2ECu, f_089EE2EC); }
+
+SFA_FUNC(089EE378, checked_seq_sum) { checked_then(c, 5, f_089EFF40, 0x089EE3A0u, f_089EE3A0); }
+
+SFA_FUNC(089EE3F0, checked_seq_byte40) { checked_then(c, 5, f_089EF97C, 0x089EE418u, f_089EE418); }
+
+SFA_FUNC(089EE468, checked_seq_byte42) { checked_then(c, 5, f_089EFF8C, 0x089EE490u, f_089EE490); }
+
+SFA_FUNC(089EE4E0, checked_seq_byte41) { checked_then(c, 5, f_089EFFC8, 0x089EE508u, f_089EE508); }
+
+SFA_FUNC(089EE558, checked_seq_byte43) { checked_then(c, 5, f_089F0004, 0x089EE580u, f_089EE580); }
+
+SFA_FUNC(089EE33C, checked_seq_set20) { checked_inline(c, 6, f_089EFF00, 0x089EE364u); }
+
+/* (v): a checked voice call keeping v in s0: 0x089ECECC (-1), then its end 0x089EE17C. */
+SFA_FUNC(089EE14C, checked_voice_cecc) {
+    c->r[3] = 0x08AE0000u;
+    uint32_t st = *W(VOICE_STATE);
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[16];
+    c->r[2] = 0x80450000u;
+    ARG(0) = 0xFFFFFFFFu;
+    *W(c->r[29] + 4) = c->r[31];
+    ARG(1) = 0x80450001u;
+    if (st == 0xFFFFFFFFu) {
+        c->r[31] = *W(c->r[29] + 4);
+        c->r[2] = ARG(1);
+        c->r[29] += 0x10;
+        return;
+    }
+    f_089ECECC(c);
+    f_089EE17C(c);
+}
+

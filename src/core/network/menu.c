@@ -862,3 +862,43 @@ SFA_FUNC(088EBB74, draw_choice_f698_5) {
     draw_choice_f698_at(c, 20, 0x68, 24, 0x68, 5, b);
 }
 
+
+
+void f_0880A6CC(Cpu *c);
+void f_088D59F4(Cpu *c);
+void f_088DD124(Cpu *c);
+void f_088E4988(Cpu *c);
+void f_089F31AC(Cpu *c);
+
+/* The 0x08A3F798 message from the 0x08A015C0 text with 0x088DD124 + 1 (through 0x088E4988 when
+ * 0x088D59F4 (0x09523980) is set), drawn at (1, 0x78, 4, 0xB). */
+SFA_FUNC(088EC9B8, draw_count_msg) {
+    c->r[29] -= 0x30;
+    ARG(0) = 0x09520000u;
+    *W(c->r[29] + 32) = c->r[16];
+    *W(c->r[29] + 36) = c->r[17];
+    *W(c->r[29] + 40) = c->r[31];
+    ARG(0) += 0x3980; f_088D59F4(c);
+    c->r[17] = 0x08A3F798u;
+    c->r[16] = 0x08A015C0u;
+    if (c->r[2] != 0) {
+        f_088DD124(c);
+        ARG(0) = c->r[2]; f_088E4988(c);
+        c->r[6] = c->r[2] + 1;
+        ARG(0) = c->r[17];
+        c->r[5] = c->r[16]; f_089F31AC(c);
+    } else {
+        f_088DD124(c);
+        c->r[6] = c->r[2] + 1;
+        ARG(0) = c->r[17];
+        c->r[5] = c->r[16]; f_089F31AC(c);
+    }
+    ARG(0) = c->r[17];
+    c->r[5] = 1; c->r[6] = 0x78; c->r[7] = 4; c->r[8] = 0xB;
+    f_0880A6CC(c);
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[17] = *W(c->r[29] + 36);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+

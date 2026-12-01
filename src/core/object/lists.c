@@ -588,3 +588,154 @@ SFA_FUNC(08806028, script_step) {
     c->r[2] = 0;
 }
 
+
+
+void f_08806FF0(Cpu *c);
+
+/* (rec): 0x08806FF0 (clear the record's two words) for a record, nothing for none. */
+SFA_FUNC(08806FE8, rec_clear_if_any) {
+    if (ARG(0) == 0) return;
+    f_08806FF0(c);
+}
+
+
+
+void f_08805FF8(Cpu *c);
+void f_08806028(Cpu *c);
+void f_088061A0(Cpu *c);
+void f_088061D0(Cpu *c);
+
+/* (obj): 0x08805FF8 with the +116 and +96 owners' entries; +28 less 1/15 (0x3D888889); then until
+ * 0x08806028 is set, 0x088061A0 and the 0x08AD929C/0x08AD92A0 pair each moved on by +28 for
+ * 0x088061D0. */
+SFA_FUNC(08805CC0, scroll_pair_loop) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = *W(c->r[16] + 116);
+    c->r[5] = *W(c->r[16] + 96);
+    ARG(0) = *W(ARG(0) + 92);
+    c->r[5] = *W(c->r[5] + 92);
+    ARG(0) = *W(ARG(0) + 4);
+    c->r[5] = *W(c->r[5] + 4);
+    ARG(0) = *W(ARG(0) + 4);
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[18];
+    *W(c->r[29] + 28) = c->r[19];
+    *W(c->r[29] + 32) = c->r[20];
+    *W(c->r[29] + 36) = c->r[31];
+    c->r[5] = *W(c->r[5] + 4); f_08805FF8(c);
+    ARG(0) = 0x3D888889u;
+    c->f[12] = *W(c->r[16] + 28);
+    c->f[13] = ARG(0);
+    FSET(c, 12, FS(c, 12) - FS(c, 13));
+    c->r[20] = 0x08AE0000u;
+    c->r[18] = 0x08AE0000u;
+    c->r[19] = 0x08AD929Cu;
+    c->r[17] = 0x08AD92A0u;
+    *W(c->r[16] + 28) = c->f[12];
+    for (;;) {
+        f_08806028(c);
+        ARG(0) = c->r[19];
+        if (c->r[2] != 0) break;
+        c->r[5] = c->r[17]; f_088061A0(c);
+        c->f[12] = *W(c->r[16] + 28);
+        c->f[13] = *W(c->r[20] - 28004);
+        c->f[14] = *W(c->r[18] - 28000);
+        FSET(c, 12, FS(c, 13) + FS(c, 12));
+        ARG(0) = c->r[19];
+        c->r[5] = c->r[17];
+        *W(c->r[20] - 28004) = c->f[12];
+        c->f[12] = *W(c->r[16] + 28);
+        FSET(c, 12, FS(c, 14) + FS(c, 12));
+        *W(c->r[18] - 28000) = c->f[12];
+        f_088061D0(c);
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[20] = *W(c->r[29] + 32);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_089E0B64(Cpu *c);
+void f_089E0CA4(Cpu *c);
+void f_089E0CAC(Cpu *c);
+void f_089E0CC4(Cpu *c);
+void f_089E0CCC(Cpu *c);
+void f_089E0CD4(Cpu *c);
+void f_089E0CDC(Cpu *c);
+void f_089E0CE4(Cpu *c);
+void f_089E0CEC(Cpu *c);
+void f_089E0CF4(Cpu *c);
+void f_089E0D4C(Cpu *c);
+void f_089E0DBC(Cpu *c);
+
+/* (): the 0x08E75FA8 scene: its camera (0x089E0CCC/0x089E0CD4) and each of its 8 models present
+ * drawn (0x089E0CDC, 0x089E0CC4, 0x089E0CA4 0x810, 0x089E0CAC, 0x089E0CE4, position, rotation,
+ * scale, 0x089E0CF4, 0x089E0D4C); then 0x089E0DBC (count) and 0x089E0B64 (0x08AD9258 words). */
+SFA_FUNC(08805ECC, draw_scene_models) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 24) = c->r[18];
+    *W(c->r[29] + 28) = c->r[19];
+    *W(c->r[29] + 32) = c->r[31];
+    c->r[17] = 0x08E75FA8u; f_089E0CC4(c);
+    c->f[12] = *W(c->r[17] + 36);
+    c->f[13] = *W(c->r[17] + 40);
+    c->f[14] = *W(c->r[17] + 44);
+    ARG(0) = 0; f_089E0CCC(c);
+    c->r[5] = *W(c->r[17] + 72);
+    c->r[6] = *W(c->r[17] + 76);
+    c->r[7] = *W(c->r[17] + 80);
+    ARG(0) = 0; f_089E0CD4(c);
+    c->r[19] = 0;
+    c->r[18] = 0;
+    do {
+        c->r[16] = *W(c->r[17] + 96);
+        ARG(0) = *W(c->r[16]);
+        if (ARG(0) != 0) {
+            ARG(0) = 0; f_089E0CDC(c);
+            f_089E0CC4(c);
+            ARG(0) = 0x810; f_089E0CA4(c);
+            c->r[5] = *W(c->r[16] + 4);
+            ARG(0) = 0xFFFFFFFFu; f_089E0CAC(c);
+            ARG(0) = c->r[16] + 0x48; f_089E0CE4(c);
+            c->f[12] = *W(c->r[16] + 12);
+            c->f[13] = *W(c->r[16] + 16);
+            c->f[14] = *W(c->r[16] + 20);
+            ARG(0) = 0; f_089E0CCC(c);
+            c->r[5] = *W(c->r[16] + 48);
+            c->r[6] = *W(c->r[16] + 52);
+            c->r[7] = *W(c->r[16] + 56);
+            ARG(0) = 0; f_089E0CD4(c);
+            c->f[12] = *W(c->r[16] + 36);
+            c->f[13] = *W(c->r[16] + 40);
+            c->f[14] = *W(c->r[16] + 44);
+            ARG(0) = 0; f_089E0CEC(c);
+            ARG(0) = *W(c->r[16] + 88); f_089E0CF4(c);
+            ARG(0) = *W(c->r[16] + 92); f_089E0D4C(c);
+            c->r[19] += 1;
+        }
+        c->r[18] += 1;
+        ARG(0) = (int32_t)c->r[18] < 8;
+        c->r[17] += 4;
+    } while (ARG(0) != 0);
+    ARG(0) = c->r[19]; f_089E0DBC(c);
+    c->r[5] = 0x08AD9258u;
+    ARG(0) = *W(0x08AD9258u);
+    c->r[6] = *W(c->r[5] + 8);
+    c->r[5] = *W(c->r[5] + 4); f_089E0B64(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+

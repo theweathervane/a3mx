@@ -787,3 +787,161 @@ SFA_FUNC(08881BEC, select_frames) {
     *W(n + 104) = 0;
     *H(FADE_GAME_SEL) = 0xFF;
 }
+
+#include "../guest_mem.h"
+
+void f_08808424(Cpu *c);
+void f_088139CC(Cpu *c);
+void f_088D7EA0(Cpu *c);
+
+/* The round reset: 0x088D7EA0 (1); unless 0x08E75C52 is 2, 0x088139CC (2), the camera and 0x092E5FF8
+ * reset, the current voice's (0x08E76088 + 0xD8 * 0x08E76084) fields cleared and 0x08808424 (10);
+ * then 0x088D7EA0 (0). */
+SFA_FUNC(088148A4, round_reset) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) = 1; f_088D7EA0(c);
+    ARG(1) = *H(0x08E75C52u);
+    ARG(0) = 2;
+    if (ARG(1) != ARG(0)) {
+        ARG(0) = 2; f_088139CC(c);
+        ARG(0) = 0x092E88A0u;
+        ARG(1) = 2;
+        *H(ARG(0) + 90) = 0;
+        *B(ARG(0) + 123) = (uint8_t)ARG(1);
+        ARG(1) = 0x01400000u;
+        *W(ARG(0) + 8) = ARG(1);
+        ARG(0) = 0x092E5F78u;
+        ARG(1) = *B(0x08E76084u);
+        ARG(2) = 0x60;
+        *H(ARG(0) + 128) = (uint16_t)ARG(2);
+        ARG(0) = ARG(1) << 5;
+        ARG(1) = ARG(0) - ARG(1);
+        ARG(1) <<= 3;
+        ARG(0) = ARG(1) - ARG(0);
+        ARG(1) = 0x08E76088u;
+        ARG(0) += ARG(1);
+        *B(ARG(0) + 202) = 0;
+        *B(ARG(0) + 203) = 0;
+        *H(ARG(0) + 208) = 0;
+        *B(ARG(0) + 204) = 0;
+        ARG(0) = 0xA; f_08808424(c);
+    }
+    ARG(0) = 0; f_088D7EA0(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088054F0(Cpu *c);
+void f_088075F8(Cpu *c);
+void f_088D7EA0(Cpu *c);
+
+/* (): 0x088D7EA0 (1); the current 0x08E76088 entry (216 bytes each, by 0x08E76084) cleared at
+ * +202..+208, the three +132 words copied from 0x08A0562C/0x08A056D4/0x08A0577C, 0x088075F8
+ * (0x08A03184 word, 0, 0); then 0x088054F0 (1) until 0x08E7606C is set, and 0x088D7EA0 (0). */
+SFA_FUNC(08815074, wait_load_entry) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = 1; f_088D7EA0(c);
+    ARG(0) = *B(0x08E76084u);
+    ARG(1) = ARG(0) << 5;
+    ARG(0) = ARG(1) - ARG(0);
+    ARG(0) <<= 3;
+    ARG(0) -= ARG(1);
+    ARG(1) = 0x08E76088u;
+    ARG(0) += ARG(1);
+    *B(ARG(0) + 202) = 0;
+    *B(ARG(0) + 203) = 0;
+    *H(ARG(0) + 208) = 0;
+    ARG(1) = 0x08A03140u;
+    *B(ARG(0) + 204) = 0;
+    ARG(0) = *W(ARG(1) + 68);
+    ARG(1) = *W(0x08A0562Cu + 132);
+    ARG(2) = 0x08E75AD8u;
+    *W(ARG(2) + 132) = ARG(1);
+    ARG(1) = *W(0x08A056D4u + 132);
+    ARG(2) = 0x092D9D40u;
+    *W(ARG(2) + 132) = ARG(1);
+    ARG(1) = *W(0x08A0577Cu + 132);
+    ARG(2) = 0x092D9E00u;
+    *W(ARG(2) + 132) = ARG(1);
+    ARG(1) = 0;
+    ARG(2) = 0; f_088075F8(c);
+    ARG(0) = *B(c->r[16] + 4);
+    while (ARG(0) == 0) {
+        ARG(0) = 1; f_088054F0(c);
+        ARG(0) = *B(c->r[16] + 4);
+    }
+    ARG(0) = 0; f_088D7EA0(c);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088054F0(Cpu *c);
+void f_088075F8(Cpu *c);
+void f_0880AEA8(Cpu *c);
+void f_088D7EA0(Cpu *c);
+void f_089E04EC(Cpu *c);
+
+/* (): 0x088D7EA0 (1); the first time (0x08E75B4C clear) three 0x089E04EC buffers (0x4400, 0x2F400,
+ * 0x400) hung on 0x08A055EC.. and the three +116 slots, the current 0x08E76088 entry cleared and
+ * 0x088075F8 (0x08A03180 word, 0, 0) with 0x088054F0 (1) until 0x08E7606C is set; then 0x0880AEA8
+ * (1, 0x092D9E74 word, 0, 0, 0x1D) and 0x088D7EA0 (0). */
+SFA_FUNC(08814770, load_buffers_once) {
+    c->r[29] -= 0x40;
+    *W(c->r[29] + 32) = c->r[16];
+    *W(c->r[29] + 36) = c->r[17];
+    *W(c->r[29] + 40) = c->r[18];
+    *W(c->r[29] + 44) = c->r[19];
+    *W(c->r[29] + 48) = c->r[31];
+    ARG(0) = 1; f_088D7EA0(c);
+    ARG(0) = *W(c->r[16] + 116);
+    if (ARG(0) == 0) {
+        ARG(0) = 0x4400; f_089E04EC(c);
+        ARG(0) = 0x2F400; f_089E04EC(c);
+        ARG(0) = 0x400; f_089E04EC(c);
+        ARG(0) = 0x08A055DCu;
+        *W(ARG(0) + 16) = c->r[18];
+        *W(c->r[16] + 116) = c->r[18];
+        *W(ARG(0) + 20) = c->r[19];
+        ARG(1) = 0x092D9D40u;
+        *W(ARG(1) + 116) = c->r[19];
+        ARG(1) = *B(0x08E76084u);
+        *W(ARG(0) + 24) = c->r[2];
+        ARG(0) = ARG(1) << 5;
+        ARG(1) = ARG(0) - ARG(1);
+        ARG(1) <<= 3;
+        ARG(0) = ARG(1) - ARG(0);
+        ARG(1) = 0x08E76088u;
+        *W(c->r[17] + 116) = c->r[2];
+        ARG(0) += ARG(1);
+        *B(ARG(0) + 202) = 0;
+        *B(ARG(0) + 203) = 0;
+        *H(ARG(0) + 208) = 0;
+        ARG(1) = 0x08A03140u;
+        *B(ARG(0) + 204) = 0;
+        ARG(0) = *W(ARG(1) + 64);
+        ARG(1) = 0;
+        ARG(2) = 0; f_088075F8(c);
+        ARG(0) = *B(c->r[16] + 4);
+        while (ARG(0) == 0) {
+            ARG(0) = 1; f_088054F0(c);
+            ARG(0) = *B(c->r[16] + 4);
+        }
+    }
+    ARG(1) = *W(c->r[17] + 116);
+    ARG(0) = 1;
+    ARG(2) = 0;
+    ARG(3) = 0;
+    c->r[8] = 0x1D; f_0880AEA8(c);
+    ARG(0) = 0; f_088D7EA0(c);
+
+    c->r[31] = *W(c->r[29] + 48);
+    c->r[29] += 0x40;
+}
+

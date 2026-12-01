@@ -223,3 +223,11 @@ SFA_FUNC(089E5838, sound_requests_run) {
     c->r[31] = sv[4]; c->r[29] += 0x40;
 }
 
+
+
+/* Tail of the music request run: its 0x20 frame (ra at +16) popped. */
+SFA_FUNC(089E5B24, music_requests_end) {
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+

@@ -1019,3 +1019,70 @@ SFA_FUNC(08870B30, air_or_ground_hit_check) {
     frame_out_tails474(c);
 }
 
+
+
+void f_0886469C(Cpu *c);
+void f_0886E758(Cpu *c);
+void f_0886E9A0(Cpu *c);
+
+/* (fighter): reset its guard and hit settings (+251 set, +252 0x9A, +284 3, +286 0x1CE, +573 0x12,
+ * owner's +127 10; from +366 when it is not 0x90), +192..+194 cleared, 0x0886E9A0 or 0x0886E758 by
+ * +792 bit 30; then grounded 0x0886469C, or airborne its y step at most -0x50. */
+SFA_FUNC(0886DC78, reset_guard_state) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    c->r[5] = *W(c->r[16] + 92);
+    *B(c->r[16] + 270) = 0;
+    *B(c->r[16] + 237) = 0;
+    ARG(0) = 1;
+    *B(c->r[16] + 656) = 0;
+    c->r[6] = 0x9A;
+    *B(c->r[16] + 251) = (uint8_t)ARG(0);
+    ARG(0) = 3;
+    *H(c->r[16] + 252) = (uint16_t)c->r[6];
+    c->r[6] = 0x1CE;
+    *H(c->r[16] + 284) = (uint16_t)ARG(0);
+    ARG(0) = 0x12;
+    *H(c->r[16] + 286) = (uint16_t)c->r[6];
+    *B(c->r[16] + 573) = (uint8_t)ARG(0);
+    ARG(0) = 0xA;
+    *B(c->r[5] + 127) = (uint8_t)ARG(0);
+    ARG(0) = (uint32_t)S16(c->r[16] + 366);
+    c->r[6] = 0x90;
+    *W(c->r[29] + 20) = c->r[31];
+    {
+        int same = ARG(0) == c->r[6];
+        c->r[6] = ARG(0) + ARG(0);
+        if (!same) {
+            c->r[6] = ARG(0) + c->r[6];
+            *H(c->r[16] + 252) = (uint16_t)ARG(0);
+            ARG(0) = (uint32_t)((int32_t)ARG(0) >> 4);
+            *H(c->r[16] + 286) = (uint16_t)c->r[6];
+            ARG(0) += 2;
+            *B(c->r[5] + 127) = (uint8_t)ARG(0);
+            ARG(0) = (uint32_t)S8(c->r[5] + 127) + 6;
+            *B(c->r[16] + 573) = (uint8_t)ARG(0);
+        }
+    }
+    *B(c->r[16] + 192) = 0;
+    ARG(0) = *W(c->r[16] + 792);
+    *B(c->r[16] + 193) = 0;
+    c->r[5] = 0x40000000;
+    ARG(0) &= c->r[5];
+    *B(c->r[16] + 194) = 0;
+    if (ARG(0) != 0) { ARG(0) = c->r[16]; f_0886E9A0(c); }
+    else { ARG(0) = c->r[16]; f_0886E758(c); }
+    ARG(0) = (uint32_t)S8(c->r[16] + 73);
+    if (ARG(0) == 0) { ARG(0) = c->r[16]; f_0886469C(c); }
+    else {
+        ARG(0) = *W(c->r[16] + 108);
+        int down = (int32_t)ARG(0) < 0;
+        ARG(0) = 0xFFFFFFB0u;
+        if (!down) *W(c->r[16] + 108) = ARG(0);
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+

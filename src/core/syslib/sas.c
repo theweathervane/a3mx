@@ -451,3 +451,229 @@ SFA_FUNC(089ECA14, sound_core_start_rest) {
     c->r[2] = 0;
     c->r[29] += 0x20;
 }
+
+
+/* Tails of the channel release: 0. */
+SFA_FUNC(089EAF58, channel_release_zero_a) { c->r[3] = 0; c->r[2] = 0; }
+
+SFA_FUNC(089EB208, channel_release_zero_b) { ARG(3) = 0; c->r[2] = 0; }
+
+SFA_FUNC(089EB328, channel_release_zero_c) { ARG(3) = 0; c->r[2] = 0; }
+
+SFA_FUNC(089EB3C4, channel_release_zero_d) { c->r[3] = 0; c->r[2] = 0; }
+
+/* Tails of the channel rest. */
+SFA_FUNC(089EBE28, channel_rest_end) {
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[16] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+SFA_FUNC(089EC0E0, channel_rest_32_v1) { *W(c->r[2] + 32) = c->r[3]; }
+
+SFA_FUNC(089EC3F0, channel_rest_32_sum) {
+    ARG(1) = c->r[9] + c->r[10];
+    *W(ARG(0) + 32) = ARG(1);
+}
+
+/* Tail of the voice key-off: a 0x10 frame popped. */
+SFA_FUNC(089ECBE0, voice_key_off_end) { c->r[29] += 0x10; }
+
+
+
+/* Tail of the channel release: the channel v1's state cleared (+8 a0), 0 returned, s0..s3 and
+ * ra restored and the 0x20 frame popped. */
+SFA_FUNC(089EAD70, channel_release_clear) {
+    static const uint8_t zero[] = { 32, 28, 48, 52, 40, 44, 36, 16, 20 };
+    uint32_t ch = c->r[3];
+    *W(ch + 8) = ARG(0);
+    for (unsigned k = 0; k < sizeof zero; k++) *W(ch + zero[k]) = 0;
+    c->r[3] = 0;
+    c->r[31] = *W(c->r[29] + 16);
+    for (int k = 0; k < 4; k++) c->r[16 + k] = *W(c->r[29] + 4 * k);
+    c->r[2] = 0;
+    c->r[29] += 0x20;
+}
+
+
+
+/* Tail of the channel rest: entry t0 (of a1 bytes each) of the t2 + 0x2AE4 table has its +28 and
+ * +32 cleared. */
+SFA_FUNC(089EC14C, channel_entry_clear) {
+    int64_t m = (int64_t)(int32_t)c->r[8] * (int32_t)ARG(1);
+    c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+    c->r[12] = c->r[10] + 0x2AE4;
+    c->r[11] = c->lo;
+    c->r[10] = c->r[11] + c->r[12];
+    *W(c->r[10] + 28) = 0;
+    *W(c->r[10] + 32) = 0;
+}
+
+
+
+/* (ch): channel ch's (under 8) +28 word of the 0x08E72AE4 table (0x4C each), else 0x80440005. */
+SFA_FUNC(089EB0C4, channel_word28) {
+    c->r[2] = 0x80440000u;
+    ARG(1) = ARG(0) < 8;
+    c->r[3] = 0x80440005u;
+    if (ARG(1) != 0) {
+        int64_t m = (int64_t)(int32_t)ARG(0) * 0x4C;
+        c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+        c->r[3] = 0x08E72AE4u;
+        ARG(1) = c->lo;
+        ARG(0) = ARG(1) + c->r[3];
+        c->r[3] = *W(ARG(0) + 28);
+    }
+    c->r[2] = c->r[3];
+}
+
+
+
+/* (ch): channel ch (under 8) of the 0x08E72AE4 table taken (+28 1) when free: 0, else
+ * 0x80440005. */
+SFA_FUNC(089EB7C0, channel_take) {
+    c->r[2] = 0x80440000u;
+    c->r[3] = ARG(0) < 8;
+    ARG(1) = 0x80440005u;
+    if (c->r[3] != 0) {
+        c->r[3] = 0x4C;
+        int64_t m = (int64_t)(int32_t)ARG(0) * 0x4C;
+        c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+        ARG(0) = 0x08E72AE4u;
+        ARG(3) = c->lo;
+        c->r[3] = ARG(3) + ARG(0);
+        ARG(2) = *W(c->r[3] + 28);
+        if (ARG(2) == 0) {
+            ARG(1) = 0;
+            *W(c->r[3] + 28) = 1;
+        }
+    }
+    c->r[2] = ARG(1);
+}
+
+
+
+/* The channel table at 0x08E72AE4 (0x4C each). */
+static uint32_t channel_at(Cpu *c, uint32_t ch) {
+    int64_t m = (int64_t)(int32_t)ch * 0x4C;
+    c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+    return c->lo + 0x08E72AE4u;
+}
+
+/* (ch, a, b): channel ch's +8 / +12 set (each up to 0x1000): 0, 0x80440005 (bad channel) or
+ * 0x8044000A. */
+SFA_FUNC(089EAF9C, channel_range_set) {
+    uint32_t r = 0x80440005u;
+    if (ARG(0) < 8) {
+        r = 0x8044000Au;
+        if (ARG(1) < 0x1001 && ARG(2) < 0x1001) {
+            uint32_t e = channel_at(c, ARG(0));
+            r = 0;
+            *W(e + 12) = ARG(2);
+            *W(e + 8) = ARG(1);
+        }
+    }
+    c->r[2] = r;
+}
+
+/* (ch, pa, pb): channel ch's +8 / +12 into *pa / *pb. */
+SFA_FUNC(089EAFF8, channel_range_get) {
+    uint32_t r = 0x80440005u;
+    if (ARG(0) < 8) {
+        r = 0x8044000Au;
+        if (ARG(1) != 0 && ARG(2) != 0) {
+            uint32_t e = channel_at(c, ARG(0));
+            r = 0;
+            *W(ARG(1)) = *W(e + 8);
+            *W(ARG(2)) = *W(e + 12);
+        }
+    }
+    c->r[2] = r;
+}
+
+/* (ch, m): channel ch's mode (1 or 2) in the low byte of +24. */
+SFA_FUNC(089EB700, channel_mode_set) {
+    uint32_t r = 0x80440005u;
+    if (ARG(0) < 8) {
+        r = 0x80440008u;
+        if (ARG(1) - 1 < 2) {
+            uint32_t e = channel_at(c, ARG(0));
+            r = 0;
+            *W(e + 24) = (*W(e + 24) & 0xFFFFFF00u) | ARG(1);
+        }
+    }
+    c->r[2] = r;
+}
+
+/* (ch): a taken channel ch has its 0x08E72D44 twin's +28 cleared and +24's 0x140000 set. */
+SFA_FUNC(089EB760, channel_release_mark) {
+    uint32_t r = 0x80440005u;
+    if (ARG(0) < 8) {
+        uint32_t e = channel_at(c, ARG(0));
+        r = 0;
+        if (*W(e + 28) != 0) {
+            *W(c->lo + 0x08E72D44u + 28) = 0;
+            *W(e + 24) |= 0x140000;
+        }
+    }
+    c->r[2] = r;
+}
+
+
+
+void f_089EB328(Cpu *c);
+void f_089EBE28(Cpu *c);
+void f_089EC0E0(Cpu *c);
+
+/* Tail of the channel release (t1 the channel): taken (+28 1) with +8 a1, +12 a2 and the rest
+ * cleared; then 0 (0x089EB328). */
+SFA_FUNC(089EB334, channel_take_set) {
+    c->r[3] = 1;
+    *W(ARG(3) + 28) = 1;
+    *W(ARG(3) + 8) = ARG(1);
+    *W(ARG(3) + 12) = ARG(2);
+    *W(ARG(3) + 44) = 0;
+    *W(ARG(3) + 32) = 0;
+    *W(ARG(3) + 48) = 0;
+    *W(ARG(3) + 52) = 0;
+    *W(ARG(3) + 40) = 0;
+    f_089EB328(c);
+}
+
+/* Tail of the channel rest: ra from +8, then the end 0x089EBE28. */
+SFA_FUNC(089EBE24, channel_rest_end_ra) {
+    c->r[31] = *W(c->r[29] + 8);
+    f_089EBE28(c);
+}
+
+/* Tails of the channel rest: entry t0 (of a0 bytes) of the t2 + 0x2AE4 table, its +32 plus
+ * 0x38 / 0x70 into the next 0x089EC0E0; or the lo product plus a0 with v1 less t1. */
+SFA_FUNC(089EC0C8, channel_rest_next_38) {
+    int64_t m = (int64_t)(int32_t)c->r[8] * (int32_t)ARG(0);
+    c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+    c->r[14] = c->r[10] + 0x2AE4;
+    ARG(2) = c->lo;
+    c->r[2] = ARG(2) + c->r[14];
+    c->r[8] = *W(c->r[2] + 32);
+    c->r[3] = c->r[8] + 0x38;
+    f_089EC0E0(c);
+}
+
+SFA_FUNC(089EC1A8, channel_rest_next_70) {
+    int64_t m = (int64_t)(int32_t)c->r[8] * (int32_t)ARG(0);
+    c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+    c->r[24] = c->r[10] + 0x2AE4;
+    ARG(1) = c->lo;
+    c->r[2] = ARG(1) + c->r[24];
+    c->r[8] = *W(c->r[2] + 32);
+    c->r[3] = c->r[8] + 0x70;
+    f_089EC0E0(c);
+}
+
+SFA_FUNC(089EC314, channel_rest_next_lo) {
+    c->r[2] = c->lo;
+    c->r[3] = c->r[3] - c->r[9];
+    c->r[2] = c->r[2] + ARG(0);
+    f_089EC0E0(c);
+}
+

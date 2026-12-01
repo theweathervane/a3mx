@@ -460,3 +460,121 @@ SFA_FUNC(0887A990, b6b8_b7cc_or_count_506_b) {
     frame_s0_out_tails453(c);
 }
 
+
+
+void f_0887B1A8(Cpu *c);
+void f_0887B6B8(Cpu *c);
+void f_0887B7CC(Cpu *c);
+void f_0887BB9C(Cpu *c);
+
+/* (obj): 0x0887B7CC when 0x0887B6B8 is set; else 0x0887B1A8 when 0x0887BB9C is. */
+SFA_FUNC(0887AA1C, by_b6b8_or_bb9c) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    f_0887B6B8(c);
+    if (c->r[2] != 0) { ARG(0) = c->r[16]; f_0887B7CC(c); }
+    else {
+        ARG(0) = c->r[16]; f_0887BB9C(c);
+        if (c->r[2] != 0) { ARG(0) = c->r[16]; f_0887B1A8(c); }
+    }
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08879C00(Cpu *c);
+void f_0887B1A8(Cpu *c);
+void f_0887B6B8(Cpu *c);
+void f_0887B7CC(Cpu *c);
+
+/* (fighter): 0x0887B7CC when 0x0887B6B8 is set; else 0x0887B1A8 unless its owner (+92) has +536 set
+ * and a live target (+228, +4 set) that 0x08879C00 (its +296) puts above +490. */
+SFA_FUNC(0887A754, target_check_b1a8) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    f_0887B6B8(c);
+    if (c->r[2] != 0) { ARG(0) = c->r[16]; f_0887B7CC(c); goto done; }
+    ARG(0) = *W(c->r[16] + 92);
+    c->r[5] = *B(ARG(0) + 536);
+    if (c->r[5] == 0) { ARG(0) = c->r[16]; f_0887B1A8(c); goto done; }
+    ARG(0) = *W(ARG(0) + 228);
+    if (ARG(0) == 0) { ARG(0) = c->r[16]; f_0887B1A8(c); goto done; }
+    c->r[5] = *B(ARG(0) + 4);
+    {
+        int live = c->r[5] != 0;
+        c->r[5] = ARG(0);
+        if (!live) { ARG(0) = c->r[16]; f_0887B1A8(c); goto done; }
+    }
+    c->r[6] = *W(c->r[5] + 296);
+    ARG(0) = c->r[16]; f_08879C00(c);
+    ARG(0) = (uint32_t)S16(c->r[16] + 490);
+    ARG(0) = (int32_t)ARG(0) < (int32_t)c->r[2];
+    if (ARG(0) == 0) { ARG(0) = c->r[16]; f_0887B1A8(c); }
+done:
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08879C00(Cpu *c);
+void f_0887A10C(Cpu *c);
+
+/* (fighter, script): +490 from the script's half; with the owner's +536 set and its +228 entry in
+ * step 1 and +490 below 0x08879C00 (owner's +296) the move is started here (+482 cleared, +483 7,
+ * state 1/0/0/0) and the next script address returned; otherwise 0x0887A10C (fighter, script + 2). */
+SFA_FUNC(08877928, script_wait_or_a10c) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 20) = c->r[17];
+    c->r[17] = ARG(0);
+    ARG(0) = *W(c->r[17] + 92);
+    c->r[6] = (uint32_t)S16(c->r[5]);
+    *H(c->r[17] + 490) = (uint16_t)c->r[6];
+    c->r[6] = *B(ARG(0) + 536);
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 24) = c->r[31];
+    c->r[16] = c->r[5] + 2;
+    uint32_t ra = 0x088779F0u;
+    if (c->r[6] != 0) {
+        c->r[5] = *W(ARG(0) + 228);
+        ra = 0x088779D0u;
+        if (c->r[5] != 0) {
+            c->r[6] = *B(c->r[5] + 4);
+            c->r[7] = 1;
+            ra = 0x088779B4u;
+            if (c->r[6] == c->r[7]) {
+                c->r[6] = *W(ARG(0) + 296);
+                ARG(0) = c->r[17]; f_08879C00(c);
+                ARG(0) = (uint32_t)S16(c->r[17] + 490);
+                ARG(0) = (int32_t)ARG(0) < (int32_t)c->r[2];
+                int start = ARG(0) != 0;
+                ARG(0) = 7;
+                ra = 0x08877998u;
+                if (start) {
+                    *B(c->r[17] + 482) = 0;
+                    c->r[5] = 1;
+                    *B(c->r[17] + 483) = (uint8_t)ARG(0);
+                    *B(c->r[17] + 4) = (uint8_t)c->r[5];
+                    *B(c->r[17] + 7) = 0;
+                    *B(c->r[17] + 6) = 0;
+                    *B(c->r[17] + 5) = 0;
+                    c->r[2] = c->r[16];
+                    goto done;
+                }
+            }
+        }
+    }
+    ARG(0) = c->r[17];
+    c->r[5] = c->r[16]; c->r[31] = ra; f_0887A10C(c);
+done:
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+

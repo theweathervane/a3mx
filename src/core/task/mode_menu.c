@@ -982,3 +982,49 @@ SFA_FUNC(088AF3E0, mode_panel_setup) {
     ARG(0) = 1; ARG(1) = colours; ARG(2) = 0; ARG(3) = 0x20; c->r[8] = 8; f_0880AEA8(c);
     *W(o + 96) += 1;
 }
+
+
+void f_0880B6CC(Cpu *c);
+void f_08822600(Cpu *c);
+void f_08837690(Cpu *c);
+void f_0883771C(Cpu *c);
+void f_0889682C(Cpu *c);
+void f_088D5E44(Cpu *c);
+void f_088E2304(Cpu *c);
+void f_088E36EC(Cpu *c);
+
+/* (tail, a0 the count, s0 the menu): with fewer than 2 and 0x088E36EC, the page (+4) on by 2 with
+ * +6 / +8 cleared; in the confirm form 0x088E2304 and +157 set with +32 / +33 / +59 cleared; then
+ * 0x08822600 and 0x0889682C; then the shared passes and the end of frame; s0 and ra restored from
+ * the 0x10 frame. */
+SFA_FUNC(08893E78, menu_page_tail_b) {
+    ARG(0) = (int32_t)ARG(0) < 2;
+    if (ARG(0) != 0) {
+        f_088E36EC(c);
+        if (c->r[2] != 0) {
+            ARG(0) = *H(c->r[16] + 4);
+            *H(c->r[16] + 8) = 0;
+            ARG(0) += 2;
+            *H(c->r[16] + 4) = (uint16_t)ARG(0);
+            *H(c->r[16] + 6) = 0;
+            f_088D5E44(c);
+            if (c->r[2] != 0) {
+                f_088E2304(c);
+                ARG(0) = 1;
+                *B(c->r[16] + 157) = (uint8_t)ARG(0);
+                *B(c->r[16] + 33) = 0;
+                *B(c->r[16] + 32) = 0;
+                *B(c->r[16] + 59) = 0;
+            }
+            f_08822600(c);
+            f_0889682C(c);
+        }
+    }
+    f_08837690(c);
+    f_0883771C(c);
+    f_0880B6CC(c);
+    c->r[16] = *W(c->r[29]);
+    c->r[31] = *W(c->r[29] + 4);
+    c->r[29] += 0x10;
+}
+

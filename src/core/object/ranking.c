@@ -934,3 +934,190 @@ SFA_FUNC(08893004, ranking_insert_3004) {
     c->r[31] = *W(c->r[29] + 44);
     c->r[29] += 0x30;
 }
+
+
+void f_0881CE4C(Cpu *c);
+void f_0887C6E4(Cpu *c);
+void f_089E11C8(Cpu *c);
+
+/* (tail, s0 the screen): its palettes (+0x100.. +0x280) copied from 0x09335A60.., 0x092E0980 set,
+ * 0x0881CE4C (0, 1) and sound 0x107; s0..s2 and ra restored from the 0x20 frame. */
+SFA_FUNC(088BC3C0, screen_palettes_tail) {
+    ARG(0) = c->r[16] + 0x100; c->r[6] = 0x10; c->r[5] = 0x09335A60u; f_089E11C8(c);
+    ARG(0) = c->r[16] + 0x120; c->r[6] = 0x10; c->r[5] = 0x09335AC0u; f_089E11C8(c);
+    ARG(0) = c->r[16] + 0x140; c->r[6] = 0x10; c->r[5] = 0x09335A80u; f_089E11C8(c);
+    ARG(0) = c->r[16] + 0x160; c->r[6] = 0x20; c->r[5] = 0x09335AE0u; f_089E11C8(c);
+    ARG(0) = c->r[16] + 0x280; c->r[6] = 0x10; c->r[5] = 0x09335B60u; f_089E11C8(c);
+    ARG(0) = 1;
+    c->r[5] = 0x092E0000u;
+    *W(c->r[5] + 2432) = ARG(0);
+    ARG(0) = 0;
+    c->r[5] = 1; f_0881CE4C(c);
+    ARG(0) = 0x107; f_0887C6E4(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[31] = *W(c->r[29] + 28);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08891FA0(Cpu *c);
+void f_0889280C(Cpu *c);
+
+/* (menu): both sides' records step (0x0889280C at +341 0, 0x08891FA0 at 1); once both are at 2 the
+ * page (+8) on. */
+SFA_FUNC(08892938, both_sides_ready) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 28) = c->r[19];
+    c->r[19] = 0x092E3EA0u;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    *W(c->r[29] + 24) = c->r[18];
+    ARG(0) = (uint32_t)S8(c->r[19] + 341);
+    c->r[18] = 0x092E4338u;
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 32) = c->r[31];
+    c->r[17] = 2;
+    if (ARG(0) == 0) { ARG(0) = c->r[19]; f_0889280C(c); }
+    else {
+        c->r[5] = 1;
+        if (ARG(0) == c->r[5]) { ARG(0) = c->r[19]; f_08891FA0(c); }
+    }
+    ARG(0) = (uint32_t)S8(c->r[18] + 341);
+    c->r[5] = 1;
+    if (ARG(0) == 0) { ARG(0) = c->r[18]; f_0889280C(c); }
+    else if (ARG(0) == c->r[5]) { ARG(0) = c->r[18]; f_08891FA0(c); }
+    ARG(0) = (uint32_t)S8(c->r[19] + 341);
+    if (ARG(0) == c->r[17]) {
+        ARG(0) = (uint32_t)S8(c->r[18] + 341);
+        if (ARG(0) == c->r[17]) {
+            ARG(0) = *H(c->r[16] + 8) + 1;
+            *H(c->r[16] + 8) = (uint16_t)ARG(0);
+        }
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_088937D4(Cpu *c);
+
+/* (a, b): the ranking entry. Unless 0x088937D4 rejects the last row of the 0x08A07628 table
+ * (+0x90, or +0x130 off stage 4 by 0x092E1228's +79) both +460 get 0xA and a's +474 -1; else the
+ * rows above the place shift down (0x088937D4 per row, at most 9), both +460 the place and +474 1,
+ * the row filled: "CAP"/"COM" per side by 0x08E75945 (clearing +474 for a COM), the two +448
+ * characters, a's +450, +478, +472 and +469..+471. */
+SFA_FUNC(088935D8, ranking_entry_add) {
+    c->r[29] -= 0x40;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    c->r[7] = (uint32_t)S8(0x092E1228u + 79);
+    ARG(0) = 0x08A07628u;
+    c->r[6] = 4;
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[18];
+    *W(c->r[29] + 28) = c->r[19];
+    *W(c->r[29] + 32) = c->r[20];
+    *W(c->r[29] + 36) = c->r[21];
+    *W(c->r[29] + 40) = c->r[22];
+    *W(c->r[29] + 44) = c->r[23];
+    *W(c->r[29] + 48) = c->r[31];
+    c->r[17] = c->r[5];
+    c->r[18] = c->r[7] != c->r[6] ? ARG(0) + 0xA0 + 0x90 : ARG(0) + 0x90;
+    ARG(0) = c->r[16];
+    c->r[5] = c->r[18]; f_088937D4(c);
+    ARG(0) = 0xA;
+    if (c->r[2] == 0) {
+        *B(c->r[16] + 460) = 0xA;
+        *B(c->r[17] + 460) = 0xA;
+        ARG(0) = 0xFFFFFFFFu;
+        *B(c->r[16] + 474) = 0xFF;
+        goto out;
+    }
+    c->r[22] = 0x08E75910u;
+    c->r[19] = 9;
+    c->r[21] = 1;
+    c->r[23] = 0x43;
+    c->r[20] = c->r[18];
+    for (;;) {
+        c->r[18] = c->r[20] - 16;
+        ARG(0) = c->r[16];
+        c->r[5] = c->r[18]; f_088937D4(c);
+        ARG(0) = c->r[18];
+        if (c->r[2] == 0) break;
+        for (c->r[5] = 0; c->r[5] < 0x10; ) {
+            c->r[6] = *B(ARG(0));
+            c->r[5] += 1;
+            *B(c->r[20]) = (uint8_t)c->r[6];
+            ARG(0) += 1;
+            c->r[20] += 1;
+        }
+        c->r[6] = 0;
+        c->r[19] -= 1;
+        c->r[20] = c->r[18];
+        if (c->r[19] == 0) break;
+    }
+    *B(c->r[16] + 460) = (uint8_t)c->r[19];
+    *B(c->r[17] + 460) = (uint8_t)c->r[19];
+    *B(c->r[16] + 474) = (uint8_t)c->r[21];
+    *B(c->r[17] + 474) = (uint8_t)c->r[21];
+    ARG(0) = (uint32_t)S8(c->r[16] + 337);
+    c->r[5] = (uint32_t)S8(c->r[22] + 53);
+    ARG(0) = c->r[5] & (c->r[21] << (ARG(0) & 31));
+    {
+        int human = ARG(0) != 0;
+        ARG(0) = human ? 0x41 : 0x4F;
+        c->r[5] = human ? 0x50 : 0x4D;
+        *B(c->r[20]) = (uint8_t)c->r[23];
+        *B(c->r[20] + 1) = (uint8_t)ARG(0);
+        *B(c->r[20] + 2) = (uint8_t)c->r[5];
+        if (!human) *B(c->r[16] + 474) = 0;
+    }
+    ARG(0) = (uint32_t)S8(c->r[17] + 337);
+    c->r[5] = (uint32_t)S8(c->r[22] + 53);
+    c->r[21] = c->r[5] & (c->r[21] << (ARG(0) & 31));
+    {
+        int human = c->r[21] != 0;
+        ARG(0) = human ? 0x41 : 0x4F;
+        c->r[5] = human ? 0x50 : 0x4D;
+        *B(c->r[20] + 4) = (uint8_t)c->r[23];
+        *B(c->r[20] + 5) = (uint8_t)ARG(0);
+        *B(c->r[20] + 6) = (uint8_t)c->r[5];
+        if (!human) *B(c->r[17] + 474) = 0;
+    }
+    c->r[23] = (uint32_t)S8(c->r[16] + 448);
+    *B(c->r[20] + 8) = (uint8_t)c->r[23];
+    ARG(0) = (uint32_t)S8(c->r[17] + 448);
+    *B(c->r[20] + 9) = (uint8_t)ARG(0);
+    ARG(0) = (uint32_t)S8(c->r[16] + 450);
+    *B(c->r[20] + 10) = (uint8_t)ARG(0);
+    ARG(0) = *H(c->r[16] + 478);
+    *B(c->r[20] + 12) = (uint8_t)ARG(0);
+    ARG(0) = (uint32_t)S8(c->r[16] + 472);
+    *B(c->r[20] + 11) = (uint8_t)ARG(0);
+    ARG(0) = (uint32_t)S8(c->r[16] + 469);
+    *B(c->r[20] + 13) = (uint8_t)ARG(0);
+    ARG(0) = (uint32_t)S8(c->r[16] + 470);
+    *B(c->r[20] + 14) = (uint8_t)ARG(0);
+    ARG(0) = (uint32_t)S8(c->r[16] + 471);
+    *B(c->r[20] + 15) = (uint8_t)ARG(0);
+out:
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[20] = *W(c->r[29] + 32);
+    c->r[21] = *W(c->r[29] + 36);
+    c->r[22] = *W(c->r[29] + 40);
+    c->r[23] = *W(c->r[29] + 44);
+    c->r[31] = *W(c->r[29] + 48);
+    c->r[29] += 0x40;
+}
+

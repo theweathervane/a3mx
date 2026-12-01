@@ -333,3 +333,91 @@ SFA_FUNC(08804360, startup_hook) {
     c->r[29] += 0x10;
 }
 
+
+
+void hle_sceIoLseek(Cpu *c);
+
+/* (tail, v0 the file, a2 / s2 the offset, s1 the whence): the file's seek (sceIoLseek, the offset's
+ * high word from s2's sign) and the 0x10 frame's s0..s2 and ra restored. */
+SFA_FUNC(088044B0, io_lseek_tail) {
+    c->r[7] = (uint32_t)((int32_t)c->r[18] >> 31);
+    ARG(0) = c->r[2];
+    c->r[8] = c->r[17];
+    hle_sceIoLseek(c);
+    c->r[31] = *W(c->r[29] + 12);
+    c->r[18] = *W(c->r[29] + 8);
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[16] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+
+
+void hle_sceIoRead(Cpu *c);
+
+/* (tail, v0 the file or an error, s0 the buffer, s1 the size): the file read (sceIoRead) and its
+ * result returned, or -9 when it never opened (s0, s1 and ra restored from the 0x10 frame). */
+SFA_FUNC(08804748, io_read_tail) {
+    c->r[3] = 0xFFFFFFF7u;
+    if ((int32_t)c->r[2] >= 0) {
+        ARG(0) = c->r[2]; c->r[5] = c->r[16]; c->r[6] = c->r[17];
+        hle_sceIoRead(c);
+        c->r[3] = c->r[2];
+    }
+    c->r[31] = *W(c->r[29] + 8);
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[16] = *W(c->r[29]);
+    c->r[2] = c->r[3];
+    c->r[29] += 0x10;
+}
+
+
+
+void hle_sceIoOpen(Cpu *c);
+
+/* (tail, t5 the C open flags, t4 the access bits): the PSP open flags built (append 8 -> 0x100,
+ * create 0x200, truncate 0x400, exclusive 0x800, 0x4000 -> 0x4) and the file opened (sceIoOpen
+ * (name, flags, 0644)); ra restored from the 0x30 frame. */
+SFA_FUNC(088043D8, io_open_tail) {
+    c->r[24] = c->r[13] & 8;
+    c->r[15] = c->r[12] | 0x100;
+    c->r[14] = c->r[13] & 0x200;
+    if (c->r[24] != 0) c->r[12] = c->r[15];
+    c->r[11] = c->r[13] & 0x400;
+    c->r[8] = c->r[14] | c->r[12];
+    c->r[9] = c->r[13] & 0x800;
+    c->r[2] = c->r[11] | c->r[8];
+    c->r[3] = c->r[9] | c->r[2];
+    c->r[10] = c->r[13] & 0x4000;
+    c->r[7] = c->r[3] | 4;
+    if (c->r[10] != 0) c->r[3] = c->r[7];
+    c->r[6] = 0x1A4;
+    c->r[5] = c->r[3];
+    hle_sceIoOpen(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x30;
+}
+
+
+
+/* An empty stub. */
+SFA_FUNC(089F2F3C, stub_none_5) { (void)c; }
+
+
+
+void f_088043D8(Cpu *c);
+
+/* Tail of the io open: on with t4 2. */
+SFA_FUNC(08804420, io_open_mode2) { c->r[12] = 2; f_088043D8(c); }
+
+
+
+void f_089F2F3C(Cpu *c);
+
+/* (): the word at 4, or the 0x08AD84DC one when it is clear (on through 0x089F2F3C). */
+SFA_FUNC(089F2F24, lib_state_or_default) {
+    c->r[2] = *W(4);
+    if (c->r[2] != 0) { f_089F2F3C(c); return; }
+    c->r[2] = *W(0x08AD84DCu);
+}
+

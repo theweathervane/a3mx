@@ -2757,3 +2757,65 @@ SFA_FUNC(088502FC, bob_with_pairs_tail) {
     c->r[29] += 0x30;
 }
 
+
+
+void f_088214E8(Cpu *c);
+void f_0884F708(Cpu *c);
+void f_0884F738(Cpu *c);
+void f_0884F764(Cpu *c);
+
+/* (obj): unless the round is stopped (0x092E124D / 0x092E125C): first its +82 wait (at the end step
+ * 1 and 0x0884F708), then the +73 timer (at the end 3 again with 0x0884F738) and 0x0884F764; in step
+ * 1 once +82 runs out step 0 with 0x0884F708 and 0x0884F738; then 0x088214E8 (0). */
+SFA_FUNC(0884F630, blink_timers) {
+    c->r[29] -= 0x20;
+    c->r[6] = (uint32_t)S8(0x092E124Du);
+    c->r[5] = (uint32_t)S8(0x092E125Cu);
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = c->r[6] | c->r[5];
+    *W(c->r[29] + 20) = c->r[31];
+    if (ARG(0) == 0) {
+        ARG(0) = (uint32_t)S16(c->r[16] + 82);
+        c->r[5] = *B(c->r[16] + 5);
+        int on = c->r[5] != 0;
+        ARG(0) -= 1;
+        if (!on) {
+            c->r[5] = ARG(0) << 16;
+            *H(c->r[16] + 82) = (uint16_t)ARG(0);
+            ARG(0) = (uint32_t)((int32_t)c->r[5] >> 16);
+            int wait = (int32_t)ARG(0) >= 0;
+            ARG(0) = 1;
+            if (!wait) {
+                *B(c->r[16] + 5) = (uint8_t)ARG(0);
+                ARG(0) = c->r[16]; f_0884F708(c);
+            }
+            ARG(0) = (uint32_t)S8(c->r[16] + 73) - 1;
+            c->r[5] = ARG(0) << 24;
+            *B(c->r[16] + 73) = (uint8_t)ARG(0);
+            ARG(0) = (uint32_t)((int32_t)c->r[5] >> 24);
+            wait = (int32_t)ARG(0) >= 0;
+            ARG(0) = 3;
+            if (!wait) {
+                *B(c->r[16] + 73) = (uint8_t)ARG(0);
+                ARG(0) = c->r[16]; f_0884F738(c);
+            }
+            ARG(0) = c->r[16]; f_0884F764(c);
+        } else {
+            c->r[5] = ARG(0) << 16;
+            *H(c->r[16] + 82) = (uint16_t)ARG(0);
+            ARG(0) = (uint32_t)((int32_t)c->r[5] >> 16);
+            if ((int32_t)ARG(0) < 0) {
+                *B(c->r[16] + 5) = 0;
+                ARG(0) = c->r[16]; f_0884F708(c);
+                ARG(0) = c->r[16]; f_0884F738(c);
+            }
+        }
+    }
+    ARG(0) = c->r[16];
+    c->r[5] = 0; f_088214E8(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+

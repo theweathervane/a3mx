@@ -1436,3 +1436,163 @@ SFA_FUNC(08983384, intro_phases) {
     c->r[29] += 0x20;
 }
 
+
+
+void f_0898333C(Cpu *c);
+
+/* An object's state handler (the table at tab by its +at, signed or not) called, then after. */
+static void state_table(Cpu *c, uint32_t at, int sgn, uint32_t tab, uint32_t back,
+                        void (*after)(Cpu *), uint32_t b2) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    ARG(0) = sgn ? (uint32_t)S8(c->r[16] + at) : *B(c->r[16] + at);
+    ARG(1) = tab;
+    ARG(0) <<= 2;
+    ARG(0) += ARG(1);
+    ARG(1) = *W(ARG(0));
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = c->r[16];
+    c->r[31] = back; rt_call_indirect(c, ARG(1));
+    ARG(0) = c->r[16]; c->r[31] = b2; after(c);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (obj): its +196 handler (0x08A9449C), then 0x0898333C. */
+SFA_FUNC(08983194, by_196_table) { state_table(c, 196, 1, 0x08A9449Cu, 0x089831C4u, f_0898333C, 0x089831CCu); }
+
+
+
+void f_0882196C(Cpu *c);
+void f_0888288C(Cpu *c);
+
+/* (obj): layer 2 (+9), +82 0x60, x from the parent (+88), look 0x08A94BB0's +32 and 0x0888288C. */
+SFA_FUNC(0898DD40, start_on_parent_x) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = *W(c->r[16] + 88);
+    c->r[5] = 2; c->r[6] = 0x60;
+    *B(c->r[16] + 9) = (uint8_t)c->r[5];
+    *H(c->r[16] + 82) = (uint16_t)c->r[6];
+    ARG(0) = (uint32_t)S16(ARG(0) + 18);
+    c->r[5] = 0x08A90000u;
+    *H(c->r[16] + 18) = (uint16_t)ARG(0);
+    ARG(0) = 0x08A94BB0u;
+    c->r[5] = *W(ARG(0) + 32);
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = c->r[16]; f_0882196C(c);
+    ARG(0) = c->r[16]; f_0888288C(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_0882196C(Cpu *c);
+void f_0888288C(Cpu *c);
+
+/* (obj): layer 2 (+9), x moved 256 back toward its facing with speed 0x40000 the other way, look
+ * 0x08A94BB0's +0 and 0x0888288C. */
+SFA_FUNC(0898DE20, step_back_look) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = 2;
+    c->r[6] = *B(c->r[16] + 11);
+    *B(c->r[16] + 9) = (uint8_t)ARG(0);
+    c->r[5] = (uint32_t)S16(c->r[16] + 18);
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = 0x08A90000u;
+    if (c->r[6] != 0) {
+        c->r[6] = 0x40000u;
+        c->r[5] -= 0x100;
+    } else {
+        c->r[6] = 0xFFFC0000u;
+        c->r[5] += 0x100;
+    }
+    *W(c->r[16] + 96) = c->r[6];
+    *H(c->r[16] + 18) = (uint16_t)c->r[5];
+    c->r[5] = *W(ARG(0) + 19376);
+    ARG(0) = c->r[16]; f_0882196C(c);
+    ARG(0) = c->r[16]; f_0888288C(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+void f_0882196C(Cpu *c);
+void f_0888288C(Cpu *c);
+
+/* (obj): layer 1 (+9), x moved 256 back toward its facing with speed 0x40000 the other way, look
+ * 0x08A94BB0's +12 and 0x0888288C. */
+SFA_FUNC(0898DE94, step_back_look_b) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = 1;
+    c->r[6] = *B(c->r[16] + 11);
+    *B(c->r[16] + 9) = (uint8_t)ARG(0);
+    ARG(0) = 0x08A90000u;
+    c->r[5] = (uint32_t)S16(c->r[16] + 18);
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = 0x08A94BB0u;
+    if (c->r[6] != 0) { c->r[6] = 0x40000u; c->r[5] -= 0x100; }
+    else { c->r[6] = 0xFFFC0000u; c->r[5] += 0x100; }
+    *W(c->r[16] + 96) = c->r[6];
+    *H(c->r[16] + 18) = (uint16_t)c->r[5];
+    c->r[5] = *W(ARG(0) + 12);
+    ARG(0) = c->r[16]; f_0882196C(c);
+    ARG(0) = c->r[16]; f_0888288C(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_0882196C(Cpu *c);
+void f_08822EAC(Cpu *c);
+void f_0888288C(Cpu *c);
+
+/* (obj): layer 2, +82 cleared, x speed 4 by facing with x nudged 1 back, the 0x08822EAC (0x3E, 5)
+ * effect tied to its parent, 0x0882196C (the 0x08A94BC8 entry) and 0x0888288C. */
+SFA_FUNC(0898DF0C, shot_effect_3e) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = 2;
+    *B(c->r[16] + 9) = (uint8_t)ARG(0);
+    c->r[5] = *B(c->r[16] + 11);
+    *H(c->r[16] + 82) = 0;
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = (uint32_t)S16(c->r[16] + 18);
+    if (c->r[5] != 0) {
+        c->r[5] = 0x40000;
+        ARG(0) += 0xFFFFFF00u;
+        *W(c->r[16] + 96) = c->r[5];
+        *H(c->r[16] + 18) = (uint16_t)ARG(0);
+    } else {
+        c->r[5] = 0xFFFC0000u;
+        ARG(0) += 0x100;
+        *W(c->r[16] + 96) = c->r[5];
+        *H(c->r[16] + 18) = (uint16_t)ARG(0);
+    }
+    ARG(0) = 0x3E;
+    c->r[5] = 5; f_08822EAC(c);
+    ARG(0) = c->r[2];
+    if (ARG(0) != 0) {
+        c->r[5] = *W(c->r[16] + 88);
+        *W(ARG(0) + 88) = c->r[5];
+    }
+    ARG(0) = 0x08A94BB0u;
+    c->r[5] = *W(ARG(0) + 24);
+    ARG(0) = c->r[16]; f_0882196C(c);
+    ARG(0) = c->r[16]; f_0888288C(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+

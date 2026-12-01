@@ -948,3 +948,60 @@ fail:
     c->r[29] += 0x40;
     RETURN(res);
 }
+
+
+void f_088E11C0(Cpu *c);
+void f_088E12FC(Cpu *c);
+
+/* (tail, s4 / s1 the link and peer, s0 the session, s5 the counters): 0x088E11C0 (s4, s1, 0) and
+ * 0x088E12FC, the session's +30 / +33 cleared, the counters' +2 on with +4 / +6 cleared, and its
+ * +36 returned; s0..s5 and ra restored from the 0x40 frame. */
+SFA_FUNC(088E2E00, link_round_tail) {
+    ARG(0) = c->r[20]; c->r[5] = c->r[17];
+    c->r[6] = 0; f_088E11C0(c);
+    f_088E12FC(c);
+    *H(c->r[16] + 30) = 0;
+    *B(c->r[16] + 33) = 0;
+    ARG(0) = *H(c->r[21] + 2);
+    *H(c->r[21] + 6) = 0;
+    ARG(0) += 1;
+    *H(c->r[21] + 2) = (uint16_t)ARG(0);
+    *H(c->r[21] + 4) = 0;
+    c->r[2] = (uint32_t)S8(c->r[16] + 36);
+    c->r[16] = *W(c->r[29] + 24);
+    c->r[17] = *W(c->r[29] + 28);
+    c->r[18] = *W(c->r[29] + 32);
+    c->r[19] = *W(c->r[29] + 36);
+    c->r[20] = *W(c->r[29] + 40);
+    c->r[21] = *W(c->r[29] + 44);
+    c->r[31] = *W(c->r[29] + 48);
+    c->r[29] += 0x40;
+}
+
+
+
+void f_088DC48C(Cpu *c);
+void hle_sceKernelSignalSema(Cpu *c);
+
+/* (list head, s0 the entry, s2 the link): the list walked from a0 for the entry; when found
+ * 0x088DC48C (link, entry, previous) unlinks it; then the link's semaphore (+8) signalled; s0..s2
+ * and ra restored from the 0x20 frame. */
+SFA_FUNC(088DC84C, link_unlink_signal) {
+    c->r[17] = ARG(0);
+    for (;;) {
+        ARG(0) = *W(c->r[17]);
+        if (ARG(0) == 0) { ARG(0) = *W(c->r[18] + 8); break; }
+        if (ARG(0) != c->r[16]) { c->r[17] = ARG(0); continue; }
+        ARG(0) = c->r[18]; c->r[5] = c->r[16]; c->r[6] = c->r[17];
+        f_088DC48C(c);
+        ARG(0) = *W(c->r[18] + 8);
+        break;
+    }
+    if (ARG(0) != 0) { c->r[5] = 1; hle_sceKernelSignalSema(c); }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[31] = *W(c->r[29] + 28);
+    c->r[29] += 0x20;
+}
+

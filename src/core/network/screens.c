@@ -1188,3 +1188,173 @@ SFA_FUNC(08960BE4, start_turn_71) {
     c->r[29] += 0x20;
 }
 
+
+
+void f_08961498(Cpu *c);
+
+/* (obj): the direction (0..63, rounded) from the object to its owner's (+92) x and y + 22
+ * (0x08961498). */
+SFA_FUNC(089600F4, dir_to_owner) {
+    c->r[29] -= 0x20;
+    ARG(1) = *W(ARG(0) + 92);
+    ARG(2) = (uint32_t)S16(ARG(1) + 22) + 0x16;
+    ARG(1) = (uint32_t)S16(ARG(1) + 18);
+    ARG(2) <<= 16;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(2) = (uint32_t)((int32_t)ARG(2) >> 16);
+    f_08961498(c);
+    ARG(0) = c->r[2] + 2;
+    c->r[2] = (uint32_t)((int32_t)ARG(0) >> 2) & 0x3F;
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088616EC(Cpu *c);
+void f_0895FBA8(Cpu *c);
+
+/* (fighter): with the owner's (+92) +73 set the timer (+840) counts down; while it lasts state 8
+ * (+7), y at the floor and move 0x51 (0x088616EC); otherwise 0x0895FBA8. */
+SFA_FUNC(0896000C, timer_840_move51) {
+    c->r[29] -= 0x20;
+    ARG(1) = *W(ARG(0) + 92);
+    ARG(1) = (uint32_t)S8(ARG(1) + 73);
+    *W(c->r[29] + 16) = c->r[31];
+    int hold = 0;
+    if (ARG(1) != 0) {
+        ARG(1) = *W(ARG(0) + 840) - 1;
+        *W(ARG(0) + 840) = ARG(1);
+        hold = (int32_t)ARG(1) >= 0;
+    }
+    if (hold) {
+        ARG(1) = 8;
+        ARG(2) = (uint32_t)S16(ARG(0) + 132);
+        *B(ARG(0) + 7) = (uint8_t)ARG(1);
+        *H(ARG(0) + 22) = (uint16_t)ARG(2);
+        ARG(1) = 0x51; f_088616EC(c);
+    } else { f_0895FBA8(c); }
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+void f_088616EC(Cpu *c);
+void f_0895FBF8(Cpu *c);
+
+/* (fighter): with the owner's (+92) +73 set the timer (+840) counts down; while it lasts state 9
+ * (+7), y 200 below the floor and move 0x4F; otherwise 0x0895FBF8. */
+SFA_FUNC(0895FF08, timer_840_move4f) {
+    c->r[29] -= 0x20;
+    ARG(1) = *W(ARG(0) + 92);
+    ARG(1) = (uint32_t)S8(ARG(1) + 73);
+    *W(c->r[29] + 16) = c->r[31];
+    int hold = 0;
+    if (ARG(1) != 0) {
+        ARG(1) = *W(ARG(0) + 840) - 1;
+        *W(ARG(0) + 840) = ARG(1);
+        hold = (int32_t)ARG(1) >= 0;
+    }
+    if (hold) {
+        ARG(1) = (uint32_t)S16(ARG(0) + 132);
+        ARG(2) = 9;
+        *B(ARG(0) + 7) = (uint8_t)ARG(2);
+        ARG(1) += 0xC8;
+        *H(ARG(0) + 22) = (uint16_t)ARG(1);
+        ARG(1) = 0x4F; f_088616EC(c);
+    } else { f_0895FBF8(c); }
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08821330(Cpu *c);
+void f_088616EC(Cpu *c);
+void f_0895FBA8(Cpu *c);
+
+/* (fighter, facing, dx): 0x08821330; with its owner airborne the +840 wait counts down: while it
+ * lasts state 10, the facing, x at 0x08821330's plus dx and move 0x50; else 0x0895FBA8. */
+SFA_FUNC(0895FF6C, wait_place_m50) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[18];
+    c->r[16] = ARG(0);
+    c->r[18] = c->r[5] & 0xFF;
+    c->r[17] = c->r[6] & 0xFFFF;
+    *W(c->r[29] + 28) = c->r[19];
+    *W(c->r[29] + 32) = c->r[31];
+    c->r[19] = *W(c->r[16] + 92);
+    f_08821330(c);
+    ARG(0) = (uint32_t)S8(c->r[19] + 73);
+    int wait = 0;
+    if (ARG(0) != 0) {
+        ARG(0) = *W(c->r[16] + 840) - 1;
+        *W(c->r[16] + 840) = ARG(0);
+        wait = (int32_t)ARG(0) >= 0;
+    }
+    if (!wait) { ARG(0) = c->r[16]; f_0895FBA8(c); }
+    else {
+        ARG(0) = 0xA;
+        *B(c->r[16] + 7) = (uint8_t)ARG(0);
+        *B(c->r[16] + 11) = (uint8_t)c->r[18];
+        ARG(0) = c->r[16]; f_08821330(c);
+        c->r[5] = (uint32_t)S16(c->r[2] + 18);
+        ARG(0) = c->r[16];
+        c->r[5] += c->r[17];
+        *H(c->r[16] + 18) = (uint16_t)c->r[5];
+        c->r[5] = 0x50; f_088616EC(c);
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_0895FE60(Cpu *c);
+void f_0895FE7C(Cpu *c);
+void f_0895FED0(Cpu *c);
+void f_0895FF08(Cpu *c);
+void f_0895FF6C(Cpu *c);
+void f_0896000C(Cpu *c);
+
+/* x kept in s0 in a fresh 0x20 frame (s0 +16, ra +20). */
+static uint32_t frame_x_in(Cpu *c) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    return c->r[16];
+}
+
+static void frame_x_out(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+static void call_x(Cpu *c, uint32_t x, void (*fn)(Cpu *), uint32_t back) { ARG(0) = x; c->r[31] = back; fn(c); }
+
+/* (x): `check` negative runs `neg`; else 0x0895FED0 negative runs 0x0895FF6C (x, 1, 0). */
+static void check_then(Cpu *c, void (*check)(Cpu *), int le, void (*neg)(Cpu *), uint32_t ra) {
+    uint32_t x = frame_x_in(c);
+    call_x(c, x, check, ra);
+    int32_t r = (int32_t)c->r[2];
+    if (le ? r > 0 : r < 0) call_x(c, x, neg, ra + 0x10);
+    else {
+        call_x(c, x, f_0895FED0, ra + 0x20);
+        if ((int32_t)c->r[2] < 0) {
+            ARG(0) = x; ARG(1) = 1; ARG(2) = 0;
+            c->r[31] = ra + 0x34; f_0895FF6C(c);
+        } else ARG(0) = x;
+    }
+    frame_x_out(c);
+}
+
+SFA_FUNC(0895FD58, check_fe60) { check_then(c, f_0895FE60, 0, f_0895FF08, 0x0895FD6Cu); }
+
+SFA_FUNC(0895FE08, check_fe7c) { check_then(c, f_0895FE7C, 1, f_0896000C, 0x0895FE1Cu); }
+

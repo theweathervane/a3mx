@@ -4258,3 +4258,229 @@ SFA_FUNC(088823E0, landing_sparks) {
     c->r[29] += 0x30;
 }
 
+
+
+void f_0887DF88(Cpu *c);
+void f_0888239C(Cpu *c);
+
+/* An object's kind (+9) set, 0x0888239C, then 0x0887DF88 with the look. */
+static void kind_then_look(Cpu *c, uint32_t kind, uint32_t look, uint32_t b1, uint32_t b2) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    ARG(0) = kind;
+    *B(c->r[16] + 9) = (uint8_t)ARG(0);
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = c->r[16]; c->r[31] = b1; f_0888239C(c);
+    ARG(0) = c->r[16];
+    ARG(1) = look; c->r[31] = b2; f_0887DF88(c);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (obj): kind 1, look 0x25. */
+SFA_FUNC(0888223C, kind1_look25) { kind_then_look(c, 1, 0x25, 0x0888225Cu, 0x08882268u); }
+
+/* (obj): kind 2, look 0x26. */
+SFA_FUNC(08882278, kind2_look26) { kind_then_look(c, 2, 0x26, 0x08882298u, 0x088822A4u); }
+
+
+
+void f_0887C4CC(Cpu *c);
+void f_08886BE8(Cpu *c);
+void f_08886C98(Cpu *c);
+
+/* (obj): unless 0x08886BE8 is set, the state (+5) on with sound 0x114 and +16 / +18 cleared; then
+ * 0x08886C98. */
+SFA_FUNC(0888680C, step5_sound_114) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    f_08886BE8(c);
+    if (c->r[2] == 0) {
+        c->r[5] = *B(c->r[16] + 5);
+        ARG(0) = 0;
+        c->r[5] += 1;
+        *B(c->r[16] + 5) = (uint8_t)c->r[5];
+        c->r[5] = 0x114;
+        c->r[6] = 0xC0; f_0887C4CC(c);
+        *H(c->r[16] + 16) = 0;
+        *H(c->r[16] + 18) = 0;
+    }
+    ARG(0) = c->r[16]; f_08886C98(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08886C98(Cpu *c);
+
+/* (obj): its +18 frame count; at the end the step (+5) on, +16 cleared and its five sparks (+32 on,
+ * 16 apart) set from the 0x08A25998 offsets; else 0x08886C98. */
+SFA_FUNC(088869CC, sparks_5998) {
+    c->r[29] -= 0x20;
+    ARG(1) = ARG(0) + 0x12;
+    ARG(2) = (uint32_t)S8(ARG(1)) - 1;
+    ARG(3) = ARG(2) << 24;
+    *B(ARG(1)) = (uint8_t)ARG(2);
+    ARG(1) = (uint32_t)((int32_t)ARG(3) >> 24);
+    *W(c->r[29] + 16) = c->r[31];
+    if ((int32_t)ARG(1) < 0) {
+        ARG(1) = *B(ARG(0) + 5);
+        *H(ARG(0) + 16) = 0;
+        ARG(1) += 1;
+        *B(ARG(0) + 5) = (uint8_t)ARG(1);
+        ARG(3) = ARG(0) + 0x20;
+        ARG(0) = 0x08A25998u;
+        ARG(2) = 0;
+        ARG(1) = 1;
+        do {
+            c->r[8] = ARG(2) << 1;
+            c->r[8] += c->r[8];
+            *B(ARG(3) + 1) = (uint8_t)ARG(1);
+            c->r[8] += ARG(0);
+            c->r[9] = (uint32_t)S16(c->r[8]);
+            ARG(2) += 1;
+            *H(ARG(3) + 2) = (uint16_t)c->r[9];
+            c->r[8] = (uint32_t)S16(c->r[8] + 2);
+            ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
+            *H(ARG(3) + 4) = (uint16_t)c->r[8];
+            c->r[8] = (int32_t)ARG(2) < 5;
+            ARG(3) += 0x10;
+        } while (c->r[8] != 0);
+    } else { f_08886C98(c); }
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08823338(Cpu *c);
+void f_0882DB08(Cpu *c);
+void f_08885910(Cpu *c);
+void f_08886C98(Cpu *c);
+
+/* (obj): the step (+4) on and its fields cleared (+1 set, +86 7); its three parts from +0x40 set up
+ * from the 0x08A258D0 table (8 bytes each) by 0x08885910; then 0x0882DB08. */
+SFA_FUNC(08886660, three_parts_init) {
+    c->r[29] -= 0x30;
+    c->r[5] = *B(ARG(0) + 4);
+    *B(ARG(0) + 9) = 0;
+    c->r[5] += 1;
+    *B(ARG(0) + 4) = (uint8_t)c->r[5];
+    *B(ARG(0) + 11) = 0;
+    *B(ARG(0) + 14) = 0;
+    *B(ARG(0) + 15) = 0;
+    *H(ARG(0) + 38) = 0;
+    *W(c->r[29] + 28) = c->r[19];
+    c->r[19] = 1;
+    *B(ARG(0) + 78) = 0;
+    c->r[5] = 7;
+    *B(ARG(0) + 1) = (uint8_t)c->r[19];
+    *H(ARG(0) + 86) = (uint16_t)c->r[5];
+    *W(ARG(0) + 148) = 0;
+    *H(ARG(0) + 16) = 0;
+    *H(ARG(0) + 18) = 0;
+    *W(ARG(0) + 112) = 0;
+    *W(ARG(0) + 116) = 0;
+    *W(ARG(0) + 120) = 0;
+    *W(c->r[29] + 20) = c->r[17];
+    *W(ARG(0) + 124) = 0;
+    c->r[17] = ARG(0) + 0x40;
+    ARG(0) = 0x08A20000u;
+    *W(c->r[29] + 24) = c->r[18];
+    c->r[18] = 0x08A258D0u;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = 2;
+    *W(c->r[29] + 32) = c->r[31];
+    for (;;) {
+        *B(c->r[17]) = (uint8_t)c->r[19];
+        *B(c->r[17] + 1) = (uint8_t)c->r[19];
+        ARG(0) = *H(c->r[18]);
+        *H(c->r[17] + 2) = (uint16_t)ARG(0);
+        ARG(0) = *H(c->r[18] + 2);
+        *H(c->r[17] + 4) = (uint16_t)ARG(0);
+        ARG(0) = (uint32_t)S8(c->r[18] + 4);
+        *B(c->r[17] + 10) = (uint8_t)ARG(0);
+        c->r[5] = *B(c->r[18] + 5);
+        ARG(0) = c->r[17];
+        *B(c->r[17] + 11) = (uint8_t)c->r[5];
+        c->r[5] = *B(c->r[18] + 6); f_08885910(c);
+        ARG(0) = c->r[16];
+        c->r[16] = (c->r[16] - 1) & 0xFFFF;
+        c->r[18] += 8;
+        c->r[17] += 0x10;
+        if (ARG(0) == 0) break;
+    }
+    f_0882DB08(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+/* (obj): its +18 wait, then 0x08886C98; at the end the two 0x08823338 (2, 0/1) slots, the parts'
+ * +11 from the 0x08A25988 entry by +16 (stepped on), +18 the entry's wait: with none left the step
+ * (+5) on, +16 cleared and +18 3. */
+SFA_FUNC(08886864, parts_wait_step) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 20) = c->r[17];
+    c->r[17] = ARG(0) + 0x12;
+    c->r[5] = (uint32_t)S8(c->r[17]);
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = c->r[5] - 1;
+    c->r[5] = ARG(0) << 24;
+    *B(c->r[17]) = (uint8_t)ARG(0);
+    ARG(0) = (uint32_t)((int32_t)c->r[5] >> 24);
+    *W(c->r[29] + 24) = c->r[31];
+    {
+        int out = (int32_t)ARG(0) < 0;
+        ARG(0) = 2;
+        if (!out) { ARG(0) = c->r[16]; f_08886C98(c); goto done; }
+    }
+    c->r[5] = 0; f_08823338(c);
+    ARG(0) = 2;
+    c->r[5] = 1; f_08823338(c);
+    ARG(0) = c->r[16] + 0x10;
+    c->r[5] = (uint32_t)S8(ARG(0));
+    c->r[6] = 0x08A25988u;
+    c->r[5] <<= 2;
+    c->r[5] += c->r[6];
+    c->r[7] = (uint32_t)S8(c->r[5] + 1);
+    c->r[5] = (uint32_t)S8(c->r[5] + 2);
+    c->r[8] = c->r[16] + 0x20;
+    *B(c->r[8] + 11) = (uint8_t)c->r[7];
+    c->r[8] += 0x10;
+    *B(c->r[8] + 11) = (uint8_t)c->r[7];
+    c->r[7] = c->r[8] + 0x10;
+    *B(c->r[7] + 11) = (uint8_t)c->r[5];
+    c->r[7] += 0x10;
+    *B(c->r[7] + 11) = (uint8_t)c->r[5];
+    c->r[7] += 0x10;
+    *B(c->r[7] + 11) = (uint8_t)c->r[5];
+    c->r[5] = (uint32_t)S8(ARG(0));
+    c->r[7] = c->r[5] << 2;
+    c->r[5] += 1;
+    *B(ARG(0)) = (uint8_t)c->r[5];
+    ARG(0) = c->r[7] + c->r[6];
+    ARG(0) = (uint32_t)S8(ARG(0));
+    *B(c->r[17]) = (uint8_t)ARG(0);
+    if ((int32_t)ARG(0) >= 0) { ARG(0) = c->r[16]; f_08886C98(c); goto done; }
+    ARG(0) = *B(c->r[16] + 5);
+    *H(c->r[16] + 16) = 0;
+    ARG(0) += 1;
+    *B(c->r[16] + 5) = (uint8_t)ARG(0);
+    ARG(0) = 3;
+    *B(c->r[17]) = (uint8_t)ARG(0);
+done:
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+

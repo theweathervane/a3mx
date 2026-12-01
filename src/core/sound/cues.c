@@ -1275,3 +1275,73 @@ SFA_FUNC(089C6A98, start_pose_by_side_f_10_11) {
     frame_s0_out_tails472(c);
 }
 
+
+
+void f_088D2DBC(Cpu *c);
+void f_088D31EC(Cpu *c);
+void f_088D35D0(Cpu *c);
+void f_088D3960(Cpu *c);
+void f_088D3ABC(Cpu *c);
+void f_088D3EC0(Cpu *c);
+
+/* (obj): 0x088D31EC and 0x088D3EC0; when 0x088D35D0 gives 1, 0x088D3ABC, 0x088D2DBC and
+ * 0x088D3960 (obj, 0, 0). */
+SFA_FUNC(089C6C64, steps_then_3960) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    f_088D31EC(c);
+    ARG(0) = c->r[16]; f_088D3EC0(c);
+    ARG(0) = c->r[16]; f_088D35D0(c);
+    ARG(0) = 1;
+    if (c->r[2] == ARG(0)) {
+        ARG(0) = c->r[16]; f_088D3ABC(c);
+        ARG(0) = c->r[16]; f_088D2DBC(c);
+        ARG(0) = c->r[16]; c->r[5] = 0;
+        c->r[6] = 0; f_088D3960(c);
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_0887684C(Cpu *c);
+void f_08876998(Cpu *c);
+void f_0893A968(Cpu *c);
+
+/* (obj): the state (+4) on, +344 -1, look from its parent, its handlers (0x08A6E404 / 0x08A6E478 /
+ * 0x08A6E088 / 0x08A6E030), 0x08876998, grounded on layer 0, +112 0xFFF, 0x0887684C (0x10) and
+ * 0x0893A968. */
+SFA_FUNC(0893A8CC, setup_handlers) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = *B(c->r[16] + 4) + 1;
+    *B(c->r[16] + 4) = (uint8_t)ARG(0);
+    c->r[5] = 0xFFFFFFFFu;
+    ARG(0) = *W(c->r[16] + 88);
+    *B(c->r[16] + 344) = (uint8_t)c->r[5];
+    ARG(0) = *H(ARG(0) + 24);
+    c->r[5] = 0x08A70000u;
+    *H(c->r[16] + 24) = (uint16_t)ARG(0);
+    ARG(0) = 0x08A6E404u; *W(c->r[16] + 352) = ARG(0);
+    ARG(0) = 0x08A6E478u; *W(c->r[16] + 356) = ARG(0);
+    ARG(0) = 0x08A6E088u; *W(c->r[16] + 128) = ARG(0);
+    ARG(0) = 0x08A6E030u; *W(c->r[16] + 200) = ARG(0);
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = c->r[16]; f_08876998(c);
+    *B(c->r[16] + 73) = 0;
+    ARG(0) = 0xFFF;
+    *B(c->r[16] + 9) = 0;
+    *H(c->r[16] + 112) = (uint16_t)ARG(0);
+    ARG(0) = c->r[16];
+    c->r[5] = 0x10; f_0887684C(c);
+    ARG(0) = c->r[16]; f_0893A968(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+

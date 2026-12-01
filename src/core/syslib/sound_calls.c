@@ -754,3 +754,46 @@ SFA_FUNC(088098AC, round_up_2048) {
     c->r[2] = (uint32_t)q << 11;
 }
 
+
+
+void f_089E1F68(Cpu *c);
+void f_089E30E8(Cpu *c);
+
+/* (on): 0x089E1F68 with the tag 0x4F4E4F4D when on, 0x4F525453 when off, then 0x089E30E8 (on). */
+SFA_FUNC(088098E8, power_hold) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    if (ARG(0) != 0) { ARG(0) = 0x4F4E4F4Du; }
+    else { ARG(0) = 0x4F525453u; }
+    f_089E1F68(c);
+    ARG(0) = c->r[16]; f_089E30E8(c);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+/* Tail of the sound thread start: nothing more. */
+SFA_FUNC(089E63C0, sound_thread_started) { (void)c; }
+
+/* Tail of the sound start: the word at 0x08E692B0 cleared. */
+SFA_FUNC(089E6880, sound_start_clear) {
+    *W(0x08E692B0u) = 0;
+}
+
+
+
+void f_089E63C0(Cpu *c);
+
+/* (v): 0x089E63C0 (v & 0xFFFF); 0. */
+SFA_FUNC(08809FA8, sound_thread_start_call) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) &= 0xFFFF;
+    f_089E63C0(c);
+    c->r[2] = 0;
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+

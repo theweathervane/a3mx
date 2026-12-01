@@ -1457,3 +1457,281 @@ SFA_FUNC(088E4CF0, league_score_round) {
     c->r[29] += 0x40;
 }
 
+
+
+void f_088D821C(Cpu *c);
+
+/* (tail, a0 the step, s0 the cursor): below 2 by 0x095239AB (2 or 4: script 0x08A3EB24 restarted;
+ * else +24 on), cleared and 0x088D821C; else script 0x08A3EB14 restarted; s0 and ra restored from
+ * the 0x10 frame. */
+SFA_FUNC(088D754C, cursor_script_tail) {
+    ARG(0) = (int32_t)ARG(0) < 2;
+    int low = ARG(0) != 0;
+    ARG(0) = 0x09520000u;
+    if (low) {
+        ARG(0) = *B(ARG(0) + 0x3980 + 43);
+        c->r[5] = 2;
+        int restart = ARG(0) == c->r[5];
+        c->r[5] = 4;
+        if (!restart) restart = ARG(0) == c->r[5];
+        if (restart) {
+            ARG(0) = 0x08A3EB24u;
+            *W(c->r[16] + 20) = ARG(0);
+            *H(c->r[16] + 24) = 0;
+            *H(c->r[16] + 2) = 0;
+            *H(c->r[16]) = 0;
+            *B(c->r[16] + 47) = 0;
+        } else {
+            ARG(0) = *H(c->r[16] + 24);
+            *H(c->r[16] + 2) = 0;
+            ARG(0) += 1;
+            *H(c->r[16] + 24) = (uint16_t)ARG(0);
+            *H(c->r[16]) = 0;
+            *B(c->r[16] + 47) = 0;
+        }
+        f_088D821C(c);
+    } else {
+        ARG(0) = 0x08A3EB14u;
+        *W(c->r[16] + 20) = ARG(0);
+        *H(c->r[16] + 24) = 0;
+        *H(c->r[16] + 2) = 0;
+        *H(c->r[16]) = 0;
+        *B(c->r[16] + 47) = 0;
+    }
+    c->r[16] = *W(c->r[29]);
+    c->r[31] = *W(c->r[29] + 4);
+    c->r[29] += 0x10;
+}
+
+
+
+void f_088E4324(Cpu *c);
+void f_088E43B0(Cpu *c);
+void f_089F3470(Cpu *c);
+
+/* (obj): every 30 frames (+6) an 0x088E4324 (2, -1) text: 0x089F3470 (.., 0, 9) and its 8 bytes
+ * from the 0x08B03F18 row by +37 - 1 (or 0x08B03F50 when that is negative), +8 that index, and
+ * 0x088E43B0. */
+SFA_FUNC(088E4FF8, timed_text_row) {
+    c->r[29] -= 0x30;
+    ARG(1) = (uint32_t)S16(ARG(0) + 6) - 1;
+    *W(c->r[29] + 16) = c->r[16];
+    ARG(2) = ARG(1) << 16;
+    *H(ARG(0) + 6) = (uint16_t)ARG(1);
+    ARG(0) = (uint32_t)((int32_t)ARG(2) >> 16);
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[18];
+    *W(c->r[29] + 28) = c->r[19];
+    *W(c->r[29] + 32) = c->r[20];
+    *W(c->r[29] + 36) = c->r[31];
+    {
+        int wait = ARG(0) != 0;
+        ARG(0) = 2;
+        if (wait) goto done;
+    }
+    ARG(1) = 0xFFFFFFFFu; f_088E4324(c);
+    ARG(0) = 0x1E;
+    if (c->r[20] != 0) {
+        ARG(0) = c->r[20];
+        ARG(1) = 0;
+        ARG(2) = 9; f_089F3470(c);
+        ARG(2) = c->r[17] + 0x31 + 0x08B03F18u;
+        ARG(0) = 0x08B03F50u;
+        do {
+            ARG(1) = c->r[19] + c->r[20];
+            if ((int32_t)c->r[17] < 0) ARG(3) = (uint32_t)S8(c->r[19] + ARG(0));
+            else ARG(3) = (uint32_t)S8(ARG(2));
+            *B(ARG(1)) = (uint8_t)ARG(3);
+            c->r[19] -= 1;
+            ARG(2) -= 7;
+        } while ((int32_t)c->r[19] >= 0);
+        *B(c->r[20] + 8) = (uint8_t)c->r[18];
+        ARG(0) = c->r[20]; f_088E43B0(c);
+        ARG(0) = 0x1E;
+    }
+    *H(c->r[16] + 6) = (uint16_t)ARG(0);
+done:
+
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_088DD114(Cpu *c);
+void f_088DD380(Cpu *c);
+void f_088E499C(Cpu *c);
+void f_089F3430(Cpu *c);
+void f_089F3470(Cpu *c);
+
+/* (state): every 0x088DD380 text slot up to 0x088DD114 cleared (0x089F3470, 4 bytes) and marked
+ * 0x438; the state's +37..+40/+262 flags, the 0x08B03F18 line, +62 (0xC0) and +254 (8) cleared;
+ * the 0x08B03EE0 header copied from 0x08A3ECD0 (or 0x08A3ED08 for kinds 4/5 or a 0x088DD114 count
+ * of 4..5); then 0x088E499C. */
+SFA_FUNC(088E49A4, text_slots_reset) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[18];
+    *W(c->r[29] + 28) = c->r[19];
+    *W(c->r[29] + 32) = c->r[20];
+    *W(c->r[29] + 36) = c->r[21];
+    *W(c->r[29] + 40) = c->r[31];
+    c->r[16] = ARG(0); f_088DD114(c);
+    c->r[17] = c->r[2];
+    c->r[20] = 5;
+    c->r[21] = 0x08B03EE0u;
+    if ((int32_t)c->r[17] >= 0) {
+        c->r[19] = 0x438;
+        do {
+            ARG(0) = c->r[17]; f_088DD380(c);
+            c->r[18] = c->r[2];
+            ARG(0) = c->r[18];
+            if (c->r[18] != 0) { c->r[5] = 0; c->r[6] = 4; f_089F3470(c); }
+            c->r[17] -= 1;
+            *H(c->r[18]) = (uint16_t)c->r[19];
+        } while ((int32_t)c->r[17] >= 0);
+    }
+    *B(c->r[16] + 37) = 0;
+    *B(c->r[16] + 38) = 0;
+    *B(c->r[16] + 39) = 0;
+    *B(c->r[16] + 40) = 0;
+    *B(c->r[16] + 262) = 0;
+    c->r[5] = 0;
+    c->r[6] = 0x38;
+    ARG(0) = 0x08B03F18u; f_089F3470(c);
+    ARG(0) = c->r[16] + 0x3E;
+    c->r[5] = 0;
+    c->r[6] = 0xC0; f_089F3470(c);
+    ARG(0) = c->r[16] + 0xFE;
+    c->r[5] = 0;
+    c->r[6] = 8; f_089F3470(c);
+    c->r[16] = *B(c->r[16] + 43);
+    ARG(0) = 4;
+    if (c->r[16] == ARG(0) || c->r[16] == c->r[20]) c->r[5] = 3;
+    else {
+        f_088DD114(c);
+        ARG(0) = c->r[2];
+        c->r[6] = (int32_t)ARG(0) < 4;
+        c->r[5] = 3;
+        if (c->r[6] == 0) {
+            c->r[5] = 7;
+            ARG(0) = (int32_t)ARG(0) < 6;
+            if (ARG(0) != 0) c->r[5] = c->r[20];
+        }
+    }
+    {
+        int five = c->r[5] == c->r[20];
+        c->r[5] = 0x08A40000u;
+        ARG(0) = c->r[21];
+        c->r[6] = 0x38;
+        if (five) { c->r[5] = 0x08A3ED08u; f_089F3430(c); }
+        else { c->r[5] = 0x08A3ECD0u; f_089F3430(c); }
+    }
+    f_088E499C(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[20] = *W(c->r[29] + 32);
+    c->r[21] = *W(c->r[29] + 36);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_08821368(Cpu *c);
+void f_088DD114(Cpu *c);
+void f_088E4CF0(Cpu *c);
+
+/* (a): with +37 rows (r = +37 - 1): 0x088DD114 (n) and 0x088E4CF0; for the 8 slots from 7 down
+ * (0x08B03F50 their ids), the slot j with the same id as the 0x08B03EE0 entry (7 id + r) pairs
+ * the bytes x (0x08B03F18 + 0x31 + r - 7 i) and y (0x08B03F18 + 7 j + r): past n with i also past
+ * it a random -1/0/1 (0x08821368) to x and minus it to y; on stage 4/5 (+43) x clear made -1/1;
+ * then x + y nonzero leaves the one set and makes the other its negative. The second entry is
+ * the slot search's next step. */
+static void row_pair_bias_run(Cpu *c, int mid) {
+    if (mid) goto next_slot;
+    c->r[29] -= 0x40;
+    *W(c->r[29] + 36) = c->r[20];
+    *W(c->r[29] + 20) = c->r[16];
+    *W(c->r[29] + 24) = c->r[17];
+    *W(c->r[29] + 28) = c->r[18];
+    *W(c->r[29] + 32) = c->r[19];
+    *W(c->r[29] + 40) = c->r[21];
+    *W(c->r[29] + 44) = c->r[22];
+    *W(c->r[29] + 48) = c->r[23];
+    *W(c->r[29] + 52) = c->r[30];
+    *W(c->r[29] + 56) = c->r[31];
+    if (c->r[20] == 0) goto out;
+    c->r[20] -= 1; f_088DD114(c);
+    ARG(0) = c->r[23]; f_088E4CF0(c);
+    ARG(0) = 0x08B03EE0u;
+    *W(c->r[29] + 16) = ARG(0);
+    do {
+        ARG(0) = (uint32_t)S8(c->r[19] + c->r[16]);
+        ARG(1) = *W(c->r[29] + 16);
+        ARG(2) = ARG(0) << 3;
+        ARG(0) = (uint32_t)S8(ARG(2) - ARG(0) + c->r[20] + ARG(1));
+        ARG(1) = c->r[17] + c->r[16];
+        for (;;) {
+            ARG(1) = (uint32_t)S8(ARG(1));
+            if (ARG(1) == ARG(0)) { ARG(0) = c->r[17] << 3; break; }
+next_slot:
+            c->r[17] -= 1;
+            int more = (int32_t)c->r[17] >= 0;
+            ARG(1) = c->r[17] + c->r[16];
+            if (!more) { ARG(0) = 0; break; }
+        }
+        ARG(1) = (int32_t)c->r[21] < (int32_t)c->r[17];
+        ARG(0) -= c->r[17];
+        if (ARG(1) != 0) {
+            ARG(0) = (int32_t)c->r[21] < (int32_t)c->r[19];
+            if (ARG(0) != 0) {
+                f_08821368(c);
+                ARG(0) = (c->r[2] & 0x3) - 1;
+                ARG(1) = (int32_t)ARG(0) < 2;
+                if (ARG(1) == 0) ARG(0) = 0xFFFFFFFFu;
+                *B(c->r[18]) = (uint8_t)ARG(0);
+                ARG(0) = 0 - ARG(0);
+                *B(c->r[17]) = (uint8_t)ARG(0);
+            }
+        }
+        ARG(1) = *B(c->r[23] + 43);
+        ARG(2) = 4;
+        ARG(0) = (uint32_t)S8(c->r[18]);
+        if (ARG(1) == ARG(2) || (ARG(2) = 5, ARG(1) == ARG(2))) {
+            if (ARG(0) == 0) {
+                ARG(0) = 0xFFFFFFFFu;
+                *B(c->r[18]) = 0xFF;
+                *B(c->r[17]) = (uint8_t)c->r[30];
+                ARG(0) = (uint32_t)S8(c->r[18]);
+            }
+        }
+        ARG(1) = (uint32_t)S8(c->r[17]);
+        ARG(2) = ARG(0) + ARG(1);
+        if (ARG(2) != 0) {
+            int x0 = ARG(0) == 0;
+            ARG(0) = 0 - ARG(0);
+            if (!x0) *B(c->r[17]) = (uint8_t)ARG(0);
+            else {
+                int y0 = ARG(1) == 0;
+                ARG(0) = 0 - ARG(1);
+                if (!y0) *B(c->r[18]) = (uint8_t)ARG(0);
+            }
+        }
+        c->r[19] -= 1;
+        c->r[18] += 0xFFFFFFF9u;
+    } while ((int32_t)c->r[19] >= 0);
+out:
+
+    c->r[31] = *W(c->r[29] + 56);
+    c->r[29] += 0x40;
+}
+
+SFA_FUNC(088E4E4C, row_pair_bias) { row_pair_bias_run(c, 0); }
+
+/* The slot search's next step (ARG(0) the id sought, s1 the slot), where the original loops. */
+SFA_FUNC(088E4F00, row_pair_bias_next_slot) { row_pair_bias_run(c, 1); }
+

@@ -1693,3 +1693,51 @@ SFA_FUNC(08878480, script_hit_start) {
     c->r[29] += 0x20;
 }
 
+
+
+void f_08879C00(Cpu *c);
+void f_08879C8C(Cpu *c);
+void f_0887A10C(Cpu *c);
+
+/* (fighter, counter): +492 from the counter; when the owner (+92) has +536 and a live target (+228,
+ * +4 set), 0x08879C00 (its +296) decides between 0x08879C8C and 0x0887A10C (fighter, counter + 2);
+ * otherwise miss. */
+static void target_range(Cpu *c, int above, void (*miss)(Cpu *), uint32_t bmiss, void (*hit)(Cpu *),
+                         uint32_t bhit, uint32_t bc) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 20) = c->r[17];
+    ARG(0) = (uint32_t)S16(ARG(1));
+    ARG(2) = *W(c->r[17] + 92);
+    *H(c->r[17] + 492) = (uint16_t)ARG(0);
+    ARG(0) = ARG(2);
+    ARG(2) = *B(ARG(0) + 536);
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 24) = c->r[31];
+    int pick_hit = 0;
+    if (ARG(2) != 0) {
+        ARG(0) = *W(ARG(0) + 228);
+        if (ARG(0) != 0) {
+            ARG(1) = *B(ARG(0) + 4);
+            int live = ARG(1) != 0;
+            ARG(1) = ARG(0);
+            if (live) {
+                ARG(2) = *W(ARG(1) + 296);
+                ARG(0) = c->r[17]; c->r[31] = bc; f_08879C00(c);
+                ARG(0) = (uint32_t)S16(c->r[17] + 492);
+                if (above) { ARG(0) = (int32_t)ARG(0) < (int32_t)c->r[2]; pick_hit = ARG(0) == 0; }
+                else { ARG(0) = (int32_t)c->r[2] < (int32_t)ARG(0); pick_hit = ARG(0) != 0; }
+            }
+        }
+    }
+    ARG(0) = c->r[17];
+    ARG(1) = c->r[16];
+    if (pick_hit) { c->r[31] = bhit; hit(c); }
+    else { c->r[31] = bmiss; miss(c); }
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+SFA_FUNC(08878DA4, target_range_above) { target_range(c, 1, f_08879C8C, 0x08878E34u, f_0887A10C, 0x08878E14u, 0x08878DF8u); }
+
+SFA_FUNC(08878E48, target_range_below) { target_range(c, 0, f_0887A10C, 0x08878ED8u, f_08879C8C, 0x08878EB8u, 0x08878E9Cu); }
+

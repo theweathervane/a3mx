@@ -140,3 +140,89 @@ SFA_FUNC(0880D3B0, mask_pictures) {
         entry += 12;
     }
 }
+
+
+void f_08812DDC(Cpu *c);
+void f_0881369C(Cpu *c);
+void f_08814320(Cpu *c);
+void f_08814574(Cpu *c);
+void f_089E0C24(Cpu *c);
+
+/* (): the screen-change flags (0x08E75C50/52/54): each set group of 0x089E0C24 slots released (0xA0
+ * x36 and, with 0x08E75A28 set, 0x90 x4; 0xD0 x11; 0xE0 x6), the flags reset; then the seven
+ * 0x08812DDC panels (8, 7, 9, 0x11, 0x12, 0x13, 0x18), slots 0x70/0x71, 0x08814320, 0x08814574 and
+ * 0x0881369C. */
+SFA_FUNC(08812C74, release_screen_slots) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 40) = c->r[22];
+    c->r[22] = 0x08E70000u;
+    ARG(0) = *H(c->r[22] + 23632);
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[18];
+    *W(c->r[29] + 36) = c->r[21];
+    c->r[21] = 0x8080;
+    c->r[18] = 0x8080;
+    c->r[17] = 0x08E70000u;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 28) = c->r[19];
+    *W(c->r[29] + 32) = c->r[20];
+    *W(c->r[29] + 44) = c->r[31];
+    c->r[16] = 0x08E70000u;
+    if (ARG(0) != c->r[21]) {
+        c->r[19] = 0x08E75A18u;
+        c->r[20] = 0;
+        do {
+            ARG(0) = c->r[20] + 0xA0; f_089E0C24(c);
+            c->r[20] += 1;
+            ARG(0) = (int32_t)c->r[20] < 36;
+        } while (ARG(0) != 0);
+        ARG(0) = *W(c->r[19] + 16);
+        c->r[20] = 0;
+        if (ARG(0) != 0) {
+            do {
+                ARG(0) = c->r[20] + 0x90; f_089E0C24(c);
+                c->r[20] += 1;
+                ARG(0) = (int32_t)c->r[20] < 4;
+            } while (ARG(0) != 0);
+            *W(c->r[19] + 16) = 0;
+        }
+    }
+    ARG(0) = *H(c->r[17] + 23634);
+    *H(c->r[22] + 23632) = (uint16_t)c->r[18];
+    if (ARG(0) != c->r[21]) {
+        c->r[20] = 0;
+        do {
+            ARG(0) = c->r[20] + 0xD0; f_089E0C24(c);
+            c->r[20] += 1;
+            ARG(0) = (int32_t)c->r[20] < 11;
+        } while (ARG(0) != 0);
+    }
+    ARG(0) = *H(c->r[16] + 23636);
+    *H(c->r[17] + 23634) = (uint16_t)c->r[18];
+    if (ARG(0) != 0) {
+        c->r[20] = 0;
+        do {
+            ARG(0) = c->r[20] + 0xE0; f_089E0C24(c);
+            c->r[20] += 1;
+            ARG(0) = (int32_t)c->r[20] < 6;
+        } while (ARG(0) != 0);
+    }
+    *H(c->r[16] + 23636) = 0;
+    static const uint8_t panels[7] = { 8, 7, 9, 0x11, 0x12, 0x13, 0x18 };
+    for (uint32_t i = 0; i < 7; i++) { ARG(0) = panels[i]; c->r[31] = 0x08812D5Cu + 8u * i; f_08812DDC(c); }
+    ARG(0) = 0x70; f_089E0C24(c);
+    ARG(0) = 0x71; f_089E0C24(c);
+    f_08814320(c);
+    f_08814574(c);
+    f_0881369C(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[20] = *W(c->r[29] + 32);
+    c->r[21] = *W(c->r[29] + 36);
+    c->r[22] = *W(c->r[29] + 40);
+    c->r[31] = *W(c->r[29] + 44);
+    c->r[29] += 0x30;
+}
+

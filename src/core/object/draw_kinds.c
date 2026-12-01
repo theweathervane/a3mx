@@ -240,3 +240,102 @@ static void draw_parts(Cpu *c, gaddr ob, gaddr frame) {
 SFA_FUNC(0880F4FC, game_draw_plain)    { c->r[29] -= 0x50; draw_plain(c, ARG(0), c->r[29]); c->r[29] += 0x50; }
 SFA_FUNC(0881032C, game_draw_textured) { c->r[29] -= 0x70; draw_textured(c, ARG(0), c->r[29]); c->r[29] += 0x70; }
 SFA_FUNC(08810754, game_draw_parts)    { c->r[29] -= 0xC0; draw_parts(c, ARG(0), c->r[29]); c->r[29] += 0xC0; }
+
+
+void f_089E0F0C(Cpu *c);
+
+/* (a): a sprite quad to 0x089E0F0C: the corners from +6/+10 (+10 flipped from 0xF0 unless
+ * +89) with +12/+14 and +24/+26, scaled and moved by the 0x08E759E8/0x08E759EC scales and
+ * 0x08E75A04/0x08E75A0C offsets, the four colours from the +36..+39/+42..+45/+48..+51 bytes with
+ * +136 alpha, and the 0x08AE03B8 texture by 0x08AD9320's +44. */
+SFA_FUNC(08810128, sprite_quad_draw) {
+    c->r[29] -= 0x50;
+    ARG(1) = c->r[29] + 0x20;
+    ARG(2) = c->r[29] + 0x30;
+    *W(c->r[29] + 16) = ARG(1);
+    *W(c->r[29] + 20) = ARG(2);
+    ARG(1) = 4;
+    *W(c->r[29] + 24) = 0;
+    *W(c->r[29] + 28) = 4;
+    c->r[8] = *B(ARG(0) + 89);
+    ARG(2) = (uint32_t)S16(ARG(0) + 6);
+    ARG(1) = (uint32_t)S16(ARG(0) + 10);
+    *W(c->r[29] + 64) = c->r[31];
+    ARG(3) = 0x08AD9320u;
+    if (c->r[8] == 0) {
+        c->r[8] = 0xF0;
+        ARG(1) = (uint32_t)(int32_t)(int16_t)(c->r[8] - ARG(1));
+    }
+    c->r[8] = (uint32_t)S16(ARG(0) + 12);
+    c->r[9] = (uint32_t)S16(ARG(0) + 24);
+    ARG(2) = (uint32_t)(int32_t)(int16_t)(ARG(2) + c->r[8]);
+    c->r[8] = (uint32_t)S16(ARG(0) + 14);
+    c->r[8] = ARG(2) + c->r[8];
+    c->f[12] = ARG(2);
+    FSET(c, 12, (float)(int32_t)c->f[12]);
+    ARG(2) = (uint32_t)(int32_t)(int16_t)c->r[8];
+    c->f[13] = ARG(2);
+    ARG(1) -= c->r[9];
+    FSET(c, 13, (float)(int32_t)c->f[13]);
+    c->r[9] = (uint32_t)S16(ARG(0) + 26);
+    ARG(2) = 0x08E70000u;
+    c->f[14] = *W(0x08E759E8u);
+    ARG(1) = (uint32_t)(int32_t)(int16_t)ARG(1);
+    c->r[8] = ARG(1) + c->r[9];
+    c->f[15] = ARG(1);
+    FSET(c, 12, FS(c, 12) * FS(c, 14));
+    FSET(c, 13, FS(c, 13) * FS(c, 14));
+    c->f[16] = *W(0x08E75A04u);
+    FSET(c, 15, (float)(int32_t)c->f[15]);
+    c->r[8] = (uint32_t)(int32_t)(int16_t)c->r[8];
+    ARG(1) = 0x08E70000u;
+    FSET(c, 12, FS(c, 12) + FS(c, 16));
+    FSET(c, 13, FS(c, 13) + FS(c, 16));
+    c->f[17] = *W(0x08E759ECu);
+    c->f[19] = c->r[8];
+    FSET(c, 14, FS(c, 15) * FS(c, 17));
+    c->f[18] = *W(0x08E75A0Cu);
+    c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 12));
+    FSET(c, 16, (float)(int32_t)c->f[19]);
+    c->f[13] = (uint32_t)CVT_TRUNC(c, FS(c, 13));
+    FSET(c, 14, FS(c, 14) + FS(c, 18));
+    ARG(2) = c->f[12];
+    FSET(c, 15, FS(c, 16) * FS(c, 17));
+    *H(c->r[29] + 44) = (uint16_t)ARG(2);
+    *H(c->r[29] + 32) = (uint16_t)ARG(2);
+    ARG(2) = c->f[13];
+    *H(c->r[29] + 40) = (uint16_t)ARG(2);
+    c->f[14] = (uint32_t)CVT_TRUNC(c, FS(c, 14));
+    FSET(c, 15, FS(c, 15) + FS(c, 18));
+    *H(c->r[29] + 36) = (uint16_t)ARG(2);
+    c->r[9] = c->f[14];
+    c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 15));
+    *H(c->r[29] + 38) = (uint16_t)c->r[9];
+    *H(c->r[29] + 34) = (uint16_t)c->r[9];
+    c->r[10] = c->f[12];
+    *H(c->r[29] + 46) = (uint16_t)c->r[10];
+    *H(c->r[29] + 42) = (uint16_t)c->r[10];
+    c->r[8] = (uint32_t)*B(ARG(0) + 136) << 24;
+    for (int i = 0; i < 4; i++) {
+        c->r[9] = (uint32_t)*B(ARG(0) + 36 + i) << 16;
+        c->r[10] = (uint32_t)*B(ARG(0) + 42 + i) << 8;
+        c->r[11] = *B(ARG(0) + 48 + i);
+        ARG(2) = c->r[8] | c->r[9] | c->r[10] | c->r[11];
+        *W(c->r[29] + 48 + 4 * i) = ARG(2);
+    }
+    ARG(2) = c->r[9] | c->r[10];
+    c->r[11] = *B(ARG(0) + 45);
+    ARG(0) = *W(ARG(3) + 44);
+    ARG(1) = 0x08AE03B8u;
+    ARG(0) += ARG(0);
+    ARG(1) = ARG(0) + ARG(1);
+    ARG(2) = *H(ARG(1));
+    ARG(0) = c->r[29] + 0x10;
+    c->f[12] = ARG(2);
+    ARG(1) = 4;
+    ARG(2) = 0x40;
+    FSET(c, 12, (float)(int32_t)c->f[12]); f_089E0F0C(c);
+    c->r[31] = *W(c->r[29] + 64);
+    c->r[29] += 0x50;
+}
+

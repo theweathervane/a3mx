@@ -273,3 +273,33 @@ SFA_FUNC(0880567C, table_8fe8_unmark) {
     *H(ARG(0)) = (uint16_t)ARG(1);
 }
 
+
+
+void hle_sceKernelTerminateDeleteThread(Cpu *c);
+
+/* (): the eight worker threads (12-byte records at 0x08AD8FE8) stopped: each in use (+0) is
+ * marked free and its thread (+8) ended (sceKernelTerminateDeleteThread). */
+SFA_FUNC(088055BC, workers_stop) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[17];
+    c->r[17] = 0;
+    c->r[16] = 0x08AD8FE8u;
+    *W(c->r[29] + 24) = c->r[31];
+    do {
+        ARG(0) = *H(c->r[16]);
+        if (ARG(0) != 0) {
+            ARG(0) = *W(c->r[16] + 8);
+            *H(c->r[16]) = 0;
+            hle_sceKernelTerminateDeleteThread(c);
+        }
+        c->r[17] += 1;
+        ARG(0) = c->r[17] < 8u;
+        c->r[16] += 0xC;
+    } while (ARG(0) != 0);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+

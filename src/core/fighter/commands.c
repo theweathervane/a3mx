@@ -1180,3 +1180,117 @@ SFA_FUNC(08868D28, menu_wait_or_move_b) {
     c->r[29] += 0x20;
 }
 
+
+
+void f_08869C88(Cpu *c);
+void f_08869E20(Cpu *c);
+void f_08869FC4(Cpu *c);
+
+/* (fighter): 0x08869C88 set goes on to 0x08869FC4; else 1 when 0x08869E20 is set, 0 otherwise. */
+SFA_FUNC(08869F90, check_9c88_9e20) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    f_08869C88(c);
+    ARG(0) = c->r[16];
+    if (c->r[2] != 0) { f_08869FC4(c); return; }
+    f_08869E20(c);
+    if (c->r[2] != 0)
+    c->r[2] = c->r[16];
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08869BE0(Cpu *c);
+void f_08869C34(Cpu *c);
+
+/* (fighter): 1 when 0x08869BE0 or 0x08869C34 is set, else 0. */
+SFA_FUNC(08869F34, either_9be0_9c34) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    f_08869BE0(c);
+    ARG(0) = c->r[16];
+    if (c->r[2] != 0) c->r[2] = 1;
+    else {
+        f_08869C34(c);
+        if (c->r[2] != 0)
+        c->r[2] = c->r[16];
+    }
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08867C84(Cpu *c);
+void f_0886A144(Cpu *c);
+
+/* (fighter): 1 when 0x08867C84 (fighter, 0x81) or 0x0886A144 is set, else whether all of +752's
+ * punch bits (0x70) are held. */
+SFA_FUNC(08869D18, check_7c84_a144_70) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[31];
+    ARG(1) = 0x81; f_08867C84(c);
+    if (c->r[2] != 0) c->r[2] = 1;
+    else {
+        ARG(0) = c->r[16]; f_0886A144(c);
+        int set = c->r[2] != 0;
+        ARG(0) = c->r[17] & 0x70;
+        if (set) c->r[2] = 1;
+        else { c->r[2] = ARG(0) ^ 0x70; c->r[2] = c->r[2] < 1u; }
+    }
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08867C84(Cpu *c);
+void f_08868208(Cpu *c);
+void f_08869734(Cpu *c);
+
+/* (fighter, counter, keys, arg): when the held buttons (+764's 0x3F0) cover the keys, or
+ * 0x08867C84 (fighter, arg) is set, the counter's +2 goes up and 0x08868208 (counter); else
+ * 0x08869734 (fighter, counter). */
+SFA_FUNC(088696A0, keys_or_7c84) {
+    c->r[29] -= 0x20;
+    c->r[8] = *H(ARG(0) + 764);
+    c->r[6] = *H(c->r[6]);
+    c->r[8] &= 0x3F0;
+    c->r[8] &= c->r[6];
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[17];
+    c->r[17] = ARG(0);
+    c->r[8] &= 0xFFFF;
+    c->r[16] = c->r[5];
+    *W(c->r[29] + 24) = c->r[31];
+    int held = c->r[8] == c->r[6];
+    ARG(0) = c->r[7];
+    if (held) c->r[5] = c->r[16] + 2;
+    else {
+        c->r[5] = ARG(0);
+        ARG(0) = c->r[17]; f_08867C84(c);
+        int got = c->r[2] != 0;
+        c->r[5] = c->r[16] + 2;
+        if (!got) {
+            ARG(0) = c->r[17];
+            c->r[5] = c->r[16]; f_08869734(c);
+            goto done;
+        }
+    }
+    c->r[6] = *H(c->r[5]) + 1;
+    ARG(0) = c->r[16];
+    *H(c->r[5]) = (uint16_t)c->r[6];
+    f_08868208(c);
+done:
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+

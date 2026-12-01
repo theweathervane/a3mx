@@ -155,3 +155,105 @@ static void start_task_3_once(Cpu *c, gaddr routine, uint32_t back) {
 SFA_FUNC(0880ACE8, start_task_3_ad60) { start_task_3_once(c, 0x0880AD60u, 0x0880AD18u); }
 
 SFA_FUNC(0880AD24, start_task_3_adf0) { start_task_3_once(c, 0x0880ADF0u, 0x0880AD54u); }
+
+
+void f_088054F0(Cpu *c);
+void f_089E0BD8(Cpu *c);
+
+/* (): the screen fade reset: brightness 1.0 (0x08E75B9C), the fade colour black (0x089E0BD8),
+ * 0x08E75B9A set and 0x088054F0 (1). */
+SFA_FUNC(0880AAC4, fade_reset) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) = 0x3F800000u;
+    c->f[12] = ARG(0);
+    ARG(0) = 0x08E70000u;
+    *W(ARG(0) + 23452) = c->f[12];
+    ARG(0) = 0xFF000000u; f_089E0BD8(c);
+    ARG(0) = 1;
+    c->r[5] = 0x08E70000u;
+    *H(c->r[5] + 23450) = (uint16_t)ARG(0);
+    ARG(0) = 1; f_088054F0(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088054F0(Cpu *c);
+void f_08805530(Cpu *c);
+
+/* The fade: 0x08E75C44 from 0xFF down by 15 a frame (0x088054F0 (1) each) while 0x08E7596C is set
+ * (cleared at the end); then 0x08E7596D cleared and 0x08805530. */
+SFA_FUNC(0880ADF0, fade_out_wait) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 20) = c->r[17];
+    c->r[17] = 0x08E75910u;
+    ARG(0) = 0xFFFFFFFFu;
+    *B(c->r[17] + 92) = (uint8_t)ARG(0);
+    *W(c->r[29] + 16) = c->r[16];
+    ARG(0) = 0xFF;
+    c->r[16] = 0x08E70000u;
+    *H(c->r[16] + 23620) = (uint16_t)ARG(0);
+    ARG(0) = (uint32_t)S8(c->r[17] + 92);
+    *W(c->r[29] + 24) = c->r[31];
+    while (ARG(0) != 0) {
+        ARG(0) = 1; f_088054F0(c);
+        ARG(0) = (uint32_t)S16(c->r[16] + 23620) - 15;
+        *H(c->r[16] + 23620) = (uint16_t)ARG(0);
+        ARG(0) = (uint32_t)S16(c->r[16] + 23620);
+        if ((int32_t)ARG(0) < 0) {
+            *H(c->r[16] + 23620) = 0;
+            *B(c->r[17] + 92) = 0;
+        }
+        ARG(0) = (uint32_t)S8(c->r[17] + 92);
+    }
+    *B(c->r[17] + 93) = 0;
+    f_08805530(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088054F0(Cpu *c);
+void f_08805530(Cpu *c);
+
+/* The fade in: 0x08E75C44 from 0 up by 15 a frame (0x088054F0 (1) each) to 0xFF while 0x08E7596C is
+ * set (cleared at the end); then 0x08E7596D cleared and 0x08805530. */
+SFA_FUNC(0880AD60, fade_in_wait) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 24) = c->r[18];
+    c->r[18] = 0x08E75910u;
+    ARG(0) = 0xFFFFFFFFu;
+    *W(c->r[29] + 20) = c->r[17];
+    *B(c->r[18] + 92) = (uint8_t)ARG(0);
+    c->r[17] = 0x08E70000u;
+    *H(c->r[17] + 23620) = 0;
+    ARG(0) = (uint32_t)S8(c->r[18] + 92);
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 28) = c->r[31];
+    c->r[16] = 0xFF;
+    while (ARG(0) != 0) {
+        ARG(0) = 1; f_088054F0(c);
+        ARG(0) = (uint32_t)S16(c->r[17] + 23620) + 15;
+        *H(c->r[17] + 23620) = (uint16_t)ARG(0);
+        ARG(0) = (uint32_t)S16(c->r[17] + 23620);
+        ARG(0) = (int32_t)ARG(0) < 255;
+        if (ARG(0) == 0) {
+            *H(c->r[17] + 23620) = (uint16_t)c->r[16];
+            *B(c->r[18] + 92) = 0;
+        }
+        ARG(0) = (uint32_t)S8(c->r[18] + 92);
+    }
+    *B(c->r[18] + 93) = 0;
+    f_08805530(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[31] = *W(c->r[29] + 28);
+    c->r[29] += 0x20;
+}
+

@@ -593,3 +593,125 @@ SFA_FUNC(089188CC, lunge_steps) {
     tail_s0_s1_tails477(c);
 }
 
+
+
+void f_08861848(Cpu *c);
+void f_0891D7C4(Cpu *c);
+void f_0891EBE4(Cpu *c);
+void f_0891EF20(Cpu *c);
+
+/* +77 at 2 cleared with fn (obj) run, then the fighter's 0x08861848. */
+static void on77_then(Cpu *c, void (*fn)(Cpu *), uint32_t b1, uint32_t b2) {
+    c->r[29] -= 0x20;
+    ARG(1) = (uint32_t)S8(ARG(0) + 77);
+    ARG(2) = 2;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    if (ARG(1) == ARG(2)) {
+        *B(c->r[16] + 77) = 0;
+        ARG(0) = c->r[16]; c->r[31] = b1; fn(c);
+    }
+    ARG(0) = c->r[16]; c->r[31] = b2; f_08861848(c);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): at +77 2 it is cleared and 0x0891EBE4 runs; then 0x08861848. */
+SFA_FUNC(08918490, on77_ebe4) { on77_then(c, f_0891EBE4, 0x089184B8u, 0x089184C0u); }
+
+/* (fighter): at +77 2 it is cleared and 0x0891D7C4 runs; then 0x08861848. */
+SFA_FUNC(089184D0, on77_d7c4) { on77_then(c, f_0891D7C4, 0x089184F8u, 0x08918500u); }
+
+/* (fighter): at +77 2 it is cleared and 0x0891EF20 runs; then 0x08861848. */
+SFA_FUNC(089185F0, on77_ef20) { on77_then(c, f_0891EF20, 0x08918618u, 0x08918620u); }
+
+
+
+void f_0891868C(Cpu *c);
+void f_08918754(Cpu *c);
+void f_089188CC(Cpu *c);
+
+/* (fighter): 0x089188CC with +192; else +696 cleared and 0x08918754 with +193, 0x0891868C
+ * without. */
+SFA_FUNC(08918630, by_192_193_88cc) {
+    c->r[29] -= 0x20;
+    ARG(1) = (uint32_t)S8(ARG(0) + 192);
+    *W(c->r[29] + 16) = c->r[31];
+    if (ARG(1) != 0) { f_089188CC(c); }
+    else {
+        ARG(1) = (uint32_t)S8(ARG(0) + 193);
+        *B(ARG(0) + 696) = 0;
+        if (ARG(1) != 0) { f_08918754(c); }
+        else { f_0891868C(c); }
+    }
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_0886163C(Cpu *c);
+void f_08861848(Cpu *c);
+void f_0891D8D8(Cpu *c);
+
+/* (fighter): at +77 2 it is cleared and 0x0891D8D8; at +77 3 it is cleared and move 0x32, else
+ * 0x08861848. */
+SFA_FUNC(08918510, on77_d8d8_move32) {
+    c->r[29] -= 0x20;
+    c->r[5] = (uint32_t)S8(ARG(0) + 77);
+    c->r[6] = 2;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    if (c->r[5] == c->r[6]) {
+        *B(c->r[16] + 77) = 0;
+        ARG(0) = c->r[16]; f_0891D8D8(c);
+    }
+    ARG(0) = (uint32_t)S8(c->r[16] + 77);
+    c->r[5] = 3;
+    if (ARG(0) == c->r[5]) {
+        *B(c->r[16] + 77) = 0;
+        ARG(0) = c->r[16];
+        c->r[5] = 0x32; f_0886163C(c);
+    } else { ARG(0) = c->r[16]; f_08861848(c); }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08861848(Cpu *c);
+void f_0891EFAC(Cpu *c);
+
+/* (fighter): 0x08861848; at +77 2 voice 0x10 (+656), +77 cleared and 0x0891EFAC; at +77 3 it is
+ * cleared and x (+18) moved 8 toward the facing. */
+SFA_FUNC(08918578, on77_efac_step8) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    f_08861848(c);
+    ARG(0) = (uint32_t)S8(c->r[16] + 77);
+    c->r[5] = 2;
+    int two = ARG(0) == c->r[5];
+    ARG(0) = 0x10;
+    if (two) {
+        *B(c->r[16] + 656) = (uint8_t)ARG(0);
+        *B(c->r[16] + 77) = 0;
+        ARG(0) = c->r[16]; f_0891EFAC(c);
+    }
+    ARG(0) = (uint32_t)S8(c->r[16] + 77);
+    c->r[5] = 3;
+    if (ARG(0) == c->r[5]) {
+        c->r[5] = *B(c->r[16] + 11);
+        *B(c->r[16] + 77) = 0;
+        ARG(0) = (uint32_t)S16(c->r[16] + 18);
+        ARG(0) = c->r[5] != 0 ? ARG(0) + 8 : ARG(0) - 8;
+        *H(c->r[16] + 18) = (uint16_t)ARG(0);
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+

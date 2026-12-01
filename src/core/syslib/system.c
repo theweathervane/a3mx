@@ -368,3 +368,63 @@ SFA_FUNC(089E4C0C, font_open) {
     c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; c->r[29] += 0xD0;
 }
 
+
+
+/* Tail of the save start: the busy result 0xFFFFFF05. */
+SFA_FUNC(089E3B64, save_start_busy) { c->r[2] = 0xFFFFFF05u; }
+
+/* The stub library calls after 089E403C: each returns 0 or nothing. */
+SFA_FUNC(089E4044, stub_zero_1) { c->r[2] = 0; }
+
+SFA_FUNC(089E404C, stub_none_1) { (void)c; }
+
+SFA_FUNC(089E4054, stub_zero_2) { c->r[2] = 0; }
+
+SFA_FUNC(089E405C, stub_none_2) { (void)c; }
+
+SFA_FUNC(089E4064, stub_zero_3) { c->r[2] = 0; }
+
+SFA_FUNC(089E406C, stub_zero_4) { c->r[2] = 0; }
+
+SFA_FUNC(089E4074, stub_none_3) { (void)c; }
+
+SFA_FUNC(089E407C, stub_zero_5) { c->r[2] = 0; }
+
+SFA_FUNC(089E4084, stub_zero_6) { c->r[2] = 0; }
+
+SFA_FUNC(089E408C, stub_zero_7) { c->r[2] = 0; }
+
+SFA_FUNC(089E4094, stub_zero_8) { c->r[2] = 0; }
+
+SFA_FUNC(089E409C, stub_zero_9) { c->r[2] = 0; }
+
+SFA_FUNC(089E40A4, stub_zero_10) { c->r[2] = 0; }
+
+
+
+/* Tail: with a1's top bit set the word at 0x08AD7CD4 cleared; 0. */
+SFA_FUNC(089E3EE4, save_flag_clear) {
+    if (ARG(1) & 0x80000000u) *W(0x08AD7CD4u) = 0;
+    c->r[2] = 0;
+}
+
+
+
+void f_089F3430(Cpu *c);
+
+/* (a, f): 0x089F3430 (a, f's +88, f's +92); f's +92 in 512-byte blocks returned. */
+SFA_FUNC(089E3A78, read_blocks) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = c->r[5];
+    c->r[5] = *W(c->r[16] + 88);
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[6] = *W(c->r[16] + 92);
+    f_089F3430(c);
+    ARG(0) = *W(c->r[16] + 92);
+    c->r[2] = (ARG(0) + 0x1FF) >> 9;
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+

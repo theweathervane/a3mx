@@ -556,3 +556,125 @@ SFA_FUNC(088D0E84, slot_state_86_then_d24c) {
     frame_out_tails470(c);
 }
 
+
+
+void f_088215C4(Cpu *c);
+void f_088356E8(Cpu *c);
+
+/* (obj): 0x088356E8 (0x09510000) gives a row; +18/+22 from the 0x08A3D290 pair by +78; +84 from the
+ * 0x08A3CF70 table (row * 17 + the 0x08A3CEC8 entry by row and 0x0950FF44 by +78, less 6), followed
+ * once when bit 7 is set, plus 0x18; then 0x088215C4. */
+SFA_FUNC(088D11D8, row_table_84) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = 0x09510000u;
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[31];
+    c->r[17] = 0x0950FF40u; f_088356E8(c);
+    ARG(0) = (uint32_t)S8(c->r[16] + 78);
+    c->r[6] = ARG(0) << 1;
+    c->r[6] += c->r[6];
+    c->r[5] = c->r[6] + 0x08A3D290u;
+    c->r[6] = *H(c->r[5]);
+    *H(c->r[16] + 18) = (uint16_t)c->r[6];
+    c->r[5] = *H(c->r[5] + 2);
+    c->r[6] = 0x08A40000u;
+    *H(c->r[16] + 22) = (uint16_t)c->r[5];
+    c->r[7] = c->r[2] << 2;
+    c->r[5] = c->r[7] + 0x08A3CEC8u;
+    c->r[6] = *B(c->r[17] + 4);
+    c->r[5] = *W(c->r[5]);
+    c->r[6] <<= 2;
+    c->r[5] += c->r[6];
+    ARG(0) = c->r[5] + ARG(0);
+    ARG(0) = (uint32_t)S8(ARG(0));
+    c->r[5] = c->r[2] << 4;
+    ARG(0) = (ARG(0) - 6) & 0xFF;
+    c->r[5] = c->r[2] + c->r[5];
+    c->r[6] = c->r[5] + ARG(0);
+    ARG(0) = 0x08A3CF70u;
+    c->r[6] += ARG(0);
+    c->r[6] = *B(c->r[6]);
+    c->r[7] = c->r[6] & 0x80;
+    if (c->r[7] != 0) {
+        c->r[6] &= 0x7F;
+        c->r[5] += c->r[6];
+        ARG(0) = c->r[5] + ARG(0);
+        c->r[6] = *B(ARG(0));
+    }
+    ARG(0) = c->r[6] + 0x18;
+    *H(c->r[16] + 84) = (uint16_t)ARG(0);
+    ARG(0) = c->r[16]; f_088215C4(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088356E8(Cpu *c);
+
+/* (obj): 0x088356E8 (0x09510000) gives a row; the step (+4) on, +1 set, +148 10, flags cleared,
+ * +24 7, +72/+168 set and +84 from the 0x08A3CF70 table as in 0x088D11D8. */
+SFA_FUNC(088D10D4, row_table_init) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[16];
+    c->r[16] = ARG(0);
+    *W(c->r[29] + 4) = c->r[17];
+    ARG(0) = 0x09510000u;
+    c->r[17] = 0;
+    *W(c->r[29] + 8) = c->r[18];
+    *W(c->r[29] + 12) = c->r[31];
+    c->r[18] = 0x0950FF40u; f_088356E8(c);
+    ARG(0) = *B(c->r[16] + 4) + 1;
+    c->r[5] = 1;
+    *B(c->r[16] + 4) = (uint8_t)ARG(0);
+    ARG(0) = 0xA;
+    *B(c->r[16] + 1) = (uint8_t)c->r[5];
+    *W(c->r[16] + 148) = ARG(0);
+    *W(c->r[16] + 164) = 0;
+    *B(c->r[16] + 13) = (uint8_t)c->r[17];
+    ARG(0) = 0;
+    *B(c->r[16] + 12) = (uint8_t)c->r[17];
+    *H(c->r[16] + 38) = 0;
+    *B(c->r[16] + 14) = 0;
+    *B(c->r[16] + 11) = 0;
+    c->r[5] = 7;
+    *B(c->r[16] + 9) = 0;
+    ARG(0) = 1;
+    *H(c->r[16] + 24) = (uint16_t)c->r[5];
+    *B(c->r[16] + 72) = (uint8_t)ARG(0);
+    *B(c->r[16] + 168) = (uint8_t)ARG(0);
+    ARG(0) = (c->r[2] << 2) + 0x08A3CEC8u;
+    c->r[5] = *B(c->r[18] + 4);
+    ARG(0) = *W(ARG(0));
+    c->r[5] <<= 2;
+    c->r[6] = (uint32_t)S8(c->r[16] + 78);
+    ARG(0) += c->r[5];
+    ARG(0) += c->r[6];
+    ARG(0) = (uint32_t)S8(ARG(0));
+    c->r[5] = c->r[2] << 4;
+    ARG(0) = (ARG(0) - 6) & 0xFF;
+    c->r[5] = c->r[2] + c->r[5];
+    c->r[6] = c->r[5] + ARG(0);
+    ARG(0) = 0x08A3CF70u;
+    c->r[6] += ARG(0);
+    c->r[6] = *B(c->r[6]);
+    c->r[7] = c->r[6] & 0x80;
+    if (c->r[7] != 0) {
+        c->r[6] &= 0x7F;
+        c->r[5] += c->r[6];
+        ARG(0) = c->r[5] + ARG(0);
+        c->r[6] = *B(ARG(0));
+    }
+    ARG(0) = c->r[6] + 0x18;
+    *H(c->r[16] + 84) = (uint16_t)ARG(0);
+    c->r[16] = *W(c->r[29]);
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[18] = *W(c->r[29] + 8);
+    c->r[31] = *W(c->r[29] + 12);
+    c->r[29] += 0x10;
+}
+

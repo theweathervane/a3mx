@@ -2151,3 +2151,197 @@ SFA_FUNC(088A8540, look_by_nibble) {
     frame_out_tails474(c);
 }
 
+
+
+void f_088215C4(Cpu *c);
+void f_088A8540(Cpu *c);
+void f_088A8D8C(Cpu *c);
+void f_088A8DC4(Cpu *c);
+
+/* Two steps on the same object (s0 kept at +16, ra at +20, 0x20 frame). */
+static void two_steps(Cpu *c, void (*f1)(Cpu *), uint32_t b1, void (*f2)(Cpu *), uint32_t b2) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[31] = b1; f1(c);
+    ARG(0) = c->r[16]; c->r[31] = b2; f2(c);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (obj): its look by nibble set, then drawn (0x088215C4). */
+SFA_FUNC(088A8514, obj_look_and_draw) { two_steps(c, f_088A8540, 0x088A8528u, f_088215C4, 0x088A8530u); }
+
+/* (obj): swapped and drawn, then raised (+82). */
+SFA_FUNC(088A8D60, obj_swap_and_raise) { two_steps(c, f_088A8D8C, 0x088A8D74u, f_088A8DC4, 0x088A8D7Cu); }
+
+
+
+void f_088A8D8C(Cpu *c);
+
+/* (obj): started (+5 on, +96 the speed from +74, +100 from +28) and swapped (0x088A8D8C). */
+SFA_FUNC(088A8D2C, obj_start_swap) {
+    c->r[29] -= 0x20;
+    ARG(1) = *B(ARG(0) + 5);
+    ARG(2) = (uint32_t)S8(ARG(0) + 74);
+    ARG(1) += 1;
+    *B(ARG(0) + 5) = (uint8_t)ARG(1);
+    ARG(1) = *W(ARG(0) + 28);
+    *W(ARG(0) + 96) = ARG(2);
+    *W(c->r[29] + 16) = c->r[31];
+    *W(ARG(0) + 100) = ARG(1);
+    f_088A8D8C(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088A8E0C(Cpu *c);
+void f_088A8E64(Cpu *c);
+
+/* (obj): the state (+4) on, +148 cleared, +86 10, layer 3 (+9), +38 / +11..+15 cleared, +24 7,
+ * 0x088A8E0C and 0x088A8E64. */
+SFA_FUNC(088A8B60, obj_reset_8e0c) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = *B(c->r[16] + 4) + 1;
+    *B(c->r[16] + 4) = (uint8_t)ARG(0);
+    ARG(0) = 0xA;
+    *W(c->r[16] + 148) = 0;
+    c->r[6] = 3;
+    *H(c->r[16] + 86) = (uint16_t)ARG(0);
+    c->r[5] = 0;
+    *B(c->r[16] + 9) = (uint8_t)c->r[6];
+    *H(c->r[16] + 38) = 0;
+    *B(c->r[16] + 15) = 0;
+    *B(c->r[16] + 14) = 0;
+    *B(c->r[16] + 13) = 0;
+    *B(c->r[16] + 12) = 0;
+    ARG(0) = 7;
+    *B(c->r[16] + 11) = 0;
+    *H(c->r[16] + 24) = (uint16_t)ARG(0);
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = c->r[16]; f_088A8E0C(c);
+    ARG(0) = c->r[16]; f_088A8E64(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088A8E0C(Cpu *c);
+void f_088A8E64(Cpu *c);
+
+/* (obj): the state (+4) on, set up as a layer-3 sprite (look 7, +86 10, colours and box cleared),
+ * 0x088A8E0C, 0x088A8E64, +82 / +34 / +32 cleared. */
+SFA_FUNC(088A8C4C, setup_layer3) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = *B(c->r[16] + 4) + 1;
+    *B(c->r[16] + 4) = (uint8_t)ARG(0);
+    ARG(0) = 0xA;
+    *W(c->r[16] + 148) = 0;
+    c->r[6] = 3;
+    *H(c->r[16] + 86) = (uint16_t)ARG(0);
+    c->r[5] = 0;
+    *B(c->r[16] + 9) = (uint8_t)c->r[6];
+    *H(c->r[16] + 38) = 0;
+    *B(c->r[16] + 15) = 0;
+    *B(c->r[16] + 14) = 0;
+    *B(c->r[16] + 13) = 0;
+    *B(c->r[16] + 12) = 0;
+    ARG(0) = 7;
+    *B(c->r[16] + 11) = 0;
+    *H(c->r[16] + 24) = (uint16_t)ARG(0);
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = c->r[16]; f_088A8E0C(c);
+    ARG(0) = c->r[16]; f_088A8E64(c);
+    *H(c->r[16] + 82) = 0;
+    *H(c->r[16] + 34) = 0;
+    *H(c->r[16] + 32) = 0;
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088A8540(Cpu *c);
+void f_088A8664(Cpu *c);
+void f_088A8E0C(Cpu *c);
+void f_088A8E64(Cpu *c);
+
+/* (obj, arg): the state (+4) on, +148 / +82 cleared, +86 8, 0x088A8664 (0), 0x088A8540 (arg), the
+ * +22 timer 180 (179 with +160 0x80 when +10 has 0x10). */
+SFA_FUNC(088A8488, setup_8664_8540) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = *B(c->r[16] + 4) + 1;
+    *B(c->r[16] + 4) = (uint8_t)ARG(0);
+    ARG(0) = 8;
+    *W(c->r[16] + 148) = 0;
+    *H(c->r[16] + 86) = (uint16_t)ARG(0);
+    *W(c->r[29] + 20) = c->r[17];
+    c->r[17] = c->r[5];
+    *H(c->r[16] + 82) = 0;
+    ARG(0) = c->r[16];
+    *W(c->r[29] + 24) = c->r[31];
+    c->r[5] = 0; f_088A8664(c);
+    ARG(0) = c->r[16];
+    c->r[5] = c->r[17]; f_088A8540(c);
+    ARG(0) = 0xB4;
+    c->r[5] = *B(c->r[16] + 10);
+    *H(c->r[16] + 22) = (uint16_t)ARG(0);
+    ARG(0) = c->r[5] & 0x10;
+    if (ARG(0) != 0) {
+        ARG(0) = (uint32_t)S16(c->r[16] + 22);
+        c->r[5] = 0x80;
+        *B(c->r[16] + 160) = (uint8_t)c->r[5];
+        ARG(0) -= 1;
+        *H(c->r[16] + 22) = (uint16_t)ARG(0);
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+/* (obj): the state (+4) on, set up as a layer-1 sprite (look 7, +86 10, colours cleared), 0x08E75926
+ * made odd, 0x088A8E0C and 0x088A8E64. */
+SFA_FUNC(088A8A58, setup_layer1) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = *B(c->r[16] + 4) + 1;
+    *B(c->r[16] + 4) = (uint8_t)ARG(0);
+    ARG(0) = 0xA;
+    *W(c->r[16] + 148) = 0;
+    c->r[6] = 1;
+    *H(c->r[16] + 86) = (uint16_t)ARG(0);
+    c->r[5] = 0;
+    *B(c->r[16] + 9) = (uint8_t)c->r[6];
+    *H(c->r[16] + 38) = 0;
+    *B(c->r[16] + 14) = 0;
+    *B(c->r[16] + 13) = 0;
+    *B(c->r[16] + 12) = 0;
+    *B(c->r[16] + 11) = 0;
+    ARG(0) = 7;
+    c->r[5] = 0x08E75910u;
+    *H(c->r[16] + 24) = (uint16_t)ARG(0);
+    ARG(0) = (uint32_t)S16(c->r[5] + 22);
+    c->r[6] = ARG(0) & 0xFF & 1;
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) |= 1;
+    if (c->r[6] == 0) *H(c->r[5] + 22) = (uint16_t)ARG(0);
+    ARG(0) = c->r[16]; f_088A8E0C(c);
+    ARG(0) = c->r[16]; f_088A8E64(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+

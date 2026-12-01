@@ -58,3 +58,54 @@ SFA_FUNC(08813538, select_slot_load) {
     *W(list_tile_sets_at(list)) = tiles;
     *W(list_pictures_at(list)) = pics;
 }
+
+
+void f_088054F0(Cpu *c);
+void f_0881304C(Cpu *c);
+void f_088131E0(Cpu *c);
+void f_088158A4(Cpu *c);
+
+/* (a, b, c the three side records): 0x088131E0 (a, b, c), the wait for 0x08E7606C (0x088054F0 (1)
+ * each frame), the camera (0x08E75C48..) from 0x092E89DC, 0x088158A4 and 0x0881304C (a, b, c). */
+static void three_sides_setup(Cpu *c, uint32_t a, uint32_t b, uint32_t cc, uint32_t base) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 24) = c->r[18];
+    *W(c->r[29] + 28) = c->r[19];
+    *W(c->r[29] + 20) = c->r[17];
+    ARG(0) = c->r[19];
+    ARG(1) = c->r[18];
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 32) = c->r[31];
+    ARG(2) = c->r[17]; c->r[31] = base + 0x40; f_088131E0(c);
+    ARG(0) = *B(c->r[16] + 4);
+    if (ARG(0) == 0) {
+        do {
+            ARG(0) = 1; c->r[31] = base + 0x5C; f_088054F0(c);
+            ARG(0) = *B(c->r[16] + 4);
+        } while (ARG(0) == 0);
+    }
+    ARG(0) = 0x092F0000u;
+    ARG(1) = (uint32_t)S16(ARG(0) - 30244);
+    ARG(2) = ARG(0) + 0xFFFF89DCu;
+    ARG(0) = 0x08E70000u;
+    ARG(3) = (uint32_t)S16(ARG(2) + 2);
+    *H(ARG(0) + 23624) = (uint16_t)ARG(1);
+    ARG(0) += 0x5C48;
+    ARG(1) = (uint32_t)S16(ARG(2) + 4);
+    *H(ARG(0) + 2) = (uint16_t)ARG(3);
+    *H(ARG(0) + 4) = (uint16_t)ARG(1);
+    c->r[31] = base + 0x94; f_088158A4(c);
+    ARG(0) = c->r[19];
+    ARG(1) = c->r[18];
+    ARG(2) = c->r[17]; c->r[31] = base + 0xA4; f_0881304C(c);
+
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+SFA_FUNC(088132F8, sides_setup_1_3_4) { three_sides_setup(c, 0x092E3EA0u, 0x092E47D0u, 0x092E4C68u, 0x088132F8u); }
+
+SFA_FUNC(088133B8, sides_setup_2_3_4) { three_sides_setup(c, 0x092E4338u, 0x092E47D0u, 0x092E4C68u, 0x088133B8u); }
+
+SFA_FUNC(08813478, sides_setup_1_2_3) { three_sides_setup(c, 0x092E3EA0u, 0x092E4338u, 0x092E47D0u, 0x08813478u); }
+

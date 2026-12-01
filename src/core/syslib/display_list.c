@@ -1615,3 +1615,567 @@ SFA_FUNC(089E4110, display_setup) {
     c->f[20] = *W(sp + 32);
     c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x30;
 }
+
+
+#define LIST_CTX 0x08E69348u
+
+/* One display-list word cmd | arg appended at the context's write position (tmp the original's
+ * registers: the context in ctx, the position in pos). */
+static void list_put_tails532(Cpu *c, int ctx, int pos, uint32_t word) {
+    c->r[ctx] = *W(LIST_CTX);
+    c->r[pos] = *W(c->r[ctx] + 8);
+    c->r[2] = word;
+    c->r[3] = c->r[pos] + 4;
+    *W(c->r[pos]) = word;
+    *W(c->r[ctx] + 8) = c->r[3];
+}
+
+/* Another empty stub. */
+SFA_FUNC(089E491C, stub_none_4) { (void)c; }
+
+/* Tail of the interrupt resume: v1 returned, the 0x10 frame popped. */
+SFA_FUNC(089E724C, intr_resume_end) {
+    c->r[2] = c->r[3];
+    c->r[29] += 0x10;
+}
+
+/* Tail of the dither matrix list: a1 returned, the 0x10 frame popped. */
+SFA_FUNC(089E7750, dither_matrix_end) {
+    c->r[2] = ARG(1);
+    c->r[29] += 0x10;
+}
+
+/* The display list's size so far (write position less start). */
+SFA_FUNC(089E7974, list_size) {
+    c->r[3] = 0x08E70000u;
+    ARG(0) = *W(LIST_CTX);
+    ARG(2) = *W(ARG(0) + 4);
+    ARG(1) = *W(ARG(0) + 8);
+    c->r[2] = ARG(1) - ARG(2);
+}
+
+/* (p): the display list's write position set to p. */
+SFA_FUNC(089E79C8, list_position_set) {
+    c->r[3] = 0x08E70000u;
+    ARG(1) = *W(LIST_CTX);
+    *W(ARG(1) + 8) = ARG(0);
+}
+
+/* Tails of the list finish: the 0x10 frame (ra at +0) popped. */
+SFA_FUNC(089E7A04, list_finish_end_a) {
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* (a, b, v): v returned. */
+SFA_FUNC(089E7A2C, list_return_a2) { c->r[2] = ARG(2); }
+
+SFA_FUNC(089E7A7C, list_finish_end_b) {
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* (v): the word at 0x08E69310 set. */
+SFA_FUNC(089E7A88, list_word_9310_set) {
+    c->r[3] = 0x08E70000u;
+    *W(0x08E69310u) = ARG(0);
+}
+
+/* Tail of the draw state disable: s0..s2 and ra restored, the 0x10 frame popped. */
+SFA_FUNC(089E7F38, draw_state_end) {
+    c->r[31] = *W(c->r[29] + 12);
+    c->r[18] = *W(c->r[29] + 8);
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[16] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* The word at 0x08E69344. */
+SFA_FUNC(089E7F98, list_word_9344) {
+    c->r[2] = *W(0x08E69344u);
+}
+
+/* Tails of the primitive list: frames popped. */
+SFA_FUNC(089E80FC, list_primitive_end_a) {
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+SFA_FUNC(089E8160, list_primitive_end_b) {
+    c->r[31] = *W(c->r[29] + 4);
+    c->r[16] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* (a, b, d, e): the context's +56..+68 set to a, b, d, e. */
+SFA_FUNC(089E8170, list_context_56_set) {
+    c->r[3] = 0x08E70000u;
+    c->r[8] = *W(LIST_CTX);
+    *W(c->r[8] + 68) = ARG(3);
+    *W(c->r[8] + 56) = ARG(0);
+    *W(c->r[8] + 60) = ARG(1);
+    *W(c->r[8] + 64) = ARG(2);
+}
+
+SFA_FUNC(089E81F0, list_primitive_end_c) {
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+/* (v): the context's +76 / +80 set. */
+SFA_FUNC(089E82AC, list_context_76_set) {
+    c->r[3] = 0x08E70000u;
+    ARG(1) = *W(LIST_CTX);
+    *W(ARG(1) + 76) = ARG(0);
+}
+
+SFA_FUNC(089E82BC, list_context_80_set) {
+    c->r[3] = 0x08E70000u;
+    ARG(1) = *W(LIST_CTX);
+    *W(ARG(1) + 80) = ARG(0);
+}
+
+/* Tail: a 0x20 frame popped. */
+SFA_FUNC(089E8324, list_pop_20) { c->r[29] += 0x20; }
+
+SFA_FUNC(089E85D8, list_colour_all_end) {
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* (mode): the shade model command 0x5E (mode & 1). */
+SFA_FUNC(089E8648, list_shade_model) {
+    c->r[9] = 0x08E70000u;
+    ARG(3) = ARG(0) & 1;
+    c->r[8] = 0x5E000000u;
+    list_put_tails532(c, 6, 5, ARG(3) | c->r[8]);
+}
+
+/* The texture sync command 0xCC. */
+SFA_FUNC(089E88F4, list_tex_sync) {
+    ARG(2) = 0x08E70000u;
+    list_put_tails532(c, 5, 4, 0xCC000000u);
+}
+
+/* The texture flush command 0xCB. */
+SFA_FUNC(089E89A0, list_tex_flush) {
+    ARG(2) = 0x08E70000u;
+    list_put_tails532(c, 5, 4, 0xCB000000u);
+}
+
+/* (f): the depth test command 0xDE f. */
+SFA_FUNC(089E8B34, list_depth_func) {
+    c->r[8] = 0x08E70000u;
+    ARG(3) = 0xDE000000u;
+    list_put_tails532(c, 6, 5, ARG(0) | ARG(3));
+}
+
+/* (m): the depth mask command 0xE7 m. */
+SFA_FUNC(089E8B58, list_depth_mask) {
+    c->r[8] = 0x08E70000u;
+    ARG(3) = 0xE7000000u;
+    list_put_tails532(c, 6, 5, ARG(0) | ARG(3));
+}
+
+/* (op): the logic op command 0xE6 (op & 15). */
+SFA_FUNC(089E8C30, list_logic_op) {
+    c->r[9] = 0x08E70000u;
+    ARG(3) = ARG(0) & 0xF;
+    c->r[8] = 0xE6000000u;
+    list_put_tails532(c, 6, 5, ARG(3) | c->r[8]);
+}
+
+/* Tail: the write position +8 of context a0 set to v0. */
+SFA_FUNC(089E9ED0, list_position_from_v0) { *W(ARG(0) + 8) = c->r[2]; }
+
+/* Tail of the colour list: the word v1 at v0, then a0's position past it. */
+SFA_FUNC(089EA288, list_colour_put) {
+    *W(c->r[2]) = c->r[3];
+    c->r[3] = c->r[2] + 4;
+    *W(ARG(0) + 8) = c->r[3];
+}
+
+/* Tail of the colour list: the command v0 << 24 | (a3 & (v1 | 0xFFFF)) at context t0's
+ * position. */
+SFA_FUNC(089EA37C, list_colour_cmd) {
+    c->r[14] = *W(c->r[8] + 8);
+    c->r[25] = c->r[3] | 0xFFFF;
+    c->r[24] = ARG(3) & c->r[25];
+    c->r[15] = c->r[2] << 24;
+    ARG(3) = c->r[15] | c->r[24];
+    ARG(1) = c->r[14] + 4;
+    *W(c->r[14]) = ARG(3);
+    *W(c->r[8] + 8) = ARG(1);
+}
+
+
+
+/* The context's write position, and its advance past n words. */
+static uint32_t list_pos(void) { return *W(*W(LIST_CTX) + 8); }
+
+static void list_advance(uint32_t to) { *W(*W(LIST_CTX) + 8) = to; }
+
+/* The base (0x10, the address's top nibble) and jump (0x08, its low 24 bits) pair at p for the
+ * address to. */
+static void list_jump_at(uint32_t p, uint32_t to) {
+    *W(p) = ((to >> 24) & 0xF) << 16 | 0x10000000u;
+    *W(p + 4) = (to & 0xFFFFFF) | 0x08000000u;
+}
+
+/* One word cmd << 24 | (v & 0xFFFFFF) appended. */
+static void list_cmd(uint32_t cmd, uint32_t v) {
+    uint32_t p = list_pos();
+    *W(p) = cmd << 24 | (v & 0xFFFFFF);
+    list_advance(p + 4);
+    (void)0;
+}
+
+/* One bone word: 0x2B with the float at a's top 24 bits (the original's unaligned load). */
+static uint32_t bone_word(uint32_t a) {
+    uint32_t at = a + 1;
+    unsigned s = (at & 3) * 8;
+    return (0x2B000000u & ~(0xFFFFFFFFu >> s)) | (*W(at & ~3u) >> s);
+}
+
+/* (size): size bytes (rounded up to words) reserved in the list behind a jump over them; their
+ * address returned. */
+SFA_FUNC(089E78B0, list_memory) {
+    uint32_t p = list_pos();
+    uint32_t to = p + ((ARG(0) + 3) >> 2 << 2) + 8;
+    list_jump_at(p, to);
+    list_advance(to);
+    c->r[3] = p + 4;
+    c->r[2] = p + 8;
+}
+
+/* (align, size): size bytes reserved at the next align boundary behind a jump at the old
+ * position; their address returned. */
+SFA_FUNC(089E7910, list_memory_aligned) {
+    uint32_t p = list_pos();
+    uint32_t at = ((p - 1) | (ARG(0) - 1)) + 1;
+    uint32_t to = at + ((ARG(1) + 3) >> 2 << 2);
+    list_advance(to);
+    list_jump_at(p, to);
+    c->r[3] = to >> 24;
+    c->r[2] = at;
+}
+
+/* (to): a jump to `to` appended; the position after it returned. */
+SFA_FUNC(089E7A94, list_jump) {
+    uint32_t p = list_pos();
+    list_jump_at(p, ARG(0));
+    list_advance(p + 8);
+    c->r[3] = p + 4;
+    c->r[2] = p + 8;
+}
+
+/* (format, address, width): the draw buffer commands 0xD2 format, 0x9C the address's low 24 bits
+ * and 0x9D its top nibble << 16 | width. */
+SFA_FUNC(089E7D7C, list_draw_buffer) {
+    uint32_t p = list_pos();
+    *W(p) = ARG(0) | 0xD2000000u;
+    list_advance(p + 12);
+    *W(p + 4) = (ARG(1) & 0xFFFFFF) | 0x9C000000u;
+    *W(p + 8) = (((ARG(1) >> 24) & 0xF) << 16 | ARG(2)) | 0x9D000000u;
+    c->r[3] = p + 12;
+    c->r[2] = 0x9D000000u;
+}
+
+/* (v): the 0x5C (low 24 bits) and 0x5D (top byte) pair. */
+SFA_FUNC(089E84A0, list_cmd_5c_5d) {
+    uint32_t p = list_pos();
+    *W(p) = (ARG(0) & 0xFFFFFF) | 0x5C000000u;
+    c->r[2] = p + 8;
+    list_advance(p + 8);
+    *W(p + 4) = (ARG(0) >> 24) | 0x5D000000u;
+    c->r[3] = ARG(0) >> 24;
+}
+
+/* (colour): the ambient colour 0x55 (rgb) and its alpha 0x58. */
+SFA_FUNC(089E853C, list_ambient_colour) {
+    uint32_t p = list_pos();
+    *W(p) = (ARG(0) & 0xFFFFFF) | 0x55000000u;
+    c->r[2] = p + 8;
+    list_advance(p + 8);
+    *W(p + 4) = (ARG(0) >> 24) | 0x58000000u;
+    c->r[3] = ARG(0) >> 24;
+}
+
+/* (colour): the texture environment colour 0xCA. */
+SFA_FUNC(089E87E8, list_tex_env_colour) {
+    uint32_t p = list_pos();
+    c->r[3] = (ARG(0) & 0xFFFFFF) | 0xCA000000u;
+    list_cmd(0xCA, ARG(0));
+    c->r[2] = p + 4;
+}
+
+/* (mode): the texture mapping mode (mode & 3, kept at the context's +108) with the context's
+ * +112 projection bits, command 0xC0. */
+SFA_FUNC(089E88BC, list_tex_map_mode) {
+    uint32_t ctx = *W(LIST_CTX), p = *W(ctx + 8);
+    uint32_t mode = ARG(0) & 3;
+    *W(ctx + 108) = mode;
+    *W(ctx + 8) = p + 4;
+    *W(p) = (mode << 8 | *W(ctx + 112)) | 0xC0000000u;
+    c->r[3] = mode << 8;
+    c->r[2] = p + 4;
+}
+
+/* (func, ref, mask): the colour test 0xD8 func, 0xD9 ref and 0xDA mask. */
+SFA_FUNC(089E8AA8, list_colour_func) {
+    uint32_t p = list_pos();
+    *W(p) = ARG(0) | 0xD8000000u;
+    list_advance(p + 12);
+    *W(p + 4) = (ARG(1) & 0xFFFFFF) | 0xD9000000u;
+    *W(p + 8) = (ARG(2) & 0xFFFFFF) | 0xDA000000u;
+    c->r[3] = p + 12;
+    c->r[2] = 0xDA000000u;
+}
+
+/* (mask): the pixel mask 0xE8 (rgb) and 0xE9 (alpha). */
+SFA_FUNC(089E8B7C, list_pixel_mask) {
+    uint32_t p = list_pos();
+    *W(p) = (ARG(0) & 0xFFFFFF) | 0xE8000000u;
+    c->r[2] = p + 8;
+    list_advance(p + 8);
+    *W(p + 4) = (ARG(0) >> 24) | 0xE9000000u;
+    c->r[3] = ARG(0) >> 24;
+}
+
+/* (func, ref, mask): the stencil test 0xDC func | ref << 8 | mask << 16. */
+SFA_FUNC(089E8BFC, list_stencil_func) {
+    uint32_t p = list_pos();
+    c->r[3] = (ARG(2) << 16 | ARG(1) << 8 | ARG(0)) | 0xDC000000u;
+    *W(p) = c->r[3];
+    list_advance(p + 4);
+    c->r[2] = p + 4;
+}
+
+/* (fail, zfail, zpass): the stencil op 0xDD fail | zfail << 8 | zpass << 16. */
+SFA_FUNC(089E8C58, list_stencil_op) {
+    uint32_t p = list_pos();
+    c->r[3] = (ARG(2) << 16 | ARG(1) << 8 | ARG(0)) | 0xDD000000u;
+    *W(p) = c->r[3];
+    list_advance(p + 4);
+    c->r[2] = p + 4;
+}
+
+/* (index, m): bone matrix index (the 0x2A offset index * 12) from the 4x4 m's three columns of
+ * each row, behind a 0xFF000000 word. */
+SFA_FUNC(089E8CEC, list_bone_matrix) {
+    uint32_t ctx = *W(LIST_CTX), p = *W(ctx + 8), m = ARG(1);
+    *W(p) = 0xFF000000u;
+    *W(p + 4) = (ARG(0) * 12) | 0x2A000000u;
+    for (int row = 0; row < 4; row++) {
+        uint32_t w[3];
+        for (int k = 0; k < 3; k++) w[k] = bone_word(m + 16 * row + 4 * k);
+        for (int k = 0; k < 3; k++) *W(p + 8 + 12 * row + 4 * k) = w[k];
+    }
+    *W(ctx + 8) = p + 0x38;
+    c->r[2] = 0x08E70000u;
+    c->r[3] = 0xFF000000u;
+}
+
+/* (ctx, mode, ambient, diffuse, specular in t0): the material 0x54 mode, diffuse 0x56, ambient
+ * 0x55 / 0x58 alpha and specular 0x57. */
+SFA_FUNC(089EA17C, list_material) {
+    uint32_t p = *W(ARG(0) + 8);
+    *W(p) = (ARG(1) & 0xFFFFFF) | 0x54000000u;
+    *W(ARG(0) + 8) = p + 0x14;
+    *W(p + 4) = (ARG(3) & 0xFFFFFF) | 0x56000000u;
+    *W(p + 8) = (ARG(2) & 0xFFFFFF) | 0x55000000u;
+    *W(p + 12) = (ARG(2) >> 24) | 0x58000000u;
+    *W(p + 16) = (c->r[8] & 0xFFFFFF) | 0x57000000u;
+    c->r[3] = p + 0x14;
+    c->r[2] = 0x57000000u;
+}
+
+
+
+void f_089E8EE8(Cpu *c);
+
+static void t_call2(Cpu *c, uint32_t a, uint32_t b, void (*fn)(Cpu *), uint32_t back) {
+    ARG(0) = a; ARG(1) = b; c->r[31] = back; fn(c);
+}
+
+/* Tail of the primitive list: 0x089E8EE8 (t8, 6, 0x12800102, 2, 0, t7), then its 0x10 frame
+ * popped. */
+SFA_FUNC(089E9340, list_primitive_tail) {
+    c->r[6] = 0x12800102u;
+    c->r[9] = c->r[15];
+    c->r[7] = 2;
+    c->r[8] = 0;
+    t_call2(c, c->r[24], 6, f_089E8EE8, 0x089E9360u);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+
+
+void f_089EA70C(Cpu *c);
+
+/* A call to fn in a fresh frame of `size` bytes keeping ra at `at`. */
+static void framed_call(Cpu *c, uint32_t size, uint32_t at, void (*fn)(Cpu *), uint32_t back) {
+    c->r[29] -= size;
+    *W(c->r[29] + at) = c->r[31];
+    c->r[31] = back; fn(c);
+    c->r[31] = *W(c->r[29] + at);
+    c->r[29] += size;
+}
+
+SFA_FUNC(089E7B50, call_ea70c) { framed_call(c, 0x10, 0, f_089EA70C, 0x089E7B60u); }
+
+
+
+void f_089EA1E8(Cpu *c);
+
+/* A 0x10 frame with ra at +0 around one call. */
+static void ra10_call(Cpu *c, void (*fn)(Cpu *), uint32_t back) {
+    *W(c->r[29]) = c->r[31];
+    c->r[31] = back; fn(c);
+    c->r[31] = *W(c->r[29]);
+}
+
+/* Tail: a result v0 not negative is kept at a0's +28 and 0 returned, else returned; s0 and ra
+ * restored, the 0x20 frame popped. */
+SFA_FUNC(089E72F8, result_to_28) {
+    c->r[3] = c->r[2];
+    if ((int32_t)c->r[2] >= 0) {
+        *W(ARG(0) + 28) = c->r[2];
+        c->r[3] = 0;
+    }
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[2] = c->r[3];
+    c->r[29] += 0x20;
+}
+
+/* (n): bit n (under 22) of the word at 0x08E69344, else 0. */
+SFA_FUNC(089E7F74, list_state_bit) {
+    ARG(1) = (int32_t)ARG(0) < 22;
+    c->r[3] = 0;
+    if (ARG(1) != 0) {
+        c->r[2] = 0x08E70000u;
+        ARG(2) = *W(0x08E69344u);
+        ARG(1) = ARG(2) >> (ARG(0) & 31);
+        c->r[3] = ARG(1) & 1;
+    }
+    c->r[2] = c->r[3];
+}
+
+/* (a, b): 0x089EA1E8 (the list context, a, b). */
+SFA_FUNC(089E84E4, list_colour_call) {
+    c->r[2] = 0x08E70000u;
+    c->r[7] = ARG(0);
+    ARG(0) = *W(0x08E69348u);
+    c->r[6] = c->r[5];
+    c->r[5] = c->r[7];
+    ra10_call(c, f_089EA1E8, 0x089E8504u);
+}
+
+
+
+/* (p): the display list at 0x08E69300 +72: the room left (+12 less the used +8 - +4) into *p when
+ * p is set; its write position +8 returned. */
+SFA_FUNC(089E798C, list_room_left) {
+    ARG(2) = ARG(0);
+    if (ARG(0) != 0) {
+        c->r[2] = 0x08E69300u;
+        ARG(1) = *W(c->r[2] + 72);
+        c->r[3] = *W(ARG(1) + 4);
+        c->r[9] = *W(ARG(1) + 8);
+        c->r[8] = *W(ARG(1) + 12);
+        ARG(0) = c->r[9] - c->r[3];
+        c->r[2] = c->r[8] - ARG(0);
+        *W(ARG(2)) = c->r[2];
+    }
+    c->r[10] = 0x08E69300u;
+    ARG(2) = *W(c->r[10] + 72);
+    c->r[2] = *W(ARG(2) + 8);
+}
+
+
+
+void f_089E8EE8(Cpu *c);
+
+/* Tail of the primitive list (s0 the context, a2 its position): the 0xD3 state word (t3 << 10 |
+ * t2 << 9 | t5 << 8 | 1), 0x089E8EE8 (the context, 6, 0x1280011C, a3, 0, t1), then a closing
+ * 0xD3000000; s0 and ra restored, the 0x10 frame popped. */
+SFA_FUNC(089E9588, list_primitive_d3_tail) {
+    uint32_t ctx = c->r[16], p = c->r[6];
+    *W(p) = (c->r[11] << 10 | c->r[10] << 9 | c->r[13] << 8) | 0xD3000001u;
+    c->r[13] = p + 4;
+    *W(ctx + 8) = p + 4;
+    ARG(0) = ctx; c->r[5] = 6; c->r[6] = 0x1280011Cu; c->r[8] = 0;
+    f_089E8EE8(c);
+    c->r[10] = *W(ctx + 8);
+    c->r[31] = *W(c->r[29] + 4);
+    c->r[11] = 0xD3000000u;
+    c->r[8] = c->r[10] + 4;
+    *W(ctx + 8) = c->r[8];
+    c->r[16] = *W(c->r[29]);
+    *W(c->r[10]) = 0xD3000000u;
+    c->r[29] += 0x10;
+}
+
+
+
+void f_089E7A2C(Cpu *c);
+void f_089E7F38(Cpu *c);
+void f_089E9BFC(Cpu *c);
+void f_089EA17C(Cpu *c);
+void f_089EA288(Cpu *c);
+
+/* (a, v, w): the word at v1 + 4 / at 0x08E692D0 swapped for a1; the old value returned through
+ * 0x089E7A2C. */
+SFA_FUNC(089E7A34, word_swap_4) {
+    ARG(2) = *W(c->r[3] + 4);
+    *W(c->r[3] + 4) = ARG(1);
+    f_089E7A2C(c);
+}
+
+SFA_FUNC(089E7A40, word_swap_92d0) {
+    ARG(2) = *W(c->r[3] - 27952);
+    *W(c->r[3] - 27952) = ARG(1);
+    f_089E7A2C(c);
+}
+
+/* Tail of the draw state disable (s2 the context, s0 the state): 0x089E9BFC (+72), bit s0 of +68
+ * cleared, then the end 0x089E7F38. */
+SFA_FUNC(089E7F50, draw_state_bit_clear) {
+    ARG(0) = *W(c->r[18] + 72);
+    f_089E9BFC(c);
+    c->r[9] = *W(c->r[18] + 68);
+    c->r[12] = 1;
+    c->r[11] = 1u << (c->r[16] & 31);
+    c->r[10] = ~c->r[11];
+    c->r[8] = c->r[9] & c->r[10];
+    *W(c->r[18] + 68) = c->r[8];
+    f_089E7F38(c);
+}
+
+/* (mode, ambient, diffuse, specular): 0x089EA17C (the list context, ...). */
+SFA_FUNC(089E8580, list_material_call) {
+    c->r[8] = 0x08E70000u;
+    c->r[3] = ARG(0);
+    ARG(0) = *W(0x08E69348u);
+    c->r[2] = c->r[5];
+    c->r[10] = c->r[6];
+    c->r[29] -= 0x10;
+    c->r[8] = c->r[7];
+    c->r[5] = c->r[3];
+    c->r[6] = c->r[2];
+    *W(c->r[29]) = c->r[31];
+    c->r[7] = c->r[10];
+    f_089EA17C(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* (ctx, on): the 0x9B command (1 for on, 0) at the context's position (0x089EA288). */
+SFA_FUNC(089EA278, list_cmd_9b) {
+    c->r[2] = *W(ARG(0) + 8);
+    c->r[3] = ARG(1) != 0 ? 0x9B000000u : 0x9B000001u;
+    f_089EA288(c);
+}
+

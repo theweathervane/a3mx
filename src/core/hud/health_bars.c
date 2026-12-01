@@ -385,3 +385,326 @@ SFA_FUNC(08890440, hud_super_gauge_colours) {
     ARG(0) = 0; ARG(1) = *W(GAUGE_PALETTES) + row; ARG(2) = 0; ARG(3) = side != 0 ? 0x11 : 0xF; c->r[8] = 1;
     f_0880AEA8(c);
 }
+
+
+void f_0880AEA8(Cpu *c);
+
+/* A gauge colour's red (+36), green (+42) and blue (+48) bytes copied to its other three corners
+ * (r[a] red then blue, r[g] green). */
+static void gauge_spread(Cpu *c, uint32_t at, int a, int g) {
+    c->r[a] = *B(at + 36);
+    c->r[g] = *B(at + 42);
+    *B(at + 39) = (uint8_t)c->r[a]; *B(at + 38) = (uint8_t)c->r[a]; *B(at + 37) = (uint8_t)c->r[a];
+    *B(at + 45) = (uint8_t)c->r[g];
+    c->r[a] = *B(at + 48);
+    *B(at + 44) = (uint8_t)c->r[g]; *B(at + 43) = (uint8_t)c->r[g];
+    *B(at + 51) = (uint8_t)c->r[a]; *B(at + 50) = (uint8_t)c->r[a]; *B(at + 49) = (uint8_t)c->r[a];
+}
+
+/* A 15-bit colour (r8) split into the gauge's red, green and blue bytes. */
+static void gauge_colour(Cpu *c, uint32_t at) {
+    c->r[9] = (c->r[8] & 0x7C00) >> 7;
+    c->r[2] = c->r[8] & 0x3E0;
+    *B(at + 48) = (uint8_t)c->r[9];
+    c->r[9] = c->r[2] >> 2;
+    c->r[8] &= 0x1F;
+    *B(at + 42) = (uint8_t)c->r[9];
+    c->r[8] <<= 3;
+    *B(at + 36) = (uint8_t)c->r[8];
+    gauge_spread(c, at, 8, 9);
+}
+
+/* The gauge's colour at half brightness. */
+static void gauge_dim(Cpu *c, uint32_t at) {
+    ARG(1) = *B(at + 48);
+    ARG(3) = *B(at + 42);
+    ARG(1) >>= 1;
+    c->r[8] = *B(at + 36);
+    *B(at + 48) = (uint8_t)ARG(1);
+    ARG(1) = ARG(3) >> 1;
+    *B(at + 42) = (uint8_t)ARG(1);
+    ARG(1) = c->r[8] >> 1;
+    *B(at + 36) = (uint8_t)ARG(1);
+    gauge_spread(c, at, 5, 7);
+}
+
+/* Whether the gauges are dimmed: the fighter's partner (+92) not in play (+237 clear) while
+ * 0x08E75910's +89 or +145 is set, or in play. */
+static int gauge_dimmed(Cpu *c) {
+    ARG(1) = (uint32_t)S8(ARG(1) + 237);
+    int on = ARG(1) != 0;
+    ARG(1) = 0x08E70000u;
+    if (on) return 1;
+    ARG(1) = 0x08E75910u;
+    ARG(3) = (uint32_t)S8(ARG(1) + 89);
+    if (ARG(3) != 0) return 1;
+    ARG(1) = (uint32_t)S8(ARG(1) + 145);
+    return ARG(1) != 0;
+}
+
+/* (tail, a0 the gauge set, a1 the fighter, a2 the side, a3 the gauges, t0 the colours, t1 the width,
+ * t2 the level): a side's level gauge (+0x3F4 left / +0xA34 right): its width (+14) and colour (the
+ * level's from t0 +508 / +572) set, full white (width 0x90) when the fighter is in play and the
+ * gauges' +9 has bit 0, dimmed by the partner; its x (0xB1 - width left, 0xCF right) and its
+ * palette (a0's +64 entry 22 - level % 8, 32 bytes each) loaded (0x0880AEA8, slot 0xF / 0x11). */
+SFA_FUNC(08890508, level_gauge) {
+    c->r[11] = c->r[10];
+    c->r[10] = 0x16;
+    if ((int32_t)c->r[11] >= 0) {
+        c->r[11] &= 7;
+    } else {
+        c->r[11] = 0 - ((0 - c->r[11]) & 7);
+    }
+    c->r[10] = (c->r[10] - c->r[11]) & 0xFFFF;
+    c->r[11] = c->r[10] << 5;
+    int right = ARG(2) != 0;
+    c->r[10] = ARG(3) + (right ? 0xA34 : 0x3F4);
+    *H(c->r[10] + 14) = (uint16_t)c->r[9];
+    c->r[8] = *H(c->r[8] + (right ? 572 : 508));
+    gauge_colour(c, c->r[10]);
+    c->r[8] = (uint32_t)S8(ARG(1) + 237);
+    if (c->r[8] != 0) {
+        c->r[8] = *B(ARG(3) + 9) & 1;
+        ARG(3) = 0x90;
+        if (c->r[8] != 0) {
+            if (!right) {
+                *H(c->r[10] + 14) = (uint16_t)ARG(3);
+                ARG(3) = (uint32_t)S16(c->r[10] + 14);
+                c->r[9] = 0xFF;
+                *B(c->r[10] + 48) = (uint8_t)c->r[9];
+                c->r[8] = 0xB0;
+                *B(c->r[10] + 42) = (uint8_t)c->r[9];
+                ARG(3) = c->r[8] - ARG(3);
+                *B(c->r[10] + 36) = (uint8_t)c->r[9];
+                *H(c->r[10] + 6) = (uint16_t)ARG(3);
+            } else {
+                c->r[8] = 0xFF;
+                *B(c->r[10] + 48) = (uint8_t)c->r[8];
+                *B(c->r[10] + 42) = (uint8_t)c->r[8];
+                *B(c->r[10] + 36) = (uint8_t)c->r[8];
+                *H(c->r[10] + 14) = (uint16_t)ARG(3);
+            }
+            gauge_spread(c, c->r[10], 7, 8);
+        } else {
+            *H(c->r[10] + 14) = (uint16_t)ARG(3);
+        }
+    }
+    ARG(1) = *W(ARG(1) + 92);
+    if (!right) {
+        if (gauge_dimmed(c)) gauge_dim(c, c->r[10]);
+        ARG(1) = (uint32_t)S16(c->r[10] + 14);
+        ARG(3) = 0xB1;
+        ARG(1) = ARG(3) - ARG(1);
+    } else {
+        if (gauge_dimmed(c)) gauge_dim(c, c->r[10]);
+        ARG(1) = 0xCF;
+    }
+    *H(c->r[10] + 6) = (uint16_t)ARG(1);
+    c->r[10] = *W(ARG(0) + 64) + c->r[11];
+    ARG(0) = 0;
+    ARG(1) = c->r[10]; ARG(2) = 0; ARG(3) = right ? 0x11 : 0xF; c->r[8] = 1;
+    c->r[31] = right ? 0x08890860u : 0x08890840u; f_0880AEA8(c);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_0880AEA8(Cpu *c);
+
+/* The full-stock blink frame (r8 the frame counter): 0x1D, 0x1E, 0x1F, then 0x1E (r9 left as used). */
+static void stock_blink(Cpu *c) {
+    c->r[9] = (c->r[8] & 3) < 3;
+    if (c->r[9] != 0) {
+    } else {
+
+    }
+}
+
+/* (_, fighter, side): a side's super gauge on the HUD (0x092E51C0, side records 20 bytes on): the
+ * bar's frame (0x34C / 0x3DD + gauge +366), the stock count (gauge past 48 / 96 / 144), the gauge
+ * picture (0x1D on, the full-stock blink at 3 stocks, the level's flash in mode 1, the low-gauge
+ * blink in mode 2 under 72 unless +251), the 'MAX' sign (0x167, flashing on frames 43 / 85 of 128) at
+ * 3 stocks, the stock digit, its x (0xB1 - gauge left, 0xD0 + gauge right), the shown stock (0x08B02714
+ * + side) tracking the gauge for the in-play fighter, the colour by +194 or the bar's mode, and the
+ * picture's palette (0x092D9E00's +64 + frame * 32, 0x0880AEA8 slot 0xF / 0x11) (ra kept at +32). */
+SFA_FUNC(0889192C, super_gauge) {
+    c->r[29] -= 0x30;
+    ARG(0) = c->r[6] << 4;
+    c->r[7] = c->r[6] << 2;
+    c->r[10] = ARG(0) + c->r[7];
+    ARG(0) = 0x092E51C0u;
+    c->r[3] = 0x08B00000u;
+    c->r[12] = 0x08B02714u;
+    c->r[24] = (uint32_t)S16(c->r[5] + 366);
+    c->r[10] = ARG(0) + c->r[10];
+    c->r[11] = 1;
+    c->r[2] = 2;
+    c->r[13] = c->r[6] + c->r[12];
+    *W(c->r[29] + 32) = c->r[31];
+    c->r[14] = 0x092D9E00u;
+    int right = c->r[6] != 0;
+    c->r[7] = ARG(0) + (right ? 0xAB4 : 0x474);
+    c->r[8] = c->r[24] + (right ? 0x3DD : 0x34C);
+    *H(c->r[7] + 60) = (uint16_t)c->r[8];
+    c->r[24] = (uint32_t)S16(c->r[5] + 366);
+    c->r[15] = (uint32_t)S8(c->r[10] + 17);
+    c->r[7] = (int32_t)c->r[24] < 48;
+    c->r[8] = (int32_t)c->r[24] < 96;
+    c->r[9] = (int32_t)c->r[24] < 144;
+    /* the stocks */
+    c->r[25] = c->r[7];
+    c->r[7] = 0;
+    if (c->r[25] == 0) c->r[7] = c->r[11];
+    if (c->r[8] == 0) c->r[7] += 1;
+    if (c->r[9] == 0) c->r[7] += 1;
+    /* the gauge picture */
+    c->r[8] = 0x1D;
+    if ((int32_t)c->r[7] > 0) {
+        c->r[9] = (int32_t)c->r[7] < 3;
+        int under3 = c->r[9] != 0;
+        c->r[9] = (int32_t)c->r[7] < 4;
+        if (under3) {
+            if (c->r[15] == c->r[11]) {
+                c->r[25] = *B(ARG(0) + 9);
+                c->r[9] = c->r[25] & 1;
+                if (c->r[9] != 0) c->r[8] = (c->r[7] + 0x1F) & 0xFFFF;
+            }
+        } else if (c->r[9] != 0) {
+            c->r[8] = *B(ARG(0) + 8);
+            stock_blink(c);
+        }
+    }
+    c->r[9] = (int32_t)c->r[24] < 72;
+    int shifted = 0;
+    if (c->r[15] == c->r[2]) {
+        int blink = 1;
+        if (c->r[9] != 0) {
+            c->r[9] = (uint32_t)S8(c->r[5] + 251);
+            if (c->r[9] == 0) { c->r[8] <<= 3; shifted = 1; blink = 0; }
+        }
+        if (blink) {
+            c->r[8] = *B(ARG(0) + 8);
+            stock_blink(c);
+        }
+    }
+    if (!shifted) c->r[8] <<= 3;
+    c->r[8] <<= 2;
+    /* the MAX sign */
+    c->r[9] = ARG(0) + (right ? 0xAF4 : 0x4B4);
+    c->r[15] = 3;
+    int full = c->r[7] == c->r[15];
+    c->r[15] = 0x8000;
+    if (!full) {
+        *H(c->r[9] + 60) = (uint16_t)c->r[15];
+    } else {
+        c->r[15] = 0x167;
+        *H(c->r[9] + 60) = (uint16_t)c->r[15];
+        c->r[15] = *H(ARG(0) + 6) & 0x7F;
+        c->r[15] = (int32_t)c->r[15] < 43;
+        if (c->r[15] == 0) *H(c->r[9] + 60) = (uint16_t)(*H(c->r[9] + 60) + 1);
+        c->r[15] = *H(ARG(0) + 6) & 0x7F;
+        c->r[15] = (int32_t)c->r[15] < 85;
+        if (c->r[15] == 0) *H(c->r[9] + 60) = (uint16_t)(*H(c->r[9] + 60) + 1);
+    }
+    c->r[15] = (uint32_t)S8(c->r[5] + 251);
+    int hidden = c->r[15] != 0;
+    c->r[15] = 0x8000;
+    if (hidden) *H(c->r[9] + 60) = (uint16_t)c->r[15];
+    /* the stock digit */
+    c->r[15] = ARG(0) + (right ? 0xB34 : 0x4F4);
+    c->r[9] = 0x8000;
+    if (c->r[7] == 0) *H(c->r[15] + 60) = (uint16_t)c->r[9];
+    else { c->r[9] = c->r[7] + 0x344; *H(c->r[15] + 60) = (uint16_t)c->r[9]; }
+    c->r[9] = (uint32_t)S8(c->r[10] + 17);
+    c->r[7] = (int32_t)c->r[7] < 3;
+    if (c->r[9] != c->r[11]) {
+        int under3 = c->r[7] != 0;
+        c->r[7] = 0x8000;
+        if (under3) *H(c->r[15] + 60) = (uint16_t)c->r[7];
+    }
+    c->r[7] = (uint32_t)S8(c->r[5] + 251);
+    hidden = c->r[7] != 0;
+    c->r[7] = 0x8000;
+    if (hidden) *H(c->r[15] + 60) = (uint16_t)c->r[7];
+    /* the bar's x */
+    c->r[7] = (uint32_t)S16(c->r[5] + 366);
+    if (!right) {
+        c->r[9] = 0xB1;
+        c->r[11] = ARG(0) + 0x534;
+        c->r[7] = c->r[9] - c->r[7];
+        *H(c->r[11] + 6) = (uint16_t)c->r[7];
+    } else {
+        c->r[9] = ARG(0) + 0xB74;
+        c->r[7] += 0xD0;
+        *H(c->r[9] + 6) = (uint16_t)c->r[7];
+    }
+    /* the shown stock */
+    c->r[7] = (uint32_t)S8(c->r[5] + 237);
+    c->r[9] = *B(c->r[13]);
+    if (c->r[7] == 0) {
+        if (c->r[9] != 0) *B(c->r[13]) = 0;
+    } else if (c->r[9] == 0) {
+        c->r[7] = (uint32_t)S16(c->r[5] + 366);
+        *B(c->r[13]) = (uint8_t)c->r[7];
+        c->r[7] = (uint32_t)S8(c->r[10] + 17);
+        if (c->r[7] != c->r[2]) {
+            c->r[7] = (uint32_t)S8(c->r[5] + 194);
+            c->r[9] = *B(c->r[13]);
+            c->r[11] = c->r[7] << 4;
+            c->r[15] = c->r[11] + c->r[11];
+            c->r[11] = c->r[11] + c->r[15];
+            c->r[9] = c->r[11] + c->r[9] + 0x30;
+            c->r[9] = (int32_t)c->r[9] < 145;
+            int fits = c->r[9] != 0;
+            c->r[9] = 0xFFFFFFD0u;
+            if (!fits) {
+                int64_t m = (int64_t)(int32_t)c->r[7] * (int32_t)c->r[9];
+                c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+                c->r[7] = c->lo + 0x60;
+                *B(c->r[13]) = (uint8_t)c->r[7];
+            }
+        }
+    }
+    /* the bar's colour */
+    c->r[7] = (uint32_t)S8(c->r[5] + 237);
+    if (c->r[7] != 0) {
+        c->r[7] = *B(ARG(0) + 9);
+        c->r[10] = (uint32_t)S8(c->r[10] + 17);
+        c->r[7] &= 1;
+        if (!right) {
+            ARG(0) += 0x474;
+            if (c->r[10] != c->r[2]) {
+                c->r[3] = *B(c->r[3] + 10004);
+                if (c->r[7] != 0) {
+                    c->r[5] = (uint32_t)S8(c->r[5] + 194) << 4;
+                    c->r[7] = c->r[5] + c->r[5];
+                    c->r[5] = c->r[3] + c->r[5] + c->r[7] + 0x37C;
+                } else c->r[5] = c->r[3] + 0x34C;
+            } else {
+                c->r[5] = 0x34C;
+                if (c->r[7] != 0) c->r[5] = *B(c->r[3] + 10004) + 0x34C;
+            }
+        } else {
+            ARG(0) += 0xAB4;
+            if (c->r[10] != c->r[2]) {
+                c->r[12] = *B(c->r[12] + 1);
+                if (c->r[7] != 0) {
+                    c->r[5] = (uint32_t)S8(c->r[5] + 194) << 4;
+                    c->r[7] = c->r[5] + c->r[5];
+                    c->r[5] = c->r[12] + c->r[5] + c->r[7] + 0x40D;
+                } else c->r[5] = c->r[12] + 0x3DD;
+            } else {
+                c->r[5] = 0x3DD;
+                if (c->r[7] != 0) c->r[5] = *B(c->r[12] + 1) + 0x3DD;
+            }
+        }
+        *H(ARG(0) + 60) = (uint16_t)c->r[5];
+    }
+    c->r[14] = *W(c->r[14] + 64) + c->r[8];
+    ARG(0) = 0; c->r[5] = c->r[14]; c->r[6] = 0; c->r[7] = right ? 0x11 : 0xF; c->r[8] = 1;
+    c->r[31] = right ? 0x08891DE4u : 0x08891DC0u; f_0880AEA8(c);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+

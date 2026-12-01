@@ -132,3 +132,41 @@ SFA_FUNC(08808144, game_file_close) {
 SFA_FUNC(08808188, game_data_path) { RETURN(data_path(c, ARG(0), ARG(1))); }
 /* int queue_load(const char *name, u8 kind, u32 dest) */
 SFA_FUNC(088075F8, game_queue_load) { RETURN(queue_load(c, ARG(0), (uint8_t)ARG(1), ARG(2))); }
+
+#include "../guest_mem.h"
+
+void f_08807A80(Cpu *c);
+
+/* The 16 queued sound slots (0x08E86E20, 0x24 apart): each live one stops its voice (0x08E76088 on,
+ * 0xD8 apart: +188 cleared, 0x08807A80) and is cleared; then 0x08E87060 from 0x08E76084. */
+SFA_FUNC(088076C4, flush_voice_slots) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[17];
+    c->r[16] = 0x08E76088u;
+    c->r[17] = 0x08E86E20u;
+    *W(c->r[29] + 24) = c->r[18];
+    c->r[18] = 0;
+    *W(c->r[29] + 28) = c->r[31];
+    do {
+        ARG(0) = *W(c->r[17]);
+        if (ARG(0) != 0) {
+            *W(c->r[16] + 188) = 0;
+            ARG(0) = c->r[16]; f_08807A80(c);
+        }
+        *W(c->r[17]) = 0;
+        c->r[18] += 1;
+        c->r[17] += 0x24;
+        ARG(0) = c->r[18] < 0x10u;
+        c->r[16] += 0xD8;
+    } while (ARG(0) != 0);
+    ARG(0) = *B(0x08E76084u);
+    c->r[5] = 0x08E80000u;
+    *B(c->r[5] + 28768) = (uint8_t)ARG(0);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[31] = *W(c->r[29] + 28);
+    c->r[29] += 0x20;
+}
+

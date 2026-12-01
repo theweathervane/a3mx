@@ -515,3 +515,69 @@ SFA_FUNC(089F339C, lib_malloc) {
     c->r[31] = ra; c->r[29] += 0x20;
 }
 
+
+
+/* Tail of memalign: the arena 0x08AD89D4. */
+SFA_FUNC(089F7B80, malloc_arena) { c->r[2] = 0x08AD89D4u; }
+
+/* Tail of the malloc unlock: the pair at 0x08AD8A28 + 8 * (t4 < 0) returned in v0/v1, the 0x30
+ * frame popped. */
+SFA_FUNC(089F7F94, malloc_pair_return) {
+    ARG(0) = (c->r[12] >> 31) << 3;
+    ARG(1) = 0x08AD8A28u;
+    ARG(0) += ARG(1);
+    c->r[3] = *W(ARG(0) + 4);
+    c->r[2] = *W(ARG(0));
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_089F7C10(Cpu *c);
+
+static void t_call0(Cpu *c, void (*fn)(Cpu *), uint32_t back) { c->r[31] = back; fn(c); }
+
+static void t_call1(Cpu *c, uint32_t a, void (*fn)(Cpu *), uint32_t back) { ARG(0) = a; c->r[31] = back; fn(c); }
+
+/* Tail of malloc (t3 the chunk, v0 its size): the next chunk's in-use bit set, the chunk taken
+ * off its bin list, the lock released and its memory returned. */
+SFA_FUNC(089F7194, malloc_take_chunk) {
+    uint32_t p = c->r[11];
+    *W(c->r[29] + 20) = p;
+    *W(p + c->r[2] + 4) |= 1;
+    uint32_t bk = *W(p + 12), fd = *W(p + 8);
+    *W(fd + 12) = bk;
+    *W(bk + 8) = fd;
+    t_call0(c, f_089F7C10, 0x089F71BCu);
+    c->r[2] = *W(c->r[29] + 20) + 8;
+    c->r[16] = *W(c->r[29] + 36);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+/* Tail of malloc trim (s1 the arena, s2 the amount, s3 the top size): the top chunk's size
+ * (s3 - s2) | 1, the arena's total at 0x08AD89A4 less s2, the lock released, 1 returned. */
+SFA_FUNC(089F7684, malloc_trim_done) {
+    *W(*W(c->r[17] + 8) + 4) = (c->r[19] - c->r[18]) | 1;
+    *W(0x08AD89A4u) = *W(0x08AD89A4u) - c->r[18];
+    t_call1(c, c->r[16], f_089F7C10, 0x089F76ACu);
+    c->r[2] = 1;
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+
+
+void f_089F7B80(Cpu *c);
+
+/* (): 0x089F7B80 on the reent at 0x08AD84DC. */
+SFA_FUNC(089F7BB4, memalign_default) {
+    c->r[29] -= 0x20;
+    ARG(0) = 0x08AE0000u;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) = *W(0x08AD84DCu);
+    f_089F7B80(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}

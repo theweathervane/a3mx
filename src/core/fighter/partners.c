@@ -269,3 +269,128 @@ SFA_FUNC(08862210, partner_step_1_9_by_79bc) {
     c->r[29] += 0x30;
 }
 
+
+
+void f_08809BE4(Cpu *c);
+void f_08824AA0(Cpu *c);
+
+/* A sound (a0) played (0x08809BE4), then fn (a0, a1) with the caller's two arguments. */
+static void sound_then(Cpu *c, uint32_t snd, uint32_t b1, void (*fn)(Cpu *), uint32_t b2) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[31];
+    ARG(0) = snd; c->r[31] = b1; f_08809BE4(c);
+    ARG(0) = c->r[16]; ARG(1) = c->r[17];
+    c->r[31] = b2; fn(c);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+/* (a, b): sound 0x96, then 0x08824AA0 (a, b). */
+SFA_FUNC(08824D34, sound96_then_4aa0_a) { sound_then(c, 0x96, 0x08824D54u, f_08824AA0, 0x08824D60u); }
+
+/* (a, b): sound 0x96, then 0x08824AA0 (a, b) (a second caller). */
+SFA_FUNC(08824EE8, sound96_then_4aa0_b) { sound_then(c, 0x96, 0x08824F08u, f_08824AA0, 0x08824F14u); }
+
+
+
+void f_08824AA0(Cpu *c);
+void f_0887C6E4(Cpu *c);
+
+/* (menu, side): the page (+8) on, the side unready (+15 / +72 / +43); the chosen side's record
+ * (0x092E3EA0, or 0x092E4338 with +57 odd) takes character 0x15 on the other with +386 cleared and
+ * both +415 -1 unless it already has +411 bit 5 (0x08824AA0); the side's +66 from the 0x08A0F508
+ * table by its character, sound 0x10A unless that is -1 (0x08824AA0). */
+SFA_FUNC(08824DA8, side_pick_char) {
+    c->r[29] -= 0x20;
+    c->r[6] = *H(ARG(0) + 8) + 1;
+    *H(ARG(0) + 8) = (uint16_t)c->r[6];
+    *B(c->r[5] + 15) = 0;
+    *B(ARG(0) + 72) = 0;
+    c->r[8] = 0x092E3EA0u;
+    c->r[9] = (uint32_t)S8(ARG(0) + 57);
+    c->r[6] = 0x092E0000u;
+    c->r[7] = c->r[8];
+    *B(ARG(0) + 43) = 0;
+    c->r[9] &= 1;
+    *W(c->r[29] + 16) = c->r[31];
+    c->r[6] += 0x4338;
+    if (c->r[9] == 0) { c->r[7] = c->r[6]; c->r[6] = c->r[8]; }
+    c->r[8] = (uint32_t)S8(c->r[7] + 411);
+    c->r[9] = c->r[8] & 0x20;
+    c->r[8] |= 0x20;
+    if (c->r[9] != 0) { f_08824AA0(c); }
+    else {
+        *B(c->r[7] + 411) = (uint8_t)c->r[8];
+        c->r[8] = 0x15;
+        *B(c->r[6] + 338) = (uint8_t)c->r[8];
+        c->r[8] = 0xFFFFFFFFu;
+        *B(c->r[6] + 386) = 0;
+        *B(c->r[6] + 415) = (uint8_t)c->r[8];
+        c->r[6] = (uint32_t)S8(c->r[7] + 338);
+        *B(c->r[7] + 415) = (uint8_t)c->r[8];
+        c->r[7] = 0x08A0F508u;
+        c->r[6] += c->r[7];
+        c->r[6] = (uint32_t)S8(c->r[6]);
+        *B(c->r[5] + 66) = (uint8_t)c->r[6];
+        if (c->r[6] == c->r[8]) { f_08824AA0(c); }
+        else { ARG(0) = 0x10A; f_0887C6E4(c); }
+    }
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08824AA0(Cpu *c);
+void f_0887C6E4(Cpu *c);
+
+/* (a, b): a's +8 step on and flags cleared; the side picked by a's +57 bit 0 already flagged
+ * (+411 bit 5) goes to 0x08824AA0; else it is flagged, +338 0x1E/0x1F, +386 cleared and +415 -1 for
+ * it and the two 0x092E47D0/0x092E4C68 slots, b's +66 from the 0x08A0F508 table by +338 and
+ * 0x0887C6E4 (0x10A), or 0x08824AA0 when that is -1. */
+SFA_FUNC(08824C2C, side_flag_select) {
+    c->r[29] -= 0x20;
+    c->r[6] = *H(ARG(0) + 8);
+    *B(ARG(0) + 72) = 0;
+    c->r[6] += 1;
+    *H(ARG(0) + 8) = (uint16_t)c->r[6];
+    *B(c->r[5] + 15) = 0;
+    c->r[6] = (uint32_t)S8(ARG(0) + 57);
+    *B(ARG(0) + 43) = 0;
+    c->r[10] = 0x092E47D0u;
+    c->r[6] &= 1;
+    *W(c->r[29] + 16) = c->r[31];
+    c->r[9] = 0x092E4C68u;
+    c->r[8] = c->r[6] != 0 ? 0x092E3EA0u : 0x092E4338u;
+    c->r[7] = (uint32_t)S8(c->r[8] + 411);
+    c->r[6] = c->r[7] & 0x20;
+    {
+        int set = c->r[6] != 0;
+        c->r[6] = c->r[7] | 0x20;
+        if (set) { f_08824AA0(c); goto done; }
+    }
+    *B(c->r[8] + 411) = (uint8_t)c->r[6];
+    c->r[6] = 0x1E;
+    *B(c->r[10] + 338) = (uint8_t)c->r[6];
+    c->r[6] = 0x1F;
+    *B(c->r[9] + 338) = (uint8_t)c->r[6];
+    *B(c->r[10] + 386) = 0;
+    *B(c->r[9] + 386) = 0;
+    c->r[6] = 0xFFFFFFFFu;
+    *B(c->r[8] + 415) = (uint8_t)c->r[6];
+    *B(c->r[10] + 415) = (uint8_t)c->r[6];
+    *B(c->r[9] + 415) = (uint8_t)c->r[6];
+    c->r[7] = (uint32_t)S8(c->r[8] + 338);
+    c->r[8] = 0x08A0F508u;
+    c->r[7] += c->r[8];
+    c->r[7] = (uint32_t)S8(c->r[7]);
+    *B(c->r[5] + 66) = (uint8_t)c->r[7];
+    if (c->r[7] == c->r[6]) { f_08824AA0(c); }
+    else { ARG(0) = 0x10A; f_0887C6E4(c); }
+done:
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
