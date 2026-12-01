@@ -11,8 +11,8 @@ picture"). With the extensions off (PSP original) everything is as on the PSP.
 What it covers today: the text the program itself holds (461 strings: the menus and their values,
 OPTION MODE, training, results, rankings, the network screens, the title's lines), the MODE MENU's
 descriptions, which are pictures on the PSP and are drawn as text (see "Text that is a picture"), and
-the project's own menus (EX. SETTING's pages, SCREEN SETTING's extra rows, PREVIEW; see "The project's
-own text"). Not yet: the story text (win quotes, bios, intros, endings), our rows put together from
+the project's own menus (EX. SETTING's pages, SCREEN SETTING's extra rows, PREVIEW, and the
+descriptions under GAME OPTION's, SCREEN SETTING's and SAVE LOAD's rows; see "The project's own text"). Not yet: the story text (win quotes, bios, intros, endings), our rows put together from
 pieces (EX. FIGHTERS' 1P HEALTH), and the other pictures with words (the MODE MENU's tiles, OPTION
 MODE's buttons). See "Still to do".
 
@@ -111,7 +111,10 @@ program is another build, so it will need its own ranges.
 Our menus' words aren't on the disc either, but they are in our source: a `source FILE` line in a
 section of `tools/data/strings.txt` makes `tools/strings.py` read that C file's string literals (two
 capitals in a row, no lower case, `%`, backslash or `_`; not on log, file or setting-name lines) into
-the section, so EX. SETTING's rows and descriptions are `ex_setting.<name>` and so on. They are drawn
+the section, so EX. SETTING's rows and descriptions are `ex_setting.<name>` and so on. GAME OPTION's
+descriptions (0.253.0) are `game_option.<name>` (`src/extensions/gameoption.c`), SCREEN SETTING's
+`screen_setting.<name>`, and SAVE LOAD's, drawn by `exsetting.c`, `ex_setting.<name>`. Each
+description is two lines of at most 32 letters, as `tools/strings.py --check` holds a translation to. They are drawn
 through `game_text` like the game's (menulist.c's `menu_str`), so the same hook swaps them. A row whose
 text is put together at run time (`1` + `P HEALTH`) has no single string to match yet.
 

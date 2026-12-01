@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.253.0
+### For players
+- **GAME OPTION on two pages, with help under every row:** page 1 has DIFFICULTY, TIME, ROUNDS, DAMAGE, SPEED and S.C. GAUGE, page 2 MODE SELECT, PLAYER SIDE, BGM VOLUME and S.E.VOLUME, both ending with DEFAULT and EXIT. L / R turn the page anywhere, and so do left / right on DEFAULT and EXIT, as on EX. SETTING; the page number and side arrows show there is another page. DEFAULT still resets every row on both pages.
+- **SCREEN SETTING and SAVE LOAD explain their rows too:** a two-line description of the row under the cursor, as EX. SETTING and PLAYER CONFIG have. On SAVE LOAD the SAVE / LOAD / DELETE / IMPORT / EXPORT messages show in the description's place for five seconds.
+- **ITALIANO:** all the new descriptions.
+
+### Technical
+- `src/extensions/gameoption.c` (new, feature menus): wraps GAME OPTION's frame (0x088B82E4, now `SFA_FUNC_WRAPPED`) and text (0x088B8894, moved from `exsetting.c`). The option context's + 7 stays the game's row, so the game's own handlers change the values; up / down and the page turn are handled here, with the game's sound and repeat. Page 1's rows keep the game's places, so the stars and TIME's no-limit (pictures) stay on their rows; on page 2 `exsetting_attack_picture` hides them and `exsetting_green_bar` moves the game's bar to the row's place.
+- `screensetting.c` and `exsetting.c` (SAVE LOAD): one `menu_description` a row. The texts are in the C source, so `tools/strings.py` picks them up: new section `[game_option]` in `tools/data/strings.txt`; SCREEN SETTING's are `screen_setting.*`, SAVE LOAD's `ex_setting.*`. `tools/strings.py --check ITALIANO`: 0 problems.
+- docs/TRANSLATIONS.md and docs/SAVES.md: the descriptions.
+
 ## 0.252.0
 ### For players
 - **More of the game's code sits with the thing it belongs to:** another 1,633 short routine ends moved out of 62 numbered files into the files for the characters, objects and screens they belong to. Nothing plays or looks different.

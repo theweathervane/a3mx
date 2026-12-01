@@ -1426,11 +1426,11 @@ SFA_FUNC(088B66D0, game_option_row_music)       { FRAME(0x20, row_volume(c, ARG(
 SFA_FUNC(088B6744, game_option_row_effects)     { FRAME(0x20, row_volume(c, ARG(0), ARG(1), 0)); }
 SFA_FUNC_WRAPPED(088B67B8, game_option_row_default, exsetting_game_option_default) { FRAME(0x20, row_default(c, ARG(0), ARG(1))); }
 SFA_FUNC(088B68D0, game_option_row_exit)        { FRAME(0x20, row_exit(c)); }
-/* exsetting.c: drawn through the menus' one layout (menulist.c), on this very grid */
-SFA_FUNC_WRAPPED(088B8894, game_option_text, exsetting_game_option_text) { FRAME(0x60, go_text(c)); }
+/* gameoption.c: drawn through the menus' one layout (menulist.c), on this very grid, on two pages */
+SFA_FUNC_WRAPPED(088B8894, game_option_text, gameoption_text) { FRAME(0x60, go_text(c)); }
 SFA_FUNC(088B74C4, game_option_done)            { FRAME(0x20, option_done(c)); }
 SFA_FUNC(088B81F4, game_option_nothing)         { }
-SFA_FUNC(088B82E4, game_option_frame)           { FRAME(0x40, go_frame(c, ARG(0), ARG(1))); }
+SFA_FUNC_WRAPPED(088B82E4, game_option_frame, gameoption_frame) { FRAME(0x40, go_frame(c, ARG(0), ARG(1))); }   /* gameoption.c: two pages */
 SFA_FUNC(088B6924, game_option_buttons)         { FRAME(0x30, button_config(c, ARG(0), ARG(1))); }
 SFA_FUNC(088B6A58, game_option_buttons_p1)      { FRAME(0x20, button_config_player(c, ARG(0), 0)); }
 SFA_FUNC(088B6B7C, game_option_buttons_p2)      { FRAME(0x20, button_config_player(c, ARG(0), 1)); }

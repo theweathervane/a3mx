@@ -875,10 +875,17 @@ static int icon_show(Cpu *c, int r, int v, int y) {
     return 1;
 }
 /* their once-a-frame: just drawn where pedit_screen put them */
+int gameoption_hides_pictures(void);
+int gameoption_bar_y(void);
 int exsetting_attack_picture(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
     uint32_t o = c->r[4];
-    if (!is_icon(o)) { inner_f_088BB268(c); return 1; }
+    if (!is_icon(o)) {
+        /* GAME OPTION's page 2 (gameoption.c): none of page 1's pictures, DIFFICULTY's and DAMAGE's stars
+           (lit and unlit) and TIME's no-limit, all of kinds 0 - 35 */
+        if (gameoption_hides_pictures() && RB(o + 3) < 36) { WB(o + 1, 0); return 1; }
+        inner_f_088BB268(c); return 1;
+    }
     if (mode != M_PEDIT) WB(o + 1, 0);
     if (RB(o + 1)) call2(c, f_088215C4, o, 0);
     return 1;
@@ -1068,7 +1075,12 @@ int exsetting_green_bar(Cpu *c, uint32_t a0, int after) {
         return 1;
     }
     int ours = mode == M_EX || mode == M_PLAYERS || mode == M_PEDIT || (mode == M_MENU && list_bar_live());
-    if (!(ours && bar >= 0 && o == obj(bar))) { inner_f_088BA8F4(c); return 1; }
+    if (!(ours && bar >= 0 && o == obj(bar))) {
+        inner_f_088BA8F4(c);
+        int y = gameoption_bar_y();                           /* GAME OPTION's own bar: on its row's place on the page */
+        if (y >= 0) WH(o + 0xA, (uint32_t)y);
+        return 1;
+    }
     uint32_t k5 = RB(OPT + 5), k6 = RB(OPT + 6);
     WB(OPT + 5, 1); WB(OPT + 6, 1);
     inner_f_088BA8F4(c);
@@ -1131,39 +1143,7 @@ static void sl_game_load(Cpu *c) {
     rt_hold_display_set(SL_AFTER);
     WW(SLOTS + 0xC, k0); memcpy(&c->r[4], keep, sizeof keep); c->r[31] = ra;
 }
-/* GAME OPTION's text (0x088B8894, option_mode.c's go_text), through the menus' one layout (menulist.c,
- * 0.185.0): the twelve names and the values drawn as text, the cursor's row lit. GAME OPTION's grid is the
- * layout's, so it looks as the game draws it; DIFFICULTY's and DAMAGE's stars and TIME's no-limit are the
- * game's pictures, placed by it. */
-#define GO_TIMES   0x08A379C0u              /* text by GAME + 47 (3, no limit, is a picture) */
-#define GO_ROUNDS  0x08A379D0u              /* by GAME + 76 */
-#define GO_SPEEDS  0x08A379DCu              /* by TIMER + 1 */
-#define GO_GAUGES  0x08A37AE4u              /* by GAME + 119 */
-#define GO_SELECTS 0x08A37AECu              /* by SYS + 516 */
-#define GO_SIDES   0x08A37B34u              /* by SYS + 511 */
-#define GO_VOLUMES 0x08A37AF4u              /* by GAME + 187 / + 188 */
-#define GO_GAME    0x08E75910u
-#define GO_SYS     0x08A058A0u
-#define GO_TIMER   0x08B02E0Cu
-int exsetting_game_option_text(Cpu *c, uint32_t a0, int after) {
-    (void)a0;
-    if (after) return 0;
-    static const uint16_t labels[12] = { 0x990, 0x99C, 0x9A4, 0x9AC, 0x9B4, 0x9BC, 0x9C8, 0x9D4, 0x9E0, 0x9EC, 0x8A4, 0x9F8 };
-    MenuRow mr[12];
-    memset(mr, 0, sizeof mr);
-    for (int r = 0; r < 12; r++) mr[r].glabel = 0x089FF000u + labels[r];
-    int8_t time = (int8_t)RB(GO_GAME + 47);
-    if (time != 3) mr[1].gvalue = RW(GO_TIMES + 4u * (uint32_t)time);
-    mr[2].gvalue = RW(GO_ROUNDS + 4u * (uint32_t)(int8_t)RB(GO_GAME + 76));
-    mr[4].gvalue = RW(GO_SPEEDS + 4u * (uint32_t)(int8_t)RB(GO_TIMER + 1));
-    mr[5].gvalue = RW(GO_GAUGES + 4u * (uint32_t)(int8_t)RB(GO_GAME + 119));
-    mr[6].gvalue = RW(GO_SELECTS + 4u * (uint32_t)(int8_t)RB(GO_SYS + 516));
-    mr[7].gvalue = RW(GO_SIDES + 4u * RB(GO_SYS + 511));
-    mr[8].gvalue = RW(GO_VOLUMES + 4u * (uint32_t)(int8_t)RB(GO_GAME + 187));
-    mr[9].gvalue = RW(GO_VOLUMES + 4u * (uint32_t)(int8_t)RB(GO_GAME + 188));
-    menu_rows(c, mr, 12, (int8_t)RB(OPT + 7), MENU_VALUE_X);
-    return 1;
-}
+/* GAME OPTION's text and pages: gameoption.c (0.253.0) */
 
 /* GAME OPTION > DEFAULT (0x088B67B8, a0 the system data): the game's defaults, but MODE SELECT ON, as a
    new save of ours has it (sysdata.c) */
@@ -1231,6 +1211,16 @@ int exsetting_save_load(Cpu *c, uint32_t a0, int after) {
 
     return 1;
 }
+/* each row's description under the list (0.253.0: menulist.c's, as EX. SETTING's); a message after SAVE,
+   LOAD, DELETE, IMPORT or EXPORT shows in its place for five seconds */
+static const char *const sl_what[SL_ROWS][2] = {
+    { "SAVE THE SYSTEM DATA NOW:", "THE OPTIONS, RECORDS, UNLOCKS." },
+    { "LOAD THE SYSTEM DATA LAST SAVED.", "CHANGES SINCE THEN ARE LOST." },
+    { "THE SYSTEM DATA BACK TO NEW.", "WORLD TOUR KEPT, OLD AS .BAK." },
+    { "ON - THE SYSTEM DATA IS SAVED", "BY ITSELF WHEN IT CHANGES." },
+    { "THE PSP SAVES IN THE IMPORT", "FOLDER. OLD SAVES KEPT AS .BAK." },
+    { "THE SAVES TO THE EXPORT FOLDER,", "AS A PSP OR PPSSPP KEEPS THEM." },
+    { "BACK TO OPTION MODE.", "" } };
 int exsetting_save_load_text(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
     if (!sl_strings) {
@@ -1247,11 +1237,8 @@ int exsetting_save_load_text(Cpu *c, uint32_t a0, int after) {
     mr[SL_AUTO].gvalue = RW(0x08A37AACu + 4u * (uint32_t)((int8_t)RB(0x08A058A0u + 0x4F) & 1));   /* AUTO SAVE ON / OFF */
     menu_rows(c, mr, SL_ROWS, r, MENU_VALUE_X);               /* (GAME OPTION's grid: 0x80 / 0xE0 until 0.185.0) */
     if (RB(OPT + 6) && RB(OPT + 5) == SL_ITEM + 1 && r >= 0 && r < SL_ROWS) menu_bar(c, r, SL_ROWS);   /* GAME OPTION's bar (its own hidden) */
-    if ((long)rt_vblank_count() < sl_msg_until)
-        for (int k = 0; k < 2; k++) if (sl_msg[k][0]) {
-            strcpy((char *)HOST(sl_strings + 0x20 + 0x30u * (uint32_t)k), sl_msg[k]);
-            text(c, sl_strings + 0x20 + 0x30u * (uint32_t)k, 0, 0xC0 - 4 * (int)strlen(sl_msg[k]), 0xC6 + 10 * k, 9);
-        }
+    if ((long)rt_vblank_count() < sl_msg_until) menu_description(c, sl_msg[0][0] ? sl_msg[0] : NULL, sl_msg[1][0] ? sl_msg[1] : NULL);
+    else if (r >= 0 && r < SL_ROWS) menu_description(c, sl_what[r][0], sl_what[r][1][0] ? sl_what[r][1] : NULL);
     return 1;
 }
 

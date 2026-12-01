@@ -262,6 +262,19 @@ int screensetting_bar_width(void) {
     return VALUE_X - BAR_X + LETTER_W * (int)longest + 10;
 }
 
+/* each row's description under the list (0.253.0: menulist.c's, as EX. SETTING's), by id: two lines of at
+   most 32 letters, the project's text (tools/strings.py reads it from here) */
+static const char *const what[R_ROWS][2] = {
+    { "NORMAL - 4:3. WIDE - STRETCHED.", "WIDE NATIVE - THE WHOLE 16:9." },
+    { "THE PICTURE AROUND A 4:3 SCREEN:", "NONE OR 01 - 10." },
+    { "ON - DRAWN IN STEP WITH THE", "MONITOR, NO TEARING." },
+    { "ORIGINAL - 59.94 HZ, AS THE PSP.", "SMOOTH - 60 HZ. AUTO PICKS ONE." },
+    { "A SHADER OVER THE PICTURE.", "CROSS - EVERY FILTER, BY KIND." },
+    { "CROSS - A FIGHT TO SEE THE", "FILTER IN. PAUSE TO COME BACK." },
+    { "WIDE NATIVE ONLY. EDGES - THE", "FIGHT'S MESSAGES AT THE EDGES." },
+    { "THE SCREEN SETTINGS BACK TO", "THEIR DEFAULTS." },
+    { "BACK TO OPTION MODE.", "" } };
+
 int screensetting_text(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
     if (!wf_name) { wf_name = rt_alloc(16, 1, 4, "wide native"); if (wf_name) strcpy((char *)HOST(wf_name), "WIDE NATIVE"); }
@@ -320,6 +333,7 @@ int screensetting_text(Cpu *c, uint32_t a0, int after) {
         symbol(c, SYM_CROSS, x, row_y(R_FILTER));
         symbol(c, SYM_CROSS, x, row_y(R_PREVIEW));
     }
+    if (r >= 0 && r < rows()) menu_description(c, what[id_of(r)][0], what[id_of(r)][1][0] ? what[id_of(r)][1] : NULL);
     if (our_str) {
         uint32_t hs = our_str + 16u * (uint32_t)(W_HUDS + !!rt_hud_edges);
         if (disabled(pos_of(R_HUD))) text_disabled(c, hs, 1, MENU_VALUE_X, row_y(pos_of(R_HUD)), r == pos_of(R_HUD));

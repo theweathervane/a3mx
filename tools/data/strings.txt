@@ -102,3 +102,6 @@ source src/extensions/preview.c
 [filter]
 source_lower src/platform/shader.h
 source src/extensions/filterscreen.c
+
+[game_option]
+source src/extensions/gameoption.c

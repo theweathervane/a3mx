@@ -62,6 +62,9 @@ the log says so.
 
 ## OPTION MODE > SAVE LOAD
 
+Under the rows, the row's description in the small font (0.253.0, as EX. SETTING's); a message after
+SAVE, LOAD, DELETE, IMPORT or EXPORT shows in its place for five seconds.
+
 | Row | What it does |
 |---|---|
 | SAVE / LOAD | save or load at once (no questions, no screens): SYSTEM DATA SAVED / LOADED shows at the bottom |
