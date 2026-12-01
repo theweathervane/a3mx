@@ -1,16 +1,12 @@
-/* Library: a float raised to a float power (the C library's powf, in an early form), and the
-   sound engine's one use of it. Offsets stay numbers until something shows what they are.
-
-   The arithmetic is written as expressions; each keeps the original's order of operations, since
-   floats give other answers in another order. The float registers the original leaves behind
-   (all scratch) are not reproduced, only the answer in f0.
+/* The C library's float maths: powf (in an early form) and its error hook, a float's square root,
+ * scaled by a power of 2, its sign given to another, and a few one-line routines.
+ *
+ * Several keep the PSP code's own steps, register for register: they are entered part-way.
  */
-#include <string.h>
-#include "step.h"
+#include "../object/step.h"
 #include "../guest_mem.h"
 
-#pragma STDC FP_CONTRACT OFF
-
+#include "../guest_mem.h"
 #define LIB_VERSION 0x08AD8E58u /* how errors are reported: -1 not at all, 0, 1, or 2 by errno only */
 #define D_ONE       0x08AD8E30u /* doubles: 1 */
 #define D_ZERO      0x08AD8E38u /* 0 */
@@ -20,29 +16,32 @@
 #define D_INFINITY  0x08AD8F00u /* infinity */
 #define ONE         0x3F800000u
 
-void f_089FACA0(Cpu *c); void f_089F9F64(Cpu *c); void f_089FAEC0(Cpu *c); void f_089FC348(Cpu *c);
-void f_089FBB50(Cpu *c); void f_089FBAD8(Cpu *c); void f_089FB6A8(Cpu *c); void f_089FB330(Cpu *c);
-void f_089F9CC0(Cpu *c); void f_089FB8CC(Cpu *c); void f_089FAB48(Cpu *c); void f_089FAC88(Cpu *c);
+void f_089F9CC0(Cpu *c);
+void f_089F9F64(Cpu *c);
+void f_089FAB48(Cpu *c);
+void f_089FAC88(Cpu *c);
+void f_089FACA0(Cpu *c);
 void f_089FACCC(Cpu *c);
+void f_089FAEC0(Cpu *c);
+void f_089FB330(Cpu *c);
+void f_089FB6A8(Cpu *c);
+void f_089FB8CC(Cpu *c);
+void f_089FBAD8(Cpu *c);
+void f_089FBB50(Cpu *c);
+void f_089FC348(Cpu *c);
+void f_089E23E8(Cpu *c); void f_089F94CC(Cpu *c); void f_089F9CB8(Cpu *c); void f_089F9F84(Cpu *c); void f_089FACC0(Cpu *c);
+
+
 
 static float fb(uint32_t bits) { float f; memcpy(&f, &bits, 4); return f; }
+
 static uint32_t bf(float f) { uint32_t bits; memcpy(&bits, &f, 4); return bits; }
+
 /* A float with its low twelve bits cleared, noted in two words of the frame on the way. */
 static float chopped(gaddr at, float f) {
     *W(at) = bf(f);
     *W(at + 4) = bf(f) & 0xFFFFF000u;
     return fb(bf(f) & 0xFFFFF000u);
-}
-
-/* (record): the program's own handling of a math error: there is none, so 0. */
-SFA_FUNC(089F9CB8, math_error_hook) {
-    c->r[2] = 0;
-}
-
-/* Infinity, in f0. */
-SFA_FUNC(089FACC0, float_infinity) {
-    ARG(0) = 0x7F800000u;
-    c->f[0] = 0x7F800000u;
 }
 
 /* x to the power y, as bits. */
@@ -74,10 +73,10 @@ static uint32_t power_bits(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb) {
     if (hy == 0x40000000) return bf(x * x);
     c->r[30] = 0x3F000000u;
     if (hy == 0x3F000000 && hx >= 0) {
-        c->f[12] = xb; c->r[31] = 0x089FA21Cu; f_089FAB48(c);
+        c->f[12] = xb; f_089FAB48(c);
         return c->f[0];
     }
-    c->f[12] = xb; c->r[31] = 0x089FA204u; f_089FAC88(c);
+    c->f[12] = xb; f_089FAC88(c);
     uint32_t axb = c->f[0];
     float ax = fb(axb);
     if (ix == 0x7F800000 || ix == 0 || ix == 0x3F800000) {
@@ -85,7 +84,7 @@ static uint32_t power_bits(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb) {
         uint32_t zb = axb;
         if (hy < 0) {
             if (FCMP(ax, 0.0f, 2)) {
-                c->f[12] = 0; c->r[31] = 0x089FA298u; f_089FACC0(c);
+                c->f[12] = 0; f_089FACC0(c);
                 return c->f[0];
             }
             zb = bf(1.0f / ax);
@@ -214,54 +213,32 @@ static uint32_t power_bits(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb) {
     }
     c->f[12] = bf(out);
     ARG(0) = (uint32_t)n;
-    c->r[31] = 0x089FAB00u; f_089FACCC(c);
+    f_089FACCC(c);
     return bf(sign * fb(c->f[0]));
-}
-
-/* (f12 x, f13 y): x to the power y, in f0, with no report of errors: the special values of x
-   and y are answered at once (this early form gives 0 where later ones give a NaN, and 0 or 1
-   where they overflow or underflow), and the rest is 2 to the power y * log2(x), the logarithm
-   kept in two parts for exactness. A 0xA0 frame keeping f20, f22, s0..s7 and fp. */
-SFA_FUNC(089F9F84, powf_core) {
-    uint32_t sv[8], fp = c->r[30], ra = c->r[31], f20 = c->f[20], f22 = c->f[22];
-    for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
-    c->r[29] -= 0xA0;
-    gaddr sp = c->r[29];
-    uint32_t xb = c->f[12], yb = c->f[13];
-    *W(sp + 16) = xb; *W(sp + 20) = yb;
-    *W(sp + 108) = f20; *W(sp + 112) = f22;
-    for (int i = 0; i < 8; i++) *W(sp + 116 + 4 * (uint32_t)i) = sv[i];
-    *W(sp + 148) = fp; *W(sp + 152) = ra;
-    c->r[16] = xb; c->r[17] = yb;
-    c->r[18] = 0x7FFFFFFFu;
-    c->f[20] = xb; c->f[22] = yb;
-    c->r[20] = yb & 0x7FFFFFFFu;
-    c->r[19] = xb & 0x7FFFFFFFu;
-    uint32_t out = power_bits(c, sp, xb, yb);
-    c->f[0] = out;
-    c->f[20] = f20; c->f[22] = f22;
-    for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
-    c->r[30] = fp; c->r[31] = ra; c->r[29] += 0xA0;
 }
 
 static int is_nan(Cpu *c, uint32_t bits, uint32_t back) {
     c->f[12] = bits; c->r[31] = back; f_089FACA0(c);
     return c->r[2] != 0;
 }
+
 static int is_finite(Cpu *c, uint32_t bits, uint32_t back) {
     c->f[12] = bits; c->r[31] = back; f_089F9F64(c);
     return c->r[2] != 0;
 }
+
 /* A float made a double, into two words. */
 static void widen(Cpu *c, uint32_t bits, uint32_t back, gaddr to) {
     c->f[12] = bits; c->r[31] = back; f_089FAEC0(c);
     *W(to) = c->r[2];
     *W(to + 4) = c->r[3];
 }
+
 static void answer_set(gaddr sp, gaddr from) {
     *W(sp + 44) = *W(from + 4);
     *W(sp + 40) = *W(from);
 }
+
 /* The error's record at the frame's +16: its kind, the routine's name, x and y as doubles, the
    answer to give (+24 on) and an error number (+32 on), 0 for none. */
 static void record(Cpu *c, gaddr sp, uint32_t kind, uint32_t xb, uint32_t yb, uint32_t back1, uint32_t back2) {
@@ -271,11 +248,13 @@ static void record(Cpu *c, gaddr sp, uint32_t kind, uint32_t xb, uint32_t yb, ui
     widen(c, xb, back1, sp + 24);
     widen(c, yb, back2, sp + 32);
 }
+
 static void errno_set(Cpu *c, uint32_t code, uint32_t back) {
     c->r[16] = code;
     c->r[31] = back; f_089FC348(c);
     *W(c->r[2]) = code;
 }
+
 /* The error is reported: by errno alone, or through the program's hook and, if that says 0, by
    errno. */
 static void report(Cpu *c, gaddr sp, int by_errno, uint32_t code, uint32_t back_direct, uint32_t back_hook,
@@ -285,6 +264,7 @@ static void report(Cpu *c, gaddr sp, int by_errno, uint32_t code, uint32_t back_
     c->r[31] = back_hook; f_089F9CB8(c);
     if (c->r[2] == 0) errno_set(c, code, back_errno);
 }
+
 /* The record's own error number, if any, goes to errno, and its answer is given as a float. */
 static void answer_give(Cpu *c, gaddr sp, uint32_t back_errno, uint32_t back_narrow) {
     if (*W(sp + 48) != 0) {
@@ -335,7 +315,7 @@ static int power_errors(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb, uint32_t zb)
         if (version == 0) answer_set(sp, D_ZERO);
         else {
             ARG(1) = *W(D_INFINITY + 4); ARG(0) = *W(D_INFINITY);
-            c->r[31] = 0x089F97C8u; f_089FBAD8(c);
+            f_089FBAD8(c);
             *W(sp + 44) = c->r[3]; *W(sp + 40) = c->r[2];
         }
         report(c, sp, version == 2, 0x21, 0x089F97E0u, 0x089F97F0u, 0x089F9800u);
@@ -350,10 +330,10 @@ static int power_errors(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb, uint32_t zb)
         c->r[18] = 0x08A02DA8u;
         c->r[19] = 2;
         uint32_t xd[2], yd[2];
-        c->f[12] = xb; c->r[31] = 0x089F98B4u; f_089FAEC0(c);
+        c->f[12] = xb; f_089FAEC0(c);
         xd[0] = c->r[2]; xd[1] = c->r[3];
         c->r[20] = xd[0]; c->r[21] = xd[1];
-        c->f[12] = yb; c->r[31] = 0x089F98C4u; f_089FAEC0(c);
+        c->f[12] = yb; f_089FAEC0(c);
         yd[0] = c->r[2]; yd[1] = c->r[3];
         *W(sp + 16) = z_nan ? 1 : 3;
         *W(sp + 20) = 0x08A02DA8u;
@@ -365,7 +345,7 @@ static int power_errors(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb, uint32_t zb)
             if (version == 0) answer_set(sp, D_ZERO);
             else {
                 ARG(0) = *W(D_ZERO); ARG(1) = *W(D_ZERO + 4); ARG(2) = *W(D_ZERO); ARG(3) = *W(D_ZERO + 4);
-                c->r[31] = 0x089F991Cu; f_089FB6A8(c);
+                f_089FB6A8(c);
                 *W(sp + 44) = c->r[3]; *W(sp + 40) = c->r[2];
             }
             report(c, sp, version == 2, 0x21, 0x089F9934u, 0x089F9944u, 0x089F9954u);
@@ -375,9 +355,9 @@ static int power_errors(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb, uint32_t zb)
         /* Too large: the largest float, or infinity, with a minus for a negative x to an odd
            power (told by whether half of y is whole). */
         ARG(0) = yd[0]; ARG(1) = yd[1]; ARG(2) = *W(D_HALF); ARG(3) = *W(D_HALF + 4);
-        c->r[31] = 0x089F99E8u; f_089FB330(c);
+        f_089FB330(c);
         ARG(1) = c->r[3]; ARG(0) = c->r[2];
-        c->r[31] = 0x089F99F4u; f_089FBB50(c);
+        f_089FBB50(c);
         c->f[12] = c->f[0];
         answer_set(sp, version == 0 ? D_HUGE : D_INFINITY);
         if (FCMP(x, 0.0f, 12)) {
@@ -394,7 +374,7 @@ static int power_errors(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb, uint32_t zb)
                 if (was_zero) answer_set(sp, D_NEG_HUGE);
                 else {
                     ARG(1) = *W(D_INFINITY + 4); ARG(0) = *W(D_INFINITY);
-                    c->r[31] = 0x089F9ACCu; f_089FBAD8(c);
+                    f_089FBAD8(c);
                     *W(sp + 44) = c->r[3]; *W(sp + 40) = c->r[2];
                 }
             }
@@ -414,6 +394,43 @@ static int power_errors(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb, uint32_t zb)
     return 1;
 }
 
+/* (record): the program's own handling of a math error: there is none, so 0. */
+SFA_FUNC(089F9CB8, math_error_hook) {
+    c->r[2] = 0;
+}
+
+/* Infinity, in f0. */
+SFA_FUNC(089FACC0, float_infinity) {
+    ARG(0) = 0x7F800000u;
+    c->f[0] = 0x7F800000u;
+}
+
+/* (f12 x, f13 y): x to the power y, in f0, with no report of errors: the special values of x
+   and y are answered at once (this early form gives 0 where later ones give a NaN, and 0 or 1
+   where they overflow or underflow), and the rest is 2 to the power y * log2(x), the logarithm
+   kept in two parts for exactness. A 0xA0 frame keeping f20, f22, s0..s7 and fp. */
+SFA_FUNC(089F9F84, powf_core) {
+    uint32_t sv[8], fp = c->r[30], ra = c->r[31], f20 = c->f[20], f22 = c->f[22];
+    for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
+    c->r[29] -= 0xA0;
+    gaddr sp = c->r[29];
+    uint32_t xb = c->f[12], yb = c->f[13];
+    *W(sp + 16) = xb; *W(sp + 20) = yb;
+    *W(sp + 108) = f20; *W(sp + 112) = f22;
+    for (int i = 0; i < 8; i++) *W(sp + 116 + 4 * (uint32_t)i) = sv[i];
+    *W(sp + 148) = fp; *W(sp + 152) = ra;
+    c->r[16] = xb; c->r[17] = yb;
+    c->r[18] = 0x7FFFFFFFu;
+    c->f[20] = xb; c->f[22] = yb;
+    c->r[20] = yb & 0x7FFFFFFFu;
+    c->r[19] = xb & 0x7FFFFFFFu;
+    uint32_t out = power_bits(c, sp, xb, yb);
+    c->f[0] = out;
+    c->f[20] = f20; c->f[22] = f22;
+    for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
+    c->r[30] = fp; c->r[31] = ra; c->r[29] += 0xA0;
+}
+
 /* (f12 x, f13 y): x to the power y, in f0. With the library set to report errors (it is not:
    the word at 0x08AD8E58 is -1), the cases the plain routine answers quietly are reported
    first. A 0x70 frame keeping f20, f22, f24, f26 and s0..s6, with the error's record at
@@ -431,7 +448,7 @@ SFA_FUNC(089F94CC, lib_powf) {
     for (int i = 0; i < 7; i++) *W(sp + 76 + 4 * (uint32_t)i) = sv[i];
     *W(sp + 104) = ra;
     c->f[20] = xb;
-    c->r[31] = 0x089F950Cu; f_089F9F84(c);
+    f_089F9F84(c);
     uint32_t zb = c->f[0];
     c->r[16] = 0x08AE0000u;
     ARG(0) = *W(LIB_VERSION);
@@ -443,41 +460,159 @@ SFA_FUNC(089F94CC, lib_powf) {
     c->r[31] = ra; c->r[29] += 0x70;
 }
 
-/* (voice, bend): the voice among the sixteen at 0x08AD3AF8 (0x14 bytes each) has its pitch
-   factor (+12) set from a bend: 2 to the power (bend + 49152) / 4096, as a whole number.
-   Another address does nothing. A 0x20 frame keeping s0. */
-SFA_FUNC(089E23E8, voice_bend_factor_set) {
-    gaddr voice = ARG(0);
-    uint32_t s0 = c->r[16], ra = c->r[31];
-    c->r[29] -= 0x20;
+
+#include "../guest_mem.h"
+
+
+
+void f_089FAB48(Cpu *c); void f_089FABAC(Cpu *c); void f_089FACCC(Cpu *c); void f_089FAE88(Cpu *c); void f_089FAEB8(Cpu *c); void f_089FAF60(Cpu *c); void f_089FC0A4(Cpu *c); void f_089FC348(Cpu *c);
+
+
+
+
+
+/* Nothing. */
+SFA_FUNC(089FAEB8, lib_nothing) {
+    (void)c;
+}
+
+/* The third argument, in r2: the shared end of the doubles' addition, which returns the record
+   it was working on. */
+SFA_FUNC(089FAF60, tail_third_arg) {
+    c->r[2] = ARG(2);
+}
+
+/* The first argument, in r2. */
+SFA_FUNC(089FC0A4, lib_first_arg) {
+    c->r[2] = ARG(0);
+}
+
+/* Where the error number is kept: the library's state (its first word), in r2. */
+SFA_FUNC(089FC348, errno_place) {
+    ARG(0) = 0x08AE0000u;
+    c->r[2] = *W(0x08AD84DCu);
+}
+
+/* (f12 magnitude, f13 sign): the first float with the second's sign, in f0. */
+SFA_FUNC(089FAE88, float_copy_sign) {
+    c->r[6] = c->f[13];
+    ARG(1) = c->f[13] & 0x80000000u;
+    ARG(0) = (c->f[12] & 0x7FFFFFFFu) | ARG(1);
+    c->f[0] = ARG(0);
+}
+
+/* The square root's answer for a negative number, 0 / 0, and its 0x10 frame given back. */
+SFA_FUNC(089FABAC, tail_sqrt_of_negative) {
+    c->f[0] = 0;
+    FSET(c, 0, FS(c, 0) / FS(c, 0));
+    c->r[29] += 0x10;
+}
+
+/* (f12): the square root, in f0, worked out a bit at a time: infinity and NaN give x * x + x,
+   0 of either sign itself, a negative number 0 / 0. A 0x10 frame. */
+SFA_FUNC(089FAB48, float_sqrt) {
+    c->r[29] -= 0x10;
     gaddr sp = c->r[29];
-    c->r[7] = 0x08AD3AF8u;
-    *W(sp + 16) = s0;
-    c->r[6] = (uint32_t)(int16_t)ARG(1);
-    ARG(1) = 0;
-    c->r[16] = 0x08AD3AF8u;
-    *W(sp + 20) = ra;
-    while (c->r[16] != voice) {
-        ARG(1)++;
-        c->r[7] = (int32_t)ARG(1) < 16;
-        c->r[16] += 0x14;
-        if (c->r[7] == 0) break;
+    *W(sp) = c->f[12];
+    int32_t ix = (int32_t)c->f[12];
+    if ((ix & 0x7F800000) == 0x7F800000) {
+        FSET(c, 0, FS(c, 12) * FS(c, 12));
+        FSET(c, 0, FS(c, 0) + FS(c, 12));
+        c->r[29] += 0x10;
+        return;
     }
-    ARG(0) = 0x10;
-    if (ARG(1) != 0x10) {
-        c->f[12] = c->r[6];
-        FSET(c, 13, (float)(int32_t)c->f[12]);
-        c->f[14] = 0x47400000u;
-        c->f[15] = 0x39800000u;
-        FSET(c, 13, FS(c, 13) + FS(c, 14));
-        ARG(0) = 0x40000000u;
-        c->f[12] = 0x40000000u;
-        FSET(c, 13, FS(c, 13) * FS(c, 15));
-        c->r[31] = 0x089E2460u; f_089F94CC(c);
-        c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 0));
-        ARG(0) = c->f[12];
-        *W(c->r[16] + 12) = ARG(0);
+    if (ix <= 0) {
+        if ((ix & 0x7FFFFFFF) == 0) {
+            c->f[0] = c->f[12];
+            c->r[29] += 0x10;
+            return;
+        }
+        f_089FABAC(c);
+        return;
     }
-    c->r[2] = 0;
-    c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x20;
+    int32_t m = ix >> 23;
+    if (m == 0) {
+        /* A number too small for the usual form: shifted up until it has one. */
+        int32_t shifts = 0;
+        do { ix <<= 1; shifts++; } while ((ix & 0x00800000) == 0);
+        m = m - shifts + 1;
+    }
+    m -= 127;
+    ix = (ix & 0x007FFFFF) | 0x00800000;
+    ix += ix;
+    if (m & 1) ix += ix;
+    c->r[9] = (uint32_t)(m >> 1);
+    int32_t s = 0, q = 0;
+    for (uint32_t r = 0x01000000u; r != 0; r >>= 1) {
+        int32_t t = s + (int32_t)r;
+        if (ix >= t) {
+            s = t + (int32_t)r;
+            ix -= t;
+            q += (int32_t)r;
+        }
+        ix += ix;
+    }
+    if (ix != 0) q += q & 1;
+    uint32_t out = (uint32_t)(q >> 1) + 0x3F000000u + (c->r[9] << 23);
+    ARG(0) = out;
+    *W(sp + 4) = out;
+    c->f[0] = out;
+    c->r[29] += 0x10;
+}
+
+/* (f12 x, n): x times 2 to the power n, in f0, by changing the exponent: 0, infinity and NaN
+   stay as they are, a result too large or too small is the largest or smallest float squared
+   with x's sign, and one below the usual form is made 25 places up and brought down by a
+   multiplication. A 0x30 frame keeping f20. */
+SFA_FUNC(089FACCC, float_scale) {
+    int32_t n = (int32_t)ARG(0);
+    uint32_t f20 = c->f[20], ra = c->r[31];
+    c->r[29] -= 0x30;
+    gaddr sp = c->r[29];
+    *W(sp + 16) = c->f[12];
+    uint32_t ix = c->f[12];
+    int32_t k = (int32_t)(ix & 0x7F800000u) >> 23;
+    *W(sp + 32) = f20; *W(sp + 36) = ra;
+    c->f[0] = c->f[12];
+    const uint32_t huge = 0x7149F2CAu, tiny = 0x0DA24260u;
+    uint32_t with_sign = 0;
+    if (k == 0) {
+        if ((ix & 0x7FFFFFFFu) == 0) goto done;
+        c->f[12] = 0x4C000000u;
+        FSET(c, 0, FS(c, 0) * FS(c, 12));
+        *W(sp + 20) = c->f[0];
+        ix = c->f[0];
+        k = ((int32_t)(ix & 0x7F800000u) >> 23) - 25;
+        if (n < -50000) {
+            c->f[12] = tiny;
+            FSET(c, 0, FS(c, 0) * FS(c, 12));
+            goto done;
+        }
+    }
+    if (k == 0xFF) {
+        FSET(c, 0, FS(c, 0) + FS(c, 0));
+        goto done;
+    }
+    k += n;
+    if (k >= 255) with_sign = huge;
+    else if (k > 0) {
+        *W(sp + 24) = (ix & 0x807FFFFFu) | ((uint32_t)k << 23);
+        c->f[0] = *W(sp + 24);
+        goto done;
+    } else if (k < -24) with_sign = n > 50000 ? huge : tiny;
+    else {
+        *W(sp + 28) = (ix & 0x807FFFFFu) | ((uint32_t)(k + 25) << 23);
+        c->f[0] = *W(sp + 28);
+        c->f[12] = 0x33000000u;
+        FSET(c, 0, FS(c, 0) * FS(c, 12));
+        goto done;
+    }
+    c->f[13] = c->f[0];
+    c->f[20] = with_sign;
+    c->f[12] = with_sign;
+    c->r[31] = with_sign == tiny ? 0x089FAE74u : k >= 255 ? 0x089FAD64u : 0x089FADF4u;
+    f_089FAE88(c);
+    FSET(c, 0, FS(c, 0) * FS(c, 20));
+done:
+    c->f[20] = f20; c->r[31] = ra; c->r[29] += 0x30;
 }

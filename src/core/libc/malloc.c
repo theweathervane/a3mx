@@ -491,3 +491,27 @@ SFA_FUNC(089E04EC, game_alloc_zeroed) {
     c->r[29] += 0x20;
     RETURN(p);
 }
+
+#include "../guest_mem.h"
+#define REENT 0x08AD84DCu /* points at the library's state: +328 the newest block of routines to
+                             run at the end (+0 the block before, +4 how many, +8.. the routines),
+                             the first block inside the state at +0x14C */
+
+void f_089F6CDC(Cpu *c);
+void f_089F3224(Cpu *c); void f_089F339C(Cpu *c);
+
+
+
+
+
+/* (n): n bytes of memory, from the library's state. A 0x20 frame. */
+SFA_FUNC(089F339C, lib_malloc) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= 0x20;
+    ARG(1) = ARG(0);
+    *W(c->r[29] + 16) = ra;
+    ARG(0) = *W(REENT);
+    f_089F6CDC(c);
+    c->r[31] = ra; c->r[29] += 0x20;
+}
+

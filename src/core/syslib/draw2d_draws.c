@@ -144,3 +144,263 @@ SFA_FUNC(089E1618, draw2d_quads) {
     *B(rec + 24) = 0; *B(rec + 25) = 0; *B(rec + 26) = 0;
     RETURN(CALL3(f_089E44EC, z, rec, 2));
 }
+
+/* ---- the frame's pool and list, and a strip of 256 by 32 ---- */
+
+#define FRAME_TURN     0x08E65C64u   /* u8: the frame's pool and list in use */
+#define FRAME_USED     0x08E65C44u   /* u32: bytes taken from the pool */
+#define FRAME_POOLS_2D 0x08D95C40u   /* 0x60000 bytes a turn */
+#define FRAME_LIST_N   0x08E65C40u   /* u16: records in the list */
+#define FRAME_LISTS    0x08E55C40u   /* 0x8000 bytes a turn: 8 bytes a record */
+#define BLEND_BY_KIND  0x08AD7E70u   /* u32 by kind */
+
+/* (n): n bytes, rounded up to 16, from the frame's pool. */
+SFA_FUNC(089E40C0, frame_pool_take) {
+    uint32_t n = ARG(0), used = *W(FRAME_USED);
+    uint32_t blocks = (n >> 4) + ((n & 0xF) != 0);
+    *W(FRAME_USED) = used + (blocks << 4);
+    RETURN(FRAME_POOLS_2D + (uint32_t)*B(FRAME_TURN) * 0x60000 + used);
+}
+
+/* (depth, record, b): a draw record entered in the frame's list: the record, b and the depth. */
+SFA_FUNC(089E44EC, frame_list_enter) {
+    uint32_t depth = ARG(0) & 0xFF, b = ARG(2) & 0xFF;
+    gaddr at = ((uint32_t)*B(FRAME_TURN) << 15) + ((uint32_t)*H(FRAME_LIST_N) << 3) + FRAME_LISTS;
+    *W(at) = ARG(1);
+    *H(at + 4) = (uint16_t)b;
+    *H(at + 6) = (uint16_t)depth;
+    *H(FRAME_LIST_N) = (uint16_t)(*H(FRAME_LIST_N) + 1);
+}
+
+/* (depth, x, y, texture, kind): a strip of 256 by 32 drawn at (x + 0x30, y - 8): a textured record and
+   its four corners from the frame's pool, the blend the kind names, entered under the depth. Nothing
+   without a texture. */
+SFA_FUNC(089E4F94, strip_256x32_draw) {
+    uint32_t depth = ARG(0), x = ARG(1), y = ARG(2), tex = ARG(3), kind = c->r[8];
+    if (tex == 0) return;
+    ARG(0) = 0x1C; f_089E40C0(c);
+    gaddr rec = c->r[2];
+    ARG(0) = 0x40; f_089E40C0(c);
+    gaddr v = c->r[2];
+    *W(rec) = v;
+    for (uint32_t i = 0; i < 4; i++, v += 0x10) {
+        *H(v + 8) = (uint16_t)(x + ((i & 1) ? 0x130 : 0x30));
+        *H(v + 10) = (uint16_t)(y + ((i & 2) ? 0x18 : 0xFFFFFFF8u));
+        *W(v + 4) = 0xFFFFFFFFu;
+        *H(v) = (i & 1) ? 0x100 : 0;
+        *H(v + 2) = (i & 2) ? 0x20 : 0;
+    }
+    *H(rec + 20) = 0x100;
+    *H(rec + 22) = 0x20;
+    *W(rec + 8) = tex;
+    *W(rec + 4) = *W(BLEND_BY_KIND + (kind << 2));
+    *W(rec + 12) = 0x80000000u;
+    *W(rec + 16) = 4;
+    *B(rec + 24) = 0;
+    *B(rec + 25) = 2;
+    *B(rec + 26) = 0;
+    ARG(0) = depth & 0xFF; ARG(1) = rec; ARG(2) = 1; f_089E44EC(c);
+}
+
+/* ---- the frame's records drawn, and the screen, its fade and its background ---- */
+
+#define FADE_COLOUR    0x08AD7CE0u   /* the fade's colour (ABGR) */
+#define FADE_VERTICES  0x08E67128u   /* two vertices of 12 bytes */
+#define SCREEN_VERTICES 0x08E67140u  /* two vertices of 16 bytes */
+#define SCREEN_PICTURE 0x08D65C08u   /* u32: the picture the game drew */
+#define SCREEN_BARS    0x08E65C65u   /* u8: the middle 384 only */
+#define BACK_VERTICES  0x08E67164u   /* eight vertices of 12 bytes */
+#define BACK_COLOURS   0x08E65C54u   /* the clear colours (draw2d.c) */
+#define FORMATS        0x08AD7EA8u   /* u32 by the record's +24 */
+#define PALETTE_SENT   0x08AD7EA0u   /* u32: the palette last sent */
+#define PALETTE_SENT_FORMAT 0x08AD7EA4u   /* u8 */
+#define PALETTE_STARTS 0x08AD7EB8u   /* u32 by the record's +25 */
+#define VTX_PLAIN      0x0080011Cu   /* the vertex type: colour and position */
+#define VTX_TEXTURED   0x0080011Eu   /* with texture coordinates */
+
+void f_089E8C8C(Cpu *c);   /* (op, src, dst, fix a, fix b): the blend */
+void f_089E7E8C(Cpu *c);   /* (state): off */
+void f_089E7E34(Cpu *c);   /* (state): on */
+void f_089E8010(Cpu *c);   /* (kind, type, count, -, vertices): drawn */
+void f_089E87A8(Cpu *c); void f_089E8BC0(Cpu *c); void f_089E877C(Cpu *c); void f_089E8740(Cpu *c);
+void f_089E8914(Cpu *c); void f_089E89EC(Cpu *c); void f_089E8A28(Cpu *c);
+void hle_sceKernelDcacheWritebackRange(Cpu *c);
+
+static void state_on(Cpu *c, uint32_t s) { ARG(0) = s; f_089E7E34(c); }
+static void state_off(Cpu *c, uint32_t s) { ARG(0) = s; f_089E7E8C(c); }
+
+/* The blend the plain things are drawn with: (0, 2, 3, 0, 0). */
+static void blend_plain(Cpu *c) { ARG(0) = 0; ARG(1) = 2; ARG(2) = 3; ARG(3) = 0; c->r[8] = 0; f_089E8C8C(c); }
+
+/* A record's blend by its +26: 0 plain, 1 (0, 0xA, 0xA, -1, -1). */
+static void blend_by(Cpu *c, gaddr rec) {
+    uint32_t blend = *B(rec + 26);
+    if (blend == 0) blend_plain(c);
+    else if (blend == 1) { ARG(0) = 0; ARG(1) = 0xA; ARG(2) = 0xA; ARG(3) = 0xFFFFFFFFu; c->r[8] = 0xFFFFFFFFu; f_089E8C8C(c); }
+}
+
+/* `count` vertices drawn as `kind` with the vertex type given. */
+static void draw_vertices(Cpu *c, uint32_t kind, uint32_t type, uint32_t count, gaddr v) {
+    ARG(0) = kind; ARG(1) = type; ARG(2) = count; ARG(3) = 0; c->r[8] = v; f_089E8010(c);
+}
+
+/* A colour with its red and blue changed over. */
+static uint32_t turned(uint32_t colour) {
+    return ((colour & 0xFF) << 16) | (colour & 0xFF00) | ((colour & 0x00FF0000u) >> 16) | (colour & 0xFF000000u);
+}
+
+/* A record's texture (+8, its size at +20 / +22) and format (+24); for formats 0 and 1 its palette
+   (+4, starting by +25) is sent when it is not the one last sent. */
+static void record_texture(Cpu *c, gaddr rec) {
+    ARG(0) = 0; ARG(1) = *H(rec + 20); ARG(2) = *H(rec + 22); ARG(3) = *H(rec + 20); c->r[8] = *W(rec + 8); f_089E8914(c);
+    ARG(0) = *W(FORMATS + ((uint32_t)*B(rec + 24) << 2)); ARG(1) = 0; ARG(2) = 0; ARG(3) = 0; f_089E8740(c);
+    uint32_t format = *B(rec + 24);
+    if (format >= 2 || (*B(PALETTE_SENT_FORMAT) == format && *W(PALETTE_SENT) == *W(rec + 4))) return;
+    *W(PALETTE_SENT) = *W(rec + 4);
+    *B(PALETTE_SENT_FORMAT) = *B(rec + 24);
+    ARG(0) = *W(PALETTE_STARTS + ((uint32_t)*B(rec + 25) << 2)); ARG(1) = 0; ARG(2) = 0xFF; ARG(3) = 0; f_089E89EC(c);
+    ARG(0) = format == 0 ? 1 : 0x10; ARG(1) = *W(rec + 4); f_089E8A28(c);
+}
+
+/* (record): a record drawn without a texture: plain blending, state 9 off and state 4 by its +8, then
+   its vertices (+0, +4 of them) as a strip. */
+SFA_FUNC(089E4370, record_plain_draw) {
+    gaddr rec = ARG(0);
+    blend_plain(c);
+    state_off(c, 9);
+    if (*W(rec + 8) != 0) state_on(c, 4); else state_off(c, 4);
+    draw_vertices(c, 4, VTX_PLAIN, *W(rec + 4), *W(rec));
+}
+
+/* (record): a record drawn with its texture: its blend, state 9 on, its texture and palette, state 4 by
+   its +12, then its vertices (+0, +16 of them) as a strip. */
+SFA_FUNC(089E50D4, record_textured_draw) {
+    gaddr rec = ARG(0);
+    blend_by(c, rec);
+    state_on(c, 9);
+    record_texture(c, rec);
+    if (*W(rec + 12) != 0) state_on(c, 4); else state_off(c, 4);
+    draw_vertices(c, 4, VTX_TEXTURED, *W(rec + 16), *W(rec));
+}
+
+/* (record): a record drawn by its flags (+12): its blend; with the top bit its texture and palette, else
+   state 9 off; state 4 by bit 0x40; its vertices as a fan (bit 0x20) or as lines. A record with no
+   flags is drawn as lines with both states off. */
+SFA_FUNC(089E52D4, record_flagged_draw) {
+    gaddr rec = ARG(0);
+    blend_by(c, rec);
+    if (*W(rec + 12) == 0) {
+        state_off(c, 9);
+        state_off(c, 4);
+        draw_vertices(c, 2, VTX_TEXTURED, *W(rec + 16), *W(rec));
+        return;
+    }
+    if (*W(rec + 12) & 0x80000000u) { state_on(c, 9); record_texture(c, rec); }
+    else state_off(c, 9);
+    if (*W(rec + 12) & 0x40) state_on(c, 4); else state_off(c, 4);
+    uint32_t fan = *W(rec + 12) & 0x20;
+    draw_vertices(c, fan != 0 ? 5 : 2, VTX_TEXTURED, *W(rec + 16), *W(rec));
+}
+
+/* The screen's fade: its colour (red and blue changed over) at the two corners of 480 by 224, drawn with
+   plain blending as a sprite. */
+SFA_FUNC(089E4590, fade_draw) {
+    gaddr v = FADE_VERTICES;
+    uint32_t colour = turned(*W(FADE_COLOUR));
+    *H(v + 4) = 0; *H(v + 6) = 0; *W(v) = colour;
+    *H(v + 16) = 0x1E0; *H(v + 18) = 0xE0; *W(v + 12) = colour;
+    ARG(0) = v; ARG(1) = 0x18; hle_sceKernelDcacheWritebackRange(c);
+    ARG(0) = 0; ARG(1) = 1; f_089E87A8(c);
+    state_off(c, 9);
+    state_on(c, 4);
+    blend_plain(c);
+    draw_vertices(c, 6, VTX_PLAIN, 2, v);
+}
+
+/* The screen itself: the picture the game drew (a texture of 512 by 512, 256 wide in memory) put on the
+   display as one sprite of 480 by 272, or with the bars on as the middle 384 of it. */
+SFA_FUNC(089E4668, screen_draw) {
+    gaddr v = SCREEN_VERTICES;
+    uint32_t bars = *B(SCREEN_BARS);
+    *H(v + 8) = 0; *H(v + 10) = 0; *W(v + 4) = 0xFFFFFFFFu;
+    *H(v) = bars != 0 ? 0x30 : 0; *H(v + 2) = 0;
+    *H(v + 24) = 0x1E0; *H(v + 26) = 0x110; *W(v + 20) = 0xFFFFFFFFu;
+    *H(v + 16) = bars != 0 ? 0x1B0 : 0x1E0; *H(v + 18) = 0xE0;
+    ARG(0) = v; ARG(1) = 0x20; hle_sceKernelDcacheWritebackRange(c);
+    ARG(0) = 0; ARG(1) = 0; ARG(2) = 0x1E0; ARG(3) = 0x110; f_089E8BC0(c);
+    state_off(c, 0);
+    ARG(0) = 0; ARG(1) = 0; f_089E87A8(c);
+    ARG(0) = 7; ARG(1) = 1; f_089E877C(c);
+    ARG(0) = 1; ARG(1) = 0; ARG(2) = 0; ARG(3) = 0; f_089E8740(c);
+    ARG(0) = 0; ARG(1) = 0x200; ARG(2) = 0x100; ARG(3) = 0x200; c->r[8] = *W(SCREEN_PICTURE); f_089E8914(c);
+    state_on(c, 9);
+    state_off(c, 4);
+    blend_plain(c);
+    draw_vertices(c, 6, VTX_TEXTURED, 2, v);
+}
+
+/* The screen's background: a black rectangle of 480 by 224 and, over it, the middle 384 in the four
+   clear colours; two strips with plain blending and states 4 and 9 off. */
+SFA_FUNC(089E5570, background_draw) {
+    gaddr v = BACK_VERTICES;
+    static const uint16_t XY[8][2] = { { 0, 0 }, { 0x1E0, 0 }, { 0, 0xE0 }, { 0x1E0, 0xE0 },
+                                       { 0x30, 0 }, { 0x1B0, 0 }, { 0x30, 0xE0 }, { 0x1B0, 0xE0 } };
+    for (uint32_t i = 0; i < 8; i++) {
+        gaddr p = v + 12 * i;
+        *H(p + 4) = XY[i][0];
+        *H(p + 6) = XY[i][1];
+        *W(p) = i < 4 ? 0xFF000000u : turned(*W(BACK_COLOURS + 4 * (i - 4)));
+    }
+    ARG(0) = v; ARG(1) = 0x60; hle_sceKernelDcacheWritebackRange(c);
+    ARG(0) = 0; ARG(1) = 0; f_089E87A8(c);
+    state_off(c, 9);
+    state_off(c, 4);
+    blend_plain(c);
+    draw_vertices(c, 4, VTX_PLAIN, 4, v);
+    draw_vertices(c, 4, VTX_PLAIN, 4, v + 0x30);
+}
+
+#include "../guest_mem.h"
+
+
+void f_089E43FC(Cpu *c);
+void f_089EECB8(Cpu *c);
+void f_089E4408(Cpu *c); void f_089E8EE8(Cpu *c); void f_089EEC08(Cpu *c); void f_089EF4E4(Cpu *c); void f_089F0104(Cpu *c);
+
+
+
+
+
+/* The frame's list (8 bytes an entry, 0x8000 a frame from 0x08E55C40: a record, a kind and a
+   layer) is run once for each of the 24 layers in turn: every entry of the layer has its record
+   handed to the routine its kind names in the table 0x08AD7EC4. The count is the word at
+   0x08E65C42. A 0x30 frame keeping s0..s6. */
+SFA_FUNC(089E4408, frame_list_run) {
+    uint32_t sv[8];
+    for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];
+    sv[7] = c->r[31];
+    c->r[29] -= 0x30;
+    gaddr sp = c->r[29];
+    for (int i = 0; i < 7; i++) *W(sp + 16 + 4 * (uint32_t)i) = sv[i];
+    *W(sp + 44) = sv[7];
+    f_089E43FC(c);
+    c->r[16] = 0x08AD7EC4u; c->r[17] = 0x08E60000u; c->r[20] = 0x08E55C40u; c->r[21] = 0x08E60000u;
+    int32_t count = *H(0x08E65C42u);
+    for (uint32_t layer = 0; layer < 24; layer++) {
+        c->r[22] = layer;
+        gaddr e = ((uint32_t)*B(0x08E65C64u) << 15) + 0x08E55C40u;
+        for (uint32_t i = 0; (int32_t)i < count; i = (i + 1) & 0xFFFF, e += 8) {
+            c->r[18] = i; c->r[19] = e;
+            if (*H(e + 6) == layer) {
+                uint32_t fn = *W(0x08AD7EC4u + ((uint32_t)*H(e + 4) << 2));
+                ARG(2) = fn;
+                ARG(0) = *W(e);
+                rt_call_indirect(c, fn);
+            }
+            count = *H(0x08E65C42u);
+        }
+    }
+    for (int i = 0; i < 7; i++) c->r[16 + i] = sv[i];
+    c->r[31] = sv[7]; c->r[29] += 0x30;
+}
+

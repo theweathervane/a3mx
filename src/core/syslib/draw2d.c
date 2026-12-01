@@ -129,3 +129,78 @@ SFA_FUNC(089E1464, tex_list_set_palette) {
     gaddr d = *W(TEX_LIST) + ARG(0) * 12u;
     if (*W(d + 4) & D_DIRECT) CALL2(f_089E1234, *W(d + 8), ARG(1));
 }
+
+/* ---- the clear colour ---- */
+
+#define CLEAR_COLOURS  0x08E65C54u   /* four words */
+
+void f_089E495C(Cpu *c);
+
+/* (a, b, d): the clear colours: a, b, d and d. */
+SFA_FUNC(089E495C, four_words_set) {
+    *W(CLEAR_COLOURS) = ARG(0);
+    *W(CLEAR_COLOURS + 4) = ARG(1);
+    *W(CLEAR_COLOURS + 8) = ARG(2);
+    *W(CLEAR_COLOURS + 12) = ARG(2);
+}
+
+/* (a, b, d): the same, the game's way in. */
+SFA_FUNC(089E0B64, four_words_set_framed) { f_089E495C(c); }
+
+#include "../guest_mem.h"
+
+
+void f_089E4978(Cpu *c);
+void f_089FBC3C(Cpu *c);
+void f_089FBCF8(Cpu *c);
+void f_089FBCFC(Cpu *c);
+void f_089FBDEC(Cpu *c);
+void f_089FBEF8(Cpu *c);
+void f_089E0BA8(Cpu *c); void f_089FAEC0(Cpu *c); void f_089FBB1C(Cpu *c); void f_089FBBC8(Cpu *c); void f_089FBC34(Cpu *c); void f_089FBCC4(Cpu *c); void f_089FBDA8(Cpu *c); void f_089FBDC8(Cpu *c);
+
+
+
+
+
+/* (f12): the screen's fade, by way of the float widened to a double (which the fade does not
+   read). A 0x20 frame. */
+SFA_FUNC(089E0BA8, fade_alpha_set_wide) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = ra;
+    f_089FAEC0(c);
+    ARG(1) = c->r[3];
+    ARG(0) = c->r[2];
+    f_089E4978(c);
+    c->r[31] = ra; c->r[29] += 0x20;
+}
+
+#include "../guest_mem.h"
+#define LIST 0x08E69348u /* points at the drawing list being written; its +8 is the next place */
+
+
+void f_089E4978(Cpu *c); void f_089E6E40(Cpu *c); void f_089E77C8(Cpu *c); void f_089E77F4(Cpu *c); void f_089E895C(Cpu *c); void f_089E97F0(Cpu *c); void f_089E99E0(Cpu *c); void f_089F9F64(Cpu *c); void f_089FAC88(Cpu *c); void f_089FACA0(Cpu *c);
+
+
+
+
+
+/* (f12): the screen's fade: the float, kept between 0.00001 and 1, becomes the top byte of the
+   word at 0x08AD7CE0 as a part of 255. */
+SFA_FUNC(089E4978, fade_alpha_set) {
+    float v = FS(c, 12);
+    if (FCMP(v, 1.0f, 12)) {
+        c->f[13] = 0;
+        if (FCMP(v, 0.0f, 12)) { v = 1.0e-5f; c->f[12] = 0x3727C5ACu; }
+    } else { v = 1.0f; c->f[12] = 0x3F800000u; }
+    c->f[13] = 0x437F0000u;
+    FSET(c, 12, FS(c, 12) * 255.0f);
+    (void)v;
+    ARG(0) = 0x08AD0000u;
+    ARG(1) = *W(0x08AD7CE0u) & 0x00FFFFFFu;
+    c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 12));
+    ARG(2) = (c->f[12] & 0xFF) << 24;
+    ARG(1) |= ARG(2);
+    *W(0x08AD7CE0u) = ARG(1);
+}
+

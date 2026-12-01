@@ -788,3 +788,559 @@ SFA_FUNC(089EDC8C, sound_engine_tick) {
     c->r[2] = ARG(1);
     c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x10;
 }
+
+/* ---- the sequences' list ---- */
+
+#define SEQUENCES_OWNER 0x08E74304u   /* u32 */
+
+/* (i, v): sequence i gets v at +9 and its first byte cleared. Gives 0. */
+SFA_FUNC(089EFED8, record_9_set) {
+    gaddr seq = *W(SEQUENCES + (ARG(0) << 2));
+    *B(seq + 9) = (uint8_t)ARG(1);
+    *B(*W(SEQUENCES + (ARG(0) << 2))) = 0;
+    RETURN(0);
+}
+
+/* (p): p kept as the sequences' owner and the 128 sequences' slots cleared. Gives 0, or -1 without p. */
+SFA_FUNC(089EFE9C, records_list_start) {
+    uint32_t p = ARG(0);
+    if (p == 0) { RETURN(0xFFFFFFFFu); return; }
+    *W(SEQUENCES_OWNER) = p;
+    for (uint32_t i = 0; i < 0x80; i++) *W(SEQUENCES + 4 * i) = 0;
+    RETURN(0);
+}
+
+/* ---- a track's variable-length number ---- */
+
+/* (track): the track's next number in the sequence's variable-length form (seven bits a byte, the top
+   bit saying another follows), read from its place (+28) into +60. Gives 0. */
+SFA_FUNC(089F0504, track_number_read) {
+    gaddr t = ARG(0);
+    uint32_t b = *B(*W(t + 28));
+    *W(t + 28) += 1;
+    uint32_t v = b & 0x7F;
+    while (b & 0x80) {
+        b = *B(*W(t + 28));
+        *W(t + 28) += 1;
+        v = (v << 7) + (b & 0x7F);
+    }
+    *W(t + 60) = v;
+    RETURN(0);
+}
+
+/* ---- a sequence's state ---- */
+
+#define NO_SEQUENCE    0x80540007u
+
+/* (i): sequence i's state (its first byte), or NO_SEQUENCE when there is none. */
+SFA_FUNC(089F0040, record_state) {
+    uint32_t i = ARG(0);
+    gaddr seq = i < 0x81 ? *W(SEQUENCES + (i << 2)) : 0;
+    RETURN(seq != 0 ? *B(seq) : NO_SEQUENCE);
+}
+
+/* (i): the same, or 0x80450001 before the engine is ready. */
+SFA_FUNC(089EE594, record_state_checked) {
+    if (*W(SEQ_READY) == 0xFFFFFFFFu) { RETURN(0x80450001u); return; }
+    f_089F0040(c);
+}
+
+/* The end of a routine that reads a track's event (the record in s0, the event in s1, its kind
+   in r8): the event is kept at +8; but the end of the track (0xFF, 0x2F) with r6 clear starts it
+   again from 0x16 past its data (+4), counting its repeats (+56) down unless they are endless
+   (+52 at -1), and stops it (+0) when none are left. */
+SFA_FUNC(089F035C, tail_track_event) {
+    gaddr t = c->r[16];
+    c->r[9] = c->r[8] ^ 0x2F;
+    c->r[3] = c->r[17] ^ 0xFF;
+    ARG(0) = c->r[3] < 1;
+    ARG(3) = c->r[9] < 1;
+    c->r[8] = ARG(0) & ARG(3);
+    if (c->r[8] == 0 || ARG(2) != 0) *B(t + 8) = (uint8_t)c->r[17];
+    else {
+        c->r[17] = *W(t + 52);
+        ARG(0) = 0xFFFFFFFFu;
+        if (c->r[17] != 0xFFFFFFFFu) {
+            c->r[10] = *W(t + 56);
+            ARG(2) = c->r[10] - 1;
+            *W(t + 56) = ARG(2);
+        }
+        c->r[14] = *W(t + 4);
+        c->r[11] = *W(t + 56);
+        c->r[12] = 1;
+        c->r[13] = c->r[14] + 0x16;
+        *W(t + 28) = c->r[13];
+        *B(t + 8) = 0xFF;
+        *B(t + 12) = 1;
+        *W(t + 48) = 0;
+        *W(t + 60) = 0;
+        if (c->r[11] == 0) *B(t) = 0;
+    }
+    f_089F0248(c);
+}
+
+
+#include "../guest_mem.h"
+#define GE       0x08E69300u /* the drawing state */
+#define VOICES   0x08E74534u /* the sound's voices, 0x68 bytes each */
+#define VOICE_N  0x08E74080u /* how many voices the masks below go over */
+
+void f_089E6CA4(Cpu *c);
+void f_089E6F70(Cpu *c);
+void f_089EA600(Cpu *c);
+void f_089EAAD4(Cpu *c);
+void f_089ECBF8(Cpu *c);
+void f_089ECC5C(Cpu *c);
+void f_089ECFDC(Cpu *c);
+void f_089ED778(Cpu *c);
+void f_089ED860(Cpu *c);
+void f_089EDA24(Cpu *c);
+void f_089EDA4C(Cpu *c);
+void f_089EDB58(Cpu *c);
+void f_089EEC08(Cpu *c);
+void f_089EF2B0(Cpu *c);
+void f_089F0104(Cpu *c);
+void f_089F0554(Cpu *c);
+void f_089F1C68(Cpu *c);
+void f_089F1E98(Cpu *c);
+void f_089F2ABC(Cpu *c);
+void f_089F2E50(Cpu *c);
+void hle_sceGeDrawSync(Cpu *c);
+void hle_sceGeEdramGetAddr(Cpu *c);
+void hle_sceGeListEnQueue(Cpu *c);
+void hle_sceGeListSync(Cpu *c);
+void hle_sceGeSetCallback(Cpu *c);
+void hle_sceGeUnsetCallback(Cpu *c);
+void hle_sceKernelCreateEventFlag(Cpu *c);
+void hle_sceKernelDeleteEventFlag(Cpu *c);
+void f_089E6BB8(Cpu *c); void f_089E7894(Cpu *c); void f_089ED7D4(Cpu *c); void f_089ED8C0(Cpu *c); void f_089ED95C(Cpu *c); void f_089ED9EC(Cpu *c); void f_089EF238(Cpu *c); void f_089F29FC(Cpu *c); void f_089F2CA8(Cpu *c);
+
+
+
+
+
+/* (state, data): a sequence is loaded into the first free place of the 0x80 at 0x08E74308: its
+   state is reset with the place's number and the file opened; a file that does not open leaves
+   the state marked 3 and the place free. Returns the number; 0x80450001 before the list exists,
+   0x80450003 without data, 0x80540004 without a state, 0x80540006 with no room, or the file's
+   error. A 0x10 frame keeping s0..s2. */
+SFA_FUNC(089EF238, sequence_load) {
+    gaddr state = ARG(0), data = ARG(1);
+    c->r[8] = *W(0x08E74304u);
+    c->r[29] -= 0x10;
+    gaddr sp = c->r[29];
+    *W(sp + 8) = c->r[18];
+    c->r[7] = state;
+    c->r[18] = data;
+    *W(sp + 12) = c->r[31];
+    *W(sp + 4) = c->r[17];
+    *W(sp) = c->r[16];
+    if (c->r[8] == 0) ARG(2) = 0x80450001u;
+    else if (data == 0) ARG(2) = 0x80450003u;
+    else if (state == 0) ARG(2) = 0x80540004u;
+    else {
+        gaddr slot = 0x08E74308u;
+        uint32_t i = 0;
+        while (i < 0x80 && *W(slot) != 0) { i++; slot += 4; }
+        c->r[16] = slot; c->r[17] = i;
+        if (i == 0x80) ARG(2) = 0x80540006u;
+        else {
+            *W(slot) = state;
+            ARG(1) = i;
+            ARG(0) = state; f_089F0104(c);
+            ARG(1) = *W(slot);
+            ARG(0) = data; f_089F0554(c);
+            ARG(2) = i;
+            if (c->r[2] != 0) {
+                c->r[7] = *W(slot);
+                ARG(2) = c->r[2];
+                *B(c->r[7]) = 3;
+                *W(slot) = 0;
+            }
+        }
+    }
+    f_089EF2B0(c);
+}
+
+#include "../guest_mem.h"
+
+
+void f_089E43FC(Cpu *c);
+void f_089EECB8(Cpu *c);
+void f_089E4408(Cpu *c); void f_089E8EE8(Cpu *c); void f_089EEC08(Cpu *c); void f_089EF4E4(Cpu *c); void f_089F0104(Cpu *c);
+
+
+
+
+
+/* (pitch, a, key, b): the end of a routine that turns a pitch into what the volume table wants:
+   the two fine values (a and b, 128 to a step) are added and carried into the key, the key less
+   the pitch's base is split into an octave (twelve steps) and a step, and the three go on to the
+   scaling in r6, r7 and r8 with the rounding in r10 and r11. */
+SFA_FUNC(089EEC08, tail_pitch_split) {
+    c->r[24] = (uint32_t)(int32_t)(int16_t)ARG(1);
+    c->r[15] = (uint32_t)(int32_t)(int16_t)ARG(3);
+    c->r[13] = c->r[15] + c->r[24];
+    c->r[14] = (uint32_t)((int32_t)c->r[13] >> 31);
+    c->r[9] = c->r[14] >> 25;
+    c->r[11] = c->r[13] + c->r[9];
+    c->r[9] = (uint32_t)((int32_t)c->r[11] >> 7);
+    c->r[10] = ARG(2) & 0xFFFF;
+    c->r[8] = ARG(0) & 0xFFFF;
+    ARG(1) = c->r[9] + c->r[10];
+    c->r[3] = ARG(1) - c->r[8];
+    c->r[2] = 0x2AAA0000u;
+    c->r[10] = (uint32_t)(int32_t)(int16_t)c->r[3];
+    c->r[12] = 0x2AAAAAABu;
+    int64_t m = (int64_t)(int32_t)c->r[10] * (int32_t)c->r[12];
+    c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+    c->r[25] = (uint32_t)((int32_t)c->r[10] >> 31);
+    ARG(0) = c->hi;
+    c->r[24] = (uint32_t)((int32_t)ARG(0) >> 1);
+    ARG(1) = c->r[24] - c->r[25];
+    c->r[15] = ARG(1) << 1;
+    c->r[14] = c->r[15] + ARG(1);
+    c->r[11] = c->r[14] << 2;
+    c->r[8] = c->r[10] - c->r[11];
+    c->r[11] = c->r[9] << 7;
+    ARG(2) = (uint32_t)(int32_t)(int16_t)c->r[8];
+    c->r[2] = ARG(1) + 0xFFFFFFFEu;
+    ARG(3) = c->r[13] - c->r[11];
+    ARG(0) = ARG(2) < 1;
+    c->r[8] = (uint32_t)(int32_t)(int16_t)c->r[2];
+    c->r[12] = ARG(3) >> 31;
+    ARG(1) = ARG(0) & c->r[12];
+    c->r[10] = ARG(2) + 0xC;
+    c->r[3] = c->r[8] + 0xFFFFFFFFu;
+    ARG(0) = ARG(3) + c->r[11];
+    int lower = (int32_t)ARG(2) < 0;
+    if (!lower) {
+        c->r[11] = 0 - c->r[8];
+        if (ARG(1) != 0) lower = 1;
+    }
+    if (lower) {
+        ARG(2) = (uint32_t)(int32_t)(int16_t)c->r[10];
+        c->r[8] = (uint32_t)(int32_t)(int16_t)c->r[3];
+        c->r[11] = 0 - c->r[8];
+    }
+    c->r[13] = ARG(2) + c->r[9];
+    c->r[10] = c->r[11] + 0xFFFFFFFFu;
+    c->r[2] = c->r[13] + 0xFFFFFFFFu;
+    if ((int32_t)ARG(3) < 0) {
+        ARG(2) = (uint32_t)(int32_t)(int16_t)c->r[2];
+        ARG(3) = ARG(0) + 0x80;
+    }
+    f_089EECB8(c);
+}
+
+/* (i, a, b, d, e, n): the i-th of the sequences listed at 0x08E74308 is started: its four bytes
+   at +40 to +43 (each below 0x80), n repeats at +52 and +56, and 1 in its first byte. Returns 0;
+   0x80450001 before the list exists, 0x80540007 without the sequence, 0x80540009 while it runs,
+   0x80540008 for no repeats, and 0x8054000A for a byte out of range. */
+SFA_FUNC(089EF4E4, sequence_start) {
+    uint32_t i = ARG(0), a = ARG(1), b = ARG(2), d = ARG(3), e = c->r[8], n = c->r[9];
+    uint32_t answer;
+    if (*W(0x08E74304u) == 0) answer = 0x80450001u;
+    else {
+        gaddr slot = 0x08E74308u + (i << 2);
+        ARG(0) = slot;
+        gaddr p = i < 0x81 ? *W(slot) : 0;
+        if (p == 0) answer = 0x80540007u;
+        else if (*B(p) != 0) answer = 0x80540009u;
+        else if (n == 0) answer = 0x80540008u;
+        else if (!(a < 0x80) || !(b < 0x80) || !(d < 0x80) || !(e < 0x80)) answer = 0x8054000Au;
+        else {
+            *B(p + 40) = (uint8_t)a;
+            *B(*W(slot) + 41) = (uint8_t)b;
+            *B(*W(slot) + 42) = (uint8_t)d;
+            *B(*W(slot) + 43) = (uint8_t)e;
+            gaddr q = *W(slot);
+            ARG(1) = q;
+            *B(q) = 1;
+            *W(q + 56) = n;
+            *W(q + 52) = n;
+            answer = 0;
+        }
+    }
+    c->r[10] = answer;
+    c->r[2] = answer;
+}
+
+/* (sequence, k): a sequence's state back to its start: stopped (4), a tempo of 1000000, its
+   volumes at 0x7F and 0x40, and each of its sixteen channels (16 bytes each from +64) with the
+   volume 0x7F, the pan 0x40, the bend 0x2000 and the word 0xFF000000 with k and its number.
+   Returns 0. */
+SFA_FUNC(089F0104, sequence_reset) {
+    gaddr p = ARG(0);
+    uint32_t k = ARG(1) << 8;
+    *B(p + 12) = 1;
+    *B(p + 42) = 0x7F;
+    *B(p + 43) = 0x40;
+    *B(p + 37) = 0xFF;
+    *W(p + 44) = 0xFFFFFFFFu;
+    *W(p + 4) = 0; *W(p + 28) = 0; *W(p + 20) = 0;
+    *B(p + 9) = 0xFF;
+    *W(p + 60) = 0; *W(p + 48) = 0;
+    *B(p + 8) = 0xFF;
+    *W(p + 52) = 0; *W(p + 56) = 0;
+    *B(p + 40) = 0x7F;
+    *B(p + 41) = 0x40;
+    *W(p + 32) = 0;
+    *B(p + 36) = 0;
+    *B(p) = 4;
+    *W(p + 16) = 0x000F4240u;
+    ARG(1) = k;
+    c->r[11] = 0x7F; c->r[14] = 0x40; c->r[13] = 0x2000; c->r[12] = 0xFF000000u;
+    gaddr ch = p;
+    for (uint32_t i = 0; i < 0x10; i++, ch += 0x10) {
+        *W(ch + 72) = k | i | 0xFF000000u;
+        *B(ch + 64) = 0;
+        *B(ch + 65) = 0x7F;
+        *B(ch + 66) = 0x7F;
+        *B(ch + 67) = 0x40;
+        *W(ch + 76) = 0x2000;
+        *B(ch + 68) = 0;
+    }
+    c->r[9] = ch; c->r[10] = 0x10;
+    c->r[2] = 0;
+}
+
+#include "../guest_mem.h"
+
+
+void f_089E6D9C(Cpu *c);
+void f_089E6E40(Cpu *c);
+void f_089E7B18(Cpu *c);
+void f_089E7B1C(Cpu *c);
+void f_089ED064(Cpu *c);
+void f_089ED33C(Cpu *c);
+void f_089EFE9C(Cpu *c);
+void f_089F0E28(Cpu *c);
+void hle_sceGeDrawSync(Cpu *c);
+void hle_sceGeListEnQueue(Cpu *c);
+void hle_sceGeListSync(Cpu *c);
+void hle_sceKernelPowerUnlock(Cpu *c);
+void hle_sceUtilitySavedataShutdownStart(Cpu *c);
+void hle_sceUtilitySavedataUpdate(Cpu *c);
+void f_089E32CC(Cpu *c); void f_089E3C30(Cpu *c); void f_089E6D94(Cpu *c); void f_089E7AE4(Cpu *c); void f_089E7B34(Cpu *c); void f_089ED320(Cpu *c);
+
+
+
+
+
+/* (n): the sound's sequences are made ready: the voices, a buffer of 0x100, and the sequencer for
+   n; then the 128 words at 0x08E73E80 are cleared, the 32 at 0x08E74084 set to 127, n kept at
+   0x08E74080, the word at 0x08AD80D0 cleared and the 32 records of 16 bytes at 0x08E74104
+   cleared. The first error is returned, or 0. A 0x10 frame keeping s0. */
+SFA_FUNC(089ED320, sequences_init) {
+    c->r[29] -= 0x10;
+    gaddr sp = c->r[29];
+    *W(sp) = c->r[16];
+    *W(sp + 4) = c->r[31];
+    c->r[16] = ARG(0);
+    f_089ED064(c);
+    c->r[3] = c->r[2];
+    if (c->r[2] != 0) { f_089ED33C(c); return; }
+    ARG(0) = 0x100; f_089EFE9C(c);
+    ARG(0) = c->r[16]; f_089F0E28(c);
+    c->r[3] = c->r[2];
+    if (c->r[2] != 0) { f_089ED33C(c); return; }
+    for (uint32_t i = 0; i < 128; i++) *W(0x08E73E80u + 4 * i) = 0;
+    for (uint32_t i = 0; i < 32; i++) *W(0x08E74084u + 4 * i) = 0x7F;
+    ARG(1) = 0x08E70000u; ARG(0) = 0x08AE0000u;
+    *W(0x08E74080u) = c->r[16];
+    *W(0x08AD80D0u) = 0;
+    gaddr rec = 0x08E74104u;
+    for (uint32_t i = 0; i < 32; i++, rec += 0x10) {
+        *W(rec + 4) = 0; *W(rec) = 0; *W(rec + 12) = 0; *W(rec + 8) = 0;
+    }
+    c->r[2] = 0xFFFFFFFFu;
+    c->r[3] = 0;
+    f_089ED33C(c);
+}
+
+
+#include "../guest_mem.h"
+#define LIST 0x08E69348u /* points at the drawing list being written; its +8 is the next place */
+#define GE   0x08E69300u /* the drawing state */
+#define VOICES   0x08E74534u /* the sound's voices, 0x68 bytes each */
+#define VOICE_COUNT  0x08E74508u /* how many there are */
+#define VOICES_READY 0x08AD81ECu /* -1 until they are set up */
+
+void f_089E57D0(Cpu *c);
+void f_089E7008(Cpu *c);
+void f_089EA70C(Cpu *c);
+void f_089F1CE0(Cpu *c);
+void f_089F1D20(Cpu *c);
+void f_089F1D3C(Cpu *c);
+void f_089F2928(Cpu *c);
+void f_089E2174(Cpu *c); void f_089E6F70(Cpu *c); void f_089E75A4(Cpu *c); void f_089F0554(Cpu *c); void f_089F1C68(Cpu *c);
+
+
+
+/* The two or four bytes at a, most significant first. */
+static uint32_t be16(gaddr a) { return ((uint32_t)*B(a) << 8) | *B(a + 1); }
+
+static uint32_t be32(gaddr a) { return (be16(a) << 16) | be16(a + 2); }
+
+/* The four bytes at a as they stand, for comparing with a tag. */
+static uint32_t le32(gaddr a) {
+    return (uint32_t)*B(a) | ((uint32_t)*B(a + 1) << 8) | ((uint32_t)*B(a + 2) << 16) | ((uint32_t)*B(a + 3) << 24);
+}
+
+/* (data, track): a standard sequence file of one track is taken in: "MThd" with the format 0, its
+   time division to the track's +10, then "MTrk" with its length to +24 and the place of its first
+   event (0x16 past the start) to +28; the file itself is kept at +4. Returns 0, or 0x80540005
+   for anything else. A 0x40 frame the bytes are turned round in. */
+SFA_FUNC(089F0554, sequence_file_open) {
+    gaddr data = ARG(0), t = ARG(1);
+    c->r[29] -= 0x40;
+    gaddr sp = c->r[29];
+    uint32_t answer = 0x80540005u;
+    c->r[9] = t; c->r[7] = data;
+    *W(sp + 48) = le32(data);
+    if (*W(sp + 48) == *W(0x08A028D0u)) {
+        *H(sp) = (uint16_t)be16(data + 8);
+        if (*H(sp) == 0) {
+            *H(sp + 16) = (uint16_t)be16(data + 12);
+            *W(sp + 48) = le32(data + 14);
+            if (*W(sp + 48) == *W(0x08A028D8u)) {
+                *W(sp + 32) = be32(data + 18);
+                *W(t + 28) = data + 0x16;
+                *H(t + 10) = *H(sp + 16);
+                *W(t + 24) = *W(sp + 32);
+                *W(t + 4) = data;
+                answer = 0;
+            }
+        }
+    }
+    c->r[8] = answer;
+    c->r[2] = answer;
+    c->r[29] += 0x40;
+}
+
+
+#include "../guest_mem.h"
+
+
+void f_089E9C2C(Cpu *c);
+void f_089E9C8C(Cpu *c);
+void f_089ED808(Cpu *c);
+void f_089ED8F4(Cpu *c);
+void f_089EDAC0(Cpu *c);
+void f_089F1FB8(Cpu *c);
+void f_089E1DB4(Cpu *c); void f_089E9BFC(Cpu *c); void f_089EDF0C(Cpu *c); void f_089EF6E0(Cpu *c);
+
+
+
+
+
+/* (i): the i-th sequence, playing or paused (1 or 2), is stopped: each of its sixteen channels
+   has its holds cleared and its voices let go (by the channel's word at +72), and its state goes
+   back to the start of its data, stopped. Returns 0; 0x80540007 without the sequence and
+   0x8054000D for one in another state. A 0x10 frame keeping s0..s2. */
+SFA_FUNC(089EF6E0, sequence_stop) {
+    uint32_t i = ARG(0);
+    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
+    c->r[29] -= 0x10;
+    gaddr sp = c->r[29];
+    *W(sp + 12) = ra; *W(sp + 8) = s2; *W(sp + 4) = s1; *W(sp) = s0;
+    uint32_t answer = 0x80540007u;
+    if (i < 0x81) {
+        gaddr slot = 0x08E74308u + (i << 2);
+        gaddr p = *W(slot);
+        if (p != 0) {
+            answer = 0x8054000Du;
+            if ((((uint32_t)*B(p) - 1) & 0xFF) < 2) {
+                c->r[18] = slot;
+                for (uint32_t ch = 0; ch < 0x10; ch++) {
+                    c->r[16] = ch << 4;
+                    c->r[17] = ch + 1;
+                    ARG(0) = ch; ARG(1) = 0; ARG(2) = *W(*W(slot) + (ch << 4) + 72);
+                    f_089ED808(c);
+                    ARG(0) = *W(*W(slot) + (ch << 4) + 72);
+                    f_089ED8F4(c);
+                }
+                gaddr q = *W(slot);
+                *B(q + 8) = 0xFF;
+                gaddr q2 = *W(slot);
+                uint32_t start = *W(q + 4);
+                *B(q2 + 12) = 1;
+                gaddr q3 = *W(slot);
+                *W(q + 28) = start + 0x16;
+                *B(q3) = 0;
+                *W(q2 + 48) = 0;
+                *W(q2 + 60) = 0;
+                answer = 0;
+            }
+        }
+    }
+    c->r[2] = answer;
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x10;
+}
+
+#include "../guest_mem.h"
+#define SOUND      0x08E69200u /* the sound's state; it begins with the music file's path */
+#define OUT_READY  0x08E71C5Cu /* 1 once the output channels are reserved */
+#define OUT_MAIN   0x08E72FA8u /* the main output channel's number */
+#define OUT_EXTRA  0x08E72FB8u /* three more channels' numbers */
+#define SEQ_READY  0x08AD80D0u /* -1 until the sequences are made ready */
+
+void f_089E575C(Cpu *c);
+void f_089E5968(Cpu *c);
+void f_089E5D04(Cpu *c);
+void f_089E5ED0(Cpu *c);
+void f_089E5F04(Cpu *c);
+void f_089EAC54(Cpu *c);
+void f_089EB3E8(Cpu *c);
+void f_089ECF44(Cpu *c);
+void f_089ECF90(Cpu *c);
+void f_089ECFDC(Cpu *c);
+void f_089ED320(Cpu *c);
+void f_089ED9EC(Cpu *c);
+void f_089EDF0C(Cpu *c);
+void f_089F3470(Cpu *c);
+void hle_sceAtracGetSecondBufferInfo(Cpu *c);
+void hle_sceAtracGetSoundSample(Cpu *c);
+void hle_sceAtracReleaseAtracID(Cpu *c);
+void hle_sceAtracSetDataAndGetID(Cpu *c);
+void hle_sceAtracSetLoopNum(Cpu *c);
+void hle_sceAudioChRelease(Cpu *c);
+void hle_sceAudioChReserve(Cpu *c);
+void hle_sceKernelCreateEventFlag(Cpu *c);
+void hle_sceKernelCreateThread(Cpu *c);
+void hle_sceKernelDeleteEventFlag(Cpu *c);
+void hle_sceKernelExitThread(Cpu *c);
+void hle_sceKernelStartThread(Cpu *c);
+void f_089E5FB8(Cpu *c); void f_089E6130(Cpu *c); void f_089E6628(Cpu *c); void f_089EAB44(Cpu *c); void f_089EAC88(Cpu *c); void f_089EB67C(Cpu *c); void f_089ED080(Cpu *c); void f_089EDC34(Cpu *c);
+
+
+
+
+
+/* The sequences are shut down: 0x80450001 when they were never made ready, else the sound core
+   is stopped (its error returned), and they are marked not ready. A 0x10 frame keeping s0,
+   s1. */
+SFA_FUNC(089EDC34, sequences_shutdown) {
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x10;
+    gaddr sp = c->r[29];
+    *W(sp + 4) = s1;
+    c->r[17] = 0x08AE0000u;
+    ARG(0) = *W(SEQ_READY);
+    *W(sp) = s0;
+    c->r[16] = 0xFFFFFFFFu;
+    c->r[3] = 0x80450001u;
+    *W(sp + 8) = ra;
+    if (ARG(0) != 0xFFFFFFFFu) {
+        f_089ED080(c);
+        c->r[3] = c->r[2];
+        if (c->r[2] == 0) {
+            *W(SEQ_READY) = 0xFFFFFFFFu;
+            c->r[3] = 0;
+        }
+    }
+    c->r[2] = c->r[3];
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x10;
+}
+

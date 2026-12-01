@@ -976,20 +976,27 @@ SFA_FUNC(089B2EA8, two_calls_089B2EA8) { two_calls(c, f_088219B0, f_08821424, 0x
 SFA_FUNC(089B6CA0, two_calls_089B6CA0) { two_calls(c, f_088D3A80, f_089B7598, 0x089B6CB4u); }
 SFA_FUNC(089D2CEC, two_calls_089D2CEC) { two_calls(c, f_08821AA8, f_088215C4, 0x089D2D00u); }
 
+/* 1 when the fighter's meter (+366) is at least `least` (48 a stock); the meter is left in a0. */
+static void meter_at_least(Cpu *c, int32_t least) {
+    int32_t meter = S16(ARG(0) + 366);
+    c->r[4] = (uint32_t)meter;
+    RETURN(meter >= least);
+}
+
 /* at_least */
-SFA_FUNC(088FDB68, at_least_088FDB68) { c->r[4] = (uint32_t)S16(ARG(0) + 366); c->r[2] = (int32_t)c->r[4] >= 48; }
-SFA_FUNC(08902518, at_least_08902518) { c->r[4] = (uint32_t)S16(ARG(0) + 366); c->r[2] = (int32_t)c->r[4] >= 72; }
-SFA_FUNC(089068CC, at_least_089068CC) { c->r[4] = (uint32_t)S16(ARG(0) + 366); c->r[2] = (int32_t)c->r[4] >= 72; }
-SFA_FUNC(08926608, at_least_08926608) { c->r[4] = (uint32_t)S16(ARG(0) + 366); c->r[2] = (int32_t)c->r[4] >= 48; }
-SFA_FUNC(0892AEB0, at_least_0892AEB0) { c->r[4] = (uint32_t)S16(ARG(0) + 366); c->r[2] = (int32_t)c->r[4] >= 48; }
-SFA_FUNC(08930590, at_least_08930590) { c->r[4] = (uint32_t)S16(ARG(0) + 366); c->r[2] = (int32_t)c->r[4] >= 48; }
-SFA_FUNC(0894FFE0, at_least_0894FFE0) { c->r[4] = (uint32_t)S16(ARG(0) + 366); c->r[2] = (int32_t)c->r[4] >= 72; }
-SFA_FUNC(0895CD84, at_least_0895CD84) { c->r[4] = (uint32_t)S16(ARG(0) + 366); c->r[2] = (int32_t)c->r[4] >= 48; }
-SFA_FUNC(089679B0, at_least_089679B0) { c->r[4] = (uint32_t)S16(ARG(0) + 366); c->r[2] = (int32_t)c->r[4] >= 48; }
-SFA_FUNC(08973BA0, at_least_08973BA0) { c->r[4] = (uint32_t)S16(ARG(0) + 366); c->r[2] = (int32_t)c->r[4] >= 48; }
-SFA_FUNC(0899B6D4, at_least_0899B6D4) { c->r[4] = (uint32_t)S16(ARG(0) + 366); c->r[2] = (int32_t)c->r[4] >= 48; }
-SFA_FUNC(0899F2EC, at_least_0899F2EC) { c->r[4] = (uint32_t)S16(ARG(0) + 366); c->r[2] = (int32_t)c->r[4] >= 48; }
-SFA_FUNC(089A6444, at_least_089A6444) { c->r[4] = (uint32_t)S16(ARG(0) + 366); c->r[2] = (int32_t)c->r[4] >= 48; }
+SFA_FUNC(088FDB68, at_least_088FDB68) { meter_at_least(c, 48); }
+SFA_FUNC(08902518, at_least_08902518) { meter_at_least(c, 72); }
+SFA_FUNC(089068CC, at_least_089068CC) { meter_at_least(c, 72); }
+SFA_FUNC(08926608, at_least_08926608) { meter_at_least(c, 48); }
+SFA_FUNC(0892AEB0, at_least_0892AEB0) { meter_at_least(c, 48); }
+SFA_FUNC(08930590, at_least_08930590) { meter_at_least(c, 48); }
+SFA_FUNC(0894FFE0, at_least_0894FFE0) { meter_at_least(c, 72); }
+SFA_FUNC(0895CD84, at_least_0895CD84) { meter_at_least(c, 48); }
+SFA_FUNC(089679B0, at_least_089679B0) { meter_at_least(c, 48); }
+SFA_FUNC(08973BA0, at_least_08973BA0) { meter_at_least(c, 48); }
+SFA_FUNC(0899B6D4, at_least_0899B6D4) { meter_at_least(c, 48); }
+SFA_FUNC(0899F2EC, at_least_0899F2EC) { meter_at_least(c, 48); }
+SFA_FUNC(089A6444, at_least_089A6444) { meter_at_least(c, 48); }
 
 /* by_sign_two */
 SFA_FUNC(088EFF40, by_sign_two_088EFF40) { by_sign_two(c, 75, f_0886A530, f_0886469C, 0x088EFF60u, f_08861848, 0x088EFF78u); }

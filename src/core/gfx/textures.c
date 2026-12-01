@@ -345,3 +345,31 @@ SFA_FUNC(089E06BC, texture_free) {
     *W(t + 4) = 0; *W(t) = 0; *W(t + 8) = 0; *W(t + 16) = 0;
     *W(0x08ACCD84u) -= 1;
 }
+
+/* ---- the slots given back, and a list's textures made ---- */
+
+#define POOL_START     0x08D65C0Cu   /* u32: the texture pool's start */
+#define POOL_BOUNDS    (0x08B20000u + 13140)   /* two words: the pool's start and end */
+
+void f_089E49FC(Cpu *c); void f_089E08E4(Cpu *c); void f_089E0A58(Cpu *c);
+
+/* The texture pool's start. */
+SFA_FUNC(089E49FC, word_at_8d65c0c) { RETURN(*W(POOL_START)); }
+
+/* The 1024 texture slots in the pool (+8 bit 0) go back to where they were (+4 to +0, the others
+   cleared); the pool starts again at its start, 0x133400 bytes. */
+SFA_FUNC(089E08E4, entries_give_back) {
+    for (gaddr e = SLOTS; e < SLOTS + 1024 * 0x18; e += 0x18)
+        if (*W(e + S_FLAGS) & 1) { *W(e) = *W(e + S_WAS); *W(e + S_WAS) = 0; *W(e + S_FLAGS) = 0; }
+    f_089E49FC(c);
+    *W(POOL_BOUNDS) = c->r[2];
+    *W(POOL_BOUNDS + 4) = c->r[2] + 0x133400u;
+}
+
+/* (list, first): the slots given back when `first` is set; then each of the list's textures (+4 of
+   them, 12 bytes each from +0) made from its +8 (0x089E0A58). */
+SFA_FUNC(089E0A74, list_records_run) {
+    gaddr list = ARG(0);
+    if (ARG(1) != 0) f_089E08E4(c);
+    for (uint32_t i = 0; i < *W(list + 4); i++) { ARG(0) = *W(*W(list) + i * 0xC + 8); f_089E0A58(c); }
+}

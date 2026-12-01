@@ -184,3 +184,65 @@ SFA_FUNC(088218C4, object_queue_by_layer) {
     *B(LAYER_COUNTS_A + layer) = (uint8_t)(n + 1);
     *B(LAYER_COUNTS_B + layer) = (uint8_t)(n + 1);
 }
+
+#include "../guest_mem.h"
+#define GE 0x08E69300u /* the drawing state */
+
+void f_088098CC(Cpu *c);
+void f_0880A020(Cpu *c);
+void f_089E0BF4(Cpu *c);
+void f_089E0BFC(Cpu *c);
+void f_089E3138(Cpu *c);
+void f_089E4034(Cpu *c);
+void f_089E403C(Cpu *c);
+void f_089E73B8(Cpu *c);
+void f_089EAB14(Cpu *c);
+void f_089ECECC(Cpu *c);
+void f_089ED51C(Cpu *c);
+void f_089F3470(Cpu *c);
+void hle_sceDisplaySetFrameBuf(Cpu *c);
+void hle_sceDisplaySetMode(Cpu *c);
+void hle_sceIoDevctl(Cpu *c);
+void hle_sceKernelCreateCallback(Cpu *c);
+void hle_sceKernelDeleteCallback(Cpu *c);
+void hle_scePowerRegisterCallback(Cpu *c);
+void f_088059E8(Cpu *c); void f_089E203C(Cpu *c); void f_089E3F00(Cpu *c); void f_089E732C(Cpu *c); void f_089EA1E8(Cpu *c); void f_089ED490(Cpu *c); void f_089F2898(Cpu *c);
+
+
+
+
+
+/* The frame's start: the frame count at 0x08E75C58 and the one at 0x08A05908 (unless it is -1)
+   move on; 0x0880A020 and 0x089E3138 run; a colour waiting at 0x08E75C5C goes to 0x089E0BF4 and
+   one at 0x08E75A14 to 0x089E0BFC; then 0x088098CC, and the two calls that answer 0. A frame
+   keeping s0, s1. */
+SFA_FUNC(088059E8, frame_start) {
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 16) = s0; *W(sp + 20) = s1; *W(sp + 24) = ra;
+    *W(0x08E75C58u) = *W(0x08E75C58u) + 1;
+    uint32_t n = *W(0x08A058A0u + 104);
+    ARG(0) = n; ARG(1) = 0x08A058A0u; ARG(2) = 0xFFFFFFFFu;
+    c->r[17] = 0x08E70000u; c->r[16] = 0x08E70000u;
+    if (n != 0xFFFFFFFFu) {
+        ARG(0) = n + 1;
+        *W(0x08A058A0u + 104) = n + 1;
+    }
+    f_0880A020(c);
+    f_089E3138(c);
+    if (*W(0x08E75C5Cu) != 0) {
+        ARG(1) = *W(0x08E75C64u);
+        ARG(0) = *W(0x08E75C60u); f_089E0BF4(c);
+        *W(0x08E75C5Cu) = 0;
+    }
+    if (*W(0x08E75A14u) != 0) {
+        ARG(0) = *W(0x08E75A10u); f_089E0BFC(c);
+        *W(0x08E75A14u) = 0;
+    }
+    f_088098CC(c);
+    f_089E4034(c);
+    if (c->r[2] == 6 || c->r[2] == 0) f_089E403C(c);
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+}
+

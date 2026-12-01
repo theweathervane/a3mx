@@ -1257,18 +1257,18 @@ owner at + 88, and frame data at + 296.
 | (6 functions) | (`object/batch_mixed331.c`, now in `fighter/partners.c`, `fighter/round_setup.c`, `network/state.c` and `object/ranking.c`) Six mixed pieces around lists and links |
 | (5 functions) | (`object/batch_steps332.c`, now in `task/fight_round.c`, `fighter/move_starts.c` and `network/state.c`) The round's judge and four steps beside it |
 | (6 functions) | (`object/batch_steps333.c`, now in `task/fight_screens.c` and `task/scripts.c`) Next opponent by mode, the fight's frame and a script reader |
-| (8 functions) | (`object/batch_lib334.c`) Library: event flag wrappers, sound tempo and two callback tables |
+| (8 functions) | (`syslib/system.c`, `syslib/sound_calls.c`, `syslib/callbacks.c`) Library: event flag wrappers, sound tempo and two callback tables |
 | (9 functions) | (`object/batch_steps335.c`, now in `task/fight_round.c`, `syslib/callbacks.c` and `object/effect_steps.c`) A fight's way out, a round's last frames and four callers of the callback tables |
 | (3 functions) | (`object/batch_steps336.c`, now in `syslib/callbacks.c`, `task/fight_round.c` and `stage/objects.c`) The callback tables' reset, a round's last frames by kind, a screen piece's start |
-| (13 functions) | (`object/batch_lib337.c`) Library: fade colour, sound thread flags, entries given back, a callback by hand |
+| (13 functions) | (`syslib/draw2d.c`, `task/fight_screens.c`, `gfx/textures.c`, `syslib/system.c`, `syslib/sound_calls.c`) Library: fade colour, sound thread flags, entries given back, a callback by hand |
 | (12 functions) | (`object/batch_tiny338.c`, now in `syslib/sound_calls.c`, `gfx/picture_lists.c`, `network/state.c`, `object/effect_steps.c` and `task/boot.c`) The game's doors to the sound thread's flags and the lists a screen loads |
 | (9 functions) | (`object/batch_steps339.c`, now in `fighter/move_ticks.c`, `task/fight_screens.c`, `task/fight_network.c` and `task/fight_round.c`) Two characters' flashes, a screen's start, the fight's flash, the cpu's two choices |
 | (12 functions) | (`object/batch_steps340.c`, now in `task/fight_round.c`, `task/title.c`, `task/fight_network.c` and `object/effect_steps.c`) A round's end by its screen, a pause's start and end, the attract mode's and the link's start |
 | (4 functions) | (`object/batch_steps341.c`, now in `task/fight_round.c`, `hud/menu_screen.c` and `task/fight_network.c`) A round's winner marked, the pause menu's frame, the link's fighters set up again |
-| (15 functions) | (`object/batch_lib342.c`) Library: the frame's pools, a strip drawn, the save dialog's small ends, memory stick check |
+| (15 functions) | (`syslib/draw2d_draws.c`, `syslib/callbacks.c`, `syslib/sound_calls.c`, `save/dialog.c`) Library: the frame's pools, a strip drawn, the save dialog's small ends, memory stick check |
 | (9 functions) | (`object/batch_mixed343.c`, now in `hud/strips.c`, `save/dialog.c`, `task/fight_screens.c` and `task/fight_network.c`) The strips drawn every frame, the save screen's small ends, the menus' frame by mode |
 | (9 functions) | (`object/batch_save344.c`) The save screen's loop, a save's start, the link's step back into a fight |
-| (10 functions) | (`object/batch_lib345.c`) A save from the save screen; library: the sound thread stopped and started, a record taken |
+| (10 functions) | (`save/dialog.c`, `sound/sequencer.c`, `syslib/tables.c`, `syslib/sound_calls.c`) A save from the save screen; library: the sound thread stopped and started, a record taken |
 | (4 functions) | (`object/batch_mixed346.c`, now in `syslib/sound_calls.c`, `fighter/partners.c` and `task/fight_round.c`) A sound request by its kind, a pair made partners, the sound thread's restart |
 | (10 functions) | (`object/batch_mixed347.c`, now in `save/dialog.c`, `task/fight_round.c` and `fighter/commands.c`) Callers of the hand-written pieces: the save screen's question, a fighter waiting and coming back, a challenger |
 | (5 functions) | (`object/batch_mixed348.c`, now in `task/fight_round.c`, `task/title.c` and `fighter/partners.c`) The cpu's team, a fighter beaten, the attract mode's script, a partner called in |
@@ -1282,54 +1282,54 @@ owner at + 88, and frame data at + 296.
 | (8 functions) | (`network/room.c`) The link: a room shown and waiting, kept names looked after, packets sent |
 | (1 functions) | (`network/room.c`) The link's request to another player |
 | (3 functions) | (`network/room.c`) The link: two small packets, the menu's frame while a room is shown |
-| (42 functions) | (`object/batch_tails359.c`) Library: the ends of longer routines and one-line leaves |
-| (21 functions) | (`object/batch_lib360.c`) Library: drawing list commands, callback tables cleared, an event flag polled |
-| (27 functions) | (`object/batch_lib361.c`) Library: the sound voices behind their guard, drawing list commands, more ends |
-| (14 functions) | (`object/batch_lib362.c`) Library: the frame's pools turned over, the sound core's output, a track's number |
-| (10 functions) | (`object/batch_lib363.c`) Library: the memory stick's free room, the display's buffer, voice volumes and envelopes |
-| (18 functions) | (`object/batch_lib364.c`) Library: a sound bank's chunks, the scissor and texture commands, loops over the voices |
-| (7 functions) | (`object/batch_lib365.c`) The frame's start; library: system callbacks, the display's mode, a voice reset |
-| (5 functions) | (`object/batch_lib366.c`) Library: the frame's list run by layer, a primitive, a sequence started and reset |
-| (15 functions) | (`object/batch_lib367.c`) Library: drawing list commands for the list in use, a sound bank's entries, a volume's pan |
-| (7 functions) | (`object/batch_lib368.c`) Library: the sound's voices set up and gathered, sound requests carried out, the drawing buffer |
-| (8 functions) | (`object/batch_lib369.c`) Library: the drawing state reset, a sound bank's instruments, a voice's hold, a note's start |
-| (5 functions) | (`object/batch_lib370.c`) Library: a sound effect asked for, a drawing list finished, a sequence file opened, a voice let go |
-| (9 functions) | (`object/batch_lib371.c`) Library: the drawing hardware set up, voices let go or held by a mask, a sequence loaded, a note's pitch |
-| (7 functions) | (`object/batch_lib372.c`) Library: the voices kept up to date, notes let go and held, a voice taken, a note made ready |
-| (4 functions) | (`object/batch_lib373.c`) Library: a drawing state switched, a sequence stopped, a record's sequence loaded |
-| (10 functions) | (`object/batch_float374.c`) Library: the leaves that work with floating point |
-| (2 functions) | (`object/batch_lib375.c`) Library: the system's font opened, the sound core's voices made neutral |
-| (7 functions) | (`object/batch_lib376.c`) Library: drawing states enabled and disabled, the viewport, the sound core's start |
-| (1 functions) | (`object/batch_lib377.c`) Library: the sound's loader callback |
-| (9 functions) | (`object/batch_lib378.c`) Library: records of the frame's list drawn, the fade, the screen and its background, music requests |
-| (6 functions) | (`object/batch_lib379.c`) Library: a drawing list handed over, the waits for drawing, the sequences made ready, the save dialog's step |
+| (42 functions) | (`syslib/frame_ends.c`) Library: the ends of longer routines and one-line leaves |
+| (21 functions) | (`syslib/system.c`, `syslib/callbacks.c`, `syslib/sas.c`, `syslib/display_list.c`, `sound/voices.c`, `sound/sequencer.c`) Library: drawing list commands, callback tables cleared, an event flag polled |
+| (27 functions) | (`syslib/sas.c`, `syslib/display_list.c`, `sound/sequencer.c`, `sound/voices.c`) Library: the sound voices behind their guard, drawing list commands, more ends |
+| (14 functions) | (`syslib/display_list.c`, `syslib/sas.c`, `sound/voices.c`, `sound/sequencer.c`) Library: the frame's pools turned over, the sound core's output, a track's number |
+| (10 functions) | (`save/dialog.c`, `syslib/display_list.c`, `syslib/sas.c`, `sound/sequencer.c`, `libc/softfloat.c`) Library: the memory stick's free room, the display's buffer, voice volumes and envelopes |
+| (18 functions) | (`syslib/display_list.c`, `sound/voices.c`, `libc/softfloat.c`) Library: a sound bank's chunks, the scissor and texture commands, loops over the voices |
+| (7 functions) | (`object/lists.c`, `syslib/tables.c`, `syslib/system.c`, `syslib/display_list.c`, `sound/voices.c`) The frame's start; library: system callbacks, the display's mode, a voice reset |
+| (5 functions) | (`syslib/draw2d_draws.c`, `syslib/display_list.c`, `sound/sequencer.c`) Library: the frame's list run by layer, a primitive, a sequence started and reset |
+| (15 functions) | (`syslib/display_list.c`, `sound/voices.c`, `libc/softfloat.c`) Library: drawing list commands for the list in use, a sound bank's entries, a volume's pan |
+| (7 functions) | (`syslib/callbacks.c`, `syslib/display_list.c`, `sound/voices.c`) Library: the sound's voices set up and gathered, sound requests carried out, the drawing buffer |
+| (8 functions) | (`syslib/display_list.c`, `sound/voices.c`, `libc/softfloat.c`) Library: the drawing state reset, a sound bank's instruments, a voice's hold, a note's start |
+| (5 functions) | (`syslib/tables.c`, `syslib/display_list.c`, `sound/sequencer.c`, `sound/voices.c`) Library: a sound effect asked for, a drawing list finished, a sequence file opened, a voice let go |
+| (9 functions) | (`syslib/display_list.c`, `sound/voices.c`, `sound/sequencer.c`) Library: the drawing hardware set up, voices let go or held by a mask, a sequence loaded, a note's pitch |
+| (7 functions) | (`sound/voices.c`) Library: the voices kept up to date, notes let go and held, a voice taken, a note made ready |
+| (4 functions) | (`syslib/display_list.c`, `sound/voices.c`, `syslib/tables.c`, `sound/sequencer.c`) Library: a drawing state switched, a sequence stopped, a record's sequence loaded |
+| (10 functions) | (`libc/softfloat.c`, `syslib/draw2d.c`, `syslib/display_list.c`) Library: the leaves that work with floating point |
+| (2 functions) | (`syslib/system.c`, `syslib/sas.c`) Library: the system's font opened, the sound core's voices made neutral |
+| (7 functions) | (`syslib/display_list.c`, `sound/voices.c`, `syslib/sas.c`) Library: drawing states enabled and disabled, the viewport, the sound core's start |
+| (1 functions) | (`sound/engine.c`) Library: the sound's loader callback |
+| (9 functions) | (`syslib/draw2d_draws.c`, `syslib/callbacks.c`, `syslib/display_list.c`, `syslib/sas.c`) Library: records of the frame's list drawn, the fade, the screen and its background, music requests |
+| (6 functions) | (`syslib/display_list.c`, `sound/sequencer.c`, `save/dialog.c`) Library: a drawing list handed over, the waits for drawing, the sequences made ready, the save dialog's step |
 | (1 functions) | (`object/batch_save380.c`) The step of a save or load in progress, with what was read put in its place |
 | (4 functions) | (`object/batch_save381.c`) The save screen's waits for the job, the card's check and its free space; all drawing waited for |
 | (2 functions) | (`object/batch_save382.c`) The settings loaded at the start and saved by the game itself |
-| (8 functions) | (`object/batch_float383.c`) Library arithmetic: a float taken apart, a double put together, a float widened; the fade by it |
-| (7 functions) | (`object/batch_float384.c`) Library arithmetic: a double taken apart, a whole number to a double and back |
-| (5 functions) | (`object/batch_float385.c`) Library arithmetic: doubles divided, a double's sign turned |
-| (8 functions) | (`object/batch_float386.c`) Library arithmetic: a float put together, a double narrowed |
+| (8 functions) | (`libc/softfloat.c`, `syslib/draw2d.c`) Library arithmetic: a float taken apart, a double put together, a float widened; the fade by it |
+| (7 functions) | (`libc/softfloat.c`) Library arithmetic: a double taken apart, a whole number to a double and back |
+| (5 functions) | (`libc/softfloat.c`) Library arithmetic: doubles divided, a double's sign turned |
+| (8 functions) | (`libc/softfloat.c`) Library arithmetic: a float put together, a double narrowed |
 | (1 functions) | (`object/batch_steps387.c`, now in `select/battle_display.c`) A marker set up by its kind, its places scaled |
 | (3 functions) | (`object/batch_steps388.c`, now in `task/fade.c` and `object/effect_steps.c`) The marker's start and step, the frame's fade request |
-| (2 functions) | (`object/batch_lib389.c`) Library: the music stream's thread, a file read whole |
-| (8 functions) | (`object/batch_lib390.c`) Library: the output channels reserved and let go, the sound system started, the music stream opened |
-| (3 functions) | (`object/batch_lib391.c`) The game's sound started, the music stream's thread, a character read in the locale's encoding |
+| (2 functions) | (`syslib/sound_calls.c`, `syslib/system.c`) Library: the music stream's thread, a file read whole |
+| (8 functions) | (`syslib/sas.c`, `sound/sequencer.c`, `syslib/sound_calls.c`) Library: the output channels reserved and let go, the sound system started, the music stream opened |
+| (3 functions) | (`syslib/sound_calls.c`, `libc/string.c`) The game's sound started, the music stream's thread, a character read in the locale's encoding |
 | (1 functions) | (`hud/status_display.c`) The fight's status display laid out |
 | (4 functions) | (`task/program_start.c`) The module's entry, the heap's block asked of the system, the waits for the disc and the first load |
 | (1 functions) | (`task/link_steps.c`) The link play's course picked |
 | (3 functions) | (`object/batch_mixed395.c`, now in `syslib/heap.c` and `task/fight.c`) The heap's growing, two objects' starts that pick the link play's course |
-| (3 functions) | (`object/batch_lib396.c`) Library: a drawing list begun, the display set up at the start |
+| (3 functions) | (`syslib/display_list.c`) Library: a drawing list begun, the display set up at the start |
 | (4 functions) | (`object/batch_frame397.c`) Each frame's drawing, the game's start, two of the link play's main loops |
-| (2 functions) | (`object/batch_lib398.c`) Library: memory asked for, a routine noted for the program's end |
+| (2 functions) | (`libc/malloc.c`, `task/program_start.c`) Library: memory asked for, a routine noted for the program's end |
 | (7 functions) | (`object/batch_train399.c`) Practice mode (no scenario runs it): numbers written as text and drawn, five checks of a fighter's settings |
 | (2 functions) | (`object/batch_train400.c`) Practice mode (no scenario runs it): a fighter's numbers followed, the shortcut buttons turned into buttons |
 | (1 functions) | (`object/batch_train401.c`) Practice mode (no scenario runs it): what a fighter set to act by itself does |
 | (1 functions) | (`object/batch_train402.c`) Practice mode (no scenario runs it): the frame for a fighter, with recording and playing back |
 | (2 functions) | (`object/batch_engine403.c`, now in `fighter/fighter_frame.c` (as it was)) The fighters' frame, a fight's frame that runs it |
 | (2 functions) | (`object/batch_engine404.c`, now in `fighter/fighter_frame.c` (as it was)) The usual fight frame, a wait with a message that runs one |
-| (7 functions) | (`object/batch_lib405.c`) Library: sprintf, the choice of printing, the printing without floating point, output to a file |
-| (4 functions) | (`object/batch_lib406.c`) The music changed and read ahead, a module loaded from the disc |
+| (7 functions) | (`libc/printf.c`) Library: sprintf, the choice of printing, the printing without floating point, output to a file |
+| (4 functions) | (`syslib/sound_calls.c`, `syslib/system.c`) The music changed and read ahead, a module loaded from the disc |
 | (7 functions) | (`object/batch_steps407.c`, now in `task/fight_screens.c` and `task/boot.c`) Seven steps that start music, the modules loaded at the start |
 | (2 functions) | (`object/batch_steps408.c`, now in `network/menu.c` and `task/fight.c`) A fight's set-up, the link play's lobby set up |
 | (2 functions) | (`object/batch_steps409.c`, now in `task/fight_round.c`) A pair's game started, a fight won |
@@ -1337,7 +1337,7 @@ owner at + 88, and frame data at + 296.
 | (2 functions) | (`task/fight_round.c`, `network/lobby.c`) The lobby's loop, a fight's step that sets it up |
 | (5 functions) | (`hud/menu_pieces.c`) A menu screen's pieces: start, step and frame by kind |
 | (2 functions) | (`sound/engine.c`) The queue of sound requests served |
-| (5 functions) | (`object/batch_lib414.c`) Library: the frame's text drawn, the screens swapped |
+| (5 functions) | (`syslib/display_list.c`) Library: the frame's text drawn, the screens swapped |
 | (2 functions) | (`object/batch_steps415.c`, now in `task/fight_round.c`) A screen's wait for the player |
 | (17 functions) | (`sound/voices.c`) Sound engine: a voice's settings set and read |
 | (11 functions) | (`sound/voices.c`) Sound engine: a note started on a bank's program |
@@ -1356,12 +1356,12 @@ owner at + 88, and frame data at + 296.
 | (3 functions) | (`network/lobby.c`) The game made ready once a link match is agreed |
 | (6 functions) | (`object/batch_engine431.c`) What follows a fight, by the kind of game (with its step-goes-on entry) |
 | (4 functions) | (`network/lobby.c`) The lobby's screens where the rules are set and shown |
-| (5 functions) | (`object/batch_lib433.c`) Library: a float to a float power, a voice's bend factor |
-| (8 functions) | (`object/batch_lib434.c`) Library: a float's square root, a float scaled, one float's sign given to another |
-| (9 functions) | (`object/batch_float435.c`) Doubles added, subtracted and rounded to a whole number |
-| (11 functions) | (`object/batch_float436.c`) Library: doubles multiplied and compared |
+| (5 functions) | (`libc/math.c`, `syslib/tables.c`) Library: a float to a float power, a voice's bend factor |
+| (8 functions) | (`libc/math.c`) Library: a float's square root, a float scaled, one float's sign given to another |
+| (9 functions) | (`libc/softfloat.c`) Doubles added, subtracted and rounded to a whole number |
+| (11 functions) | (`libc/softfloat.c`) Library: doubles multiplied and compared |
 | (569 functions) | (`object/batch_steps437.c`) Step dispatchers no scenario reaches: the handler for a step byte, half-word or signed byte from its table |
-| (880 functions) | (`object/batch_shapes438.c`) Character and object steps in 21 repeated shapes (a framed call, a field one up, a count, a step by a flag or sign, ...) |
+| (880 functions) | (`object/one_liners.c`) Character and object steps in 21 repeated shapes (a framed call, a field one up, a count, a step by a flag or sign, ...) |
 | (594 functions) | (`object/batch_tails439.c`) Ends of routines and small character / object steps, by hand |
 | (288 functions) | (`object/batch_tails440.c`) More small character and object steps, by hand |
 | (167 functions) | (`object/small_routines.c`, 0.226.0) The smallest routines: fields set or read, routine ends, stops |
@@ -1556,7 +1556,7 @@ owner at + 88, and frame data at + 296.
 | (2 functions) | (`object/batch_tails634.c`) a mode cleared and an entry's ISM-Pluses, wrapped (cheats_unlocks.c runs them with its forced bits off) |
 | (3 functions) | (`object/batch_tails635.c`) the text pass (96 text slots drawn glyph by glyph) with its two loop entries, wrapped (selectscreen.c draws after it) |
 | (1 functions) | (`object/batch_tails636.c`) the other text pass (one layer's text slots drawn as sprites), wrapped: the last hook (selectscreen.c draws after it) |
-| (1 functions) | (`object/batch_lib405.c`) 0x089F5F94, an unreached instruction in vfiprintf (t7 to the frame, then the octal digits): vfiprintf is now a run from an entry |
+| (1 functions) | (`libc/printf.c`) 0x089F5F94, an unreached instruction in vfiprintf (t7 to the frame, then the octal digits): vfiprintf is now a run from an entry |
 | (1 functions) | (`loader/pac.c`) 0x08808910, an unreached instruction in pac_load's sound case: pac_load can resume there from the PSP code's registers |
 | (2 functions) | (`object/batch_tails639.c`) the full vfprintf (floating point e f g E G, written through 0x089F3E94), register for register, with its unreached octal entry |
 | (2 functions) | (`object/survival_ranking.c`) the SURVIVAL MODE RANKING screen (four pages of two lists: wins, times, points, names), the program's largest function, as lists drawn by shared row functions; with its unreached entry 0x088C4158 |

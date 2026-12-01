@@ -1,142 +1,53 @@
-/* The library's formatted printing: sprintf, the choice between the printing with and without
-   floating point, the one without, and what it writes through. Offsets stay numbers until
-   something shows what they are.
-
-   A stream is the library's own record: +0 the next place to write, +8 the room left, +12 its
-   flags (0x200: it writes to memory), +14 its file, +84 the library's state.
+/* The C library's formatted printing: sprintf, the choice between the printing with and without
+ * floating point, the one without (vfiprintf), memchr it uses, and the file writes it goes through.
+ *
+ * The printing keeps the PSP code's own steps where it is entered part-way.
  */
-#include "step.h"
+#include "../object/step.h"
 #include "../guest_mem.h"
 
+#include "../guest_mem.h"
 #define REENT    0x08AD84DCu /* points at the library's state */
 #define LINE     0x08E75858u /* the 128 bytes a file's output is gathered in */
 #define LINE_N   0x08AD8560u /* how many are in it */
 #define LINE_AT  0x08AD8564u /* the next place in it */
 #define BLANKS   0x08AD8568u /* sixteen spaces */
 #define ZEROES   0x08AD8578u /* sixteen zeroes */
+#define FMT   c->r[17]
+#define AP    c->r[30]
+#define FLAGS c->r[20]
+#define WIDTH c->r[22]
+#define PREC  c->r[19]
 
-void f_089F3430(Cpu *c); void f_089F351C(Cpu *c); void f_089F8E84(Cpu *c); void f_089F54CC(Cpu *c);
+void f_089F3430(Cpu *c);
+void f_089F351C(Cpu *c);
 void f_089F40E0(Cpu *c);
-void hle_sceKernelStdout(Cpu *c); void hle_sceKernelStderr(Cpu *c); void hle_sceKernelStdin(Cpu *c);
+void f_089F54CC(Cpu *c);
+void f_089F8E84(Cpu *c);
 void hle_sceIoWrite(Cpu *c);
+void hle_sceKernelStderr(Cpu *c);
+void hle_sceKernelStdin(Cpu *c);
+void hle_sceKernelStdout(Cpu *c);
+void f_088047B4(Cpu *c); void f_088047EC(Cpu *c); void f_089F31AC(Cpu *c); void f_089F3FF0(Cpu *c); void f_089F569C(Cpu *c); void f_089F5820(Cpu *c); void f_089F5F94(Cpu *c); void f_089F9488(Cpu *c);
 
-/* (p, ch, n): the first of the n bytes at p that is ch, or 0. */
-SFA_FUNC(089F9488, lib_memchr) {
-    gaddr p = ARG(0);
-    uint32_t n = ARG(2);
-    c->r[2] = p;
-    c->r[7] = n;
-    ARG(0) = n - 1;
-    ARG(1) &= 0xFF;
-    c->r[6] = n - 1;
-    if (n != 0) {
-        for (;;) {
-            c->r[7] = *B(c->r[2]);
-            if (c->r[7] == ARG(1)) { c->r[7] = ARG(0); return; }
-            c->r[7] = ARG(0);
-            ARG(0) = c->r[6] - 1;
-            c->r[2]++;
-            if (c->r[7] == 0) break;
-            c->r[6] = ARG(0);
-        }
-    }
-    c->r[2] = 0;
-}
-
-/* The end of the write to a file: the bytes (s0, s1 of them) go to the system's file in r2
-   unless that is below 0 (the answer is then -9); the frame of 0x10 that kept s0, s1 closes. */
-SFA_FUNC(088047EC, tail_file_write) {
-    gaddr sp = c->r[29];
-    c->r[3] = 0xFFFFFFF7u;
-    if ((int32_t)c->r[2] >= 0) {
-        ARG(0) = c->r[2]; ARG(1) = c->r[16]; ARG(2) = c->r[17];
-        c->r[31] = 0x08804804u; hle_sceIoWrite(c);
-        c->r[3] = c->r[2];
-    }
-    c->r[31] = *W(sp + 8);
-    c->r[17] = *W(sp + 4);
-    c->r[16] = *W(sp);
-    c->r[2] = c->r[3];
-    c->r[29] += 0x10;
-}
-
-/* (file, bytes, n): n bytes written to a file: 0, 1 and 2 are the system's input, output and
-   error files, anything else the system's own number. A 0x10 frame keeping s0, s1, which the
-   end closes. */
-SFA_FUNC(088047B4, file_write) {
-    int32_t file = (int32_t)ARG(0);
-    c->r[29] -= 0x10;
-    gaddr sp = c->r[29];
-    c->r[3] = 1;
-    *W(sp + 4) = c->r[17];
-    c->r[17] = ARG(2);
-    *W(sp) = c->r[16];
-    c->r[16] = ARG(1);
-    *W(sp + 8) = c->r[31];
-    if (file == 1) { c->r[31] = 0x08804850u; hle_sceKernelStdout(c); }
-    else if (file == 2) { c->r[3] = 0; ARG(1) = 2; c->r[31] = 0x08804828u; hle_sceKernelStderr(c); }
-    else if (file == 0) { c->r[3] = 1; ARG(1) = 2; c->r[31] = 0x08804840u; hle_sceKernelStdin(c); }
-    else { c->r[3] = file < 2; c->r[2] = (uint32_t)file; }
-    f_088047EC(c);
-}
-
-/* (file, bytes, n, flush): output to a file through the line of 128 bytes: each byte goes into
-   the line, which is written out when it is full (0 is returned if that write answers 0, else
-   n). With flush at 1 the line is written out as it is, and the write's answer returned. A 0x30
-   frame keeping s0..s6. */
-SFA_FUNC(089F569C, file_put) {
-    uint32_t sv[7], ra = c->r[31];
-    for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
-    *W(sp + 20) = sv[1]; *W(sp + 24) = sv[2];
-    c->r[8] = 1;
-    c->r[18] = ARG(0);
-    c->r[17] = ARG(1);
-    *W(sp + 16) = sv[0]; *W(sp + 28) = sv[3]; *W(sp + 32) = sv[4]; *W(sp + 36) = sv[5];
-    *W(sp + 40) = sv[6]; *W(sp + 44) = ra;
-    c->r[16] = ARG(2);
-    uint32_t answer;
-    if (ARG(3) == 1) {
-        c->r[16] = 0x08AE0000u;
-        c->r[17] = LINE;
-        ARG(2) = *W(LINE_N);
-        ARG(0) = c->r[18]; ARG(1) = LINE;
-        c->r[31] = 0x089F5710u; f_088047B4(c);
-        *W(LINE_N) = 0;
-        *W(LINE_AT) = LINE;
-        answer = c->r[2];
-    } else {
-        gaddr bytes = c->r[17];
-        uint32_t n = c->r[16];
-        c->r[19] = 0;
-        c->r[22] = 0x08E70000u;
-        answer = 0;
-        if (n != 0) {
-            c->r[22] = LINE;
-            c->r[20] = 0x08AE0000u; c->r[21] = 0x08AE0000u;
-            int stopped = 0;
-            do {
-                *B(*W(LINE_AT)) = *B(bytes + c->r[19]);
-                *W(LINE_AT) = *W(LINE_AT) + 1;
-                uint32_t held = *W(LINE_N) + 1;
-                *W(LINE_N) = held;
-                if ((int32_t)held >= 128) {
-                    ARG(2) = held; ARG(0) = c->r[18]; ARG(1) = LINE;
-                    c->r[31] = 0x089F5784u; f_088047B4(c);
-                    *W(LINE_AT) = LINE;
-                    *W(LINE_N) = 0;
-                    if (c->r[2] == 0) { stopped = 1; break; }
-                }
-                c->r[19]++;
-            } while (c->r[19] < n);
-            answer = stopped ? 0 : c->r[19];
-        }
-    }
-    c->r[2] = answer;
-    for (int i = 0; i < 7; i++) c->r[16 + i] = sv[i];
-    c->r[31] = ra; c->r[29] += 0x30;
-}
+/* (-, stream, format, arguments): the printing without floating point. The format's plain text
+   is copied, a character at a time in the locale's encoding, and each % item printed:
+     flags  space and + (a sign), # (0 before octal, 0x before hex), - (left), 0 (zeroes), '
+            (digits in groups, by the routine at 0x089F54CC)
+     width and .precision, each a number or * for an argument
+     sizes  h, l, ll and q (the last two are read as one word all the same)
+     items  d i u o x X (and D U O as long), p, c, s (no string prints "(null)"), n, and any
+            other character as itself
+   The frame of 0xB0 holds the item's parts where the original keeps them: the sign at +32, the
+   character read at +34, the text's length at +36, the digits built backwards from +80, the
+   two letters of a 0x at +80, the encoding's state at +84, the tables at +88 to +108, the
+   left-or-zero flags at +112, the item's whole size at +116, the hex digits at +120, the left
+   flag at +124, the precision at +128, and the count returned at +132. Keeps s0..s8 (at +136 to
+   +172), and the registers hold what the original's do across every call.
+   0x089F5F94, an instruction no branch reaches, stores t7 at +120 and runs on into the octal
+   digits: that entry (VFI_OCTAL) takes the item as the registers hold it there (a1 the value, s4
+   the flags, s5 the text's start, s3 the precision, t7 the digits, ra the base). */
+enum { VFI_START, VFI_OCTAL };
 
 /* n bytes go to the stream: into its memory as far as there is room, or to its file (file 0 of a
    stream with no flags becomes 1 first). The three return addresses are the three calls this is
@@ -179,24 +90,6 @@ static void pad(Cpu *c, gaddr fp, gaddr with, int reg, const uint32_t back[6]) {
 
 static int is_digit(int32_t ch) { return (uint32_t)(ch - 0x30) < 10; }
 
-/* (-, stream, format, arguments): the printing without floating point. The format's plain text
-   is copied, a character at a time in the locale's encoding, and each % item printed:
-     flags  space and + (a sign), # (0 before octal, 0x before hex), - (left), 0 (zeroes), '
-            (digits in groups, by the routine at 0x089F54CC)
-     width and .precision, each a number or * for an argument
-     sizes  h, l, ll and q (the last two are read as one word all the same)
-     items  d i u o x X (and D U O as long), p, c, s (no string prints "(null)"), n, and any
-            other character as itself
-   The frame of 0xB0 holds the item's parts where the original keeps them: the sign at +32, the
-   character read at +34, the text's length at +36, the digits built backwards from +80, the
-   two letters of a 0x at +80, the encoding's state at +84, the tables at +88 to +108, the
-   left-or-zero flags at +112, the item's whole size at +116, the hex digits at +120, the left
-   flag at +124, the precision at +128, and the count returned at +132. Keeps s0..s8 (at +136 to
-   +172), and the registers hold what the original's do across every call.
-   0x089F5F94, an instruction no branch reaches, stores t7 at +120 and runs on into the octal
-   digits: that entry (VFI_OCTAL) takes the item as the registers hold it there (a1 the value, s4
-   the flags, s5 the text's start, s3 the precision, t7 the digits, ra the base). */
-enum { VFI_START, VFI_OCTAL };
 static void vfiprintf_run(Cpu *c, int entry)
 {
     uint32_t sv[10];
@@ -252,7 +145,7 @@ static void vfiprintf_run(Cpu *c, int entry)
             ARG(1) = sp + 0x22;
             ARG(2) = FMT;
             c->r[8] = c->r[22];
-            c->r[31] = 0x089F58DCu; f_089F8E84(c);
+            f_089F8E84(c);
             c->r[16] = c->r[2];
             if ((int32_t)c->r[16] <= 0) break;
             FMT += c->r[16];
@@ -349,12 +242,12 @@ static void vfiprintf_run(Cpu *c, int entry)
             int32_t length;
             if ((int32_t)PREC >= 0) {
                 ARG(0) = text; ARG(1) = 0; ARG(2) = PREC;
-                c->r[31] = 0x089F5D9Cu; f_089F9488(c);
+                f_089F9488(c);
                 length = (int32_t)PREC;
                 if (c->r[2] != 0 && (int32_t)(c->r[2] - text) <= (int32_t)PREC) length = (int32_t)(c->r[2] - text);
             } else {
                 ARG(0) = text;
-                c->r[31] = 0x089F5DE0u; f_089F351C(c);
+                f_089F351C(c);
                 length = (int32_t)c->r[2];
             }
             *W(sp + 36) = (uint32_t)length;
@@ -421,7 +314,7 @@ octal_digits:
             c->r[21] = text;
             if (base == 1 && (FLAGS & 0x200) != 0) {
                 ARG(0) = sp + 0x28; ARG(3) = sp + 0x24; ARG(1) = text; ARG(2) = sp + 0x50;
-                c->r[31] = 0x089F6078u; f_089F54CC(c);
+                f_089F54CC(c);
                 text = c->r[2];
             } else {
                 *W(sp + 36) = sp + 0x50 - text;
@@ -480,14 +373,134 @@ octal_digits:
 #undef PREC
     if ((S16(fp + 12) & 0x200) == 0) {
         ARG(0) = (uint32_t)S16(fp + 14); ARG(1) = 0; ARG(2) = 0; ARG(3) = 1;
-        c->r[31] = 0x089F69C0u; f_089F569C(c);
+        f_089F569C(c);
     }
     c->r[2] = *W(sp + 132);
     for (int i = 0; i < 8; i++) c->r[16 + i] = *W(sp + 136 + 4 * (uint32_t)i);
     c->r[30] = *W(sp + 168); c->r[31] = *W(sp + 172);
     c->r[29] += 0xB0;
 }
+
+/* (p, ch, n): the first of the n bytes at p that is ch, or 0. */
+SFA_FUNC(089F9488, lib_memchr) {
+    gaddr p = ARG(0);
+    uint32_t n = ARG(2);
+    c->r[2] = p;
+    c->r[7] = n;
+    ARG(0) = n - 1;
+    ARG(1) &= 0xFF;
+    c->r[6] = n - 1;
+    if (n != 0) {
+        for (;;) {
+            c->r[7] = *B(c->r[2]);
+            if (c->r[7] == ARG(1)) { c->r[7] = ARG(0); return; }
+            c->r[7] = ARG(0);
+            ARG(0) = c->r[6] - 1;
+            c->r[2]++;
+            if (c->r[7] == 0) break;
+            c->r[6] = ARG(0);
+        }
+    }
+    c->r[2] = 0;
+}
+
+/* The end of the write to a file: the bytes (s0, s1 of them) go to the system's file in r2
+   unless that is below 0 (the answer is then -9); the frame of 0x10 that kept s0, s1 closes. */
+SFA_FUNC(088047EC, tail_file_write) {
+    gaddr sp = c->r[29];
+    c->r[3] = 0xFFFFFFF7u;
+    if ((int32_t)c->r[2] >= 0) {
+        ARG(0) = c->r[2]; ARG(1) = c->r[16]; ARG(2) = c->r[17];
+        hle_sceIoWrite(c);
+        c->r[3] = c->r[2];
+    }
+    c->r[31] = *W(sp + 8);
+    c->r[17] = *W(sp + 4);
+    c->r[16] = *W(sp);
+    c->r[2] = c->r[3];
+    c->r[29] += 0x10;
+}
+
+/* (file, bytes, n): n bytes written to a file: 0, 1 and 2 are the system's input, output and
+   error files, anything else the system's own number. A 0x10 frame keeping s0, s1, which the
+   end closes. */
+SFA_FUNC(088047B4, file_write) {
+    int32_t file = (int32_t)ARG(0);
+    c->r[29] -= 0x10;
+    gaddr sp = c->r[29];
+    c->r[3] = 1;
+    *W(sp + 4) = c->r[17];
+    c->r[17] = ARG(2);
+    *W(sp) = c->r[16];
+    c->r[16] = ARG(1);
+    *W(sp + 8) = c->r[31];
+    if (file == 1) { hle_sceKernelStdout(c); }
+    else if (file == 2) { c->r[3] = 0; ARG(1) = 2; hle_sceKernelStderr(c); }
+    else if (file == 0) { c->r[3] = 1; ARG(1) = 2; hle_sceKernelStdin(c); }
+    else { c->r[3] = file < 2; c->r[2] = (uint32_t)file; }
+    f_088047EC(c);
+}
+
+/* (file, bytes, n, flush): output to a file through the line of 128 bytes: each byte goes into
+   the line, which is written out when it is full (0 is returned if that write answers 0, else
+   n). With flush at 1 the line is written out as it is, and the write's answer returned. A 0x30
+   frame keeping s0..s6. */
+SFA_FUNC(089F569C, file_put) {
+    uint32_t sv[7], ra = c->r[31];
+    for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];
+    c->r[29] -= 0x30;
+    gaddr sp = c->r[29];
+    *W(sp + 20) = sv[1]; *W(sp + 24) = sv[2];
+    c->r[8] = 1;
+    c->r[18] = ARG(0);
+    c->r[17] = ARG(1);
+    *W(sp + 16) = sv[0]; *W(sp + 28) = sv[3]; *W(sp + 32) = sv[4]; *W(sp + 36) = sv[5];
+    *W(sp + 40) = sv[6]; *W(sp + 44) = ra;
+    c->r[16] = ARG(2);
+    uint32_t answer;
+    if (ARG(3) == 1) {
+        c->r[16] = 0x08AE0000u;
+        c->r[17] = LINE;
+        ARG(2) = *W(LINE_N);
+        ARG(0) = c->r[18]; ARG(1) = LINE;
+        f_088047B4(c);
+        *W(LINE_N) = 0;
+        *W(LINE_AT) = LINE;
+        answer = c->r[2];
+    } else {
+        gaddr bytes = c->r[17];
+        uint32_t n = c->r[16];
+        c->r[19] = 0;
+        c->r[22] = 0x08E70000u;
+        answer = 0;
+        if (n != 0) {
+            c->r[22] = LINE;
+            c->r[20] = 0x08AE0000u; c->r[21] = 0x08AE0000u;
+            int stopped = 0;
+            do {
+                *B(*W(LINE_AT)) = *B(bytes + c->r[19]);
+                *W(LINE_AT) = *W(LINE_AT) + 1;
+                uint32_t held = *W(LINE_N) + 1;
+                *W(LINE_N) = held;
+                if ((int32_t)held >= 128) {
+                    ARG(2) = held; ARG(0) = c->r[18]; ARG(1) = LINE;
+                    f_088047B4(c);
+                    *W(LINE_AT) = LINE;
+                    *W(LINE_N) = 0;
+                    if (c->r[2] == 0) { stopped = 1; break; }
+                }
+                c->r[19]++;
+            } while (c->r[19] < n);
+            answer = stopped ? 0 : c->r[19];
+        }
+    }
+    c->r[2] = answer;
+    for (int i = 0; i < 7; i++) c->r[16 + i] = sv[i];
+    c->r[31] = ra; c->r[29] += 0x30;
+}
+
 SFA_FUNC(089F5820, lib_vfiprintf) { vfiprintf_run(c, VFI_START); }
+
 /* Never reached (it follows the hex digits' jump): t7 to +120, then on with the octal digits. */
 SFA_FUNC(089F5F94, lib_vfiprintf_octal) {
     *W(c->r[29] + 120) = c->r[15];
@@ -519,8 +532,8 @@ SFA_FUNC(089F3FF0, lib_vfprintf_pick) {
     }
     c->r[8] = format; c->r[9] = args;
     ARG(0) = c->r[7]; ARG(1) = stream; ARG(2) = format; ARG(3) = args;
-    if (floats) { c->r[31] = 0x089F409Cu; f_089F40E0(c); }
-    else { c->r[31] = 0x089F40D4u; f_089F5820(c); }
+    if (floats) { f_089F40E0(c); }
+    else { f_089F5820(c); }
     c->r[31] = ra; c->r[29] += 0x20;
 }
 
@@ -543,7 +556,7 @@ SFA_FUNC(089F31AC, lib_sprintf) {
     *W(sp + 108) = ra;
     ARG(2) = sp + 0x78;
     ARG(0) = sp + 0x14;
-    c->r[31] = 0x089F3210u; f_089F3FF0(c);
+    f_089F3FF0(c);
     ARG(0) = *W(sp + 20);
     *B(ARG(0)) = 0;
     c->r[31] = ra; c->r[29] += 0x90;

@@ -131,3 +131,265 @@ SFA_FUNC(089E3248, save_params_init) {
     c->r[29] += 0x20;
     c->r[16] = s16; c->r[17] = s17;
 }
+
+/* ---- an entry of TABLE_C takes a music sequence ---- */
+
+#define MUSIC_BANKS_T  0x08D52380u   /* 0xA414 bytes a bank: 128 sequences of 0x148 bytes */
+
+void f_089EE594(Cpu *c); void f_089E59D4(Cpu *c);
+
+/* (entry, bank, sequence, priority): one of TABLE_C's eight entries takes a bank's sequence (bank below
+   6) when that has data (+20): unless the entry's own is still playing (state 1) under a priority that
+   is not lower, the sequence's number (+24) is entered in the second callback table with the entry's
+   +16, +4 and +8, and the entry keeps it and the priority. Gives 0. */
+SFA_FUNC(089E2480, entry_takes_record) {
+    gaddr entry = ARG(0);
+    int32_t bank = (int8_t)ARG(1), seq_n = (int8_t)ARG(2), priority = (int8_t)ARG(3);
+    gaddr e = TABLE_C;
+    uint32_t idx = 0;
+    while (idx < 8 && e != entry) { idx++; e += 0x18; }
+    if (idx != 8 && bank < 6) {
+        gaddr seq = MUSIC_BANKS_T + (uint32_t)(bank * 0xA414) + (uint32_t)seq_n * 0x148;
+        if (*W(seq + 20) != 0) {
+            ARG(0) = *W(e + 16); f_089EE594(c);
+            int take = 1;
+            if (c->r[2] == 1 && priority != 0) {
+                int32_t held = (int32_t)*W(e + 20);
+                if (held == 0 || priority < held) take = 0;
+            }
+            if (take) {
+                ARG(0) = *W(seq + 24); ARG(1) = *W(e + 16); ARG(2) = *W(e + 4); ARG(3) = *W(e + 8); f_089E59D4(c);
+                *W(e + 20) = (uint32_t)priority;
+                *W(e + 16) = *W(seq + 24);
+            }
+        }
+    }
+    RETURN(0);
+}
+
+#include "../guest_mem.h"
+#define GE 0x08E69300u /* the drawing state */
+
+void f_088098CC(Cpu *c);
+void f_0880A020(Cpu *c);
+void f_089E0BF4(Cpu *c);
+void f_089E0BFC(Cpu *c);
+void f_089E3138(Cpu *c);
+void f_089E4034(Cpu *c);
+void f_089E403C(Cpu *c);
+void f_089E73B8(Cpu *c);
+void f_089EAB14(Cpu *c);
+void f_089ECECC(Cpu *c);
+void f_089ED51C(Cpu *c);
+void f_089F3470(Cpu *c);
+void hle_sceDisplaySetFrameBuf(Cpu *c);
+void hle_sceDisplaySetMode(Cpu *c);
+void hle_sceIoDevctl(Cpu *c);
+void hle_sceKernelCreateCallback(Cpu *c);
+void hle_sceKernelDeleteCallback(Cpu *c);
+void hle_scePowerRegisterCallback(Cpu *c);
+void f_088059E8(Cpu *c); void f_089E203C(Cpu *c); void f_089E3F00(Cpu *c); void f_089E732C(Cpu *c); void f_089EA1E8(Cpu *c); void f_089ED490(Cpu *c); void f_089F2898(Cpu *c);
+
+
+
+
+
+/* (entry, out): the 0x1C bytes at out are cleared, and for one of the sixteen entries of
+   0x08AD3AF8 whose voice has not ended out's +24 is set. Returns 0. A frame keeping s0..s2. */
+SFA_FUNC(089E203C, entry_report) {
+    gaddr entry = ARG(0), out = ARG(1);
+    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 16) = s0; *W(sp + 20) = s1;
+    c->r[16] = out; c->r[17] = entry;
+    *W(sp + 24) = s2; *W(sp + 28) = ra;
+    ARG(0) = out; ARG(1) = 0; ARG(2) = 0x1C; f_089F3470(c);
+    uint32_t i = 0;
+    while (i < 16 && 0x08AD3AF8u + i * 0x14 != entry) i++;
+    c->r[18] = i;
+    if (i != 16) {
+        f_089ECECC(c);
+        if (((~c->r[2]) >> (i & 31)) & 1) *W(out + 24) = 1;
+    }
+    c->r[2] = 0;
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+
+#include "../guest_mem.h"
+#define LIST 0x08E69348u /* points at the drawing list being written; its +8 is the next place */
+#define GE   0x08E69300u /* the drawing state */
+#define VOICES   0x08E74534u /* the sound's voices, 0x68 bytes each */
+#define VOICE_COUNT  0x08E74508u /* how many there are */
+#define VOICES_READY 0x08AD81ECu /* -1 until they are set up */
+
+void f_089E57D0(Cpu *c);
+void f_089E7008(Cpu *c);
+void f_089EA70C(Cpu *c);
+void f_089F1CE0(Cpu *c);
+void f_089F1D20(Cpu *c);
+void f_089F1D3C(Cpu *c);
+void f_089F2928(Cpu *c);
+void f_089E2174(Cpu *c); void f_089E6F70(Cpu *c); void f_089E75A4(Cpu *c); void f_089F0554(Cpu *c); void f_089F1C68(Cpu *c);
+
+
+
+
+
+/* (entry, bank, n, priority): one of the sixteen sound entries at 0x08AD3AF8 plays the n-th effect
+   of a bank (below 6; 0x1204 bytes each from 0x08ACCEE0, the count at +4096 and the effects from
+   +4100): a request of kind 1 goes to the first callback table with the entry's number, the
+   effect's samples (in the bank's data, listed at 0x08ACCEB0) and size, the entry's volume (+4)
+   split left and right by its pan (+8, -0x7F to 0x7F), and the effect's pitch scaled by the
+   entry's (+12) over 44100. The entry keeps the priority. Returns 0. A 0x30 frame keeping s0,
+   s1. */
+SFA_FUNC(089E2174, entry_effect_play) {
+    gaddr entry = ARG(0);
+    int32_t bank = (int8_t)ARG(1), n = (int8_t)ARG(2), pr = (int8_t)ARG(3);
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x30;
+    gaddr sp = c->r[29];
+    *W(sp + 36) = s1; *W(sp + 32) = s0; *W(sp + 40) = ra;
+    c->r[17] = (uint32_t)pr;
+    gaddr e = 0x08AD3AF8u;
+    uint32_t idx = 0;
+    while (idx < 16 && e != entry) { idx++; e += 0x14; }
+    c->r[16] = e;
+    if (idx != 16 && bank < 6) {
+        gaddr b = 0x08ACCEE0u + (uint32_t)bank * 0x1204;
+        if (n < (int32_t)*W(b + 4096)) {
+            gaddr effect = *W(b + ((uint32_t)n << 2) + 4100);
+            uint32_t place = *W(effect);
+            if (place != 0xFFFFFFFFu) {
+                int32_t pan = (int32_t)*W(e + 8), volume = (int32_t)*W(e + 4);
+                uint32_t left_n = (uint32_t)(volume * (0x7F - pan));
+                uint32_t right_n = (uint32_t)(volume * (pan + 0x7F));
+                uint32_t pitch_n = *W(effect + 4) * *W(e + 12);
+                uint32_t data = *W(0x08ACCEB0u + ((uint32_t)bank << 3)) + place;
+                uint32_t size = *W(effect + 8);
+                DIV(c, left_n, 0x7F);
+                uint32_t left = c->lo;
+                DIV(c, right_n, 0x7F);
+                uint32_t right = c->lo;
+                DIVU(c, pitch_n, 0xAC44);
+                ARG(0) = idx; ARG(1) = data; ARG(2) = size; ARG(3) = left;
+                c->r[8] = right; c->r[9] = c->lo;
+                f_089E57D0(c);
+                *W(e + 16) = (uint32_t)pr;
+            }
+        }
+    }
+    c->r[2] = 0;
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x30;
+}
+
+
+#include "../guest_mem.h"
+
+
+void f_089E9C2C(Cpu *c);
+void f_089E9C8C(Cpu *c);
+void f_089ED808(Cpu *c);
+void f_089ED8F4(Cpu *c);
+void f_089EDAC0(Cpu *c);
+void f_089F1FB8(Cpu *c);
+void f_089E1DB4(Cpu *c); void f_089E9BFC(Cpu *c); void f_089EDF0C(Cpu *c); void f_089EF6E0(Cpu *c);
+
+
+
+
+
+/* (.., bank, n): the record (bank, n) of 0x08D52380 with data (+20) has its sequence loaded, with
+   the state at its +28 and the bank's own number (+8 of the bank's first record), and keeps the
+   answer at +24. Returns 0. */
+SFA_FUNC(089E1DB4, record_sequence_load) {
+    int32_t bank = (int8_t)ARG(1), n = (int8_t)ARG(2);
+    uint32_t s0 = c->r[16], ra = c->r[31];
+    c->r[29] -= 0x20;
+    int64_t m = (int64_t)bank * 0xA414;
+    c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+    gaddr first = 0x08D52380u + c->lo;
+    gaddr rec = first + (uint32_t)n * 0x148;
+    *W(c->r[29] + 16) = s0;
+    c->r[16] = rec;
+    uint32_t data = *W(rec + 20);
+    *W(c->r[29] + 20) = ra;
+    c->r[8] = data;
+    if (data != 0) {
+        ARG(0) = rec + 0x1C; ARG(1) = data; ARG(2) = *W(first + 8);
+        f_089EDAC0(c);
+        *W(rec + 24) = c->r[2];
+    }
+    c->r[2] = 0;
+    c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+
+#include "../guest_mem.h"
+#define LIB_VERSION 0x08AD8E58u /* how errors are reported: -1 not at all, 0, 1, or 2 by errno only */
+#define D_ONE       0x08AD8E30u /* doubles: 1 */
+#define D_ZERO      0x08AD8E38u /* 0 */
+#define D_HUGE      0x08AD8E40u /* the largest float */
+#define D_HALF      0x08AD8E48u /* 0.5 */
+#define D_NEG_HUGE  0x08AD8E50u /* minus the largest float */
+#define D_INFINITY  0x08AD8F00u /* infinity */
+#define ONE         0x3F800000u
+
+void f_089F9CC0(Cpu *c);
+void f_089F9F64(Cpu *c);
+void f_089FAB48(Cpu *c);
+void f_089FAC88(Cpu *c);
+void f_089FACA0(Cpu *c);
+void f_089FACCC(Cpu *c);
+void f_089FAEC0(Cpu *c);
+void f_089FB330(Cpu *c);
+void f_089FB6A8(Cpu *c);
+void f_089FB8CC(Cpu *c);
+void f_089FBAD8(Cpu *c);
+void f_089FBB50(Cpu *c);
+void f_089FC348(Cpu *c);
+void f_089E23E8(Cpu *c); void f_089F94CC(Cpu *c); void f_089F9CB8(Cpu *c); void f_089F9F84(Cpu *c); void f_089FACC0(Cpu *c);
+
+
+
+
+
+/* (voice, bend): the voice among the sixteen at 0x08AD3AF8 (0x14 bytes each) has its pitch
+   factor (+12) set from a bend: 2 to the power (bend + 49152) / 4096, as a whole number.
+   Another address does nothing. A 0x20 frame keeping s0. */
+SFA_FUNC(089E23E8, voice_bend_factor_set) {
+    gaddr voice = ARG(0);
+    uint32_t s0 = c->r[16], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    c->r[7] = 0x08AD3AF8u;
+    *W(sp + 16) = s0;
+    c->r[6] = (uint32_t)(int16_t)ARG(1);
+    ARG(1) = 0;
+    c->r[16] = 0x08AD3AF8u;
+    *W(sp + 20) = ra;
+    while (c->r[16] != voice) {
+        ARG(1)++;
+        c->r[7] = (int32_t)ARG(1) < 16;
+        c->r[16] += 0x14;
+        if (c->r[7] == 0) break;
+    }
+    ARG(0) = 0x10;
+    if (ARG(1) != 0x10) {
+        c->f[12] = c->r[6];
+        FSET(c, 13, (float)(int32_t)c->f[12]);
+        c->f[14] = 0x47400000u;
+        c->f[15] = 0x39800000u;
+        FSET(c, 13, FS(c, 13) + FS(c, 14));
+        ARG(0) = 0x40000000u;
+        c->f[12] = 0x40000000u;
+        FSET(c, 13, FS(c, 13) * FS(c, 15));
+        f_089F94CC(c);
+        c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 0));
+        ARG(0) = c->f[12];
+        *W(c->r[16] + 12) = ARG(0);
+    }
+    c->r[2] = 0;
+    c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x20;
+}

@@ -105,3 +105,231 @@ static void answer_moves(Cpu *c, uint8_t yes, uint8_t no) {
 }
 SFA_FUNC(08817F94, save_screen_answer_5_7) { answer_moves(c, 5, 7); }
 SFA_FUNC(088183CC, save_screen_answer_0_1) { answer_moves(c, 0, 1); }
+
+/* ---- the dialog's answers, the memory stick, a load started ---- */
+
+#define SAVE_STATE     0x08AD7CD0u   /* u32: the dialog's last state */
+#define SAVE_EVENT     0x08AD7CD4u   /* u32 */
+#define STICK_DEVICE   0x08A01DC0u   /* "fatms0:" */
+#define STICK_INSERTED 0x02425823u   /* the device command: is a stick in */
+#define STICK_COUNT    (0x09523C60u + 7)   /* u8 */
+#define SAVE_NAME_TAIL 0x08AD3D28u   /* 16 bytes copied to the parameters' +0x5DC */
+#define LOAD_BUFFER    0x08D5CDD4u   /* 0x8000 bytes */
+#define LOAD_ENTRIES   0x08A07768u   /* 16 bytes a load */
+#define LIST_BLOCK     0x08D5CDC0u   /* 0x14 bytes */
+
+void f_089E3400(Cpu *c); void f_089E3248(Cpu *c); void f_089F3430(Cpu *c); void f_089F3470(Cpu *c);
+void f_089E31E0(Cpu *c); void f_089E3D08(Cpu *c); void f_089E37EC(Cpu *c);
+void hle_sceIoDevctl(Cpu *c);
+
+/* 1 when the dialog's +28 is 1. */
+SFA_FUNC(089E3CE0, save_word_28_is_1) { RETURN(*W(SAVE + 28) == 1 ? 1 : 0); }
+
+/* The event word. */
+SFA_FUNC(089E3EA8, word_at_8ad7cd4) { RETURN(*W(SAVE_EVENT)); }
+
+/* The save's outcome by the dialog's last state: 0x089E3400's answer for 0 and for 0x80110005, -0x100
+   for the other errors, and -1 for the rest. */
+SFA_FUNC(089E3C74, save_outcome) {
+    uint32_t state = *W(SAVE_STATE);
+    if (state == 0x80110005u || state == 0) { ARG(0) = SAVE; f_089E3400(c); }
+    else RETURN((state & 0x80000000u) ? 0xFFFFFF00u : 0xFFFFFFFFu);
+}
+
+/* The stick device asked whether a stick is in (four bytes back at `out`): below 0 when it fails, else
+   whether the answer is 1. */
+static int32_t stick_ask(Cpu *c, gaddr out) {
+    ARG(0) = STICK_DEVICE; ARG(1) = STICK_INSERTED; ARG(2) = 0; ARG(3) = 0; c->r[8] = out; c->r[9] = 4;
+    hle_sceIoDevctl(c);
+    if ((int32_t)c->r[2] < 0) return (int32_t)c->r[2];
+    return *W(out) == 1;
+}
+
+/* (n): 1 when the memory stick is there, asked twice; 0 for any n but 0. The answers come back
+   through the frame, so it stays. */
+SFA_FUNC(089E3D08, stick_present) {
+    uint32_t n = ARG(0), found = 0;
+    c->r[29] -= 0x40;
+    gaddr sp = c->r[29];
+    if (n == 0 && stick_ask(c, sp + 0x20) > 0 && stick_ask(c, sp + 0x24) > 0) found = 1;
+    c->r[29] += 0x40;
+    RETURN(found);
+}
+
+/* The eight slots asked for a stick: their answers to STICK_SLOTS and how many are there. */
+SFA_FUNC(08816AE4, sticks_count) {
+    int8_t count = 0;
+    for (uint32_t i = 0; i < 8; i++) {
+        ARG(0) = i; f_089E3D08(c);
+        *B(STICK_SLOTS + i) = (uint8_t)c->r[2];
+        if ((int8_t)c->r[2] != 0) count++;
+    }
+    *B(STICK_COUNT) = (uint8_t)count;
+}
+
+/* (params, name, to, bytes): the dialog's parameters filled (0x089E3248), mode 0, the place and size
+   at +116 / +120, and the name's tail copied to +0x5DC. */
+SFA_FUNC(089E36D0, save_params_load) {
+    gaddr p = ARG(0);
+    uint32_t to = ARG(2), bytes = ARG(3);
+    f_089E3248(c);
+    *W(p + 48) = 0;
+    *W(p + 116) = to;
+    *W(p + 120) = bytes;
+    ARG(0) = p + 0x5DC; ARG(1) = SAVE_NAME_TAIL; ARG(2) = 0x10; f_089F3430(c);
+}
+
+/* (load): a load starts: its name (0x089E3158), the parameters into LOAD_BUFFER, and the dialog.
+   Gives 0. */
+SFA_FUNC(089E37EC, save_load_start) {
+    f_089E3158(c);
+    ARG(0) = SAVE; ARG(1) = c->r[2]; ARG(2) = LOAD_BUFFER; ARG(3) = 0x8000; f_089E36D0(c);
+    ARG(0) = SAVE; hle_sceUtilitySavedataInitStart(c);
+    RETURN(0);
+}
+
+/* (n): the n-th load started. */
+SFA_FUNC(08816EDC, save_load_nth) { ARG(0) = (ARG(0) << 4) + LOAD_ENTRIES; f_089E37EC(c); }
+
+/* The dialog's list mode: the list block cleared, the parameters reset (0x089E31E0), mode 8 with the
+   block at +1488, and the dialog. */
+SFA_FUNC(089E352C, save_list_start) {
+    ARG(0) = LIST_BLOCK; ARG(1) = 0; ARG(2) = 0x14; f_089F3470(c);
+    ARG(0) = SAVE; f_089E31E0(c);
+    *W(SAVE + 48) = 8;
+    *W(SAVE + 1488) = LIST_BLOCK;
+    ARG(0) = SAVE; hle_sceUtilitySavedataInitStart(c);
+}
+
+/* ---- a save from the save screen ---- */
+
+#define SAVE_DATA      0x08AEF4D8u   /* 0x12000 bytes */
+#define SAVE_HEAD      0x08AEF4CCu
+#define SAVE_MARK      0x3399
+#define SAVE_SIZES     0x08A077B8u   /* u32 by kind */
+#define SAVE_SCREEN    0x09523C60u   /* +6 the slot, +8 busy, +12 the kind */
+#define SAVE_WRITTEN   0x0951F94Bu
+
+void f_089E0DC4(Cpu *c);   /* (to, from, n): copied */
+void f_089E30F0(Cpu *c); void f_089E3AB0(Cpu *c); void f_08816FBC(Cpu *c); void f_089E39B8(Cpu *c);
+
+static void save_copy(Cpu *c, uint32_t at, gaddr from, uint32_t n) { ARG(0) = SAVE_DATA + at; ARG(1) = from; ARG(2) = n; f_089E0DC4(c); }
+
+/* (kind, slot): a save from the save screen: the save's data cleared and filled (kind 0: the mark and
+   six blocks of the game's settings and records; kind 1: the mark and the 0x174C bytes at 0x09517E38),
+   its head (0x089E30F0), SAVE_WRITTEN set, and the save itself (the kind's name and size); then
+   0x08816FBC (1, slot), and the save's answer is given. */
+SFA_FUNC(088168E0, save_screen_save) {
+    uint32_t kind = ARG(0), slot = ARG(1);
+    *B(SAVE_SCREEN + 6) = (uint8_t)slot;
+    *B(SAVE_SCREEN + 8) = 1;
+    *B(SAVE_SCREEN + 12) = (uint8_t)kind;
+    for (uint32_t i = 0; i < 18432; i++) *W(SAVE_DATA + 4 * i) = 0;
+    if ((int32_t)kind == 0) {
+        *W(SAVE_DATA + 640) = SAVE_MARK;
+        save_copy(c, 0x284, 0x08A058A0u, 0x208);
+        save_copy(c, 0x48C, 0x08A05AA8u, 0x17C0);
+        save_copy(c, 0x1C4C, 0x08A07268u, 0x3C0);
+        save_copy(c, 0x200C, 0x08A07628u, 0x140);
+        save_copy(c, 0x214C, 0x09519588u, 0x13F8);
+        save_copy(c, 0x3544, 0x08A05894u, 4);
+    } else if ((int32_t)kind == 1) {
+        *W(SAVE_DATA + 640) = SAVE_MARK;
+        save_copy(c, 0x284, 0x09517E38u, 0x174C);
+    }
+    ARG(0) = SAVE_HEAD; f_089E30F0(c);
+    *B(SAVE_WRITTEN) = 1;
+    ARG(0) = slot; ARG(1) = LOAD_ENTRIES + (kind << 4); ARG(2) = SAVE_DATA; ARG(3) = *W(SAVE_SIZES + (kind << 2));
+    c->r[8] = SAVE_HEAD; c->r[9] = 0x80000000u;
+    f_089E3AB0(c);
+    uint32_t answer = c->r[2];
+    ARG(0) = 1; ARG(1) = slot; f_08816FBC(c);
+    RETURN(answer);
+}
+
+/* (-, kind): the room the kind's save needs. */
+SFA_FUNC(08816B90, save_room_by_kind) { ARG(0) = *W(SAVE_SIZES + (ARG(1) << 2)); f_089E39B8(c); }
+
+/* The free room on the memory stick once the dialog's list mode (8) has answered: the two words of its
+   block (+1488) multiplied; -1 otherwise. */
+SFA_FUNC(089E358C, stick_free_room) {
+    ARG(0) = SAVE; f_089E3400(c);
+    if (c->r[2] != 0 || *W(SAVE + 48) != 8) { RETURN(0xFFFFFFFFu); return; }
+    gaddr block = *W(SAVE + 1488);
+    RETURN(*W(block + 4) * *W(block));
+}
+
+#include "../guest_mem.h"
+
+
+void f_089E6D9C(Cpu *c);
+void f_089E6E40(Cpu *c);
+void f_089E7B18(Cpu *c);
+void f_089E7B1C(Cpu *c);
+void f_089ED064(Cpu *c);
+void f_089ED33C(Cpu *c);
+void f_089EFE9C(Cpu *c);
+void f_089F0E28(Cpu *c);
+void hle_sceGeDrawSync(Cpu *c);
+void hle_sceGeListEnQueue(Cpu *c);
+void hle_sceGeListSync(Cpu *c);
+void hle_sceKernelPowerUnlock(Cpu *c);
+void hle_sceUtilitySavedataShutdownStart(Cpu *c);
+void hle_sceUtilitySavedataUpdate(Cpu *c);
+void f_089E32CC(Cpu *c); void f_089E3C30(Cpu *c); void f_089E6D94(Cpu *c); void f_089E7AE4(Cpu *c); void f_089E7B34(Cpu *c); void f_089ED320(Cpu *c);
+
+
+
+
+
+/* The save dialog's step, by its state (0x08AD7CD0): 3 starts its shutdown and unlocks the power
+   switch (the byte at 0x08AD7CCD cleared), 2 waits for the drawing and updates it; both return
+   -1, as does any other state but 0 and 0x80110005, which clear the word at 0x08AD3D38 and
+   return 0. A 0x20 frame. */
+SFA_FUNC(089E32CC, save_dialog_step) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= 0x20;
+    uint32_t state = *W(0x08AD7CD0u);
+    ARG(0) = state;
+    *W(c->r[29] + 16) = ra;
+    c->r[2] = 0xFFFFFFFFu;
+    if (state == 3) {
+        ARG(1) = 2;
+        hle_sceUtilitySavedataShutdownStart(c);
+        ARG(0) = 0; hle_sceKernelPowerUnlock(c);
+        ARG(0) = 0x08AD0000u;
+        *B(0x08AD7CCDu) = 0;
+        c->r[2] = 0xFFFFFFFFu;
+    } else if (state == 2) {
+        ARG(0) = 3; ARG(1) = 0; f_089E7AE4(c);
+        ARG(0) = 1; hle_sceUtilitySavedataUpdate(c);
+        c->r[2] = 0xFFFFFFFFu;
+    } else {
+        ARG(1) = 0x80110000u;
+        if (state != 0) ARG(1) = 0x80110005u;
+        if (state == 0 || state == 0x80110005u) {
+            ARG(0) = 0x08AD0000u;
+            *W(0x08AD3D38u) = 0;
+            c->r[2] = 0;
+        }
+    }
+    c->r[31] = ra; c->r[29] += 0x20;
+}
+
+/* The save dialog's step while it is up (the word at 0x08AD3D38 has 1 in its second byte);
+   otherwise the word is cleared and 0 returned. A 0x10 frame. */
+SFA_FUNC(089E3C30, save_dialog_poll) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= 0x10;
+    ARG(0) = 0x08AD0000u;
+    ARG(2) = *W(0x08AD3D38u) & 0xFF00;
+    ARG(1) = 0x100;
+    *W(c->r[29]) = ra;
+    if (ARG(2) != 0x100) {
+        *W(0x08AD3D38u) = 0;
+        c->r[2] = 0;
+    } else {
+        f_089E32CC(c);
+    }
+    c->r[31] = ra; c->r[29] += 0x10;
+}

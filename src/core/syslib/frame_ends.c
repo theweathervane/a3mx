@@ -1,9 +1,8 @@
-/* The library's loose ends: the last few instructions of longer routines that the original
-   reaches from more than one place, and a handful of one-line leaves. Each of the ends only
-   restores what its routine kept and leaves its frame. Offsets stay numbers until something shows
-   what they are.
+/* The library's loose ends: the last few instructions of longer routines that the PSP code reaches
+ * from more than one place (each only restores what its routine kept and leaves its frame, so they work
+ * on the registers by nature), and a handful of one-line leaves.
  */
-#include "step.h"
+#include "../object/step.h"
 #include "../guest_mem.h"
 
 void hle_sceUtilitySavedataGetStatus(Cpu *c); void hle_sceDisplayGetCurrentHcount(Cpu *c);

@@ -359,16 +359,17 @@ SFA_FUNC(089A5374, step_089A5374) { run_step(c, *B(ARG(0) + 4), 0x08A9D760u, 5, 
 SFA_FUNC(089A5490, step_089A5490) { run_step(c, *B(ARG(0) + 5), 0x08A9D77Cu, 5, 0x089A54B8u); }
 /* The ending's steps: the handler gets the ending's state (0x09358BE0) as its second argument, in a1, and
    is left in a2 (the table is not kept). */
-SFA_FUNC(089CF384, step_089CF384) {
-    gaddr handler = *W(0x08AB632Cu + *B(ARG(0) + 4) * 4u);
+static void step_with_second(Cpu *c, gaddr table, uint32_t index, uint32_t second, uint32_t back) {
+    gaddr handler = *W(table + index * 4u);
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[31];
-    c->r[5] = 0x09358BE0u; c->r[6] = handler;
-    c->r[31] = 0x089CF3B0u;
+    c->r[5] = second; c->r[6] = handler;
+    c->r[31] = back;
     rt_call_indirect(c, handler);
     c->r[31] = *W(c->r[29] + 16);
     c->r[29] += 0x20;
 }
+SFA_FUNC(089CF384, step_089CF384) { step_with_second(c, 0x08AB632Cu, *B(ARG(0) + 4), 0x09358BE0u, 0x089CF3B0u); }
 SFA_FUNC(089CF674, step_089CF674) { run_step(c, *B(ARG(0) + 3), 0x08AB6358u, 6, 0x089CF69Cu); }
 SFA_FUNC(089DA5DC, step_089DA5DC) { run_step(c, *B(ARG(0) + 3), 0x08AB6AA8u, 6, 0x089DA604u); }
 SFA_FUNC(089DDE90, step_089DDE90) { run_step(c, *B(ARG(0) + 4), 0x08AB749Cu, 5, 0x089DDEB8u); }

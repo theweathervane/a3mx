@@ -641,3 +641,28 @@ SFA_FUNC(088E9DD8, frame_by_screen) {
     c->r[29] += 0x20;
     c->r[31] = back;
 }
+
+/* ---- the fight hidden and shown, by the clear colour ---- */
+
+void f_089E0B64(Cpu *c); void f_0882E264(Cpu *c);
+
+/* (colour): the clear colours all the colour, made opaque. */
+SFA_FUNC(0882E264, colour_set_opaque) {
+    uint32_t colour = ARG(0) | 0xFF000000u;
+    ARG(0) = colour; ARG(1) = colour; ARG(2) = colour; f_089E0B64(c);
+}
+
+/* The fight hidden: BATTLE +36 = -1, +43 = 0xB, the four fighters' +1 cleared, the colour white. */
+SFA_FUNC(0882E138, fight_off_white) {
+    *B(BATTLE + 36) = 0xFF;
+    *B(BATTLE + 43) = 0xB;
+    for (uint32_t n = 0; n < 4; n++) *B(FIGHTER(n) + 1) = 0;
+    ARG(0) = 0x00FFFFFFu; f_0882E264(c);
+}
+
+/* The fight shown: BATTLE +36 from -1 to 0, the four fighters' +1 set, the colour black. */
+SFA_FUNC(0882E1A0, fight_on_black) {
+    if (S8(BATTLE + 36) == -1) *B(BATTLE + 36) = 0;
+    for (uint32_t n = 0; n < 4; n++) *B(FIGHTER(n) + 1) = 1;
+    ARG(0) = 0; f_0882E264(c);
+}

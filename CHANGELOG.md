@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.237.0
+### For players
+- **The last of the game's library is in named files:** the graphics side (the display list, the screen, its fade and background, the frame's draws), the sound side (the sound core and its voices, the output channels, the sound thread and the music stream), and the game's own C library (the soft-float arithmetic, powf, sqrt, printf, malloc and atexit). The game's 880 one-line routines and the library's frame ends are in named files too. Nothing plays or sounds different.
+
+### Technical
+- Plan batches 31 - 35, section D: the last 40 `object/batch_lib*.c` and `batch_float*.c` files are gone (332 functions). They went into three new files, `syslib/display_list.c`, `syslib/sas.c` and `syslib/system.c`, and into `syslib/draw2d.c`, `syslib/draw2d_draws.c`, `syslib/callbacks.c`, `syslib/tables.c` and `syslib/sound_calls.c`. The engine's parts went to `sound/voices.c`, `sound/sequencer.c` and `sound/engine.c`, and the save parts to `save/dialog.c`. The C library is now `libc/softfloat.c` plus two new files, `libc/math.c` and `libc/printf.c`.
+- The library's small pieces read as C: the display list's commands, the sound core's guarded calls, the draws, the save dialog's answers, and the sound thread's flag and tempo. The routines that the PSP code enters part-way (loop ends, tails, the soft-float steps) keep their register-level steps and were moved as they were.
+- Plan batch 36 (section E): `object/batch_shapes438.c` is now `object/one_liners.c`. Its thirteen meter checks go through one helper, `meter_at_least`.
+- Plan batch 37, the start of section F: `object/batch_tails359.c` is now `syslib/frame_ends.c`. These are the ends of the library's longer routines and stay register-level by nature.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Checked on top of 0.236.0 (Hyper Alpha): parity identical in 38 scenarios.
+- Snapshot test, 200 cases each: all identical, except where a case hands a made-up address, or where a routine entered part-way starts from random registers (the same happens with the code moved unchanged).
+
 ## 0.236.0
 ### For players
 - **Hyper's own gauges for the ALPHA versions** (EX. ANTHOLOGY > ALPHA SELECT, needs the Anthology disc import): in place of Alpha 3's gauge, each older version shows the gauge Hyper Street Fighter Alpha gives it, taken from your disc:
