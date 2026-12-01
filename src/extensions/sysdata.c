@@ -180,8 +180,10 @@ int sysdata_network_entry(Cpu *c, uint32_t t, int after) {
  *   2  "Auto-save completed." until the timer runs out or a button; then by result: 5 saved / 4 off /
  *      0x10 -> 4, other results -> 3 or 5 (questions about the error)
  *   4  fade, then the MODE MENU
- * The pictures are switched off, so the screen stays black with SAVING... in its corner (saves.c), and
- * the timer is cut to the corner's half second. A save that fails goes on as answering Yes to
+ * Since 0.266.0 (Dan: straight back to the MODE MENU) state 0, once faded out, saves at once (saves.c)
+ * and goes to state 4: the MODE MENU comes up with SAVING... in its corner, with no black screen in
+ * between. With --save-questions (tests) the game's own states run, their pictures switched off and
+ * "Auto-save completed." cut to half a second. A save that fails goes on as answering Yes to
  * "continue the game without auto-saving?" would (state 4 and the fade): no TRY AGAIN, no question
  * (docs/SAVES.md, S1 / S2); the corner says SAVE FAILED and the failure goes to the log.
  * --save-questions (tests) keeps the game's own questions, so the code behind them can still be
@@ -189,6 +191,9 @@ int sysdata_network_entry(Cpu *c, uint32_t t, int after) {
 #define MSG_OBJS     0x09513EB0u                               /* objects, 32 x 0xC0, downwards: +0 on, +2 kind */
 #define MSG_KIND     0x88u                                     /* the save message's pictures */
 #define SHOWN_FRAMES 30                                        /* state 2: the corner's half second (saves.c) */
+#define G_FADE       0x5D                                      /* s8: a fade is running (mode_menu.c G_FADE_TASK) */
+#define G_SCREEN_OF  0x00                                      /* u16: the MODE MENU task's screen (mode_menu.c G_SCREEN) */
+#define SCREEN_BACK  4                                         /* back from a mode (this one) */
 static void save_pictures_off(void) {
     for (uint32_t k = 0; k < 32; k++) {
         uint32_t o = MSG_OBJS - 0xC0u * k;
@@ -202,9 +207,22 @@ int sysdata_back_from_mode(Cpu *c, uint32_t t, int after) {
     extern int quitkey_nosave;                                 /* quitkey.c: F2, back without saving */
     int st = RH(t + 4), r = RB(SAVE_RESULT);
     int silent_fail = !sysdata_save_questions && SAVE_FAILED(r);
+    static int saved_now;                                      /* saved on this way back: the corner over the MODE MENU */
+    static int holding;                                        /* the display is held until the MODE MENU is up */
     if (!after) {
         if (quitkey_nosave && (st == 0 || st == 1)) { WH(t + 4, 4); st = 4; }
         if (st == 4) quitkey_nosave = 0;
+        if (st == 0 && !sysdata_save_questions && (int8_t)RB(t + G_FADE) == 0) {   /* faded out: save, and straight on to the MODE MENU */
+            int saves_save_system(void);                       /* saves.c: SAVING... in the corner, over the MODE MENU */
+            int ok = saves_save_system();
+            if (!ok) rt_warn("sysdata: the auto-save failed: back to the MODE MENU without it");
+            WB(SAVE_RESULT, ok ? 5 : 6);
+            WH(t + 4, 4); st = 4;                              /* state 4 (no fade running): the MODE MENU from its first screen */
+            saved_now = 1;
+        }
+        /* the frames from the mode's fade to the MODE MENU's first are held (the last picture stays up,
+           paced only while the back / cancel sound plays: main.c), so the MODE MENU follows at once */
+        if (!sysdata_save_questions && (st == 0 || st == 4)) { rt_hold_display_paced(600); holding = 1; }
         if (st <= 2) save_pictures_off();
         if (st == 2 && (int16_t)RH(t + 0x10) > SHOWN_FRAMES) WH(t + 0x10, SHOWN_FRAMES);   /* "Auto-save completed.": the corner's time */
         if (st == 2 && silent_fail && (int16_t)RH(t + 0x10) <= 1) {   /* as Yes: state 4, the fade */
@@ -217,5 +235,11 @@ int sysdata_back_from_mode(Cpu *c, uint32_t t, int after) {
         return 0;
     }
     if (st <= 2) save_pictures_off();                           /* (state 0 has just made them) */
+    if (holding && RH(t + G_SCREEN_OF) != SCREEN_BACK) {        /* state 4 has set the MODE MENU up: shown in a few frames */
+        holding = 0;
+        rt_hold_display_set(3);
+        rt_log("sysdata: back on the MODE MENU%s", saved_now ? " (saved)" : "");
+        if (saved_now) { void saves_show_saving(void); saves_show_saving(); saved_now = 0; }   /* the corner's half second from there */
+    }
     return 0;
 }

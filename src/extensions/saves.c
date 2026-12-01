@@ -65,6 +65,7 @@ void f_08816FC4(Cpu *c);                                             /* the save
 /* ---------------------------------------------------------------- the corner */
 enum { SHOW_NONE, SHOW_SAVING, SHOW_LOADING, SHOW_FAILED };
 #define SHOW_FRAMES 30                       /* half a second at least (Dan, 2026-12-01) */
+#define MENU_SETUP_FRAMES 25
 static int show_what;
 static uint64_t show_from, show_until;
 static void show(int what) {
@@ -74,6 +75,12 @@ static void show(int what) {
     show_until = now + SHOW_FRAMES;
 }
 int saves_showing(void) { return show_what != SHOW_NONE && rt_vblank_count() <= show_until; }
+void saves_show_loading(void) { show(SHOW_LOADING); }      /* bootmsg.c: the first start's notice */
+void saves_show_loading_on_menu(int after) { show(SHOW_LOADING); show_until += (uint64_t)after; }   /* bootmenu.c: Boot to the MODE MENU, once the menu is shown */
+/* sysdata.c: again as the MODE MENU is set up; it fades in for about 20 frames first, so the corner
+   is given those too, and is up on the menu itself for its half second */
+void saves_show_saving(void) { show(SHOW_SAVING); show_until += MENU_SETUP_FRAMES; }
+int rt_save_notice_seen;                                  /* a3mx.cfg save_notice_seen (settings.c) */
 
 /* ---------------------------------------------------------------- a save */
 static void build(const Piece *p, size_t n) {
@@ -125,6 +132,9 @@ int saves_boot_load(Cpu *c, uint32_t a0, int after) {
     return 1;
 }
 
+/* the system data saved now (sysdata.c: the way back to the MODE MENU): 1 when written */
+int saves_save_system(void) { return save_kind(KIND_SYSTEM); }
+
 /* The auto-save on the way back to the MODE MENU (0x0881725C, src/core/task/mode_menu.c SAVE_WAIT):
    5 saved, 6 failed (sysdata.c goes on without it). AUTO SAVE is always on: the row is gone. */
 int saves_auto_save(Cpu *c, uint32_t a0, int after) {
@@ -175,9 +185,9 @@ int translations_generation(void);
 #define WORD_MAX   ((ICON_U) / GLYPH_W)      /* letters a word can have */
 #define ICON       32                        /* the icon: up to 32 x 32 at u 192, v 0 */
 #define ICON_U     192
-#define EDGE       8                         /* from the screen's bottom right */
-#define SCREEN_W   480
-#define SCREEN_H   272
+#define EDGE       4                         /* from the bottom right, in the 2D library's units */
+#define GRID_W     384
+#define GRID_H     224
 #define PULSE      0.15f                     /* the icon grows and shrinks by this much, once a second */
 
 /* The Victory hand (the round's win mark) in the extracted game graphics: which archive, texture and
@@ -270,6 +280,7 @@ static int make(void) {
 }
 
 static uint32_t fbits(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
+static float ffrom(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 /* texels u0, v0 (w x h) drawn at x0, y0 on screen, dw x dh */
 static void quad(Cpu *c, int x0, int y0, int dw, int dh, int u0, int v0, int w, int h) {
     uint32_t xy = prim + 0x10, col = xy + 0x10, uv = col + 0x10;
@@ -290,7 +301,8 @@ void saves_indicator_draw(Cpu *c) {
     for (int i = 0; i < 6; i++) keep_page[i] = RW(e + 4u * (uint32_t)i);
     WW(e, tex); WW(e + 4, tex); WW(e + 8, 0); WW(e + 0xC, 0); WW(e + 0x10, 0x80000000u); WW(e + 0x14, desc);
     c->r[4] = list; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
-    int right = SCREEN_W - EDGE, bottom = SCREEN_H - EDGE;   /* the screen's own corner (the text pass's grid stops short of it) */
+    float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
+    int right = (int)((GRID_W - EDGE) * sx + ox + 0.5f), bottom = (int)((GRID_H - EDGE) * sy + oy + 0.5f);   /* the 2D library's 384 x 224, as padicons.c */
     int i = show_what - 1, ww = word_w[i];
     int wx = right - ww, wy = bottom - GLYPH_H;
     quad(c, wx, wy, ww, GLYPH_H, 0, GLYPH_H * i, ww, GLYPH_H);

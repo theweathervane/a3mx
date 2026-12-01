@@ -232,6 +232,7 @@ void settings_load(void) {
             if (!strcmp(key, "virtual_psps")) { rt_virtual_psps = is_on(val); continue; }
             if (!strcmp(key, "language")) { extern char rt_language[32]; snprintf(rt_language, sizeof rt_language, "%s", val); continue; }   /* translations.c */
             if (!strcmp(key, "hawk_walkback")) { rt_hawk_walkback = is_on(val); continue; }
+            if (!strcmp(key, "save_notice_seen")) { extern int rt_save_notice_seen; rt_save_notice_seen = is_on(val); continue; }   /* saves.c / bootmsg.c */
             if (!strcmp(key, "alpha_select")) { rt_alpha_select = is_on(val); continue; }
             if (!strcmp(key, "sism_select")) { rt_sism_select = is_on(val); continue; }
             if (!strcmp(key, "sism_presentation")) { rt_sism_presentation = is_on(val); continue; }
@@ -353,6 +354,7 @@ static void cfg_body(FILE *f) {
         fprintf(f, "%-24s # %s: %s%s\n", l, FEATURES[k].where == WHERE_EX_GAME ? "EX. GAME" : FEATURES[k].where == WHERE_EX_ANTHOLOGY ? "EX. ANTHOLOGY" : "EX. DISPLAY", FEATURES[k].title,
                 k == FEAT_BOOTMENU ? " (from the next start)" : "");
     }
+    { extern int rt_save_notice_seen; char l[48]; snprintf(l, sizeof l, "save_notice_seen=%s", off_on[!!rt_save_notice_seen]); fprintf(f, "%-24s # ON once the first start has shown what SAVING... / LOADING... in the corner means\n", l); }
     { char l[48]; snprintf(l, sizeof l, "hawk_walkback=%s", off_on[!!rt_hawk_walkback]); fprintf(f, "%-24s # EX. ANTHOLOGY. ON: T. Hawk walks back as in Hyper Street Fighter Alpha (once the Anthology disc is imported); OFF: as on the PSP\n", l); }
     { char l[48]; snprintf(l, sizeof l, "alpha_select=%s", off_on[!!rt_alpha_select]); fprintf(f, "%-24s # EX. ANTHOLOGY. ON: pick ALPHA, ALPHA2, ALPHA2G, ALPHA2GC or ALPHA3 after the character (once the Anthology disc is imported)\n", l); }
     { char l[48]; snprintf(l, sizeof l, "sism_select=%s", off_on[!!rt_sism_select]); fprintf(f, "%-24s # EX. ANTHOLOGY. ON: MODE SELECT also offers the four S-ISMs (once the Anthology disc is imported)\n", l); }

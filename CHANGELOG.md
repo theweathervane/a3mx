@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.266.0
+### For players
+- **Leaving a mode or OPTION MODE goes straight back to the MODE MENU,** with SAVING... in its bottom right corner for half a second while it saves. The black screen in between is gone.
+- **LOADING... at every start:** on the boot screen as the save loads, or, with Boot to the MODE MENU, over the MODE MENU as it comes up.
+- **First start:** the boot's NOW LOADING... screen waits two seconds with "THE GAME IS LOADING OR SAVING WHEN YOU SEE THIS ICON" under it and LOADING... in the corner, in the language chosen. Once only (a3mx.cfg `save_notice_seen`), and not with Boot to the MODE MENU.
+
+### Technical
+- `bootmsg.c`: the notice drawn with the game's text routine under NOW LOADING... (`bootmsg_now_loading`, wrapping the boot's screen 3, 0x08805850, which waits 120 frames on a first start). Not in test runs (`--frames`) unless `A3MX_SAVE_NOTICE` is set. Strings in `[saves]` (`tools/data/strings.txt` also reads `bootmsg.c`); ITALIANO's two lines.
+- `saves.c`: the corner placed on the 2D library's grid, as `padicons.c` places its badges.
+- `sysdata.c`: on the way back to the MODE MENU, state 0 (faded out) saves at once (`saves_save_system`) and goes to state 4; the frames until the MODE MENU is set up are held (paced only while the back sound plays), and the corner is given again for the MODE MENU (`saves_show_saving`). `--save-questions` keeps the game's own states. The log says "sysdata: back on the MODE MENU (saved)".
+- `tests/scenarios/save_load.txt`: DELETE, IMPORT and EXPORT (SAVE and LOAD have no rows since 0.263.0); docs/TESTS.md.
+- Checked: a first start in ENGLISH and ITALIANO (the notice under NOW LOADING... / CARICAMENTO..., LOADING... in the corner, `save_notice_seen=ON` after); Boot to the MODE MENU (no notice, LOADING... over the MODE MENU); leaving OPTION MODE (SAVING... over the MODE MENU).
+- Still to come: Alpha 3's V win mark as the corner's icon, pulsing (Dan's choice); it is drawn from the fight HUD's sprite set, so it has to be decoded from the disc for the menus.
+
 ## 0.264.0
 ### For players
 - **Translated tiles on a gradient:** the MODE MENU's and NETWORK's menu tiles, in a translation, are a gradient of each tile's own light and mid tones with the name on top, instead of the tile's art wiped and smeared. SURVIVAL's square tiles and its EXIT are translated the same way (a long name on two lines).

@@ -19,6 +19,7 @@
  *     cleared), and the hold ends a few frames later with the menu drawn.
  * When the MODE MENU is later left alone and goes back to the title, the title runs as on the PSP. */
 #include "rt.h"
+#include "ext_features.h"
 
 #define TITLE_SEEN    0x08A26BA0u           /* s8: the title task starts at screen 8 until it is set */
 #define TITLE_CHOICE  0x09525880u           /* s8: the load's result (screen 8) */
@@ -90,5 +91,6 @@ int bootmenu_press_start(Cpu *c, uint32_t g, int after) {
     WH(g + 0, 2);
     c->r[31] = 0; f_08823304(c);
     rt_hold_display_set(HOLD_AFTER);
+    if (FEATURE(SAVES)) { void saves_show_loading_on_menu(int after); saves_show_loading_on_menu(HOLD_AFTER); }   /* saves.c: LOADING... over the MODE MENU (the load ran held) */
     return 0;
 }

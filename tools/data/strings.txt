@@ -109,3 +109,4 @@ source src/extensions/gameoption.c
 # the corner while the game saves or loads (the saves rework)
 [saves]
 source src/extensions/saves.c
+source src/extensions/bootmsg.c

@@ -590,6 +590,8 @@ survival_exit                = "ESCI"
 saving                       = "SALVATAGGIO..."
 loading                      = "CARICAMENTO..."
 save_failed                  = "SALVATAGGIO FALLITO"
+the_game_is_loading_or_saving = "IL GIOCO CARICA O SALVA I DATI"
+when_you_see_this_icon       = "QUANDO VEDI QUESTA ICONA"
 
 # FILTER's descriptions and messages (the filters' names and categories stay in English: they are names)
 [filter]

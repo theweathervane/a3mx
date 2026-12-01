@@ -25,8 +25,10 @@
  * no time; now it shows for about a second, with the version. */
 #include "rt.h"
 #include "version.h"
+#include "ext_features.h"
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #define MSG_OBJS   0x09513EB0u              /* objects (08822EAC), 32 x 0xC0, downwards: +0 on, +2 kind */
 #define MSG_OBJ_SZ 0xC0u
@@ -43,6 +45,59 @@ static void messages_off(void) {
         uint32_t o = MSG_OBJS - MSG_OBJ_SZ * k;
         if (RB(o) && RB(o + 2) == MSG_KIND) WB(o, 0);
     }
+}
+
+/* The first start (0.266.0): what the corner means, under the boot's NOW LOADING..., for two seconds,
+ * with LOADING... in the corner (bootmsg_now_loading, below). Once, then
+ * save_notice_seen in a3mx.cfg. Skipped with Boot to the MODE MENU (Dan), and not in test runs (--frames), whose timings it would move, unless
+ * A3MX_SAVE_NOTICE is set. */
+void f_0880A6CC(Cpu *c);                    /* text: a0 string, a1 font, a2 x, a3 y, t0 colour */
+extern int rt_save_notice_seen;             /* saves.c, a3mx.cfg (settings.c) */
+extern long rt_max_frames;                  /* kernel.c: --frames */
+void saves_show_loading(void);              /* saves.c */
+void settings_save(void);                   /* settings.c */
+static const char *const notice_lines[] = {
+    "THE GAME IS LOADING OR SAVING",
+    "WHEN YOU SEE THIS ICON",
+};
+#define NOTICE_N   (int)(sizeof notice_lines / sizeof *notice_lines)
+#define NOTICE_Y   0x90                     /* the first line (NOW LOADING... is at 0x68); one every 12 */
+#define NOTICE_COLOUR 3                  /* font 0's yellow: a warning, not an error (Dan) */
+static uint32_t notice_str[NOTICE_N];
+static int notice_on;                       /* this start shows it */
+static void notice_draw(Cpu *c) {
+    for (int i = 0; i < NOTICE_N; i++) {
+        if (!notice_str[i]) {
+            size_t n = strlen(notice_lines[i]) + 1;
+            notice_str[i] = rt_alloc((uint32_t)n, 1, 16, "save notice");
+            if (!notice_str[i]) return;
+            memcpy(HOST(notice_str[i]), notice_lines[i], n);
+        }
+        int len = (int)strlen(notice_lines[i]);
+        uint32_t keep[32]; memcpy(keep, c->r, sizeof keep);
+        c->r[4] = notice_str[i]; c->r[5] = 0; c->r[6] = (uint32_t)(192 - 4 * len); c->r[7] = (uint32_t)(NOTICE_Y + 12 * i); c->r[8] = NOTICE_COLOUR;
+        f_0880A6CC(c);                      /* (translations.c puts it in the language, centred as the English) */
+        memcpy(c->r, keep, sizeof keep);
+    }
+}
+
+/* Around the boot's screen 3 (0x08805850, src/core/task/boot.c), the first time it runs: NOW LOADING...
+   is up (task.c draws it on screens 0 - 4); on a first start the screen waits NOTICE_FRAMES there with
+   the notice under it and LOADING... in the corner, then goes on as it would have. */
+#define NOTICE_FRAMES 120                   /* two seconds to read it (Dan) */
+int bootmsg_now_loading(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    static int decided, left;
+    if (after) return 0;
+    if (!decided) {
+        decided = 1;
+        notice_on = !rt_save_notice_seen && !FEATURE(BOOTMENU) && (!rt_max_frames || getenv("A3MX_SAVE_NOTICE"));   /* (A3MX_SAVE_NOTICE: in a test run too) */
+        left = NOTICE_FRAMES;
+    }
+    if (!notice_on) return 0;
+    if (left-- > 0) { notice_draw(c); saves_show_loading(); return 1; }   /* (screen 3 waits: its own work after) */
+    notice_on = 0; rt_save_notice_seen = 1; settings_save();
+    return 0;
 }
 
 int bootmsg_load_screen(Cpu *c, uint32_t g, int after) {

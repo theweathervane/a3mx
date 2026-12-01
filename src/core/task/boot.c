@@ -134,7 +134,7 @@ static void screen_to_title(Cpu *c) {
 SFA_FUNC_WRAPPED(08805734, game_screen_reset, bootmenu_boot_start) { FRAME(0x20, screen_reset(c)); }
 SFA_FUNC(088057F0, game_screen_fade_in)        { FRAME(0x10, screen_fade_in(c)); }
 SFA_FUNC(08805828, game_screen_wait_fade)      { screen_wait_fade(); }
-SFA_FUNC(08805850, game_screen_hold)           { FRAME(0x10, screen_hold(c)); }
+SFA_FUNC_WRAPPED(08805850, game_screen_hold, bootmsg_now_loading) { FRAME(0x10, screen_hold(c)); }   /* bootmsg.c: the first start's save notice */
 SFA_FUNC(08805920, game_screen_setup)          { FRAME(0x10, screen_setup(c)); }
 SFA_FUNC(08805964, game_screen_fade_in_again)  { FRAME(0x10, screen_fade_in_again(c)); }
 SFA_FUNC(08805998, game_screen_to_title)       { FRAME(0x20, screen_to_title(c)); }
