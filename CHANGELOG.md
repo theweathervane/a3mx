@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.267.0
+## 0.268.0
 ### For players
 - **The save corner is an icon now:** Alpha 3's own V win mark (the red V box from the fight's HUD) in the bottom right corner while the game saves or loads, growing a little and back once a second. The words SAVING... / LOADING... are gone (they show only if the picture can't be read). A failed save is no longer shown; it goes to the log.
 

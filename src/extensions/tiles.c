@@ -299,11 +299,12 @@ static const struct { int page, x0, y0, w, h; const char *name; } retitles[] = {
     { 0x33, 0, 0, TW, 32, "arcade" }, { 0x33, 0, 32, TW, 32, "r_dramatic" }, { 0x33, 0, 64, TW, 32, "survival" },
     { 0x33, 0, 96, TW, 32, "kumite" }, { 0x33, 0, 160, TW, 32, "free_battle" }, { 0x33, 0, 192, TW, 32, "kumite" },
     /* SURVIVAL's squares (page 0x32: two rows of four from y 130, every 56; the fourth of the second is
-       R.DRAMATIC with its two fighters against one, whose lower part, from row 34, is kept) */
+       R.DRAMATIC with its two fighters against one: R.DRAMMATICA O/X in Italian, Dan 2-12-01) and its
+       EXIT */
     { 0x32, 0, 130, 56, 56, "survival_arcade" }, { 0x32, 56, 130, 56, 56, "survival_original" },
     { 0x32, 112, 130, 56, 56, "survival_boss" }, { 0x32, 168, 130, 56, 56, "survival_dramatic" },
     { 0x32, 0, 186, 56, 56, "survival_variable" }, { 0x32, 112, 186, 56, 56, "survival_r_dramatic" },
-    { 0x32, 168, 186, 56, 34, "survival_r_dramatic" }, { 0x32, 191, 95, 65, 17, "survival_exit" },
+    { 0x32, 168, 186, 56, 56, "survival_r_dramatic_ox" }, { 0x32, 191, 95, 65, 17, "survival_exit" },
 };
 #define N_RETITLES (int)(sizeof retitles / sizeof *retitles)
 static uint16_t game_tile[N_RETITLES][RT_H][RT_W], our_tile[N_RETITLES][RT_H][RT_W];
@@ -358,6 +359,7 @@ static uint16_t tone(uint16_t *px, int n, int at) {          /* the average of t
     return k ? (uint16_t)(0x8000 | (r / k) | (g / k) << 5 | (b / k) << 10) : 0x8000;
 }
 static int by_lum(const void *a, const void *b) { return lum(*(const uint16_t *)a) - lum(*(const uint16_t *)b); }
+/* (bx 0: no frame kept, the gradient edge to edge) */
 static void gradient(uint16_t out[RT_H][RT_W], uint16_t t[RT_H][RT_W], int w, int h, int bx, int corners) {
     static uint16_t px[RT_H * RT_W]; int n = 0;
     for (int y = 1; y < h - 1; y++) for (int x = bx; x < w - bx; x++)
@@ -366,28 +368,35 @@ static void gradient(uint16_t out[RT_H][RT_W], uint16_t t[RT_H][RT_W], int w, in
     uint16_t mid = tone(px, n, n / 2), light = tone(px, n, n * 85 / 100);
     int span = (w - 2 * bx) + 4 * (h - 2);                   /* (top left 0, bottom right span) */
     for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-        if (y < 1 || y > h - 2 || x < bx || x > w - 1 - bx || (corners && (y < 2 || y > h - 3) && (x < 2 || x > w - 3))) {
+        if (bx && (y < 1 || y > h - 2 || x < bx || x > w - 1 - bx || (corners && (y < 2 || y > h - 3) && (x < 2 || x > w - 3)))) {
             out[y][x] = t[y][x]; continue;
         }
         int d = (x - bx) + 4 * (y - 1);
+        if (d < 0) d = 0;
+        if (d > span) d = span;
         int r = (r5(light) * (span - d) + r5(mid) * d) / span, g = (g5(light) * (span - d) + g5(mid) * d) / span,
             b = (b5(light) * (span - d) + b5(mid) * d) / span;
         out[y][x] = (uint16_t)(0x8000 | r | g << 5 | b << 10);
     }
 }
 
-/* the name onto a square tile (w wide): each line (split at a new line) lettered whole, then squeezed
-   across to fit w less 6, the lines together in the middle */
+/* the name onto a square tile (w wide, h high): each line (split at a new line, three at most) lettered
+   whole, then squeezed across to fit w less 6 and, when the lines are taller than the tile allows (h less
+   4, or for a tile only 17 high, EXIT's, letters 9 high), squeezed down too; the lines together in the
+   middle */
 #define MARK 0x0001                                  /* (not a colour the letters use: transparent) */
 static void letter_square(uint16_t out[RT_H][RT_W], int w, int h, const char *name, uint16_t fill) {
-    char line[2][40]; int lines = 0;
-    for (const char *p = name; *p && lines < 2; ) {
+    char line[3][40]; int lines = 0;
+    for (const char *p = name; *p && lines < 3; ) {
         int n = 0;
         while (*p && *p != '\n' && n < 39) line[lines][n++] = *p++;
         line[lines++][n] = 0;
         if (*p == '\n') p++;
     }
-    int total = lines * CAP + (lines - 1) * 4, top = (h - total) / 2 - 1;
+    int lh = CAP + 2, gap = 2, total = lines * lh + (lines - 1) * gap;   /* (a line with its outline) */
+    int room_h = h < 24 ? 11 : h - 4;
+    int th = total < room_h ? total : room_h;                /* the lines' height on the tile */
+    int top = (h - th) / 2;
     static uint16_t buf[OH][OW];
     for (int k = 0; k < lines; k++) {
         for (int y = 0; y < OH; y++) for (int x = 0; x < OW; x++) buf[y][x] = MARK;
@@ -396,10 +405,11 @@ static void letter_square(uint16_t out[RT_H][RT_W], int w, int h, const char *na
         for (int y = 0; y < OH; y++) for (int x = 0; x < OW; x++) if (buf[y][x] != MARK) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
         if (x1 < 0) continue;
         int lw = x1 - x0 + 1, room = w - 6, dw = lw < room ? lw : room, dx = (w - dw) / 2;
-        int y0 = (OH - CAP) / 2 - 1, dy = top + k * (CAP + 4) - 1;
-        for (int y = 0; y < CAP + 2; y++) for (int x = 0; x < dw; x++) {
-            int sy = y0 + y, sx = x0 + x * lw / dw, ty = dy + y, tx = dx + x;
-            if (sy < 0 || sy >= OH || ty < 1 || ty >= h - 1 || tx < 2 || tx >= w - 2) continue;
+        int y0 = (OH - CAP) / 2 - 1;                         /* the line's top in buf (with its outline) */
+        int ly0 = top + k * (lh + gap) * th / total, ly1 = top + (k * (lh + gap) + lh) * th / total;
+        for (int ty = ly0; ty < ly1; ty++) for (int x = 0; x < dw; x++) {
+            int sy = y0 + (ty - ly0) * lh / (ly1 - ly0), sx = x0 + x * lw / dw, tx = dx + x;
+            if (sy < 0 || sy >= OH || ty < 0 || ty >= h || tx < 0 || tx >= w) continue;
             if (buf[sy][sx] != MARK) out[ty][tx] = buf[sy][sx];
         }
     }
@@ -436,7 +446,7 @@ void tiles_retitle_frame(void) {
             mode_menu_width = 0;
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) our_tile[i][y][x] = out[y][x];
         } else {                                             /* a SURVIVAL square (or its top half) */
-            gradient(our_tile[i], game_tile[i], w, h, 2, 0);
+            gradient(our_tile[i], game_tile[i], w, h, 1, 1);   /* (to the white line round it) */
             letter_square(our_tile[i], w, h, name, fill);
         }
         put(i, pc, our_tile[i]);
