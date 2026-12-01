@@ -559,6 +559,8 @@ static void ex_close(Cpu *c, int snd) { mode = M_MENU; WB(OPT + 5, 0); WB(OPT + 
 #define FONT_LIST   0x08A05080u
 #define FONT1_Y     32
 #define FONT1_H     48
+#define FONT2_Y     80                      /* font 2 (16 x 16 letters): rows 80 - 143 of a colour */
+#define FONT2_H     64
 #define FONT_SET_H  144
 #define GREY_PAGE   0x3F2
 static int grey_made;                       /* times our page was (re)made: FILTER's star goes in again after */
@@ -590,11 +592,15 @@ static void grey_font_on(void) {
         if ((b >> 15) && !bright(b)) { red = b; y = FONT1_H; break; }
     }
     const uint16_t dark = rgb15(0x20, 0x20, 0x20), grey = rgb15(0x88, 0x88, 0x88), light = rgb15(0xD0, 0xD0, 0xD0);
-    for (int y = 0; y < FONT1_H; y++) for (int x = 0; x < 256; x++) {               /* both in colour 10's glyph shapes */
-        uint16_t a = (uint16_t)RH(font1_texel(10, x, y));
-        WH(GREY_TEX + (uint32_t)(((FONT_SET_H * GREYED + FONT1_Y + y - 2048) * 256 + x) * 2), !(a >> 15) ? a : bright(a) ? grey : dark);
-        WH(GREY_TEX + (uint32_t)(((FONT_SET_H * GREYED_ON + FONT1_Y + y - 2048) * 256 + x) * 2), !(a >> 15) ? a : bright(a) ? light : red);
-    }
+    /* both in colour 10's glyph shapes: font 1's rows, and from 0.262.0 font 2's (16 x 16 letters, rows
+       80 - 143 of a colour: the network menus' HOST / GUEST), which fill the rest of our page */
+    static const int font_y[2] = { FONT1_Y, FONT2_Y }, font_h[2] = { FONT1_H, FONT2_H };
+    for (int f = 0; f < 2; f++)
+        for (int y = font_y[f]; y < font_y[f] + font_h[f]; y++) for (int x = 0; x < 256; x++) {
+            uint16_t a = (uint16_t)RH(font1_texel(10, x, y - FONT1_Y));
+            WH(GREY_TEX + (uint32_t)(((FONT_SET_H * GREYED + y - 2048) * 256 + x) * 2), !(a >> 15) ? a : bright(a) ? grey : dark);
+            WH(GREY_TEX + (uint32_t)(((FONT_SET_H * GREYED_ON + y - 2048) * 256 + x) * 2), !(a >> 15) ? a : bright(a) ? light : red);
+        }
     WW(FONT_LIST, GREY_LIST); WW(FONT_LIST + 4, 9);
     grey_made++;
     rt_log("exsetting: font colours 14 and 15 (greyed rows) added on page %X", GREY_PAGE);

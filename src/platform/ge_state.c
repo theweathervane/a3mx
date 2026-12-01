@@ -6,7 +6,8 @@
  * Up to 0.173.0 ge_gl.c did this inside its draw; it is moved here unchanged, so OpenGL draws exactly
  * what it drew before:
  *   - primitives into triangles: 3 a list, 4 a strip, 5 a fan, 6 sprites (two corners, the second's
- *     colour for all four, two triangles each); others draw nothing;
+ *     colour for all four, two triangles each); 1 lines and 2 line strips as one-pixel-wide quads
+ *     (0.262.0); points draw nothing;
  *   - flat shading: every corner of a triangle gets its last vertex's colour;
  *   - the state: R[0xD3] clear; R[0x1E] texture on, R[0xC6] bit 8 bilinear, R[0xC7] clamp s / t,
  *     R[0xC9] texfunc, its alpha and doubling, R[0xCA] its colour; R[0x22] / R[0xDB] the alpha test;
@@ -36,6 +37,21 @@ static int factor(int f, int src_side, uint32_t fixed, int *uses_const) {
     }
 }
 
+/* A line from a to b as a quad one guest pixel wide (q[0], q[1] at a; q[2], q[3] at b), widened across
+ * its main direction and stretched half a pixel past each end so both end pixels are covered. The PSP
+ * draws lines one pixel wide; the game's are the ENTRY DATA STATUS pentagons' outlines. */
+void ge_line_quad(const GeVtx *a, const GeVtx *b, GeVtx q[4]) {
+    float dx = b->x - a->x, dy = b->y - a->y;
+    float ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy, len = ax > ay ? ax : ay;
+    float ex = len > 0 ? 0.5f * dx / len : 0.5f, ey = len > 0 ? 0.5f * dy / len : 0;   /* half a pixel along */
+    float wx = ax >= ay ? 0 : 0.5f, wy = ax >= ay ? 0.5f : 0;                         /* half a pixel across */
+    q[0] = *a; q[1] = *a; q[2] = *b; q[3] = *b;
+    q[0].x = a->x - ex - wx; q[0].y = a->y - ey - wy;
+    q[1].x = a->x - ex + wx; q[1].y = a->y - ey + wy;
+    q[2].x = b->x + ex - wx; q[2].y = b->y + ey - wy;
+    q[3].x = b->x + ex + wx; q[3].y = b->y + ey + wy;
+}
+
 void ge_draw(int type, const GeVtx *v, int n, int flat, int sx1, int sy1, int sx2, int sy2) {
     const uint32_t *R = ge_regs();
     GeDrawState s;
@@ -47,6 +63,13 @@ void ge_draw(int type, const GeVtx *v, int n, int flat, int sx1, int sy1, int sx
     /* triangles in guest pixels */
     int m = 0;
     switch (type) {
+    case 1: case 2:   /* lines (in pairs) and line strips: each segment a one-pixel-wide quad */
+        for (int i = 0; i + 1 < n; i += type == 1 ? 2 : 1) {
+            GeVtx q[4];
+            ge_line_quad(&v[i], &v[i + 1], q);
+            tri[m++] = q[0]; tri[m++] = q[1]; tri[m++] = q[3]; tri[m++] = q[0]; tri[m++] = q[2]; tri[m++] = q[3];
+        }
+        break;
     case 3: for (int i = 0; i + 2 < n; i += 3) { tri[m++] = v[i]; tri[m++] = v[i + 1]; tri[m++] = v[i + 2]; } break;
     case 4: for (int i = 0; i + 2 < n; i++) { tri[m++] = v[i]; tri[m++] = v[i + 1]; tri[m++] = v[i + 2]; } break;
     case 5: for (int i = 1; i + 1 < n; i++) { tri[m++] = v[0]; tri[m++] = v[i]; tri[m++] = v[i + 1]; } break;

@@ -622,6 +622,16 @@ static void draw_prim(uint32_t arg) {
     case 4: for (int i = 0; i + 2 < n; i++) triangle(&v[i], &v[i + 1], &v[i + 2], flat); break;
     case 5: for (int i = 1; i + 1 < n; i++) triangle(&v[0], &v[i], &v[i + 1], flat); break;
     case 6: for (int i = 0; i + 1 < n; i += 2) sprite(&v[i], &v[i + 1]); break;
+    case 1: case 2:   /* lines and line strips: one-pixel-wide quads, as ge_state.c draws them */
+        for (int i = 0; i + 1 < n; i += type == 1 ? 2 : 1) {
+            GeVtx ga = { v[i].x, v[i].y, v[i].u, v[i].v, 0, 0, 0, 0 }, gb = { v[i + 1].x, v[i + 1].y, v[i + 1].u, v[i + 1].v, 0, 0, 0, 0 }, gq[4];
+            ge_line_quad(&ga, &gb, gq);
+            Vtx q[4];
+            for (int k = 0; k < 4; k++) { q[k] = v[i + (k >> 1)]; q[k].x = gq[k].x; q[k].y = gq[k].y; }
+            triangle(&q[0], &q[1], &q[3], flat);
+            triangle(&q[0], &q[2], &q[3], flat);
+        }
+        break;
     default: { static int w; if (!w++) rt_warn("GE: primitive type %d not handled", type); } break;
     }
 }

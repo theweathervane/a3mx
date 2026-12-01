@@ -9,6 +9,13 @@
 #include "../decomp.h"
 
 extern int rt_widescreen;   /* WIDE NATIVE (extensions/widescreen.c; extensions_off.c: 0) */
+extern int rt_extensions;
+int netplay_choice_colour(uint32_t text, int colour);   /* extensions/netplay.c: GUEST greyed (0.262.0) */
+/* a choice's colour for 0x0880A6CC: the game's, or the extensions' (GUEST greyed while the network's
+   other players are on this PC) */
+static uint32_t choice_colour(uint32_t text, uint32_t colour) {
+    return rt_extensions ? (uint32_t)netplay_choice_colour(text, (int)colour) : colour;
+}
 
 #include "../guest_mem.h"
 
@@ -628,8 +635,8 @@ static void tail_a6cc_by_46_at(Cpu *c, uint32_t w, uint32_t x, uint32_t n, const
         c->r[5] = 2;
         c->r[6] = x;
         c->r[7] = 0x70;
-        if (one) { c->r[8] = 0xB; c->r[31] = b[0]; f_0880A6CC(c); }
-        else { c->r[8] = 0xA; c->r[31] = b[1]; f_0880A6CC(c); }
+        if (one) { c->r[8] = choice_colour(ARG(0), 0xB); c->r[31] = b[0]; f_0880A6CC(c); }
+        else { c->r[8] = choice_colour(ARG(0), 0xA); c->r[31] = b[1]; f_0880A6CC(c); }
     }
     ARG(0) = n; c->r[31] = b[2]; f_088EB790(c);
     int yes = c->r[2] != 0;
@@ -844,7 +851,7 @@ static void draw_choice_f698_at(Cpu *c, uint32_t w0, uint32_t x0, uint32_t w1, u
             c->r[5] = 2;
             c->r[6] = x1;
             c->r[7] = 0x70;
-            c->r[8] = lit ? 0xB : 0xA; c->r[31] = lit ? b[2] : b[3]; f_0880A6CC(c);
+            c->r[8] = choice_colour(ARG(0), lit ? 0xB : 0xA); c->r[31] = lit ? b[2] : b[3]; f_0880A6CC(c);
         }
     }
     ARG(0) = n; c->r[31] = b[4]; f_088EB790(c);

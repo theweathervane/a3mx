@@ -35,6 +35,7 @@ void cheats_unlocks_unforce(uint8_t *options) { (void)options; }
 void quitkey_request(void) {}
 uint32_t pcfg_pad_to_psp(int pad, uint32_t raw) { (void)pad; return raw & ~0xC0000000u; }
 const char *netplay_name(int node) { (void)node; return "PLAYER1"; }
+int netplay_choice_colour(uint32_t text, int colour) { (void)text; return colour; }
 void sysdata_loaded(const char *file) { (void)file; }
 int store_is_ours(const char *file) { (void)file; return 0; }
 long store_load(const char *file, uint32_t buf, uint32_t cap) { (void)file; (void)buf; (void)cap; return -1; }

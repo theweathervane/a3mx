@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.262.0
+### For players
+- **VIEW ENTRY DATA:** the STATUS graph is drawn again. Its pentagon frame, spokes and outline are lines, which A3MX had never drawn on any renderer. Opening an entry's data no longer stops the game either. The coloured shape inside grows with the character's stats (a level 2 entry with stats of 9 - 10 has a small one; EDIT MODE's 50s fill it).
+- **NETWORK > DRAMATIC BATTLE:** the HOST / GUEST question is shown again, GUEST greyed out in the grey letters EX. SETTING uses, and the cursor stays on HOST (the other players are on this PC). Cross hosts, Circle goes back. With EX. SETTING's VIRTUAL PSPS off it is the game's own question.
+
+### Technical
+- `src/platform/ge_state.c` / `ge_soft.c`: GE primitives 1 (lines) and 2 (line strips) drawn, each segment a quad one guest pixel wide (`ge_line_quad`), on OpenGL, Vulkan / Direct3D 12 and the software renderer. Before, only lists, strips, fans and sprites were drawn ("primitive type 2 not handled").
+- `src/core/syslib/draw2d.c`: `polygon_queue` (0x089E0F0C) back to its pre-tidy text. The 0.249.0 tidy had dropped its s0 - s2 set-up, so the ENTRY DATA screen called address 0. (0.261.0 left this one routine to this release.)
+- `src/extensions/netplay.c`: the list menu hook (0x088DD5D0) keyed on a return address the readable `link_menu_frame` no longer sets, so its "HOST by itself" never ran and GUEST was selectable on main. Now the role question (NET +0 step 4, two rows) hides up / down from the menu while VIRTUAL PSPS is on; `netplay_choice_colour` greys GUEST for `network/menu.c`'s choice drawers (`extensions_off.c`: the game's colour).
+- `src/extensions/exsetting.c`: the grey colours 14 / 15 now also have font 2 (16 x 16 letters, rows 80 - 143 of a colour), filling the rest of the grey page.
+- Checked on top of 0.261.0: RANKING > ARCADE, VIEW ENTRY DATA (Dan's save: no crash, the graph drawn), ENTRY MODE's DATA slot cursor (one box a press), World Tour LOAD GAME with and without a save (LOAD DATA shown, Circle back to the START MENU), EDIT MODE with no World Tour save (no crash, 9999 points), DRAMATIC BATTLE's HOST / GUEST (GUEST grey, down / up ignored, Cross hosts).
+
 ## 0.261.0
 ### For players
 - **Repairs to the readability pass:** RANKING > ARCADE no longer hangs. The routines behind the World Tour LOAD GAME screen, EDIT MODE and the save dialogs that the clean-up had changed are back as they were. A clean-up tool used in 0.244.0 - 0.252.0 had removed register writes that some routines exist for. Every routine and helper it changed that way is now back to its earlier text.

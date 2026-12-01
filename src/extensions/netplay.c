@@ -3,7 +3,10 @@
  * Choose NETWORK on the MODE MENU and any network battle is played on this PC: the other PSPs
  * are virtual players in this process (vpeer.c). Which mode decides how many: VS / TEAM /
  * VARIABLE BATTLE one (player 2), DRAMATIC BATTLE two (players 2 and 3), LEAGUE and TOURNAMENT two.
- * Player 1 is always the host; in Dramatic Battle HOST is chosen by itself.
+ * Player 1 is always the host. Dramatic Battle's HOST / GUEST question is shown as the game has it,
+ * with GUEST greyed (our grey font, as EX. SETTING's greyed rows) and the cursor kept on HOST, since
+ * every other player is on this PC (0.262.0; before, HOST was chosen by itself and the menu hardly seen).
+ * With EX. SETTING's VIRTUAL PSPS off (real PSPs, KNOWN_ISSUES N8) the question is the game's own.
  *
  * Gamepad 2 plays player 2 and gamepad 3 player 3 when they are plugged in (--p2 / --p3 human|cpu
  * for tests; EX. SETTING's PRIORITY is for the offline modes only). Without one, that player is the computer: it moves round the select screens by
@@ -26,9 +29,14 @@ void vpeer_stop(void);
 void vpeer_frame(void);
 int vpeer_count(void);
 
-#define RA_DRAMA_ROLE 0x088D8790u          /* 0x088DD5D0 called from here: Dramatic Battle HOST / GUEST */
-#define SLOTS         0x08E75BA0u          /* per-slot input state, 0x2C per slot; +0xC new presses */
-#define G_CONFIRM     0x80u                /* the game's own "confirm" bit */
+#define NET           0x09523980u          /* the network menus' record: +0 the step, +46 the cursor */
+#define ROLE_STEP     4                    /* link_menu_frame's (lobby.c) step 4: HOST / GUEST, two answers */
+#define CHOICE_WORDS  0x08A3F698u          /* the menus' choice texts: +12 HOST, +16 GUEST */
+#define SLOTS         0x08E75BA0u          /* per-slot input state, 0x2C per slot: +12 held, +20 repeats */
+#define G_UP_DOWN     0xCu                 /* the list menu's up (8) and down (4) */
+#define GREYED        14                   /* exsetting.c's grey colour of fonts 1 and 2 */
+extern int rt_virtual_psps;
+int exsetting_grey_font(void);
 #define FIGHTER(j)    (0x092E3EA0u + 0x498u * (uint32_t)(j))
 
 int netplay_human(int k) {                 /* k = 1, 2: players 2 and 3 */
@@ -85,21 +93,37 @@ static void on_group(const char *g) {
            n > 1 ? ", " : "", n > 1 ? netplay_name(2) : "");
 }
 
-/* Dramatic Battle's HOST / GUEST menu: player 1 hosts (chosen after a moment on screen) */
-void inner_f_088DD5D0(Cpu *c);   /* the list menu itself (decompiled, src/core/object) */
+/* Dramatic Battle's HOST / GUEST question (the list menu 0x088DD5D0 on NET at step 4, two answers),
+   while the other players are virtual: the cursor can't leave HOST (up and down are hidden from the
+   menu, so it doesn't move or click), Cross hosts and Circle goes back as the game has them. */
+static int role_question(uint32_t a0, uint32_t rows) {
+    return rt_virtual_psps && a0 == NET && rows == 2 && RH(NET) == ROLE_STEP;
+}
 int netplay_list_menu(Cpu *c, uint32_t a0, int after) {
-    static int wait;
-    if (after) return 0;
-    if (c->r[31] != RA_DRAMA_ROLE) { wait = 0; return 0; }
-    if (++wait < 12) return 0;
-    wait = 0;
-    WB(a0 + 0x2E, 0);
-    uint32_t keep[3];
-    for (int k = 0; k < 3; k++) { keep[k] = RW(SLOTS + 0x2Cu * k + 0xC); WW(SLOTS + 0x2Cu * k + 0xC, k ? 0 : G_CONFIRM); }
-    inner_f_088DD5D0(c);
-    for (int k = 0; k < 3; k++) WW(SLOTS + 0x2Cu * k + 0xC, keep[k]);
-    rt_log("netplay: Dramatic Battle as HOST");
-    return 1;
+    static uint32_t keep[3][2];
+    static int held;
+    if (!after) {
+        held = role_question(a0, c->r[5]);
+        if (!held) return 0;
+        WB(NET + 46, 0);
+        for (int k = 0; k < 3; k++) for (int j = 0; j < 2; j++) {
+            uint32_t a = SLOTS + 0x2Cu * (uint32_t)k + 12u + 8u * (uint32_t)j;
+            keep[k][j] = RW(a); WW(a, keep[k][j] & ~G_UP_DOWN);
+        }
+        return 0;
+    }
+    if (!held) return 0;
+    held = 0;
+    for (int k = 0; k < 3; k++) for (int j = 0; j < 2; j++) WW(SLOTS + 0x2Cu * (uint32_t)k + 12u + 8u * (uint32_t)j, keep[k][j]);
+    if ((int32_t)c->r[2] > 0) rt_log("netplay: Dramatic Battle as HOST");
+    return 0;
+}
+
+/* The colour a network menu choice is drawn in (menu.c, 0x0880A6CC's t0): GUEST greyed on the role
+   question while the other players are virtual, if the grey font could be made. */
+int netplay_choice_colour(uint32_t text, int colour) {
+    if (!rt_virtual_psps || RH(NET) != ROLE_STEP || text != RW(CHOICE_WORDS + 16)) return colour;
+    return exsetting_grey_font() ? GREYED : colour;
 }
 
 void netplay_init(void) { extern void (*rt_net_on_group)(const char *); rt_net_on_group = on_group; }

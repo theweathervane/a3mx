@@ -50,6 +50,7 @@ typedef struct GeDrawState {
 /* ge_soft.c, each primitive: TYPE (3 triangles, 4 strip, 5 fan, 6 sprites given as corner pairs), FLAT
    shading, the scissor SX1 .. SY2 (guest pixels): into triangles and a GeDrawState, to the backend */
 void ge_draw(int type, const GeVtx *v, int n, int flat, int sx1, int sy1, int sx2, int sy2);
+void ge_line_quad(const GeVtx *a, const GeVtx *b, GeVtx q[4]);   /* a line as a one-pixel-wide quad */
 
 typedef struct GeBackendInit {
     void *(*gl_getproc)(const char *);  /* OpenGL: the context's function loader */
