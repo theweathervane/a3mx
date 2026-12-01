@@ -1,6 +1,21 @@
 # Changelog
 
+## 0.269.0
+### For players
+- **WORLD TOUR's LOAD DATA in a translation:** its help line ("Please choose the WORLD TOUR DATA to load.", a picture) is drawn as text in the language, centred in its purple box.
+
+### Technical
+- `translations_menu.c`: a caption for kind 0x8C's picture 87 of sprite set 33 (`world_tour_load.choose_1` / `_2`), with an x shift per caption (the picture's lines are left-aligned); a picture's anchor (+6, +8) read as 16-bit, and +8 taken into the height (240 - y - +8: the ENTRY pictures' +8 is 16, this one's 0).
+- Also the CHANGELOG put right after 0.267.0 / 0.268.0 were merged together (0.267.0's entry under its own heading, 0.268.0's added).
+
 ## 0.268.0
+### For players
+- **SURVIVAL's tiles in a translation:** each square's gradient now fills right up to its white line (none of the old picture shows at the edges), ESCI fits its button, and the last square (R.DRAMATIC, two against one) reads R.DRAMMATICA O/X.
+
+### Technical
+- `tiles.c`: SURVIVAL's squares keep only their one-pixel frame and its rounded corners (the column inside the right edge had been kept, showing the art); `letter_square` takes three lines and squeezes them down when they are taller than the tile allows (EXIT's 17-high tile: 11); the fourth square of the second row is `mode_menu_tiles.survival_r_dramatic_ox`, the whole square.
+
+## 0.267.0
 ### For players
 - **The save corner is an icon now:** Alpha 3's own V win mark (the red V box from the fight's HUD) in the bottom right corner while the game saves or loads, growing a little and back once a second. The words SAVING... / LOADING... are gone (they show only if the picture can't be read). A failed save is no longer shown; it goes to the log.
 

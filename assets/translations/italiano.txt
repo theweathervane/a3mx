@@ -559,6 +559,11 @@ network_2                    = "valgono anche in NETWORK."
 no_ism_plus_1                = "Non possiedi"
 no_ism_plus_2                = "l'ISM-PLUS."
 
+# WORLD TOUR's LOAD DATA help line (a picture in English).
+[world_tour_load]
+choose_1                     = "Scegli i dati del WORLD TOUR"
+choose_2                     = "da caricare."
+
 # The MODE MENU's tiles (pictures in English): lettered in the tiles' own letters (A-Z, 0-9, . / -).
 [mode_menu_tiles]
 arcade                       = "ARCADE"

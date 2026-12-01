@@ -102,3 +102,8 @@ survival_variable   = "VARIABLE"
 survival_r_dramatic = "R.DRAMATIC"
 survival_r_dramatic_ox = "R.DRAMATIC\n(two fighters against one)"
 survival_exit       = "EXIT"
+
+# WORLD TOUR's LOAD DATA (the START MENU's LOAD GAME): its help line, sprite set 33, picture 87.
+[world_tour_load]
+choose_1        = "Please choose the WORLD"
+choose_2        = "TOUR DATA to load."

@@ -289,7 +289,7 @@ void translations_mode_menu_draw(Cpu *c) {
  *  - the ENTRY MODE's help lines and questions ("This loads the WORLD TOUR / or the ENTRY CHARACTER
  *    DATA."): the menus' sprite set (18), kind-0x85 objects, the picture the one their animation (+28)
  *    is on (its +4). They are placed on the text grid with y up from its foot: the picture's middle is
- *    224 - y and half its rows below, x less the picture's +6 and half its width on. White, as the MODE
+ *    240 - y less the picture's +8 and half its rows below, x less its +6 and half its width on. White, as the MODE
  *    MENU's descriptions are.
  *  - the ENTRY DATA view's "You do not have / ISM-PLUS.": sprite set 29, a kind-0x7E object with the
  *    picture at +84, placed with y down (the middle of its letters 50 above y less the picture's +8 and
@@ -301,13 +301,17 @@ const char *translations_id_own(const char *id);     /* translations.c: an id's 
 #define CAP_TEX_H     32
 #define CAP_SLOTS     4
 enum { ON_GRID, ON_SCREEN };
-static const struct { uint8_t kind, set, pic, place; const char *section, *name; } captions[] = {
-    { 0x85, 18, 9, ON_GRID, "entry_mode", "load" }, { 0x85, 18, 10, ON_GRID, "entry_mode", "entry" },
-    { 0x85, 18, 11, ON_GRID, "entry_mode", "view" }, { 0x85, 18, 12, ON_GRID, "entry_mode", "delete" },
-    { 0x85, 18, 13, ON_GRID, "entry_mode", "exit" }, { 0x85, 18, 14, ON_GRID, "entry_mode", "data" },
-    { 0x85, 18, 15, ON_GRID, "entry_mode", "kinds" }, { 0x85, 18, 21, ON_GRID, "entry_mode", "ask_delete" },
-    { 0x85, 18, 22, ON_GRID, "entry_mode", "overwrite" }, { 0x85, 18, 23, ON_GRID, "entry_mode", "network" },
-    { 0x7E, 29, 100, ON_SCREEN, "entry_data", "no_ism_plus" },
+static const struct { uint8_t kind, set, pic, place; const char *section, *name; int8_t dx; } captions[] = {
+    { 0x85, 18, 9, ON_GRID, "entry_mode", "load", 0 }, { 0x85, 18, 10, ON_GRID, "entry_mode", "entry", 0 },
+    { 0x85, 18, 11, ON_GRID, "entry_mode", "view", 0 }, { 0x85, 18, 12, ON_GRID, "entry_mode", "delete", 0 },
+    { 0x85, 18, 13, ON_GRID, "entry_mode", "exit", 0 }, { 0x85, 18, 14, ON_GRID, "entry_mode", "data", 0 },
+    { 0x85, 18, 15, ON_GRID, "entry_mode", "kinds", 0 }, { 0x85, 18, 21, ON_GRID, "entry_mode", "ask_delete", 0 },
+    { 0x85, 18, 22, ON_GRID, "entry_mode", "overwrite", 0 }, { 0x85, 18, 23, ON_GRID, "entry_mode", "network", 0 },
+    { 0x7E, 29, 100, ON_SCREEN, "entry_data", "no_ism_plus", 0 },
+    /* WORLD TOUR's LOAD DATA (from the START MENU's LOAD GAME): its help line, kind 0x8C in set 33, the
+       picture at +84; the lines are left-aligned in the picture, so ours are centred 8 left of its middle,
+       on the purple box */
+    { 0x8C, 33, 87, ON_GRID, "world_tour_load", "choose", -8 },
 };
 #define N_CAPTIONS (int)(sizeof captions / sizeof *captions)
 #define SCREEN_SCALE  0.8f                  /* (ON_SCREEN: the picture's letters are smaller than font 1's) */
@@ -428,7 +432,7 @@ void translations_captions_draw(Cpu *c) {
         away(o + 22, 1);
         int16_t x = (int16_t)RH(o + 18), y = (int16_t)(RH(o + 22) - AWAY);
         uint32_t pics = RW(MENU_SPRITES + 4u * captions[k].set), pe = pics + 12u * captions[k].pic;
-        int cols = (int)RB(pe + 4), rows = (int)RB(pe + 5), ax = (int)RB(pe + 6), ay = (int)RB(pe + 8);
+        int cols = (int)RB(pe + 4), rows = (int)RB(pe + 5), ax = (int16_t)RH(pe + 6), ay = (int16_t)RH(pe + 8);
         if (!drawn) {
             memcpy(keep_r, c->r, sizeof keep_r);
             for (int i = 0; i < 6; i++) keep_page[i] = RW(e + 4u * (uint32_t)i);
@@ -436,7 +440,7 @@ void translations_captions_draw(Cpu *c) {
             c->r[4] = cap_list; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
             drawn = 1;
         }
-        if (captions[k].place == ON_GRID) cap_quad(c, j, (float)(x - ax + cols * 8), (float)(224 - y + rows * 8), 1.0f);
+        if (captions[k].place == ON_GRID) cap_quad(c, j, (float)(x - ax + cols * 8 + captions[k].dx), (float)(240 - y - ay + rows * 8), 1.0f);
         else {
             float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
             float px = (float)(x - ax - 5 + cols * 8), py = (float)(y - ay - 50 + rows * 8);   /* (where its letters sit) */
