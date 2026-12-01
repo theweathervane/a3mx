@@ -14,8 +14,9 @@ descriptions, which are pictures on the PSP and are drawn as text (see "Text tha
 the project's own menus (EX. SETTING's pages, SCREEN SETTING's extra rows, PREVIEW, and the
 descriptions under GAME OPTION's, SCREEN SETTING's and SAVE LOAD's rows, OPTION MODE's tiles; see "The
 project's own text"), and the story text (see "The story text"). ITALIANO has all of the story text: the win
-quotes, intros, profiles, pre-fight dialogue, endings and the network's messages. Not yet anywhere: the MODE MENU's tiles (pictures).
-See "Still to do".
+quotes, intros, profiles, pre-fight dialogue, endings and the network's messages, and the pictures
+that hold words (the MODE MENU's and NETWORK's menu's tiles and descriptions, the ENTRY MODE's help
+lines, the ENTRY DATA view's ISM-PLUS message: see "Text that is a picture"). See "Still to do".
 
 ## The files
 
@@ -186,8 +187,27 @@ lower than the pictures' lines. Up to 32 letters a line. The game's own picture 
 translations feature off (PSP original, `--no-extensions`) or without `strings.txt` (nothing extracted,
 `--no-assets`, which the parity tests use).
 
+NETWORK's own menu (VS MODE, TEAM BATTLE, VARIABLE BATTLE, DRAMATIC BATTLE) has its descriptions the
+same way, pictures 15 - 18 of the same run (`mode_menu.net_*`). Its bar has no box of the MODE MENU's
+kind to make a row taller, so its lines sit a pixel higher, where the pictures' are.
+
+Some more pictures are drawn as text only in a language that has their lines; in English the pictures
+stay (`translations_menu.c`'s captions, looked up by id with `translations_id_own`):
+
+- The ENTRY MODE's help lines and questions (`[entry_mode]`: "This loads the WORLD TOUR / or the ENTRY
+  CHARACTER DATA.", "Would you like to delete this data?" and the rest): pictures 9 - 15 and 21 - 23 of
+  the menus' sprite set (18), shown by kind-0x85 objects. Up to 29 letters a line (the purple box).
+- The ENTRY DATA view's "You do not have / ISM-PLUS." (`[entry_data]`): picture 100 of sprite set 29,
+  in the picture's yellow-to-red, a little smaller than font 1.
+- The MODE MENU's tiles, which NETWORK's menu shares (`[mode_menu_tiles]`, `src/extensions/tiles.c`):
+  lettered onto the tile pages themselves (0x30, 0x31, 0x33, and the copy in video memory the game
+  draws from), each tile's own letters wiped by their colours and the name drawn in the same letters
+  (A-Z, 0-9, `.`, `/`, `-`, lifted from the tiles), centred, in the tile's fill colour, closed up to fit
+  176 pixels. The game's tile is kept and put back for ENGLISH; a page loaded afresh is lettered again.
+
 `A3MX_DUMP_DESC=FOLDER` writes each description picture the MODE MENU shows as `FOLDER/desc_NN.pgm`,
-which is how they were matched to their modes.
+which is how they were matched to their modes, and every picture of each sprite set an object on
+screen uses as `FOLDER/set_SS_NNN.pgm` (how the ENTRY screens' were found).
 
 ## How it works
 
@@ -258,12 +278,14 @@ the English would.
 | 0x0880A6CC `game_text` (`text/queue.c`) | every text a screen asks for in a frame: the menus, their values, the HUD's words, the staff credits, the bios' lines (`PERSONAL DATA`, from the bio archives) | 0.241.0 |
 | 0x088E40D8 `game_text_8` (`network/state.c`) | the network screens' own requests | not yet |
 | the MODE MENU's descriptions (pictures; the bar's words object, kind 0x82) | drawn as text over them, at the end of the text pass (`translations_menu.c`, called from `selectscreen.c`) | 0.245.0 |
+| the ENTRY screens' pictures (kind-0x85 and kind-0x7E objects) and the MODE MENU's tiles (texture pages 0x30, 0x31, 0x33) | drawn as text over them / lettered into the pages, at the same place | 0.260.0 |
 | 0x08886EE4 `counter_start` (`object/screen_steps.c`) | the story text: win quotes, intros, dialogue, endings (the archives' 128-byte records, typed a letter at a time) | 0.257.0 |
 
 ## Still to do
 
 - Letters the fonts don't have: new glyphs in the font sheets (assets/extensions/fonts/).
-- The MODE MENU's tiles (pictures): lettered in the language as OPTION MODE's tiles are (`tiles.c`), in a
-  translation as the descriptions are (Dan, 2026-11-30: "The boxes should always be text").
+- Pictures still in English in every language: the ENTRY screen's LOAD / DATA / ENTRY / DELETE / EXIT
+  tabs and the MODE MENU's title (MODE MENU's own letters), the ENTRY DATA view's headings (ISM PLUS,
+  STATUS, SPEED SELECT) and EDIT MODE's pictures.
 - The 2X DRAMATIC BATTLE description (EX. MODE MENU, on its own branch) as `mode_menu` lines too, once
   that branch is merged.

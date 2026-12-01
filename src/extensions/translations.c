@@ -242,6 +242,13 @@ const char *translations_id(const char *id) {
     l = find_id(&english, id);
     return l ? l->text : NULL;
 }
+/* an id's line in the language chosen, or NULL (not translated, or ENGLISH): the pictures that stay
+   pictures in English (translations_menu.c's captions) */
+const char *translations_id_own(const char *id) {
+    translations_string(0);
+    const Line *l = find_id(&kept, id);
+    return l ? l->text : NULL;
+}
 /* Our own code's English (a menu of ours) as the language has it, or as it is: to lay out text by its
    translated length (preview.c's PRESS (SELECT) TO JOIN). */
 const char *translations_text_of(const char *english) {
@@ -358,6 +365,44 @@ static void text_log(const char *hook, uint32_t s, uint32_t ra, int font, int x)
     fflush(f);
 }
 
+/* the middle of the first run of three spaces or more after a letter in s (n letters), in letters (x2,
+   so a gap of odd length still has a whole middle); -1 when there is none */
+static int icon_gap(const char *s, int n) {
+    for (int i = 1; i < n; i++) {
+        if (s[i] != ' ' || s[i - 1] == ' ') continue;
+        int j = i; while (j < n && s[j] == ' ') j++;
+        if (j - i >= 3 && j < n) return i + j;
+        i = j;
+    }
+    return -1;
+}
+
+/* The START MENU (World Tour's LOAD GAME / NEW GAME / EXIT, 0x0883A6E0 in task/fight_round.c): its
+   highlight is a piece (kind 0x11, type 3, in the 0x94-byte list at 0x092E2B88) 176 wide at x 104 (+6,
+   +14, in the 384-wide screen), which NUOVA PARTITA overruns. Drawn each frame after the three rows, the
+   title widens it to the longest row (16 a letter) and two letters more, kept centred (Dan, 2026-12-01:
+   "Extend highlight"); never narrower than the game's. */
+#define START_TITLE  0x089FE5B0u
+#define START_ROWS   0x08A12244u            /* three of 12 bytes: the text, +4 font, +6 x, +8 y */
+#define PIECES_3     0x092E2B88u
+static void start_menu_highlight(void) {
+    int most = 0;
+    for (uint32_t i = 0; i < 3; i++) {
+        uint32_t s = RW(START_ROWS + 12 * i);
+        int n = (int)strnlen((const char *)HOST(translations_string(s)), MAX_TEXT);
+        if (n > most) most = n;
+    }
+    int w = 16 * (most + 2);
+    if (w < 176) w = 176;
+    if (w > 384) w = 384;
+    for (uint32_t i = 0; i < 32; i++) {
+        uint32_t p = PIECES_3 + 0x94u * i;
+        if (!RB(p + 90) || RB(p + 91) != 0x11 || RB(p + 92) != 3) continue;
+        WH(p + 14, (uint32_t)w);
+        WH(p + 6, (uint32_t)(0xC0 - w / 2));
+    }
+}
+
 /* game_text(string, font, x, y, colour), 0x0880A6CC (text/queue.c): the string is a0 */
 int translations_text(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
@@ -365,6 +410,7 @@ int translations_text(Cpu *c, uint32_t a0, int after) {
     uint32_t t = translations_string(a0);
     if (t == a0) return 0;
     c->r[4] = t;
+    if (a0 == START_TITLE) start_menu_highlight();
     /* text centred on the screen (x 0xC0) by its English's length stays centred with the translation's
        (Dan, 2026-12-01: "centre alignment of headings always"): headings (font 2, 16 wide a letter), the
        pause menu's rows (font 3, 12 wide), and the like. The letters' widths by font (the cells of the
@@ -374,7 +420,12 @@ int translations_text(Cpu *c, uint32_t a0, int after) {
         int w = letter_w[c->r[5]];
         int en = (int)strnlen((const char *)HOST(a0), MAX_TEXT), tr = (int)strnlen((const char *)HOST(t), MAX_TEXT);
         int twice_mid = 2 * (int16_t)c->r[6] + w * en;               /* (in half pixels) */
-        if (twice_mid >= 2 * 0xC0 - w && twice_mid <= 2 * 0xC0 + w)
+        /* a gap of three spaces or more is where the game draws a button's picture (PRESS    TO EXIT):
+           the translation's gap is put where the English one is, so the button lands in it */
+        int gen = icon_gap((const char *)HOST(a0), en), gtr = icon_gap((const char *)HOST(t), tr);
+        if (gen >= 0 && gtr >= 0)
+            c->r[6] = (uint32_t)(int32_t)((int16_t)c->r[6] + w * (gen - gtr) / 2);
+        else if (twice_mid >= 2 * 0xC0 - w && twice_mid <= 2 * 0xC0 + w)
             c->r[6] = (uint32_t)(int32_t)((2 * 0xC0 - w * tr) / 2);
     }
     return 0;

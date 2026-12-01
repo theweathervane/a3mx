@@ -38,3 +38,58 @@ final_battle_1  = "Challenge the final boss in"
 final_battle_2  = "a battle for supremacy !"
 score_ranking_1 = "View the Score Ranking"
 score_ranking_2 = "for each game mode."
+net_vs_1        = "Fight a friend in this exciting"
+net_vs_2        = "head-to-head battle mode !"
+net_team_1      = "Form a team with up to 3"
+net_team_2      = "characters and fight a friend !"
+net_variable_1  = "Summon a friend from the air"
+net_variable_2  = "in a VS Variable Battle !"
+net_dramatic_1  = "Heighten the drama with this"
+net_dramatic_2  = "network-only Dramatic Battle."
+
+# The ENTRY MODE's help lines and questions: pictures of the menus' sprite set (18), pictures 9 - 15 and
+# 21 - 23, shown by kind-0x85 objects (translations_menu.c's captions). A translation's lines are drawn
+# as text in a box about 29 letters wide; in English the pictures stay.
+[entry_mode]
+load_1          = "This loads the WORLD TOUR"
+load_2          = "or the ENTRY CHARACTER DATA."
+entry_1         = "Register your CHARACTER DATA for use"
+entry_2         = "in other modes."
+view_1          = "View CHARACTER DATA"
+delete_1        = "Delete your CHARACTER DATA from"
+delete_2        = "registration."
+exit_1          = "Return to the Mode Menu screen."
+data_1          = "You can view the CHARACTER DATA here."
+kinds_1         = "WORLD TOUR DATA"
+kinds_2         = "ENTRY CHARACTER DATA"
+ask_delete_1    = "Would you like to delete this data?"
+overwrite_1     = "OK to overwrite?"
+network_1       = "The ENTRY CHARACTER DATA in slots"
+network_2       = "1-3 can be used in Network Mode."
+
+# The ENTRY DATA view's message when a character has no ISM-PLUS: sprite set 29, picture 100.
+[entry_data]
+no_ism_plus_1   = "You do not have"
+no_ism_plus_2   = "ISM-PLUS."
+
+# The MODE MENU's tiles (and NETWORK's menu's): pictures on texture pages 0x30, 0x31 and 0x33. A
+# translation's names are lettered onto them in the tiles' own letters (A-Z, 0-9, . / -; src/extensions/tiles.c),
+# closed up to fit a tile 176 wide; in English the pictures stay.
+[mode_menu_tiles]
+arcade          = "ARCADE MODE"
+vs              = "VS MODE"
+team_battle     = "TEAM BATTLE"
+variable        = "VARIABLE BATTLE"
+option          = "OPTION MODE"
+entry           = "ENTRY MODE"
+network         = "NETWORK"
+survival        = "SURVIVAL MODE"
+dramatic        = "DRAMATIC BATTLE"
+final_battle    = "FINAL BATTLE"
+training        = "TRAINING MODE"
+score_ranking   = "SCORE RANKING"
+world_tour      = "WORLD TOUR"
+edit            = "EDIT MODE"
+r_dramatic      = "R.DRAMATIC BATTLE"
+kumite          = "VS 100 KUMITE"
+free_battle     = "FREE BATTLE"

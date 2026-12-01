@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.260.0
+### For players
+- **ITALIANO's pictures:** the MODE MENU's tiles (and NETWORK's menu's) are lettered in Italian, in the tiles' own letters and colours; NETWORK's menu descriptions, the ENTRY MODE's help lines and questions, and the ENTRY DATA view's "You do not have ISM-PLUS." are in Italian too. In English they are the game's pictures, as before.
+- **Button prompts:** "PREMI X PER USCIRE" and the other prompts with a button in them keep the button in its gap in every language (it sat over the P of PER).
+- **START MENU:** World Tour's LOAD GAME / NEW GAME / EXIT highlight is as wide as the longest row, so NUOVA PARTITA fits.
+
+### Technical
+- `translations.c`: a gap of three spaces or more in a translated text is put where the English one is (the game draws a button's picture there) instead of re-centring the text; the START MENU's highlight piece (kind 0x11, type 3) widened to its rows; `translations_id_own` (an id's line in the language only).
+- `translations_menu.c`: captions, pictures drawn as text only in a language that has their lines: the ENTRY MODE's (sprite set 18, kind-0x85 objects, the picture by their animation) and the ENTRY DATA view's ISM-PLUS message (set 29, kind 0x7E); NETWORK's menu descriptions (pictures 15 - 18 of the MODE MENU's run); `A3MX_DUMP_DESC` also writes every picture of each sprite set in use.
+- `tiles.c`: `tiles_retitle_frame` letters the MODE MENU's tile pages (and their video-memory copy) by `mode_menu_tiles.<name>`, keeping the game's tiles to put back and to lift the font from; long names closed up to fit.
+- `tools/data/pictures.txt`: `[entry_mode]`, `[entry_data]`, `[mode_menu_tiles]` and NETWORK's descriptions transcribed; `tools/data/limits.txt`: the ENTRY box (29 letters).
+- Checked on screen in Italian: the START MENU, the ENTRY screen's tabs, the ENTRY DATA view (with a copy of a real save), the MODE MENU and NETWORK's menu; English unchanged. Parity identical: mode_menu, option_tour.
+
 ## 0.259.0
 ### For players
 - **ITALIANO, the whole story:** every character's pre-fight dialogue (the rival and boss talks before and after each fight) and every ending are in Italian, typed out as the English is, each line centred where the English sat. The network screens' messages are in Italian too. With the win quotes, intros and profiles from 0.257.0, all of the story text is now translated.

@@ -29,7 +29,7 @@ int translations_generation(void);          /* translations.c: changes with each
 #define SPRITES       0x09512770u           /* the first object list: 32 of 0xC0 bytes, +0 in use, +2 kind */
 #define WORDS_KIND    0x82                  /* the bar's words: +22 y, +84 picture, +86 its sprite set */
 #define PICTURE_BASE  0x18                  /* the descriptions are pictures 0x18 + n */
-#define N_DESC        16
+#define N_DESC        20                    /* (0 - 14 the MODE MENU's, 15 - 18 NETWORK's own menu's) */
 #define MENU_SPRITES  0x08E75AD8u           /* picture lists by sprite set */
 #define MENU_TILES    0x092D9D40u           /* tile sets by sprite set */
 #define PAGES         0x08B0C334u
@@ -51,7 +51,8 @@ int translations_generation(void);          /* translations.c: changes with each
 /* the descriptions' names by picture (0x18 + n): the ids' mode_menu.<name>_1 / _2 */
 static const char *const desc_name[N_DESC] = {
     "arcade", "variable", "training", "free_battle", "option", "world_tour", "edit", "entry",
-    "kumite", "network", "survival", "dramatic", "r_dramatic", "final_battle", "score_ranking", NULL,
+    "kumite", "network", "survival", "dramatic", "r_dramatic", "final_battle", "score_ranking",
+    "net_vs", "net_team", "net_variable", "net_dramatic", NULL,
 };
 
 static uint32_t tex, desc, list, prim;
@@ -116,21 +117,16 @@ static int make(int n) {
     return 1;
 }
 
-/* A3MX_DUMP_DESC: the picture as the game holds it (16 x 16 tiles of 4 bits, packed), one grey per index */
-static void dump(Cpu *c, uint32_t o, int n) {
-    static const char *folder;
-    static int checked;
-    static uint16_t dumped;
+/* A picture as the game holds it (16 x 16 tiles of 4 bits, packed), one grey per index, to PATH */
+static int dump_picture(Cpu *c, uint32_t set, int pic, const char *path) {
     static uint32_t buf;
-    if (!checked) { checked = 1; folder = getenv("A3MX_DUMP_DESC"); }
-    if (!folder || (dumped >> n & 1)) return;
-    if (!buf && !(buf = rt_alloc_ext(2048, 64, "MODE MENU dump"))) return;
-    uint32_t set = RH(o + 86), pics = RW(MENU_SPRITES + 4u * set), tiles = RW(MENU_TILES + 4u * set);
-    if (!pics || !tiles) return;
-    uint32_t e = pics + 12u * (uint32_t)(PICTURE_BASE + n), cell = pics + RW(e);
+    if (!buf && !(buf = rt_alloc_ext(2048, 64, "MODE MENU dump"))) return 0;
+    uint32_t pics = RW(MENU_SPRITES + 4u * set), tiles = RW(MENU_TILES + 4u * set);
+    if (!pics || !tiles) return 0;
+    uint32_t e = pics + 12u * (uint32_t)pic, cell = pics + RW(e);
     int cols = (int)RB(e + 4), rows = (int)RB(e + 5);
-    if (cols <= 0 || rows <= 0 || cols > 32 || rows > 4) return;
-    static uint8_t px[64][512];
+    if (cols <= 0 || rows <= 0 || cols > 32 || rows > 8) return 0;
+    static uint8_t px[128][512];
     memset(px, 0, sizeof px);
     uint32_t keep[32]; memcpy(keep, c->r, sizeof keep);
     for (int r = 0; r < rows; r++) for (int k = 0; k < cols; k++) {
@@ -145,14 +141,45 @@ static void dump(Cpu *c, uint32_t o, int n) {
         }
     }
     memcpy(c->r, keep, sizeof keep);
-    char path[1200]; snprintf(path, sizeof path, "%s/desc_%02d.pgm", folder, n);
     FILE *f = fopen(path, "wb");
-    if (!f) return;
+    if (!f) return 0;
     fprintf(f, "P5 %d %d 15\n", cols * 16, rows * 16);
     for (int y = 0; y < rows * 16; y++) fwrite(px[y], 1, (size_t)(cols * 16), f);
     fclose(f);
-    dumped |= (uint16_t)(1u << n);
-    rt_log("translations: MODE MENU description %d (%s) written to %s", n, desc_name[n] ? desc_name[n] : "?", path);
+    return 1;
+}
+
+/* A3MX_DUMP_DESC=FOLDER: each MODE MENU description shown, as FOLDER/desc_NN.pgm; and every picture of
+   each sprite set an object of the first list uses, as FOLDER/set_SS_NN.pgm (to transcribe them) */
+static const char *dump_folder(void) {
+    static const char *folder; static int checked;
+    if (!checked) { checked = 1; folder = getenv("A3MX_DUMP_DESC"); }
+    return folder;
+}
+static void dump(Cpu *c, uint32_t o, int n) {
+    static uint32_t dumped;
+    const char *folder = dump_folder();
+    if (!folder || (dumped >> n & 1)) return;
+    char path[1200]; snprintf(path, sizeof path, "%s/desc_%02d.pgm", folder, n);
+    if (!dump_picture(c, RH(o + 86), PICTURE_BASE + n, path)) return;
+    dumped |= 1u << n;
+    rt_log("translations: MODE MENU description %d (%s) written to %s", n, n < N_DESC && desc_name[n] ? desc_name[n] : "?", path);
+}
+static void dump_sets(Cpu *c) {
+    static uint8_t done[64];
+    const char *folder = dump_folder();
+    if (!folder) return;
+    for (uint32_t i = 0; i < 32; i++) {
+        uint32_t s = SPRITES + 0xC0u * i, set = RH(s + 86);
+        if (!RB(s) || set >= 64 || done[set]) continue;
+        done[set] = 1;
+        int n = 0;
+        for (int pic = 0; pic < 128; pic++) {
+            char path[1200]; snprintf(path, sizeof path, "%s/set_%02u_%03d.pgm", folder, set, pic);
+            n += dump_picture(c, set, pic, path);
+        }
+        rt_log("translations: %d pictures of sprite set %u written to %s", n, set, folder);
+    }
 }
 
 static uint32_t fbits(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
@@ -177,14 +204,19 @@ static void quad(Cpu *c, float x, float y, float w, float h, int tw, int th) {
 #define PIECES       0x092E2B88u
 #define BOX_TYPE     0x1B
 #define BOX_H        64
-static void box_taller(int taller) {
+/* 0 when there is no such box (NETWORK's own menu draws its bar another way: our lines go a pixel
+   higher there, where the pictures' are, clear of its bottom edge) */
+static int box_taller(int taller) {
+    int found = 0;
     for (uint32_t i = 0; i < 32; i++) {
         uint32_t p = PIECES + 0x94u * i;
         if (!RB(p + 90) || RB(p + 91) != 6 || RB(p + 92) != BOX_TYPE) continue;
         int h = (int16_t)RH(p + 26);
+        found = 1;
         if (taller && h == BOX_H) WH(p + 26, BOX_H + 2);
         else if (!taller && h == BOX_H + 2) WH(p + 26, BOX_H);
     }
+    return found;
 }
 
 static void away(uint32_t y_at, int hide) {
@@ -195,6 +227,8 @@ static void away(uint32_t y_at, int hide) {
 
 /* selectscreen.c, at the end of the text pass */
 void translations_mode_menu_draw(Cpu *c) {
+    dump_sets(c);
+    { void tiles_retitle_frame(void); tiles_retitle_frame(); }   /* tiles.c: the MODE MENU's tiles in the language */
     uint32_t o = 0;
     for (uint32_t i = 0; i < 32 && !o; i++) {
         uint32_t s = SPRITES + 0xC0u * i;
@@ -212,13 +246,180 @@ void translations_mode_menu_draw(Cpu *c) {
     }
     if (shown != n) { away(o + 22, 0); box_taller(0); return; }
     away(o + 22, 1);                        /* the game's picture out of sight while ours is shown */
-    box_taller(1);
+    float y = box_taller(1) ? DESC_Y : DESC_Y - 1;
     uint32_t keep_r[32], keep_f12 = c->f[12]; memcpy(keep_r, c->r, sizeof keep_r);
     uint32_t e = PAGES + 0x18u * OUR_PAGE, keep_page[6];
     for (int i = 0; i < 6; i++) keep_page[i] = RW(e + 4u * (uint32_t)i);
     WW(e, tex); WW(e + 4, tex); WW(e + 8, 0); WW(e + 0xC, 0); WW(e + 0x10, 0x80000000u); WW(e + 0x14, desc);
     c->r[4] = list; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
-    quad(c, DESC_MID - GLYPH_W * width / 2.0f, DESC_Y, (float)TEX_W, TEX_H * DESC_SCALE_Y, TEX_W, TEX_H);
+    quad(c, DESC_MID - GLYPH_W * width / 2.0f, y, (float)TEX_W, TEX_H * DESC_SCALE_Y, TEX_W, TEX_H);
+    c->r[4] = TEXT_TEXTURES; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
+    for (int i = 0; i < 6; i++) WW(e + 4u * (uint32_t)i, keep_page[i]);
+    memcpy(c->r, keep_r, sizeof keep_r); c->f[12] = keep_f12;
+}
+
+/* ---- the ENTRY screen's words, and the ENTRY DATA view's (0.260.0) ----
+ * More of the game's words that are pictures, drawn as text in a language that has their lines (ids
+ * <section>.<name>_1 / _2, tools/data/pictures.txt); in English the pictures stay. The picture's object
+ * (the first list) is moved out of sight and the lines drawn in its place, each centred, in font 1:
+ *  - the ENTRY MODE's help lines and questions ("This loads the WORLD TOUR / or the ENTRY CHARACTER
+ *    DATA."): the menus' sprite set (18), kind-0x85 objects, the picture the one their animation (+28)
+ *    is on (its +4). They are placed on the text grid with y up from its foot: the picture's middle is
+ *    224 - y and half its rows below, x less the picture's +6 and half its width on. White, as the MODE
+ *    MENU's descriptions are.
+ *  - the ENTRY DATA view's "You do not have / ISM-PLUS.": sprite set 29, a kind-0x7E object with the
+ *    picture at +84, placed with y down (the middle of its letters 50 above y less the picture's +8 and
+ *    half its rows below; x 5 left of x less its +6 and half its width on, seen on screen), the lines in
+ *    the picture's yellow-to-red, a little smaller. */
+const char *translations_id_own(const char *id);     /* translations.c: an id's line in the language, or NULL */
+
+#define CAP_TEX_W     512
+#define CAP_TEX_H     32
+#define CAP_SLOTS     4
+enum { ON_GRID, ON_SCREEN };
+static const struct { uint8_t kind, set, pic, place; const char *section, *name; } captions[] = {
+    { 0x85, 18, 9, ON_GRID, "entry_mode", "load" }, { 0x85, 18, 10, ON_GRID, "entry_mode", "entry" },
+    { 0x85, 18, 11, ON_GRID, "entry_mode", "view" }, { 0x85, 18, 12, ON_GRID, "entry_mode", "delete" },
+    { 0x85, 18, 13, ON_GRID, "entry_mode", "exit" }, { 0x85, 18, 14, ON_GRID, "entry_mode", "data" },
+    { 0x85, 18, 15, ON_GRID, "entry_mode", "kinds" }, { 0x85, 18, 21, ON_GRID, "entry_mode", "ask_delete" },
+    { 0x85, 18, 22, ON_GRID, "entry_mode", "overwrite" }, { 0x85, 18, 23, ON_GRID, "entry_mode", "network" },
+    { 0x7E, 29, 100, ON_SCREEN, "entry_data", "no_ism_plus" },
+};
+#define N_CAPTIONS (int)(sizeof captions / sizeof *captions)
+#define SCREEN_SCALE  0.8f                  /* (ON_SCREEN: the picture's letters are smaller than font 1's) */
+
+static uint32_t cap_tex, cap_desc, cap_list;
+static struct { int caption, generation, width, lines; } slot[CAP_SLOTS];
+
+static int cap_build(void) {
+    if (cap_tex) return 1;
+    if (!build()) return 0;
+    uint32_t m = rt_alloc_ext(CAP_TEX_W * CAP_TEX_H * 2 * CAP_SLOTS + 0x80, 256, "ENTRY text");
+    if (!m) return 0;
+    cap_tex = m; cap_desc = m + CAP_TEX_W * CAP_TEX_H * 2 * CAP_SLOTS; cap_list = cap_desc + 0x48;
+    memcpy(HOST(cap_desc), HOST(RW(PAGES + 0x14)), 0x44);
+    WW(cap_desc, OUR_PAGE); WW(cap_desc + 4, 0); WW(cap_desc + 0x18, 0x01000000);
+    WW(cap_desc + 0x24, CAP_TEX_W); WW(cap_desc + 0x28, CAP_TEX_H * CAP_SLOTS);
+    uint32_t d0 = RW(TEXT_TEXTURES);
+    WW(cap_list + 8, RW(d0)); WW(cap_list + 12, RW(d0 + 4)); WW(cap_list + 16, OUR_PAGE);
+    WW(cap_list, cap_list + 8); WW(cap_list + 4, 1);
+    for (int i = 0; i < CAP_SLOTS; i++) slot[i].caption = -1;
+    return 1;
+}
+
+/* the fill of caption k's letters at row y of a 16-row line: white, or the ISM-PLUS message's yellow
+   to red */
+static uint16_t cap_fill(int k, int y) {
+    if (captions[k].place != ON_SCREEN) return rgb(0xF8, 0xF8, 0xF8);
+    int t = y < 3 ? 0 : y > 12 ? 9 : y - 3;
+    return rgb(0xF8, 0xE8 - t * 20, 0x40 - t * 4);
+}
+
+/* caption k's lines in the language into slot s; 0 if the language hasn't its first */
+static int cap_make(int s, int k) {
+    char id[64];
+    const char *line[2] = { 0, 0 };
+    for (int j = 0; j < 2; j++) {
+        snprintf(id, sizeof id, "%s.%s_%d", captions[k].section, captions[k].name, j + 1);
+        line[j] = translations_id_own(id);
+    }
+    if (!line[0]) return 0;
+    uint32_t base = cap_tex + (uint32_t)(s * CAP_TEX_W * CAP_TEX_H * 2);
+    memset(HOST(base), 0, CAP_TEX_W * CAP_TEX_H * 2);
+    slot[s].width = 0; slot[s].lines = line[1] && line[1][0] ? 2 : 1;
+    for (int j = 0; j < slot[s].lines; j++) {                /* the longest line: each centred on it */
+        int len = (int)strlen(line[j]);
+        if (len > CAP_TEX_W / GLYPH_W) len = CAP_TEX_W / GLYPH_W;
+        if (len > slot[s].width) slot[s].width = len;
+    }
+    for (int j = 0; j < slot[s].lines; j++) {
+        int len = (int)strlen(line[j]);
+        if (len > CAP_TEX_W / GLYPH_W) len = CAP_TEX_W / GLYPH_W;
+        int x0 = (slot[s].width - len) * GLYPH_W / 2;
+        for (int i = 0; i < len; i++) for (int y = 0; y < GLYPH_H; y++) for (int x = 0; x < GLYPH_W; x++) {
+            uint16_t p = font1((unsigned char)line[j][i], x, y);
+            if (!(p >> 15)) continue;
+            int r = p & 31, g = (p >> 5) & 31, b = (p >> 10) & 31, l = (r * 77 + g * 150 + b * 29) >> 8;
+            WH(base + (uint32_t)(((j * GLYPH_H + y) * CAP_TEX_W + x0 + i * GLYPH_W + x) * 2),
+               l >= 14 ? cap_fill(k, y) : rgb(0x40, 0x40, 0x50));
+        }
+    }
+    return 1;
+}
+
+/* slot s's lines centred on (mid_x, mid_y) of the text grid, at scale */
+static void cap_quad(Cpu *c, int s, float mid_x, float mid_y, float scale) {
+    float w = (float)(slot[s].width * GLYPH_W) * scale, h = (float)(slot[s].lines * GLYPH_H) * scale;
+    float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
+    float x = mid_x - w / 2, y = mid_y - h / 2;
+    uint32_t xy = prim + 0x10, col = xy + 0x10, uv = col + 0x10;
+    int x0 = (int)(x * sx + ox + 0.5f), y0 = (int)(y * sy + oy + 0.5f);
+    int x1 = (int)((x + w) * sx + ox + 0.5f), y1 = (int)((y + h) * sy + oy + 0.5f);
+    int v0 = s * CAP_TEX_H, v1 = v0 + slot[s].lines * GLYPH_H, u1 = slot[s].width * GLYPH_W;
+    WH(xy + 0, x0); WH(xy + 2, y0); WH(xy + 4, x1); WH(xy + 6, y0); WH(xy + 8, x1); WH(xy + 0xA, y1); WH(xy + 0xC, x0); WH(xy + 0xE, y1);
+    for (int i = 0; i < 4; i++) WW(col + 4u * (uint32_t)i, 0xFFFFFFFFu);
+    WH(uv + 0, 0); WH(uv + 2, v0); WH(uv + 4, u1); WH(uv + 6, v0); WH(uv + 8, u1); WH(uv + 0xA, v1); WH(uv + 0xC, 0); WH(uv + 0xE, v1);
+    WW(prim, xy); WW(prim + 4, col); WW(prim + 8, uv); WW(prim + 0xC, 4);
+    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x80000060u; c->f[12] = fbits(LAYER);
+    c->r[31] = 0x0880B0E8; f_089E1618(c);
+}
+
+/* the picture object o shows, by how its kind keeps it (-1: none) */
+static int shown_picture(uint32_t o, int kind) {
+    if (kind != 0x85) return (int)RH(o + 84);
+    uint32_t a = RW(o + 28);
+    return a >= 0x08800000u && a < 0x0A000000u ? (int)RH(a + 4) : -1;
+}
+
+/* selectscreen.c, at the end of the text pass (after the MODE MENU's) */
+void translations_captions_draw(Cpu *c) {
+    struct { uint32_t o; int k; } on[CAP_SLOTS]; int n = 0;
+    for (uint32_t i = 0; i < 32 && n < CAP_SLOTS; i++) {
+        uint32_t o = SPRITES + 0xC0u * i;
+        if (!RB(o)) continue;
+        int kind = RB(o + 2), set = (int)RH(o + 86), k = 0;
+        while (k < N_CAPTIONS && (captions[k].kind != kind || captions[k].set != set)) k++;
+        if (k == N_CAPTIONS) continue;                       /* (no caption of this kind and set) */
+        int pic = shown_picture(o, kind);
+        k = 0;
+        while (k < N_CAPTIONS && (captions[k].kind != kind || captions[k].set != set || captions[k].pic != pic)) k++;
+        int16_t y = (int16_t)RH(o + 22);
+        if (k == N_CAPTIONS || !RB(o + 1)) { if (y >= AWAY / 2) away(o + 22, 0); continue; }
+        on[n].o = o; on[n].k = k; n++;
+    }
+    if (!n) return;
+    int gen = translations_generation();
+    if (!cap_build()) return;
+    int drawn = 0;
+    uint32_t keep_r[32], keep_f12 = c->f[12];
+    uint32_t e = PAGES + 0x18u * OUR_PAGE, keep_page[6];
+    for (int j = 0; j < n; j++) {
+        int k = on[j].k;
+        if (slot[j].caption != k || slot[j].generation != gen) {
+            slot[j].generation = gen;
+            slot[j].caption = cap_make(j, k) ? k : -2 - k;
+        }
+        uint32_t o = on[j].o;
+        if (slot[j].caption != k) { away(o + 22, 0); continue; }
+        away(o + 22, 1);
+        int16_t x = (int16_t)RH(o + 18), y = (int16_t)(RH(o + 22) - AWAY);
+        uint32_t pics = RW(MENU_SPRITES + 4u * captions[k].set), pe = pics + 12u * captions[k].pic;
+        int cols = (int)RB(pe + 4), rows = (int)RB(pe + 5), ax = (int)RB(pe + 6), ay = (int)RB(pe + 8);
+        if (!drawn) {
+            memcpy(keep_r, c->r, sizeof keep_r);
+            for (int i = 0; i < 6; i++) keep_page[i] = RW(e + 4u * (uint32_t)i);
+            WW(e, cap_tex); WW(e + 4, cap_tex); WW(e + 8, 0); WW(e + 0xC, 0); WW(e + 0x10, 0x80000000u); WW(e + 0x14, cap_desc);
+            c->r[4] = cap_list; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
+            drawn = 1;
+        }
+        if (captions[k].place == ON_GRID) cap_quad(c, j, (float)(x - ax + cols * 8), (float)(224 - y + rows * 8), 1.0f);
+        else {
+            float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
+            float px = (float)(x - ax - 5 + cols * 8), py = (float)(y - ay - 50 + rows * 8);   /* (where its letters sit) */
+            cap_quad(c, j, (px - ox) / sx, (py - oy) / sy, SCREEN_SCALE);
+        }
+    }
+    if (!drawn) return;
     c->r[4] = TEXT_TEXTURES; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     for (int i = 0; i < 6; i++) WW(e + 4u * (uint32_t)i, keep_page[i]);
     memcpy(c->r, keep_r, sizeof keep_r); c->f[12] = keep_f12;
