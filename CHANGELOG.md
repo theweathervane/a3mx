@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.255.0
+### For players
+- Nothing changes in the game. A player's download still keeps its ISO in `imports/psp/` and its tools beside the launcher.
+
+### Technical
+- **Discs and tools shared by several checkouts:** two environment variables name folders every checkout can use, so the ISOs and `.tools/` no longer have to be copied into each one. With neither set, everything is as before. docs/BUILDING.md, "Several checkouts: shared discs and tools".
+- `A3MX_IMPORTS_DIR`: a folder holding `psp/` and `ps2/`, looked in before the checkout's own `imports/`. Read by `tools/extract_assets.py` (`imports_dirs`, so `build.cmd` / `build.sh` too), `tools/anthology.py` (`iso_dirs`) and so `anthology_hawk.py` / `_hud.py` / `_numbers.py` / `_d06.py`, and the launcher (the empty ISO field's pick, the hint under it and **Browse...**'s starting folder for both discs).
+- `A3MX_TOOLS_DIR` (the tools scripts and CMake's SDL3 already read it) is now read by the game too: librashader is looked for in its `librashader/` (and in it directly) after `--librashader`, `A3MX_LIBRASHADER` and beside the game, before `.tools/` beside the work folder; FILTER's shaders come from its `slang-shaders/` when that folder exists and neither `--shaders` nor `A3MX_SHADERS_DIR` is given (`shader_gl.c`, `shader_list.c`).
+- The launcher no longer clears `A3MX_TOOLS_DIR` for the build when Paths' **Build tools** is empty: the variable it started with is the default (shown as that row's hint), and the game, the Dependencies tab and Get librashader use the same folder.
+
 ## 0.253.0
 ### For players
 - **GAME OPTION on two pages, with help under every row:** page 1 has DIFFICULTY, TIME, ROUNDS, DAMAGE, SPEED and S.C. GAUGE, page 2 MODE SELECT, PLAYER SIDE, BGM VOLUME and S.E.VOLUME, both ending with DEFAULT and EXIT. L / R turn the page anywhere, and so do left / right on DEFAULT and EXIT, as on EX. SETTING; the page number and side arrows show there is another page. DEFAULT still resets every row on both pages.

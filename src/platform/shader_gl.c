@@ -45,7 +45,7 @@ const char *shader_describe(void) {
 /* librashader_ld.h looks for the library by its bare name only. Ours is usually not on the system's
  * search path (it sits beside the game or in .tools/), so the loader's own call is pointed at
  * lib_open(), which tries those places first and the bare name last. */
-static char lib_tried[5][1100]; static int lib_tried_n;
+static char lib_tried[7][1100]; static int lib_tried_n;
 static char lib_found[1100];
 #ifdef _WIN32
 #include <windows.h>
@@ -144,6 +144,11 @@ void shader_gl_init(void *(*getproc)(const char *), const char *work) {
     if (shader_lib_arg) snprintf(lib_tried[lib_tried_n++], sizeof lib_tried[0], "%s", shader_lib_arg);
     if (env && *env) snprintf(lib_tried[lib_tried_n++], sizeof lib_tried[0], "%s", env);
     snprintf(lib_tried[lib_tried_n++], sizeof lib_tried[0], "%s" LIB_NAME, beside);
+    const char *tools = getenv("A3MX_TOOLS_DIR");   /* a tools folder shared by several checkouts (tools/build.py's) */
+    if (tools && *tools) {
+        snprintf(lib_tried[lib_tried_n++], sizeof lib_tried[0], "%s/librashader/" LIB_NAME, tools);
+        snprintf(lib_tried[lib_tried_n++], sizeof lib_tried[0], "%s/" LIB_NAME, tools);
+    }
     snprintf(lib_tried[lib_tried_n++], sizeof lib_tried[0], "%s.tools/librashader/" LIB_NAME, beside);
     snprintf(lib_tried[lib_tried_n++], sizeof lib_tried[0], "%s.tools/" LIB_NAME, beside);          /* (put in the tools folder itself) */
     /* where the shaders may be (shader_list.c) */

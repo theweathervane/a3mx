@@ -53,6 +53,30 @@ ctest --preset release
 build/a3mx --work work
 ```
 
+### Several checkouts: shared discs and tools
+
+Working in several checkouts at once, you don't have to copy your discs and `.tools/` into each one.
+Two environment variables name folders they all share; with neither set, each checkout uses its own
+`imports/` and `.tools/` as above.
+
+| Variable | The folder | Read by |
+|---|---|---|
+| `A3MX_IMPORTS_DIR` | holds `psp/` (your PSP ISOs) and `ps2/` (the Anthology disc), as `imports/` does. Looked in first, then the checkout's own `imports/` | `tools/extract_assets.py` (and so `build.cmd` / `build.sh`), `tools/anthology*.py`, the launcher's ISO field and **Browse...** |
+| `A3MX_TOOLS_DIR` | the tools folder, in place of `.tools/`: LLVM-MinGW, CMake, Ninja, SDL3, librashader and FILTER's `slang-shaders/` | `tools/build.py` and the other tools scripts, CMake (SDL3), the launcher (its **Build tools** folder when that is empty) and the game (librashader and the shaders, before `.tools/` beside the work folder) |
+
+On Windows, set them once for your account (new terminals and the launcher pick them up; a terminal
+already open does not):
+
+```
+setx A3MX_IMPORTS_DIR C:\_Repos\_imports
+setx A3MX_TOOLS_DIR C:\_Repos\_tools
+```
+
+Linux and macOS: `export A3MX_IMPORTS_DIR=~/a3mx-imports A3MX_TOOLS_DIR=~/a3mx-tools` in your shell's
+profile. To fill the shared folders, move or copy `imports/psp`, `imports/ps2` and the contents of `.tools/`
+from a checkout that has them. A tools folder named by `A3MX_TOOLS_DIR` is never deleted by `--clean`.
+Each checkout still has its own `work/` and `assets/`: they are extracted from the disc on its first build.
+
 ## The launcher
 
 One window over the same build, for when you'd rather click than type. A release's download for your
@@ -69,7 +93,7 @@ shortcut unless you ask. Nothing compiled is committed to the repository.
 | Part | What it does |
 |---|---|
 | top | the project's picture (hover over it for the version), then the tabs across, each a small pixel picture over its name. The colours follow the system's light or dark setting. |
-| **Paths** | **Your ISO**, typed or picked with **Browse...** (empty: the US one in `imports/psp/`), with the disc's flag from its program's checksum; only the US disc builds. The folders for **Saves**, **Configs**, **Logs** and the **Build tools**: each can be typed or browsed for, **Open** shows it, and **Defaults** puts every path back. They're kept in `launcher.ini`; changing a folder doesn't move what was in the old one. **Create a Desktop shortcut** / **Start menu shortcut** make one only when pressed. ![Paths](images/launcher-paths.png) |
+| **Paths** | **Your ISO**, typed or picked with **Browse...** (empty: the US one in `imports/psp/`, `A3MX_IMPORTS_DIR`'s first), with the disc's flag from its program's checksum; only the US disc builds. The folders for **Saves**, **Configs**, **Logs** and the **Build tools**: each can be typed or browsed for, **Open** shows it, and **Defaults** puts every path back. They're kept in `launcher.ini`; changing a folder doesn't move what was in the old one. **Create a Desktop shortcut** / **Start menu shortcut** make one only when pressed. ![Paths](images/launcher-paths.png) |
 | **Dependencies** | **Check build dependencies** lists what the build needs on this system (from `tools/data/pins.json`) with a green tick for each one that is here (on Linux, also pkg-config and the window and sound
 libraries, which come from your package manager). Anything missing is listed with its address, its SHA-256 and the folder it goes into, and nothing is downloaded until you agree, with the button at the top (asked again only if the pinned list changes). **Consent**, at the bottom, says what has been agreed and holds the FILTER setting's shaders and library, each its own agreement, only if you want them. Run or Build with something missing sends you here first. ![Dependencies](images/launcher-dependencies.png) |
 | **Inputs** | Bring your own device: **Current** (the MODE MENU's bubbles now), then under **Configuration** for each of four players the pad icon, a **Control Type** (Keyboard, Controller, Keyboard/Controller, None, Automatic; player 1 Keyboard and the rest None to start), and **Configure**: a window, resizable, with **Test input** (**Test** shows the pad icon beside each button pressed and colours what pressed it) and **Configuration** (the keys and controller buttons, with **Default All** and **Unset All** under each column) ([INPUTS.md](INPUTS.md)). ![Inputs](images/launcher-inputs.png) ![Configure](images/launcher-inputs-configure.png) |
@@ -155,7 +179,7 @@ with `--work work` and the Game options: a start for the download-and-run releas
 |---|---|
 | `--run` | start the game after building |
 | `--preset release\|debug\|watch\|headless` | which build (default `release`) |
-| `--iso PATH` | your ISO, if it is not in `imports/psp/`; extracted again only if it is not the disc already in `work/` |
+| `--iso PATH` | your ISO, if it is not in `imports/psp/` (or `A3MX_IMPORTS_DIR`'s `psp/`, [above](#several-checkouts-shared-discs-and-tools)); extracted again only if it is not the disc already in `work/` |
 | `--extract` | extract the disc again (after changing the analysis tools) |
 | `--no-extensions` | build without the extensions (the PSP program alone) into `<preset folder>-noext/`, e.g. `build-noext/` ([below](#without-the-extensions)) |
 | `--test` | run the tests after building |
@@ -309,7 +333,7 @@ How to decompile a function, and what to do when parity fails: [DECOMPILING.md](
 | Option | |
 |---|---|
 | `--region us` / `--region jp` | which disc (default `us`). JP goes to `work-jp/` and is not buildable yet. |
-| `--iso PATH` | the ISO, instead of searching `imports/psp/` (also `A3MX_ISO`) |
+| `--iso PATH` | the ISO, instead of searching `A3MX_IMPORTS_DIR`'s `psp/` and `imports/psp/` (also `A3MX_ISO`) |
 | `--work DIR` | output folder |
 | `--verify-only` | check the disc and stop |
 | `--no-pac` | do not unpack the `.pac` archives into `assets/` |
@@ -403,8 +427,8 @@ leaves a normal one's settings and saves alone. The parity tests run both ways (
 
 | Folder | What | Safe to delete? |
 |---|---|---|
-| `imports/psp/` | your ISOs | yours |
-| `.tools/` | downloaded build tools and Python (Windows) | yes: downloaded again |
+| `imports/psp/` | your ISOs (or in `A3MX_IMPORTS_DIR`) | yours |
+| `.tools/` | downloaded build tools and Python (Windows), unless `A3MX_TOOLS_DIR` names a shared folder | yes: downloaded again |
 | `saves/`, `configs/`, `logs/`, `launcher/` | only if your a3mx folder can't be written: **your saves and settings** are normally in `%APPDATA%\a3mx` and its equivalents ([SAVES.md](SAVES.md)) | no: kept by `--clean` |
 | `work/`, `work-jp/` | the disc's files and the analysis (saves were here before 0.44.0, and are moved to your a3mx folder once) | yes: extracted again |
 | `assets/<region>/` | extracted assets; **your edits**, which the game loads | yes, if you have not edited anything: extracted again |

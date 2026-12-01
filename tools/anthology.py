@@ -31,18 +31,26 @@ import subprocess
 import sys
 
 SECTOR = 2048
-DEFAULT_ISO_DIR = os.path.join("imports", "ps2")
+DEFAULT_ISO_DIR = os.path.join("imports", "ps2")   # the checkout's own, after A3MX_IMPORTS_DIR's ps2/ (iso_dirs)
 KNOWN_SHA1 = {"906b23e96a591d0bdc87201dacdef1ff7c875494": "Street Fighter Alpha Anthology (US) SLUS-21317 v1.01"}
+
+
+def iso_dirs():
+    """Where the Anthology disc is looked for, in order: A3MX_IMPORTS_DIR's ps2/ (a folder of discs shared
+    by several checkouts), then imports/ps2/ in the checkout."""
+    shared = os.environ.get("A3MX_IMPORTS_DIR")
+    return ([os.path.join(shared, "ps2")] if shared else []) + [DEFAULT_ISO_DIR]
 
 
 def find_iso(path):
     if path:
         return path
-    if os.path.isdir(DEFAULT_ISO_DIR):
-        for name in sorted(os.listdir(DEFAULT_ISO_DIR)):
-            if name.lower().endswith(".iso"):
-                return os.path.join(DEFAULT_ISO_DIR, name)
-    sys.exit(f"no .iso in {DEFAULT_ISO_DIR}/; pass --iso")
+    for d in iso_dirs():
+        if os.path.isdir(d):
+            for name in sorted(os.listdir(d)):
+                if name.lower().endswith(".iso"):
+                    return os.path.join(d, name)
+    sys.exit("no .iso in %s; pass --iso" % " or ".join(iso_dirs()))
 
 
 class Iso:

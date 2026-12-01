@@ -160,7 +160,7 @@ def psp_picture_rows(fighter, n):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--iso', help='your Street Fighter Alpha Anthology (US) disc image (default: the .iso in imports/ps2/)')
+    ap.add_argument('--iso', help='your Street Fighter Alpha Anthology (US) disc image (default: the .iso in imports/ps2/, the one in A3MX_IMPORTS_DIR first)')
     ap.add_argument('--out', default=os.path.join(ROOT, 'assets', 'us', 'anthology', 'hawk_walkback'))
     ap.add_argument('--work', default=os.path.join(ROOT, 'work'), help='your PSP disc, extracted (tools/extract_assets.py)')
     ap.add_argument('--psp-pac', help="the PSP's T. Hawk archive (default: pl23_u.pac in --work): its palette for the PNGs, "

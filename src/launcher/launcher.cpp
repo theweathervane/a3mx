@@ -455,6 +455,11 @@ struct App {
     std::string settings_path;
     std::string root;               /* the source checkout (has tools/build.py), or "" */
     std::string base;               /* the launcher's own folder */
+    /* folders shared by several checkouts, from the environment the launcher started in (docs/BUILDING.md):
+       A3MX_TOOLS_DIR, the tools folder when Paths' Build tools is empty, and A3MX_IMPORTS_DIR, whose psp/
+       and ps2/ are looked in before the checkout's imports/ */
+    std::string env_tools = getenv("A3MX_TOOLS_DIR") ? getenv("A3MX_TOOLS_DIR") : "";
+    std::string env_imports = getenv("A3MX_IMPORTS_DIR") ? getenv("A3MX_IMPORTS_DIR") : "";
     Console console;
     Child child;
     bool game_running = false;      /* the build is over and the game is playing: Stop is off */
@@ -561,7 +566,15 @@ struct App {
         const std::string *o = !strcmp(sub, "saves") ? &set.saves_dir : !strcmp(sub, "configs") ? &set.configs_dir : !strcmp(sub, "logs") ? &set.logs_dir : NULL;
         return o && !o->empty() ? *o : join(user_root, sub);
     }
-    std::string tools_dir() const { return set.tools_dir.empty() ? join(home_dir(), ".tools") : set.tools_dir; }
+    std::string tools_setting() const { return set.tools_dir.empty() ? env_tools : set.tools_dir; }   /* "": .tools/ */
+    std::string tools_dir() const { return tools_setting().empty() ? join(home_dir(), ".tools") : tools_setting(); }
+    /* where discs of a kind ("psp" or "ps2") are looked for: A3MX_IMPORTS_DIR's, then the checkout's imports/ */
+    std::vector<std::string> imports_dirs(const char *kind) const {
+        std::vector<std::string> d;
+        if (!env_imports.empty()) d.push_back(join(env_imports, kind));
+        if (!root.empty()) d.push_back(join(join(root, "imports"), kind));
+        return d;
+    }
     std::string controls_path() const { return join(user_dir("configs"), "inputs.cfg"); }
     /* --features: "none" for the PSP original; otherwise the launcher's three that are ticked, and
        "settings": every other extension as the game's EX. SETTING has it (a3mx.cfg) */
@@ -613,19 +626,21 @@ struct App {
         work_line = "In work/: " + json_string(j, "title") + " (" + json_string(j, "serial") + " v" + json_string(j, "version") + "), from " + json_string(j, "iso");
     }
 
-    /* which ISO to check: the field's, or (empty) the US one in imports/psp/, as build.py would pick */
+    /* which ISO to check: the field's, or (empty) the US one in imports/psp/ (A3MX_IMPORTS_DIR's first), as
+       build.py would pick */
     void choose_disc() {
         std::string want = set.iso;
         bool imports = false;
         imports_note.clear();
         if (want.empty() && !root.empty()) {
-            std::string dir = join(root, "imports/psp");
-            int n = 0;
-            char **found = is_dir(dir) ? SDL_GlobDirectory(dir.c_str(), "*.iso", SDL_GLOB_CASEINSENSITIVE, &n) : NULL;
             std::vector<std::string> isos;
             std::string key;
-            for (int i = 0; found && i < n; i++) { isos.push_back(join(dir, found[i])); key += isos.back() + "=" + stamp(isos.back()) + ";"; }
-            if (found) SDL_free(found);
+            for (const std::string &dir : imports_dirs("psp")) {
+                int n = 0;
+                char **found = is_dir(dir) ? SDL_GlobDirectory(dir.c_str(), "*.iso", SDL_GLOB_CASEINSENSITIVE, &n) : NULL;
+                for (int i = 0; found && i < n; i++) { isos.push_back(join(dir, found[i])); key += isos.back() + "=" + stamp(isos.back()) + ";"; }
+                if (found) SDL_free(found);
+            }
             if (key != imports_key) {                 /* the folder changed: pick again (reads each program) */
                 imports_key = key;
                 imports_pick.clear();
@@ -634,7 +649,8 @@ struct App {
             }
             want = imports_pick;
             imports = !want.empty();
-            if (want.empty()) imports_note = "No ISO in imports/psp/: choose yours with Browse...";
+            if (want.empty()) imports_note = env_imports.empty() ? "No ISO in imports/psp/: choose yours with Browse..."
+                                                                : "No ISO in " + join(env_imports, "psp") + " (A3MX_IMPORTS_DIR) or imports/psp/: choose yours with Browse...";
         }
         std::string st = stamp(want);
         if (want != disc_path || st != disc_stamp) {
@@ -692,11 +708,11 @@ struct App {
         if (!set.saves_dir.empty()) { game.push_back("--dir-saves"); game.push_back(set.saves_dir); }
         if (!set.configs_dir.empty()) { game.push_back("--dir-configs"); game.push_back(set.configs_dir); }
         if (!set.logs_dir.empty()) { game.push_back("--dir-logs"); game.push_back(set.logs_dir); }
-        if (!set.tools_dir.empty()) {         /* FILTER's shaders, when the tools aren't in .tools beside the game */
-            game.push_back("--shaders"); game.push_back(join(set.tools_dir, "slang-shaders"));
+        if (!tools_setting().empty()) {       /* FILTER's shaders, when the tools aren't in .tools beside the game */
+            game.push_back("--shaders"); game.push_back(join(tools_setting(), "slang-shaders"));
         }
         {   /* FILTER's library, wherever the Dependencies tab found it (deps.cpp: librashader_places) */
-            std::string lib = where_librashader(root, set.tools_dir);
+            std::string lib = where_librashader(root, tools_setting());
             if (!lib.empty()) { game.push_back("--librashader"); game.push_back(lib); }
         }
         game.push_back("--log-level"); game.push_back(LOG_ARGS[set.log_level]);
@@ -767,7 +783,7 @@ struct App {
     /* ---- Dependencies: what the build needs, and which of it is here */
     void check_deps(bool say) {
         if (root.empty()) { deps.clear(); deps_err = no_folder_hint(); deps_checked = true; return; }
-        deps = deps_list(root, set.tools_dir, deps_err);
+        deps = deps_list(root, tools_setting(), deps_err);
         deps_checked = true;
         if (!say) return;
         if (!deps_err.empty()) { console.note("Dependencies: " + deps_err, K_ERROR); return; }
@@ -903,8 +919,8 @@ struct App {
         status = "Getting librashader..."; status_kind = K_NOTE;
     }
     void set_child_env() {
-        if (set.tools_dir.empty()) SDL_unsetenv_unsafe("A3MX_TOOLS_DIR");
-        else SDL_setenv_unsafe("A3MX_TOOLS_DIR", set.tools_dir.c_str(), 1);     /* tools/build.py */
+        if (tools_setting().empty()) SDL_unsetenv_unsafe("A3MX_TOOLS_DIR");
+        else SDL_setenv_unsafe("A3MX_TOOLS_DIR", tools_setting().c_str(), 1);   /* tools/build.py (and the game's FILTER) */
         SDL_setenv_unsafe("A3MX_USER_DIR", user_root.c_str(), 1);                 /* the game, however it is started */
     }
 
@@ -1090,13 +1106,13 @@ struct App {
     void browse_anthology() {
         static const SDL_DialogFileFilter filters[] = { { "PS2 disc image (*.iso)", "iso" }, { "All files", "*" } };
         dialog_for = 2;
-        std::string where = set.anthology_iso.empty() ? (root.empty() ? base : join(root, "imports/ps2/")) : parent(set.anthology_iso);
+        std::string where = set.anthology_iso.empty() ? (imports_dirs("ps2").empty() ? base : imports_dirs("ps2")[0] + "/") : parent(set.anthology_iso);
         SDL_ShowOpenFileDialog(on_dialog, this, window, filters, 2, where.empty() ? NULL : where.c_str(), false);
     }
     void browse() {
         static const SDL_DialogFileFilter filters[] = { { "PSP disc image (*.iso)", "iso" }, { "All files", "*" } };
         dialog_for = 0;
-        std::string where = set.iso.empty() ? (root.empty() ? base : join(root, "imports/psp/")) : parent(set.iso);
+        std::string where = set.iso.empty() ? (imports_dirs("psp").empty() ? base : imports_dirs("psp")[0] + "/") : parent(set.iso);
         SDL_ShowOpenFileDialog(on_dialog, this, window, filters, 2, where.empty() ? NULL : where.c_str(), false);
     }
 
@@ -1378,7 +1394,7 @@ struct App {
         label("PSP ISO", lw);
         float browse_w = em * 6.0f, fw = flag_width(h);
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - browse_w - fw - ImGui::GetStyle().ItemSpacing.x * 2);
-        std::string hint = disc_from_imports ? "empty: " + base_name(disc_path) + " in imports/psp/" : repo ? "empty: the ISO in imports/psp/" : "not used: the game reads work/";
+        std::string hint = disc_from_imports ? "empty: " + base_name(disc_path) + " in " + parent(disc_path) : repo ? "empty: the ISO in imports/psp/" : "not used: the game reads work/";
         if (ImGui::InputTextWithHint("##iso", hint.c_str(), iso_buf.data(), iso_buf.size())) { set.iso = iso_buf.data(); disc_polled = 0; }
         if (ImGui::IsItemDeactivatedAfterEdit()) settings_save(set, settings_path);
         ImGui::SetItemTooltip("Your PSP disc image's path. Empty: the one in imports/psp/. It is checked as you type: the flag shows whose disc it is");
@@ -1814,7 +1830,7 @@ struct App {
             folder_row("Configs", F_CONFIGS, join(user_root, "configs"), "a3mx.cfg (every setting, by name: it can be edited by hand) and inputs.cfg.", busy);
             folder_row("Logs", F_LOGS, join(user_root, "logs"), "a3mx.log and last_run.txt from the last run of the game, and launcher.log:\nthis console, with every build and download.", busy);
             if (!root.empty())
-                folder_row("Build tools", F_TOOLS, join(root, ".tools"),
+                folder_row("Build tools", F_TOOLS, env_tools.empty() ? join(root, ".tools") : env_tools,
                            "Where the Dependencies tab downloads the compiler, CMake and Ninja (about 250 MB on Windows).\n"
                            "Nothing is installed on the system either way.\n"
                            "(Windows: if Python has to be downloaded too, it always goes into .tools\\python.)", busy);

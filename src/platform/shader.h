@@ -4,11 +4,11 @@
  *
  * What is needed, both outside this repository:
  *   - the library: librashader.dll / .so / .dylib. Looked for, in this order: --librashader FILE (or
- *     A3MX_LIBRASHADER), beside the game, .tools/librashader/ beside the work folder, then wherever the
- *     system finds libraries;
+ *     A3MX_LIBRASHADER), beside the game, librashader/ in A3MX_TOOLS_DIR (a tools folder shared by several
+ *     checkouts), .tools/librashader/ beside the work folder, then wherever the system finds libraries;
  *   - the shaders: libretro's slang-shaders, at the commit pinned in tools/data/pins.json
  *     (python tools/shaders.py fetches them into .tools/slang-shaders/). --shaders DIR (or
- *     A3MX_SHADERS_DIR) names another copy.
+ *     A3MX_SHADERS_DIR) names another copy; A3MX_TOOLS_DIR's slang-shaders/ is used before .tools/'s.
  * With either missing the picture is shown as it always was, and the log says which and where it looked.
  *
  * The filters (0.166.0, shader_list.c), by category:

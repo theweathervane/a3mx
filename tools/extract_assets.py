@@ -7,7 +7,8 @@ Usage:  python tools/extract_assets.py [--region us|jp] [--iso PATH] [--work DIR
   --region jp   Street Fighter Zero 3 Double Upper, ULJM-05082 (extracted and verified; not buildable yet)
 
 Without --iso, every *.iso in imports/psp/ is checked and the one for the region is used, whatever its
-file name. The disc and its program are checked against the known SHA-1s below; an unknown disc stops
+file name. A3MX_IMPORTS_DIR names a folder of discs shared by several checkouts (its psp/ is looked in
+first, then the checkout's own imports/psp/; docs/BUILDING.md). The disc and its program are checked against the known SHA-1s below; an unknown disc stops
 here, because the analysis, the hooks and the decompiled code are all written for one exact program.
 
 Writes (all git-ignored):
@@ -151,16 +152,28 @@ class Iso:
         return len(self.files)
 
 
+def imports_dirs(kind):
+    """Where the discs of a kind ('psp' or 'ps2') are looked for, in order: A3MX_IMPORTS_DIR's (a folder
+    shared by several checkouts), then the checkout's own imports/."""
+    shared = os.environ.get('A3MX_IMPORTS_DIR')
+    dirs = [os.path.join(shared, kind)] if shared else []
+    own = os.path.join(ROOT, 'imports', kind)
+    if not any(os.path.normcase(os.path.abspath(d)) == os.path.normcase(own) for d in dirs): dirs.append(own)
+    return dirs
+
+
 def find_iso(region):
-    """The ISO in imports/psp/ whose program is this region's, whatever it is called."""
+    """The ISO in imports/psp/ (A3MX_IMPORTS_DIR's first) whose program is this region's, whatever it is called."""
     want = DISCS[region]['boot_sha1']
     seen = []
-    for path in sorted(glob.glob(os.path.join(ROOT, 'imports', 'psp', '*.iso'))):
+    places = imports_dirs('psp')
+    for path in [p for d in places for p in sorted(glob.glob(os.path.join(d, '*.iso')))]:
         try: boot = Iso(path).read('PSP_GAME/SYSDIR/BOOT.BIN')
         except (SystemExit, KeyError): continue
         sha = hashlib.sha1(boot).hexdigest(); seen.append((os.path.basename(path), sha))
         if sha == want: return path
-    msg = 'extract_assets.py: no %s disc (%s) in imports/psp/.' % (DISCS[region]['title'], DISCS[region]['serial'])
+    msg = 'extract_assets.py: no %s disc (%s) in %s.' % (DISCS[region]['title'], DISCS[region]['serial'],
+                                                        ' or '.join(places))
     if seen: msg += ' Found: ' + ', '.join('%s (program %s)' % s for s in seen)
     raise SystemExit(msg + ' Copy your ISO there, or pass --iso.')
 
@@ -306,7 +319,7 @@ def export_assets(region, disc_root, unpack_pacs=True, sprites=False):
 def main():
     ap = argparse.ArgumentParser(description='Extract and verify A3MX from your own ISO.')
     ap.add_argument('--region', choices=sorted(DISCS), default='us')
-    ap.add_argument('--iso', help='the ISO (default: the matching one in imports/psp/)')
+    ap.add_argument('--iso', help="the ISO (default: the matching one in imports/psp/, A3MX_IMPORTS_DIR's first)")
     ap.add_argument('--work', help='output folder (default work/, or work-jp/ for --region jp)')
     ap.add_argument('--verify-only', action='store_true', help='check the disc and stop')
     ap.add_argument('--no-pac', action='store_true', help='do not unpack the .pac archives into assets/')

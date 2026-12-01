@@ -14,7 +14,7 @@ Steps, stopping at the first that fails:
        Linux:   yours (it says what to install if one is missing), and SDL3's development libraries
                 for the window and sound, checked with pkg-config before CMake runs (issue #2).
   2. your disc: python tools/extract_assets.py, the first time (or with --extract): checks the ISO
-     in imports/psp/ (or --iso) and extracts it into work/ and assets/.
+     in imports/psp/ (A3MX_IMPORTS_DIR's psp/ first; or --iso) and extracts it into work/ and assets/.
   3. cmake --preset <preset>, then cmake --build --preset <preset> (CMakePresets.json).
   4. with --test, the tests (ctest); with --run, the game.
 

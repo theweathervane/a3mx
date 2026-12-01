@@ -63,16 +63,20 @@ static FilterEntry *add(int cat, const char *name, const char *path) {
     return e;
 }
 
-/* where the presets are: --shaders, A3MX_SHADERS_DIR, else .tools/slang-shaders beside the work folder */
+/* where the presets are: --shaders, A3MX_SHADERS_DIR, A3MX_TOOLS_DIR's slang-shaders (if there), else
+   .tools/slang-shaders beside the work folder */
 static void find_dirs(void) {
     const char *work = rt_work_dir ? rt_work_dir : "work";
     char beside[1100]; snprintf(beside, sizeof beside, "%s", work);
     size_t k = strlen(beside);
     while (k && (beside[k - 1] == '/' || beside[k - 1] == '\\')) beside[--k] = 0;
     while (k && beside[k - 1] != '/' && beside[k - 1] != '\\') beside[--k] = 0;   /* the folder holding work/, with its slash */
-    const char *senv = getenv("A3MX_SHADERS_DIR");
+    const char *senv = getenv("A3MX_SHADERS_DIR"), *tools = getenv("A3MX_TOOLS_DIR");
+    char shared[1100] = "";
+    if (tools && *tools) snprintf(shared, sizeof shared, "%s/slang-shaders", tools);   /* a tools folder shared by checkouts */
     if (shader_dir_arg) snprintf(shaders_dir, sizeof shaders_dir, "%s", shader_dir_arg);
     else if (senv && *senv) snprintf(shaders_dir, sizeof shaders_dir, "%s", senv);
+    else if (shared[0] && is_dir(shared)) snprintf(shaders_dir, sizeof shaders_dir, "%s", shared);
     else snprintf(shaders_dir, sizeof shaders_dir, "%s.tools/slang-shaders", beside);
     snprintf(repo_catalogue, sizeof repo_catalogue, "%stools/data/shader_catalogue.tsv", beside);
     if (rt_config_dir[0]) snprintf(custom_dir, sizeof custom_dir, "%s/shaders", rt_config_dir);

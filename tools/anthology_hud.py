@@ -68,7 +68,7 @@ def png_rgba(path, w, h, rows):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--iso', help='your Street Fighter Alpha Anthology (US) disc image (default: the .iso in imports/ps2/)')
+    ap.add_argument('--iso', help='your Street Fighter Alpha Anthology (US) disc image (default: the .iso in imports/ps2/, the one in A3MX_IMPORTS_DIR first)')
     ap.add_argument('--out', default=os.path.join(ROOT, 'assets', 'us', 'anthology', 'hud'))
     a = ap.parse_args()
     iso = an.Iso(a.iso or an.find_iso(None))
