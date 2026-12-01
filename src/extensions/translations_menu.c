@@ -171,6 +171,22 @@ static void quad(Cpu *c, float x, float y, float w, float h, int tw, int th) {
     c->r[31] = 0x0880B0E8; f_089E1618(c);
 }
 
+/* The bar's box (the menu's piece of type 0x1B: kind 6 in the 0x94-byte list at 0x092E2B88, its height at
+   +26 in half pixels, 64) a row taller while our lines are in it, so the second line clears its bottom
+   edge (Dan, 2026-12-01: "add that extra row please"); the game's 64 again with its pictures. */
+#define PIECES       0x092E2B88u
+#define BOX_TYPE     0x1B
+#define BOX_H        64
+static void box_taller(int taller) {
+    for (uint32_t i = 0; i < 32; i++) {
+        uint32_t p = PIECES + 0x94u * i;
+        if (!RB(p + 90) || RB(p + 91) != 6 || RB(p + 92) != BOX_TYPE) continue;
+        int h = (int16_t)RH(p + 26);
+        if (taller && h == BOX_H) WH(p + 26, BOX_H + 2);
+        else if (!taller && h == BOX_H + 2) WH(p + 26, BOX_H);
+    }
+}
+
 static void away(uint32_t y_at, int hide) {
     int16_t y = (int16_t)RH(y_at);
     if (hide && y < AWAY / 2) WH(y_at, (uint32_t)(uint16_t)(y + AWAY));
@@ -189,13 +205,14 @@ void translations_mode_menu_draw(Cpu *c) {
     if (n < 0 || n >= N_DESC) return;
     dump(c, o, n);
     int gen = translations_generation();
-    if (!desc_name[n]) { away(o + 22, 0); return; }
+    if (!desc_name[n]) { away(o + 22, 0); box_taller(0); return; }
     if (n != shown || gen != shown_generation) {
         shown_generation = gen;
         shown = translations_id_pair(n) && build() && make(n) ? n : -2 - n;   /* -2 - n: no lines in the language */
     }
-    if (shown != n) { away(o + 22, 0); return; }
+    if (shown != n) { away(o + 22, 0); box_taller(0); return; }
     away(o + 22, 1);                        /* the game's picture out of sight while ours is shown */
+    box_taller(1);
     uint32_t keep_r[32], keep_f12 = c->f[12]; memcpy(keep_r, c->r, sizeof keep_r);
     uint32_t e = PAGES + 0x18u * OUR_PAGE, keep_page[6];
     for (int i = 0; i < 6; i++) keep_page[i] = RW(e + 4u * (uint32_t)i);

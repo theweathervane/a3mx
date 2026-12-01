@@ -91,7 +91,7 @@ save_ok                      = "SALVO?"
 
 [ism_data]
 data                         = "DATI"
-no_data                      = "NESSUN DATO"
+no_data                      = "VUOTO"
 
 [training]
 off                          = "NO"
@@ -183,8 +183,8 @@ tournament_mode              = "     TORNEO       "
 leargue_mode                 = "   CAMPIONATO     "
 
 [battle_setup]
-speed                        = "VELOC.:"
-stage                        = "LIVELLO:"
+speed                        = "VELOC:"
+stage                        = "LIV:"
 normal_2                     = "NORMALE"
 plus                         = "PIU'   "
 reflect                      = "RIFLESSO"
@@ -475,3 +475,22 @@ final_battle_1               = "Sfida il boss finale"
 final_battle_2               = "per la supremazia!"
 score_ranking_1              = "Guarda la classifica"
 score_ranking_2              = "di ogni modalita'."
+
+# FILTER's descriptions and messages (the filters' names and categories stay in English: they are names)
+[filter]
+the_picture_as_it_is_drawn   = "L'IMMAGINE COSI' COME VIENE DISEGNATA"
+crt_geom_a_curved_tube_with_scanlines_and_a_shadow_mask = "CRT-GEOM: TUBO CURVO CON SCANLINE E MASCHERA"
+crt_lottes_bloom_a_shadow_mask_slight_curve = "CRT-LOTTES: BAGLIORE, MASCHERA, LIEVE CURVA"
+crt_royale_the_most_detailed_tube_heavy_wants_a_real_gpu = "CRT-ROYALE: IL TUBO PIU' DETTAGLIATO (PESANTE: VUOLE UNA VERA GPU)"
+crt_guest_advanced_a_sharp_arcade_monitor_look = "CRT-GUEST-ADVANCED: UN NITIDO MONITOR DA SALA GIOCHI"
+zfast_crt_a_light_crt_for_integrated_gpus_and_handhelds = "ZFAST-CRT: UN CRT LEGGERO PER GPU INTEGRATE E PORTATILI"
+light_scanlines              = "SCANLINE LEGGERE"
+strong_scanlines             = "SCANLINE FORTI"
+scanlines_as_the_ossc_line_doubler_draws_them = "SCANLINE COME LE DISEGNA IL DUPLICATORE OSSC"
+dark_heavy_scanlines         = "SCANLINE SCURE E PESANTI"
+xbrz_smooth_pixel_edges      = "XBRZ: BORDI DEI PIXEL SMUSSATI"
+scalefx_smooth_pixel_edges_truer_to_the_pixel_art = "SCALEFX: BORDI SMUSSATI, PIU' FEDELI ALLA PIXEL ART"
+its_preset_is_missing        = "MANCA IL SUO PRESET."
+no_compatible_renderer_found = "NESSUN RENDERER COMPATIBILE."
+no_librashader_not_shown     = "SENZA LIBRASHADER: NON MOSTRATO."
+heavy_wants_a_strong_gpu     = "PESANTE - VUOLE UNA GPU POTENTE."

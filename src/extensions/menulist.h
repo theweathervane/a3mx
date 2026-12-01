@@ -64,7 +64,8 @@ void menu_bar(Cpu *c, int r, int rows);     /* GAME OPTION's green bar on row r 
 #define MENU_POPUP_MID     192
 #define MENU_POPUP_LETTER  12
 #define MENU_POPUP_MIN_W   160
-#define MENU_POPUP_PAD     16               /* the panel's margin round the longest row (8 a side) */
+#define MENU_POPUP_PAD     40               /* the panel's margin round the longest row: 8 a side, and a letter's
+                                               room more each side for other languages (0.250.0; Dan, 2026-12-01) */
 int menu_popup_width(const char *const *rows, int n);   /* the panel's and bar's width for these rows */
 int menu_popup_left(int width);             /* their x, centred on MENU_POPUP_MID */
 int menu_popup_text_x(const char *row);     /* a row's x, centred */

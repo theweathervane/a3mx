@@ -127,7 +127,8 @@ static void text(Cpu *c, uint32_t s, int font, int x, int y, int colour) {
 static int grey_ok;                         /* EX. SETTING's greyed colours are in font 1 (screensetting_text) */
 void f_0880A7B0(Cpu *c);                    /* button symbol a0 (0 Circle, 1 Triangle, 2 Square, 3 Cross, 8 L, 9 R) at a1, a2 */
 #define SYM_CROSS  3
-#define SYM_X      (MENU_X + 8 * 7 + 8)     /* after the longer name, PREVIEW (7 letters of 8), with a gap */
+#define SYM_X      (MENU_X + 8 * 7 + 8)     /* after the longer name, PREVIEW (7 letters of 8), with a gap; further for a
+                                               longer translation */
 static void symbol(Cpu *c, int id, int x, int y) {
     uint32_t keep[8], ra = c->r[31]; memcpy(keep, &c->r[4], sizeof keep);
     c->r[4] = (uint32_t)id; c->r[5] = (uint32_t)x; c->r[6] = (uint32_t)y; f_0880A7B0(c);
@@ -311,8 +312,13 @@ int screensetting_text(Cpu *c, uint32_t a0, int after) {
         else text(c, our_str + 16u * W_FILTERS, 1, MENU_VALUE_X, row_y(R_FILTER), 0xB);
     }
     if (FEATURE(SHADERS)) {                     /* Cross opens them: the game's Cross symbol after the name */
-        symbol(c, SYM_CROSS, SYM_X, row_y(R_FILTER));
-        symbol(c, SYM_CROSS, SYM_X, row_y(R_PREVIEW));
+        /* after the longer of the two names as drawn, in the language chosen (translations.c) */
+        const char *translations_text_of(const char *english);
+        int a = (int)strlen(translations_text_of("FILTER")), b = (int)strlen(translations_text_of("PREVIEW"));
+        int x = MENU_X + 8 * (a > b ? a : b) + 8;
+        if (x < SYM_X) x = SYM_X;
+        symbol(c, SYM_CROSS, x, row_y(R_FILTER));
+        symbol(c, SYM_CROSS, x, row_y(R_PREVIEW));
     }
     if (our_str) {
         uint32_t hs = our_str + 16u * (uint32_t)(W_HUDS + !!rt_hud_edges);

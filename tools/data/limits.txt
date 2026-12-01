@@ -3,9 +3,10 @@
 #
 # [name] width N letters "CHARACTERS" then the English strings it applies to, one a line in quotes.
 #   width    the most letters the place has room for (its box and highlight bar)
-#   letters  the characters its font has; any other is drawn as whatever glyph the font has there
+#   letters  the characters its font has ("*": any); any other is drawn as whatever glyph the font has there
 #            (the pause menu's big font has no full stop: "CONFIG. TASTI" showed an arrow)
-# Every translation is also held to 32 letters (the widest line our menus and the MODE MENU's bar take).
+# Every other translation is held to 32 letters (the widest line our menus and the MODE MENU's bar take);
+# a place listed here has its own width instead.
 
 [pause] width 14 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 "
 # the pause menu in a fight (the game's 1P PAUSE box and pausefilter.c's rows, preview.c's return row)
@@ -20,3 +21,25 @@
 "SCREEN SETTING"
 "YES"
 "NO"
+
+[select_setup] width 6 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :"
+# FREE BATTLE's select screen: SPEED: and STAGE: before their values (TURBO1, the stage's name), in the
+# big font, which has no full stop either ("VELOC.:" showed an arrow, "LIVELLO:" ran into the stage)
+"SPEED:"
+"STAGE:"
+
+[filter_what] width 80 letters "*"
+# FILTER's descriptions: they scroll by when longer than the line (a marquee), so any length up to 80;
+# letters "*": the small font has the punctuation
+"THE PICTURE AS IT IS DRAWN"
+"CRT-GEOM: A CURVED TUBE WITH SCANLINES AND A SHADOW MASK"
+"CRT-LOTTES: BLOOM, A SHADOW MASK, SLIGHT CURVE"
+"CRT-ROYALE: THE MOST DETAILED TUBE (HEAVY: WANTS A REAL GPU)"
+"CRT-GUEST-ADVANCED: A SHARP ARCADE-MONITOR LOOK"
+"ZFAST-CRT: A LIGHT CRT FOR INTEGRATED GPUS AND HANDHELDS"
+"LIGHT SCANLINES"
+"STRONG SCANLINES"
+"SCANLINES AS THE OSSC LINE DOUBLER DRAWS THEM"
+"DARK, HEAVY SCANLINES"
+"XBRZ: SMOOTH PIXEL EDGES"
+"SCALEFX: SMOOTH PIXEL EDGES, TRUER TO THE PIXEL ART"

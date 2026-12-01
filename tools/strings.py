@@ -42,19 +42,24 @@ def read_ranges(path=DATA):
         if line.startswith('source ') and sections:
             sections[-1][1].append(line[7:].strip())
             continue
+        if line.startswith('source_lower ') and sections:       # sentences written in lower case, drawn in capitals
+            sections[-1][1].append('lower:' + line[13:].strip())
+            continue
         m = re.fullmatch(r'([0-9A-Fa-f]{8})-([0-9A-Fa-f]{8})', line)
         if not m or not sections: raise SystemExit('%s:%d: expected [section], LO-HI or source FILE' % (path, n))
         sections[-1][1].append((int(m.group(1), 16), int(m.group(2), 16)))
     return sections
 
 
-SKIP_LINES = re.compile(r'rt_log|rt_warn|rt_debug|printf|fopen|getenv|strcmp|strncmp|#include|asset_index|_key|keys\[')
+SKIP_LINES = re.compile(r'rt_log|rt_warn|rt_debug|fprintf|fopen|getenv|strcmp|strncmp|#include|asset_index|_key|keys\[')
 
 
 def strings_in_source(path):
     """the project's own text in one of our C files: every string literal with two capitals in a row and
     no lower case, '%', '\\' or '_', outside comments and the log, file and setting-name lines (those
     are a3mx.cfg's keys and the like, never drawn). As bytes, in the file's order."""
+    lower = path.startswith('lower:')
+    if lower: path = path[6:]
     src = open(os.path.join(ROOT, path), encoding='utf-8', errors='replace').read()
     src = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group().count('\n'), src, flags=re.S)
     for line in src.split('\n'):
@@ -62,6 +67,9 @@ def strings_in_source(path):
         if SKIP_LINES.search(line): continue
         for m in re.finditer(r'"((?:[^"\\\n]|\\.)*)"', line):
             t = m.group(1).replace('\\"', '"').replace("\\'", "'").replace('\\\\', '\\').encode('latin-1', 'replace')
+            if lower:                                         # (a sentence in lower case: no path, setting or format)
+                if re.search(rb'[a-z]{2}', t) and b' ' in t and not re.search(rb'[/=%\\_]', t) and len(t) < 200: yield t.upper()
+                continue
             if re.search(rb'[A-Z]{2}', t) and not re.search(rb'[a-z%\\_]', t) and len(t) < 200 \
                     and not re.fullmatch(rb'[ A-H]+', t): yield t        # (not a picture drawn in letters)
 
@@ -226,13 +234,14 @@ def check(language, region='us'):
         en = english.get(k)
         if en is None:
             print('%s: %s is not in strings.txt' % (language, k)); problems += 1; continue
-        if len(t) > MAX_LETTERS:
+        placed = [l for l in limits if en in l[3]]           # a place's own width replaces the 32
+        if not placed and len(t) > MAX_LETTERS:
             print('%s: %s is %d letters (at most %d): "%s"' % (language, k, len(t), MAX_LETTERS, t)); problems += 1
         for name, width, letters, which in limits:
             if en not in which: continue
             if len(t) > width:
                 print('%s: %s is drawn in the %s box, %d letters at most: "%s" has %d' % (language, k, name, width, t, len(t))); problems += 1
-            bad = sorted(set(c for c in t if c not in letters))
+            bad = [] if '*' in letters else sorted(set(c for c in t if c not in letters))
             if bad:
                 print('%s: %s is drawn in the %s font, which has no %s: "%s"' % (language, k, name, ' '.join(repr(c) for c in bad), t)); problems += 1
     print('%s: %d line(s), %d problem(s)' % (language, len(theirs), problems))

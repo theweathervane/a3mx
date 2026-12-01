@@ -258,6 +258,12 @@ void filterscreen_text(Cpu *c) {
     else if (cursor > 0 && shader_unavailable()) snprintf(w2, sizeof w2, "NO COMPATIBLE RENDERER FOUND.");
     else if (cursor > 0 && !shader_gl_ready()) snprintf(w2, sizeof w2, "NO LIBRASHADER: NOT SHOWN.");
     else if (e->heavy) snprintf(w2, sizeof w2, "HEAVY - WANTS A STRONG GPU.");
+    /* in the language chosen (translations.c: the descriptions and messages are ids filter.<name>; the
+       filters' names and categories stay as they are, being names) */
+    const char *translations_text_of(const char *english);
+    for (char *w = w1; *w; w++) if (*w >= 'a' && *w <= 'z') *w = (char)(*w - 32);
+    { const char *t = translations_text_of(w1); if (t != w1) snprintf(w1, sizeof w1, "%s", t); }
+    { const char *t = translations_text_of(w2); if (t != w2) snprintf(w2, sizeof w2, "%s", t); }
     text(c, put_marquee(T_WHAT1, w1, WHAT_LEN, tick), 0, LIST_X, WHAT_Y, 9);
     if (w2[0]) text(c, put(T_WHAT2, w2, WHAT_LEN), 0, LIST_X, WHAT_Y + 10, 9);
 }

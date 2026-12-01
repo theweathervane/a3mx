@@ -110,12 +110,13 @@ int pausefilter_options_row(Cpu *c, uint32_t a0, int after) {
 
 /* The panel's and bar's width for the rows shown (menulist.c, menu_popup_width): CONTINUE, BUTTON
    CONFIG, FILTER (with our row) and the last row (MODE MENU, or the PREVIEW's screen, which overran the
-   game's 160: SCREEN SETTING, PLAYER CONFIG; the maintainer, 2026-11-29) */
+   game's 160: SCREEN SETTING, PLAYER CONFIG; the maintainer, 2026-11-29). Since 0.250.0 every pause menu
+   is sized so, in the language chosen, with room to spare (menulist.c), not only ours (Dan, 2026-12-01:
+   "extend for all languages and leave some buffer") */
 static int popup_w(void) {
     const char *rows[4] = { "CONTINUE", "BUTTON CONFIG", on() ? "FILTER" : NULL, preview_on() ? preview_return_name() : "MODE MENU" };
     return menu_popup_width(rows, 4);
 }
-static int popup_ours(void) { return (on() && (long)rt_vblank_count() - seen <= 2) || preview_on(); }
 
 /* its bar (0x088889A0, a0 the bar): after, on our row, once the menu has opened (the game's own +129);
    on the FILTER screen on its cursor's row, as wide */
@@ -123,7 +124,7 @@ static int popup_ours(void) { return (on() && (long)rt_vblank_count() - seen <= 
 #define BAR_W  160
 int screensetting_pause_cursor(Cpu *c, uint32_t o, int after) {
     (void)c;
-    if (!after || !popup_ours() || RB(0x0950FF40u) != 1 || !RB(o + 93) || !RB(o + 129)) return 0;
+    if (!after || RB(0x0950FF40u) != 1 || !RB(o + 93) || !RB(o + 129)) return 0;
     if (!on()) { WH(o + 6, (uint32_t)menu_popup_left(popup_w())); WH(o + 14, (uint32_t)popup_w()); return 0; }   /* (the game's rows: its y) */
     if (filterscreen_in_pause()) {
         WH(o + 6, (uint32_t)filterscreen_bar_x()); WH(o + 14, (uint32_t)filterscreen_bar_w());
@@ -145,7 +146,7 @@ int screensetting_pause_cursor(Cpu *c, uint32_t o, int after) {
 #define BIG_H     (0xE0 - BIG_TOP)
 int pausefilter_panel(Cpu *c, uint32_t o, int after) {
     (void)c;
-    if (!after || !popup_ours() || RB(0x0950FF40u) != 1) return 0;
+    if (!after || RB(0x0950FF40u) != 1) return 0;
     if (!on()) {                                                         /* (the game's three rows: as wide as they need, once grown) */
         if ((int16_t)RH(o + 14) >= BAR_W) { WH(o + 6, (uint32_t)menu_popup_left(popup_w())); WH(o + 14, (uint32_t)popup_w()); }
         return 0;

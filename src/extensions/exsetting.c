@@ -817,7 +817,7 @@ static void players_screen(Cpu *c) {
     mr[PL_PREVIEW].greyed = !preview_ready();                 /* just back from one: greyed for a second, until Cross is let go */
     menu_rows(c, mr, N_PL, pl_row, -1);
     menu_description(c, pl_what[pl_row][0][0] ? pl_what[pl_row][0] : NULL, pl_what[pl_row][1][0] ? pl_what[pl_row][1] : NULL);
-    text(c, STR(S_VERSION), 0, VERSION_X, VERSION_Y, 0xA);
+    /* (no version here since 0.250.0: EX. SETTING's pages only; Dan, 2026-12-01) */
 }
 
 /* CONTROLS: a page a pad, P1 - P4 CONFIG (0.183.0: pages as EX. SETTING's), each the game's BUTTON CONFIG

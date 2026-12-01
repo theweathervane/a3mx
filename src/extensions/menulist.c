@@ -25,9 +25,12 @@ int menu_bar_y(int r, int rows) {
     return 239 - menu_row_y(r, rows);       /* (as GAME OPTION's are: 239 - the row's y) */
 }
 
+/* a row's label as long as it is drawn: in the language chosen (translations.c swaps it as it is drawn),
+   so the values' column and the cross follow a longer or shorter translation (0.250.0) */
 static int label_len(const MenuRow *r) {
+    const char *translations_text_of(const char *english);
     const char *s = r->label ? r->label : r->glabel ? (const char *)HOST(r->glabel) : "";
-    return (int)strnlen(s, 40);
+    return (int)strnlen(translations_text_of(s), 40);
 }
 int menu_value_x(const MenuRow *rows, int n) {
     int x = MENU_VALUE_X;
@@ -110,9 +113,16 @@ int menu_page_step(uint32_t p, int row, int first_plain) {
 }
 void menu_bar(Cpu *c, int r, int rows) { exsetting_list_bar(c, menu_bar_y(r, rows)); }
 
+/* as wide as the longest row needs in English or in the language chosen (translations.c), the margin
+   round it, and never less than the game's 160 */
 int menu_popup_width(const char *const *rows, int n) {
+    const char *translations_text_of(const char *english);
     int w = MENU_POPUP_MIN_W;
-    for (int i = 0; i < n; i++) if (rows[i]) { int need = MENU_POPUP_LETTER * (int)strlen(rows[i]) + MENU_POPUP_PAD; if (need > w) w = need; }
+    for (int i = 0; i < n; i++) if (rows[i]) {
+        int len = (int)strlen(rows[i]), tr = (int)strlen(translations_text_of(rows[i]));
+        int need = MENU_POPUP_LETTER * (tr > len ? tr : len) + MENU_POPUP_PAD;
+        if (need > w) w = need;
+    }
     return w;
 }
 int menu_popup_left(int width) { return MENU_POPUP_MID - width / 2; }

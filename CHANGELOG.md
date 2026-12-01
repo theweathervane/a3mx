@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.250.0
+### For players
+- **The pause menu is wider, in every language:** its panel and highlight bar are as wide as the longest row needs in the language chosen, with a letter's room to spare each side, and never narrower than before. In English the box is a little wider than the PSP's (the room is the same for every language), so CONFIG TASTI and the like sit well inside it.
+- **The MODE MENU's description box is a row taller** while its lines are text (every language, English too), so the second line no longer touches its bottom edge. With the pictures (PSP original) it is the PSP's.
+- **Our menus follow a translation's length:** the values' column and the Cross symbol move along for longer names (SCREEN SETTING's FILTRO and ANTEPRIMA no longer run into their Cross).
+- **FILTER's descriptions and messages translated** (the filters' names and categories stay as they are, being names); in Italian, NO DATA is VUOTO (empty), short enough for its slot.
+- **The version number only on EX. SETTING's pages:** PLAYER CONFIG no longer shows it.
+- **ITALIANO, FREE BATTLE's select screen:** SPEED: and STAGE: are VELOC: and LIV:, as long as the English, so they no longer run into their values; that font has no full stop either (VELOC.: showed an arrow).
+
+### Technical
+- `menulist.c`: `menu_popup_width()` measures each row in English and in the language chosen (`translations_text_of`), the longer of the two; `MENU_POPUP_PAD` 16 -> 40.
+- `menulist.c`: a row's label measured as drawn (`translations_text_of`) for the values' column and the Cross; `screensetting.c`: FILTER's and PREVIEW's Cross after the longer translated name.
+- `translations_menu.c`: the bar's box (the MODE MENU's piece type 0x1B, kind 6 in the list at 0x092E2B88) gets height 66 at +26 (half pixels; the game's 64) while our lines are shown, and 64 again with the pictures.
+- `tools/strings.py`: `source_lower FILE` reads sentences written in lower case and drawn in capitals (FILTER's descriptions in `shader.h`, section `filter`); `snprintf` lines are read too (FILTER's messages); a place in `limits.txt` has its own width instead of the 32 (`letters "*"`: any). `filterscreen.c`: the description and message looked up as drawn (`translations_text_of`) before they are cut or scrolled.
+- `tools/data/limits.txt`: FREE BATTLE's SPEED: and STAGE: (6 letters, no full stop).
+- `pausefilter.c`: the panel and bar are sized by `popup_w()` for every pause menu, not only when FILTER or PREVIEW changes its rows.
+
 ## 0.249.0
 ### For players
 - **More of the game's code sits with the thing it belongs to:** another 1,440 short routine ends (the last steps of the characters', objects' and screens' longer routines) moved out of numbered files into the files for those characters, objects and screens. Nothing plays or looks different.

@@ -96,3 +96,9 @@ source src/extensions/pausefilter.c
 
 [preview]
 source src/extensions/preview.c
+
+# FILTER's descriptions (the built-in filters' "what", shown in capitals); the filters' names and
+# categories are names and stay as they are
+[filter]
+source_lower src/platform/shader.h
+source src/extensions/filterscreen.c
