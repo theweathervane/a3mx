@@ -115,8 +115,9 @@ the section, so EX. SETTING's rows and descriptions are `ex_setting.<name>` and 
 through `game_text` like the game's (menulist.c's `menu_str`), so the same hook swaps them. A row whose
 text is put together at run time (`1` + `P HEALTH`) has no single string to match yet.
 
-Two layout rules follow the text's length: a heading (font 2, centred on x 0xC0 by its English, as
-OPTION MODE and our pages' titles are) is centred again by its translation's length, and code of ours
+Two layout rules follow the text's length: text the game centres on x 0xC0 by its English (headings
+in font 2, the pause menu's rows in font 3, any font whose letter width is known) is centred again by
+its translation's length, and code of ours
 that lays words out by their length asks for the translation's (`translations_text_of`, as PREVIEW's
 PRESS (SELECT) TO JOIN does).
 

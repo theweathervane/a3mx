@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.248.0
+### For players
+- **Centred in any language:** the pause menu's rows (CONFIG TASTI and the like), and any other text the game centres on the screen, are centred by the translation's length, as the headings already were.
+
+### Technical
+- `translations.c`: the re-centring covers every font with a known letter width (fonts 0 - 5: 8, 8, 16, 12, 16, 16; the pause menu is font 3) for text the game centres on x 0xC0 by its English, not only font 2.
+
 ## 0.247.0
 ### For players
 - **ITALIANO, the pause menu fits:** its rows are short enough for the pause box and its highlight, and have no full stop (the pause menu's big font has none, so "CONFIG. TASTI" showed an arrow): CONTINUA, CONFIG TASTI, FILTRO, MENU MODI, and SCHERMO / GIOCATORI for PREVIEW's way back; SI for YES.

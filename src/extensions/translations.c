@@ -364,12 +364,17 @@ int translations_text(Cpu *c, uint32_t a0, int after) {
     uint32_t t = translations_string(a0);
     if (t == a0) return 0;
     c->r[4] = t;
-    /* a heading (font 2, 16 wide a letter) centred on the screen (x 0xC0) by its English's length stays
-       centred with the translation's (Dan, 2026-12-01: "centre alignment of headings always") */
-    if (c->r[5] == 2) {
+    /* text centred on the screen (x 0xC0) by its English's length stays centred with the translation's
+       (Dan, 2026-12-01: "centre alignment of headings always"): headings (font 2, 16 wide a letter), the
+       pause menu's rows (font 3, 12 wide), and the like. The letters' widths by font (the cells of the
+       table at 0x08A04C80); text placed anywhere else is left where the game puts it. */
+    static const int letter_w[6] = { 8, 8, 16, 12, 16, 16 };
+    if (c->r[5] < 6) {
+        int w = letter_w[c->r[5]];
         int en = (int)strnlen((const char *)HOST(a0), MAX_TEXT), tr = (int)strnlen((const char *)HOST(t), MAX_TEXT);
-        int mid = (int16_t)c->r[6] + 8 * en;
-        if (mid >= 0xC0 - 4 && mid <= 0xC0 + 4) c->r[6] = (uint32_t)(int32_t)(mid - 8 * tr);
+        int twice_mid = 2 * (int16_t)c->r[6] + w * en;               /* (in half pixels) */
+        if (twice_mid >= 2 * 0xC0 - w && twice_mid <= 2 * 0xC0 + w)
+            c->r[6] = (uint32_t)(int32_t)((2 * 0xC0 - w * tr) / 2);
     }
     return 0;
 }
