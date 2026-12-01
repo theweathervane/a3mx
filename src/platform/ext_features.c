@@ -104,7 +104,7 @@ const char *features_spec(void) { return spec; }
 
 /* An extension's function is named after its file: exsetting_option_menu is exsetting.c's. */
 static const struct { const char *prefix; int feature; } BY_PREFIX[] = {
-    { "bootmsg_", FEAT_SAVES }, { "sysdata_", FEAT_SAVES },
+    { "bootmsg_", FEAT_SAVES }, { "sysdata_", FEAT_SAVES }, { "saves_", FEAT_SAVES },
     { "exsetting_", FEAT_MENUS }, { "screensetting_", FEAT_MENUS }, { "gameoption_", FEAT_MENUS },
     { "hooks_", FEAT_MULTIPLAYER }, { "selectscreen_", FEAT_MULTIPLAYER }, { "netplay_", FEAT_MULTIPLAYER },
     { "playercfg_", FEAT_MENUS },

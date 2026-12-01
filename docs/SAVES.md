@@ -37,8 +37,9 @@ saves as on a PSP, to the emulated memory stick (`saves/ms0/PSP/SAVEDATA/ULUS100
 folder, or under `--save-dir`), shows its own save messages and questions, and leaves `a3mx.cfg` / `a3mx.dat` alone
 ([BUILDING.md](BUILDING.md#without-the-extensions)).
 
-Both files are written whenever the game saves (AUTO SAVE is always on: leaving a mode or OPTION
-MODE saves). `a3mx.cfg` is also written when you leave EX. SETTING or a P1 - P4 CONFIG screen, and
+Both files are written whenever the game saves: leaving a mode or OPTION MODE, World Tour's SAVE,
+ENTRY and EDIT MODE, before the continue screen, as the PSP's AUTO SAVE would (it is always on and has
+no row any more). `a3mx.cfg` is also written when you leave EX. SETTING or a P1 - P4 CONFIG screen, and
 both are written when the program closes, so a setting is never lost.
 
 `work/` holds only what can be made again from your disc, so it can be deleted at any time
@@ -63,11 +64,12 @@ the log says so.
 ## OPTION MODE > SAVE LOAD
 
 Under the rows, the row's description in the small font (0.253.0, as EX. SETTING's); a message after
-SAVE, LOAD, DELETE, IMPORT or EXPORT shows in its place for five seconds.
+DELETE, IMPORT or EXPORT shows in its place for five seconds. The game's own SAVE, LOAD and AUTO SAVE
+rows are gone (the saves rework): the game saves by itself whenever it would on a PSP, and AUTO SAVE
+was the PSP's switch for that.
 
 | Row | What it does |
 |---|---|
-| SAVE / LOAD | save or load at once (no questions, no screens): SYSTEM DATA SAVED / LOADED shows at the bottom |
 | DELETE | puts the system data (options, button configs, rankings, Entry characters ...) and the project's own settings (EX. SETTING's every page too) back to the defaults; the World Tour data is kept. The old `a3mx.dat` / `a3mx.cfg` are copied to `.bak` first. SYSTEM DATA DELETED shows at the bottom |
 | IMPORT | reads the PSP saves in `saves/import` and uses them from now on. The current `a3mx.dat` and `a3mx.cfg` are copied to `a3mx.dat.bak` / `a3mx.cfg.bak` first |
 | EXPORT | writes the saves to `saves/export`, as a PSP keeps them |
@@ -95,18 +97,41 @@ mode cleared, an ISM-Plus) is saved as usual, even for an unlock that is already
 OFF, or the extension off, always goes back to what the save has really earned, and an exported save
 is the one a PSP would have.
 
-## Save messages kept off screen
+## Saving and loading without the PSP's screens
 
-Saves are silent: nothing to read, nothing to answer. The list below is every save message or question
-the game has been seen to show, with where it comes from, how to see it, and whether it is silent yet.
-Add to it as more turn up.
+The game saves and loads through screens of its own around the PSP's save utility: is a memory stick
+in, is there room, is the file there, "Auto-saving SYSTEM DATA... Please do not turn off the PSP",
+"Save completed.", Yes / No questions. With Enhanced saves (always on with the extensions) none of
+that runs: `src/extensions/saves.c` makes the save or the load directly (the same bytes, into
+`a3mx.dat` / `a3mx.cfg`) in place of the three routines the game goes through:
+
+| Routine | When | Instead |
+|---|---|---|
+| 0x08816BBC | the boot's auto-load (`src/core/task/title.c`) | the system data read and put in effect (with no save yet, the game's defaults) |
+| 0x0881725C | the auto-save on the way back to the MODE MENU (`src/core/task/mode_menu.c`) | the system data written; the screen stays black for half a second |
+| 0x08817834 | the save task: World Tour, ENTRY and EDIT MODE, NETWORK, the continue screen, DELETE / IMPORT | a save (system data or World Tour), or a load of a save that is there, as the task leaves it when done |
+
+While it saves or loads, the bottom right corner says so: SAVING..., LOADING... or SAVE FAILED, in
+the game's font and the language chosen (`[saves]` in `assets/translations`), for at least half a
+second. (The Victory hand pulsing beside it is still to come: its picture in the disc's graphics has
+to be found first.)
+
+A load with nothing saved yet takes the game's defaults, as Enhanced saves always has: ENTRY MODE's
+WORLD TOUR DATA with no World Tour save just goes back to ENTRY MODE. Still the game's own, kept off
+screen as before (`sysdata.c`): the EDIT MODE file screens' own loops (0x08818094, 0x088186F8). PSP original (`--no-extensions`) and `--features -saves` (tests) keep every screen and
+question, as on a PSP.
+
+The list below is every save message or question the game has been seen to show, with where it comes
+from, how to see it, and whether it is silent yet. Add to it as more turn up.
 
 | # | When | What showed | Code | Silent? | How to see it |
 |---|---|---|---|---|---|
 | S1 | Back from a mode to the MODE MENU, the auto-save fails | "Do you wish to continue the game without auto-saving?" Yes / No | 0x0888D2B0 (`src/core/task/mode_menu.c`, `screen_from_mode`), the cursor 0x0888CC78 | Yes (0.24.0): goes on as Yes would, the failure in the log (`sysdata.c`) | `arcade_ending` scenario: `--save-fails`, and `--save-questions` to bring the question back |
 | S2 | S1 answered No: the save is tried again and fails again | "Auto-save failed.", then S1 again | 0x0888D2B0 (`SAVE_ASK_RETRY`) | Yes, with S1 (never asked) | `arcade_ending` with `--save-questions`, frames 7500 - 7700 |
 | S3 | Boot: the system data auto-loads | "Auto-loading SYSTEM DATA... Please do not turn off the PSP...", "Auto-load completed." | 0x0888BFBC (`src/core/task/title.c`), steps 1, 3, 4, 6 | Yes. Since 0.47.0 the screen shows, with the project's version (for example `V0.47.0`, or a nightly's `V0.47.0-NIGHTLY.20261106`) in the message's place, centred, instead of the message: `bootmsg.c` switches off the message's two pictures (objects of kind 0x88) and draws the version around the first object list (0x08837690), every frame, the load included. Before: kept off screen since the static recomp (0.24.0: `bootmsg.c` wraps the decompiled screen; 0.32.1: held through the load too) | any boot, frames 150 - 240 |
-| S4 | Back from a mode, the save works | "Auto-saving SYSTEM DATA...", "Auto-save completed." | 0x0888D2B0, states 0 - 2 | Yes (since the static recomp, `sysdata.c`) | any mode's end |
+| S4 | Back from a mode, the save works | "Auto-saving SYSTEM DATA...", "Auto-save completed." | 0x0888D2B0, states 0 - 2 | Yes: since the saves rework the save is made directly (`saves.c`) and the pictures are switched off, black with SAVING... in the corner; before, held off screen (since the static recomp, `sysdata.c`) | any mode's end |
+| S5 | SAVE LOAD > SAVE / LOAD, ENTRY MODE, World Tour | "Create new ... SYSTEM DATA?", "Would you like to overwrite ...?", "Save completed.", "Load completed." | 0x08817834 and its steps (0x08A077F0) | Yes: no such screens (`saves.c`); the rows SAVE, LOAD and AUTO SAVE are gone | `--features -saves` shows them |
+| S6 | A load whose save is not there (ENTRY MODE > LOAD > WORLD TOUR DATA) | "There is no WORLD TOUR DATA on your Memory Stick Duo", "Exit?" Yes / No | 0x08817834, 0x08817D68 | Yes: the game's defaults are loaded instead (`saves.c`, `savestore.c`) | `--features -saves`, ENTRY MODE with no World Tour save |
 
 Not save messages: TRY AGAIN and GAME OVER after an Arcade ending are the game's own end of a run.
 

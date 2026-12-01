@@ -187,6 +187,7 @@ static void after_text(Cpu *c) {
     if (FEATURE(MODE_MENU_ICONS) || FEATURE(MENUS)) padicons_draw(c);   /* (MENUS: PLAYER CONFIG's pad bubbles) */
     if (FEATURE(MENUS)) pause_frame();
     if (FEATURE(ANTHOLOGY)) { void anthology_select_draw(Cpu *c); anthology_select_draw(c); }
+    if (FEATURE(SAVES)) { void saves_indicator_draw(Cpu *c); saves_indicator_draw(c); }   /* saves.c: SAVING... / LOADING... in the corner */
 }
 void widescreen_hud_text(int after);        /* widescreen.c: WIDE NATIVE, Survival's timer at the 16:9 edge while drawn */
 /* around the text passes 0x0880B098 and 0x08812520 (decompiled, src/core/object) */

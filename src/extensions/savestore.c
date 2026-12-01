@@ -68,6 +68,7 @@ void store_path(char *out, size_t n, const char *name) {
 
 /* ---------------------------------------------------------------- the PSP files <-> our images */
 static void header(uint8_t *img, uint32_t size) { memset(img, 0, size); img[MAGIC_AT] = MAGIC & 0xFF; img[MAGIC_AT + 1] = MAGIC >> 8; }
+const char *store_file(int world_tour) { return world_tour ? "STFALPH3.WTR" : "STFALPH3.SYS"; }   /* (saves.c) */
 int store_is_ours(const char *file) { return !strcmp(file, "STFALPH3.SYS") || !strcmp(file, "STFALPH3.WTR"); }
 static int is_sys(const char *file) { return !strcmp(file, "STFALPH3.SYS"); }
 

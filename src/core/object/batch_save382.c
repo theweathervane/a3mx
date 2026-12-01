@@ -33,11 +33,13 @@ static uint32_t frames_until(Cpu *c, uint32_t at, int first, void (*step)(Cpu *)
     return c->r[2];
 }
 
-/* The settings loaded when the game starts. 4 when the game does not load by itself; 0xA when
-   the dialog cannot start, the check or the free space fails; 0x10 when there is no data (-251);
-   then the load: 5 when it worked (the settings' +79 becomes the flag), 0x14 for the answer -245,
-   6 for any other error. A 0x20 frame keeping s0, s1. */
-SFA_FUNC(0881725C, settings_autoload) {
+/* The auto-save (on the way back to the MODE MENU, src/core/task/mode_menu.c; the names of this
+   one and the next were the wrong way round until the saves rework): 4 when the game does not save
+   by itself; 0xA when the dialog cannot start, the check or the free space fails; 0x10 when there is
+   no data (-251); then the save: 5 when it worked (the settings' +79 becomes the flag), 0x14 for the
+   answer -245, 6 for any other error. A 0x20 frame keeping s0, s1. With Enhanced saves the save is
+   made directly instead (saves_auto_save, src/extensions/saves.c). */
+SFA_FUNC_WRAPPED(0881725C, auto_save, saves_auto_save) {
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
     c->r[29] -= 0x20;
     gaddr sp = c->r[29];
@@ -92,12 +94,13 @@ SFA_FUNC(0881725C, settings_autoload) {
     c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
 }
 
-/* The settings saved by the game itself. 9 when the dialog cannot start or the free space cannot
-   be read. Both files are looked for, then the free space: when the first is there already the
-   save goes ahead (1 when it worked, 2 when not); otherwise the space is compared with what is
-   needed (the first size, or both when the second file is missing too): 0xB or 0xC when there is
-   too little, 0x10 or 0x11 when there is enough. A 0x30 frame keeping s0..s4. */
-SFA_FUNC(08816BBC, settings_autosave) {
+/* The boot's auto-load (src/core/task/title.c). 9 when the dialog cannot start or the free space
+   cannot be read. Both files are looked for, then the free space: when the first is there the load
+   goes ahead (1 when it worked, 2 when not); otherwise the space is compared with what a save would
+   need (the first size, or both when the second file is missing too): 0xB or 0xC when there is too
+   little, 0x10 or 0x11 when there is enough. A 0x30 frame keeping s0..s4. With Enhanced saves the
+   load is made directly instead (saves_boot_load, src/extensions/saves.c). */
+SFA_FUNC_WRAPPED(08816BBC, boot_load, saves_boot_load) {
     uint32_t sv[6];
     for (int i = 0; i < 5; i++) sv[i] = c->r[16 + i];
     sv[5] = c->r[31];

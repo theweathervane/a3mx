@@ -114,7 +114,7 @@ settings.c), not on a memory stick; a PSP keeps them encrypted (see "save key" b
 | 0x088B85BC / 0x088B78DC | SCREEN SETTING submenu: logic (row in 0x08E75912 + 7: SCREEN SIZE, WALLPAPER, DEFAULT, EXIT; +2: 0 running, 1 closing, others opening; up / down inline, timer 0x08B02E0C +0 frames open (input from 5), +2 repeat 0x14 then 6; SCREEN SIZE 0x088B700C, WALLPAPER 0x088B7064) / drawing (rows x 0x6C, y 0x40 + 0x18 n, values x 0xDC; title 0x089FF8EC). Its bar 0x088BAA90 (object type 0xA, y = 0x08A37DA8[row] = 240 - row y). Hooked: VSYNC row (screensetting.c) |
 | 0x08AEF75C | OPTION MODE's copy of the options block (0x208 bytes) |
 | 0x08E75910 + 0x2D | the difficulty in effect (GAME OPTION edits it and writes 0x08A058A0 + 0x3C, 0x088B6318); the other settings in effect are near it, filled from the options block after a load (LOAD row: 0x088B73B8 → 0x088B6108) |
-| 0x088B70F8 / 0x088B7AE8 | SAVE LOAD submenu: logic (rows SAVE, LOAD, DELETE, AUTO SAVE, EXIT in +7; per-row handlers 0x08A37A34) / drawing (rows at y 0x38 + 0x18 n). Hooked: IMPORT and EXPORT rows (exsetting.c) |
+| 0x088B70F8 / 0x088B7AE8 | SAVE LOAD submenu: logic (rows SAVE, LOAD, DELETE, AUTO SAVE, EXIT in +7; per-row handlers 0x08A37A34) / drawing (rows at y 0x38 + 0x18 n). Hooked: exsetting.c draws and handles the list itself: DELETE, IMPORT, EXPORT, EXIT (SAVE, LOAD and AUTO SAVE gone with the saves rework) |
 | 0x088BAB44 | SAVE LOAD's green bar (object kind 0xC, type 0x14), once a frame: y = 240 - the row's text y |
 | 0x08AD51D0 | the save icon (ICON0.PNG, 11005 bytes) the game passes with its system data save |
 | save key | the game saves with SceUtilitySavedataParam size 0x600, secure version 0 and key 006FAF01D5700002C712242EBA83FFE1 (SDK 2.5: crypt mode 3) |

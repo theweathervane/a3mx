@@ -82,8 +82,9 @@ void rt_hold_display_paced(int frames);    /* main.c: the same, in real time */
 #define SAVE_RESULT 0x09525880u             /* the last save / load's result */
 #define SL_TASK 0x09523C60u                 /* save / load task: +2 state, +4 message */
 #define GAME    0x08E75910u                 /* +0x72 mode (3 World Tour) */
-/* Loads and saves by the save / load task (World Tour's LOAD GAME, ENTRY MODE's LOAD and SAVE, the boot
- * screen's load, ...) run straight through (below); their in-between screens are kept off screen, and
+/* Since the saves rework, saves.c makes the save task's saves and loads directly, with no screens. What
+ * it leaves to the game (a load whose save is not there, the EDIT MODE file screens' own loops) still
+ * goes as before: run straight through (below); their in-between screens are kept off screen, and
  * frames kept off screen are not paced (kernel.c), so they take no time: checking the memory stick
  * (state 7, 9), the question (2, messages 0x41 / 0x18), loading or saving (3), "Load completed." /
  * "Save completed." (4, messages 0x11 / 0x0E), and the moment the next screen takes to draw. Anything
@@ -171,16 +172,29 @@ int sysdata_network_entry(Cpu *c, uint32_t t, int after) {
 }
 
 /* Back from a mode to the MODE MENU (0x0888D2B0, decompiled in src/core/task/mode_menu.c, which runs
- * this around it: t = the game state, +4 state, +0x10 timer) auto-saves:
- *   0  start (timer 4)          1  timer runs out: auto-save (0x0881725C, runs its own frames while
- *   it shows "Auto-saving SYSTEM DATA..."); result in 0x09525880; timer 120
+ * this around it: t = the game state, +4 state, +0x10 timer) auto-saves, once the mode has faded to
+ * black:
+ *   0  start (timer 4): the "Auto-saving SYSTEM DATA..." pictures made (objects of kind 0x88)
+ *   1  timer runs out: auto-save (0x0881725C: saves.c saves directly, no frames of its own); result
+ *      in 0x09525880; timer 120
  *   2  "Auto-save completed." until the timer runs out or a button; then by result: 5 saved / 4 off /
  *      0x10 -> 4, other results -> 3 or 5 (questions about the error)
  *   4  fade, then the MODE MENU
- * All of it is kept off screen, and "Auto-save completed." is not waited on. A save that fails goes on
- * as answering Yes to "continue the game without auto-saving?" would (state 4 and the fade): no TRY
- * AGAIN, no question (docs/SAVES.md, S1 / S2); the failure goes to the log. --save-questions (tests)
- * keeps the game's own questions, so the code behind them can still be checked. */
+ * The pictures are switched off, so the screen stays black with SAVING... in its corner (saves.c), and
+ * the timer is cut to the corner's half second. A save that fails goes on as answering Yes to
+ * "continue the game without auto-saving?" would (state 4 and the fade): no TRY AGAIN, no question
+ * (docs/SAVES.md, S1 / S2); the corner says SAVE FAILED and the failure goes to the log.
+ * --save-questions (tests) keeps the game's own questions, so the code behind them can still be
+ * checked. Until the saves rework the whole of it was held off screen (rt_hold_display_paced). */
+#define MSG_OBJS     0x09513EB0u                               /* objects, 32 x 0xC0, downwards: +0 on, +2 kind */
+#define MSG_KIND     0x88u                                     /* the save message's pictures */
+#define SHOWN_FRAMES 30                                        /* state 2: the corner's half second (saves.c) */
+static void save_pictures_off(void) {
+    for (uint32_t k = 0; k < 32; k++) {
+        uint32_t o = MSG_OBJS - 0xC0u * k;
+        if (RB(o) && RB(o + 2) == MSG_KIND) WB(o, 0);
+    }
+}
 int sysdata_save_questions;                                    /* main.c: --save-questions */
 void f_0880AA74(Cpu *c);                                       /* the screen's fade out */
 #define SAVE_FAILED(r) ((r) == 6 || ((r) >= 8 && (r) != 0x10))
@@ -191,9 +205,9 @@ int sysdata_back_from_mode(Cpu *c, uint32_t t, int after) {
     if (!after) {
         if (quitkey_nosave && (st == 0 || st == 1)) { WH(t + 4, 4); st = 4; }
         if (st == 4) quitkey_nosave = 0;
-        if (st == 0 || st == 1) rt_hold_display_paced(600);   /* the save runs frames of its own (paced: the sound before it plays on) */
-        if (st == 2 && (r == 5 || r == 4 || r == 0x10) && (int16_t)RH(t + 0x10) > 1) WH(t + 0x10, 1);
-        if (st == 2 && silent_fail) {                          /* as Yes: state 4, the fade */
+        if (st <= 2) save_pictures_off();
+        if (st == 2 && (int16_t)RH(t + 0x10) > SHOWN_FRAMES) WH(t + 0x10, SHOWN_FRAMES);   /* "Auto-save completed.": the corner's time */
+        if (st == 2 && silent_fail && (int16_t)RH(t + 0x10) <= 1) {   /* as Yes: state 4, the fade */
             rt_warn("sysdata: the auto-save failed (result 0x%02X): back to the MODE MENU without it", r);
             uint32_t keep[8]; memcpy(keep, &c->r[2], sizeof keep);
             f_0880AA74(c);
@@ -202,7 +216,6 @@ int sysdata_back_from_mode(Cpu *c, uint32_t t, int after) {
         }
         return 0;
     }
-    if (st == 0 || st == 1 || st == 4 || (st == 2 && (r == 5 || r == 4 || r == 0x10 || silent_fail))) rt_hold_display_set(3);
-    else rt_hold_display_set(0);                                /* an error question (--save-questions): show it */
+    if (st <= 2) save_pictures_off();                           /* (state 0 has just made them) */
     return 0;
 }

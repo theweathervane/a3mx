@@ -412,8 +412,6 @@ each_pad_s_buttons_p1_to_p4  = "I TASTI DI OGNI PAD, DA P1 A P4."
 l_and_r_turn_the_page        = "L E R CAMBIANO PAGINA."
 play_test_your_buttons_the_pad = "GIOCA E PROVA I TASTI. GIOCA IL"
 that_presses_cross_plays     = "PAD CHE PREME CROCE."
-system_data_saved            = "DATI SALVATI"
-system_data_loaded           = "DATI CARICATI"
 system_data_deleted          = "DATI CANCELLATI"
 delete_failed                = "CANCELLAZIONE FALLITA"
 imported_system_and_world_tour = "IMPORTATI SISTEMA E GIRO MONDO"
@@ -431,14 +429,8 @@ infinite                     = "INFINITA"
 half                         = "META'"
 
 # SAVE LOAD's descriptions (0.253.0)
-save_the_system_data_now     = "SALVA ORA I DATI DI SISTEMA:"
-the_options_records_unlocks  = "OPZIONI, RECORD, SBLOCCHI."
-load_the_system_data_last_saved = "CARICA GLI ULTIMI DATI SALVATI."
-changes_since_then_are_lost  = "LE MODIFICHE DOPO SI PERDONO."
 the_system_data_back_to_new  = "DATI DI SISTEMA COME NUOVI."
 world_tour_kept_old_as_bak   = "WORLD TOUR RESTA. VECCHI: .BAK."
-on_the_system_data_is_saved  = "SI - I DATI DI SISTEMA SI"
-by_itself_when_it_changes    = "SALVANO DA SOLI SE CAMBIANO."
 the_psp_saves_in_the_import  = "I SALVATAGGI PSP NELLA CARTELLA"
 folder_old_saves_kept_as_bak = "IMPORT. I VECCHI TENUTI: .BAK."
 the_saves_to_the_export_folder = "I SALVATAGGI NELLA CARTELLA"
@@ -585,6 +577,12 @@ edit                         = "MODIFICA"
 r_dramatic                   = "R.DRAMMATICA"
 kumite                       = "100 KUMITE"
 free_battle                  = "LOTTA LIBERA"
+
+# the corner while the game saves or loads (the saves rework)
+[saves]
+saving                       = "SALVATAGGIO..."
+loading                      = "CARICAMENTO..."
+save_failed                  = "SALVATAGGIO FALLITO"
 
 # FILTER's descriptions and messages (the filters' names and categories stay in English: they are names)
 [filter]

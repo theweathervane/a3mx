@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.263.0
+### For players
+- **No more PSP save screens:** the game saves and loads by itself, with nothing to answer: no "Auto-saving SYSTEM DATA... Please do not turn off the PSP", no "Save completed.", no "overwrite?" or "Create new SYSTEM DATA?". Coming back to the MODE MENU from a mode, the screen stays black for half a second with SAVING... in the bottom right corner; a load says LOADING... (SAVE FAILED if the disk can't be written). The words are in the language chosen.
+- **OPTION MODE > SAVE LOAD** is down to DELETE, IMPORT, EXPORT and EXIT: SAVE, LOAD and AUTO SAVE are gone, as the game now always saves when it would on a PSP.
+
+### Technical
+- New `src/extensions/saves.c` (feature `saves`): the boot's auto-load (0x08816BBC), the auto-save (0x0881725C) and the save task (0x08817834) are `SFA_FUNC_WRAPPED` and made directly: the image built from the game's memory as 0x088168E0 builds it and kept by `savestore.c`; a load read into the game's buffer and put in effect by the game's own job step (0x08816FC4). A load with nothing saved yet takes the game's defaults, as Enhanced saves always has (World Tour's LOAD GAME and ENTRY MODE's WORLD TOUR DATA: no "no data" screen). Left to the game (kept off screen as before): the EDIT MODE file screens' own loops. The corner is drawn after the text pass (`selectscreen.c`) in font 1, translated through `[saves]` (`tools/data/strings.txt`, ITALIANO's lines).
+- `batch_save382.c`: 0x0881725C and 0x08816BBC were named the wrong way round (`settings_autoload` / `settings_autosave`): now `auto_save` / `boot_load`.
+- `sysdata.c`: the way back to the MODE MENU no longer holds the display; its "Auto-saving" pictures are switched off and "Auto-save completed." lasts the corner's half second. `exsetting.c`: SAVE LOAD's list is all ours; the SAVE / LOAD / AUTO SAVE descriptions and ITALIANO lines removed.
+- The Victory hand beside the words is still to come (its picture in the disc's graphics is to be found).
+- Audit: `docs/SAVES.md` (every save screen, what replaces it).
+- Checked (built at -j 2, one run at a time): boot with a save (no screens), OPTION MODE > SAVE LOAD (four rows, their descriptions), leaving OPTION MODE (black, SAVING... bottom right, the save written), ENTRY MODE > LOAD > WORLD TOUR DATA with no World Tour save (no question; back on ENTRY MODE), World Tour > LOAD GAME (its own LOAD DATA slots, no PSP screen), EDIT MODE with no World Tour save (9999 points, no crash). Not reached by scripted input: World Tour's SAVE on its map, EDIT MODE's SAVE.
+
 ## 0.262.0
 ### For players
 - **VIEW ENTRY DATA:** the STATUS graph is drawn again. Its pentagon frame, spokes and outline are lines, which A3MX had never drawn on any renderer. Opening an entry's data no longer stops the game either. The coloured shape inside grows with the character's stats (a level 2 entry with stats of 9 - 10 has a small one; EDIT MODE's 50s fill it).

@@ -59,8 +59,10 @@ SFA_FUNC(088E9D38, link_step_by_22) {
    0x08818CB8, the memory sticks counted, the step the byte at 0x09523C62 names in the table
    0x08A077F0, the screen's two parts, a line of text while the step is not 0 (the one at
    0x089FE098 with a set, the one at 0x089FE0A4 without), 0x088D2B5C, 0x08818CD8, 0x0880B6CC and
-   the frame's end; until the step is 0. Then 0x08816F5C. A 0x40 frame keeping s0..s4. */
-SFA_FUNC(08817834, save_screen_loop) {
+   the frame's end; until the step is 0. Then 0x08816F5C. A 0x40 frame keeping s0..s4. With
+   Enhanced saves a save, or a load of a save that is there, is made directly instead, with no
+   screen (saves_save_task, src/extensions/saves.c). */
+SFA_FUNC_WRAPPED(08817834, save_screen_loop, saves_save_task) {
     uint32_t a = ARG(0), b = ARG(1);
     const gaddr at = 0x09523C60u;
     uint32_t sv[6];

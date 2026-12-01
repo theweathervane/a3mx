@@ -36,7 +36,7 @@
 /* The launcher's first (Enhanced saves and Extra menus were too, before 0.258.0), then EX. GAME's and EX. DISPLAY's in their pages' order, then the built-in ones. */
 enum {
     /* the launcher */
-    FEAT_SAVES,          /* savestore.c, sysdata.c (saves), bootmsg.c */
+    FEAT_SAVES,          /* savestore.c, saves.c, sysdata.c (saves), bootmsg.c */
     FEAT_MENUS,          /* exsetting.c, screensetting.c, playercfg.c, tiles.c */
     FEAT_MULTIPLAYER,    /* hooks.c, netplay.c, vpeer.c, selectscreen.c */
     /* EX. GAME */
@@ -74,7 +74,8 @@ static const Feature FEATURES[FEAT_COUNT] = {
     /* ---- the launcher ---- */
     { "saves", "Enhanced saves",
       "The project's own save system: your saves and settings in a3mx.dat / a3mx.cfg instead of a PSP\n"
-      "memory stick, AUTO SAVE always on, and none of the PSP's save messages and questions.\n"
+      "memory stick, saved and loaded directly (SAVING... / LOADING... in the corner), with none of\n"
+      "the PSP's save messages and questions.\n"
       "Off (--features -saves, for tests): the game saves as a PSP does (saves/ms0) and asks its own questions.", 1, -1, WHERE_BUILT_IN, 0 },
     { "menus", "Extra menus",
       "Every menu the project has added to or changed since the PSP game: OPTION MODE > EX. SETTING\n"
