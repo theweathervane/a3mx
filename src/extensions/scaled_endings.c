@@ -1,4 +1,4 @@
-/* Scaled endings (the scaled_endings feature, WIDE NATIVE): the endings fill the 16:9 screen.
+/* Widescreen endings, Scaled endings before 0.242.0 (the scaled_endings feature, WIDE NATIVE): the endings fill the 16:9 screen.
  *
  * An ending's scene is a layer of the 24-tile-wide map (core/stage/tiles.c, 0x0881B7C8: two 12-tile
  * scenes side by side, 384 pixels each) with pictures drawn as sprites over it (core/object/sprite.c).

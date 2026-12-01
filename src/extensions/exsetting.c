@@ -255,7 +255,7 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
  *   EX. GAME      BOOT TO MODE MENU (from the next start), MODE MENU SHORTCUT, SHARED ENTRY POOL, EXTRA MODES
  *                 (OFF, greyed as 4P's rows: a placeholder until the EX. MODE MENU is ready), 1P - 3P PRIORITY
  *                 and VIRTUAL PSPS
- *   EX. DISPLAY   MODE MENU ICONS, ISM PRESENTATION, SCALED ENDINGS, STAGE EXTENSIONS, HEALTH GRADIENT (a
+ *   EX. DISPLAY   MODE MENU ICONS, ISM PRESENTATION, WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), STAGE EXTENSIONS, HEALTH GRADIENT (a
  *                 setting, not an extension: rt_health_gradient, object/hud.c's hud_health_solid), and LANGUAGE
  *                 (ENGLISH, greyed: a placeholder until there are translations)
  *   EX. ANTHOLOGY ANTHOLOGY DATA first, FOUND or NOT FOUND: whether the launcher has imported the Street
@@ -382,7 +382,7 @@ static const Row page_anthology[] = {
 static const Row page_display[] = {
     FEAT_ROW("MODE MENU ICONS", FEAT_MODE_MENU_ICONS, "PAD BUBBLES AND FRAME TIMING", "BADGE ON THE MODE MENU BAR."),
     FEAT_ROW("ISM PRESENTATION", FEAT_I_ISM_DISPLAY, "I-ISM WIPE INTO THE FIGHT AND", "I-ISM RANKING IN THE ATTRACT."),
-    FEAT_ROW("SCALED ENDINGS", FEAT_SCALED_ENDINGS, "ENDINGS FILL THE WIDE SCREEN.", "WITH WIDE NATIVE."),
+    FEAT_ROW("WIDESCREEN ENDINGS", FEAT_SCALED_ENDINGS, "ENDINGS FILL THE WIDE SCREEN.", "WITH WIDE NATIVE."),
     FEAT_ROW("STAGE EXTENSIONS", FEAT_STAGE_EXT, "NEW ART FOR THE STAGE EDGES IN", "WIDE NATIVE. EXPERIMENTAL."),
     { "HEALTH GRADIENT", &rt_health_gradient, v_off_on, { "ON - THE PSP SHADED HEALTH BARS.", "OFF - SOLID YELLOW, AS ARCADE." }, 0 },
     { "LANGUAGE", &stub_value, v_language, { "THE MENUS' LANGUAGE.", "MORE COMING SOON." }, 1 },

@@ -118,7 +118,7 @@ works, what doesn't, and the rules for refining it.
     swirl and burst are (`widescreen_oversize`);
   - the endings (0.120.0; the ending's task and layers decompiled in `src/core/task/ending.c`): the
     black sides that narrow a scene to a panel reach the screen's sides (0.99.22; any width from 0.133.2,
-    Dee Jay's punch); nothing else is mirrored any more. With the **Scaled endings** extension (`scaled_endings`,
+    Dee Jay's punch); nothing else is mirrored any more. With the **Widescreen endings** extension (EX. DISPLAY > WIDESCREEN ENDINGS; Scaled endings before 0.242.0) (`scaled_endings`,
     on by default, `src/extensions/scaled_endings.c`) a scene fills the 16:9 screen: one whose layers
     have art of their own past both 4:3 sides (scrolling skies, stages) shows it; any other (a layer
     standing still on one of its map's 4:3 pictures, the ones beside it being other scenes; layers bare
@@ -180,7 +180,7 @@ works, what doesn't, and the rules for refining it.
 - **Off-screen loading is visible in the pre-battle sequences:**
 - **MODE MENU background tiles** (the Street Fighter Alpha logo) are missing on the left side; they
   extend to the right correctly.
-- **Endings are still being checked by eye:** since 0.120.0 the endings fill the screen (Scaled endings)
+- **Endings are still being checked by eye:** since 0.120.0 the endings fill the screen (Widescreen endings)
   or keep black sides, and their lines make room for the credits; each character's ending in each mode
   is being looked at with the watch scenarios: `python tools/watch_scenario.py ending_arcade
   --screen native --character NAME` ([TESTS.md](TESTS.md#4-the-endings-testswatch)). A scene the rules
@@ -247,4 +247,4 @@ code (`video/video.h`, `fight/wide_ends.h`, `games/sfa3/src/widescreen.cpp`):
 - **The shape of a native implementation.** One place the drawers ask each frame (their `Wide`
   struct: the margin, each layer's extra scroll, a per-sprite offset that keeps the HUD centred), in
   place of the patch's constants, now that they are all native. With the margin at 0 everything is the
-  original, so parity holds with it off.
+  original, so parity holds with it off.

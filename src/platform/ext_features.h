@@ -106,7 +106,7 @@ static const Feature FEATURES[FEAT_COUNT] = {
       "I-ISM score ranking in the attract mode. (The S-ISMs' wipes are EX. ANTHOLOGY's S-ISM\n"
       "PRESENTATION, whatever this is.)\n"
       "Off: an entry gets its ISM's wipe, as on the PSP, and no I-ISM ranking.", 0, -1, WHERE_EX_DISPLAY, "ism_presentation" },
-    { "scaled_endings", "Scaled endings (WIDE NATIVE)",
+    { "scaled_endings", "Widescreen endings (WIDE NATIVE)",
       "The endings fill the 16:9 screen: a scene that has more of its picture shows it, the others are\n"
       "drawn 1.25 times larger, and the profile pictures move out to the screen's edges.\n"
       "Off: the endings keep black sides, their scenes the 4:3 picture. Needs Widescreen.", 1, FEAT_WIDESCREEN, WHERE_EX_DISPLAY, "scaled_endings" },

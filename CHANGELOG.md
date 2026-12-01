@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.242.0
+### For players
+- **EX. DISPLAY:** SCALED ENDINGS is now called WIDESCREEN ENDINGS (the same option: the endings fill the 16:9 screen in WIDE NATIVE). Your setting is kept.
+
+### Technical
+- The row's label (`exsetting.c`) and the feature's title (`ext_features.h`: "Widescreen endings (WIDE NATIVE)") renamed, and the docs with them. The feature's name (`scaled_endings`, `--features`) and its a3mx.cfg key (`scaled_endings=`) stay as they were, so saved settings and test scripts still work.
+
 ## 0.241.0
 ### For players
 - **Translations, the groundwork:** the game can now draw its text in another language from a plain text file, `assets/translations/<language>.txt`, chosen with `language=` in `a3mx.cfg`. There are no translations yet and nothing changes while the language is English (the default). How the files look and how to add one: docs/TRANSLATIONS.md.
