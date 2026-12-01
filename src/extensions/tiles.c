@@ -15,6 +15,7 @@
  */
 #include "rt.h"
 #include <string.h>
+#include <stdlib.h>
 
 #define PAGES      0x08B0C334u
 #define PAGE(n)    (PAGES + 0x18u * (uint32_t)(n))
@@ -175,7 +176,6 @@ static int build_font(void) {
 #define EDGE    rgb(128, 160, 152)
 #define OUTLINE rgb(72, 16, 152)
 /* a game tile's background, its letters wiped along the gradient's diagonal; MIRROR flips the inside */
-static int wipe_by_colour;                          /* background's letters: their colours (the MODE MENU tiles') */
 /* a MODE MENU tile's letter: its fill, edge or purple outline */
 static int is_letter_colour(uint16_t p) {
     if (!(p >> 15)) return 0;
@@ -186,9 +186,7 @@ static void background(uint16_t out[OH][OW], uint32_t pc, int page, int v0, int 
     static uint16_t t[OH][OW]; static uint8_t m[OH][OW], m2[OH][OW];
     for (int y = 0; y < OH; y++) for (int x = 0; x < OW; x++) t[y][x] = page_pixel(pc, page, x, v0 + y);
     memset(m, 0, sizeof m);
-    for (int y = 2; y < OH - 2; y++) for (int x = 3; x < OW - 3; x++)
-        m[y][x] = wipe_by_colour ? is_letter_colour(t[y][x])           /* (a MODE MENU tile's own letters) */
-                                 : (t[y][x] >> 15) && r5(t[y][x]) >= 5;   /* red: letters */
+    for (int y = 2; y < OH - 2; y++) for (int x = 3; x < OW - 3; x++) m[y][x] = (t[y][x] >> 15) && r5(t[y][x]) >= 5;   /* red: letters */
     for (int y = 0; y < OH; y++) for (int x = 0; x < OW; x++) {
         int any = 0;
         for (int dy = -1; dy <= 1 && !any; dy++) for (int dx = -1; dx <= 1; dx++) {
@@ -241,7 +239,7 @@ static void letter_in(uint16_t out[OH][OW], const char *text, uint16_t fill, uin
         width = 0;
         for (const char *p = text; *p; p++) width += *p == ' ' ? space : font[(int)(unsigned char)*p].w + gap;
         width -= gap;
-        if (width <= room - 8 || (gap == 0 && space <= 3)) break;
+        if (width <= room - 14 || (gap == 0 && space <= 3)) break;
         if (gap > 0) gap--; else space--;
     }
     int x = (room - width) / 2, y0 = (OH - CAP) / 2;
@@ -278,54 +276,66 @@ int tiles_draw(uint32_t tex, int dst, int page_entry, int v0, int mirror, const 
 }
 void tiles_forget(void) { font_ready = 0; }   /* the pages may have been loaded afresh */
 
-/* ---------------------------------------------------------------- the MODE MENU's own tiles (0.260.0)
+/* ---------------------------------------------------------------- the menus' own tiles (0.260.0)
  * In a language that names them (ids mode_menu_tiles.<name>, tools/data/pictures.txt), the MODE MENU's
- * and NETWORK's menu tiles are lettered in it, in their pages: each tile's letters wiped and the name
- * drawn on, centred, in the tile's own fill colour (green, or yellow) with the purple outline. The
- * game's tile is kept, and put back for ENGLISH (no ids: the pictures as they are). A page loaded
- * afresh (the menu entered again) is lettered again. Read by lift_tile and background through
- * page_pixel, so the font is always lifted from the game's letters. */
+ * and NETWORK's menu tiles, and SURVIVAL's square ones, are lettered in it, in their pages: the tile's
+ * inside a gradient of its own tones (0.264.0, gradient()) and the name drawn on, centred, in the tile's
+ * own fill colour (green, or yellow) with the purple outline. SURVIVAL's squares (56 x 56) have their
+ * name squeezed across to fit, on two lines where the name has a new line. The game's tile is kept, and
+ * put back for ENGLISH (no ids: the pictures as they are). A page loaded afresh (the menu entered again)
+ * is lettered again. Read by lift_tile and background through page_pixel, so the font is always lifted
+ * from the game's letters. */
 const char *translations_id_own(const char *id);   /* translations.c: an id's line in the language, or NULL */
 int translations_generation(void);
 
-static const struct { int page, y0; const char *name; } retitles[] = {
-    { 0x30, 0, "arcade" }, { 0x30, 32, "vs" }, { 0x30, 64, "team_battle" }, { 0x30, 96, "variable" },
-    { 0x30, 128, "option" }, { 0x30, 160, "entry" }, { 0x30, 192, "network" }, { 0x30, 224, "survival" },
-    { 0x31, 0, "dramatic" }, { 0x31, 32, "final_battle" }, { 0x31, 64, "training" }, { 0x31, 96, "score_ranking" },
-    { 0x31, 128, "world_tour" }, { 0x31, 160, "edit" },
-    { 0x33, 0, "arcade" }, { 0x33, 32, "r_dramatic" }, { 0x33, 64, "survival" }, { 0x33, 96, "kumite" },
-    { 0x33, 160, "free_battle" }, { 0x33, 192, "kumite" },
+#define RT_W 176                                    /* the largest tile kept */
+#define RT_H 56
+static const struct { int page, x0, y0, w, h; const char *name; } retitles[] = {
+    { 0x30, 0, 0, TW, 32, "arcade" }, { 0x30, 0, 32, TW, 32, "vs" }, { 0x30, 0, 64, TW, 32, "team_battle" },
+    { 0x30, 0, 96, TW, 32, "variable" }, { 0x30, 0, 128, TW, 32, "option" }, { 0x30, 0, 160, TW, 32, "entry" },
+    { 0x30, 0, 192, TW, 32, "network" }, { 0x30, 0, 224, TW, 32, "survival" },
+    { 0x31, 0, 0, TW, 32, "dramatic" }, { 0x31, 0, 32, TW, 32, "final_battle" }, { 0x31, 0, 64, TW, 32, "training" },
+    { 0x31, 0, 96, TW, 32, "score_ranking" }, { 0x31, 0, 128, TW, 32, "world_tour" }, { 0x31, 0, 160, TW, 32, "edit" },
+    { 0x33, 0, 0, TW, 32, "arcade" }, { 0x33, 0, 32, TW, 32, "r_dramatic" }, { 0x33, 0, 64, TW, 32, "survival" },
+    { 0x33, 0, 96, TW, 32, "kumite" }, { 0x33, 0, 160, TW, 32, "free_battle" }, { 0x33, 0, 192, TW, 32, "kumite" },
+    /* SURVIVAL's squares (page 0x32: two rows of four from y 130, every 56; the fourth of the second is
+       R.DRAMATIC with its two fighters against one, whose lower part, from row 34, is kept) */
+    { 0x32, 0, 130, 56, 56, "survival_arcade" }, { 0x32, 56, 130, 56, 56, "survival_original" },
+    { 0x32, 112, 130, 56, 56, "survival_boss" }, { 0x32, 168, 130, 56, 56, "survival_dramatic" },
+    { 0x32, 0, 186, 56, 56, "survival_variable" }, { 0x32, 112, 186, 56, 56, "survival_r_dramatic" },
+    { 0x32, 168, 186, 56, 34, "survival_r_dramatic" }, { 0x32, 191, 95, 65, 17, "survival_exit" },
 };
 #define N_RETITLES (int)(sizeof retitles / sizeof *retitles)
-#define RT_H 32
-static uint16_t game_tile[N_RETITLES][RT_H][TW], our_tile[N_RETITLES][RT_H][TW];
+static uint16_t game_tile[N_RETITLES][RT_H][RT_W], our_tile[N_RETITLES][RT_H][RT_W];
 static uint32_t lettered_at[N_RETITLES];       /* the page's pixels it was lettered in (0: the game's there) */
 
 static uint16_t page_pixel(uint32_t pc, int page, int x, int y) {
-    if (x < TW)
-        for (int i = 0; i < N_RETITLES; i++)
-            if (lettered_at[i] == pc && retitles[i].page == page && y >= retitles[i].y0 && y < retitles[i].y0 + RT_H)
-                return game_tile[i][y - retitles[i].y0][x];
+    for (int i = 0; i < N_RETITLES; i++)
+        if (lettered_at[i] == pc && retitles[i].page == page && y >= retitles[i].y0 && y < retitles[i].y0 + retitles[i].h
+            && x >= retitles[i].x0 && x < retitles[i].x0 + retitles[i].w)
+            return game_tile[i][y - retitles[i].y0][x - retitles[i].x0];
     return (uint16_t)RH(pc + (uint32_t)((y * 256 + x) * 2));
 }
 
-static int same_as(uint32_t pc, int y0, uint16_t t[RT_H][TW]) {      /* (a few pixels across the tile) */
-    for (int y = 1; y < RT_H; y += 6) for (int x = 3; x < TW; x += 17)
-        if ((uint16_t)RH(pc + (uint32_t)(((y0 + y) * 256 + x) * 2)) != t[y][x]) return 0;
+static int same_as(uint32_t pc, int i, uint16_t t[RT_H][RT_W]) {     /* (a few pixels across the tile) */
+    for (int y = 1; y < retitles[i].h; y += 6) for (int x = 3; x < retitles[i].w; x += 7)
+        if ((uint16_t)RH(pc + (uint32_t)(((retitles[i].y0 + y) * 256 + retitles[i].x0 + x) * 2)) != t[y][x]) return 0;
     return 1;
 }
 /* into the page's pixels, and into the copy drawn from (the slot's +0, in video memory once it is in the
    pool, bit 0 of +8: textures.c) */
-static void put(int page, uint32_t pc, int y0, uint16_t t[RT_H][TW]) {
+static void put(int i, uint32_t pc, uint16_t t[RT_H][RT_W]) {
+    int page = retitles[i].page;
     uint32_t copy = RW(PAGE(page)), to[2] = { pc, (RW(PAGE(page) + 8) & 1) && copy != pc ? copy : 0 };
     for (int k = 0; k < 2; k++) if (to[k])
-        for (int y = 0; y < RT_H; y++) memcpy(HOST(to[k] + (uint32_t)((y0 + y) * 512)), t[y], TW * 2);
+        for (int y = 0; y < retitles[i].h; y++)
+            memcpy(HOST(to[k] + (uint32_t)(((retitles[i].y0 + y) * 256 + retitles[i].x0) * 2)), t[y], (size_t)retitles[i].w * 2);
 }
 
 /* the tile's fill: its most common letter colour */
-static uint16_t tile_fill(uint16_t t[RT_H][TW]) {
+static uint16_t tile_fill(uint16_t t[RT_H][RT_W], int w, int h) {
     static uint16_t seen[64]; static int count[64]; int n = 0, best = 0;
-    for (int y = 0; y < RT_H; y++) for (int x = 0; x < TW; x++) {
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
         uint16_t p = t[y][x];
         if (!is_fill(p)) continue;
         int k = 0; while (k < n && seen[k] != p) k++;
@@ -334,6 +344,65 @@ static uint16_t tile_fill(uint16_t t[RT_H][TW]) {
     }
     for (int k = 1; k < n; k++) if (count[k] > count[best]) best = k;
     return n ? seen[best] : YELLOW;
+}
+
+/* A tile's background for our letters (Dan, 2026-12-01: the picture's art, wiped and stretched, looked
+   bad): a diagonal gradient from a light tone of the game's tile at the top left to a mid tone at the
+   bottom right (its pixels that aren't letters, by brightness: the middle one and the one 85% up), inside
+   the tile's own frame (a row each at the top and bottom and BX columns each side kept; the MODE MENU
+   tiles' rounded corners too). */
+static int lum(uint16_t p) { return r5(p) * 77 + g5(p) * 150 + b5(p) * 29; }
+static uint16_t tone(uint16_t *px, int n, int at) {          /* the average of the pixels around px[at] */
+    int r = 0, g = 0, b = 0, k = 0;
+    for (int j = at - n / 20; j <= at + n / 20; j++) if (j >= 0 && j < n) { r += r5(px[j]); g += g5(px[j]); b += b5(px[j]); k++; }
+    return k ? (uint16_t)(0x8000 | (r / k) | (g / k) << 5 | (b / k) << 10) : 0x8000;
+}
+static int by_lum(const void *a, const void *b) { return lum(*(const uint16_t *)a) - lum(*(const uint16_t *)b); }
+static void gradient(uint16_t out[RT_H][RT_W], uint16_t t[RT_H][RT_W], int w, int h, int bx, int corners) {
+    static uint16_t px[RT_H * RT_W]; int n = 0;
+    for (int y = 1; y < h - 1; y++) for (int x = bx; x < w - bx; x++)
+        if ((t[y][x] >> 15) && !is_letter_colour(t[y][x])) px[n++] = t[y][x];
+    qsort(px, (size_t)n, sizeof *px, by_lum);
+    uint16_t mid = tone(px, n, n / 2), light = tone(px, n, n * 85 / 100);
+    int span = (w - 2 * bx) + 4 * (h - 2);                   /* (top left 0, bottom right span) */
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+        if (y < 1 || y > h - 2 || x < bx || x > w - 1 - bx || (corners && (y < 2 || y > h - 3) && (x < 2 || x > w - 3))) {
+            out[y][x] = t[y][x]; continue;
+        }
+        int d = (x - bx) + 4 * (y - 1);
+        int r = (r5(light) * (span - d) + r5(mid) * d) / span, g = (g5(light) * (span - d) + g5(mid) * d) / span,
+            b = (b5(light) * (span - d) + b5(mid) * d) / span;
+        out[y][x] = (uint16_t)(0x8000 | r | g << 5 | b << 10);
+    }
+}
+
+/* the name onto a square tile (w wide): each line (split at a new line) lettered whole, then squeezed
+   across to fit w less 6, the lines together in the middle */
+#define MARK 0x0001                                  /* (not a colour the letters use: transparent) */
+static void letter_square(uint16_t out[RT_H][RT_W], int w, int h, const char *name, uint16_t fill) {
+    char line[2][40]; int lines = 0;
+    for (const char *p = name; *p && lines < 2; ) {
+        int n = 0;
+        while (*p && *p != '\n' && n < 39) line[lines][n++] = *p++;
+        line[lines++][n] = 0;
+        if (*p == '\n') p++;
+    }
+    int total = lines * CAP + (lines - 1) * 4, top = (h - total) / 2 - 1;
+    static uint16_t buf[OH][OW];
+    for (int k = 0; k < lines; k++) {
+        for (int y = 0; y < OH; y++) for (int x = 0; x < OW; x++) buf[y][x] = MARK;
+        letter_in(buf, line[k], fill, EDGE, OUTLINE);
+        int x0 = OW, x1 = -1;                                /* the letters' extent (their outline included) */
+        for (int y = 0; y < OH; y++) for (int x = 0; x < OW; x++) if (buf[y][x] != MARK) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
+        if (x1 < 0) continue;
+        int lw = x1 - x0 + 1, room = w - 6, dw = lw < room ? lw : room, dx = (w - dw) / 2;
+        int y0 = (OH - CAP) / 2 - 1, dy = top + k * (CAP + 4) - 1;
+        for (int y = 0; y < CAP + 2; y++) for (int x = 0; x < dw; x++) {
+            int sy = y0 + y, sx = x0 + x * lw / dw, ty = dy + y, tx = dx + x;
+            if (sy < 0 || sy >= OH || ty < 1 || ty >= h - 1 || tx < 2 || tx >= w - 2) continue;
+            if (buf[sy][sx] != MARK) out[ty][tx] = buf[sy][sx];
+        }
+    }
 }
 
 /* each frame (translations_menu.c): the tiles in the language as chosen */
@@ -345,24 +414,32 @@ void tiles_retitle_frame(void) {
         if (!pc) { lettered_at[i] = 0; continue; }
         char id[64]; snprintf(id, sizeof id, "mode_menu_tiles.%s", retitles[i].name);
         const char *name = translations_id_own(id);
-        int y0 = retitles[i].y0;
-        if (lettered_at[i] && (lettered_at[i] != pc || !same_as(pc, y0, our_tile[i]))) lettered_at[i] = 0;   /* loaded afresh */
+        int x0 = retitles[i].x0, y0 = retitles[i].y0, w = retitles[i].w, h = retitles[i].h;
+        if (lettered_at[i] && (lettered_at[i] != pc || !same_as(pc, i, our_tile[i]))) lettered_at[i] = 0;   /* loaded afresh */
         if (!name) {
-            if (lettered_at[i]) { put(retitles[i].page, pc, y0, game_tile[i]); lettered_at[i] = 0; }
+            if (lettered_at[i]) { put(i, pc, game_tile[i]); lettered_at[i] = 0; }
             continue;
         }
         if (lettered_at[i] && gen == checked_generation) continue;
         if (!font_ready && !build_font()) return;            /* (from the game's letters: none lettered yet, or kept) */
         if (!lettered_at[i])
-            for (int y = 0; y < RT_H; y++) for (int x = 0; x < TW; x++) game_tile[i][y][x] = (uint16_t)RH(pc + (uint32_t)(((y0 + y) * 256 + x) * 2));
-        static uint16_t out[OH][OW];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+                game_tile[i][y][x] = (uint16_t)RH(pc + (uint32_t)(((y0 + y) * 256 + x0 + x) * 2));
         lettered_at[i] = pc;                                 /* (background reads the game's tile from here on) */
-        wipe_by_colour = 1; background(out, pc, retitles[i].page, y0, 0); wipe_by_colour = 0;
-        mode_menu_width = TW;
-        letter_in(out, name, tile_fill(game_tile[i]), EDGE, OUTLINE);
-        mode_menu_width = 0;
-        for (int y = 0; y < RT_H; y++) for (int x = 0; x < TW; x++) our_tile[i][y][x] = out[y][x];
-        put(retitles[i].page, pc, y0, our_tile[i]);
+        uint16_t fill = tile_fill(game_tile[i], w, h);
+        if (w == TW) {                                       /* a MODE MENU tile: one line, closed up to fit */
+            static uint16_t out[OH][OW];
+            gradient(our_tile[i], game_tile[i], w, h, 1, 1);
+            for (int y = 0; y < OH; y++) for (int x = 0; x < OW; x++) out[y][x] = y < h && x < w ? our_tile[i][y][x] : 0;
+            mode_menu_width = TW;
+            letter_in(out, name, fill, EDGE, OUTLINE);
+            mode_menu_width = 0;
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) our_tile[i][y][x] = out[y][x];
+        } else {                                             /* a SURVIVAL square (or its top half) */
+            gradient(our_tile[i], game_tile[i], w, h, 2, 0);
+            letter_square(our_tile[i], w, h, name, fill);
+        }
+        put(i, pc, our_tile[i]);
     }
     checked_generation = gen;
 }

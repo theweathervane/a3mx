@@ -199,11 +199,16 @@ stay (`translations_menu.c`'s captions, looked up by id with `translations_id_ow
   the menus' sprite set (18), shown by kind-0x85 objects. Up to 29 letters a line (the purple box).
 - The ENTRY DATA view's "You do not have / ISM-PLUS." (`[entry_data]`): picture 100 of sprite set 29,
   in the picture's yellow-to-red, a little smaller than font 1.
-- The MODE MENU's tiles, which NETWORK's menu shares (`[mode_menu_tiles]`, `src/extensions/tiles.c`):
-  lettered onto the tile pages themselves (0x30, 0x31, 0x33, and the copy in video memory the game
-  draws from), each tile's own letters wiped by their colours and the name drawn in the same letters
-  (A-Z, 0-9, `.`, `/`, `-`, lifted from the tiles), centred, in the tile's fill colour, closed up to fit
-  176 pixels. The game's tile is kept and put back for ENGLISH; a page loaded afresh is lettered again.
+- The MODE MENU's tiles, which NETWORK's menu shares, and SURVIVAL's square tiles and EXIT
+  (`[mode_menu_tiles]`, `src/extensions/tiles.c`): lettered onto the tile pages themselves (0x30 - 0x33,
+  and the copy in video memory the game draws from). Inside its frame the tile is a gradient of its own
+  light and mid tones (0.264.0: the art wiped and smeared looked bad), and the name is drawn in the tiles'
+  own letters (A-Z, 0-9, `.`, `/`, `-`, lifted from the tiles), centred, in the tile's fill colour: closed
+  up to fit a 176-wide tile, squeezed across on a 56-wide square (a new line, `\n`, gives two lines). The
+  game's tile is kept and put back for ENGLISH; a page loaded afresh is lettered again.
+- The MODE MENU's FRAME TIMING badge (`padicons.c`): FRAME TIMING's words in the language, by their English
+  (`translations_text_of`).
+- NETWORK's menu bar: a MODE MENU box is made in place of its picture, so it has the same extra row.
 
 `A3MX_DUMP_DESC=FOLDER` writes each description picture the MODE MENU shows as `FOLDER/desc_NN.pgm`,
 which is how they were matched to their modes, and every picture of each sprite set an object on

@@ -219,6 +219,28 @@ static int box_taller(int taller) {
     return found;
 }
 
+static void away(uint32_t y_at, int hide);
+/* NETWORK's own menu draws its bar as one picture (a kind-0x20 piece, type 5) that can't be made taller;
+   while our lines are in it, the MODE MENU's own box (kind 6, type 0x1B) is made in its place and the
+   picture moved out of sight, so the bar has the MODE MENU's extra row and our lines sit as there (Dan,
+   2026-12-01). The screen's pieces are made afresh on the next screen. 1 if it did. */
+void f_08823338(Cpu *c);                    /* (kind, type): a piece of the third list made */
+static Cpu *the_cpu;
+static int network_box(void) {
+    uint32_t bar = 0;
+    for (uint32_t i = 0; i < 32; i++) {
+        uint32_t p = PIECES + 0x94u * i;
+        if (RB(p + 90) && RB(p + 91) == 0x20 && RB(p + 92) == 5) bar = p;
+    }
+    if (!bar || !the_cpu) return 0;
+    uint32_t keep[32]; memcpy(keep, the_cpu->r, sizeof keep);
+    the_cpu->r[4] = 6; the_cpu->r[5] = BOX_TYPE; f_08823338(the_cpu);
+    uint32_t made = the_cpu->r[2];
+    memcpy(the_cpu->r, keep, sizeof keep);
+    if (!made) return 0;
+    away(bar + 10, 1);
+    return 1;
+}
 static void away(uint32_t y_at, int hide) {
     int16_t y = (int16_t)RH(y_at);
     if (hide && y < AWAY / 2) WH(y_at, (uint32_t)(uint16_t)(y + AWAY));
@@ -227,6 +249,7 @@ static void away(uint32_t y_at, int hide) {
 
 /* selectscreen.c, at the end of the text pass */
 void translations_mode_menu_draw(Cpu *c) {
+    the_cpu = c;
     dump_sets(c);
     { void tiles_retitle_frame(void); tiles_retitle_frame(); }   /* tiles.c: the MODE MENU's tiles in the language */
     uint32_t o = 0;
@@ -246,6 +269,7 @@ void translations_mode_menu_draw(Cpu *c) {
     }
     if (shown != n) { away(o + 22, 0); box_taller(0); return; }
     away(o + 22, 1);                        /* the game's picture out of sight while ours is shown */
+    if (!box_taller(1) && network_box()) box_taller(1);
     float y = box_taller(1) ? DESC_Y : DESC_Y - 1;
     uint32_t keep_r[32], keep_f12 = c->f[12]; memcpy(keep_r, c->r, sizeof keep_r);
     uint32_t e = PAGES + 0x18u * OUR_PAGE, keep_page[6];

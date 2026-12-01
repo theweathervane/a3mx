@@ -4,7 +4,8 @@
  *     (host_sdl.c); one that is not plugged in has no bubble, and the others keep their places;
  *   - on the right, where 3P and 4P's pad icons used to be, the frame timing the player is actually
  *     getting (pacing.c, pacing_given): ORIGINAL in a red box, SMOOTH in a blue one, white capitals
- *     with a dark outline. With FRAME TIMING AUTO it says which AUTO picked, which it does when this
+ *     with a dark outline, in the language chosen (FRAME TIMING's words: ORIGINALE / FLUIDO, the box
+ *     widened to fit, 0.264.0). With FRAME TIMING AUTO it says which AUTO picked, which it does when this
  *     menu opens (pacing_decide); SMOOTH or ORIGINAL chosen in SCREEN SETTING is always what it says.
  * Each has a light outline and a black shadow, like the game's boxes, so it stands out on the menu's
  * background.
@@ -52,6 +53,20 @@ static const struct { char ch; const char *row[7]; } letters[] = {
     { 'M', { "#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#" } },
     { 'T', { "#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.." } },
     { 'H', { "#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#" } },
+    /* (for the words in a translation: ORIGINALE / FLUIDO and the like) */
+    { 'E', { "#####", "#....", "#....", "####.", "#....", "#....", "#####" } },
+    { 'F', { "#####", "#....", "#....", "####.", "#....", "#....", "#...." } },
+    { 'U', { "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###." } },
+    { 'D', { "####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####." } },
+    { 'C', { ".###.", "#...#", "#....", "#....", "#....", "#...#", ".###." } },
+    { 'P', { "####.", "#...#", "#...#", "####.", "#....", "#....", "#...." } },
+    { 'B', { "####.", "#...#", "#...#", "####.", "#...#", "#...#", "####." } },
+    { 'V', { "#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.." } },
+    { 'K', { "#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#" } },
+    { 'Z', { "#####", "....#", "...#.", "..#..", ".#...", "#....", "#####" } },
+    { 'Y', { "#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.." } },
+    { 'W', { "#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#" } },
+    { ' ', { "..", "..", "..", "..", "..", "..", ".." } },
 };
 /* per timing (0 ORIGINAL, 1 SMOOTH): text outline, box */
 static const uint32_t badge_colours[2][2] = {
@@ -107,12 +122,42 @@ static int text_width(const char *t) {
 }
 
 static uint32_t tex, desc, list, prim;
+const char *translations_text_of(const char *english);   /* translations.c: the language's words for it */
+int translations_generation(void);
+static int badge_w[2] = { BADGE_W, BADGE_W }, badge_generation = -1;
+/* the badges: a box (BADGE_W, or wider for a longer word, up to its 64-texel slot) 11 high at 1, 1, the
+   word centred in it, in the language chosen (SCREEN SETTING's FRAME TIMING words) */
+static void badges(uint32_t m) {
+    static uint8_t mask[PH][PW];
+    badge_generation = translations_generation();
+    for (int t = 0; t < 2; t++) {
+        const char *word = translations_text_of(t ? "SMOOTH" : "ORIGINAL");
+        int bw = text_width(word) + 7;
+        if (bw < BADGE_W) bw = BADGE_W;
+        if (bw > 62) bw = 62;
+        badge_w[t] = bw;
+        Pic p; memset(&p, 0, sizeof p);
+        for (int y = 0; y < 11; y++) for (int x = 0; x < bw - 3; x++) p.px[y + 1][x + 1] = badge_colours[t][1] | SET;
+        memset(mask, 0, sizeof mask);
+        int x = 1;
+        for (const char *ch = word; *ch; ch++) {
+            int g = glyph(*ch); if (g < 0) continue;
+            int w = (int)strlen(letters[g].row[0]);
+            for (int y = 0; y < 7; y++) for (int i = 0; i < w && x + i < PW; i++) mask[y + 1][x + i] = letters[g].row[y][i] == '#';
+            x += w + 1;
+        }
+        int tx = 1 + (bw - 3 - text_width(word)) / 2;
+        ink(&p, (const uint8_t (*)[PW])mask, tx, 3, WHITE, badge_colours[t][0]);
+        frame_and_shadow(&p);
+        for (int y = 0; y < BADGE_H; y++) for (int i = 0; i < 64; i++) WH(m + (uint32_t)(((BADGE_V + y) * TEX_W + 64 * t + i) * 2), 0);
+        put(m, &p, 64 * t, BADGE_V, bw, BADGE_H);
+    }
+}
 static int build(void) {
     if (tex) return 1;
     uint32_t m = rt_alloc_ext(TEX_W * TEX_H * 2 + 0x100, 256, "pad icons");
     if (!m) return 0;
     memset(HOST(m), 0, TEX_W * TEX_H * 2);
-    static uint8_t mask[PH][PW];
     for (int k = 0; k < 4; k++) {           /* the bubbles (padicon_art.h: the number one right of centre since 0.50.1, the maintainer's eye) */
         uint32_t b[PADICON_SIZE][PADICON_SIZE];
         padicon_bubble(k, b);
@@ -120,23 +165,7 @@ static int build(void) {
         for (int y = 0; y < BUB; y++) for (int x = 0; x < BUB; x++) p.px[y][x] = b[y][x];
         put(m, &p, BUB * k, 0, BUB, BUB);
     }
-    for (int t = 0; t < 2; t++) {           /* the badges: a box 47 x 11 at 1, 1, the word centred in it */
-        const char *word = t ? "SMOOTH" : "ORIGINAL";
-        Pic p; memset(&p, 0, sizeof p);
-        for (int y = 0; y < 11; y++) for (int x = 0; x < BADGE_W - 3; x++) p.px[y + 1][x + 1] = badge_colours[t][1] | SET;
-        memset(mask, 0, sizeof mask);
-        int x = 1;
-        for (const char *ch = word; *ch; ch++) {
-            int g = glyph(*ch); if (g < 0) continue;
-            int w = (int)strlen(letters[g].row[0]);
-            for (int y = 0; y < 7; y++) for (int i = 0; i < w; i++) mask[y + 1][x + i] = letters[g].row[y][i] == '#';
-            x += w + 1;
-        }
-        int tx = 1 + (BADGE_W - 3 - text_width(word)) / 2;
-        ink(&p, (const uint8_t (*)[PW])mask, tx, 3, WHITE, badge_colours[t][0]);
-        frame_and_shadow(&p);
-        put(m, &p, 64 * t, BADGE_V, BADGE_W, BADGE_H);
-    }
+    badges(m);
     tex = m;
     desc = m + TEX_W * TEX_H * 2;
     list = desc + 0x48; prim = list + 0x18;
@@ -211,7 +240,8 @@ void padicons_draw(Cpu *c) {
         for (int k = 0; k < 4; k++)         /* the bubbles from the bar's left end, each in its own place */
             if (plugged(k)) quad(c, (int)(EDGE * sx + ox + 0.5f) + STEP * k, (int)(mid - 9.0f + 0.5f), BUB * k, 0, BUB, BUB);
         int t = pacing_given() ? 1 : 0;     /* the timing badge at the bar's right end */
-        quad(c, (int)((384 - EDGE) * sx + ox + 0.5f) - BADGE_W, (int)(mid - 7.5f + 0.5f), 64 * t, BADGE_V, BADGE_W, BADGE_H);
+        if (badge_generation != translations_generation()) badges(tex);   /* (the language changed) */
+        quad(c, (int)((384 - EDGE) * sx + ox + 0.5f) - badge_w[t], (int)(mid - 7.5f + 0.5f), 64 * t, BADGE_V, badge_w[t], BADGE_H);
     }
     c->r[4] = TEXT_TEXTURES; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     for (int i = 0; i < 6; i++) WW(e + 4u * (uint32_t)i, keep_page[i]);

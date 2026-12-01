@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.264.0
+### For players
+- **Translated tiles on a gradient:** the MODE MENU's and NETWORK's menu tiles, in a translation, are a gradient of each tile's own light and mid tones with the name on top, instead of the tile's art wiped and smeared. SURVIVAL's square tiles and its EXIT are translated the same way (a long name on two lines).
+- **FRAME TIMING badge** (the MODE MENU's top right): in the language chosen (ORIGINALE / FLUIDO), its box as wide as the word needs.
+- **NETWORK's menu:** its description bar has the MODE MENU's extra row, and the lines sit as they do there.
+- **SCORE RANKING (WIDE NATIVE):** the X-ISM column's second row no longer runs out to the screen's left side.
+
+### Technical
+- `tiles.c`: the re-lettered tiles take any size (`retitles`: page, x, y, width, height); `gradient()` fills inside the tile's frame; SURVIVAL's 56 x 56 squares (page 0x32) are lettered by `letter_square`, each line squeezed across to fit, lines split at a new line in the translation; ids `mode_menu_tiles.survival_*`.
+- `padicons.c`: the badges made again when the language changes (`translations_text_of`), more letters (E F U D C P B V K Z Y W, space), the box up to 62 wide.
+- `translations_menu.c`: on NETWORK's menu a MODE MENU box piece (kind 6, type 0x1B) is made in place of its bar picture (kind 0x20, type 5, moved out of sight), so `box_taller` applies.
+- `widescreen.c`: the endings' side-panel rule (screen 1, plain rectangle type 1 at a 4:3 side) skips kind 21, the SCORE RANKING's row boxes (also screen 1), whose type-1 box had been widened 48 to the left. Found by running the ranking with each decompiled function original in turn (`--reference-only`): the original pillarbox draws black side bands over it, the WIDE NATIVE one doesn't.
+- Checked on screen in Italian and English: the MODE MENU, NETWORK's menu (and back), SURVIVAL's menu, the SCORE RANKING. Parity identical: mode_menu.
+
 ## 0.263.0
 ### For players
 - **No more PSP save screens:** the game saves and loads by itself, with nothing to answer: no "Auto-saving SYSTEM DATA... Please do not turn off the PSP", no "Save completed.", no "overwrite?" or "Create new SYSTEM DATA?". Coming back to the MODE MENU from a mode, the screen stays black for half a second with SAVING... in the bottom right corner; a load says LOADING... (SAVE FAILED if the disk can't be written). The words are in the language chosen.

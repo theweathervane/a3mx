@@ -577,6 +577,13 @@ edit                         = "MODIFICA"
 r_dramatic                   = "R.DRAMMATICA"
 kumite                       = "100 KUMITE"
 free_battle                  = "LOTTA LIBERA"
+survival_arcade              = "ARCADE"
+survival_boss                = "BOSS"
+survival_original            = "ORIGI-\nNALE"
+survival_dramatic            = "DRAM-\nMATICA"
+survival_variable            = "VARIA-\nBILE"
+survival_r_dramatic          = "R.DRAM-\nMATICA"
+survival_exit                = "ESCI"
 
 # the corner while the game saves or loads (the saves rework)
 [saves]
