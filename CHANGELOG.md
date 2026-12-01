@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.259.0
+### For players
+- **ITALIANO, the whole story:** every character's pre-fight dialogue (the rival and boss talks before and after each fight) and every ending are in Italian, typed out as the English is, each line centred where the English sat. The network screens' messages are in Italian too. With the win quotes, intros and profiles from 0.257.0, all of the story text is now translated.
+
+### Technical
+- `assets/translations/italiano.txt`: the `story.characters.*.bio.*` sections (933 lines), the `story.characters.*.ending.*` sections (the endings shared by two characters, such as Shin Akuma's and Akuma's, are translated once, by their English) and `story.screens.network_s.00`. Each line has at most two lines of 32 letters (`tools/strings.py --check ITALIANO`: 0 problems). The only English left in ITALIANO is names, abbreviations and numbers (TURBO1, S.COMBO1 LV1, the profiles' measurements).
+- `docs/TRANSLATIONS.md`: what ITALIANO covers and what is still to do.
+- Checked: Ryu's Arcade run in Italian (the talk with Ken before and after the fight) and Ryu's ending, every line typed out in full before the scene moves on.
+
 ## 0.258.0
 ### For players
 - **The launcher in Italian:** Build / Run has a **Language** row under GPU: English (US flag, the default) or Italiano (beta) (Italian flag). Choosing one switches the whole launcher's text at once (tabs, buttons, tooltips, the download and report windows) and starts the game in the same language: it is the game's own EX. SETTING > EX. DISPLAY > LANGUAGE, so a language chosen in the game shows on the launcher after it closes.

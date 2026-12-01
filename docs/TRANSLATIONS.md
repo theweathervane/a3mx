@@ -13,8 +13,8 @@ OPTION MODE, training, results, rankings, the network screens, the title's lines
 descriptions, which are pictures on the PSP and are drawn as text (see "Text that is a picture"), and
 the project's own menus (EX. SETTING's pages, SCREEN SETTING's extra rows, PREVIEW, and the
 descriptions under GAME OPTION's, SCREEN SETTING's and SAVE LOAD's rows, OPTION MODE's tiles; see "The
-project's own text"), and the story text (see "The story text"). ITALIANO has the win quotes, intros and
-profiles so far; its dialogue and endings come next. Not yet anywhere: the MODE MENU's tiles (pictures).
+project's own text"), and the story text (see "The story text"). ITALIANO has all of the story text: the win
+quotes, intros, profiles, pre-fight dialogue, endings and the network's messages. Not yet anywhere: the MODE MENU's tiles (pictures).
 See "Still to do".
 
 ## The files
@@ -262,7 +262,6 @@ the English would.
 
 ## Still to do
 
-- ITALIANO's dialogue (`story.*.bio.*`, 933 lines) and endings (`story.*.ending.*`, 996 lines).
 - Letters the fonts don't have: new glyphs in the font sheets (assets/extensions/fonts/).
 - The MODE MENU's tiles (pictures): lettered in the language as OPTION MODE's tiles are (`tiles.c`), in a
   translation as the descriptions are (Dan, 2026-11-30: "The boxes should always be text").
