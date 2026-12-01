@@ -105,7 +105,6 @@
 #define LAND_WAIT   300                     /* frames a hand back waits for the fighter to land, at most */
 #define LOCAL_SLOT  0x08AD8FE4u             /* u8: the game's slot pad 1 plays, 1 with PLAYER SIDE 2P (hooks.c) */
 #define PAUSED      0x59                    /* GAME + 0x59: the players who paused (bits) */
-#define BACK_FROM_PAUSE_YES 0x08834EB4u     /* 0x08834D00's call of 0x088325DC (the pause's YES), as its return address */
 #define N_JOIN      2                       /* pads 1 and 2 */
 #define G_ROUNDS    76                      /* GAME + 76: ROUNDS (0: 1), from the options' + 0x3E (option_mode.c, options_to_game) */
 #define G_SPEED     48                      /* GAME + 48: SPEED TURBO1 - 7 (1 - 7; 0: NORMAL / FREE), from + 0x43 */
@@ -123,6 +122,7 @@ void pcfg_swap_in(int pad, int slot); void pcfg_swap_out(void);   /* playercfg.c
 void exsetting_players_reopen(Cpu *c);      /* exsetting.c: PLAYER CONFIG, on PREVIEW */
 int filterscreen_in_pause(void);
 extern int quitkey_nosave;                  /* quitkey.c: F2 is leaving for the MODE MENU */
+extern int pause_menu_yes;                  /* menu_screen.c: the pause's YES is leaving the mode */
 
 enum { P_OFF, P_ASKED, P_FIGHT, P_FADE, P_BACK, P_SHOW, P_FADE_IN };
 static int phase, origin, chosen, shown, fought, over, back;   /* back: the screen is to put its cursor on PREVIEW */
@@ -331,12 +331,13 @@ static void next_fight(Cpu *c) {
 int preview_back_to_mode_menu(Cpu *c, uint32_t a0, int after) {
     (void)a0;
     if (after || phase == P_OFF) return 0;
-    if (quitkey_nosave || RW(CUR_TASK) != TASK0 || c->r[31] != BACK_FROM_PAUSE_YES) {
+    if (quitkey_nosave || RW(CUR_TASK) != TASK0 || !pause_menu_yes) {
         rt_log("preview: off (the MODE MENU)");
         pcfg_swap_out(); phase = P_OFF; ended_at = (long)rt_vblank_count(); wait_release = 1; rt_hold_display_set(0);
         return 0;
     }
     rt_log("preview: the pause's YES");
+    pause_menu_yes = 0;                                     /* (leave_fight does not come back to clear it) */
     leave_fight(c);                                         /* (does not come back) */
     return 1;
 }

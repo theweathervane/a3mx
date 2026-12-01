@@ -597,6 +597,10 @@ void f_088325DC(Cpu *c);   /* (a, b): the way out */
 void f_0882DD5C(Cpu *c); void f_08809BE4(Cpu *c); void f_08809FE8(Cpu *c); void f_088099D4(Cpu *c);
 void f_088884C8(Cpu *c); void f_088891CC(Cpu *c);
 
+/* Set while the pause's YES leaves the mode through 0x088325DC: preview.c takes that way back to the
+   screen its fight came from (the original told it by this call's return address, 0x08834EB4). */
+int pause_menu_yes;
+
 #define MENU_FF60      0x0950FF60u   /* +0 started, +1 its step, +5, +23 */
 #define MENU_FF60_STEPS 0x08A1379Cu
 #define MENU_FF60_KEPT (0x08B00000u + 9800)
@@ -638,7 +642,9 @@ SFA_FUNC(08834D00, pause_menu_frame) {
         if (keys & 0x8080) {
             CALL3(f_0887C4CC, 6, 0x39, 0xC0);
             if (*B(menu + ROW_CHOICE) == 1) { pause_back(c, a, b, menu); return; }
+            pause_menu_yes = 1;
             CALL2(f_088325DC, a, b);
+            pause_menu_yes = 0;
         } else if (keys & 8) {
             CALL3(f_0887C4CC, 6, 0x38, 0xC0);
             uint32_t choice = *B(menu + ROW_CHOICE);

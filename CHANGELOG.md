@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.239.0
+### For players
+- **Fixed:** the PREVIEW's pause (SCREEN SETTING > PREVIEW, PLAYER CONFIG > PREVIEW) went to the MODE MENU on its last row's YES, though the row reads SCREEN SETTING or PLAYER CONFIG. It goes back to that screen again, with its cursor on PREVIEW.
+
+### Technical
+- The readable rewrite of the pause menu's frame (`hud/menu_screen.c`, 0x08834D00, 0.223.0) calls 0x088325DC without the original's return address, which `preview.c` used to tell the pause's YES from other ways out. The pause now sets `pause_menu_yes` around that call, and `preview_back_to_mode_menu` reads it instead.
+
 ## 0.237.0
 ### For players
 - **The last of the game's library is in named files:** the graphics side (the display list, the screen, its fade and background, the frame's draws), the sound side (the sound core and its voices, the output channels, the sound thread and the music stream), and the game's own C library (the soft-float arithmetic, powf, sqrt, printf, malloc and atexit). The game's 880 one-line routines and the library's frame ends are in named files too. Nothing plays or sounds different.
