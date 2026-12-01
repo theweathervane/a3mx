@@ -4,12 +4,13 @@
  * the PSP program alone, exactly as --no-extensions (which is the same thing: no feature on).
  *
  * Where each one is switched (Feature.where):
- *   WHERE_LAUNCHER     the launcher's Extensions tab: Enhanced saves, Extra menus, Local multiplayer
- *                      (and "PSP original": none at all)
+ *   WHERE_LAUNCHER     the launcher's Extensions tab: Local multiplayer (and "PSP original": none at all)
  *   WHERE_EX_GAME      in the game, OPTION MODE > EX. SETTING's EX. GAME page, kept in a3mx.cfg
  *   WHERE_EX_DISPLAY   the same, EX. DISPLAY page
  *   WHERE_EX_ANTHOLOGY the same, EX. ANTHOLOGY page (its first row: the whole Anthology extension)
- *   WHERE_BUILT_IN     no switch of its own: on with the extensions, and what it does is chosen by a
+ *   WHERE_BUILT_IN     no switch of its own: on with the extensions (Enhanced saves and Extra menus
+ *                      too since 0.258.0, no longer the launcher's; --features -saves still turns one
+ *                      off, for tests), and what it does is chosen by a
  *                      setting the game already has (SCREEN SIZE's WIDE NATIVE, FILTER) or by EX.
  *                      SETTING's own pages (the cheats and unlocks)
  * So every player runs the same build and the same launcher line; what differs is in a3mx.cfg.
@@ -20,7 +21,8 @@
  *                       "settings": every feature that isn't the launcher's starts at its default and
  *                       then follows a3mx.cfg (EX. SETTING); one named in the list stays as named for
  *                       this run (tests). No --features at all is "default,settings"; the launcher
- *                       passes its three and "settings".
+ *                       passes local_multiplayer (when ticked)
+ *                       and "settings".
  *   --no-extensions     none
  *   --custom-assets     as before 0.60.0: adds stage_extensions
  *
@@ -31,7 +33,7 @@
  * are in ext_features.c. */
 #pragma once
 
-/* The launcher's first, then EX. GAME's and EX. DISPLAY's in their pages' order, then the built-in ones. */
+/* The launcher's first (Enhanced saves and Extra menus were too, before 0.258.0), then EX. GAME's and EX. DISPLAY's in their pages' order, then the built-in ones. */
 enum {
     /* the launcher */
     FEAT_SAVES,          /* savestore.c, sysdata.c (saves), bootmsg.c */
@@ -73,12 +75,12 @@ static const Feature FEATURES[FEAT_COUNT] = {
     { "saves", "Enhanced saves",
       "The project's own save system: your saves and settings in a3mx.dat / a3mx.cfg instead of a PSP\n"
       "memory stick, AUTO SAVE always on, and none of the PSP's save messages and questions.\n"
-      "Off: the game saves as a PSP does (saves/ms0) and asks its own questions.", 1, -1, WHERE_LAUNCHER, 0 },
+      "Off (--features -saves, for tests): the game saves as a PSP does (saves/ms0) and asks its own questions.", 1, -1, WHERE_BUILT_IN, 0 },
     { "menus", "Extra menus",
       "Every menu the project has added to or changed since the PSP game: OPTION MODE > EX. SETTING\n"
       "(with its cheats and unlocks, the MODE MENU shortcut and Boot to the MODE MENU), PLAYER CONFIG\n"
       "(P1 - P4, with L2 / R2), VSYNC, FRAME TIMING and FILTER in SCREEN SETTING, IMPORT / EXPORT of PSP\n"
-      "saves, BUTTON CONFIG for each player from the pause menu. Needs Enhanced saves.", 1, FEAT_SAVES, WHERE_LAUNCHER, 0 },
+      "saves, BUTTON CONFIG for each player from the pause menu. Needs Enhanced saves.", 1, FEAT_SAVES, WHERE_BUILT_IN, 0 },
     { "local_multiplayer", "Local multiplayer",
       "Two and three players on one PC: join-in on the select screens, the network modes played\n"
       "locally (EX. SETTING > VIRTUAL PSPS), Variable Battle tagging for two players.\n"

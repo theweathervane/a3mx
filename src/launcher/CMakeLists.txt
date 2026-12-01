@@ -19,13 +19,13 @@ file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/logo_png.h"
      CONTENT "/* generated from res/launcher_logo.png (src/launcher/CMakeLists.txt) */\nstatic const unsigned char LOGO_PNG[] = {${LOGO_BYTES}};\n")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${LOGO_PNG}")
 
-add_executable(a3mx-launcher WIN32 launcher.cpp process.cpp disc_check.cpp icons.cpp gpu.cpp deps.cpp shortcut.cpp report.cpp
+add_executable(a3mx-launcher WIN32 launcher.cpp process.cpp disc_check.cpp icons.cpp gpu.cpp deps.cpp shortcut.cpp report.cpp lang.cpp
                "${CMAKE_SOURCE_DIR}/src/platform/png_decode.c")   # WIN32: no console window of its own on Windows
 target_include_directories(a3mx-launcher PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated" "${CMAKE_SOURCE_DIR}/src/platform")
 target_link_libraries(a3mx-launcher PRIVATE imgui SDL3::SDL3-static)
 set_target_properties(a3mx-launcher PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")   # beside a3mx
 target_compile_definitions(a3mx-launcher PRIVATE "A3MX_VERSION=\"v${A3MX_VER}\"")
-target_compile_options(a3mx-launcher PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_compile_options(a3mx-launcher PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-format-security)   # lang.h: tr() gives the formats
 if(APPLE)
   target_link_libraries(a3mx-launcher PRIVATE "-framework CoreFoundation")       # launcher.cpp: untranslocated()
 endif()

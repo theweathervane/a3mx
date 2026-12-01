@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.258.0
+### For players
+- **The launcher in Italian:** Build / Run has a **Language** row under GPU: English (US flag, the default) or Italiano (beta) (Italian flag). Choosing one switches the whole launcher's text at once (tabs, buttons, tooltips, the download and report windows) and starts the game in the same language: it is the game's own EX. SETTING > EX. DISPLAY > LANGUAGE, so a language chosen in the game shows on the launcher after it closes.
+- **Enhanced saves and Extra menus are always on:** the Extensions tab no longer has them; it keeps PSP original and Local multiplayer.
+
+### Technical
+- `src/launcher/lang.h` / `lang.cpp`: the launcher's text through `tr()`, looked up by its English in `assets/translations/launcher/<language>.txt` (`name =`, `flag =`, then `"English" = "translation"` lines; an ImGui label's `##id` is kept); `tr_list()` for the combos. Every visible string in `launcher.cpp` goes through it; the console stays in English. The language is kept in `launcher.ini` (`language=`), read back from `a3mx.cfg` at start and after each run.
+- `assets/translations/launcher/italiano.txt`: 334 of the launcher's 358 strings (the rest are names, numbers and paths).
+- `icons.cpp`: `draw_country_flag` (us, it, jp, eu), the Italian flag new.
+- The game: `--language NAME` (`main.c`), as EX. DISPLAY's LANGUAGE sets it, applied once `a3mx.cfg` is read (`settings.c`, `rt_language_arg` in `translations.c`) and so kept there. The launcher passes it on every Run (not with PSP original).
+- `ext_features.h`: `saves` and `menus` are `WHERE_BUILT_IN` (on with the extensions); `--features -saves` / `-menus` still turn them off for tests. A `feature.saves=0` / `feature.menus=0` left in `launcher.ini` is ignored.
+- `tests/launcher_strings_test.py` (ctest `launcher_strings`): each translation's English is still the launcher's, its formats kept; `--missing` lists what a file leaves out.
+- `tools/screenshots.py`: the launcher started with `--root .`, so the console shows no full path; the dark, light and Extensions screenshots taken again.
+- Checked: the launcher built and drawn in both languages (Build / Run and Extensions).
+
 ## 0.257.0
 ### For players
 - **ITALIANO, the story begins:** every character's win quotes, the Arcade intros and the profiles (PERSONAL DATA: the labels and countries) are in Italian, typed out as the English is, each line centred where the English sat. The pre-fight dialogue and the endings come next.

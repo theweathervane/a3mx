@@ -61,6 +61,23 @@ void draw_flag(ImDrawList *dl, ImVec2 at, float h, Region r) {
     dl->AddRect(ImVec2(pos.x - 1, pos.y - 1), ImVec2(end.x + 1, end.y + 1), IM_COL32(255, 255, 255, 255), 0, 1.5f);
 }
 
+void draw_country_flag(ImDrawList *dl, ImVec2 at, float h, const char *country) {
+    if (!country) country = "";
+    if (!strcmp(country, "us")) { draw_flag(dl, at, h, REGION_US); return; }
+    if (!strcmp(country, "jp")) { draw_flag(dl, at, h, REGION_JP); return; }
+    if (!strcmp(country, "eu")) { draw_flag(dl, at, h, REGION_EU); return; }
+    if (strcmp(country, "it") != 0) { draw_flag(dl, at, h, REGION_NONE); return; }
+    /* Italy: green, white and red, upright */
+    float w = flag_width(h);
+    ImVec2 pos(std::floor(at.x + FLAG_INSET), std::floor(at.y + FLAG_INSET));
+    ImVec2 end(std::floor(at.x + w - FLAG_INSET), std::floor(at.y + h - FLAG_INSET));
+    float third = (end.x - pos.x) / 3.0f;
+    dl->AddRectFilled(pos, ImVec2(pos.x + third, end.y), IM_COL32(0, 146, 70, 255));
+    dl->AddRectFilled(ImVec2(pos.x + third, pos.y), ImVec2(pos.x + third * 2, end.y), IM_COL32(244, 245, 240, 255));
+    dl->AddRectFilled(ImVec2(pos.x + third * 2, pos.y), end, IM_COL32(206, 43, 55, 255));
+    dl->AddRect(ImVec2(pos.x - 1, pos.y - 1), ImVec2(end.x + 1, end.y + 1), IM_COL32(255, 255, 255, 255), 0, 1.5f);
+}
+
 void draw_bad_mark(ImDrawList *dl, ImVec2 pos, float h) {
     float w = flag_width(h), s = h * 0.8f;
     ImVec2 a(pos.x + (w - s) / 2, pos.y + (h - s) / 2), b(a.x + s, a.y + s);

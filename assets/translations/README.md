@@ -16,6 +16,7 @@ don't: those stay in English.
 
 | File | Language | Strings | Notes |
 |---|---|---|---|
+| `launcher/italiano.txt` | Italian | the launcher's own text (334 strings): its Language list on Build / Run, "Italiano (beta)" | `"English" = "Italiano"` lines, keyed by the launcher's English ([TRANSLATIONS.md](../../docs/TRANSLATIONS.md#the-launcher)) |
 | `italiano.txt` | Italian | 242 (every distinct English string of the menus) and the MODE MENU's 15 descriptions | the first one, for testing; translated by the project from the English ids |
 
 The format, keeping the spacing and lengths, the characters the fonts can draw, and how the game finds

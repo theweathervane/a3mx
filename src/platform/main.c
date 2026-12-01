@@ -48,6 +48,8 @@
  *   --dump-filtered      --dump saves the picture as FILTER drew it, when it did (screenshots)
  *   --librashader FILE, --shaders DIR   the shader library and libretro's slang-shaders, if they are not where
  *                        the game looks (beside it, and .tools/ beside the work folder: shader.h)
+ *   --language NAME      the game's text in NAME (assets/translations/<name>.txt, or ENGLISH), as EX. DISPLAY's
+ *                        LANGUAGE sets it, and kept in a3mx.cfg: the launcher's LANGUAGE (0.258.0)
  *   --save-dir DIR       keep saves and settings together in DIR, and the log and last_run.txt in the work
  *                        folder, as before 0.60.0 (tests start from an empty DIR)
  *   --hash-log FILE      write one line per frame: frame, hash of the program's memory, hash of the frame buffer,
@@ -648,6 +650,13 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--no-extensions")) features_arg = "none";
         else if (!strcmp(argv[i], "--features") && i + 1 < argc) features_arg = argv[++i];
         else if (!strcmp(argv[i], "--save-dir") && i + 1 < argc) save_dir = argv[++i];
+        else if (!strcmp(argv[i], "--language") && i + 1 < argc) {   /* the launcher's LANGUAGE (0.258.0): EX. DISPLAY's LANGUAGE, kept in a3mx.cfg */
+#ifndef A3MX_NO_EXTENSIONS
+            extern char rt_language_arg[32]; snprintf(rt_language_arg, sizeof rt_language_arg, "%s", argv[++i]);
+#else
+            i++;
+#endif
+        }
         else if (!strcmp(argv[i], "--save-fails")) { extern int store_save_fails; store_save_fails = 1; }
         else if (!strcmp(argv[i], "--save-questions")) { extern int sysdata_save_questions; sysdata_save_questions = 1; }
         else if (!strcmp(argv[i], "--decomp-report") && i + 1 < argc) decomp_report = argv[++i];

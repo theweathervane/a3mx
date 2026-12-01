@@ -318,6 +318,8 @@ void settings_load(void) {
             if (o) field_set(o, &fields[i], 2); else { pend.field_v[i] = 2; pending = 1; }
         }
     }
+    { extern char rt_language[32], rt_language_arg[32];   /* --language (the launcher's LANGUAGE): as if chosen on EX. DISPLAY */
+      if (rt_language_arg[0]) memcpy(rt_language, rt_language_arg, sizeof rt_language); }
     features_from_settings();                  /* EX. GAME / EX. DISPLAY's extensions, as read */
     rt_log("settings: 1P %s, 2P %s, 3P %s, virtual PSPs %d", v_human[!!rt_join_in[0]], v_human[!!rt_join_in[1]], v_human[!!rt_join_in[2]], rt_virtual_psps);
 }

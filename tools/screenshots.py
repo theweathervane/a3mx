@@ -107,7 +107,8 @@ def command(entry, bmp):
     take = entry['take']
     if take['program'] == 'launcher':
         # its own settings and an empty user folder, so the picture shows the defaults and no personal path
-        return [launcher(), '--settings', 'work/screenshot.ini', '--user-dir', 'work/screenshot-user'] + take.get('args', []) + ['--screenshot', bmp, '--frames', '30']
+        # (--root .: the checkout as '.', not its full path, in the console)
+        return [launcher(), '--root', '.', '--settings', 'work/screenshot.ini', '--user-dir', 'work/screenshot-user'] + take.get('args', []) + ['--screenshot', bmp, '--frames', '30']
     raise ValueError('unknown program %r' % take['program'])
 
 

@@ -89,6 +89,28 @@ English table doesn't have.
 The whole thing is one feature, `translations` (built in, on by default: `--features
 default,-translations` takes it out, and `--no-extensions` has none of it).
 
+The launcher's **Build / Run > Language** chooses it too (0.258.0): it starts the game with
+`--language ITALIANO`, which is as if LANGUAGE had been set to it, so `a3mx.cfg` keeps it. A language
+chosen in the game is read back from `a3mx.cfg` when the game closes.
+
+### The launcher
+
+The launcher has its own text, in `assets/translations/launcher/<language>.txt` (`src/launcher/lang.h`),
+named as the game's file is, so one choice sets both. Each line is the launcher's English, exactly as
+`src/launcher/launcher.cpp` has it, and its translation; the file also gives the language's own name
+and flag for the list:
+
+```
+name = "Italiano (beta)"
+flag = "it"
+"Full screen" = "Schermo intero"
+```
+
+What a file leaves out stays in English. Unlike the game's fonts the launcher's has accents (Unicode).
+`python tests/launcher_strings_test.py --missing` (ctest `launcher_strings`) checks every line's English
+is still the launcher's and its `%s` / `%d` are kept, and lists what is left out. The launcher's
+console (build.py's and the game's output) stays in English.
+
 ## The English table
 
 `python tools/strings.py` writes `assets/us/strings.txt` from the program on your disc

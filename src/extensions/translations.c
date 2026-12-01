@@ -30,6 +30,7 @@
 
 extern char rt_assets_root[1024];          /* hle_io.c: assets/<region>, or empty */
 char rt_language[32];                      /* a3mx.cfg language= (settings.c); "" or ENGLISH: the game's own */
+char rt_language_arg[32];                  /* --language (main.c; the launcher's LANGUAGE, 0.258.0): wins over a3mx.cfg's, and is kept there */
 
 #define MAX_TEXT 1024                      /* longest string looked up or loaded */
 

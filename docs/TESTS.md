@@ -113,7 +113,7 @@ ctest --preset release --rerun-failed --output-on-failure
 
 | Build | What it is | Needs your disc | Tests |
 |---|---|---|---|
-| `ci` preset (`build-ci/`) | every hand-written file compiled against a stand-in for the generated code; this is what the GitLab pipeline builds | no | `pacing_rules`, `png_cases`, `png_decoder` |
+| `ci` preset (`build-ci/`) | every hand-written file compiled against a stand-in for the generated code; this is what the GitLab pipeline builds | no | `pacing_rules`, `png_cases`, `png_decoder`, `launcher_strings` |
 | `headless` or `release` preset | the real game | yes (`work/`) | everything below |
 
 The times in the tables below are from a 2-core cloud machine with `--fast` (the game not waiting for
@@ -141,6 +141,7 @@ screen; it must never change the fight. What it draws is checked by eye.
 | Test | Checks | Why | Time |
 |---|---|---|---|
 | `pacing_rules` | FRAME TIMING's rules against simulated monitors (`tests/pacing_test.c`): SMOOTH and ORIGINAL never change on their own, AUTO chooses only on the MODE MENU and on leaving SCREEN SETTING | the SMOOTH / ORIGINAL flicker fixed in 0.60.0 could only be seen on particular monitors; this reproduces it anywhere | under 1 s |
+| `launcher_strings` | the launcher's translations (`assets/translations/launcher/`) against its source (`tests/launcher_strings_test.py`): every English line is one the launcher still shows, and each translation keeps its `%s` / `%d` | a string changed in `launcher.cpp` would otherwise fall back to English without anyone noticing | under 1 s |
 | `png_cases` | writes PNGs the way image editors do (every colour type, interlaced, odd sizes) | the fixture for the two tests below | 1 s |
 | `png_decoder` (`ci` only) | the project's PNG reader on those files | edited assets come back as PNGs from many programs | 1 s |
 

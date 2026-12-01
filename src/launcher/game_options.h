@@ -14,6 +14,7 @@ static const GameOption PLAY_OPTIONS[] = {
     { "--log-level info", "--log-level LEVEL", "How much goes to the console and work/a3mx.log: off, error, warn, info, debug or verbose. Each adds to the one before.", true },
     { "--renderer soft", "--renderer gl|soft", "The GPU renderer (OpenGL 3.3, the default) or the software reference renderer.", true },
     { "--scale 2", "--scale N", "The GPU's internal resolution, N x 480x272 (1-8). Default: enough to cover the monitor, at most 4 (1 on a software OpenGL). Lower it if fights run slowly.", true },
+    { "--language ITALIANO", "--language NAME", "The game's text in NAME (assets/translations/<name>.txt, or ENGLISH), as EX. DISPLAY's LANGUAGE sets it, and kept in a3mx.cfg.", true },
     { "--no-extensions", "--no-extensions", "The PSP program alone: its own menus and saves, one pad, no F2 / L2 / R2.", false },
     { "--p2 human", "--p2 human|cpu|auto", "Who controls fighter 2: auto is human when gamepad 2 is connected.", false },
     { "--p3 human", "--p3 human|cpu|auto", "The same for fighter 3 (the team modes).", false },

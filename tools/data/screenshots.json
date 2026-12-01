@@ -23,7 +23,7 @@
         "src/platform/ext_features.h",
         "src/platform/controls.h"
       ],
-      "sources_sha256": "d796cf32a9e3332c2960cd5400863f33178bc87df6dfcba07cc20731b889df00",
+      "sources_sha256": "867d1b8dd06cee60a11a72df5bab08535a10e41d028076cb78c0f5e98a9276d3",
       "size": [
         2000,
         1480
@@ -46,7 +46,7 @@
         "src/platform/ext_features.h",
         "src/platform/controls.h"
       ],
-      "sources_sha256": "d796cf32a9e3332c2960cd5400863f33178bc87df6dfcba07cc20731b889df00",
+      "sources_sha256": "867d1b8dd06cee60a11a72df5bab08535a10e41d028076cb78c0f5e98a9276d3",
       "size": [
         2000,
         1480
@@ -148,7 +148,7 @@
         "src/platform/ext_features.h",
         "src/platform/controls.h"
       ],
-      "sources_sha256": "d796cf32a9e3332c2960cd5400863f33178bc87df6dfcba07cc20731b889df00",
+      "sources_sha256": "867d1b8dd06cee60a11a72df5bab08535a10e41d028076cb78c0f5e98a9276d3",
       "size": [
         2000,
         1480

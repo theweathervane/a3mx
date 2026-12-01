@@ -6,6 +6,8 @@
 
 float flag_width(float h);                                  /* 3:2; every flag the same size */
 void draw_flag(ImDrawList *dl, ImVec2 pos, float h, Region r);
+/* a language's flag (LANGUAGE, lang.h) by its country code: us, it, jp, eu; any other: a grey box */
+void draw_country_flag(ImDrawList *dl, ImVec2 pos, float h, const char *country);
 void draw_bad_mark(ImDrawList *dl, ImVec2 pos, float h);    /* a red square with a white cross */
 void draw_wait_mark(ImDrawList *dl, ImVec2 pos, float h, float t, ImU32 col);   /* three dots, moving */
 void draw_copy(ImDrawList *dl, ImVec2 pos, float h, ImU32 col);   /* two sheets of paper, the front one with lines */

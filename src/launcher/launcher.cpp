@@ -12,10 +12,12 @@
  *                SHA-256 and where it goes, and is downloaded only after you agree
  *   Inputs       bring your own device: for each of four players, keyboard keys and a controller; its
  *                buttons and Test in the Configure window (configs/inputs.cfg, read when the game starts)
- *   Extensions   PSP original (no extension at all), and the three extensions switched outside the
- *                game: Enhanced saves, Extra menus, Local multiplayer (src/platform/ext_features.h). The
- *                rest are in the game's EX. SETTING (--features ...,settings)
- *   Build/Run    preset, extract again, tests; full screen, log level, renderer, resolution, GPU, extra
+ *   Extensions   PSP original (no extension at all), and Local multiplayer, the one extension switched
+ *                outside the game (src/platform/ext_features.h; Enhanced saves and Extra menus were too
+ *                before 0.258.0, and are always on now). The rest are in the game's EX. SETTING
+ *                (--features ...,settings)
+ *   Build/Run    preset, extract again, tests; full screen, log level, renderer, resolution, GPU,
+ *                language (0.258.0: the launcher's text, lang.h, and the game's --language), extra
  *                options; Run (build if needed, then play) or Build; Stop ends a build
  *   About        the version, Report a bug (a new issue, filled in), Request a feature, the project's pages, licences
  *   bottom       the console, on every tab: build.py's and the game's output as it comes, whichever
@@ -70,6 +72,7 @@
 #include "disc_check.h"
 #include "game_options.h"
 #include "gpu.h"
+#include "lang.h"
 #include "deps.h"
 #include "shortcut.h"
 #include "logo_png.h"                 /* generated: res/launcher_logo.png's bytes (CMakeLists.txt) */
@@ -256,6 +259,7 @@ struct Settings {
     int renderer = 0;               /* an index into RENDERERS (saved by its --renderer name) */
     int scale = 0;                  /* 0: auto, else --scale N */
     std::string gpu = "auto";       /* a Gpu id (gpu.h), or auto: the fastest */
+    std::string language = "ENGLISH";   /* LANGUAGE (0.258.0): the launcher's text (lang.h) and the game's --language */
     std::string gpu_owned;          /* Windows: the exes whose GPU setting the launcher wrote, '|'-separated */
     std::string extra;
     std::string tools_dir;          /* where the build tools are downloaded ("": .tools/ in the checkout) */
@@ -296,6 +300,7 @@ static void settings_load(Settings &s, const std::string &path) {
         }
         else if (k == "scale") s.scale = n >= 0 && n <= 8 ? n : 0;
         else if (k == "gpu") s.gpu = v.empty() ? "auto" : v;
+        else if (k == "language") s.language = v.empty() ? "ENGLISH" : v;
         else if (k == "gpu_owned") s.gpu_owned = v;
         else if (k == "extra") s.extra = v;
         else if (k == "tools_dir") s.tools_dir = v;
@@ -331,6 +336,7 @@ static void settings_save(const Settings &s, const std::string &path) {
     t += std::string("renderer=") + RENDERERS[s.renderer].arg + "\n";
     t += "scale=" + std::to_string(s.scale) + "\n";
     t += "gpu=" + s.gpu + "\n";
+    t += "language=" + s.language + "\n";
     t += "gpu_owned=" + s.gpu_owned + "\n";
     t += "extra=" + s.extra + "\n";
     t += "tools_dir=" + s.tools_dir + "\n";
@@ -464,7 +470,7 @@ struct App {
     Child child;
     bool game_running = false;      /* the build is over and the game is playing: Stop is off */
     Uint64 started_at = 0;
-    std::string status = "Ready";
+    std::string status = tr("Ready");
     Kind status_kind = K_TEXT;
     std::string work_line;          /* what work/ holds */
     std::string work_region;        /* its region (disc.json), "" if not extracted */
@@ -521,6 +527,8 @@ struct App {
     bool dark = true;
     int theme = THEME_AUTO;         /* the system's light / dark setting, followed as it changes */
     std::string show_at_start;      /* --show options|about|report|consent|librashader */
+    std::vector<Language> languages;   /* LANGUAGE's list: English, then assets/translations/launcher/'s (lang.h) */
+    std::string want_language;      /* chosen this frame: loaded at the next, so no text of this one changes under it */
     std::vector<Gpu> gpus;          /* this PC's graphics cards, fastest first (gpu.cpp); empty: Automatic only */
     bool gpu_checked = true;        /* the last run's GPU compared with the choice (false while a run is due) */
 
@@ -605,9 +613,9 @@ struct App {
         return s;
     }
     std::string gpu_auto_label() const {
-        if (gpus.empty()) return "Automatic";
-        if (gpus.size() == 1) return "Automatic (" + gpus[0].name + ")";
-        return "Automatic (fastest: " + gpus[0].name + ")";
+        if (gpus.empty()) return tr("Automatic");
+        if (gpus.size() == 1) return std::string(tr("Automatic")) + " (" + gpus[0].name + ")";
+        return std::string(tr("Automatic (fastest: ")) + gpus[0].name + ")";
     }
 
     void set_theme_now() {
@@ -704,6 +712,7 @@ struct App {
         std::vector<std::string> game;
         game.push_back(set.fullscreen ? "--fullscreen" : "--windowed");
         game.push_back("--features"); game.push_back(features_arg());
+        if (!set.psp_original) { game.push_back("--language"); game.push_back(set.language); }   /* EX. DISPLAY's LANGUAGE, as chosen here */
         game.push_back("--user-dir"); game.push_back(user_root);          /* the same folder the launcher uses */
         if (!set.saves_dir.empty()) { game.push_back("--dir-saves"); game.push_back(set.saves_dir); }
         if (!set.configs_dir.empty()) { game.push_back("--dir-configs"); game.push_back(set.configs_dir); }
@@ -820,10 +829,10 @@ struct App {
         console.note("Agreed: downloading the build tools into " + tools_dir() + " (each is checked against its SHA-256 before it is unpacked).", K_NOTE);
         console.note("> " + shown, K_CMD);
         set_child_env();
-        if (!child.start(argv, cmdline, root, err)) { console.note("Could not start: " + err, K_ERROR); status = "Could not start"; status_kind = K_ERROR; start_after_tools = false; return; }
+        if (!child.start(argv, cmdline, root, err)) { console.note("Could not start: " + err, K_ERROR); status = tr("Could not start"); status_kind = K_ERROR; start_after_tools = false; return; }
         started_at = SDL_GetTicks();
         running = RUN_TOOLS; game_running = false;
-        status = "Downloading the build tools..."; status_kind = K_NOTE;
+        status = tr("Downloading the build tools..."); status_kind = K_NOTE;
     }
     /* the FILTER setting's shaders: only when the player presses the button (tools/shaders.py checks each preset's SHA-256) */
     void download_shaders() {
@@ -835,10 +844,10 @@ struct App {
         console.note("Downloading the FILTER setting's shaders into " + join(tools_dir(), "slang-shaders") + " (checked against their SHA-256).", K_NOTE);
         console.note("> " + shown, K_CMD);
         set_child_env();
-        if (!child.start(argv, cmdline, root, err)) { console.note("Could not start: " + err, K_ERROR); status = "Could not start"; status_kind = K_ERROR; return; }
+        if (!child.start(argv, cmdline, root, err)) { console.note("Could not start: " + err, K_ERROR); status = tr("Could not start"); status_kind = K_ERROR; return; }
         started_at = SDL_GetTicks();
         running = RUN_TOOLS; game_running = false; start_after_tools = false;
-        status = "Downloading the shaders..."; status_kind = K_NOTE;
+        status = tr("Downloading the shaders..."); status_kind = K_NOTE;
     }
     /* ---- librashader, FILTER's library: built from its pinned source with Rust (tools/librashader.py) */
     static std::string find_cargo() {
@@ -913,10 +922,10 @@ struct App {
                      " librashader into " + join(tools_dir(), "librashader") + (pre ? " (checked against its SHA-256)." : " (ten minutes or more the first time)."), K_NOTE);
         console.note("> " + shown, K_CMD);
         set_child_env();
-        if (!child.start(argv, cmdline, root, err)) { console.note("Could not start: " + err, K_ERROR); status = "Could not start"; status_kind = K_ERROR; return; }
+        if (!child.start(argv, cmdline, root, err)) { console.note("Could not start: " + err, K_ERROR); status = tr("Could not start"); status_kind = K_ERROR; return; }
         started_at = SDL_GetTicks();
         running = RUN_TOOLS; game_running = false; start_after_tools = false;
-        status = "Getting librashader..."; status_kind = K_NOTE;
+        status = tr("Getting librashader..."); status_kind = K_NOTE;
     }
     void set_child_env() {
         if (tools_setting().empty()) SDL_unsetenv_unsafe("A3MX_TOOLS_DIR");
@@ -929,12 +938,12 @@ struct App {
         DiscResult r;
         if (!root.empty() && !disc_allows_build(r)) {
             console.note(r.message.empty() ? "Choose your ISO first (Browse...)." : "Not building: " + r.message, K_ERROR);
-            status = "The disc image is not one that builds"; status_kind = K_ERROR;
+            status = tr("The disc image is not one that builds"); status_kind = K_ERROR;
             return;
         }
         if (root.empty() && !is_file(game_exe())) {
             console.note("No source checkout (tools/build.py) and no " + game_exe() + " beside the launcher. " + no_folder_hint(), K_ERROR);
-            status = "Nothing to run"; status_kind = K_ERROR;
+            status = tr("Nothing to run"); status_kind = K_ERROR;
             return;
         }
         if (!root.empty()) {
@@ -943,14 +952,14 @@ struct App {
             for (const Dep &d : deps) if (d.system && !d.here && !d.optional) sys_missing = true;
             if (sys_missing) {
                 console.note("Not building: something the build needs is not on this system. See Dependencies.", K_WARN);
-                status = "See Dependencies"; status_kind = K_WARN;
+                status = tr("See Dependencies"); status_kind = K_WARN;
                 want_tab = T_DEPS; start_after_tools = false;
                 return;
             }
             if (!deps.empty() && !consent_given()) {
                 /* nothing is downloaded before the player has seen the list and agreed, once (the modal) */
                 consent_modal = true; start_after_tools = true;
-                status = "Waiting for your agreement to the downloads"; status_kind = K_NOTE;
+                status = tr("Waiting for your agreement to the downloads"); status_kind = K_NOTE;
                 return;
             }
             if (deps_any_to_download(deps) && !start_after_tools) {
@@ -963,7 +972,7 @@ struct App {
         start_after_tools = false;
         if (playing_now() && !is_file(replay_file)) {
             console.note("Play Output: choose a recording first (Choose... beside Recording).", K_ERROR);
-            status = "Choose a recording to play"; status_kind = K_ERROR;
+            status = tr("Choose a recording to play"); status_kind = K_ERROR;
             return;
         }
         if (recording_now()) {               /* this session's folder: logs/recordings/<date and time> */
@@ -993,13 +1002,13 @@ struct App {
         console.note("> " + shown, K_CMD);
         if (!child.start(argv, cmdline, home_dir(), err)) {
             console.note("Could not start: " + err, K_ERROR);
-            status = "Could not start"; status_kind = K_ERROR;
+            status = tr("Could not start"); status_kind = K_ERROR;
             return;
         }
         started_at = SDL_GetTicks();
         game_running = root.empty();         /* without a checkout the child is the game itself */
         ctl_test = false; cap_player = -1;
-        status = game_running ? "Game running: close it (" QUIT_KEYS ") to come back here" : !run_now() ? "Building..." : "Building, then running...";
+        status = game_running ? std::string(tr("Game running: close it (")) + QUIT_KEYS + tr(") to come back here") : !run_now() ? tr("Building...") : tr("Building, then running...");
         status_kind = K_NOTE;
         set.extract = false;                 /* one go, not a setting */
         set.art_pack = false;
@@ -1011,7 +1020,7 @@ struct App {
     void close_both() {
         int n = child.close_game(run_exe());
         console.note(n ? "Closing the game..." : "Closing the game (no window of it found: ending it)...", K_NOTE);
-        status = "Closing the game..."; status_kind = K_NOTE;
+        status = tr("Closing the game..."); status_kind = K_NOTE;
         closing_since = SDL_GetTicks();
         if (!n) closing_since -= 4000;     /* nothing to ask: go straight to ending it */
     }
@@ -1038,14 +1047,14 @@ struct App {
         for (size_t i = before; i < console.lines.size() && !game_running && was && running == RUN_GAME; i++)
             if (console.lines[i].text.compare(0, 7, "==> Run") == 0) {
                 game_running = true;
-                status = "Game running: close it (" QUIT_KEYS ") to come back here"; status_kind = K_NOTE;
+                status = std::string(tr("Game running: close it (")) + QUIT_KEYS + tr(") to come back here"); status_kind = K_NOTE;
             }
         if (was && !child.busy()) {
             console.flush();
             Uint64 s = (SDL_GetTicks() - started_at + 500) / 1000;
             std::string took = s >= 60 ? std::to_string(s / 60) + " min " + std::to_string(s % 60) + " s" : std::to_string(s) + " s";
-            if (child.exit_code == 0) { status = "Finished in " + took; status_kind = K_GOOD; }
-            else { status = "Stopped with exit code " + std::to_string(child.exit_code) + " after " + took; status_kind = K_ERROR; }
+            if (child.exit_code == 0) { status = tr("Finished in ") + took; status_kind = K_GOOD; }
+            else { status = tr("Stopped with exit code ") + std::to_string(child.exit_code) + tr(" after ") + took; status_kind = K_ERROR; }
             console.note(status, status_kind);
             game_running = false;
             check_work();
@@ -1055,7 +1064,7 @@ struct App {
                 check_rust();
                 if (child.exit_code == 0 && start_after_tools && !deps_any_to_download(deps)) { want_tab = T_RUN; start(); }
                 else start_after_tools = false;
-            } else check_gpu_used();
+            } else { check_gpu_used(); language_from_game(); }
         }
         Uint64 now = SDL_GetTicks();
         if (now - work_checked > 2000) { work_checked = now; if (!child.busy()) check_work(); }
@@ -1182,58 +1191,58 @@ struct App {
     }
     void report_window() {
         const float em = ImGui::GetFontSize();
-        const char *title = "Report###report";
+        const char *title = tr("Report###report");
         if (report_modal) { ImGui::OpenPopup(title); report_modal = false; }
         ImGuiViewport *vp = ImGui::GetMainViewport();
         ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
         ImGui::SetNextWindowSize(ImVec2(std::min(em * 36, vp->WorkSize.x - em * 2), 0), ImGuiCond_Always);   /* as About: a fixed width */
         if (!ImGui::BeginPopupModal(title, NULL, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings)) return;
         const bool feature = report_feature;
-        ImGui::TextUnformatted(feature ? "Request a feature" : "Report a problem");
+        ImGui::TextUnformatted(feature ? tr("Request a feature") : tr("Report a problem"));
         ImGui::PushTextWrapPos(0);
-        ImGui::TextDisabled("A3MX lives on GitLab and is mirrored to GitHub and Gitea. Issues opened on any of the three are "
-                            "read and handled, so use whichever you have an account on (each needs one).");
-        ImGui::SeparatorText("Where");
+        ImGui::TextDisabled(tr("A3MX lives on GitLab and is mirrored to GitHub and Gitea. Issues opened on any of the three are "
+                            "read and handled, so use whichever you have an account on (each needs one)."));
+        ImGui::SeparatorText(tr("Where"));
         int host = report_host();
         for (int i = 0; i < HOST_COUNT; i++) {
             ImGui::PushID(i);
             if (ImGui::RadioButton(ISSUE_HOSTS[i].name, host == i)) { host = i; set.report_host = ISSUE_HOSTS[i].id; settings_save(set, settings_path); }
-            ImGui::SetItemTooltip("Report on %s", ISSUE_HOSTS[i].name);
+            ImGui::SetItemTooltip(tr("Report on %s"), ISSUE_HOSTS[i].name);
             ImGui::SameLine();
-            ImGui::TextDisabled("%s", ISSUE_HOSTS[i].role);
+            ImGui::TextDisabled(tr("%s"), ISSUE_HOSTS[i].role);
             ImGui::SameLine(em * 13);
             if (link(ISSUE_HOSTS[i].repo + 8)) open_url(issues_page(i));     /* without https:// */
-            ImGui::SetItemTooltip("The issues already open there");
+            ImGui::SetItemTooltip(tr("The issues already open there"));
             ImGui::PopID();
         }
         if (!feature) {
-            ImGui::SeparatorText("What is sent");
+            ImGui::SeparatorText(tr("What is sent"));
             if (set.log_level == 0) {
-                ImGui::TextColored(colour(K_WARN), "Logging is OFF, so the game's log (a3mx.log) is empty.");
-                if (ImGui::Button("Set Logging to INFO")) { set.log_level = 3; settings_save(set, settings_path); }
-                ImGui::SetItemTooltip("Sets Build / Run > Logging to INFO, so the game writes a log you can attach");
+                ImGui::TextColored(colour(K_WARN), tr("Logging is OFF, so the game's log (a3mx.log) is empty."));
+                if (ImGui::Button(tr("Set Logging to INFO"))) { set.log_level = 3; settings_save(set, settings_path); }
+                ImGui::SetItemTooltip(tr("Sets Build / Run > Logging to INFO, so the game writes a log you can attach"));
                 ImGui::SameLine();
-                ImGui::TextWrapped("then Run, make the problem happen again, and report.");
+                ImGui::TextWrapped(tr("then Run, make the problem happen again, and report."));
             }
-            if (child.busy() && running == RUN_GAME) ImGui::TextColored(colour(K_WARN), "Quit the game first, so its log and last_run.txt are complete.");
-            ImGui::Bullet(); ImGui::TextWrapped("The form, filled in: the version, your system, the disc's serial, these settings, the last run's frame times and the end of the console.");
-            ImGui::Bullet(); ImGui::TextWrapped("a3mx-report.zip, made in your logs folder, which opens: drag it into the form. It holds a3mx.log, last_run.txt, launcher.log, "
-                                                "launcher.ini and inputs.cfg. A web address can't carry a file, so this one step is yours.");
-            ImGui::Bullet(); ImGui::TextWrapped("Your home folder's path is written as ~ in both. Nothing is sent until you submit the form.");
+            if (child.busy() && running == RUN_GAME) ImGui::TextColored(colour(K_WARN), tr("Quit the game first, so its log and last_run.txt are complete."));
+            ImGui::Bullet(); ImGui::TextWrapped(tr("The form, filled in: the version, your system, the disc's serial, these settings, the last run's frame times and the end of the console."));
+            ImGui::Bullet(); ImGui::TextWrapped(tr("a3mx-report.zip, made in your logs folder, which opens: drag it into the form. It holds a3mx.log, last_run.txt, launcher.log, "
+                                                "launcher.ini and inputs.cfg. A web address can't carry a file, so this one step is yours."));
+            ImGui::Bullet(); ImGui::TextWrapped(tr("Your home folder's path is written as ~ in both. Nothing is sent until you submit the form."));
         }
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
-        if (link("How to report a problem, and what to include")) open_url(repo_file_page(host, "docs/REPORTING_ISSUES.md"));
-        ImGui::SetItemTooltip("Opens the guide to reporting problems (REPORTING_ISSUES.md) in your browser");
+        if (link(tr("How to report a problem, and what to include"))) open_url(repo_file_page(host, "docs/REPORTING_ISSUES.md"));
+        ImGui::SetItemTooltip(tr("Opens the guide to reporting problems (REPORTING_ISSUES.md) in your browser"));
         ImGui::Spacing();
         std::string go = std::string("Open the form on ") + ISSUE_HOSTS[host].name;
         const float bw = ImGui::CalcTextSize(go.c_str()).x + ImGui::GetStyle().FramePadding.x * 2, cw = em * 5.5f;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - bw - cw - ImGui::GetStyle().ItemSpacing.x);
         if (ImGui::Button(go.c_str(), ImVec2(bw, 0))) { send_report(feature); ImGui::CloseCurrentPopup(); }
-        ImGui::SetItemTooltip(feature ? "Opens a feature request in your browser." : "Opens a new issue in your browser, makes a3mx-report.zip and opens the logs folder.");
+        ImGui::SetItemTooltip(feature ? tr("Opens a feature request in your browser.") : tr("Opens a new issue in your browser, makes a3mx-report.zip and opens the logs folder."));
         ImGui::SameLine();
-        if (ImGui::Button("Cancel", ImVec2(cw, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
-        ImGui::SetItemTooltip("Closes this window without reporting anything");
+        if (ImGui::Button(tr("Cancel"), ImVec2(cw, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
+        ImGui::SetItemTooltip(tr("Closes this window without reporting anything"));
         ImGui::EndPopup();
     }
     /* one value from logs/last_run.txt */
@@ -1318,12 +1327,90 @@ struct App {
         }
     }
 
+    /* ---- LANGUAGE (0.258.0): the launcher's own text and the game's, one choice. The launcher's from
+       assets/translations/launcher/<language>.txt (lang.h), the game's from assets/translations/ by the
+       same name, passed as --language and kept by the game in a3mx.cfg (EX. DISPLAY's LANGUAGE) */
+    std::vector<std::string> language_dirs() const {
+        std::vector<std::string> d;
+        if (!root.empty()) d.push_back(join(join(join(root, "assets"), "translations"), "launcher"));
+        d.push_back(join(join(join(base, "assets"), "translations"), "launcher"));
+        return d;
+    }
+    const Language *language_find(const std::string &id) const {
+        for (const Language &l : languages) if (SDL_strcasecmp(l.id.c_str(), id.c_str()) == 0) return &l;
+        return NULL;
+    }
+    void language_use(const std::string &id) {
+        const Language *l = language_find(id);
+        set.language = l ? l->id : "ENGLISH";
+        lang_load(language_dirs(), set.language);
+    }
+    /* a3mx.cfg's language= (the game's EX. DISPLAY > LANGUAGE): read at the start and after each run,
+       so a language chosen in the game is the launcher's too */
+    void language_from_game() {
+        std::string cfg = read_text(join(user_dir("configs"), "a3mx.cfg"));
+        size_t at = 0;
+        while (at < cfg.size()) {
+            size_t e = cfg.find('\n', at);
+            std::string line = cfg.substr(at, e == std::string::npos ? std::string::npos : e - at);
+            at = e == std::string::npos ? cfg.size() : e + 1;
+            size_t hash = line.find('#'); if (hash != std::string::npos) line.erase(hash);
+            size_t eq = line.find('=');
+            if (eq == std::string::npos) continue;
+            auto trim = [](std::string v) {
+                while (!v.empty() && (v.back() == ' ' || v.back() == '\t' || v.back() == '\r')) v.pop_back();
+                while (!v.empty() && (v[0] == ' ' || v[0] == '\t')) v.erase(0, 1);
+                return v;
+            };
+            if (trim(line.substr(0, eq)) != "language") continue;
+            std::string v = trim(line.substr(eq + 1));
+            if (v.empty() || !language_find(v) || SDL_strcasecmp(v.c_str(), set.language.c_str()) == 0) return;
+            language_use(v);
+            settings_save(set, settings_path);
+            return;
+        }
+    }
+    void language_row(float em) {
+        label(tr("Language"), em * 5.5f);
+        ImGui::SetNextItemWidth(-em);
+        const Language *cur = language_find(set.language);
+        const ImGuiStyle &st = ImGui::GetStyle();
+        const float h = ImGui::GetFrameHeight(), fh = ImGui::GetTextLineHeight() + 2.0f;
+        ImGui::BeginDisabled(set.psp_original);
+        ImVec2 at = ImGui::GetCursorScreenPos();
+        bool open = ImGui::BeginCombo("##language", "", ImGuiComboFlags_None);
+        ImGui::SetItemTooltip("%s", tr("The launcher's language, and the game's (--language: OPTION MODE > EX. SETTING > EX. DISPLAY > LANGUAGE,\n"
+                                       "kept in a3mx.cfg). A language chosen in the game is shown here after it closes.\n"
+                                       "More languages: assets/translations/ (the game) and assets/translations/launcher/ (this window)."));
+        if (cur) {                                          /* the preview: the flag, then the name */
+            ImDrawList *dl = ImGui::GetWindowDrawList();
+            float y = at.y + (h - fh) * 0.5f;
+            draw_country_flag(dl, ImVec2(at.x + st.FramePadding.x - 2.0f, y), fh, cur->flag.c_str());
+            dl->AddText(ImVec2(at.x + st.FramePadding.x + flag_width(fh) + em * 0.3f, at.y + st.FramePadding.y),
+                        ImGui::GetColorU32(ImGuiCol_Text), cur->name.c_str());
+        }
+        if (open) {
+            for (const Language &l : languages) {
+                ImVec2 p = ImGui::GetCursorScreenPos();
+                ImGui::PushID(l.id.c_str());
+                if (ImGui::Selectable("##lang", cur == &l, 0, ImVec2(0, h))) want_language = l.id;
+                ImGui::PopID();
+                ImDrawList *dl = ImGui::GetWindowDrawList();
+                draw_country_flag(dl, ImVec2(p.x - 2.0f, p.y + (h - fh) * 0.5f), fh, l.flag.c_str());
+                dl->AddText(ImVec2(p.x + flag_width(fh) + em * 0.3f, p.y + (h - ImGui::GetTextLineHeight()) * 0.5f),
+                            ImGui::GetColorU32(ImGuiCol_Text), l.name.c_str());
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::EndDisabled();
+    }
+
     /* the GPU row: Automatic (the fastest), or one of this PC's cards */
     void gpu_row(float em) {
-        label("GPU", em * 5.5f);
+        label(tr("GPU"), em * 5.5f);
         ImGui::SetNextItemWidth(-em);
         const Gpu *cur = gpu_find(gpus, set.gpu);
-        std::string preview = cur ? gpu_label(*cur) : gpus.size() < 2 ? gpu_auto_label() : std::string("Automatic (fastest)");
+        std::string preview = cur ? gpu_label(*cur) : gpus.size() < 2 ? gpu_auto_label() : std::string(tr("Automatic (fastest)"));
         ImGui::BeginDisabled(set.renderer == 1 || gpus.size() < 2);
         if (ImGui::BeginCombo("##gpu", preview.c_str())) {
             if (ImGui::Selectable(gpu_auto_label().c_str(), !cur)) set.gpu = "auto";
@@ -1331,23 +1418,23 @@ struct App {
                 ImGui::BeginDisabled(!g.choosable);
                 if (ImGui::Selectable(gpu_label(g).c_str(), cur == &g)) set.gpu = g.id;
                 ImGui::EndDisabled();
-                if (!g.choosable) ImGui::SetItemTooltip("%s", g.why_not.c_str());
+                if (!g.choosable) ImGui::SetItemTooltip(tr("%s"), g.why_not.c_str());
             }
             ImGui::EndCombo();
         }
         ImGui::EndDisabled();
-        std::string tip = "The graphics card the game draws on. Automatic (the default): the fastest one found.";
-        if (gpus.empty()) tip += "\nNo list of cards here, so the system chooses.";
-        else if (gpus.size() == 1) tip += "\nThis PC has one, so there's nothing to choose.";
+        std::string tip = tr("The graphics card the game draws on. Automatic (the default): the fastest one found.");
+        if (gpus.empty()) tip += tr("\nNo list of cards here, so the system chooses.");
+        else if (gpus.size() == 1) tip += tr("\nThis PC has one, so there's nothing to choose.");
 #ifdef _WIN32
-        else tip += "\nSaved as the game's setting in Windows' Settings > Display > Graphics when it starts.";
+        else tip += tr("\nSaved as the game's setting in Windows' Settings > Display > Graphics when it starts.");
 #else
-        else tip += "\nPassed to the game as DRI_PRIME, or NVIDIA's PRIME offload variables.";
+        else tip += tr("\nPassed to the game as DRI_PRIME, or NVIDIA's PRIME offload variables.");
 #endif
-        if (gpus.size() >= 2 && !cur) tip += "\nThe fastest here: " + gpus[0].name;
+        if (gpus.size() >= 2 && !cur) tip += tr("\nThe fastest here: ") + gpus[0].name;
         std::string used = last_run("gpu");
-        if (!used.empty()) tip += "\nThe last run drew on: " + used;
-        ImGui::SetItemTooltip("%s", tip.c_str());
+        if (!used.empty()) tip += tr("\nThe last run drew on: ") + used;
+        ImGui::SetItemTooltip(tr("%s"), tip.c_str());
     }
     void label(const char *s, float w) {
         ImGui::AlignTextToFramePadding();
@@ -1389,15 +1476,15 @@ struct App {
     void image_section(bool busy) {
         const float em = ImGui::GetFontSize(), lw = em * 7.0f, h = ImGui::GetFrameHeight();
         const bool repo = !root.empty();
-        ImGui::SeparatorText("Images");
+        ImGui::SeparatorText(tr("Images"));
         ImGui::BeginDisabled(busy);
-        label("PSP ISO", lw);
+        label(tr("PSP ISO"), lw);
         float browse_w = em * 6.0f, fw = flag_width(h);
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - browse_w - fw - ImGui::GetStyle().ItemSpacing.x * 2);
-        std::string hint = disc_from_imports ? "empty: " + base_name(disc_path) + " in " + parent(disc_path) : repo ? "empty: the ISO in imports/psp/" : "not used: the game reads work/";
+        std::string hint = disc_from_imports ? tr("empty: ") + base_name(disc_path) + tr(" in ") + parent(disc_path) : repo ? tr("empty: the ISO in imports/psp/") : tr("not used: the game reads work/");
         if (ImGui::InputTextWithHint("##iso", hint.c_str(), iso_buf.data(), iso_buf.size())) { set.iso = iso_buf.data(); disc_polled = 0; }
         if (ImGui::IsItemDeactivatedAfterEdit()) settings_save(set, settings_path);
-        ImGui::SetItemTooltip("Your PSP disc image's path. Empty: the one in imports/psp/. It is checked as you type: the flag shows whose disc it is");
+        ImGui::SetItemTooltip(tr("Your PSP disc image's path. Empty: the one in imports/psp/. It is checked as you type: the flag shows whose disc it is"));
         ImGui::SameLine();
 
         /* the flag, or the mark, as high as the field */
@@ -1411,28 +1498,28 @@ struct App {
         if (r.verdict == DISC_CHECKING) draw_wait_mark(dl, p, h, (float)SDL_GetTicks() / 1000.0f, ImGui::GetColorU32(ImGuiCol_TextDisabled));
         else if (r.verdict == DISC_OK || r.verdict == DISC_UNSUPPORTED || (from_work && shown != REGION_NONE)) draw_flag(dl, p, h, shown);
         else if (r.verdict == DISC_BAD) draw_bad_mark(dl, p, h);
-        if (ImGui::IsItemHovered() && !r.message.empty()) ImGui::SetTooltip("%s", r.message.c_str());
+        if (ImGui::IsItemHovered() && !r.message.empty()) ImGui::SetTooltip(tr("%s"), r.message.c_str());
         ImGui::SameLine();
-        if (ImGui::Button("Browse...", ImVec2(-1, 0))) browse();
-        ImGui::SetItemTooltip("Choose your disc image (.iso) from a folder");
+        if (ImGui::Button(tr("Browse..."), ImVec2(-1, 0))) browse();
+        ImGui::SetItemTooltip(tr("Choose your disc image (.iso) from a folder"));
         ImGui::EndDisabled();
 
         /* the line underneath: the check, then what work/ holds */
         ImGui::SetCursorPosX(lw);
         ImGui::PushTextWrapPos(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x);
-        if (!repo) ImGui::TextColored(colour(K_NOTE), "No source checkout found: Run starts %s.", game_exe().c_str());
-        else if (r.verdict == DISC_CHECKING) ImGui::TextColored(colour(K_CMD), "Checking %s...", base_name(r.path).c_str());
+        if (!repo) ImGui::TextColored(colour(K_NOTE), tr("No source checkout found: Run starts %s."), game_exe().c_str());
+        else if (r.verdict == DISC_CHECKING) ImGui::TextColored(colour(K_CMD), tr("Checking %s..."), base_name(r.path).c_str());
         else if (r.verdict == DISC_BAD || r.verdict == DISC_UNSUPPORTED) {
-            ImGui::TextColored(colour(K_ERROR), "%s Run and Build are off until you choose the US disc (ULUS-10062).", r.message.c_str());
+            ImGui::TextColored(colour(K_ERROR), tr("%s Run and Build are off until you choose the US disc (ULUS-10062)."), r.message.c_str());
         } else if (r.verdict == DISC_OK) {
             std::string extra = r.whole_done ? (r.exact ? " The image is the known dump." : " A different dump of the same program: fine.")
                                              : disc.busy() ? " Checking the whole image... " + std::to_string((int)(disc.whole_progress() * 100)) + "%" : "";
-            ImGui::TextColored(colour(K_GOOD), "%s%s", r.message.c_str(), extra.c_str());
-        } else if (!imports_note.empty() && work_region.empty()) ImGui::TextColored(colour(K_ERROR), "%s", imports_note.c_str());
-        else if (!imports_note.empty() && work_region != "us") ImGui::TextColored(colour(K_ERROR), "%s", imports_note.c_str());
+            ImGui::TextColored(colour(K_GOOD), tr("%s%s"), r.message.c_str(), extra.c_str());
+        } else if (!imports_note.empty() && work_region.empty()) ImGui::TextColored(colour(K_ERROR), tr("%s"), imports_note.c_str());
+        else if (!imports_note.empty() && work_region != "us") ImGui::TextColored(colour(K_ERROR), tr("%s"), imports_note.c_str());
         if (repo && !work_line.empty() && r.verdict != DISC_BAD && r.verdict != DISC_UNSUPPORTED) {
             ImGui::SetCursorPosX(lw);
-            ImGui::TextColored(colour(work_region.empty() ? K_NOTE : K_CMD), "%s", work_line.c_str());
+            ImGui::TextColored(colour(work_region.empty() ? K_NOTE : K_CMD), tr("%s"), work_line.c_str());
         }
         ImGui::PopTextWrapPos();
         anthology_row(busy);
@@ -1445,23 +1532,23 @@ struct App {
         const bool repo = !root.empty();
         ImGui::SetCursorPosX(lw);
         ImGui::BeginDisabled(busy);
-        if (ImGui::Checkbox("Show optional images", &set.show_optional)) { settings_save(set, settings_path); disc_polled = 0; }
-        ImGui::SetItemTooltip("Images of other discs the game can take extra content from. Kept ticked once ticked.");
+        if (ImGui::Checkbox(tr("Show optional images"), &set.show_optional)) { settings_save(set, settings_path); disc_polled = 0; }
+        ImGui::SetItemTooltip(tr("Images of other discs the game can take extra content from. Kept ticked once ticked."));
         ImGui::EndDisabled();
         if (!set.show_optional) return;
 
         ImGui::BeginDisabled(busy || !repo);
-        label("PS2 ISO", lw);
+        label(tr("PS2 ISO"), lw);
         float browse_w = em * 6.0f, fw = flag_width(h);
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - browse_w - fw - ImGui::GetStyle().ItemSpacing.x * 2);
-        if (ImGui::InputTextWithHint("##anthology", "empty: Street Fighter Alpha Anthology not used", anthology_buf.data(), anthology_buf.size())) {
+        if (ImGui::InputTextWithHint("##anthology", tr("empty: Street Fighter Alpha Anthology not used"), anthology_buf.data(), anthology_buf.size())) {
             set.anthology_iso = anthology_buf.data(); disc_polled = 0;
         }
         if (ImGui::IsItemDeactivatedAfterEdit()) settings_save(set, settings_path);
-        ImGui::SetItemTooltip("Experimental: extra content from Street Fighter Alpha Anthology (PS2), available in EX. SETTING.\n"
+        ImGui::SetItemTooltip(tr("Experimental: extra content from Street Fighter Alpha Anthology (PS2), available in EX. SETTING.\n"
                               "Your disc image's path; it is checked as you type, and the flag shows whose disc it is.\n"
                               "Build / Run imports from it into assets/us/anthology/ (once per disc image; it stays on your computer).\n"
-                              "Switched on and off in the game: OPTION MODE > EX. SETTING > EX. ANTHOLOGY.");
+                              "Switched on and off in the game: OPTION MODE > EX. SETTING > EX. ANTHOLOGY."));
         ImGui::SameLine();
         DiscResult r = anthology_disc.result();
         ImVec2 p = ImGui::GetCursorScreenPos();
@@ -1470,26 +1557,26 @@ struct App {
         if (r.verdict == DISC_CHECKING) draw_wait_mark(dl, p, h, (float)SDL_GetTicks() / 1000.0f, ImGui::GetColorU32(ImGuiCol_TextDisabled));
         else if (r.verdict == DISC_OK || r.verdict == DISC_UNSUPPORTED) draw_flag(dl, p, h, r.region);
         else if (r.verdict == DISC_BAD) draw_bad_mark(dl, p, h);
-        if (ImGui::IsItemHovered() && !r.message.empty()) ImGui::SetTooltip("%s", r.message.c_str());
+        if (ImGui::IsItemHovered() && !r.message.empty()) ImGui::SetTooltip(tr("%s"), r.message.c_str());
         ImGui::SameLine();
-        if (ImGui::Button("Browse...##anthology", ImVec2(-1, 0))) browse_anthology();
-        ImGui::SetItemTooltip("Choose your Street Fighter Alpha Anthology disc image (.iso)");
+        if (ImGui::Button(tr("Browse...##anthology"), ImVec2(-1, 0))) browse_anthology();
+        ImGui::SetItemTooltip(tr("Choose your Street Fighter Alpha Anthology disc image (.iso)"));
         ImGui::EndDisabled();
 
         ImGui::SetCursorPosX(lw);
         ImGui::PushTextWrapPos(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x);
-        if (r.verdict == DISC_CHECKING) ImGui::TextColored(colour(K_CMD), "Checking %s...", base_name(r.path).c_str());
-        else if (r.verdict == DISC_BAD || r.verdict == DISC_UNSUPPORTED) ImGui::TextColored(colour(K_ERROR), "%s", r.message.c_str());
+        if (r.verdict == DISC_CHECKING) ImGui::TextColored(colour(K_CMD), tr("Checking %s..."), base_name(r.path).c_str());
+        else if (r.verdict == DISC_BAD || r.verdict == DISC_UNSUPPORTED) ImGui::TextColored(colour(K_ERROR), tr("%s"), r.message.c_str());
         else if (r.verdict == DISC_OK) {
             std::string extra = r.whole_done ? (r.exact ? " The image is the known dump." : " A different dump of the same program: fine.")
                                              : anthology_disc.busy() ? " Checking the whole image... " + std::to_string((int)(anthology_disc.whole_progress() * 100)) + "%" : "";
-            ImGui::TextColored(colour(K_GOOD), "%s%s", r.message.c_str(), extra.c_str());
+            ImGui::TextColored(colour(K_GOOD), tr("%s%s"), r.message.c_str(), extra.c_str());
         }
         if (repo && r.verdict != DISC_BAD && r.verdict != DISC_UNSUPPORTED) {
             ImGui::SetCursorPosX(lw);
             bool imported = is_dir(join(root, "assets/us/anthology"));
-            if (imported) ImGui::TextColored(colour(K_CMD), "Extra content imported (assets/us/anthology/): see EX. SETTING > EX. ANTHOLOGY in the game. Experimental.");
-            else if (r.verdict == DISC_OK) ImGui::TextColored(colour(K_NOTE), "Build or Run imports the extra content from it (experimental).");
+            if (imported) ImGui::TextColored(colour(K_CMD), tr("Extra content imported (assets/us/anthology/): see EX. SETTING > EX. ANTHOLOGY in the game. Experimental."));
+            else if (r.verdict == DISC_OK) ImGui::TextColored(colour(K_NOTE), tr("Build or Run imports the extra content from it (experimental)."));
         }
         ImGui::PopTextWrapPos();
     }
@@ -1499,9 +1586,9 @@ struct App {
         ImGuiViewport *vp = ImGui::GetMainViewport();
         ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
         ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x * 0.94f, vp->WorkSize.y * 0.88f), ImGuiCond_Appearing);
-        if (!ImGui::BeginPopupModal("The game's options", NULL, ImGuiWindowFlags_NoSavedSettings)) return;
-        ImGui::TextWrapped("Type any of these into Game > Options (separated by spaces), or copy one and paste it there. "
-                           "Those marked * are already set by the launcher's own controls.");
+        if (!ImGui::BeginPopupModal(tr("The game's options"), NULL, ImGuiWindowFlags_NoSavedSettings)) return;
+        ImGui::TextWrapped(tr("Type any of these into Game > Options (separated by spaces), or copy one and paste it there. "
+                           "Those marked * are already set by the launcher's own controls."));
         ImGui::Spacing();
         ImGui::BeginChild("list", ImVec2(0, -ImGui::GetFrameHeightWithSpacing() - em * 0.3f), ImGuiChildFlags_None);
         auto table = [&](const char *title, const GameOption *opts, int n) {
@@ -1514,27 +1601,27 @@ struct App {
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 if (mono) ImGui::PushFont(mono, 14.0f);
-                ImGui::TextWrapped("%s%s", opts[i].syntax, opts[i].launcher_sets ? " *" : "");
+                ImGui::TextWrapped(tr("%s%s"), opts[i].syntax, opts[i].launcher_sets ? " *" : "");
                 if (mono) ImGui::PopFont();
                 ImGui::TableNextColumn();
-                ImGui::TextWrapped("%s", opts[i].what);
+                ImGui::TextWrapped(tr("%s"), opts[i].what);
                 ImGui::TableNextColumn();
                 ImGui::PushID(opts[i].option);
                 if (icon_button("copy", ImGui::GetTextLineHeight() + 6, draw_copy, false)) { SDL_SetClipboardText(opts[i].option); console.note(std::string("Copied: ") + opts[i].option, K_NOTE); }
-                ImGui::SetItemTooltip("Copies \"%s\"", opts[i].option);
+                ImGui::SetItemTooltip(tr("Copies \"%s\""), opts[i].option);
                 ImGui::PopID();
             }
             ImGui::EndTable();
         };
-        table("For playing", PLAY_OPTIONS, (int)(sizeof PLAY_OPTIONS / sizeof PLAY_OPTIONS[0]));
+        table(tr("For playing"), PLAY_OPTIONS, (int)(sizeof PLAY_OPTIONS / sizeof PLAY_OPTIONS[0]));
         ImGui::Spacing();
-        table("For developers and tests", DEV_OPTIONS, (int)(sizeof DEV_OPTIONS / sizeof DEV_OPTIONS[0]));
+        table(tr("For developers and tests"), DEV_OPTIONS, (int)(sizeof DEV_OPTIONS / sizeof DEV_OPTIONS[0]));
         ImGui::EndChild();
-        if (link("All of them, with details: docs/BUILDING.md")) open_url(std::string(REPO_URL) + "/-/blob/main/docs/BUILDING.md#command-line-the-game");
-        ImGui::SetItemTooltip("Opens the full list of the game's options in your browser");
+        if (link(tr("All of them, with details: docs/BUILDING.md"))) open_url(std::string(REPO_URL) + "/-/blob/main/docs/BUILDING.md#command-line-the-game");
+        ImGui::SetItemTooltip(tr("Opens the full list of the game's options in your browser"));
         ImGui::SameLine(ImGui::GetWindowWidth() - em * 6.5f);
-        if (ImGui::Button("Close", ImVec2(em * 5.5f, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
-        ImGui::SetItemTooltip("Closes this list");
+        if (ImGui::Button(tr("Close"), ImVec2(em * 5.5f, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
+        ImGui::SetItemTooltip(tr("Closes this list"));
         ImGui::EndPopup();
     }
 
@@ -1542,36 +1629,36 @@ struct App {
     void about_tab() {
         ImGui::PushTextWrapPos(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x);
         ImGui::Spacing();
-        if (bold) { ImGui::PushFont(bold, 0.0f); ImGui::TextUnformatted("A3MX - Launcher"); ImGui::PopFont(); }
+        if (bold) { ImGui::PushFont(bold, 0.0f); ImGui::TextUnformatted(tr("A3MX - Launcher")); ImGui::PopFont(); }
         else {                                              /* no bold face: the text twice, a pixel apart */
             ImVec2 at = ImGui::GetCursorScreenPos();
-            ImGui::TextUnformatted("A3MX - Launcher");
+            ImGui::TextUnformatted(tr("A3MX - Launcher"));
             ImGui::GetWindowDrawList()->AddText(ImVec2(at.x + 1, at.y), ImGui::GetColorU32(ImGuiCol_Text), "A3MX - Launcher");
         }
-        ImGui::TextDisabled("%s", A3MX_VERSION);
-        ImGui::SetItemTooltip("The launcher's version, the same as the game's built beside it");
-        ImGui::SeparatorText("Report a problem");
-        if (link("Report a bug")) open_report(false);
-        ImGui::SetItemTooltip("A new issue on GitLab, GitHub or Gitea (your choice), filled in with the version, your system,\n"
-                              "these settings and the end of the console, and your logs in one .zip.");
-        if (link("Request a feature")) open_report(true);
-        ImGui::SetItemTooltip("Opens a new feature request on GitLab, GitHub or Gitea (your choice)");
-        if (link("Something else (a question, an idea, a problem building)")) open_url(issues_page(report_host()));
-        ImGui::SetItemTooltip("Opens the project's issues page in your browser");
-        if (link("How to report a problem, and what to include")) open_url(repo_file_page(report_host(), "docs/REPORTING_ISSUES.md"));
-        ImGui::SetItemTooltip("Opens the guide to reporting problems (REPORTING_ISSUES.md) in your browser");
-        ImGui::SeparatorText("Project");
-        if (link("The project's page (GitLab, its home)")) open_url(REPO_URL);
-        ImGui::SetItemTooltip("Opens the project on GitLab in your browser");
-        ImGui::TextDisabled("Mirrors:");
-        ImGui::SameLine(); if (link("GitHub")) open_url(ISSUE_HOSTS[HOST_GITHUB].repo);
-        ImGui::SetItemTooltip("Opens the GitHub mirror in your browser");
-        ImGui::SameLine(); if (link("Gitea")) open_url(ISSUE_HOSTS[HOST_GITEA].repo);
-        ImGui::SetItemTooltip("Opens the Gitea mirror in your browser");
-        ImGui::TextDisabled("Issues are handled on all three.");
-        ImGui::SeparatorText("Licences");
-        ImGui::TextDisabled("GPL-3.0-or-later. The launcher uses SDL3 (zlib) and Dear ImGui (MIT).");
-        ImGui::TextDisabled("Your files: %s", user_root.c_str());
+        ImGui::TextDisabled(tr("%s"), A3MX_VERSION);
+        ImGui::SetItemTooltip(tr("The launcher's version, the same as the game's built beside it"));
+        ImGui::SeparatorText(tr("Report a problem"));
+        if (link(tr("Report a bug"))) open_report(false);
+        ImGui::SetItemTooltip(tr("A new issue on GitLab, GitHub or Gitea (your choice), filled in with the version, your system,\n"
+                              "these settings and the end of the console, and your logs in one .zip."));
+        if (link(tr("Request a feature"))) open_report(true);
+        ImGui::SetItemTooltip(tr("Opens a new feature request on GitLab, GitHub or Gitea (your choice)"));
+        if (link(tr("Something else (a question, an idea, a problem building)"))) open_url(issues_page(report_host()));
+        ImGui::SetItemTooltip(tr("Opens the project's issues page in your browser"));
+        if (link(tr("How to report a problem, and what to include"))) open_url(repo_file_page(report_host(), "docs/REPORTING_ISSUES.md"));
+        ImGui::SetItemTooltip(tr("Opens the guide to reporting problems (REPORTING_ISSUES.md) in your browser"));
+        ImGui::SeparatorText(tr("Project"));
+        if (link(tr("The project's page (GitLab, its home)"))) open_url(REPO_URL);
+        ImGui::SetItemTooltip(tr("Opens the project on GitLab in your browser"));
+        ImGui::TextDisabled(tr("Mirrors:"));
+        ImGui::SameLine(); if (link(tr("GitHub"))) open_url(ISSUE_HOSTS[HOST_GITHUB].repo);
+        ImGui::SetItemTooltip(tr("Opens the GitHub mirror in your browser"));
+        ImGui::SameLine(); if (link(tr("Gitea"))) open_url(ISSUE_HOSTS[HOST_GITEA].repo);
+        ImGui::SetItemTooltip(tr("Opens the Gitea mirror in your browser"));
+        ImGui::TextDisabled(tr("Issues are handled on all three."));
+        ImGui::SeparatorText(tr("Licences"));
+        ImGui::TextDisabled(tr("GPL-3.0-or-later. The launcher uses SDL3 (zlib) and Dear ImGui (MIT)."));
+        ImGui::TextDisabled(tr("Your files: %s"), user_root.c_str());
         ImGui::PopTextWrapPos();
     }
 
@@ -1587,7 +1674,7 @@ struct App {
        Agreed once, it isn't asked again until the pinned list changes (deps_signature). */
     void consent_window() {
         const float em = ImGui::GetFontSize();
-        const char *title = "Download the build dependencies";
+        const char *title = tr("Download the build dependencies");
         if (consent_modal) { ImGui::OpenPopup(title); consent_modal = false; }
         ImGuiViewport *vp = ImGui::GetMainViewport();
         ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
@@ -1595,54 +1682,54 @@ struct App {
         if (!ImGui::BeginPopupModal(title, NULL, ImGuiWindowFlags_NoSavedSettings)) return;
         bool to_download = deps_any_to_download(deps);
         ImGui::PushTextWrapPos(0);
-        ImGui::TextUnformatted(to_download ? "Building needs these, and they aren't on this PC yet:" : "The build downloads these when it first needs them:");
+        ImGui::TextUnformatted(to_download ? tr("Building needs these, and they aren't on this PC yet:") : tr("The build downloads these when it first needs them:"));
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
         /* the list: names, versions, folders; the addresses and checksums beneath, scrolled if long */
         ImGui::BeginChild("list", ImVec2(0, std::min(em * 15.0f, vp->WorkSize.y * 0.4f)), ImGuiChildFlags_Borders);
         for (const Dep &d : deps) {
             if (d.system || d.here || d.optional) continue;
-            ImGui::TextColored(colour(K_STEP), "%s %s%s", d.name.c_str(), d.version.c_str(), d.when.empty() ? "" : "  (later, when the build needs it)");
+            ImGui::TextColored(colour(K_STEP), tr("%s %s%s"), d.name.c_str(), d.version.c_str(), d.when.empty() ? "" : "  (later, when the build needs it)");
             if (mono) ImGui::PushFont(mono, 13.0f);
-            ImGui::TextDisabled("  from     %s", d.url.c_str());
-            ImGui::TextDisabled("  SHA-256  %s%s", d.sha256.c_str(), d.sha_of.empty() ? "" : ("  (of " + d.sha_of + ")").c_str());
-            ImGui::TextDisabled("  into     %s", d.dest.c_str());
+            ImGui::TextDisabled(tr("  from     %s"), d.url.c_str());
+            ImGui::TextDisabled(tr("  SHA-256  %s%s"), d.sha256.c_str(), d.sha_of.empty() ? "" : ("  (of " + d.sha_of + ")").c_str());
+            ImGui::TextDisabled(tr("  into     %s"), d.dest.c_str());
             if (mono) ImGui::PopFont();
         }
         ImGui::EndChild();
         ImGui::Spacing();
         ImGui::PushTextWrapPos(0);
-        ImGui::TextUnformatted("Each comes from the address shown, at the version this project pins, and is checked against its SHA-256 "
-                               "before it is unpacked (deleted if it doesn't match). Nothing is installed on your system.");
-        ImGui::TextDisabled("Tools folder: %s", tools_dir().c_str());
-        ImGui::TextDisabled("You'll be asked again only if this list changes. The same list is in docs/DEPENDENCIES.md.");
+        ImGui::TextUnformatted(tr("Each comes from the address shown, at the version this project pins, and is checked against its SHA-256 "
+                               "before it is unpacked (deleted if it doesn't match). Nothing is installed on your system."));
+        ImGui::TextDisabled(tr("Tools folder: %s"), tools_dir().c_str());
+        ImGui::TextDisabled(tr("You'll be asked again only if this list changes. The same list is in docs/DEPENDENCIES.md."));
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
         orange_button_push();
-        if (ImGui::Button(to_download ? "I agree: download them" : "I agree", ImVec2(em * 12, 0))) {
+        if (ImGui::Button(to_download ? tr("I agree: download them") : tr("I agree"), ImVec2(em * 12, 0))) {
             set.consent = deps_signature(deps); settings_save(set, settings_path);
             console.note("Agreed: the build may download what Dependencies lists.", K_NOTE);
             if (to_download) download_tools();                       /* (start_after_tools: Run carries on after) */
             else if (start_after_tools) { start_after_tools = false; start(); }
             ImGui::CloseCurrentPopup();
         }
-        ImGui::SetItemTooltip(to_download ? "Downloads what is listed, checks each against its SHA-256, and carries on"
-                                          : "Lets the build download these when it needs them");
+        ImGui::SetItemTooltip(to_download ? tr("Downloads what is listed, checks each against its SHA-256, and carries on")
+                                          : tr("Lets the build download these when it needs them"));
         ImGui::PopStyleColor(4);
         ImGui::SameLine();
-        if (ImGui::Button("Cancel", ImVec2(em * 6, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
-            if (start_after_tools) { console.note("Not building: the downloads weren't agreed to.", K_WARN); status = "Cancelled"; status_kind = K_WARN; }
+        if (ImGui::Button(tr("Cancel"), ImVec2(em * 6, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+            if (start_after_tools) { console.note("Not building: the downloads weren't agreed to.", K_WARN); status = tr("Cancelled"); status_kind = K_WARN; }
             start_after_tools = false;
             ImGui::CloseCurrentPopup();
         }
-        ImGui::SetItemTooltip("Downloads nothing. Without these the build can't start");
+        ImGui::SetItemTooltip(tr("Downloads nothing. Without these the build can't start"));
         ImGui::EndPopup();
     }
 
     /* ---- building librashader: what it takes (Rust, and on Windows Microsoft's C++ build tools) */
     void librashader_window() {
         const float em = ImGui::GetFontSize();
-        const char *title = "Get librashader (for FILTER)";
+        const char *title = tr("Get librashader (for FILTER)");
         if (lr_modal) { ImGui::OpenPopup(title); lr_modal = false; }
         ImGuiViewport *vp = ImGui::GetMainViewport();
         ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
@@ -1653,66 +1740,66 @@ struct App {
         for (const Dep &d : deps) if (d.id == "librashader") { ver = d.version; pre = d.prebuilt; }
         ImGui::PushTextWrapPos(0);
         if (pre) {   /* the pipelines publish it for this system: a download, no Rust */
-            ImGui::TextUnformatted("SCREEN SETTING > FILTER draws its shaders with librashader. This project's pipelines build it once "
+            ImGui::TextUnformatted(tr("SCREEN SETTING > FILTER draws its shaders with librashader. This project's pipelines build it once "
                                    "(OpenGL only) from its source at the commit this project pins; it is downloaded from there, "
-                                   "checked against the SHA-256 in pins.json, and kept in the tools folder (--clean leaves it).");
+                                   "checked against the SHA-256 in pins.json, and kept in the tools folder (--clean leaves it)."));
             ImGui::Spacing();
-            ImGui::Bullet(); ImGui::TextWrapped("Source: SnowflakePowered/librashader, %s (MPL-2.0)", ver.empty() ? "the pinned commit" : ver.c_str());
-            ImGui::Bullet(); ImGui::TextWrapped("Into: %s", join(tools_dir(), "librashader").c_str());
-            ImGui::TextDisabled("If the download fails it is built here instead, which needs Rust.");
+            ImGui::Bullet(); ImGui::TextWrapped(tr("Source: SnowflakePowered/librashader, %s (MPL-2.0)"), ver.empty() ? "the pinned commit" : ver.c_str());
+            ImGui::Bullet(); ImGui::TextWrapped(tr("Into: %s"), join(tools_dir(), "librashader").c_str());
+            ImGui::TextDisabled(tr("If the download fails it is built here instead, which needs Rust."));
             ImGui::PopTextWrapPos();
             ImGui::Spacing();
             ImGui::BeginDisabled(child.busy());
             orange_button_push();
-            if (ImGui::Button("Download it", ImVec2(em * 13, 0))) { build_librashader(false); ImGui::CloseCurrentPopup(); }
-            ImGui::SetItemTooltip("Downloads librashader, which FILTER's shaders need, and checks it");
+            if (ImGui::Button(tr("Download it"), ImVec2(em * 13, 0))) { build_librashader(false); ImGui::CloseCurrentPopup(); }
+            ImGui::SetItemTooltip(tr("Downloads librashader, which FILTER's shaders need, and checks it"));
             ImGui::PopStyleColor(4);
             ImGui::EndDisabled();
             ImGui::SameLine();
-            if (ImGui::Button("Cancel", ImVec2(em * 6, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
+            if (ImGui::Button(tr("Cancel"), ImVec2(em * 6, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
             return;
         }
-        ImGui::TextUnformatted("SCREEN SETTING > FILTER draws its shaders with librashader. There is no published one for this system "
+        ImGui::TextUnformatted(tr("SCREEN SETTING > FILTER draws its shaders with librashader. There is no published one for this system "
                                "yet, so it is built here, once (OpenGL only), from its source at the commit this project pins, and "
-                               "kept in the tools folder (--clean leaves it).");
+                               "kept in the tools folder (--clean leaves it)."));
         ImGui::Spacing();
-        ImGui::Bullet(); ImGui::TextWrapped("Source: SnowflakePowered/librashader, %s, checked against the SHA-256s in pins.json", ver.empty() ? "the pinned commit" : ver.c_str());
-        ImGui::Bullet(); ImGui::TextWrapped("Its Rust packages, from crates.io, each checked against the checksum its Cargo.lock gives");
-        ImGui::Bullet(); ImGui::TextWrapped("Into: %s", join(tools_dir(), "librashader").c_str());
+        ImGui::Bullet(); ImGui::TextWrapped(tr("Source: SnowflakePowered/librashader, %s, checked against the SHA-256s in pins.json"), ver.empty() ? "the pinned commit" : ver.c_str());
+        ImGui::Bullet(); ImGui::TextWrapped(tr("Its Rust packages, from crates.io, each checked against the checksum its Cargo.lock gives"));
+        ImGui::Bullet(); ImGui::TextWrapped(tr("Into: %s"), join(tools_dir(), "librashader").c_str());
         ImGui::Spacing();
-        if (rust) ImGui::TextColored(colour(K_GOOD), "Rust: found (%s)", cargo_path.c_str());
+        if (rust) ImGui::TextColored(colour(K_GOOD), tr("Rust: found (%s)"), cargo_path.c_str());
         else {
-            ImGui::TextColored(colour(K_WARN), "Rust is not on this PC.");
-            ImGui::TextUnformatted("Install it yourself from");
+            ImGui::TextColored(colour(K_WARN), tr("Rust is not on this PC."));
+            ImGui::TextUnformatted(tr("Install it yourself from"));
             ImGui::SameLine();
-            if (link("rustup.rs")) open_url("https://rustup.rs");
-            ImGui::SetItemTooltip("Opens Rust's installer page in your browser; press \"Check again\" after installing");
-            ImGui::TextUnformatted("or let \"Install Rust and build\" run Rust's own installer (rustup) into the tools folder (its "
-                                   "rust folder): nothing goes in your home folder or on your PATH, and deleting that folder removes it.");
-            if (ImGui::SmallButton("Check again")) check_rust();
+            if (link(tr("rustup.rs"))) open_url("https://rustup.rs");
+            ImGui::SetItemTooltip(tr("Opens Rust's installer page in your browser; press \"Check again\" after installing"));
+            ImGui::TextUnformatted(tr("or let \"Install Rust and build\" run Rust's own installer (rustup) into the tools folder (its "
+                                   "rust folder): nothing goes in your home folder or on your PATH, and deleting that folder removes it."));
+            if (ImGui::SmallButton(tr("Check again"))) check_rust();
         }
 #ifdef _WIN32
         if (msvc == 0) {
             ImGui::Spacing();
-            ImGui::TextColored(colour(K_WARN), "Microsoft's C++ build tools were not found. Rust needs them to build on Windows.");
-            ImGui::TextUnformatted("Install \"Build Tools for Visual Studio\" and tick \"Desktop development with C++\", then come back here.");
-            if (link("visualstudio.microsoft.com/visual-cpp-build-tools")) open_url("https://visualstudio.microsoft.com/visual-cpp-build-tools/");
-            ImGui::SetItemTooltip("Opens Microsoft's download page for the C++ build tools in your browser");
+            ImGui::TextColored(colour(K_WARN), tr("Microsoft's C++ build tools were not found. Rust needs them to build on Windows."));
+            ImGui::TextUnformatted(tr("Install \"Build Tools for Visual Studio\" and tick \"Desktop development with C++\", then come back here."));
+            if (link(tr("visualstudio.microsoft.com/visual-cpp-build-tools"))) open_url("https://visualstudio.microsoft.com/visual-cpp-build-tools/");
+            ImGui::SetItemTooltip(tr("Opens Microsoft's download page for the C++ build tools in your browser"));
         }
 #endif
-        ImGui::TextDisabled("It takes ten minutes or more, and uses about 1.5 GB while it builds. The game runs without it: FILTER then does nothing.");
+        ImGui::TextDisabled(tr("It takes ten minutes or more, and uses about 1.5 GB while it builds. The game runs without it: FILTER then does nothing."));
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
         ImGui::BeginDisabled(child.busy() || msvc == 0);
         orange_button_push();
-        if (ImGui::Button(rust ? "Build it" : "Install Rust and build", ImVec2(em * 13, 0))) { build_librashader(!rust); ImGui::CloseCurrentPopup(); }
-        ImGui::SetItemTooltip("Builds librashader, which FILTER's shaders need (installing Rust first if it is missing)");
+        if (ImGui::Button(rust ? tr("Build it") : tr("Install Rust and build"), ImVec2(em * 13, 0))) { build_librashader(!rust); ImGui::CloseCurrentPopup(); }
+        ImGui::SetItemTooltip(tr("Builds librashader, which FILTER's shaders need (installing Rust first if it is missing)"));
         ImGui::PopStyleColor(4);
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Cancel", ImVec2(em * 6, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
-        ImGui::SetItemTooltip("Closes this without building anything");
+        if (ImGui::Button(tr("Cancel"), ImVec2(em * 6, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
+        ImGui::SetItemTooltip(tr("Closes this without building anything"));
         ImGui::EndPopup();
     }
 
@@ -1728,7 +1815,7 @@ struct App {
         const float tab_h = em * 0.5f + isz + em * 0.35f + line + em * 0.55f;
         const float hh = tab_h;
         float name_w = 0;
-        for (int t = 0; t < T_COUNT; t++) name_w = std::max(name_w, ImGui::CalcTextSize(TAB_NAMES[t]).x);
+        for (int t = 0; t < T_COUNT; t++) name_w = std::max(name_w, ImGui::CalcTextSize(tr(TAB_NAMES[t])).x);
         const float tab_min = name_w + em * 1.6f;
         /* the picture: as tall as the header, narrower if the tabs need the room */
         float lw = logo && logo_h > 0 ? hh * (float)logo_w / (float)logo_h : ImGui::CalcTextSize("A3MX").x;
@@ -1737,11 +1824,11 @@ struct App {
             float lh = lw * (float)logo_h / (float)logo_w;
             ImGui::SetCursorScreenPos(ImVec2(top.x, top.y + (hh - lh) * 0.5f));
             ImGui::Image((ImTextureID)(intptr_t)logo, ImVec2(lw, lh));
-            ImGui::SetItemTooltip("A3MX %s", A3MX_VERSION);
+            ImGui::SetItemTooltip(tr("A3MX %s"), A3MX_VERSION);
         } else {
             ImGui::SetCursorScreenPos(ImVec2(top.x, top.y + (hh - line) * 0.5f));
-            ImGui::TextUnformatted("A3MX");
-            ImGui::SetItemTooltip("A3MX %s", A3MX_VERSION);
+            ImGui::TextUnformatted(tr("A3MX"));
+            ImGui::SetItemTooltip(tr("A3MX %s"), A3MX_VERSION);
         }
         /* the tabs */
         const float x0 = top.x + lw + em, y0 = top.y;
@@ -1756,15 +1843,15 @@ struct App {
             ImGui::SetCursorScreenPos(p);
             ImGui::PushID(t);
             if (ImGui::Selectable("##tab", sel, 0, ImVec2(tw - em * 0.25f, tab_h))) { set.tab = t; settings_save(set, settings_path); }
-            ImGui::SetItemTooltip("%s", TAB_TIPS[t]);
+            ImGui::SetItemTooltip("%s", tr(TAB_TIPS[t]));
             const bool hov = ImGui::IsItemHovered();
             ImGui::PopID();
             const float cx = p.x + (tw - em * 0.25f) * 0.5f;
             /* the picture, then the name under it; the chosen tab's in the radio buttons' orange */
             const ImU32 body = sel ? accent : hov ? text : dim;              /* (the shade: the same, fainter) */
             draw_tab_icon(dl, ImVec2(std::floor(cx - isz * 0.5f), p.y + em * 0.5f), isz, t, body, faint(body));
-            const ImVec2 ts = ImGui::CalcTextSize(TAB_NAMES[t]);
-            dl->AddText(ImVec2(std::floor(cx - ts.x * 0.5f), p.y + em * 0.5f + isz + em * 0.35f), text, TAB_NAMES[t]);
+            const ImVec2 ts = ImGui::CalcTextSize(tr(TAB_NAMES[t]));
+            dl->AddText(ImVec2(std::floor(cx - ts.x * 0.5f), p.y + em * 0.5f + isz + em * 0.35f), text, tr(TAB_NAMES[t]));
             if (sel) dl->AddRectFilled(ImVec2(p.x + em * 0.6f, p.y + tab_h - 3 * scale), ImVec2(p.x + tw - em * 0.85f, p.y + tab_h), accent);
             /* a mark on the tab that wants the player's attention */
             bool mark = (t == T_DEPS && deps_checked && !root.empty() && (deps_any_missing(deps) || !consent_given()));
@@ -1783,35 +1870,35 @@ struct App {
     void path_row(const char *what, const std::string &where, const char *tip) {
         ImGui::TableNextRow();
         ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(what);
-        if (tip) ImGui::SetItemTooltip("%s", tip);
+        if (tip) ImGui::SetItemTooltip(tr("%s"), tip);
         ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding();
-        ImGui::TextColored(colour(is_dir(where) ? K_TEXT : K_CMD), "%s", where.c_str());
+        ImGui::TextColored(colour(is_dir(where) ? K_TEXT : K_CMD), tr("%s"), where.c_str());
         ImGui::TableNextColumn();
         ImGui::TableNextColumn();
         ImGui::PushID(what);
-        if (ImGui::Button("Open", ImVec2(-1, 0))) open_folder(where);
-        ImGui::SetItemTooltip("Opens the %s folder in your file manager", what);
+        if (ImGui::Button(tr("Open"), ImVec2(-1, 0))) open_folder(where);
+        ImGui::SetItemTooltip(tr("Opens the %s folder in your file manager"), what);
         ImGui::PopID();
     }
     /* a row the player can choose: the folder typed or browsed for (empty: the default, shown as the hint), Open */
     void folder_row(const char *what, int f, const std::string &def, const char *tip, bool busy) {
         ImGui::TableNextRow();
         ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(what);
-        if (tip) ImGui::SetItemTooltip("%s", tip);
+        if (tip) ImGui::SetItemTooltip(tr("%s"), tip);
         ImGui::PushID(what);
         ImGui::BeginDisabled(busy);
         ImGui::TableNextColumn();
         ImGui::SetNextItemWidth(-1);
         if (ImGui::InputTextWithHint("##dir", def.c_str(), folder_buf[f].data(), folder_buf[f].size())) *folder_setting(f) = folder_buf[f].data();
         if (ImGui::IsItemDeactivatedAfterEdit()) folder_changed(f);
-        if (tip) ImGui::SetItemTooltip("%s\n\nEmpty: %s", tip, def.c_str());
+        if (tip) ImGui::SetItemTooltip(tr("%s\n\nEmpty: %s"), tip, def.c_str());
         ImGui::TableNextColumn();
-        if (ImGui::Button("Browse...", ImVec2(-1, 0))) { folder_target = f; browse_folder(folder_setting(f)->empty() ? def : *folder_setting(f)); }
-        ImGui::SetItemTooltip("Choose another folder for %s", what);
+        if (ImGui::Button(tr("Browse..."), ImVec2(-1, 0))) { folder_target = f; browse_folder(folder_setting(f)->empty() ? def : *folder_setting(f)); }
+        ImGui::SetItemTooltip(tr("Choose another folder for %s"), what);
         ImGui::EndDisabled();
         ImGui::TableNextColumn();
-        if (ImGui::Button("Open", ImVec2(-1, 0))) open_folder(folder_setting(f)->empty() ? def : *folder_setting(f));
-        ImGui::SetItemTooltip("Opens the %s folder in your file manager", what);
+        if (ImGui::Button(tr("Open"), ImVec2(-1, 0))) open_folder(folder_setting(f)->empty() ? def : *folder_setting(f));
+        ImGui::SetItemTooltip(tr("Opens the %s folder in your file manager"), what);
         ImGui::PopID();
     }
 
@@ -1820,7 +1907,7 @@ struct App {
         const float em = ImGui::GetFontSize();
         image_section(busy);
         ImGui::Spacing();
-        ImGui::SeparatorText("Folders");
+        ImGui::SeparatorText(tr("Folders"));
         if (ImGui::BeginTable("folders", 4, ImGuiTableFlags_SizingFixedFit)) {
             ImGui::TableSetupColumn("what", ImGuiTableColumnFlags_WidthFixed, em * 6.5f);
             ImGui::TableSetupColumn("where", ImGuiTableColumnFlags_WidthStretch);
@@ -1840,7 +1927,7 @@ struct App {
             ImGui::EndTable();
         }
         ImGui::BeginDisabled(busy);
-        if (ImGui::Button("Defaults")) {                       /* every path as it is with nothing chosen */
+        if (ImGui::Button(tr("Defaults"))) {                       /* every path as it is with nothing chosen */
             set.iso.clear(); iso_buf[0] = 0; disc_polled = 0;
             for (int f = 0; f < F_COUNT; f++) folder_setting(f)->clear();
             folders_to_bufs();
@@ -1848,30 +1935,30 @@ struct App {
             choose_disc();
             console.note("Paths: back to the defaults (the ISO in imports/psp/, saves, configs and logs in your a3mx folder, tools in .tools).", K_NOTE);
         }
-        ImGui::SetItemTooltip("Every path back to its default. Nothing is moved or deleted: files in a folder you chose stay there.");
+        ImGui::SetItemTooltip(tr("Every path back to its default. Nothing is moved or deleted: files in a folder you chose stay there."));
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::PushTextWrapPos(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x);
-        if (user_kind == 1) ImGui::TextDisabled("Kept in launcher.ini. Changing a folder doesn't move what is in the old one.");
-        else if (user_kind == 2) ImGui::TextColored(colour(K_WARN), "Your user folder couldn't be written, so saves, configs and logs default to beside the game.");
-        else ImGui::TextColored(colour(K_ERROR), "Neither your user folder nor this one can be written: settings and saves will not be kept.");
+        if (user_kind == 1) ImGui::TextDisabled(tr("Kept in launcher.ini. Changing a folder doesn't move what is in the old one."));
+        else if (user_kind == 2) ImGui::TextColored(colour(K_WARN), tr("Your user folder couldn't be written, so saves, configs and logs default to beside the game."));
+        else ImGui::TextColored(colour(K_ERROR), tr("Neither your user folder nor this one can be written: settings and saves will not be kept."));
         ImGui::PopTextWrapPos();
 
         ImGui::Spacing();
-        ImGui::SeparatorText("Shortcut");
+        ImGui::SeparatorText(tr("Shortcut"));
         ImGui::PushTextWrapPos(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x);
-        ImGui::TextDisabled("Nothing makes a shortcut by itself. If you want one to this launcher:");
+        ImGui::TextDisabled(tr("Nothing makes a shortcut by itself. If you want one to this launcher:"));
         ImGui::PopTextWrapPos();
-        if (ImGui::Button("Create a Desktop shortcut")) make_shortcut(SHORTCUT_DESKTOP);
-        ImGui::SetItemTooltip("Puts a shortcut to this launcher on your desktop");
+        if (ImGui::Button(tr("Create a Desktop shortcut"))) make_shortcut(SHORTCUT_DESKTOP);
+        ImGui::SetItemTooltip(tr("Puts a shortcut to this launcher on your desktop"));
         if (shortcut_menu_available()) {
             ImGui::SameLine();
 #ifdef _WIN32
-            if (ImGui::Button("Create a Start menu shortcut")) make_shortcut(SHORTCUT_MENU);
-            ImGui::SetItemTooltip("Adds this launcher to the Start menu");
+            if (ImGui::Button(tr("Create a Start menu shortcut"))) make_shortcut(SHORTCUT_MENU);
+            ImGui::SetItemTooltip(tr("Adds this launcher to the Start menu"));
 #else
-            if (ImGui::Button("Add to the applications menu")) make_shortcut(SHORTCUT_MENU);
-            ImGui::SetItemTooltip("Adds this launcher to your desktop's applications menu");
+            if (ImGui::Button(tr("Add to the applications menu"))) make_shortcut(SHORTCUT_MENU);
+            ImGui::SetItemTooltip(tr("Adds this launcher to your desktop's applications menu"));
 #endif
         }
     }
@@ -1918,23 +2005,23 @@ struct App {
     void deps_tab(bool busy) {
         const float em = ImGui::GetFontSize();
         if (!deps_checked) check_deps(false);
-        ImGui::SeparatorText("Dependencies");
+        ImGui::SeparatorText(tr("Dependencies"));
         ImGui::BeginDisabled(busy);
-        if (ImGui::Button("Check build dependencies")) { check_deps(true); check_rust(); }
-        ImGui::SetItemTooltip("Looks again for everything the build needs on this computer, and lists what is missing");
+        if (ImGui::Button(tr("Check build dependencies"))) { check_deps(true); check_rust(); }
+        ImGui::SetItemTooltip(tr("Looks again for everything the build needs on this computer, and lists what is missing"));
         bool need_ok = !root.empty() && deps_err.empty() && (deps_any_to_download(deps) || !consent_given());
         if (need_ok) {
             ImGui::SameLine();
             orange_button_push();
-            if (ImGui::Button(deps_any_to_download(deps) ? "Download what's missing..." : "Agree to the downloads...")) consent_modal = true;
-            ImGui::SetItemTooltip("Shows what would be downloaded, from where and how it is checked, and asks before anything is fetched");
+            if (ImGui::Button(deps_any_to_download(deps) ? tr("Download what's missing...") : tr("Agree to the downloads..."))) consent_modal = true;
+            ImGui::SetItemTooltip(tr("Shows what would be downloaded, from where and how it is checked, and asks before anything is fetched"));
             ImGui::PopStyleColor(4);
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        ImGui::TextDisabled(need_ok ? "nothing is downloaded until you agree (once)" : "what the build needs on this system, and whether it's here");
+        ImGui::TextDisabled(need_ok ? tr("nothing is downloaded until you agree (once)") : tr("what the build needs on this system, and whether it's here"));
         ImGui::Spacing();
-        if (!deps_err.empty()) { ImGui::PushTextWrapPos(0); ImGui::TextColored(colour(root.empty() ? K_NOTE : K_ERROR), "%s", deps_err.c_str()); ImGui::PopTextWrapPos(); return; }
+        if (!deps_err.empty()) { ImGui::PushTextWrapPos(0); ImGui::TextColored(colour(root.empty() ? K_NOTE : K_ERROR), tr("%s"), deps_err.c_str()); ImGui::PopTextWrapPos(); return; }
 
         if (ImGui::BeginTable("deps", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_PadOuterX)) {
             ImGui::TableSetupColumn("ok", ImGuiTableColumnFlags_WidthFixed, em * 1.5f);
@@ -1945,12 +2032,12 @@ struct App {
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn(); tick_mark(d.here, d.optional || (!d.system && !d.when.empty()));
                 ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(d.name.c_str());
-                ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding(); ImGui::TextDisabled("%s", d.version.c_str());
+                ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding(); ImGui::TextDisabled(tr("%s"), d.version.c_str());
                 ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding();
-                if (d.system) ImGui::TextColored(colour(d.here ? K_CMD : d.optional ? K_CMD : K_WARN), "%s", d.detail.c_str());
-                else if (d.here) ImGui::TextColored(colour(K_CMD), "%s", d.dest.c_str());
-                else if (d.when.empty()) ImGui::TextColored(colour(K_WARN), "missing: to download");
-                else ImGui::TextDisabled("%s", d.when.c_str());
+                if (d.system) ImGui::TextColored(colour(d.here ? K_CMD : d.optional ? K_CMD : K_WARN), tr("%s"), d.detail.c_str());
+                else if (d.here) ImGui::TextColored(colour(K_CMD), tr("%s"), d.dest.c_str());
+                else if (d.when.empty()) ImGui::TextColored(colour(K_WARN), tr("missing: to download"));
+                else ImGui::TextDisabled(tr("%s"), d.when.c_str());
             }
             ImGui::EndTable();
         }
@@ -1958,66 +2045,66 @@ struct App {
         for (const Dep &d : deps) { if (d.system && !d.here && !d.optional) sys_missing = true; if (!d.system && !d.here && !d.optional && !d.when.empty()) later = true; }
         ImGui::PushTextWrapPos(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x);
         if (sys_missing) {
-            ImGui::TextColored(colour(K_WARN), "Something the build needs isn't on this system, and this project doesn't install software on it.");
+            ImGui::TextColored(colour(K_WARN), tr("Something the build needs isn't on this system, and this project doesn't install software on it."));
 #if defined(__APPLE__)
-            ImGui::TextUnformatted("Install Apple's command line tools (xcode-select --install in Terminal), then Check again.");
+            ImGui::TextUnformatted(tr("Install Apple's command line tools (xcode-select --install in Terminal), then Check again."));
 #elif !defined(_WIN32)
-            ImGui::TextUnformatted("Install the packages marked above with your package manager (./build.sh in a terminal lists the exact\n"
-                                   "command for Debian / Ubuntu, Fedora and Arch), then Check again.");
+            ImGui::TextUnformatted(tr("Install the packages marked above with your package manager (./build.sh in a terminal lists the exact\n"
+                                   "command for Debian / Ubuntu, Fedora and Arch), then Check again."));
 #endif
         }
-        if (!to_download && !later && !sys_missing) ImGui::TextColored(colour(K_GOOD), "Everything is here. Nothing will be downloaded.");
+        if (!to_download && !later && !sys_missing) ImGui::TextColored(colour(K_GOOD), tr("Everything is here. Nothing will be downloaded."));
         else if (to_download || later || !consent_given()) {
             /* what will be downloaded, before anything is: the list, where from, the checksum, where to */
-            ImGui::SeparatorText(to_download ? "These will be downloaded" : consent_given() ? "Downloaded later, by the build" : "The build will download these when it first needs them");
-            ImGui::TextUnformatted("Each file comes from the address shown, at the version this project pins, and is checked against its "
+            ImGui::SeparatorText(to_download ? tr("These will be downloaded") : consent_given() ? tr("Downloaded later, by the build") : tr("The build will download these when it first needs them"));
+            ImGui::TextUnformatted(tr("Each file comes from the address shown, at the version this project pins, and is checked against its "
                                    "SHA-256 before it is unpacked (and deleted if it doesn't match). Nothing is installed on your system: "
-                                   "the build tools go into the tools folder, the rest into this project's own folders.");
+                                   "the build tools go into the tools folder, the rest into this project's own folders."));
             ImGui::Spacing();
             if (mono) ImGui::PushFont(mono, 13.0f);
             for (const Dep &d : deps) {
                 if (d.system || d.here) continue;
-                ImGui::TextColored(colour(K_STEP), "%s %s%s", d.name.c_str(), d.version.c_str(), d.optional ? "  (only if you ask)" : d.when.empty() ? "" : "  (later)");
-                ImGui::Text("    from     %s", d.url.c_str());
-                ImGui::Text("    SHA-256  %s%s", d.sha256.c_str(), d.sha_of.empty() ? "" : ("  (of " + d.sha_of + ")").c_str());
-                ImGui::Text("    into     %s", d.dest.c_str());
-                if (!d.when.empty()) ImGui::TextDisabled("    when     %s", d.when.c_str());
+                ImGui::TextColored(colour(K_STEP), tr("%s %s%s"), d.name.c_str(), d.version.c_str(), d.optional ? "  (only if you ask)" : d.when.empty() ? "" : "  (later)");
+                ImGui::Text(tr("    from     %s"), d.url.c_str());
+                ImGui::Text(tr("    SHA-256  %s%s"), d.sha256.c_str(), d.sha_of.empty() ? "" : ("  (of " + d.sha_of + ")").c_str());
+                ImGui::Text(tr("    into     %s"), d.dest.c_str());
+                if (!d.when.empty()) ImGui::TextDisabled(tr("    when     %s"), d.when.c_str());
             }
             if (mono) ImGui::PopFont();
             ImGui::Spacing();
-            ImGui::Text("Tools folder:     %s", tools_dir().c_str());
-            ImGui::Text("Settings folder:  %s", user_root.c_str());
-            ImGui::TextDisabled("Both can be seen, and the tools folder changed, on the Paths tab. The same list is in docs/DEPENDENCIES.md.");
+            ImGui::Text(tr("Tools folder:     %s"), tools_dir().c_str());
+            ImGui::Text(tr("Settings folder:  %s"), user_root.c_str());
+            ImGui::TextDisabled(tr("Both can be seen, and the tools folder changed, on the Paths tab. The same list is in docs/DEPENDENCIES.md."));
         }
 
         /* ---- Consent: what has been agreed to, and what still asks (the button to agree stays at the top) */
-        ImGui::SeparatorText("Consent");
-        if (!downloads_pending()) ImGui::TextColored(colour(K_GOOD), "Nothing to agree to: the build has everything it downloads.");
-        else if (consent_given()) ImGui::TextColored(colour(K_GOOD), "You agreed to the downloads listed above. The build fetches them when it first needs them, each checked against its SHA-256.");
-        else ImGui::TextColored(colour(K_WARN), "Not agreed yet: nothing is downloaded until you press \"%s\" at the top (or Run, which asks).",
+        ImGui::SeparatorText(tr("Consent"));
+        if (!downloads_pending()) ImGui::TextColored(colour(K_GOOD), tr("Nothing to agree to: the build has everything it downloads."));
+        else if (consent_given()) ImGui::TextColored(colour(K_GOOD), tr("You agreed to the downloads listed above. The build fetches them when it first needs them, each checked against its SHA-256."));
+        else ImGui::TextColored(colour(K_WARN), tr("Not agreed yet: nothing is downloaded until you press \"%s\" at the top (or Run, which asks)."),
                                 deps_any_to_download(deps) ? "Download what's missing..." : "Agree to the downloads...");
-        ImGui::TextDisabled("You are asked again only if the list this project pins changes.");
+        ImGui::TextDisabled(tr("You are asked again only if the list this project pins changes."));
         ImGui::Spacing();
-        ImGui::TextDisabled("Optional, for SCREEN SETTING > FILTER, each its own agreement when you press it:");
+        ImGui::TextDisabled(tr("Optional, for SCREEN SETTING > FILTER, each its own agreement when you press it:"));
         {   /* FILTER's two extras: asked for here, never fetched by a build */
             bool have_shaders = true, have_lib = true;
             for (const Dep &d : deps) { if (d.id == "slang-shaders") have_shaders = d.here; if (d.id == "librashader") have_lib = d.here; }
             if (!have_shaders) {
                 ImGui::BeginDisabled(busy);
-                if (ImGui::Button("Download the FILTER shaders")) download_shaders();
+                if (ImGui::Button(tr("Download the FILTER shaders"))) download_shaders();
                 ImGui::EndDisabled();
-                ImGui::SetItemTooltip("libretro's slang-shaders at the commit this project pins, about 85 MB, into the tools folder.\nPressing this is your agreement to that one download. The game runs without them: FILTER then does nothing.");
+                ImGui::SetItemTooltip(tr("libretro's slang-shaders at the commit this project pins, about 85 MB, into the tools folder.\nPressing this is your agreement to that one download. The game runs without them: FILTER then does nothing."));
                 ImGui::SameLine();
             }
             if (!have_lib) {
                 ImGui::BeginDisabled(busy);
-                if (ImGui::Button("Get librashader...")) { check_rust(); lr_modal = true; }
+                if (ImGui::Button(tr("Get librashader..."))) { check_rust(); lr_modal = true; }
                 ImGui::EndDisabled();
-                ImGui::SetItemTooltip("FILTER's library: downloaded as this project's pipelines built it (checked against its SHA-256),\n"
-                                      "or built here from its pinned source with Rust where there is none to download. Kept by --clean.");
+                ImGui::SetItemTooltip(tr("FILTER's library: downloaded as this project's pipelines built it (checked against its SHA-256),\n"
+                                      "or built here from its pinned source with Rust where there is none to download. Kept by --clean."));
                 ImGui::SameLine();
             }
-            ImGui::TextDisabled(have_shaders && have_lib ? "FILTER has its shaders and its library: nothing to agree to." : !have_lib ? "FILTER also needs librashader (or put librashader in the tools folder yourself)." : "The shaders: about 85 MB.");
+            ImGui::TextDisabled(have_shaders && have_lib ? tr("FILTER has its shaders and its library: nothing to agree to.") : !have_lib ? tr("FILTER also needs librashader (or put librashader in the tools folder yourself).") : tr("The shaders: about 85 MB."));
         }
         ImGui::Spacing();
 
@@ -2146,44 +2233,44 @@ struct App {
         const float em = ImGui::GetFontSize();
         ImGui::PushTextWrapPos(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x);
         const float lw = em * 7.0f;
-        ImGui::SeparatorText("Inputs");
+        ImGui::SeparatorText(tr("Inputs"));
         /* Current: which bubbles the MODE MENU would show now, with the controllers plugged in now */
         bool shown_now[CONTROLS_PLAYERS];
         menu_bubbles(shown_now);
-        label("Current", lw);
+        label(tr("Current"), lw);
         for (int k = 0; k < CONTROLS_PLAYERS; k++) {
             if (k) ImGui::SameLine(0, em * 0.35f);
             bubble_image(k, PADICON_SIZE * 2 * scale, shown_now[k] ? 1.0f : 0.2f);
-            ImGui::SetItemTooltip(shown_now[k] ? "Player %d's icon would show on the MODE MENU now" : "Player %d's icon would not show now", k + 1);
+            ImGui::SetItemTooltip(shown_now[k] ? tr("Player %d's icon would show on the MODE MENU now") : tr("Player %d's icon would not show now"), k + 1);
         }
         ImGui::Spacing();
-        ImGui::TextDisabled("The numbers are the players the game will have, as its MODE MENU shows them: a lit one has its keyboard "
+        ImGui::TextDisabled(tr("The numbers are the players the game will have, as its MODE MENU shows them: a lit one has its keyboard "
                             "or controller ready now, a faded one hasn't. A controller counts only if it is still connected when the game starts. "
-                            "Set each player up below: the keyboard, a controller, both, or None (players 2 to 4 to start with).");
+                            "Set each player up below: the keyboard, a controller, both, or None (players 2 to 4 to start with)."));
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
-        ImGui::SeparatorText("Configuration");
+        ImGui::SeparatorText(tr("Configuration"));
         ImGui::BeginDisabled(busy && game_running);
         {   /* the pad icon: the bubble the MODE MENU shows for this player, or the grey (0) for None */
             const bool none = ctl.p[ctl_player].type == CT_NONE;
-            label("Pad icon", lw);
+            label(tr("Pad icon"), lw);
             bubble_image(none ? PADICON_NONE : ctl_player, PADICON_SIZE * scale, none ? 0.5f : 1.0f);
-            ImGui::SetItemTooltip(none ? "None: no icon on the MODE MENU, and this player can't play"
-                                       : "This player's icon on the MODE MENU (every type but None)");
+            ImGui::SetItemTooltip(none ? tr("None: no icon on the MODE MENU, and this player can't play")
+                                       : tr("This player's icon on the MODE MENU (every type but None)"));
         }
 
         for (int k = 0; k < CONTROLS_PLAYERS; k++) {           /* which player is shown */
             if (k) ImGui::SameLine();
             char lbl[48]; snprintf(lbl, sizeof lbl, "Player %d", k + 1);
             if (ImGui::RadioButton(lbl, ctl_player == k)) { ctl_player = k; cap_player = -1; }
-            ImGui::SetItemTooltip("Shows and sets player %d's inputs", k + 1);
+            ImGui::SetItemTooltip(tr("Shows and sets player %d's inputs"), k + 1);
         }
         ControlsPlayer &p = ctl.p[ctl_player];                 /* (a radio may have changed the player) */
         const Pad *mine = player_pad(ctl_player);
 
         /* the control type: what plays this player */
         static const int TYPE_ORDER[CT_COUNT] = { CT_KEYBOARD, CT_CONTROLLER, CT_BOTH, CT_NONE, CT_AUTO };   /* as listed */
-        label("Control type", lw);
+        label(tr("Control type"), lw);
         ImGui::SetNextItemWidth(em * 14.0f);
         if (ImGui::BeginCombo("##type", CONTROL_TYPE_LABELS[p.type])) {
             for (int t : TYPE_ORDER)
@@ -2202,23 +2289,23 @@ struct App {
                 }
             ImGui::EndCombo();
         }
-        ImGui::SetItemTooltip("Keyboard: the keys below (player 1's default).  Controller: the controller and buttons below.\n"
+        ImGui::SetItemTooltip(tr("Keyboard: the keys below (player 1's default).  Controller: the controller and buttons below.\n"
                               "Keyboard/Controller: both.  None: this player can't play (players 2 to 4's default).\n"
-                              "Automatic: a controller no player names, in the order they're plugged in (player 1 also has the usual keys).");
+                              "Automatic: a controller no player names, in the order they're plugged in (player 1 also has the usual keys)."));
 
         /* the player's controller (Controller, Keyboard/Controller): one of those plugged in (one that isn't any more keeps its name) */
-        label("Controller", lw);
+        label(tr("Controller"), lw);
         ImGui::SetNextItemWidth(em * 22.0f);
         ImGui::BeginDisabled(!controls_uses_pad(&p));
-        std::string preview = p.type == CT_AUTO ? "Automatic" : !controls_uses_pad(&p) ? "(not used)" :
-                              !p.pad_guid[0] ? "Any (the first free one)" : mine ? mine->name : std::string(p.pad_name) + " (not plugged in)";
+        std::string preview = p.type == CT_AUTO ? tr("Automatic") : !controls_uses_pad(&p) ? tr("(not used)") :
+                              !p.pad_guid[0] ? tr("Any (the first free one)") : mine ? mine->name : std::string(p.pad_name) + tr(" (not plugged in)");
         if (ImGui::BeginCombo("##pad", preview.c_str())) {
-            if (ImGui::Selectable("Any (the first free one)", !p.pad_guid[0]) && p.pad_guid[0]) {   /* no controller named: it takes one no player names */
+            if (ImGui::Selectable(tr("Any (the first free one)"), !p.pad_guid[0]) && p.pad_guid[0]) {   /* no controller named: it takes one no player names */
                 p.pad_guid[0] = 0; p.pad_name[0] = 0; p.pad_index = 0;
                 controls_changed();
             }
-            ImGui::SetItemTooltip("The first controller plugged in that no player has chosen, with the buttons below.\n"
-                                  "With none plugged in this player has only its keys.");
+            ImGui::SetItemTooltip(tr("The first controller plugged in that no player has chosen, with the buttons below.\n"
+                                  "With none plugged in this player has only its keys."));
             for (const Pad &d : pads) {
                 int owner = -1;
                 for (int k = 0; k < CONTROLS_PLAYERS; k++)
@@ -2237,22 +2324,22 @@ struct App {
                 }
                 ImGui::PopID();
             }
-            if (pads.empty()) ImGui::TextDisabled("No controller is plugged in");
+            if (pads.empty()) ImGui::TextDisabled(tr("No controller is plugged in"));
             ImGui::EndCombo();
         }
         ImGui::EndDisabled();
 
         /* the buttons: in their own window (Configure), with Test */
-        label("Buttons", lw);
+        label(tr("Buttons"), lw);
         ImGui::BeginDisabled(p.type == CT_NONE);
-        if (ImGui::Button("Configure", ImVec2(em * 8.0f, 0)) || show_at_start == "configure") {
+        if (ImGui::Button(tr("Configure"), ImVec2(em * 8.0f, 0)) || show_at_start == "configure") {
             if (show_at_start == "configure") show_at_start.clear();
             cap_player = -1; ctl_test = false;
             ImGui::OpenPopup("###configure");
         }
         ImGui::EndDisabled();
-        ImGui::SetItemTooltip(p.type == CT_NONE ? "None: this player has no buttons" :
-                              "This player's keys and controller buttons, and Test");
+        ImGui::SetItemTooltip(p.type == CT_NONE ? tr("None: this player has no buttons") :
+                              tr("This player's keys and controller buttons, and Test"));
         configure_window();
         ImGui::EndDisabled();
     }
@@ -2286,20 +2373,20 @@ struct App {
         const bool use_keys = controls_uses_keys(&p), use_pad = controls_uses_pad(&p);
 
         /* ---- Test input */
-        ImGui::SeparatorText("Test input");
-        if (ImGui::Button(ctl_test ? "Stop test" : "Test", ImVec2(em * 6.0f, 0))) { ctl_test = !ctl_test; cap_player = -1; }
-        ImGui::SetItemTooltip(ctl_test ? "Stops the test. The keys work the window again."
-                                       : "Starts a test: press this player's keys and controller buttons, and each one lights up\n"
+        ImGui::SeparatorText(tr("Test input"));
+        if (ImGui::Button(ctl_test ? tr("Stop test") : tr("Test"), ImVec2(em * 6.0f, 0))) { ctl_test = !ctl_test; cap_player = -1; }
+        ImGui::SetItemTooltip(ctl_test ? tr("Stops the test. The keys work the window again.")
+                                       : tr("Starts a test: press this player's keys and controller buttons, and each one lights up\n"
                                          "below while it is held. Nothing is sent to the game. During the test the keys don't\n"
-                                         "work this window: stop it with the mouse.");
+                                         "work this window: stop it with the mouse."));
         ImGui::SameLine();
         ImGui::AlignTextToFramePadding();
         /* one line either way (not wrapped), so starting or stopping the test never moves the table */
-        ImGui::TextDisabled("%s", ctl_test ? "Hold a key or button: its row lights up. Stop with the mouse."
+        ImGui::TextDisabled(tr("%s"), ctl_test ? "Hold a key or button: its row lights up. Stop with the mouse."
                                            : "Shows which button each key or controller button presses.");
 
         /* ---- Configuration: the buttons */
-        ImGui::SeparatorText("Configuration");
+        ImGui::SeparatorText(tr("Configuration"));
         const float footer = ImGui::GetFrameHeightWithSpacing() * 2 + st.ItemSpacing.y + gap;
         /* the icon: whole multiples of its pixels, never taller than a row, so a row never grows when it shows */
         const float icon_w = (float)PADICON_SIZE * std::max(1.0f, std::floor(ImGui::GetFrameHeight() / (float)PADICON_SIZE));
@@ -2359,19 +2446,19 @@ struct App {
                     char tip[160];
                     snprintf(tip, sizeof tip, col == 0 ? "The key for %s: click, then press the key you want (Esc: keep this one)"
                                                        : "The controller button for %s: click, then press the button you want (Esc: keep this one)", CONTROL_BUTTONS[b].label);
-                    ImGui::SetItemTooltip("%s", tip);
+                    ImGui::SetItemTooltip(tr("%s"), tip);
                     ImGui::SameLine();
                     {   /* unset: a white X on the radio buttons' orange */
                         ImGui::PushStyleColor(ImGuiCol_Button, o);
                         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(std::min(1.0f, o.x + 0.08f), std::min(1.0f, o.y + 0.10f), std::min(1.0f, o.z + 0.08f), 1));
                         ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(o.x * 0.85f, o.y * 0.85f, o.z * 0.85f, 1));
                         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 1, 1, 1));
-                        bool hit = ImGui::SmallButton("X##unset");   /* (its own ID: a key can be called X too) */
+                        bool hit = ImGui::SmallButton(tr("X##unset"));   /* (its own ID: a key can be called X too) */
                         ImGui::PopStyleColor(4);
                         if (hit && cur[0]) { if (col == 0) p.key[b][0] = 0; else p.pad[b][0] = 0; controls_changed(); }
                     }
                     snprintf(tip, sizeof tip, col == 0 ? "Unset the key for %s" : "Unset the controller button for %s", CONTROL_BUTTONS[b].label);
-                    ImGui::SetItemTooltip("%s", tip);
+                    ImGui::SetItemTooltip(tr("%s"), tip);
                     ImGui::EndDisabled();
                     ImGui::PopID();
                 }
@@ -2388,22 +2475,22 @@ struct App {
             ImGui::PushID(100 + col);
             if (col == 0) ImGui::BeginDisabled(ctl_test || !use_keys);
             else ImGui::BeginDisabled(ctl_test || !use_pad || !p.pad_guid[0]);
-            if (ImGui::Button("Default All", ImVec2(bw, 0))) {
+            if (ImGui::Button(tr("Default All"), ImVec2(bw, 0))) {
                 for (int b = 0; b < CB_COUNT; b++) {
                     if (col == 0) snprintf(p.key[b], sizeof p.key[b], "%s", CONTROL_DEFAULT_KEYS[b]);
                     else snprintf(p.pad[b], sizeof p.pad[b], "%s", CONTROL_DEFAULT_PAD[b]);
                 }
                 controls_changed();
             }
-            ImGui::SetItemTooltip(col == 0 ? "Sets every key back to the usual layout: arrows, Z X A S, Q W, E R, Enter, Backspace"
-                                           : "Sets every controller button back to the usual layout for this controller");
+            ImGui::SetItemTooltip(col == 0 ? tr("Sets every key back to the usual layout: arrows, Z X A S, Q W, E R, Enter, Backspace")
+                                           : tr("Sets every controller button back to the usual layout for this controller"));
             ImGui::SameLine();
-            if (ImGui::Button("Unset All", ImVec2(bw, 0))) {
+            if (ImGui::Button(tr("Unset All"), ImVec2(bw, 0))) {
                 for (int b = 0; b < CB_COUNT; b++) { if (col == 0) p.key[b][0] = 0; else p.pad[b][0] = 0; }
                 controls_changed();
             }
-            ImGui::SetItemTooltip(col == 0 ? "Clears every key, so this player has none on the keyboard"
-                                           : "Clears every controller button, so this player has none on the controller");
+            ImGui::SetItemTooltip(col == 0 ? tr("Clears every key, so this player has none on the keyboard")
+                                           : tr("Clears every controller button, so this player has none on the controller"));
             ImGui::EndDisabled();
             ImGui::PopID();
         }
@@ -2413,24 +2500,24 @@ struct App {
         ImGui::Dummy(ImVec2(0, em * 0.6f - st.ItemSpacing.y));
         ImGui::SetCursorPosX(ImGui::GetWindowWidth() - st.WindowPadding.x - em * 6.0f);
         bool esc = cap_player < 0 && !ctl_test && ImGui::IsKeyPressed(ImGuiKey_Escape);
-        if (ImGui::Button("Close", ImVec2(em * 6.0f, 0)) || esc) open = false;
-        ImGui::SetItemTooltip("Closes this window. Changes are already saved.");
+        if (ImGui::Button(tr("Close"), ImVec2(em * 6.0f, 0)) || esc) open = false;
+        ImGui::SetItemTooltip(tr("Closes this window. Changes are already saved."));
         if (!open) { ctl_test = false; cap_player = -1; ImGui::CloseCurrentPopup(); }
         ImGui::EndPopup();
     }
 
     /* ================================================================ Extensions */
     void extensions_tab(bool busy) {
-        ImGui::SeparatorText("Extensions");
+        ImGui::SeparatorText(tr("Extensions"));
         ImGui::PushTextWrapPos(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x);
-        ImGui::TextDisabled("The project's other options are in the game: see OPTION MODE's menus, EX. SETTING and PLAYER CONFIG.");
+        ImGui::TextDisabled(tr("The project's other options are in the game: see OPTION MODE's menus, EX. SETTING and PLAYER CONFIG."));
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
         ImGui::BeginDisabled(busy);
         bool changed = false;
-        if (ImGui::Checkbox("PSP original", &set.psp_original)) changed = true;
-        ImGui::SetItemTooltip("Every extension off: the game plays as the PSP original, with its own menus and saves, one player.\n"
-                              "The game starts with --features none.");
+        if (ImGui::Checkbox(tr("PSP original"), &set.psp_original)) changed = true;
+        ImGui::SetItemTooltip(tr("Every extension off: the game plays as the PSP original, with its own menus and saves, one player.\n"
+                              "The game starts with --features none."));
         ImGui::Spacing();
         ImGui::BeginDisabled(set.psp_original);
         for (int f = 0; f < FEAT_COUNT; f++) {
@@ -2439,53 +2526,53 @@ struct App {
             bool blocked = need >= 0 && !set.feature[need];
             ImGui::BeginDisabled(blocked);
             bool v = set.feature[f] && !blocked && !set.psp_original;
-            if (ImGui::Checkbox(FEATURES[f].title, &v)) { set.feature[f] = v; changed = true; }
+            if (ImGui::Checkbox(tr(FEATURES[f].title), &v)) { set.feature[f] = v; changed = true; }
             ImGui::EndDisabled();
-            std::string tip = FEATURES[f].what;
-            if (blocked) tip += std::string("\n\nOff, because it needs \"") + FEATURES[need].title + "\".";
-            ImGui::SetItemTooltip("%s", tip.c_str());
+            std::string tip = tr(FEATURES[f].what);
+            if (blocked) tip += std::string(tr("\n\nOff, because it needs \"")) + tr(FEATURES[need].title) + "\".";
+            ImGui::SetItemTooltip(tr("%s"), tip.c_str());
         }
         ImGui::EndDisabled();
         ImGui::Spacing();
-        if (ImGui::Button("Defaults")) {
+        if (ImGui::Button(tr("Defaults"))) {
             for (int f = 0; f < FEAT_COUNT; f++) set.feature[f] = FEATURES[f].on_by_default != 0;
             set.psp_original = false; changed = true;
         }
-        ImGui::SetItemTooltip("PSP original off, and the three extensions on");
+        ImGui::SetItemTooltip(tr("PSP original off, and Local multiplayer on"));
         ImGui::EndDisabled();
         if (changed) settings_save(set, settings_path);
         ImGui::Spacing();
-        ImGui::Text("The game will start with:  --features %s", features_arg().c_str());
+        ImGui::Text(tr("The game will start with:  --features %s"), features_arg().c_str());
         std::string last = last_run("features");
-        if (!last.empty()) ImGui::TextDisabled("The last run had:  %s", last.c_str());
+        if (!last.empty()) ImGui::TextDisabled(tr("The last run had:  %s"), last.c_str());
     }
 
     /* ---- Record Output / Play Output (advanced): the session's recording or the one to play, and the
        addresses to log, which are edited in a window and counted here */
     void outputs_section(bool busy, float em) {
         if (!recording_now() && !playing_now()) return;
-        ImGui::SeparatorText(recording_now() ? "Record Output" : "Play Output");
+        ImGui::SeparatorText(recording_now() ? tr("Record Output") : tr("Play Output"));
         ImGui::BeginDisabled(busy);
         if (playing_now()) {
-            label("Recording", em * 5.5f);
-            ImGui::TextUnformatted(replay_file.empty() ? "(none chosen)" : replay_file.c_str());
+            label(tr("Recording"), em * 5.5f);
+            ImGui::TextUnformatted(replay_file.empty() ? tr("(none chosen)") : replay_file.c_str());
             ImGui::SameLine();
-            if (ImGui::SmallButton("Choose...")) browse_recording();
-            ImGui::SetItemTooltip("A session recorded with Record Output (session.a3rec in your logs folder's recordings/).\n"
-                                  "It plays back from its own copy of the settings and save: yours are left alone.");
+            if (ImGui::SmallButton(tr("Choose..."))) browse_recording();
+            ImGui::SetItemTooltip(tr("A session recorded with Record Output (session.a3rec in your logs folder's recordings/).\n"
+                                  "It plays back from its own copy of the settings and save: yours are left alone."));
         } else {
             ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - em);
-            ImGui::TextDisabled("Run records the session (every button, the starting settings and save) into your logs folder's "
-                                "recordings/, so it can be played back with Play Output.");
+            ImGui::TextDisabled(tr("Run records the session (every button, the starting settings and save) into your logs folder's "
+                                "recordings/, so it can be played back with Play Output."));
             ImGui::PopTextWrapPos();
         }
-        label("Addresses", em * 5.5f);
-        ImGui::Text("%d address%s, %d instruction%s", (int)rec_addrs.size(), rec_addrs.size() == 1 ? "" : "es",
+        label(tr("Addresses"), em * 5.5f);
+        ImGui::Text(tr("%d address%s, %d instruction%s"), (int)rec_addrs.size(), rec_addrs.size() == 1 ? "" : "es",
                     (int)rec_pcs.size(), rec_pcs.size() == 1 ? "" : "s");
         ImGui::SameLine();
-        if (ImGui::SmallButton("Edit...")) { outputs_modal = true; ImGui::OpenPopup("Addresses to record"); }
-        ImGui::SetItemTooltip("The game memory to log reads and writes of (memory.log beside the recording).\n"
-                              "Kept only until the launcher closes.");
+        if (ImGui::SmallButton(tr("Edit..."))) { outputs_modal = true; ImGui::OpenPopup(tr("Addresses to record")); }
+        ImGui::SetItemTooltip(tr("The game memory to log reads and writes of (memory.log beside the recording).\n"
+                              "Kept only until the launcher closes."));
         ImGui::EndDisabled();
         outputs_window(em);
     }
@@ -2506,15 +2593,15 @@ struct App {
                 }
             ImGui::EndCombo();
         }
-        ImGui::SetItemTooltip("The list so far: choose an entry to change or delete it");
+        ImGui::SetItemTooltip(tr("The list so far: choose an entry to change or delete it"));
         ImGui::SetNextItemWidth(em * 7);
-        ImGui::InputTextWithHint("##from", to ? "address" : "instruction", from.data(), from.size(), ImGuiInputTextFlags_CharsHexadecimal);
-        ImGui::SetItemTooltip(to ? "The address to record or play, in hex" : "The instruction address, in hex");
+        ImGui::InputTextWithHint("##from", to ? tr("address") : tr("instruction"), from.data(), from.size(), ImGuiInputTextFlags_CharsHexadecimal);
+        ImGui::SetItemTooltip(to ? tr("The address to record or play, in hex") : tr("The instruction address, in hex"));
         if (to) {
-            ImGui::SameLine(); ImGui::TextUnformatted("to"); ImGui::SameLine();
+            ImGui::SameLine(); ImGui::TextUnformatted(tr("to")); ImGui::SameLine();
             ImGui::SetNextItemWidth(em * 7);
-            ImGui::InputTextWithHint("##to", "(optional)", to->data(), to->size(), ImGuiInputTextFlags_CharsHexadecimal);
-            ImGui::SetItemTooltip("Leave empty for the one word at the address; fill in for a range (to the address before it).");
+            ImGui::InputTextWithHint("##to", tr("(optional)"), to->data(), to->size(), ImGuiInputTextFlags_CharsHexadecimal);
+            ImGui::SetItemTooltip(tr("Leave empty for the one word at the address; fill in for a range (to the address before it)."));
         }
         /* the entry the boxes make: "" and why not, if they don't make one */
         std::string entry, why;
@@ -2529,43 +2616,43 @@ struct App {
         for (int i = 0; i < (int)list.size(); i++) if (list[i] == entry && i != sel) dup = true;
         ImGui::SameLine();
         ImGui::BeginDisabled(entry.empty() || dup || list.size() >= MAX_OUTPUTS);
-        if (ImGui::Button("Add")) { list.push_back(entry); sel = (int)list.size() - 1; }
-        ImGui::SetItemTooltip("Adds what the boxes say to the list");
+        if (ImGui::Button(tr("Add"))) { list.push_back(entry); sel = (int)list.size() - 1; }
+        ImGui::SetItemTooltip(tr("Adds what the boxes say to the list"));
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled(sel < 0 || entry.empty() || dup);
-        if (ImGui::Button("Change")) list[sel] = entry;
-        ImGui::SetItemTooltip("Replaces the chosen entry with what the boxes say");
+        if (ImGui::Button(tr("Change"))) list[sel] = entry;
+        ImGui::SetItemTooltip(tr("Replaces the chosen entry with what the boxes say"));
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled(sel < 0);
-        if (ImGui::Button("Delete")) { list.erase(list.begin() + sel); sel = -1; from[0] = 0; if (to) (*to)[0] = 0; }
-        ImGui::SetItemTooltip("Removes the chosen entry from the list");
+        if (ImGui::Button(tr("Delete"))) { list.erase(list.begin() + sel); sel = -1; from[0] = 0; if (to) (*to)[0] = 0; }
+        ImGui::SetItemTooltip(tr("Removes the chosen entry from the list"));
         ImGui::EndDisabled();
-        if (!why.empty() && why != " ") ImGui::TextColored(colour(K_WARN), "%s", why.c_str());
-        else if (dup) ImGui::TextColored(colour(K_WARN), "That one is in the list already.");
-        else if (list.size() >= MAX_OUTPUTS) ImGui::TextDisabled("The list is full (%d).", (int)MAX_OUTPUTS);
+        if (!why.empty() && why != " ") ImGui::TextColored(colour(K_WARN), tr("%s"), why.c_str());
+        else if (dup) ImGui::TextColored(colour(K_WARN), tr("That one is in the list already."));
+        else if (list.size() >= MAX_OUTPUTS) ImGui::TextDisabled(tr("The list is full (%d)."), (int)MAX_OUTPUTS);
         ImGui::PopID();
     }
 
     void outputs_window(float em) {
         ImGui::SetNextWindowSize(ImVec2(em * 30, 0), ImGuiCond_Appearing);
-        if (!ImGui::BeginPopupModal("Addresses to record", &outputs_modal, ImGuiWindowFlags_NoSavedSettings)) return;
-        ImGui::SeparatorText("Addresses");
-        ImGui::TextDisabled("Game memory whose reads and writes are logged: one address, or a range.");
+        if (!ImGui::BeginPopupModal(tr("Addresses to record"), &outputs_modal, ImGuiWindowFlags_NoSavedSettings)) return;
+        ImGui::SeparatorText(tr("Addresses"));
+        ImGui::TextDisabled(tr("Game memory whose reads and writes are logged: one address, or a range."));
         outputs_list("addr", rec_addrs, sel_addr, addr_from_buf, &addr_to_buf, em);
-        ImGui::SeparatorText("Only from these instructions");
-        ImGui::TextDisabled("None: whatever code touches the addresses.");
+        ImGui::SeparatorText(tr("Only from these instructions"));
+        ImGui::TextDisabled(tr("None: whatever code touches the addresses."));
         ImGui::BeginDisabled(rec_addrs.empty());
         outputs_list("pc", rec_pcs, sel_pc, pc_buf, NULL, em);
-        label("From frame", em * 5.5f);
+        label(tr("From frame"), em * 5.5f);
         ImGui::SetNextItemWidth(em * 7);
         if (ImGui::InputInt("##from_frame", &rec_from, 0) && rec_from < 0) rec_from = 0;
-        ImGui::SetItemTooltip("Start logging at this frame (0: from the start). The log gives each access's frame.");
+        ImGui::SetItemTooltip(tr("Start logging at this frame (0: from the start). The log gives each access's frame."));
         ImGui::EndDisabled();
         ImGui::Spacing();
-        ImGui::TextDisabled("Kept until the launcher closes, then forgotten.");
-        if (ImGui::Button("Close", ImVec2(em * 6, 0))) { outputs_modal = false; ImGui::CloseCurrentPopup(); }
+        ImGui::TextDisabled(tr("Kept until the launcher closes, then forgotten."));
+        if (ImGui::Button(tr("Close"), ImVec2(em * 6, 0))) { outputs_modal = false; ImGui::CloseCurrentPopup(); }
         ImGui::EndPopup();
     }
 
@@ -2573,91 +2660,92 @@ struct App {
     void run_tab(bool busy) {
         const float em = ImGui::GetFontSize();
         const bool repo = !root.empty();
-        ImGui::SeparatorText("Build / Run");
-        ImGui::Checkbox("Show advanced settings", &advanced);
-        ImGui::SetItemTooltip("The presets for debugging and recording, the build's own choices and more game options.\n"
-                              "Off (as at every start), Run builds Release and starts the game with the settings shown.");
+        ImGui::SeparatorText(tr("Build / Run"));
+        ImGui::Checkbox(tr("Show advanced settings"), &advanced);
+        ImGui::SetItemTooltip(tr("The presets for debugging and recording, the build's own choices and more game options.\n"
+                              "Off (as at every start), Run builds Release and starts the game with the settings shown."));
         if (ImGui::BeginTable("options", 2, ImGuiTableFlags_SizingStretchSame)) {
             ImGui::TableNextColumn();
-            ImGui::SeparatorText("Build");
+            ImGui::SeparatorText(tr("Build"));
             ImGui::BeginDisabled(busy || !repo);
-            label("Preset", em * 5.5f);
+            label(tr("Preset"), em * 5.5f);
             ImGui::SetNextItemWidth(-em);
             if (advanced) {
-                if (ImGui::Combo("##preset", &set.preset, PRESETS, PRESET_COUNT)) settings_save(set, settings_path);
-                ImGui::SetItemTooltip("Release: build/   Debug: build-debug/ (debug info, unoptimised)\n"
+                if (ImGui::Combo("##preset", &set.preset, tr_list(PRESETS, PRESET_COUNT), PRESET_COUNT)) settings_save(set, settings_path);
+                ImGui::SetItemTooltip(tr("Release: build/   Debug: build-debug/ (debug info, unoptimised)\n"
                                       "Record Output: build-watch/, records the session and the addresses you choose (slower)\n"
-                                      "Play Output: build-watch/, plays a recorded session back");
+                                      "Play Output: build-watch/, plays a recorded session back"));
             } else {
                 int release = PRESET_RELEASE;
                 ImGui::BeginDisabled(true);
-                ImGui::Combo("##preset_simple", &release, PRESETS, 1);
+                ImGui::Combo("##preset_simple", &release, tr_list(PRESETS, 1), 1);
                 ImGui::EndDisabled();
-                ImGui::SetItemTooltip("Show advanced settings for the other presets");
+                ImGui::SetItemTooltip(tr("Show advanced settings for the other presets"));
             }
             ImGui::EndDisabled();
             if (advanced) {
                 ImGui::BeginDisabled(busy || !repo);
-                ImGui::Checkbox("Extract the disc again", &set.extract);
-                ImGui::SetItemTooltip("--extract: for this Run or Build only. A different ISO is extracted again by itself.");
-                ImGui::Checkbox("Build art pack (experimental)", &set.art_pack);
-                ImGui::SetItemTooltip("--art-pack: for this Build only. Renders every stage at its walls from your disc and puts the\n"
+                ImGui::Checkbox(tr("Extract the disc again"), &set.extract);
+                ImGui::SetItemTooltip(tr("--extract: for this Run or Build only. A different ISO is extracted again by itself."));
+                ImGui::Checkbox(tr("Build art pack (experimental)"), &set.art_pack);
+                ImGui::SetItemTooltip(tr("--art-pack: for this Build only. Renders every stage at its walls from your disc and puts the\n"
                                       "pictures with the Stage Extensions' placeholders in art-pack/ (and a zip), for an artist\n"
                                       "to paint from, each stage layer whole too. A few minutes. The pictures are your disc's art: not for\n"
                                       "publishing. It also writes every fighter's sprites as PNG into assets/us/characters/.../fighter/sprites/\n"
-                                      "(kept for next time; the game doesn't load edited sprites yet). Experimental.");
-                ImGui::Checkbox("Run the tests after building", &set.tests);
-                ImGui::SetItemTooltip("--test: ctest (the parity tests take a long time; docs/TESTS.md says what each is for)");
+                                      "(kept for next time; the game doesn't load edited sprites yet). Experimental."));
+                ImGui::Checkbox(tr("Run the tests after building"), &set.tests);
+                ImGui::SetItemTooltip(tr("--test: ctest (the parity tests take a long time; docs/TESTS.md says what each is for)"));
                 bool run = repo ? set.run : true;
-                if (ImGui::Checkbox("Run after building", &run) && repo) set.run = run;
-                ImGui::SetItemTooltip("Checked: Run builds what changed, then starts the game (--run).\nUnchecked: the button only builds.");
+                if (ImGui::Checkbox(tr("Run after building"), &run) && repo) set.run = run;
+                ImGui::SetItemTooltip(tr("Checked: Run builds what changed, then starts the game (--run).\nUnchecked: the button only builds."));
                 ImGui::EndDisabled();
             }
             ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - em);
-            ImGui::TextDisabled("From a terminal, build.cmd / build.sh do the same (docs/BUILDING.md).");
+            ImGui::TextDisabled(tr("From a terminal, build.cmd / build.sh do the same (docs/BUILDING.md)."));
             ImGui::PopTextWrapPos();
 
             ImGui::TableNextColumn();
-            ImGui::SeparatorText("Run");
+            ImGui::SeparatorText(tr("Run"));
             ImGui::BeginDisabled(busy || (repo && !run_now()));
-            ImGui::Checkbox("Full screen", &set.fullscreen);
-            ImGui::SetItemTooltip("Checked (the default): --fullscreen. Unchecked: --windowed. F11 or Alt+Enter switch while playing.");
-            label("Logging", em * 5.5f);
+            ImGui::Checkbox(tr("Full screen"), &set.fullscreen);
+            ImGui::SetItemTooltip(tr("Checked (the default): --fullscreen. Unchecked: --windowed. F11 or Alt+Enter switch while playing."));
+            label(tr("Logging"), em * 5.5f);
             ImGui::SetNextItemWidth(-em);
             ImGui::Combo("##log", &set.log_level, LOG_LEVELS, 6);
-            ImGui::SetItemTooltip("--log-level: what the game writes to the console below and to logs/a3mx.log.\n"
+            ImGui::SetItemTooltip(tr("--log-level: what the game writes to the console below and to logs/a3mx.log.\n"
                                   "OFF writes nothing but a fatal error; each level adds to the one above it.\n"
                                   "Reporting a problem? Choose INFO (or DEBUG) and make it happen again.\n"
-                                  "VERBOSE also logs every OS call (slow).");
-            label("Renderer", em * 5.5f);
+                                  "VERBOSE also logs every OS call (slow)."));
+            label(tr("Renderer"), em * 5.5f);
             ImGui::SetNextItemWidth(-em);
-            if (ImGui::BeginCombo("##renderer", RENDERERS[set.renderer].label)) {
-                for (int i = 0; i < N_RENDERERS; i++) if (ImGui::Selectable(RENDERERS[i].label, set.renderer == i)) set.renderer = i;
+            if (ImGui::BeginCombo("##renderer", tr(RENDERERS[set.renderer].label))) {
+                for (int i = 0; i < N_RENDERERS; i++) if (ImGui::Selectable(tr(RENDERERS[i].label), set.renderer == i)) set.renderer = i;
                 ImGui::EndCombo();
             }
-            ImGui::SetItemTooltip("--renderer. OpenGL: the GPU renderer. Software: the reference renderer, drawn on the CPU.\n"
+            ImGui::SetItemTooltip(tr("--renderer. OpenGL: the GPU renderer. Software: the reference renderer, drawn on the CPU.\n"
                                   "Vulkan, DirectX 12 (Windows), Metal (macOS, not tried on a Mac yet): the same renderer through SDL3's GPU API.\n"
-                                  "FILTER needs OpenGL: with the others the picture is shown plain. If the API can't be had, the game uses OpenGL.");
-            label("Resolution", em * 5.5f);
+                                  "FILTER needs OpenGL: with the others the picture is shown plain. If the API can't be had, the game uses OpenGL."));
+            label(tr("Resolution"), em * 5.5f);
             ImGui::SetNextItemWidth(-em);
             ImGui::BeginDisabled(set.renderer == 1);
-            ImGui::Combo("##scale", &set.scale, SCALES, 9);
+            ImGui::Combo("##scale", &set.scale, tr_list(SCALES, 9), 9);
             ImGui::EndDisabled();
-            ImGui::SetItemTooltip("The GPU renderer's internal resolution (--scale N). Auto: enough to cover your monitor,\n"
-                                  "at most 4x. Fights running slowly? Try 2x or 1x: the GPU's work grows with the square.");
+            ImGui::SetItemTooltip(tr("The GPU renderer's internal resolution (--scale N). Auto: enough to cover your monitor,\n"
+                                  "at most 4x. Fights running slowly? Try 2x or 1x: the GPU's work grows with the square."));
             gpu_row(em);
+            language_row(em);
             if (advanced) {
-                label("Options", em * 5.5f);
+                label(tr("Options"), em * 5.5f);
                 ImGui::SetNextItemWidth(-em);
-                if (ImGui::InputTextWithHint("##extra", "more game options, e.g. --p2 human", extra_buf.data(), extra_buf.size()))
+                if (ImGui::InputTextWithHint("##extra", tr("more game options, e.g. --p2 human"), extra_buf.data(), extra_buf.size()))
                     set.extra = extra_buf.data();
-                ImGui::SetItemTooltip("More options for the game, added to its command line as typed (See option details lists them)");
+                ImGui::SetItemTooltip(tr("More options for the game, added to its command line as typed (See option details lists them)"));
             }
             ImGui::EndDisabled();
             if (advanced) {
                 ImGui::SetCursorPosX(ImGui::GetCursorPosX() + em * 5.5f - ImGui::GetStyle().CellPadding.x);
-                if (link("See option details") || show_at_start == "options") { ImGui::OpenPopup("The game's options"); if (show_at_start == "options") show_at_start.clear(); }
-                ImGui::SetItemTooltip("Lists every option the game takes, and what each does");
+                if (link(tr("See option details")) || show_at_start == "options") { ImGui::OpenPopup(tr("The game's options")); if (show_at_start == "options") show_at_start.clear(); }
+                ImGui::SetItemTooltip(tr("Lists every option the game takes, and what each does"));
                 options_window();
             }
             ImGui::EndTable();
@@ -2668,7 +2756,7 @@ struct App {
         /* ---- the button */
         DiscResult dr;
         bool disc_ok = !repo || disc_allows_build(dr);
-        const char *what = (repo && !run_now()) ? "Build" : "Run";
+        const char *what = (repo && !run_now()) ? tr("Build") : tr("Run");
         float bw = em * 7.5f, sw = em * 5.0f;
         ImGui::SetCursorPosX(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x - bw - sw - ImGui::GetStyle().ItemSpacing.x);
         ImGui::BeginDisabled(busy || !disc_ok);
@@ -2676,17 +2764,17 @@ struct App {
         if (ImGui::Button(what, ImVec2(bw, 0)) || (!busy && disc_ok && cap_player < 0 && ImGui::IsKeyPressed(ImGuiKey_F5, false))) start();
         ImGui::PopStyleColor(4);
         ImGui::EndDisabled();
-        if (!disc_ok) ImGui::SetItemTooltip("Choose the US disc (ULUS-10062) on the Paths tab first");
-        else if (playing_now() && replay_file.empty()) ImGui::SetItemTooltip("Play Output: choose a recording first");
-        else ImGui::SetItemTooltip("F5");
+        if (!disc_ok) ImGui::SetItemTooltip(tr("Choose the US disc (ULUS-10062) on the Paths tab first"));
+        else if (playing_now() && replay_file.empty()) ImGui::SetItemTooltip(tr("Play Output: choose a recording first"));
+        else ImGui::SetItemTooltip(tr("F5"));
         ImGui::SameLine();
         /* Stop is for a build or a download: the game is closed from its own window, even full screen */
         ImGui::BeginDisabled(!busy || game_running);
-        if (ImGui::Button("Stop", ImVec2(sw, 0))) { child.stop(); console.note("Stopping...", K_WARN); }
+        if (ImGui::Button(tr("Stop"), ImVec2(sw, 0))) { child.stop(); console.note("Stopping...", K_WARN); }
         ImGui::EndDisabled();
-        if (game_running) ImGui::SetItemTooltip("The game is running: close it with " QUIT_KEYS " or its window's close button");
-        else ImGui::SetItemTooltip("Stops the build, and everything it started");
-        if (!disc_ok) { ImGui::SameLine(ImGui::GetStyle().WindowPadding.x); ImGui::TextColored(colour(K_WARN), "Choose your disc image on the Paths tab."); }
+        if (game_running) ImGui::SetItemTooltip(tr("The game is running: close it with %s or its window's close button"), QUIT_KEYS);
+        else ImGui::SetItemTooltip(tr("Stops the build, and everything it started"));
+        if (!disc_ok) { ImGui::SameLine(ImGui::GetStyle().WindowPadding.x); ImGui::TextColored(colour(K_WARN), tr("Choose your disc image on the Paths tab.")); }
     }
 
     /* ================================================================ the window */
@@ -2701,6 +2789,7 @@ struct App {
         ImGuiStyle &st = ImGui::GetStyle();
         const bool busy = child.busy();
         if (want_tab >= 0) { set.tab = want_tab; want_tab = -1; }
+        if (!want_language.empty()) { language_use(want_language); want_language.clear(); settings_save(set, settings_path); }
         if (show_at_start == "consent") { consent_modal = true; show_at_start.clear(); }          /* --show, for screenshots */
         if (show_at_start == "librashader") { lr_modal = true; show_at_start.clear(); }
         if (show_at_start == "report") { open_report(false); show_at_start.clear(); }
@@ -2731,7 +2820,7 @@ struct App {
 
         /* ---- the bar between the page and the console: drag it to give the console more or less room */
         ImGui::InvisibleButton("split", ImVec2(-1, 9 * scale));
-        ImGui::SetItemTooltip("Drag up or down to give the console more or less room");
+        ImGui::SetItemTooltip(tr("Drag up or down to give the console more or less room"));
         if (ImGui::IsItemHovered() || ImGui::IsItemActive()) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
         if (ImGui::IsItemActive()) set.console_h = (int)((con_h - ImGui::GetIO().MouseDelta.y) / scale);
         if (set.console_h < 60) set.console_h = 60;
@@ -2746,7 +2835,7 @@ struct App {
         /* ---- the console: anchored here on every tab, showing whatever was started from any of them; in a
            frame of its own like the tabs' page, with its heading as theirs */
         ImGui::BeginChild("console", ImVec2(0, -footer), ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-        ImGui::SeparatorText("Console");
+        ImGui::SeparatorText(tr("Console"));
         ImGui::PushStyleColor(ImGuiCol_ChildBg, dark ? ImVec4(0.06f, 0.06f, 0.07f, 1) : ImVec4(1, 1, 1, 1));
         ImGui::BeginChild("log", ImVec2(0, 0), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
         if (mono) ImGui::PushFont(mono, 14.0f);
@@ -2775,34 +2864,34 @@ struct App {
         /* ---- status, and the console's buttons in the bottom right corner */
         ImGui::SetCursorPosY(ImGui::GetWindowHeight() - st.WindowPadding.y - ImGui::GetFrameHeight());   /* the last row, clear of the edge */
         ImGui::AlignTextToFramePadding();
-        ImGui::TextColored(colour(status_kind), "%s", status.c_str());
+        ImGui::TextColored(colour(status_kind), "%s", tr(status).c_str());   /* (set before a language was loaded, or since changed) */
         /* the console's three buttons, in the bottom right corner, all the same kind so they line up */
-        float bw3 = ImGui::CalcTextSize("Log folderCopyClear").x + st.FramePadding.x * 6 + st.ItemSpacing.x * 2;
+        float bw3 = ImGui::CalcTextSize((std::string(tr("Log folder")) + tr("Copy") + tr("Clear")).c_str()).x + st.FramePadding.x * 6 + st.ItemSpacing.x * 2;
         ImGui::SameLine(ImGui::GetWindowWidth() - st.WindowPadding.x - bw3);
-        if (ImGui::Button("Log folder")) open_folder(user_dir("logs"));
-        ImGui::SetItemTooltip("Opens your logs folder: a3mx.log (the game's: attach it to a bug report),\nlast_run.txt, and launcher.log (this console).");
+        if (ImGui::Button(tr("Log folder"))) open_folder(user_dir("logs"));
+        ImGui::SetItemTooltip(tr("Opens your logs folder: a3mx.log (the game's: attach it to a bug report),\nlast_run.txt, and launcher.log (this console)."));
         ImGui::SameLine();
-        if (ImGui::Button("Copy")) SDL_SetClipboardText(console.all().c_str());
-        ImGui::SetItemTooltip("Copy the whole console");
+        if (ImGui::Button(tr("Copy"))) SDL_SetClipboardText(console.all().c_str());
+        ImGui::SetItemTooltip(tr("Copy the whole console"));
         ImGui::SameLine();
-        if (ImGui::Button("Clear")) { console.lines.clear(); console.partial.clear(); }
-        ImGui::SetItemTooltip("Clears the view. launcher.log in the logs folder keeps everything.");
+        if (ImGui::Button(tr("Clear"))) { console.lines.clear(); console.partial.clear(); }
+        ImGui::SetItemTooltip(tr("Clears the view. launcher.log in the logs folder keeps everything."));
 
         /* closing while something runs */
-        if (quit_asked) { ImGui::OpenPopup("Still running"); quit_asked = false; }
+        if (quit_asked) { ImGui::OpenPopup(tr("Still running")); quit_asked = false; }
         ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-        if (ImGui::BeginPopupModal("Still running", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
-            ImGui::TextUnformatted(game_running ? "The game is still running.\nClose it too, and the launcher?"
-                                                : "A build or a download is still running.\nStop it and close the launcher?");
+        if (ImGui::BeginPopupModal(tr("Still running"), NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
+            ImGui::TextUnformatted(game_running ? tr("The game is still running.\nClose it too, and the launcher?")
+                                                : tr("A build or a download is still running.\nStop it and close the launcher?"));
             ImGui::Spacing();
-            if (ImGui::Button(game_running ? "Close both" : "Stop and close", ImVec2(em * 8, 0))) {
+            if (ImGui::Button(game_running ? tr("Close both") : tr("Stop and close"), ImVec2(em * 8, 0))) {
                 if (game_running) close_both(); else { child.stop(); quit = true; }
                 ImGui::CloseCurrentPopup();
             }
-            ImGui::SetItemTooltip(game_running ? "Closes the game, then the launcher" : "Stops the build or download, then closes the launcher");
+            ImGui::SetItemTooltip(game_running ? tr("Closes the game, then the launcher") : tr("Stops the build or download, then closes the launcher"));
             ImGui::SameLine();
-            if (ImGui::Button("Cancel", ImVec2(em * 6, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
-            ImGui::SetItemTooltip("Keeps the launcher open");
+            if (ImGui::Button(tr("Cancel"), ImVec2(em * 6, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
+            ImGui::SetItemTooltip(tr("Keeps the launcher open"));
             ImGui::EndPopup();
         }
         consent_window();
@@ -2891,6 +2980,9 @@ int main(int argc, char **argv) {
         if (is_file(old)) { settings_load(app.set, old); old_settings = true; }
     }
     settings_load(app.set, app.settings_path);
+    app.languages = lang_list(app.language_dirs());
+    app.language_use(app.set.language);
+    app.language_from_game();                           /* the game's LANGUAGE, if it was changed there */
     app.gpus = gpu_list(getenv("A3MX_TEST_SYSFS") ? getenv("A3MX_TEST_SYSFS") : "", getenv("A3MX_TEST_PCI_IDS") ? getenv("A3MX_TEST_PCI_IDS") : "");
     if (list_gpus) {            /* --gpus: the list, fastest first, then quit */
         for (const Gpu &g : app.gpus)
