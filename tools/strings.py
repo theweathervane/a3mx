@@ -21,7 +21,7 @@ to add to tools/data/strings.txt.
 US only for now: the Japanese disc's program is another build, with its own addresses.
 Needs Python 3.9+ only.
 """
-import argparse, os, re, struct, sys
+import argparse, glob, os, re, struct, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'tools', 'data', 'strings.txt')
@@ -113,6 +113,7 @@ def escape(t):
     out = []
     for c in t:
         if c in (0x22, 0x5C): out.append('\\' + chr(c))
+        elif c == 0x0A: out.append('\\n')
         elif 0x20 <= c < 0x7F: out.append(chr(c))
         else: out.append('\\x%02X' % c)
     return ''.join(out)
@@ -167,8 +168,57 @@ def write(region='us', work=None):
             if not line.strip() or line.lstrip().startswith('#'): continue
             f.write(('\n' if line.startswith('[') else '') + line)
             n += 0 if line.startswith('[') else 1
+        # the archives' text: the story (win quotes, dialogue, endings, intros, the network's messages)
+        # and the profiles, from the folders tools/extract_assets.py unpacked from your disc
+        f.write('\n# The archives\' text (assets/%s/.../text/): records of up to two lines, the lines joined by \\n;\n'
+                '# the profiles\' lines keep their spaces (each is drawn 17 wide).\n' % region)
+        for section, rows in archive_text(os.path.join(ROOT, 'assets', region)):
+            f.write('\n[%s]\n' % section)
+            for name, t in rows:
+                f.write('%-6s = "%s"\n' % (name, escape(t)))
+                n += 1
     print('  strings: %d in %s' % (n, os.path.relpath(path, ROOT)))
     return path
+
+
+PROFILE_TYPE = 0x00010004     # an archive's text entry of 18-byte lines (drawn through game_text)
+RECORD = 128                  # every other text entry: 128-byte records
+
+
+def text_records(data):
+    """the records of a text entry (128 bytes: the letters' count, then each line's x and its letters up
+    to a zero; at most two lines): [(record number from 1, [line bytes, ...]), ...], empty ones left out"""
+    out = []
+    for i in range(0, len(data) - RECORD + 1, RECORD):
+        r = data[i:i + RECORD]
+        if not r[0]: continue
+        lines, got, p = [], 0, 1
+        while got < r[0] and p < RECORD:
+            p += 1                                    # the line's x
+            e = r.index(0, p) if 0 in r[p:] else RECORD
+            lines.append(r[p:e]); got += e - p; p = e + 1
+        out.append((i // RECORD + 1, lines))
+    return out
+
+
+def archive_text(root):
+    """[(section, [(name, text bytes), ...]), ...] for every text entry under root, in path order: story.
+    <folder path>.<entry> with the record's lines joined by a new line, or profile.<folder path> with
+    each 18-byte line"""
+    out = []
+    for f in sorted(glob.glob(os.path.join(root, '**', 'text', '*_text_*.bin'), recursive=True)):
+        rel = os.path.relpath(os.path.dirname(os.path.dirname(f)), root).replace(os.sep, '.')
+        m = re.match(r'(\d+)_text_([0-9A-Fa-f]{8})\.bin$', os.path.basename(f))
+        if not m: continue
+        data, kind = open(f, 'rb').read(), int(m.group(2), 16)
+        if kind == PROFILE_TYPE:
+            rows = [(str(k // 18 + 1), data[k:k + 18].split(b'\0')[0]) for k in range(0, len(data) - 17, 18)]
+            rows = [(nm, t) for nm, t in rows if t.strip()]
+            if rows: out.append(('profile.' + rel, rows))
+            continue
+        rows = [(str(n), b'\n'.join(lines)) for n, lines in text_records(data)]
+        if rows: out.append(('story.%s.%s' % (rel, m.group(1)), rows))
+    return out
 
 
 def survey(logs, work=None):
@@ -192,6 +242,7 @@ def survey(logs, work=None):
 
 LIMITS = os.path.join(ROOT, 'tools', 'data', 'limits.txt')
 MAX_LETTERS = 32
+PROFILE_LETTERS = 17          # a profile's line (PERSONAL DATA and the rest)
 
 
 def read_table(path):
@@ -235,8 +286,11 @@ def check(language, region='us'):
         if en is None:
             print('%s: %s is not in strings.txt' % (language, k)); problems += 1; continue
         placed = [l for l in limits if en in l[3]]           # a place's own width replaces the 32
-        if not placed and len(t) > MAX_LETTERS:
-            print('%s: %s is %d letters (at most %d): "%s"' % (language, k, len(t), MAX_LETTERS, t)); problems += 1
+        most = PROFILE_LETTERS if k.startswith('profile.') else MAX_LETTERS   # (each line of a story record)
+        if not placed and any(len(line) > most for line in t.split('\n')):
+            print('%s: %s has a line over %d letters: "%s"' % (language, k, most, t)); problems += 1
+        if k.startswith('story.') and t.count('\n') > 1:
+            print('%s: %s has more than two lines: "%s"' % (language, k, t)); problems += 1
         for name, width, letters, which in limits:
             if en not in which: continue
             if len(t) > width:

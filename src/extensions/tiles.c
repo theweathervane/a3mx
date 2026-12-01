@@ -250,7 +250,7 @@ int tiles_draw(uint32_t tex, int dst, int page_entry, int v0, int mirror, const 
     if (!pc) return 0;
     static uint16_t out[OH][OW];
     background(out, pc, v0, mirror);
-    letter(out, text);
+    { const char *translations_text_of(const char *english); letter(out, translations_text_of(text)); }   /* in the language chosen */
     for (int y = 0; y < OH; y++) memcpy(HOST(tex + (uint32_t)((32 * dst + y) * 512)), out[y], OW * 2);
     return 1;
 }

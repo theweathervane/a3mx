@@ -336,16 +336,20 @@ static const Row page_unlocks[] = {
     { "ISM-PLUS", &rt_unlock[UNLOCK_ISM_PLUS], v_off_on, { "ALL 26 ISM-PLUSES IN EDIT MODE.", "OFF - EARNED BY CLEARING MODES." }, 0 },
     R_DEFAULT_ROW("ALL ON."), R_EXIT_ROW,
 };
-#define FIGHTER_ROWS(n, k, who) \
-    { n "P HEALTH", &rt_cheat_health[k], cheat_health_names, { "THE " n "P FIGHTER HEALTH" who, "NONE - ONE HIT KNOCKS OUT." }, 0 }, \
-    { n "P GUARD", &rt_cheat_guard[k], cheat_guard_names, { "THE " n "P FIGHTER GUARD GAUGE.", "NONE - THE NEXT GUARD CRUSHES." }, 0 }, \
-    { n "P SUPER", &rt_cheat_super[k], cheat_super_names, { "THE " n "P FIGHTER SUPER GAUGE.", "LV1 - LV3 - HELD AT THAT LEVEL." }, 0 }
+/* (each fighter's rows written out whole, so each text is one string for translations: 0.256.0) */
 static const Row page_fighters12[] = {
-    FIGHTER_ROWS("1", 0, "."), FIGHTER_ROWS("2", 1, " - CPU TOO."),
+    { "1P HEALTH", &rt_cheat_health[0], cheat_health_names, { "THE 1P FIGHTER HEALTH.", "NONE - ONE HIT KNOCKS OUT." }, 0 },
+    { "1P GUARD", &rt_cheat_guard[0], cheat_guard_names, { "THE 1P FIGHTER GUARD GAUGE.", "NONE - THE NEXT GUARD CRUSHES." }, 0 },
+    { "1P SUPER", &rt_cheat_super[0], cheat_super_names, { "THE 1P FIGHTER SUPER GAUGE.", "LV1 - LV3 - HELD AT THAT LEVEL." }, 0 },
+    { "2P HEALTH", &rt_cheat_health[1], cheat_health_names, { "THE 2P FIGHTER HEALTH - CPU TOO.", "NONE - ONE HIT KNOCKS OUT." }, 0 },
+    { "2P GUARD", &rt_cheat_guard[1], cheat_guard_names, { "THE 2P FIGHTER GUARD GAUGE.", "NONE - THE NEXT GUARD CRUSHES." }, 0 },
+    { "2P SUPER", &rt_cheat_super[1], cheat_super_names, { "THE 2P FIGHTER SUPER GAUGE.", "LV1 - LV3 - HELD AT THAT LEVEL." }, 0 },
     R_DEFAULT_ROW("ALL NORMAL."), R_EXIT_ROW,
 };
 static const Row page_fighters34[] = {
-    FIGHTER_ROWS("3", 2, "."),
+    { "3P HEALTH", &rt_cheat_health[2], cheat_health_names, { "THE 3P FIGHTER HEALTH.", "NONE - ONE HIT KNOCKS OUT." }, 0 },
+    { "3P GUARD", &rt_cheat_guard[2], cheat_guard_names, { "THE 3P FIGHTER GUARD GAUGE.", "NONE - THE NEXT GUARD CRUSHES." }, 0 },
+    { "3P SUPER", &rt_cheat_super[2], cheat_super_names, { "THE 3P FIGHTER SUPER GAUGE.", "LV1 - LV3 - HELD AT THAT LEVEL." }, 0 },
     { "4P HEALTH", &no_fighter, cheat_health_names, { "NO 4TH FIGHTER YET.", "" }, 1 },
     { "4P GUARD", &no_fighter, cheat_guard_names, { "NO 4TH FIGHTER YET.", "" }, 1 },
     { "4P SUPER", &no_fighter, cheat_super_names, { "NO 4TH FIGHTER YET.", "" }, 1 },
@@ -978,6 +982,8 @@ static void option_frame(Cpu *c) {
     if (seen < 0 && !sub_from) WB(OPT + 1, 0);               /* OPTION MODE just chosen: start on GAME OPTION */
     seen = (long)rt_vblank_count();
     int have_buttons = 0; for (int k = 0; k < OBJ_N; k++) if (button(k) >= 0) have_buttons = 1;
+    { int translations_generation(void); static int gen = -1;   /* the tiles lettered again in a new language */
+      if (FEATURE(TRANSLATIONS) && translations_generation() != gen) { gen = translations_generation(); built = 0; } }
     if (have_buttons) { if (!built) build_picture(); page_on(); clone_on(); }
     if (!RB(OPT + 6) && sub_from && mode == M_MENU) { WB(OPT + 1, sub_from); sub_from = 0; }   /* a submenu ended (LOAD ends SAVE LOAD itself) */
     if (mode == M_EX) { ex_screen(c); return; }

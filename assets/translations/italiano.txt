@@ -326,7 +326,6 @@ all_on                       = "TUTTO SI."
 none_one_hit_knocks_out      = "NESSUNO - UN COLPO E' K.O."
 none_the_next_guard_crushes  = "NESSUNO - LA GUARDIA SI ROMPE."
 lv1_lv3_held_at_that_level   = "LV1 - LV3 - FISSA A QUEL LV."
-cpu_too                      = " - ANCHE CPU."
 all_normal                   = "TUTTO NORMALE."
 no_4th_fighter_yet           = "ANCORA NESSUN 4. LOTTATORE."
 world_tour_exp               = "ESP. GIRO MONDO"
@@ -554,3 +553,784 @@ its_preset_is_missing        = "MANCA IL SUO PRESET."
 no_compatible_renderer_found = "NESSUN RENDERER COMPATIBILE."
 no_librashader_not_shown     = "SENZA LIBRASHADER: NON MOSTRATO."
 heavy_wants_a_strong_gpu     = "PESANTE - VUOLE UNA GPU POTENTE."
+
+# ---- the story text (win quotes, dialogue, endings, intros): two lines of at most 32 letters ----
+[story.characters.00_ryu.win.05]
+1      = "Un incontro. Un passo in piu'\nsulla via del vero guerriero!"
+2      = "Che si vinca o si perda, ogni\nlotta ci rende piu' forti!"
+3      = "La vera vittoria e' dare tutto\nse stessi, senza rimpianti."
+4      = "La tua forza e' pari alla tua\nvolonta' di vincere!"
+5      = "A volte la battaglia piu' dura\ne' quella dentro di noi..."
+6      = "Vedo una gran voglia di lottare\nnei tuoi occhi! Non arrenderti!"
+7      = "Cio' che conta nella vita vale\nsempre la pena di lottare!"
+8      = "Un vero lottatore soffre solo\nquando non combatte!"
+
+[story.characters.01_ken.win.05]
+1      = "La rivalita' spesso spinge\nl'abilita' a dare il massimo!"
+2      = "Shoryureppa...! Shinryuken...!\nSenti il mio ardore!"
+3      = "La vera forza non si compra con\nsoldi o carte di credito!"
+4      = "Mi serve un allenamento migliore\ndi questo! Dov'e' Eliza?!"
+5      = "Lotte come questa tirano fuori\nil meglio di me!"
+6      = "Avversari forti come te mi\nconvincono a restare in forma!"
+7      = "Nel vivo della lotta, il sangue\ndel vero lottatore ribolle!"
+8      = "Torna indietro! Hai lasciato\nil tuo ego sul campo!"
+
+[story.characters.02_akuma.win.05]
+1      = "Un debole come te non merita\nnemmeno pugni per lottare!"
+2      = "..............."
+3      = "Sfidarmi significa rispettare\nil caos, e rispettare la morte!"
+4      = "Svanisci nel nulla!\nLa tua debolezza mi disgusta!"
+5      = "Sei storpio per sempre!\nAccetta la sconfitta!"
+6      = "E' ora che tu provi un milione\ndi morti in un solo istante!"
+7      = "Se non sei spietato, la tua\nanima sara' massacrata!"
+8      = "Devo farti a pezzi per mostrarti\nquanto sei debole?"
+
+[story.characters.03_charlie.win.05]
+1      = "Scusa... Sei arrabbiato con me?\nTi ho fatto \"scattare\"? Ah! Ah!"
+2      = "Ogni movimento inutile e' un\nvarco che porta alla sconfitta!"
+3      = "Seguire con precisione il\nbersaglio e' vitale per vincere!"
+4      = "L'abilita' in lotta dipende dal\nsaper prevedere con gli occhi."
+5      = "Individua i difetti tattici,\npoi rinnova la tua strategia!"
+6      = "Non hai speranze se non hai\nimparato nulla dalla lotta!"
+7      = "Se ti mancano le basi, puoi\nacquisirle con l'esperienza."
+8      = "Conclusione: le tue possibilita'\ndi rivincita sono sotto il 5%."
+
+[story.characters.04_chunli.win.05]
+1      = "La mia forza deve averti\ncolto impreparato!"
+2      = "Faccio solo il mio dovere...\nNon prenderla sul personale!"
+3      = "Ho bisogno di una vacanza! Fare\nl'ispettrice non e' facile!"
+4      = "Saper lottare e' importante...\nLe manette non bastano!"
+5      = "Tranquillo. Non ho rotto\nniente per sempre, credo."
+6      = "Ops! Scusa se ti ho colpito\ntroppo forte li'!"
+7      = "A volte la velocita' conta\npiu' della forza!"
+8      = "Allora, hai qualcosa da dire\nin tua difesa?"
+
+[story.characters.05_adon.win.05]
+1      = "Sono furia scatenata!\nNon puoi sperare di fermarmi!"
+2      = "Lottando contro di me, la tua\ndebolezza diventera' leggenda!"
+3      = "Ti fara' piacere sapere che\nmi sono trattenuto nella lotta!"
+4      = "Il tuo unico destino ora e'\ngiacere qui ai miei piedi!"
+5      = "Guardami negli occhi, e vedi\ncosa resta di te in frantumi!"
+6      = "Cosa fa piu' male? Il corpo,\no l'orgoglio ferito?"
+7      = "Uno spreco del mio Muay Thai!\nNon vali niente!"
+8      = "Ho sentito costole e spina\nspezzarsi! Peccato che tu viva!"
+
+[story.characters.06_sodom.win.05]
+1      = "Meet saw, show you?\n(Come lo vuoi?)"
+2      = "Non ringraziarmi. Anzi,\n\"Non toccarmi i baffi!\""
+3      = "Sono l'ispirazione di tutti\ni giocatori! No... Davvero!!"
+4      = "Oretachi wa mutt achy da!\n(Siamo cani doloranti!)"
+5      = "Kick on see mat show!\n(Siamo buoni amici!)"
+6      = "Boku wa itchy bun desu!!\n(Sono il migliore!!)"
+7      = "Le mie mosse sono speciali,\nnon e' vero?"
+8      = "No, hai capito tutto male;\nnon ti odio! Mi piaci!!!"
+
+[story.characters.07_guy.win.05]
+1      = "Dietro l'arte del Bushin c'e'\nun grande fardello!"
+2      = "Forse ti manca la disciplina\nnecessaria per vincere."
+3      = "Uccidere senza senso non mi\npiace. Vattene dalla mia vista!"
+4      = "Gli occhi di un Bushin... Nessun\nmovimento puo' sfuggirgli!"
+5      = "Lo stile Bushin tende a\ntravolgere l'avversario..."
+6      = "C'e' una cosa che dovresti\nconoscere meglio. I tuoi limiti."
+7      = "Sai una cosa...!? Ti tengo\nal guinzaglio!! Ah! AH! AH!"
+8      = "Bella mossa... Il tuo stile\nha qualita' degne di nota."
+
+[story.characters.08_birdie.win.05]
+1      = "Sono Birdie! Il cattivo piu'\nmarcio del mondo... spero!"
+2      = "Mi hai appena insultato?\nPerche' non lo ripeti!"
+3      = "Ehi! Ho i vestiti sporchi del\ntuo sangue! Aiutami a pulirli!"
+4      = "Eri brutto gia' prima...\nOra non riesco a guardarti!"
+5      = "Oh, cosa!? ... Prima? Ero\npallido perche' stavo male!!"
+6      = "Che bel crac! Almeno quattro\no cinque costole..."
+7      = "Se mi chiamo Birdie, perche'\ncontinui a fare \"CIP! CIP!\"?"
+8      = "Eh? Cos'hai detto? Parla forte,\nnon ti sento da laggiu'!"
+
+[story.characters.09_rose.win.05]
+1      = "Una vita avvolta nel buio si\npassa a cercare la luce..."
+2      = "Se l'esistenza e' un incubo, si\npuo' solo sperare di sognare."
+3      = "Il fato e' il fato, che tu\nscelga di accettarlo o no!"
+4      = "Ogni azione puo' riempire\no svuotare il cuore."
+5      = "Conosci i tuoi pugni, ma\nquanto conosci il tuo cuore?"
+6      = "Vinci o perdi, la vittoria e'\ntua solo se salvi l'anima!"
+7      = "Il brillare delle stelle\nparla del tuo futuro..."
+8      = "Devo proseguire su questa via...\nAnche a costo di sacrificarmi!"
+
+[story.characters.0a_bison.win.05]
+1      = "Ogni mia vittoria segna\nil crollo della giustizia!"
+2      = "Sono felice che tu sia vivo!\nPuoi ancora provare dolore!"
+3      = "Il tuo terrore dimostra\nsolo la tua inferiorita'!"
+4      = "TI SCHIACCERO'!!!"
+5      = "Se vuoi vivere, giurami\nobbedienza... Subito!"
+6      = "Cio' che ti riempie d'orrore,\nper me e' solo divertimento."
+7      = "Ti tormento, sperando che tu\ntorni a divertirmi di piu'!"
+8      = "Paura e rispetto... l'energia\nsuprema del Psycho Power!"
+
+[story.characters.0b_sagat.win.05]
+1      = "Come ci si sente col corpo\nsquarciato dal mio pugno?"
+2      = "Sconfitto, ho provato rabbia...\nRabbia che porta alla vittoria!"
+3      = "La tua debolezza non sazia\nla mia furia vendicativa!"
+4      = "Patetico... Ora mi implorerai\nper la tua inutile esistenza?"
+5      = "Ho promesso a questa cicatrice\nche non perdero' mai piu'!"
+6      = "L'odio non risparmia nessuno!"
+7      = "Uomo, bestia o dio... Il mio\npugno riduce tutto in nulla!"
+8      = "La tua carne e' tenera. I miei\npugni invincibili. Soffri."
+
+[story.characters.0c_dan.win.05]
+1      = "Che cattivo perdente! Non\nprendertela con gli oggetti!"
+2      = "Adesso sai chi e' che ha\ndavvero talento!"
+3      = "Non si e' veri lottatori\nsenza un po' di spettacolo!"
+4      = "Ora sai cosa si prova a\nessere un perdente totale!"
+5      = "Non hai mai sentito parlare di\nme? Ma dai! Sono Dan Hibiki!"
+6      = "Yahoo! Non adori questa\nparola!? YAHOO! YAHOO! YAHOO!"
+7      = "Tutti sanno lottare... Nessuno\nsa mettersi in mostra come me!"
+8      = "Odio la lotta, ma voglio essere\nil re dei lottatori!"
+
+[story.characters.0d_sakura.win.05]
+1      = "Preferisco le lotte di strada\nagli allenamenti tra scuole!"
+2      = "Tutto qui?\nVolevo una lotta piu' dura!"
+3      = "Ti ho impressionato?\nSpero proprio di si'!"
+4      = "Faro' tardi a lezione, pazienza!\nUna bella lotta ne vale la pena!"
+5      = "Quella si' che era una vera\nlotta di strada! L'ho sentito!"
+6      = "Oh, no! Dovevo andare\nal centro commerciale con Kei!"
+7      = "Come osi dirti un vero street\nfighter! Sei patetico!"
+8      = "Va bene, saltero' una lezione\nper la rivincita! Ma solo ora!"
+
+[story.characters.0e_rolento.win.05]
+1      = "Incontrarti non ha cambiato\nnulla del mio glorioso destino!"
+2      = "Nella mia nazione ideale nessuno\nsarebbe debole come te!"
+3      = "Giudizio! Non sei idoneo\na fare il soldato!!"
+4      = "Obbedisci agli ordini, e sarai\nforse piu' difficile da battere!"
+5      = "Io... dittatore? Io... pazzo?\nNegativo! Del tutto negativo!"
+6      = "Alternative alla sconfitta...\nRitirata, o obbedienza totale!"
+7      = "Ehi! Tu!! Schiena dritta!\nParla forte!"
+8      = "Giudizio! Voto C! Ti serve\nun addestramento supplementare!!"
+
+[story.characters.0f_dhalsim.win.05]
+1      = "Ora medita... E le risposte\nche cerchi ti saranno rivelate."
+2      = "Dimostrare coraggio significa\nproteggere gli innocenti."
+3      = "Lascia l'ego e diventa parte di\ncio' che ti circonda. Svegliati!"
+4      = "Per un amico, debole o povero\nche sia... vale la pena morire."
+5      = "Vincere e' dominare se stessi\noltre che l'avversario."
+6      = "Pace e serenita'...\nQuesta e' la via dello Yoga!"
+7      = "La mia famiglia... Gli amici...\nLottero' per le loro anime."
+8      = "La mente spesso e' un'arma\npiu' temibile del corpo!"
+
+[story.characters.10_zangief.win.05]
+1      = "Sono come un ciclone... Se ti\navvicini troppo, ti risucchio!"
+2      = "Carne! Ossa! Visceri!\nIl mio corpo d'acciaio non cede!"
+3      = "Lanciato verso il cielo...\nSchiantato brutalmente a terra!"
+4      = "Ritieniti fortunato!\nAlmeno puoi ancora camminare!"
+5      = "Niente sfugge ai miei letali\nattacchi rotanti!"
+6      = "Dedico questa lotta al\npopolo russo!"
+7      = "Non e' tardi per allenare il\ncorpo! Rinforza quei tricipiti!"
+8      = "Con un corpo piu' forte forse\nnon saresti rimasto paralizzato!"
+
+[story.characters.11_gen.win.05]
+1      = "Posso sconfiggere chiunque\ncon un solo colpo..."
+2      = "La forza della mia mano\nnon ha rivali!"
+3      = "Moriremo tutti. La domanda e'\nquando, perche' e quanto dolore."
+4      = "Sei un grande sciocco!!"
+5      = "Il saggio ama il silenzio...\nLo sciocco si sente da lontano."
+6      = "Il veleno piu' letale...\nViene da dentro!"
+7      = "La morte puo' arrivare quando\nsei al massimo. Non scordarlo."
+8      = "Non avevi la forza per farmi\nritirare. Che peccato..."
+
+[story.characters.15_balrog.win.05]
+1      = "  Alzati!! Non ti ho\n  ancora picchiato abbastanza!"
+2      = "  Ho visto sacchi da boxe piu'\n  divertenti di te!"
+3      = "  I tuoi denti sono ovunque!\n  Raccoglili prima di perderli!"
+4      = "  Se lotti ancora cosi',\n  ti stacco un orecchio a morsi!"
+5      = "  Troppo facile! Mi sento in\n  colpa a farmi pagare!"
+6      = "  Ho ancora il tuo sangue\n  sui pugni!"
+7      = "  La tua faccia mi ha consumato\n  i guantoni! Comprami i nuovi!"
+8      = "  Bene e male non contano\n  nulla... Conta il potere!"
+
+[story.characters.16_cammy.win.05]
+1      = "Bersaglio distrutto! Resto in\nmodalita' di combattimento due!"
+2      = "Stato verde! Funzioni motorie\nal massimo dell'efficienza!"
+3      = "Danni lievi... Errore memoria!\nChe ci faccio qui...?"
+4      = "Segni vitali confermati.\nLivelli di forza negativi!"
+5      = "Guasto... Guasto...\nOh!? L'ho fatto davvero io!?"
+6      = "Dati analizzati! Il bersaglio\nera incapace. Termino..."
+7      = "Dati di combattimento\nacquisiti con successo!"
+8      = "Missione compiuta! In attesa\ndel prossimo ordine!"
+
+[story.characters.17_evil_ryu.win.05]
+1      = "  Niente di cio' che mi sta\n  davanti sopravvivera'!"
+2      = "  Non c'e' posto per\n  i deboli!"
+3      = "  La distruzione assoluta e'\n  l'unica perfezione possibile!"
+4      = "  L'oscurita' cerca chi\n  ne ha piu' bisogno!"
+5      = "  Perdere dimostra che\n  meriti di perire!"
+6      = "  In battaglia non rischi\n  solo la tua vita!"
+7      = "  Non vedo altro che la\n  distruzione che creo!"
+8      = "  E' troppo tardi per\n  tornare indietro, ormai..."
+
+[story.characters.18_honda.win.05]
+1      = "Niente e' emozionante come\nlottare in un mondo cosi' vasto!"
+2      = "Ti serve piu' Keiko, se vuoi\nessere un vero Rikishi come me!"
+3      = "Bello spirito! Ma devi spingere\nl'avversario con piu' forza!"
+4      = "Ora hai capito il significato\ndel Sumo! DOSUKOI!"
+5      = "Ti e' piaciuto il mio Tsuppari?\nPiu' forte del previsto?! Ah ah!"
+6      = "Mangia Chanko e cresci! Spingi\nl'avversario fuori dal Dohyo!"
+7      = "Che ti prende?!\nDevi essere piu' aggressivo!"
+8      = "Chi fa Sumo e' grosso... Ma il\nmondo e' molto piu' grande!"
+
+[story.characters.19_blanka.win.05]
+1      = "Groarrrrwwll! Wow!! Wow!!\n(VITTORIA!! Si'! Che spasso!)"
+2      = "Woo! Woow! Wow! Woooow! Wow!\n(Possiamo essere amici?!)"
+3      = "Woooooooo! Wowowoooowoow! Woow!\n(Rigiochiamo qualche volta!)"
+4      = "Wooooo wo? Wow! Wow!\n(Mi sento benissimo!)"
+5      = "WooooWoOwWow WoooWowWowWow!\n(Che emozione!)"
+6      = "Wo! Ow! Wowooooow! Woooowow Wow!\n(Jimmy dice: \"Wowooooow!\")"
+7      = "Grrrrrrrrrrrrr...\n(Non mi piaci!)"
+8      = "Woo.....? Wo Wo....?!\n(Stai bene?)"
+
+[story.characters.1a_mika.win.05]
+1      = "La superstar del ring...\nEcco cosa voglio diventare!"
+2      = "Wow! Esecuzione perfetta!\nForse ce la faro', alla fine!"
+3      = "Con piu' allenamento migliorero'\nsempre di piu', giusto?!"
+4      = "Non sottovalutarmi!\nIo credo nei miei sogni!"
+5      = "Devi lavorare sul carattere!\nPer i tuoi fan!"
+6      = "Imparo sempre di piu'!\nChe esperienza emozionante!"
+7      = "Forza, tecnica e bellezza!\nHo imparato le basi!"
+8      = "So che posso fare di piu'!\nMi stavo solo scaldando!"
+
+[story.characters.1b_cody.win.05]
+1      = "Ricordatelo!! Puo' capitarti\nancora! E ancora!!"
+2      = "Con tanto in gioco sui pugni,\nnon sara' la mia ultima lotta!"
+3      = "Dopo tanta attesa, fa piacere\nfare piu' di due mosse!"
+4      = "Dai! Alzati!\nNon deludermi!"
+5      = "Il mondo e' pieno di cattivi!\nHo tanto lavoro davanti!"
+6      = "Ho salvato la citta' e una\nragazza, ma non me stesso..."
+7      = "Ho un sacco di tempo libero.\nChe ne dici di una rivincita?"
+8      = "Uomo, bestia o automobile, non\nimporta! Ti affronto lo stesso!"
+
+[story.characters.1c_vega.win.05]
+1      = "Le tue grida di dolore...\nSono musica per le mie orecchie!"
+2      = "Questo posto e' vecchio... Lo\ndipingero' di rosso con te!!!"
+3      = "Solo io conosco il dolore di\nessere troppo forte e bello."
+4      = "La tua umiliazione non fa che\naccrescere la mia bellezza..."
+5      = "Perche' i brutti amano tanto\nfarsi umiliare di continuo?"
+6      = "Mentre io gusto la vittoria,\ntu agonizzi nella sconfitta."
+7      = "Mmmm... Che delizia...\nProprio come il vino rosso..."
+8      = "Il tuo momento con la bellezza\ne' finito... Adios!"
+
+[story.characters.1d_karin.win.05]
+1      = "Vuoi essere il mio servitore?\nPuoi cominciare subito!"
+2      = "\"Conta solo la vittoria!\"\nE' il motto della mia famiglia!"
+3      = "Uno del tuo rango non avrebbe\nmai alcuna possibilita' con me!"
+4      = "Sconfiggere un avversario e'\nconoscerlo nel profondo..."
+5      = "Che maleducato! Ti mancano sia\nle buone maniere che la tecnica!"
+6      = "E' andata come previsto. Grazie\nper averla fatta breve!"
+7      = "Se speravi che perdessi per\ngenerosita', mi dispiace!"
+8      = "Hai avuto la tua occasione...\nOra e' il momento di pagare!!!"
+
+[story.characters.1e_juli.win.05]
+1      = "  Bersaglio distrutto."
+2      = "  Campione ottenuto."
+3      = "  Missione compiuta."
+4      = "  Segni vitali assenti."
+5      = "  Danno al nemico, livello C."
+6      = "  Metabolismo al massimo."
+7      = "  Codice Rosso annullato..."
+8      = "  Mantengo lo stato\n  difensivo di base..."
+
+[story.characters.1f_juni.win.05]
+1      = "  BP aumentati di 200.\n  Aggiorno i dati."
+2      = "  Preparazione COA-002 completa."
+3      = "  LP residui 0.01. Bersaglio\n  morente. Lo elimino."
+4      = "  SCA-271 riuscito al 78%.\n  Riprovo."
+5      = "  Spirito del bersaglio giu'...\n  Calcolo BP, SP e DNN..."
+6      = "  Eseguo missione in modo 095."
+7      = "  Passo al modo 078.\n  Conservo le energie."
+8      = "  Missione compiuta. Torno alla\n  base dopo l'unione con Juli."
+
+[story.characters.20_guile.win.05]
+1      = "  Uomo abbastanza per sfidarmi,\n  ma non per battermi!"
+2      = "  Niente manette!? La lotta\n  non e' piu' quella di prima!"
+3      = "  Sei idoneo al combattimento,\n  ma non alla vittoria!"
+4      = "  Vuoi un addestramento piu'\n  duro, soldato?"
+5      = "  Volo per distruggere...\n  Mi tuffo, letale...!"
+6      = "  Ti ha colpito un Sonic Boom,\n  non un carro armato!"
+7      = "  Venni. Vidi. Distrussi!\n  Potenza. Tecnica. Forza."
+8      = "  A volte la motivazione vale\n  piu' della potenza!"
+
+[story.characters.21_feilong.win.05]
+1      = "  ...?\n  Waaa chaaaaaaaaa!!!"
+2      = "  Impara a parare, o gusterai\n  il sapore della sconfitta!"
+3      = "  Non conta sempre l'impegno,\n  ma l'abilita'!"
+4      = "  Ricordare perche' hai perso\n  conta piu' che vincere..."
+5      = "  Meglio un bicchiere mezzo\n  vuoto che uno pieno ma rotto."
+6      = "  Rendi l'incontro piu'\n  drammatico seguendo l'azione!"
+7      = "  Non esitare!\n  E' la chiave della vittoria!"
+8      = "  La mossa migliore... e' quella\n  che rimpiangi di non fare!"
+
+[story.characters.22_deejay.win.05]
+1      = "  Che ritmo! Che battito!\n  Mi sento alla grande!!!"
+2      = "  Il tuo problema e' che non\n  hai ancora il ritmo!"
+3      = "  Hai le mosse! Ma non le hai\n  mixate, e ora sei a pezzi!"
+4      = "  Rilassati, amico!\n  Resta autentico!"
+5      = "  Spingi al massimo la musica\n  che hai nell'anima!"
+6      = "  Yeah. Yeah! YEAH!!! Un altro\n  giorno. Un altro pollo!!"
+7      = "  Hai sentito il ritmo della\n  mia vittoria? Yeeaaaah!!"
+8      = "  Ritmo al massimo!\n  Potenza al massimo! Yeah!"
+
+[story.characters.23_hawk.win.05]
+1      = "  Se ascolti, puoi sentire\n  i suoni della vittoria..."
+2      = "  Guarda al cielo per un\n  potere senza limiti!"
+3      = "  Sangue sacro e madre terra\n  mi guidano in battaglia!"
+4      = "  Guarda il cielo per curare\n  le ferite dell'anima."
+5      = "  La pace si puo' desiderare\n  e per essa si puo' lottare."
+6      = "  La mia terra, Thunderfoot,\n  resta sempre con me..."
+7      = "  Mai sfidare gli elementi\n  della natura!"
+8      = "  Compiro' la mia missione per\n  l'orgoglio della mia tribu'!"
+
+[story.characters.26_eagle.win.05]
+1      = "E' stato magnifico!\nMi ha proprio tirato su!"
+2      = "Prima viene il rispetto. Vincere\ne perdere vengono dopo."
+3      = "Che delusione...\nUn finale cosi' disordinato."
+4      = "Prima di lottare dovresti\ncapire perche' lo fai!"
+5      = "Non posso adagiarmi con\navversari di questo calibro."
+6      = "Finalmente qualcuno che supera\nle mie aspettative."
+7      = "Chi non sa perdere se ne vada...\nQuesta e' una battaglia."
+8      = "Lo vedi ora? La tua debolezza\ne la tua mancanza di tecnica?"
+
+[story.characters.27_maki.win.05]
+1      = "Ecco! E' finita qui!"
+2      = "Conosci questo stile?\nSi chiama stile Bushin."
+3      = "Non rimpiangere la sconfitta...\nNon mi stavo impegnando..."
+4      = "Ahahah! Hai lottato piu'\nduramente del previsto."
+5      = "Ehi! Non preoccuparti!\nSai... essere deboli e tutto!"
+6      = "Dai! Riprova!\n...Tanto schivero' tutto!"
+7      = "Ecco! Il signor Secondo Posto!\nCi rivedremo, e ti affrontero'!"
+8      = "Eh? Ne vuoi ancora? Uff, sono\nstanca dei soliti bulletti!"
+
+[story.characters.28_yun.win.05]
+1      = "Ecco come si fa!"
+2      = "Troppo impegnato per prepararti,\nvedo..."
+3      = "Di solito va a finire cosi'!\nDov'e' finita la tua arroganza?"
+4      = "La prossima volta che fai rissa,\nscegli meglio con chi!"
+5      = "Ti arrendi!? Non potevi durare\nnemmeno un po' di piu'?"
+6      = "Non era chiaro che avevi perso\nancora prima di cominciare?!"
+7      = "Onore!? No. Solo un assaggio\ndi Kung-Fu di Hong Kong!"
+8      = "Forse dovresti chiedere\nun intervento divino...?"
+
+[story.characters.29_ingrid.win.05]
+1      = "Oh, cielo... che noia!\nE adesso cosa dovrei fare?"
+2      = "Ora ti faccio il solletico...\nPronto? Solletico. Solletico."
+3      = "Non e' stato affatto eccitante!\nNon credo che sia gia' finita!"
+4      = "Dovrai scusarmi...\nIn fondo, e' solo lavoro..."
+5      = "So tutto quello che farai,\nancora prima che tu lo faccia!"
+6      = "Ooh... troppo dura? Vai a casa.\nPiangere non e' una vergogna."
+7      = "Ah ah ah ah ah! In questa lotta\nti e' toccata la parte peggiore!"
+8      = "Mmm... Non male. Dovresti\nprenderlo come un complimento."
+
+# the intros (Arcade's character presentation)
+[story.characters.00_ryu.intro.03]
+1      = "Ryu segue la via per diventare\nun vero artista marziale."
+2      = "Cosa significa l'\"energia\nmalvagia\" che cresce in lui?"
+3      = "Continua il suo viaggio in cerca\ndi risposte e nuove sfide."
+
+[story.characters.01_ken.intro.03]
+1      = "L'eterno rivale di Ryu,\nKen Masters..."
+2      = "Il titolo di \"campione USA\"\nne dimostra la forza."
+3      = "Ma la sua mente vacilla. La\nfermezza dell'amico lo sprona."
+4      = "Ora parte per cercare la\nrisposta oltre il suo pugno..."
+
+[story.characters.02_akuma.intro.03]
+1      = "Akuma...\nIl supremo maestro del pugno."
+2      = "Guerriero solitario e errante,\navvolto da \"intenti malvagi\"..."
+3      = "Cerca sfidanti con abbastanza\npotenziale da uccidere."
+
+[story.characters.03_charlie.intro.03]
+1      = "Charlie e' un tenente\ndell'aviazione americana."
+2      = "Le sue indagini sulla droga\nportavano tutte a \"Shadaloo\"."
+3      = "Riuni' i compagni in una squadra\nd'assalto. Il suo obiettivo:"
+4      = "...stroncare la corruzione e\npunire l'uomo responsabile!"
+
+[story.characters.04_chunli.intro.03]
+1      = "Chun-Li e' l'agente speciale\ndell'ICPO assegnata a Shadaloo."
+2      = "Con i vertici corrotti, come\nfunzionaria era impotente."
+3      = "Cosi' collabora con Charlie\nper sconfiggere Shadaloo."
+4      = "Ora seguono strade diverse per\ntrovare M.Bison."
+
+[story.characters.05_adon.intro.03]
+1      = "E' Adon, il sedicente\n\"Dio del Muay Thai\"."
+2      = "Dopo aver battuto il maestro\nSagat, ha un solo pensiero."
+3      = "Il Muay Thai puo' resistere al\npotere del \"Raging Demon\"?"
+
+[story.characters.06_sodom.intro.03]
+1      = "Il lottatore Kabuki, Sodom,\ncerca il vero \"Japanism\"."
+2      = "Come arrivera' a un piu' alto\nlivello di culto culturale?"
+3      = "Ora vaga per il mondo,\nin cerca dei suoi \"fratelli\"."
+
+[story.characters.07_guy.intro.03]
+1      = "E' il ninja che vive nel\npresente."
+2      = "E' l'erede dello stile Bushin,\nche resiste da secoli."
+3      = "Quando una minaccia sorge, si\nalzera' l'ombra del Bushin."
+4      = "Sono le parole del maestro Zeku.\nCosa significano?"
+
+[story.characters.08_birdie.intro.03]
+1      = "Birdie e' un membro di Shadaloo."
+2      = "Ma da semplice scagnozzo, la\nsua vita era diventata noiosa."
+3      = "Cosi' raccolse informazioni\nper rovesciare M. Bison."
+4      = "Presto trovo' la parola...\n\"Psycho Drive.....\""
+
+[story.characters.09_rose.intro.03]
+1      = "Rose e' una donna misteriosa che\nusa il mistico \"Soul Power\"."
+2      = "Sente che il giorno del giudizio\nsi avvicina in fretta..."
+3      = "Deve sigillare il potere di\nBison, anche a costo della vita"
+4      = "Quale destino la attende\nalla fine...?"
+
+[story.characters.0a_bison.intro.03]
+1      = "Bison e' il capo della\nsocieta' segreta \"Shadaloo\"."
+2      = "Il suo potere sta per superare\ncio' che il corpo puo' reggere."
+3      = "Il Psycho Power cerca un corpo\nche ne trattenga la forza."
+4      = "Un corpo nuovo, che solo i\nguerrieri piu' forti hanno..."
+
+[story.characters.0b_sagat.intro.03]
+1      = "Sagat e' noto come l'\"Imperatore\ndel Muay Thai\"."
+2      = "La cicatrice sul petto gli\nricorda la sconfitta..."
+3      = "...per mano di Ryu e del suo\nShoryuken! Vive per vendetta..."
+4      = "Ma inizia a capire che il potere\ndell'odio ha dei limiti."
+
+[story.characters.0c_dan.intro.03]
+1      = "Dan ha finalmente sconfitto\nl'uomo che uccise suo padre..."
+2      = "Ha creato il suo stile, detto\nSaikyo: \"il piu' forte\"."
+3      = "Ma la sua ambizione non avra'\npace finche' non sara' perfetto"
+
+[story.characters.0d_sakura.intro.03]
+1      = "Sakura e' una ragazza rapita\ndalle lotte di strada."
+2      = "\"Cos'e' uno street fighter?\"\nsi chiese un giorno."
+3      = "Voglio rivederlo, e sfidarlo\nancora! Voglio la sua risposta!"
+4      = "Parte per un viaggio di nuovi\nincontri e vecchie riunioni."
+
+[story.characters.0e_rolento.intro.03]
+1      = "Rolento vuole costruire la\nnazione militare piu' potente."
+2      = "Capisce che servono alleati\npotenti per la sua causa."
+3      = "Ricorda un uomo di nome Cody,\nun lottatore un tempo nemico."
+4      = "Rolento realizzera' le sue\nambizioni idealiste?"
+
+[story.characters.0f_dhalsim.intro.03]
+1      = "Il maestro yoga Dhalsim lotta\nper la famiglia e per i poveri."
+2      = "L'energia malvagia sempre piu'\nforte lo spinge a decidere...."
+3      = "Che un giorno rinuncera'\nalla radice del suo potere."
+
+[story.characters.10_zangief.intro.03]
+1      = "Noto come il \"Ciclone Rosso\",\ne' l'eroe russo Zangief."
+2      = "Il suo bersaglio e' la societa'\nsegreta \"Shadaloo...\""
+3      = "Un potere che minaccia la\nsicurezza del suo paese."
+
+[story.characters.11_gen.intro.03]
+1      = "Gen e' un astuto assassino che\nusa tecniche leggendarie."
+2      = "Continua a lottare in scontri\nsanguinosi, benche' malato."
+3      = "Cio' che desidera piu' di tutto\nora e' un \"incontro mortale...\""
+4      = "E cosi' cerca un avversario\ndegno..."
+
+[story.characters.15_balrog.intro.03]
+1      = "Balrog e' l'ex campione\ndi pugilato dei pesi massimi."
+2      = "Questo dirigente di Shadaloo e'\nsalito dai ranghi piu' bassi."
+3      = "Armato dei pugni piu' forti del\nmondo, la sua ambizione cresce."
+
+[story.characters.16_cammy.intro.03]
+1      = "Potenziata dalla biotecnologia,\nCammy e' una killer di Shadaloo."
+2      = "Fu creata come soldato e killer\nperfetto... Tuttavia,"
+3      = "Shadaloo non aveva perfezionato\nil controllo della sua mente..."
+4      = "Non sa quale destino\nla attende..."
+
+[story.characters.17_evil_ryu.intro.03]
+1      = "C'e' un'energia malvagia che\nporta distruzione assoluta..."
+2      = "Ryu soffre, sapendo di non\npoter controllare il suo potere."
+3      = "Diventera' un maestro, o il\nsuo viaggio finira' in rovina?"
+
+[story.characters.18_honda.intro.03]
+1      = "Edmond Honda e' il piu' forte\nGran Maestro di Sumo, \"Rikishi\"."
+2      = "E' cosi' potente che nessun\naltro Rikishi puo' competere."
+3      = "\"Trovero' avversari degni e\nmostrero' la forza del Sumo!\""
+4      = "Sperando di trovare rivali piu'\nforti, comincia un viaggio."
+
+[story.characters.19_blanka.intro.03]
+1      = "Blanka viveva libero nel cuore\ndella giungla amazzonica."
+2      = "Un giorno, senza saperlo, sali'\nsull'auto di un bracconiere."
+3      = "Curioso ed eccitato, Blanka ora\nesplora il mondo esterno."
+
+[story.characters.1a_mika.intro.03]
+1      = "Rainbow Mika e' pronta a\ndebuttare nel wrestling."
+2      = "Ha trovato la promozione giusta\nper diventare una star..."
+3      = "Girare il mondo e sfidare\nfamosi Street Fighter!"
+4      = "Mika fa il primo passo per\ndiventare \"Stella del Ring!\""
+
+[story.characters.1b_cody.intro.03]
+1      = "Cody era un eroe, famoso per\naver salvato Metro City."
+2      = "Annoiato dalla vita tranquilla,\nlottava giorno e notte..."
+3      = "Finche' fu arrestato. Un giorno\nriusci' a evadere di prigione."
+4      = "Vagando fuori, cerca qualcosa\nche possa soddisfarlo."
+
+[story.characters.1c_vega.intro.03]
+1      = "Vega e' un nobile mascherato con\nocchi rossi di follia."
+2      = "Per ordine di M. Bison, capo\ndell'organizzazione Shadaloo,"
+3      = "deve trovare una ragazza di nome\nCammy e riferire su di lei."
+
+[story.characters.1d_karin.intro.03]
+1      = "Karin Kanzuki e' l'unica figlia\ndi una famiglia di industriali."
+2      = "Deve onorare il motto di casa:\n\"Vincere in tutto\"."
+3      = "Per farlo, deve battere l'unica\nragazza che l'ha sconfitta..."
+4      = "Per trovare Sakura, girera'\nil mondo...."
+
+[story.characters.1e_juli.intro.03]
+1      = "La tecnologia di Shadaloo crea\nsoldati potenziati..."
+2      = "Juli, uno di questi soldati,\nriceve un ordine da Bison..."
+3      = "\"Trova e distruggi il soldato\n potenziato di nome Cammy!\""
+
+[story.characters.1f_juni.intro.03]
+1      = "La tecnologia di Shadaloo crea\nsoldati potenziati..."
+2      = "Juni, uno di questi soldati,\nriceve un ordine da Bison..."
+3      = "\"Insegui il guerriero Ryu e\nraccogli i suoi dati!\""
+
+[story.characters.20_guile.intro.03]
+1      = "Guile, asso dell'aviazione,\nun giorno ricevette un ordine..."
+2      = "IL COMANDANTE CHARLIE E' SPARITO\nTROVALO E RIPORTALO."
+3      = "Sotto la pioggia battente,\nGuile corre all'eliporto."
+4      = "Non sa nulla delle prove\nche lo attendono..."
+
+[story.characters.21_feilong.intro.03]
+1      = "Fei-Long e' un giovane e dotato\ndivo d'azione di Hong Kong."
+2      = "E' maestro di un suo stile\nunico di Kung Fu."
+3      = "Per strada cerca una bella\nlotta per affinare l'abilita'."
+
+[story.characters.22_deejay.intro.03]
+1      = "Dee Jay e' un giovane kickboxer,\ndetto la \"Cometa del Sud\"."
+2      = "Questo lottatore allegro divenne\npresto campione del mondo."
+3      = "Di ottimo umore, ora cerca\nnel mondo una bella lotta."
+
+[story.characters.23_hawk.intro.03]
+1      = "T.Hawk e' il miglior guerriero\ndei fieri Thunderfoot."
+2      = "Di recente molti abitanti\nsono spariti misteriosamente."
+3      = "Presagendo qualcosa di oscuro,\nHawk lascia il villaggio..."
+
+[story.characters.26_eagle.intro.03]
+1      = "Eagle, buttafuori inglese\nmaestro di Bojutsu."
+2      = "Desidera provare tutte\nle arti marziali."
+3      = "La sua sete del duello perfetto\nlo porta in giro per il mondo."
+
+[story.characters.27_maki.intro.03]
+1      = "Maki... una ninja moderna,\nmaestra dell'arte Bushin."
+2      = "Ha girato il mondo per trovare\nGuy, il suo compagno di scuola."
+3      = "Deve capire se e' lei la vera\nerede dello stile Bushin!"
+
+[story.characters.28_yun.intro.03]
+1      = "Yun e Yang, fratelli del Kung-Fu\ndelle strade di Hong Kong."
+2      = "Un giorno udirono una voce sulla\nstar di Hong Kong Fei-Long."
+3      = "\"E' immischiato con degli\nspacciatori!\" Se fosse vero..."
+4      = "Lasciarono le strade per\nscoprire la verita' su Fei-Long."
+
+[story.characters.29_ingrid.intro.03]
+1      = "Ingrid. Una bellezza dai capelli\nbianchi, avvolta nel mistero."
+2      = "Ha fretta... Ha un problema\nda risolvere in fretta."
+3      = "Corre verso le nubi scure e\nminacciose che coprono la Terra."
+4      = "\"Devo riprenderlo prima che\nsucceda qualcosa di terribile!\""
+
+# the profiles (PERSONAL DATA): the labels and countries; numbers and units as they are
+
+[profile.characters.00_ryu.intro]
+1      = "DATI PERSONALI   "
+2      = "ALTEZZA:5\x997FT\x99   "
+3      = "PESO:143LBS\x99     "
+4      = "SANGUE:O         "
+5      = "MISURE:          "
+9      = "PAESE:GIAPPONE   "
+
+[profile.characters.01_ken.intro]
+3      = "PESO:159LBS\x99     "
+4      = "SANGUE:B         "
+9      = "PAESE:U\x99S\x99A      "
+
+[profile.characters.02_akuma.intro]
+2      = "ALTEZZA:5\x998FT\x99   "
+3      = "PESO:177LBS\x99     "
+4      = "SANGUE:\x9C         "
+9      = "PAESE:\x9C          "
+
+[profile.characters.03_charlie.intro]
+2      = "ALTEZZA:6\x991FT\x99   "
+3      = "PESO:185LBS\x99     "
+4      = "SANGUE:AB        "
+
+[profile.characters.04_chunli.intro]
+2      = "ALTEZZA:5\x995FT\x99   "
+3      = "PESO:\x9CLBS\x99       "
+4      = "SANGUE:A         "
+9      = "PAESE:CINA       "
+
+[profile.characters.05_adon.intro]
+2      = "ALTEZZA:6\x990FT\x99   "
+3      = "PESO:161LBS\x99     "
+9      = "PAESE:THAILANDIA "
+
+[profile.characters.06_sodom.intro]
+2      = "ALTEZZA:6\x998FT\x99   "
+3      = "PESO:238LBS\x99     "
+
+[profile.characters.07_guy.intro]
+2      = "ALTEZZA:5\x999FT\x99   "
+
+[profile.characters.08_birdie.intro]
+2      = "ALTEZZA:7\x991FT\x99   "
+3      = "PESO:245LBS\x99     "
+9      = "PAESE:INGHILTERRA"
+
+[profile.characters.09_rose.intro]
+3      = "PESO:119LBS\x99     "
+9      = "PAESE:ITALIA     "
+
+[profile.characters.0a_bison.intro]
+3      = "PESO:212LBS\x99     "
+
+[profile.characters.0b_sagat.intro]
+2      = "ALTEZZA:7\x994FT\x99   "
+3      = "PESO:240LBS\x99     "
+
+[profile.characters.0c_dan.intro]
+3      = "PESO:163LBS\x99     "
+9      = "PAESE:HONG KONG  "
+
+[profile.characters.0d_sakura.intro]
+2      = "ALTEZZA:5\x992FT\x99   "
+3      = "PESO:92LBS\x99      "
+
+[profile.characters.0e_rolento.intro]
+3      = "PESO:179LBS\x99     "
+
+[profile.characters.0f_dhalsim.intro]
+3      = "PESO:106LBS\x99     "
+9      = "PAESE:INDIA      "
+
+[profile.characters.10_zangief.intro]
+2      = "ALTEZZA:7\x990FT\x99   "
+3      = "PESO:237LBS\x99     "
+9      = "PAESE:U\x99R\x99S\x99S    "
+
+[profile.characters.11_gen.intro]
+2      = "ALTEZZA:5\x994FT\x99   "
+3      = "PESO:135LBS\x99     "
+
+[profile.characters.15_balrog.intro]
+2      = "ALTEZZA:6\x995FT\x99   "
+3      = "PESO:225LBS\x99     "
+
+[profile.characters.16_cammy.intro]
+3      = "PESO:102LBS\x99     "
+
+[profile.characters.18_honda.intro]
+3      = "PESO:302LBS\x99     "
+
+[profile.characters.19_blanka.intro]
+2      = "ALTEZZA:6\x993FT\x99   "
+3      = "PESO:216LBS\x99     "
+9      = "PAESE:BRASILE    "
+
+[profile.characters.1a_mika.intro]
+3      = "PESO:137LBS\x99     "
+
+[profile.characters.1c_vega.intro]
+9      = "PAESE:SPAGNA     "
+
+[profile.characters.1d_karin.intro]
+2      = "ALTEZZA:5\x993FT\x99   "
+
+[profile.characters.1e_juli.intro]
+3      = "PESO:108LBS\x99     "
+
+[profile.characters.1f_juni.intro]
+3      = "PESO:101LBS\x99     "
+
+[profile.characters.20_guile.intro]
+3      = "PESO:190LBS\x99     "
+
+[profile.characters.21_feilong.intro]
+2      = "ALTEZZA:5\x996FT\x99   "
+3      = "PESO:132LBS\x99     "
+
+[profile.characters.22_deejay.intro]
+3      = "PESO:203LBS\x99     "
+9      = "PAESE:GIAMAICA   "
+
+[profile.characters.23_hawk.intro]
+2      = "ALTEZZA:7\x995FT\x99   "
+3      = "PESO:358LBS\x99     "
+9      = "PAESE:MESSICO    "
+
+[profile.characters.26_eagle.intro]
+3      = "PESO:165LBS\x99     "
+5      = "MISURE:          "
+9      = "PAESE:REGNO UNITO"
+
+[profile.characters.27_maki.intro]
+3      = "PESO:115LBS\x99     "
+
+[profile.characters.28_yun.intro]
+9      = "PAESE:HONG KONG  "
+
+[profile.characters.29_ingrid.intro]
+2      = "ALTEZZA:5\x990FT\x99   "
+3      = "PESO:85LBS\x99      "
+
+# EX. FIGHTERS (each row written out whole since 0.256.0), and the rest of EX. SETTING
+[ex_setting]
+save_load                    = "SALVA/CARICA"
+1p_health                    = "ENERGIA 1P"
+the_1p_fighter_health        = "L'ENERGIA DEL LOTTATORE 1P."
+1p_guard                     = "GUARDIA 1P"
+the_1p_fighter_guard_gauge   = "LA BARRA GUARDIA DEL 1P."
+1p_super                     = "SUPER 1P"
+the_1p_fighter_super_gauge   = "LA BARRA SUPER DEL 1P."
+2p_health                    = "ENERGIA 2P"
+the_2p_fighter_health_cpu_too = "L'ENERGIA DEL 2P - ANCHE CPU."
+2p_guard                     = "GUARDIA 2P"
+the_2p_fighter_guard_gauge   = "LA BARRA GUARDIA DEL 2P."
+2p_super                     = "SUPER 2P"
+the_2p_fighter_super_gauge   = "LA BARRA SUPER DEL 2P."
+3p_health                    = "ENERGIA 3P"
+the_3p_fighter_health        = "L'ENERGIA DEL LOTTATORE 3P."
+3p_guard                     = "GUARDIA 3P"
+the_3p_fighter_guard_gauge   = "LA BARRA GUARDIA DEL 3P."
+3p_super                     = "SUPER 3P"
+the_3p_fighter_super_gauge   = "LA BARRA SUPER DEL 3P."
+4p_health                    = "ENERGIA 4P"
+4p_guard                     = "GUARDIA 4P"
+4p_super                     = "SUPER 4P"
+t_hawk_walkback              = "T.HAWK INDIETRO"
+alpha_select                 = "SCELTA ALPHA"
+s_ism_select                 = "SCELTA S-ISM"
+alpha_presentation           = "PRESENTAZ. ALPHA"
+s_ism_presentation           = "PRESENTAZ. S-ISM"
+
+# BUTTON CONFIG's actions: SPECIAL as MOSSA, light / medium / heavy as D / M / F (as the punches and kicks)
+[button_config]
+special1_l = "MOSSA1 D"
+special1_m = "MOSSA1 M"
+special1_h = "MOSSA1 F"
+special2_l = "MOSSA2 D"
+special2_m = "MOSSA2 M"
+special2_h = "MOSSA2 F"
+special3_l = "MOSSA3 D"
+special3_m = "MOSSA3 M"
+special3_h = "MOSSA3 F"
+special4_l = "MOSSA4 D"
+special4_m = "MOSSA4 M"
+special4_h = "MOSSA4 F"
+special5_l = "MOSSA5 D"
+special5_m = "MOSSA5 M"
+special5_h = "MOSSA5 F"
+special6_l = "MOSSA6 D"
+special6_m = "MOSSA6 M"
+special6_h = "MOSSA6 F"
+special7_l = "MOSSA7 D"
+special7_m = "MOSSA7 M"
+special7_h = "MOSSA7 F"
+special8_l = "MOSSA8 D"
+special8_m = "MOSSA8 M"
+special8_h = "MOSSA8 F"
+lp_lk      = "PD + CD"
+mp_mk      = "PM + CM"
+hp_hk      = "PF + CF"

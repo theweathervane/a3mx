@@ -780,7 +780,7 @@ SFA_FUNC(08885950, part_animate) {
 /* A counter's start: the next routine step, BATTLE + 82 cleared, hidden, 8 lower, and its length (+34)
    read from the bytes +44 points at (a first byte of 0 means the length is the next), plus one; +36
    keeps the place after it. */
-SFA_FUNC(08886EE4, counter_start) {
+SFA_FUNC_WRAPPED(08886EE4, counter_start, translations_story) {   /* translations.c: the story text in a translation */
     gaddr o = ARG(0);
     *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
     *B(BATTLE + 82) = 0;

@@ -378,3 +378,84 @@ int translations_text(Cpu *c, uint32_t a0, int after) {
     }
     return 0;
 }
+
+/* ---- the story text: win quotes, dialogue, endings, intros (0.256.0) ----
+ * Typed a letter at a time by an object whose +44 points at a 128-byte record of the archives' text: the
+ * record's first byte its letters' count, then each line's x and letters up to a zero (two lines at most).
+ * 0x08886EE4 (object/screen_steps.c, counter_start) starts it, reading the count and keeping its place
+ * in the record from there. The English key is the record's lines joined by a new line, as
+ * tools/strings.py writes them (ids story.<folder>.<entry>.<n>). In a translation, +44 is pointed at a
+ * record of ours before it starts, each line kept centred where the English one was (8 a letter); the
+ * object then types ours. Our records stay put (one per cache slot) while the object reads them. */
+#define STORY_RECORD   128
+#define STORY_CACHE    256
+static struct { uint32_t hash, tr; char en[STORY_RECORD + 2]; } story[STORY_CACHE];
+static int story_gen = -1;
+static uint32_t story_block;
+
+/* the record at r as its key ("line
+line"), its first line's x and letters; 0 if it doesn't parse */
+static int story_key(uint32_t r, char *key, size_t n, int *x0, int *len0) {
+    const uint8_t *p = (const uint8_t *)HOST(r);
+    int total = p[0], got = 0, at = 1, k = 0, line = 0;
+    if (!total) return 0;
+    while (got < total && at < STORY_RECORD - 1 && line < 2) {
+        int x = p[at++], start = at;
+        while (at < STORY_RECORD && p[at]) at++;
+        if (at >= STORY_RECORD) return 0;
+        if (line == 0) { *x0 = x; *len0 = at - start; }
+        if (line && k < (int)n - 1) key[k++] = '\n';
+        for (int i = start; i < at && k < (int)n - 1; i++) key[k++] = (char)p[i];
+        got += at - start; at++; line++;
+    }
+    key[k] = 0;
+    return got == total;
+}
+
+/* our record (in slot) for the translation tr (lines joined by a new line), each line centred on the
+   English first line's middle */
+static uint32_t story_record(int slot, const char *tr, int x0, int len0) {
+    if (!story_block && !(story_block = rt_alloc_ext(STORY_RECORD * STORY_CACHE, 16, "translations: story"))) return 0;
+    uint32_t r = story_block + STORY_RECORD * (uint32_t)slot;
+    uint8_t *p = (uint8_t *)HOST(r);
+    memset(p, 0, STORY_RECORD);
+    int at = 1, total = 0, mid2 = 2 * x0 + 8 * len0;           /* the English first line's middle, twice */
+    for (const char *line = tr; *line && at < STORY_RECORD - 2; ) {
+        const char *end = strchr(line, '\n');
+        int len = end ? (int)(end - line) : (int)strlen(line);
+        if (len > STORY_RECORD - at - 2) len = STORY_RECORD - at - 2;
+        int x = (mid2 - 8 * len) / 2;
+        p[at++] = (uint8_t)(x < 1 ? 1 : x > 127 ? 127 : x);     /* (never 0: a 0 count byte means "the next") */
+        memcpy(p + at, line, (size_t)len); at += len; p[at++] = 0;
+        total += len;
+        if (!end) break;
+        line = end + 1;
+    }
+    p[0] = (uint8_t)(total > 255 ? 255 : total);
+    return r;
+}
+
+/* counter_start(object): before, +44 to our record when the language has the English one */
+int translations_story(Cpu *c, uint32_t o, int after) {
+    (void)c;
+    if (after) return 0;
+    int gen = translations_generation();
+    if (gen != story_gen) { memset(story, 0, sizeof story); story_gen = gen; }
+    uint32_t r = RW(o + 44);
+    if (r < 0x08800000u || r >= 0x0A000000u) return 0;
+    char key[STORY_RECORD + 2];
+    int x0 = 0, len0 = 0;
+    if (!story_key(r, key, sizeof key, &x0, &len0)) return 0;
+    text_log("story", r, 0, 0, x0);
+    if (!table) return 0;
+    uint32_t h = fnv((const uint8_t *)key, strlen(key));
+    int k = (int)(h % STORY_CACHE);
+    if (story[k].hash != h || strcmp(story[k].en, key)) {
+        story[k].hash = h; story[k].tr = 0;
+        snprintf(story[k].en, sizeof story[k].en, "%s", key);
+        const char *tr = translations_text_of(key);
+        if (tr != key) story[k].tr = story_record(k, tr, x0, len0);
+    }
+    if (story[k].tr) WW(o + 44, story[k].tr);
+    return 0;
+}

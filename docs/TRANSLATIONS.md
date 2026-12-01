@@ -1,6 +1,6 @@
 # Translations
 
-Status: **the menus' text and the MODE MENU's descriptions (0.245.0); the pattern since 0.241.0.** The game can draw its text from a
+Status: **the menus, the MODE MENU's descriptions (0.245.0) and the story text (0.257.0); the pattern since 0.241.0.** The game can draw its text from a
 table in another language. The tables are plain text files, keyed by a stable id, with no address or
 offset in them. The English table is written from your own disc by the tools, and translations sit
 beside it as files anyone can add. The first one is **ITALIANO** (`assets/translations/italiano.txt`),
@@ -12,9 +12,10 @@ What it covers today: the text the program itself holds (461 strings: the menus 
 OPTION MODE, training, results, rankings, the network screens, the title's lines), the MODE MENU's
 descriptions, which are pictures on the PSP and are drawn as text (see "Text that is a picture"), and
 the project's own menus (EX. SETTING's pages, SCREEN SETTING's extra rows, PREVIEW, and the
-descriptions under GAME OPTION's, SCREEN SETTING's and SAVE LOAD's rows; see "The project's own text"). Not yet: the story text (win quotes, bios, intros, endings), our rows put together from
-pieces (EX. FIGHTERS' 1P HEALTH), and the other pictures with words (the MODE MENU's tiles, OPTION
-MODE's buttons). See "Still to do".
+descriptions under GAME OPTION's, SCREEN SETTING's and SAVE LOAD's rows, OPTION MODE's tiles; see "The
+project's own text"), and the story text (see "The story text"). ITALIANO has the win quotes, intros and
+profiles so far; its dialogue and endings come next. Not yet anywhere: the MODE MENU's tiles (pictures).
+See "Still to do".
 
 ## The files
 
@@ -124,6 +125,29 @@ its translation's length, and code of ours
 that lays words out by their length asks for the translation's (`translations_text_of`, as PREVIEW's
 PRESS (SELECT) TO JOIN does).
 
+## The story text
+
+The win quotes, the Arcade intros, the pre-fight dialogue, the endings and the network's messages are
+the archives' text entries (`assets/us/.../text/*_text_*.bin`): 128-byte records, each its letters' count,
+then each line's x and its letters up to a zero, two lines at most. `tools/strings.py` writes them into
+`strings.txt` as `story.<folder>.<entry>.<n>`, the two lines joined by `\n`:
+
+```
+[story.characters.00_ryu.win.05]
+1      = "One fight. One more step on the\npath to becoming a true warrior!"
+```
+
+and a translation gives the same id its own one or two lines, each at most 32 letters (`--check` says
+so). The profiles (PERSONAL DATA, HEIGHT and so on: 18-byte lines drawn through `game_text`) are
+`profile.<folder>.<n>`, each line at most 17 letters.
+
+The game types a record a letter at a time from an object whose +44 points at it; 0x08886EE4
+(`object/screen_steps.c`, counter_start) starts it. Its hook (`translations_story`) points +44 at a
+record of ours when the language has the text: the translation's lines, each centred where the English
+first line's middle was (8 a letter), with their own count, so the typing follows the translation's
+length. The scene's timing doesn't change: a record is still one page of up to two lines. (A page break
+for a translation that needs four lines would mean an extra page inside the scene's time: not done.)
+
 ## Text that is a picture
 
 Some of the game's words are pictures, with no string to swap: the MODE MENU's two-line descriptions
@@ -212,17 +236,13 @@ the English would.
 | 0x0880A6CC `game_text` (`text/queue.c`) | every text a screen asks for in a frame: the menus, their values, the HUD's words, the staff credits, the bios' lines (`PERSONAL DATA`, from the bio archives) | 0.241.0 |
 | 0x088E40D8 `game_text_8` (`network/state.c`) | the network screens' own requests | not yet |
 | the MODE MENU's descriptions (pictures; the bar's words object, kind 0x82) | drawn as text over them, at the end of the text pass (`translations_menu.c`, called from `selectscreen.c`) | 0.245.0 |
-| the story text (win quotes, intros, endings: the archives' text entries, type 0x00010000, 128 bytes a line) | drawn by an object made for each line (`object/screen_steps.c`), not through `game_text` | not yet |
+| 0x08886EE4 `counter_start` (`object/screen_steps.c`) | the story text: win quotes, intros, dialogue, endings (the archives' 128-byte records, typed a letter at a time) | 0.257.0 |
 
 ## Still to do
 
-- The story text: a hook on the object that draws a line of it, and `tools/strings.py` reading the
-  archives' text entries (`assets/us/characters/*/win/text/` and the like) into sections per character.
-  The bios' lines already go through `game_text`, so for those only the reader is missing.
-- Our rows put together at run time (EX. FIGHTERS' `1` + `P HEALTH`, its descriptions): a whole string
-  per row, or a lookup of the pieces.
+- ITALIANO's dialogue (`story.*.bio.*`, 933 lines) and endings (`story.*.ending.*`, 996 lines).
 - Letters the fonts don't have: new glyphs in the font sheets (assets/extensions/fonts/).
-- The other pictures with words (the MODE MENU's tiles, OPTION MODE's buttons): drawn as text in a
+- The MODE MENU's tiles (pictures): lettered in the language as OPTION MODE's tiles are (`tiles.c`), in a
   translation as the descriptions are (Dan, 2026-11-30: "The boxes should always be text").
 - The 2X DRAMATIC BATTLE description (EX. MODE MENU, on its own branch) as `mode_menu` lines too, once
   that branch is merged.

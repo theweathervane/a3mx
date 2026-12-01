@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.257.0
+### For players
+- **ITALIANO, the story begins:** every character's win quotes, the Arcade intros and the profiles (PERSONAL DATA: the labels and countries) are in Italian, typed out as the English is, each line centred where the English sat. The pre-fight dialogue and the endings come next.
+- **ITALIANO, more of our menus:** EX. FIGHTERS' rows and descriptions, BUTTON CONFIG's actions (MOSSA1 D and so on), and OPTION MODE's tiles (OPZIONI GIOCO, GIOCATORI, SCHERMO, IMPOST. EX., SALVA/CARICA, ESCI), lettered in the MODE MENU font.
+
+### Technical
+- `tools/strings.py`: the archives' text into `strings.txt`: each text entry's 128-byte records (`story.<folder>.<entry>.<n>`, the record's two lines joined by `\n`) and the profiles' 18-byte lines (`profile.<folder>.<n>`), 2,338 distinct; `--check` holds each story line to 32 letters and two lines, a profile line to 17.
+- `translations.c`: `translations_story`, around 0x08886EE4 (`object/screen_steps.c`, counter_start: the typewriter's start): when the language has the record's text, the object's +44 is pointed at a record of ours (count, then each line's x and letters), each line centred on the English first line's middle; one record per cache slot, so they stay put while typed. `A3MX_TEXT_LOG` lists the records too ("story").
+- `exsetting.c`: EX. FIGHTERS' rows written out whole (no macro), so each text is one string; OPTION MODE's tiles lettered again when the language changes. `tiles.c`: a tile's text in the language chosen.
+- `assets/translations/italiano.txt`: about 1,040 lines (the profiles by rule: labels and countries; numbers and units as they are).
+- Checked: an Arcade intro and profile, OPTION MODE's tiles and EX. FIGHTERS in Italian on screen.
+
 ## 0.255.0
 ### For players
 - Nothing changes in the game. A player's download still keeps its ISO in `imports/psp/` and its tools beside the launcher.
