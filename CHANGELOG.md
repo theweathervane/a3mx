@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.241.0
+### For players
+- **Translations, the groundwork:** the game can now draw its text in another language from a plain text file, `assets/translations/<language>.txt`, chosen with `language=` in `a3mx.cfg`. There are no translations yet and nothing changes while the language is English (the default). How the files look and how to add one: docs/TRANSLATIONS.md.
+
+### Technical
+- `src/extensions/translations.c` (new feature `translations`, built in): reads the English table `assets/<region>/strings.txt` (to come from `tools/extract_assets.py`) and the chosen translation, pairs them by id (`section.name = "text"`, no addresses), copies the translations into our own memory (`rt_alloc_ext`) and looks each string the game asks for up by its English text (a hash table). `A3MX_LANGUAGE` picks a language for one run.
+- The hook pattern: `SFA_FUNC_WRAPPED(addr, name, translations_...)` on a function that takes a string, the wrapper swapping the string argument before the game's code runs. First site: 0x0880A6CC `game_text` (`text/queue.c`), every text a screen asks for. The sites still to hook are listed in docs/TRANSLATIONS.md.
+- `settings.c`: `[ex setting] language=`, written only once one is set. `.gitignore`: `assets/translations/` is committed.
+
 ## 0.240.0
 ### For players
 - **Classical versions (ALPHA2 / ALPHA2G in blue):** no supers any more, as Hyper's Classical characters have no super gauge (the meter stays empty, as for S-ISM D). Their ALPHA2 / ALPHA2G writing at the bottom now stays from round 2 on.

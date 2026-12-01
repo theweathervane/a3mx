@@ -11,6 +11,8 @@ it while decompiling, are in [LAYOUT.md](LAYOUT.md).
 | `us/characters/00_ryu/fighter/` ... | each archive unpacked into one folder: a `manifest.json`, and each entry in a subfolder for its kind (`textures/`, `palettes/`, `text/`, `sound/`, `voices/`, `fighter_data/`, `data/`) | never |
 | `us/music/*.at3` | the 51 music tracks (ATRAC3+), as on the disc; WAV / OGG decoding to come | never |
 | `extensions/` | new art that isn't the game's, such as WIDE NATIVE's stage edges ([docs/STAGE_EXTENSIONS.md](../docs/STAGE_EXTENSIONS.md)) | yes |
+| `us/strings.txt` | the game's English text, one id per string, for translations (to come from `tools/extract_assets.py`) | never |
+| `translations/` | the game's text in other languages, a file each, keyed by the same ids ([docs/TRANSLATIONS.md](../docs/TRANSLATIONS.md)) | yes |
 
 The game loads every archive whose folder `index.json` names from that folder, raw files and PNGs
 included. Archives with no folder still come from the disc. `--no-assets` plays from the disc only.

@@ -41,8 +41,8 @@ static gaddr text_request(gaddr string, uint8_t font, int16_t x, int16_t y, uint
 /* WIDE NATIVE: a text asked for during an ending is the staff credits' (extensions/widescreen.c) */
 void widescreen_text_asked(int y);
 
-/* text(string, font, x, y, colour) */
-SFA_FUNC(0880A6CC, game_text) {
+/* text(string, font, x, y, colour). Translations (extensions/translations.c) swap the string first. */
+SFA_FUNC_WRAPPED(0880A6CC, game_text, translations_text) {
     widescreen_text_asked((int16_t)ARG(3));
     RETURN(text_request(ARG(0), (uint8_t)ARG(1), (int16_t)ARG(2), (int16_t)ARG(3), (uint8_t)ARG(4)));
 }

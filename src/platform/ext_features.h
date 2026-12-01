@@ -51,6 +51,7 @@ enum {
     FEAT_SHADERS,        /* platform: shader.c, chosen in SCREEN SETTING > FILTER */
     FEAT_CHEATS_UNLOCKS, /* cheats_unlocks.c, EX. SETTING's UNLOCKS, FIGHTERS and EXP pages (exsetting.c), sysdata.c */
     FEAT_ANTHOLOGY,      /* anthology.c: imports from Hyper Street Fighter Alpha (the Anthology disc); EX. ANTHOLOGY's ANTHOLOGY row */
+    FEAT_TRANSLATIONS,   /* translations.c: the game's text from assets/translations/, chosen by a3mx.cfg's language= */
     FEAT_COUNT,
     FEAT_ANY = FEAT_COUNT   /* on while any feature is: the plumbing several features share */
 };
@@ -128,6 +129,10 @@ static const Feature FEATURES[FEAT_COUNT] = {
       "imported by the launcher when that disc is chosen on the Paths tab (Show optional images), and\n"
       "switched on and off on EX. SETTING's EX. ANTHOLOGY page (its rows greyed until it is imported).\n"
       "Experimental: off by default.", 0, -1, WHERE_EX_ANTHOLOGY, "anthology" },
+    { "translations", "Translations",
+      "The game's text in another language, from assets/translations/<language>.txt, matched to your\n"
+      "disc's English (assets/<region>/strings.txt) by each string's id. Chosen by a3mx.cfg's language=;\n"
+      "with none (or ENGLISH) the game's own text is drawn and nothing is loaded. docs/TRANSLATIONS.md.", 1, -1, WHERE_BUILT_IN, 0 },
 };
 
 #ifndef FEATURES_TABLE_ONLY

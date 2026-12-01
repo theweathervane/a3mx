@@ -16,9 +16,12 @@ assets/
   README.md, LAYOUT.md             committed
   extensions/                      committed: new art that isn't the game's (see below)
     stages/0c_dan/widescreen_left.png
+  translations/                    committed: the game's text in other languages (docs/TRANSLATIONS.md)
+    french.txt ...
   us/  jp/                         extracted from your own disc, never committed
     index.json                     which folder holds which archive (what the game reads)
     manifest.json                  what was extracted
+    strings.txt                    the game's English text by id, for translations
     characters/<nn>_<name>/        one per character slot, 00 – 29, in the game's order
       fighter/                     pl<nn>  sprites and animation, palettes, moves, voices
         sprites/                   the pictures as indexed PNGs, a sheet per colour, metadata.json

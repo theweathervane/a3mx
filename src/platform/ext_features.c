@@ -123,6 +123,7 @@ static const struct { const char *prefix; int feature; } BY_PREFIX[] = {
     { "cheats_unlocks_", FEAT_CHEATS_UNLOCKS },
     { "scaled_endings_", FEAT_SCALED_ENDINGS },
     { "anthology_", FEAT_ANTHOLOGY },
+    { "translations_", FEAT_TRANSLATIONS },
 };
 static const unsigned char always_on = 1;     /* platform code wrapping the game's functions: bootscreen.c */
 const unsigned char *feature_flag(const char *ext_name) {

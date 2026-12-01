@@ -230,6 +230,7 @@ void settings_load(void) {
                 continue;
             }
             if (!strcmp(key, "virtual_psps")) { rt_virtual_psps = is_on(val); continue; }
+            if (!strcmp(key, "language")) { extern char rt_language[32]; snprintf(rt_language, sizeof rt_language, "%s", val); continue; }   /* translations.c */
             if (!strcmp(key, "hawk_walkback")) { rt_hawk_walkback = is_on(val); continue; }
             if (!strcmp(key, "alpha_select")) { rt_alpha_select = is_on(val); continue; }
             if (!strcmp(key, "sism_select")) { rt_sism_select = is_on(val); continue; }
@@ -343,6 +344,8 @@ static void cfg_body(FILE *f) {
     for (int k = 0; k < 3; k++) { char l[48]; snprintf(l, sizeof l, "p%d_priority=%s", k + 1, v_human[!!rt_join_in[k]]); fprintf(f, "%-24s # PLAYER: pad %d plays a fighter nobody started with; COM: the computer does\n", l, k + 1); }
     { char l[48]; snprintf(l, sizeof l, "virtual_psps=%s", off_on[!!rt_virtual_psps]); fprintf(f, "%-24s # ON: NETWORK finds pads 2 and 3 (or the computer) as other PSPs, on this PC; OFF: no other PSPs\n", l); }
     { char l[48]; snprintf(l, sizeof l, "health_gradient=%s", off_on[!!rt_health_gradient]); fprintf(f, "%-24s # EX. DISPLAY: Health gradient. ON: the PSP's green-to-yellow health bars; OFF: solid yellow, as the arcade\n", l); }
+    { extern char rt_language[32];              /* translations.c: written only once a language is chosen */
+      if (rt_language[0]) { char l[48]; snprintf(l, sizeof l, "language=%s", rt_language); fprintf(f, "%-24s # the game's text from assets/translations/<language>.txt (docs/TRANSLATIONS.md); ENGLISH: the game's own\n", l); } }
     for (int k = 0; k < FEAT_COUNT; k++) if (FEATURES[k].key) {   /* EX. GAME / EX. DISPLAY */
         char l[48]; snprintf(l, sizeof l, "%s=%s", FEATURES[k].key, off_on[!!rt_feature_setting[k]]);
         fprintf(f, "%-24s # %s: %s%s\n", l, FEATURES[k].where == WHERE_EX_GAME ? "EX. GAME" : FEATURES[k].where == WHERE_EX_ANTHOLOGY ? "EX. ANTHOLOGY" : "EX. DISPLAY", FEATURES[k].title,
