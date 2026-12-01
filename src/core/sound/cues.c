@@ -801,3 +801,477 @@ SFA_FUNC(089C63C4, f3ec0_2004_up_2e04_163c_30) {
     tail_s0_s1_tails456(c);
 }
 
+
+
+void f_08821368(Cpu *c);
+void f_088D2E04(Cpu *c);
+void f_088D3A64(Cpu *c);
+
+static void frame_s0_out_tails459(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* The end of a routine with s0 kept in a 0x20 frame (s0 a fighter, a0 a kind): kinds 0, 1: with bit 1
+ * of its +290, step 2 and 0x088D3A64 (s0, 0x21), else 0x088D3A64 (s0, 0x10) and one time in two
+ * 0x088D2E04 (s0, 10); kind 2: 0x088D3A64 (s0, 0x11) and one time in two 0x088D2E04 (s0, 0x1A). */
+SFA_FUNC(089C6AF4, tail_3a64_by_kind_290_2e04) {
+    c->r[5] = (int32_t)ARG(0) < 2;
+    int low = c->r[5] != 0;
+    ARG(0) = (int32_t)ARG(0) < 3;
+    if (low) {
+        ARG(0) = *H(c->r[16] + 290) & 2;
+        int set = ARG(0) != 0;
+        ARG(0) = c->r[16];
+        if (set) {
+            *B(c->r[16] + 7) = 2;
+            ARG(0) = c->r[16];
+            c->r[5] = 0x21; f_088D3A64(c);
+            frame_s0_out_tails459(c);
+            return;
+        }
+        c->r[5] = 0x10; f_088D3A64(c);
+        f_08821368(c);
+        ARG(0) = c->r[2] & 1;
+        int skip = ARG(0) != 0;
+        ARG(0) = c->r[16];
+        if (!skip) { c->r[5] = 0xA; f_088D2E04(c); }
+        frame_s0_out_tails459(c);
+        return;
+    }
+    int two = ARG(0) != 0;
+    ARG(0) = c->r[16];
+    if (two) {
+        c->r[5] = 0x11; f_088D3A64(c);
+        f_08821368(c);
+        ARG(0) = c->r[2] & 1;
+        int skip = ARG(0) != 0;
+        ARG(0) = c->r[16];
+        if (!skip) { c->r[5] = 0x1A; f_088D2E04(c); }
+    }
+    frame_s0_out_tails459(c);
+}
+
+
+
+void f_0886163C(Cpu *c);
+void f_088D3EC0(Cpu *c);
+
+static void tail_s0_s1_tails460(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): 0x088D3EC0; then once its linked obj (+228) reaches step 4 (+5), +7 up by two when the obj
+ * is in the air (+73 is 1), else the obj's step 6, +7 one up and 0x0886163C (fighter, 0x32) (s0, s1
+ * kept, 0x20 frame). */
+SFA_FUNC(089C6604, f3ec0_by_link_5_163c_32) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[31];
+    c->r[17] = *W(c->r[16] + 228); f_088D3EC0(c);
+    ARG(0) = *B(c->r[17] + 5);
+    ARG(0) = (int32_t)ARG(0) < 4;
+    if (ARG(0) == 0) {
+        ARG(0) = (uint32_t)S8(c->r[17] + 73);
+        c->r[5] = 1;
+        int air = ARG(0) == c->r[5];
+        ARG(0) = 6;
+        if (air) {
+            ARG(0) = *B(c->r[16] + 7) + 2u;
+            *B(c->r[16] + 7) = (uint8_t)ARG(0);
+        } else {
+            *B(c->r[17] + 5) = 6;
+            c->r[5] = *B(c->r[16] + 7);
+            ARG(0) = c->r[16];
+            c->r[5] += 1;
+            *B(c->r[16] + 7) = (uint8_t)c->r[5];
+            c->r[5] = 0x32; f_0886163C(c);
+        }
+    }
+    tail_s0_s1_tails460(c);
+}
+
+
+
+void f_08861674(Cpu *c);
+void f_0886469C(Cpu *c);
+void f_0886BB1C(Cpu *c);
+void f_088D3EC0(Cpu *c);
+
+static void frame_s0_out_tails463(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): 0x088D3EC0; 0x0886469C when bit 7 of its +75 is set; else (with +373 clear and +77 set)
+ * when bit 6 of its +836 (cleared after) or of its +760 is set, step 1, +123 cleared and 0x08861674
+ * (fighter, 0x1E); then when 0x0886BB1C says so, +7 cleared and +567 = -1 (s0 kept, 0x20 frame). */
+SFA_FUNC(089C6838, f3ec0_by_836_760_1674_1e_bb1c) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    f_088D3EC0(c);
+    ARG(0) = (uint32_t)S8(c->r[16] + 75);
+    if ((int32_t)ARG(0) < 0) { ARG(0) = c->r[16]; f_0886469C(c); frame_s0_out_tails463(c); return; }
+    ARG(0) = (uint32_t)S8(c->r[16] + 373);
+    if (ARG(0) == 0) {
+        ARG(0) = (uint32_t)S8(c->r[16] + 77);
+        if (ARG(0) != 0) {
+            ARG(0) = *W(c->r[16] + 836);
+            int none = ARG(0) == 0;
+            ARG(0) &= 0xFFFF;
+            if (!none) {
+                *W(c->r[16] + 836) = 0;
+                ARG(0) &= 0x40;
+            } else {
+                ARG(0) = *H(c->r[16] + 760) & 0x40;
+            }
+            int set = ARG(0) != 0;
+            ARG(0) = 1;
+            if (set) {
+                *B(c->r[16] + 7) = 1;
+                *B(c->r[16] + 123) = 0;
+                ARG(0) = c->r[16];
+                c->r[5] = 0x1E; f_08861674(c);
+            }
+        }
+    }
+    ARG(0) = c->r[16]; f_0886BB1C(c);
+    int no = c->r[2] == 0;
+    ARG(0) = 0xFFFFFFFFu;
+    if (!no) {
+        *B(c->r[16] + 7) = 0;
+        *B(c->r[16] + 567) = 0xFF;
+    }
+    frame_s0_out_tails463(c);
+}
+
+
+
+void f_08821424(Cpu *c);
+void f_088768F0(Cpu *c);
+
+static void frame_s0_out_tails465(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (obj): while the object at its +96 is at step 3 (+5) it sits on that one's spot (+18, +22); then with
+ * the bytes +37 and +78 at 0x092E1228 clear, step 2, 2, 0, 0, 0 (+0, +4..+7) once bit 7 of its +75 is
+ * set, else 0x088768F0 and 0x08821424; with either set only 0x08821424 (s0 kept, 0x20 frame). */
+SFA_FUNC(0893A968, follow_96_at_3_or_end) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    ARG(0) = *W(c->r[16] + 96);
+    ARG(2) = *B(ARG(0) + 5);
+    ARG(1) = 3;
+    *W(c->r[29] + 20) = c->r[31];
+    if (ARG(2) != ARG(1)) { frame_s0_out_tails465(c); return; }
+    ARG(1) = (uint32_t)S16(ARG(0) + 18);
+    *H(c->r[16] + 18) = (uint16_t)ARG(1);
+    ARG(0) = (uint32_t)S16(ARG(0) + 22);
+    ARG(1) = 0x092E0000u;
+    *H(c->r[16] + 22) = (uint16_t)ARG(0);
+    ARG(0) = 0x092E1228u;
+    ARG(1) = (uint32_t)S8(ARG(0) + 37);
+    ARG(0) = (uint32_t)S8(ARG(0) + 78);
+    ARG(0) = ARG(1) | ARG(0);
+    if (ARG(0) == 0) {
+        ARG(0) = (uint32_t)S8(c->r[16] + 75);
+        int set = (int32_t)ARG(0) < 0;
+        ARG(0) = 2;
+        if (set) {
+            *B(c->r[16]) = 2;
+            *B(c->r[16] + 4) = 2;
+            *B(c->r[16] + 5) = 0;
+            *B(c->r[16] + 6) = 0;
+            *B(c->r[16] + 7) = 0;
+            frame_s0_out_tails465(c);
+            return;
+        }
+        ARG(0) = c->r[16]; f_088768F0(c);
+    }
+    ARG(0) = c->r[16]; f_08821424(c);
+    frame_s0_out_tails465(c);
+}
+
+
+
+void f_08822EAC(Cpu *c);
+void f_0886163C(Cpu *c);
+
+static void frame_s0_out_tails467(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): +7 one up, +282 and +591 = 1, placed by its side (+337: at 0x160 moving 0x60000 facing
+ * right, else at 0x3A0 moving -0x60000 facing left), +104 0, +100 0x3C000, +108 -0x4000, 0x0886163C
+ * (fighter, 0x31) and a new object 0x08822EAC (0x27, 0x10) owned by it (+88) and held at +228 (s0 kept,
+ * 0x20 frame). */
+SFA_FUNC(089C6314, enter_by_side_spawn_27) {
+    c->r[29] -= 0x20;
+    c->r[5] = *B(ARG(0) + 7) + 1u;
+    c->r[6] = 1;
+    *B(ARG(0) + 7) = (uint8_t)c->r[5];
+    *B(ARG(0) + 282) = 1;
+    c->r[5] = (uint32_t)S8(ARG(0) + 337);
+    *B(ARG(0) + 591) = 1;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    if (c->r[5] == 0) {
+        ARG(0) = 0x3A0;
+        *H(c->r[16] + 18) = 0x3A0;
+        ARG(0) = 0xFFFA0000u;
+        *W(c->r[16] + 96) = 0xFFFA0000u;
+        *B(c->r[16] + 11) = 0;
+    } else {
+        ARG(0) = 0x160;
+        *H(c->r[16] + 18) = 0x160;
+        ARG(0) = 0x60000;
+        c->r[5] = 1;
+        *W(c->r[16] + 96) = 0x60000;
+        *B(c->r[16] + 11) = 1;
+    }
+    *W(c->r[16] + 104) = 0;
+    ARG(0) = 0x3C000;
+    c->r[5] = 0xFFFFC000u;
+    *W(c->r[16] + 100) = 0x3C000;
+    *W(c->r[16] + 108) = 0xFFFFC000u;
+    ARG(0) = c->r[16];
+    c->r[5] = 0x31; f_0886163C(c);
+    ARG(0) = 0x27;
+    c->r[5] = 0x10; f_08822EAC(c);
+    ARG(0) = c->r[2];
+    if (ARG(0) != 0) *W(ARG(0) + 88) = c->r[16];
+    *W(c->r[16] + 228) = ARG(0);
+    frame_s0_out_tails467(c);
+}
+
+
+
+void f_08821368(Cpu *c);
+void f_08863114(Cpu *c);
+void f_0886CA2C(Cpu *c);
+void f_088D2E04(Cpu *c);
+void f_088D3A64(Cpu *c);
+
+static void frame_s0_out_tails469(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* One of three: 0x088D3A64 (fighter, n), then 0x088D2E04 (fighter, m) when 0x08821368 has the masked
+ * bits clear. */
+static void pose_then_maybe_2e04_at(Cpu *c, uint32_t n, uint32_t mask, uint32_t m, const uint32_t *b) {
+    ARG(0) = c->r[16];
+    ARG(1) = n; c->r[31] = b[0]; f_088D3A64(c);
+    c->r[31] = b[1]; f_08821368(c);
+    int set = (c->r[2] & mask) != 0;
+    ARG(0) = c->r[16];
+    if (!set) { ARG(1) = m; c->r[31] = b[2]; f_088D2E04(c); }
+}
+
+/* (fighter): +7 one up, +235 = 1, +11 = +697, 0x08863114 and 0x0886CA2C (fighter, +194); then by its
+ * side +194 the pose 0xC, 0xD or 0xE and, by chance (one in four for side 0, else one in two), the call
+ * 0x088D2E04 with 0xA, 0x18 or 9 (s0 kept, 0x20 frame). */
+SFA_FUNC(089C698C, start_pose_by_side_chance) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    *B(c->r[16] + 7) = (uint8_t)(*B(c->r[16] + 7) + 1);
+    c->r[5] = 1;
+    ARG(0) = (uint32_t)S8(c->r[16] + 697);
+    *B(c->r[16] + 235) = 1;
+    *B(c->r[16] + 11) = (uint8_t)ARG(0);
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = c->r[16]; f_08863114(c);
+    c->r[5] = (uint32_t)S8(c->r[16] + 194);
+    ARG(0) = c->r[16]; f_0886CA2C(c);
+    ARG(0) = (uint32_t)S8(c->r[16] + 194);
+    int32_t side = (int32_t)ARG(0);
+    c->r[5] = side < 2;
+    if (side == 0) {
+        static const uint32_t b[3] = { 0x089C6A10u, 0x089C6A18u, 0x089C6A2Cu };
+        pose_then_maybe_2e04_at(c, 0xC, 3, 0xA, b);
+    } else if (side > 0) {
+        ARG(0) = side < 3;
+        if (side == 1) {
+            static const uint32_t b[3] = { 0x089C6A40u, 0x089C6A48u, 0x089C6A5Cu };
+            pose_then_maybe_2e04_at(c, 0xD, 1, 0x18, b);
+        } else {
+            ARG(0) = c->r[16];
+            if (side == 2) {
+                static const uint32_t b[3] = { 0x089C6A6Cu, 0x089C6A74u, 0x089C6A88u };
+                pose_then_maybe_2e04_at(c, 0xE, 1, 9, b);
+            }
+        }
+    }
+    frame_s0_out_tails469(c);
+}
+
+
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (fighter): the step +7 handler by its state: on the ground (+192 = 0) from 0x08AB5CFC (0x08AB5D0C
+ * with +193 set) with +696 cleared, in the air (+192 = 1) from 0x08AB5D1C (0x08AB5D24) with +696 = 1,
+ * else from 0x08AB5D34 (0x20 frame). */
+SFA_FUNC(089C6748, step_by_192_193_5cfc) {
+    c->r[29] -= 0x20;
+    ARG(1) = *B(ARG(0) + 7);
+    ARG(2) = (uint32_t)S8(ARG(0) + 192);
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(1) <<= 2;
+    uint32_t ra;
+    if (ARG(2) == 0) {
+        ARG(2) = (uint32_t)S8(ARG(0) + 193);
+        *B(ARG(0) + 696) = 0;
+        if (ARG(2) == 0) { ARG(2) = 0x08AB5CFCu; ra = 0x089C6784u; }
+        else { ARG(2) = 0x08AB5D0Cu; ra = 0x089C67A8u; }
+    } else {
+        ARG(3) = ARG(2);
+        ARG(2) = 1;
+        if (ARG(3) == ARG(2)) {
+            ARG(3) = (uint32_t)S8(ARG(0) + 193);
+            *B(ARG(0) + 696) = 1;
+            if (ARG(3) == 0) { ARG(2) = 0x08AB5D1Cu; ra = 0x089C67E8u; }
+            else { ARG(2) = 0x08AB5D24u; ra = 0x089C680Cu; }
+        } else {
+            ARG(2) = 0x08AB5D34u; ra = 0x089C682Cu;
+        }
+    }
+    ARG(1) = *W(ARG(1) + ARG(2));
+    c->r[31] = ra; rt_call_indirect(c, ARG(1));
+    frame_out(c);
+}
+
+
+
+void f_0886163C(Cpu *c);
+void f_088D3EC0(Cpu *c);
+
+static void tail_s0_s1_tails471(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): 0x088D3EC0; at +77 (cleared) its held object (+228) goes one step on and is thrown (0x28000
+ * forward with -0x2000 pull, up 0x40000) from 0x28 ahead (by +337) and 0x70 below; once bit 7 of +75 is
+ * set +7 one up and 0x0886163C (fighter, 0) (s0, s1 kept, 0x20 frame). */
+SFA_FUNC(089C6528, throw_held_228) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[31];
+    c->r[17] = *W(c->r[16] + 228); f_088D3EC0(c);
+    ARG(0) = (uint32_t)S8(c->r[16] + 77);
+    if (ARG(0) != 0) {
+        *B(c->r[17] + 5) = (uint8_t)(*B(c->r[17] + 5) + 1);
+        c->r[5] = 0x30000;
+        *W(c->r[17] + 96) = 0x28000;
+        *W(c->r[17] + 100) = 0x40000;
+        *W(c->r[17] + 104) = 0;
+        *W(c->r[17] + 108) = 0xFFFFE000u;
+        c->r[5] = (uint32_t)S8(c->r[16] + 337);
+        ARG(0) = (uint32_t)S16(c->r[16] + 18);
+        if (c->r[5] == 0) {
+            *H(c->r[17] + 18) = (uint16_t)(ARG(0) + 0x28);
+        } else {
+            c->r[5] = *W(c->r[17] + 96);
+            c->r[6] = *W(c->r[17] + 104);
+            *H(c->r[17] + 18) = (uint16_t)(ARG(0) - 0x28);
+            *W(c->r[17] + 96) = 0 - c->r[5];
+            *W(c->r[17] + 104) = 0 - c->r[6];
+        }
+        ARG(0) = (uint32_t)S16(c->r[16] + 22) + 0x70;
+        *H(c->r[17] + 22) = (uint16_t)ARG(0);
+        *B(c->r[16] + 77) = 0;
+    }
+    ARG(0) = (uint32_t)S8(c->r[16] + 75);
+    if ((int32_t)ARG(0) < 0) {
+        c->r[5] = *B(c->r[16] + 7) + 1;
+        ARG(0) = c->r[16];
+        *B(c->r[16] + 7) = (uint8_t)c->r[5];
+        c->r[5] = 0; f_0886163C(c);
+    }
+    tail_s0_s1_tails471(c);
+}
+
+
+
+void f_08821368(Cpu *c);
+void f_08863114(Cpu *c);
+void f_0886CA2C(Cpu *c);
+void f_088D2E04(Cpu *c);
+void f_088D3A64(Cpu *c);
+
+static void frame_s0_out_tails472(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* One of three: 0x088D3A64 (fighter s0, n), then 0x088D2E04 (fighter, m) when 0x08821368 comes out
+ * even. */
+static void pose_maybe_2e04_at(Cpu *c, uint32_t n, uint32_t m, const uint32_t *b) {
+    ARG(0) = c->r[16];
+    ARG(1) = n; c->r[31] = b[0]; f_088D3A64(c);
+    c->r[31] = b[1]; f_08821368(c);
+    int odd = (c->r[2] & 1) != 0;
+    ARG(0) = c->r[16];
+    if (!odd) { ARG(1) = m; c->r[31] = b[2]; f_088D2E04(c); }
+}
+
+/* (fighter): +7 one up, +235 = 1, +11 = +697, 0x08863114 and 0x0886CA2C (fighter, +194); then by its
+ * side +194 the pose 0xF, 0x10 or 0x11 and, half the time, 0x088D2E04 with 0x18, 0xA or 0x1A; side 1 with
+ * bit 1 of +290 instead +7 = 2 and the pose 0x21 (s0 kept, 0x20 frame). */
+SFA_FUNC(089C6A98, start_pose_by_side_f_10_11) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    *B(c->r[16] + 7) = (uint8_t)(*B(c->r[16] + 7) + 1);
+    c->r[5] = 1;
+    ARG(0) = (uint32_t)S8(c->r[16] + 697);
+    *B(c->r[16] + 235) = 1;
+    *B(c->r[16] + 11) = (uint8_t)ARG(0);
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = c->r[16]; f_08863114(c);
+    c->r[5] = (uint32_t)S8(c->r[16] + 194);
+    ARG(0) = c->r[16]; f_0886CA2C(c);
+    ARG(0) = (uint32_t)S8(c->r[16] + 194);
+    int32_t side = (int32_t)ARG(0);
+    c->r[5] = side < 2;
+    if (side == 0) {
+        static const uint32_t b[3] = { 0x089C6B1Cu, 0x089C6B24u, 0x089C6B38u };
+        pose_maybe_2e04_at(c, 0xF, 0x18, b);
+    } else if (side > 0) {
+        ARG(0) = side < 3;
+        if (side == 1) {
+            ARG(0) = *H(c->r[16] + 290) & 2;
+            int dash = ARG(0) != 0;
+            ARG(0) = c->r[16];
+            if (dash) {
+                *B(c->r[16] + 7) = 2;
+                ARG(0) = c->r[16];
+                c->r[5] = 0x21; f_088D3A64(c);
+            } else {
+                static const uint32_t b[3] = { 0x089C6B74u, 0x089C6B7Cu, 0x089C6B90u };
+                pose_maybe_2e04_at(c, 0x10, 0xA, b);
+            }
+        } else {
+            ARG(0) = c->r[16];
+            if (side == 2) {
+                static const uint32_t b[3] = { 0x089C6BA0u, 0x089C6BA8u, 0x089C6BBCu };
+                pose_maybe_2e04_at(c, 0x11, 0x1A, b);
+            }
+        }
+    }
+    frame_s0_out_tails472(c);
+}
+

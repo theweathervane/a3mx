@@ -116,3 +116,43 @@ SFA_FUNC(089DF624, screen_requests_serve) {
     if (S8(screen + 98) != 0) { ARG(0) = (uint32_t)(int32_t)S16(screen + 110); f_089E0324(c); *B(screen + 98) = 0; }
     take(screen + 109);
 }
+
+
+void f_08821F9C(Cpu *c);
+void f_089DEB18(Cpu *c);
+void f_089E0254(Cpu *c);
+void f_089E0324(Cpu *c);
+void f_089E044C(Cpu *c);
+
+/* The end of a routine with s0 kept in a 0x20 frame (a0 a kind): for kind 4, 0x08821F9C and 0x089E044C
+ * (s0); +106 cleared; then each pending request answered and cleared: +107 by 0x089DEB18, +100 by
+ * 0x089E0254 (+150), +98 by 0x089E0324 (+110), and +109 cleared. */
+SFA_FUNC(089DF790, tail_requests_106_109) {
+    c->r[5] = 4;
+    if (ARG(0) == 4) {
+        f_08821F9C(c);
+        ARG(0) = c->r[16]; f_089E044C(c);
+    }
+    *B(c->r[16] + 106) = 0;
+    ARG(0) = (uint32_t)S8(c->r[16] + 107);
+    if (ARG(0) != 0) {
+        *B(c->r[16] + 107) = 0;
+        ARG(0) = c->r[16]; f_089DEB18(c);
+    }
+    ARG(0) = (uint32_t)S8(c->r[16] + 100);
+    if (ARG(0) != 0) {
+        ARG(0) = (uint32_t)S16(c->r[16] + 150);
+        *B(c->r[16] + 100) = 0; f_089E0254(c);
+    }
+    ARG(0) = (uint32_t)S8(c->r[16] + 98);
+    if (ARG(0) != 0) {
+        ARG(0) = (uint32_t)S16(c->r[16] + 110); f_089E0324(c);
+        *B(c->r[16] + 98) = 0;
+    }
+    ARG(0) = (uint32_t)S8(c->r[16] + 109);
+    if (ARG(0) != 0) *B(c->r[16] + 109) = 0;
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+

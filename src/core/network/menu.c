@@ -646,3 +646,219 @@ SFA_FUNC(088EBBB8, tail_a6cc_by_46_68) {
     tail_a6cc_by_46_at(c, 24, 0x68, 5, b);
 }
 
+
+
+void f_0880A6CC(Cpu *c);
+
+/* (): the two digits of the number at 0x09523A8A written as text at 0x08A3F7A4 and the line drawn,
+ * 0x0880A6CC (0x08A3F7A4, 1, 0xC0, the byte at +10 of the 11-byte record for 0x095239AF at 0x08A3EA34,
+ * 0xB) (0x30 frame). */
+SFA_FUNC(088ED144, draw_two_digits_a6cc) {
+    c->r[29] -= 0x30;
+    ARG(0) = 0x09520000u;
+    c->r[10] = ARG(0) + 0x3980;
+    ARG(0) = (uint32_t)S8(c->r[10] + 266);
+    c->r[9] = 0xA;
+    DIV(c, ARG(0), c->r[9]);
+    ARG(0) = (uint32_t)S8(c->r[10] + 47);
+    ARG(1) = ARG(0) << 3;
+    ARG(1) = ARG(0) + ARG(1);
+    ARG(1) = ARG(0) + ARG(1);
+    ARG(0) += ARG(1);
+    ARG(1) = 0x08A3EA34u;
+    ARG(0) += ARG(1);
+    c->r[11] = 0x08A40000u;
+    ARG(3) = *B(ARG(0) + 10);
+    c->r[2] = c->lo + 0x30;
+    *B(c->r[11] - 2140) = (uint8_t)c->r[2];
+    c->r[10] = (uint32_t)S8(c->r[10] + 266);
+    DIV(c, c->r[10], c->r[9]);
+    ARG(0) = c->r[11] - 0x85C;
+    ARG(1) = 1;
+    ARG(2) = 0xC0;
+    c->r[8] = 0xB;
+    *W(c->r[29] + 32) = c->r[31];
+    c->r[9] = c->hi + 0x30;
+    *B(ARG(0) + 1) = (uint8_t)c->r[9]; f_0880A6CC(c);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+
+void f_0880A6CC(Cpu *c);
+
+/* (): 0x0880A6CC (0x08A0161C, or 0x08A01620 when the byte at 0x08B03F8E is clear, 1, 0xC0, the first
+ * byte of the 11-byte record for 0x095239AF at 0x08A3EA34, 0xB) (0x30 frame). */
+SFA_FUNC(088ECF24, draw_label_by_3f8e) {
+    c->r[29] -= 0x30;
+    ARG(0) = 0x09523980u;
+    ARG(0) = (uint32_t)S8(ARG(0) + 47);
+    ARG(1) = ARG(0) << 3;
+    ARG(1) = ARG(0) + ARG(1);
+    ARG(1) = ARG(0) + ARG(1);
+    ARG(0) += ARG(1);
+    ARG(1) = 0x08A3EA34u;
+    ARG(0) += ARG(1);
+    ARG(1) = 0x08B03F8Au;
+    ARG(1) = *B(ARG(1) + 4);
+    *W(c->r[29] + 32) = c->r[31];
+    ARG(0) = *B(ARG(0));
+    ARG(3) = ARG(0);
+    int clear = ARG(1) == 0;
+    ARG(1) = 1;
+    ARG(2) = 0xC0;
+    c->r[8] = 0xB;
+    ARG(0) = clear ? 0x08A01620u : 0x08A0161Cu;
+    c->r[31] = clear ? 0x088ECFACu : 0x088ECF84u; f_0880A6CC(c);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_0880AEA8(Cpu *c);
+
+/* (obj): +4 one up, +9, +14, +13, +11, +1, +10, +164 cleared, +12 = 1, +24 = 8, +84 = 0xED, placed at
+ * (0xC0, 0x64), +86 = 0x12, +148 = 3, +169 = 1, then 0x0880AEA8 (0, the word at 0x092D9E48, 0, 0, 1)
+ * (0x30 frame). */
+SFA_FUNC(088ED63C, start_label_ed_aea8) {
+    c->r[29] -= 0x30;
+    ARG(1) = *B(ARG(0) + 4);
+    *B(ARG(0) + 9) = 0;
+    ARG(1) += 1;
+    *B(ARG(0) + 4) = (uint8_t)ARG(1);
+    ARG(1) = 1;
+    *B(ARG(0) + 14) = 0;
+    *B(ARG(0) + 12) = 1;
+    ARG(2) = 8;
+    *B(ARG(0) + 13) = 0;
+    *H(ARG(0) + 24) = 8;
+    ARG(2) = 0xED;
+    *B(ARG(0) + 11) = 0;
+    ARG(3) = 0xC0;
+    *H(ARG(0) + 84) = 0xED;
+    ARG(2) = 0x64;
+    *H(ARG(0) + 18) = 0xC0;
+    *H(ARG(0) + 22) = 0x64;
+    ARG(2) = 0x12;
+    *B(ARG(0) + 1) = 0;
+    ARG(3) = 3;
+    *H(ARG(0) + 86) = 0x12;
+    *W(ARG(0) + 148) = 3;
+    *W(ARG(0) + 164) = 0;
+    *B(ARG(0) + 169) = 1;
+    *B(ARG(0) + 10) = 0;
+    ARG(0) = 0x092D9E00u;
+    ARG(1) = *W(ARG(0) + 72);
+    ARG(0) = 0;
+    ARG(2) = 0;
+    ARG(3) = 0;
+    *W(c->r[29] + 32) = c->r[31];
+    c->r[8] = 1; f_0880AEA8(c);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_0880A6CC(Cpu *c);
+void f_088EB790(Cpu *c);
+
+/* (the tail of a menu item; a0 the menu, a1 the level, s0 the item): the texts at the words 0x08A3F69C
+ * (level below 2, at 0x90, 0x70) or 0x08A3F6A0 (level 2, at 0x70, 0x80) drawn by 0x0880A6CC in colour
+ * 0xB when the menu's +46 picks them (1, 2), else 0xA; then +129 = 1 and +93 cleared unless 0x088EB790
+ * (3) answers; then the caller's s0 and ra back and its 0x30 frame gone. */
+SFA_FUNC(088EB944, menu_item_tail_f698) {
+    int32_t n = (int32_t)c->r[5];
+    c->r[6] = n < 2;
+    c->r[5] = n < 3;
+    if (c->r[6] != 0) {
+        c->r[5] = (uint32_t)S8(ARG(0) + 46);
+        c->r[6] = 1;
+        int hit = c->r[5] == c->r[6];
+        ARG(0) = *W(0x08A3F69Cu);
+        c->r[5] = 2;
+        c->r[6] = 0x90;
+        c->r[7] = 0x70;
+        if (hit) { c->r[8] = 0xB; f_0880A6CC(c); }
+        else { c->r[8] = 0xA; f_0880A6CC(c); }
+    } else if (c->r[5] != 0) {
+        c->r[5] = (uint32_t)S8(ARG(0) + 46);
+        c->r[6] = 2;
+        int hit = c->r[5] == c->r[6];
+        ARG(0) = *W(0x08A3F6A0u);
+        c->r[5] = 2;
+        c->r[6] = 0x70;
+        c->r[7] = 0x80;
+        if (hit) { c->r[8] = 0xB; f_0880A6CC(c); }
+        else { c->r[8] = 0xA; f_0880A6CC(c); }
+    }
+    ARG(0) = 3; f_088EB790(c);
+    int busy = c->r[2] != 0;
+    ARG(0) = 1;
+    if (!busy) {
+        *B(c->r[16] + 129) = 1;
+        *B(c->r[16] + 93) = 0;
+    }
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+
+
+void f_0880A6CC(Cpu *c);
+void f_088EB790(Cpu *c);
+
+/* Two copies: the menu's (a0) two choices from the words at 0x08A3F698 (+w0 at (x0, 0x60) for choice 0,
+ * +w1 at (x1, 0x70) for 1), the one at +46 of 0x09523980 lit (layer 0xB), drawn by 0x0880A6CC for its
+ * choice +92 (0 or 1); then with 0x088EB790 (n) clear +129 = 1 and +93 cleared (s0 kept, 0x30 frame). */
+static void draw_choice_f698_at(Cpu *c, uint32_t w0, uint32_t x0, uint32_t w1, uint32_t x1, uint32_t n,
+                                const uint32_t *b) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 32) = c->r[16];
+    ARG(1) = *B(c->r[16] + 92);
+    *W(c->r[29] + 36) = c->r[31];
+    ARG(0) = 0x09523980u;
+    if (ARG(1) == 0) {
+        ARG(1) = (uint32_t)S8(ARG(0) + 46);
+        int lit = ARG(1) == 0;
+        ARG(0) = *W(0x08A3F698u + w0);
+        ARG(1) = 2;
+        ARG(2) = x0;
+        ARG(3) = 0x60;
+        c->r[8] = lit ? 0xB : 0xA; c->r[31] = lit ? b[0] : b[1]; f_0880A6CC(c);
+    } else {
+        ARG(2) = 1;
+        if (ARG(1) == ARG(2)) {
+            ARG(1) = (uint32_t)S8(ARG(0) + 46);
+            int lit = ARG(1) == ARG(2);
+            ARG(0) = *W(0x08A3F698u + w1);
+            ARG(1) = 2;
+            ARG(2) = x1;
+            ARG(3) = 0x70;
+            c->r[8] = lit ? 0xB : 0xA; c->r[31] = lit ? b[2] : b[3]; f_0880A6CC(c);
+        }
+    }
+    ARG(0) = n; c->r[31] = b[4]; f_088EB790(c);
+    int keep = c->r[2] != 0;
+    ARG(0) = 1;
+    if (!keep) {
+        *B(c->r[16] + 129) = 1;
+        *B(c->r[16] + 93) = 0;
+    }
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+
+/* (menu): the choices +12 at (0xA0, 0x60) and +16 at (0x98, 0x70), with 0x088EB790 (4). */
+SFA_FUNC(088EBA64, draw_choice_f698_4) {
+    static const uint32_t b[5] = { 0x088EBAE4u, 0x088EBB00u, 0x088EBB30u, 0x088EBB4Cu, 0x088EBB54u };
+    draw_choice_f698_at(c, 12, 0xA0, 16, 0x98, 4, b);
+}
+
+/* (menu): the choices +20 at (0x68, 0x60) and +24 at (0x68, 0x70), with 0x088EB790 (5). */
+SFA_FUNC(088EBB74, draw_choice_f698_5) {
+    static const uint32_t b[5] = { 0x088EBBF4u, 0x088EBC10u, 0x088EBC40u, 0x088EBC5Cu, 0x088EBC64u };
+    draw_choice_f698_at(c, 20, 0x68, 24, 0x68, 5, b);
+}
+

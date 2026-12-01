@@ -256,3 +256,97 @@ SFA_FUNC(088CE578, set_picture_12_196c) {
     frame_out(c);
 }
 
+
+
+void f_0880AEA8(Cpu *c);
+
+/* The same as 0x08844D18 with +86 = 0x12 and +84 from 0x08ACCC0C + 0x2B (0x30 frame). */
+SFA_FUNC(088CE66C, effect_palette_by_32_aea8_c) {
+    c->r[29] -= 0x30;
+    ARG(1) = *B(ARG(0) + 4) + 1u;
+    ARG(2) = 1;
+    *B(ARG(0) + 4) = (uint8_t)ARG(1);
+    ARG(1) = 3;
+    *B(ARG(0) + 1) = 1;
+    ARG(2) = 0x12;
+    *W(ARG(0) + 148) = 3;
+    *H(ARG(0) + 86) = 0x12;
+    ARG(1) = 6;
+    *W(ARG(0) + 164) = 0;
+    *H(ARG(0) + 24) = 6;
+    *B(ARG(0) + 9) = 0;
+    ARG(1) = 2;
+    ARG(3) = (uint32_t)S8(ARG(0) + 78);
+    *B(ARG(0) + 14) = 2;
+    ARG(1) = 1;
+    *B(ARG(0) + 11) = 0;
+    *B(ARG(0) + 12) = 1;
+    ARG(1) = (uint32_t)S16(ARG(0) + 32);
+    ARG(3) += 4;
+    ARG(2) = 0x08ACCC0Cu;
+    *B(ARG(0) + 13) = (uint8_t)ARG(3);
+    ARG(2) = ARG(1) + ARG(2);
+    ARG(2) = *B(ARG(2)) + 0x2Bu;
+    *H(ARG(0) + 84) = (uint16_t)ARG(2);
+    ARG(1) = (ARG(1) << 5) + 0x08ACC480u;
+    ARG(0) = 2;
+    ARG(2) = 0;
+    *W(c->r[29] + 32) = c->r[31];
+    c->r[8] = 1; f_0880AEA8(c);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_0880AEA8(Cpu *c);
+void f_088231C8(Cpu *c);
+
+/* (panel): +1 cleared; at screen state 2 (+6 of 0x08E75910, with +4 set) and its slot's (the 0x354-byte
+ * slots at 0x09524AF0 by +78) +0 set +1 = 1, the box 0x78 left of and 9 below its owner (+88), +84 = 0x2B
+ * plus the slot's +1 byte of 0x08ACCC0C, and the slot's 32-byte name at 0x08ACC480 by 0x0880AEA8 (2, it,
+ * 0, +78 + 4, 1); with +4 of 0x08E75910 clear 0x088231C8 (s0, s1 kept, 0x30 frame). */
+SFA_FUNC(088CE710, panel_slot_name_4af0) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 32) = c->r[16];
+    c->r[16] = ARG(0);
+    c->r[6] = (uint32_t)S8(c->r[16] + 78);
+    ARG(0) = 0x354;
+    { int64_t m = (int64_t)(int32_t)c->r[6] * (int32_t)ARG(0); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
+    *W(c->r[29] + 36) = c->r[17];
+    c->r[7] = *W(c->r[16] + 88);
+    c->r[17] = 0x08E75910u;
+    c->r[5] = 0x09524AF0u;
+    *B(c->r[16] + 1) = 0;
+    ARG(0) = c->lo;
+    c->r[8] = *H(c->r[17] + 6);
+    c->r[5] = ARG(0) + c->r[5];
+    c->r[9] = 2;
+    *W(c->r[29] + 40) = c->r[31];
+    ARG(0) = *H(c->r[17] + 4);
+    if (c->r[8] == c->r[9] && ARG(0) != 0) {
+        c->r[8] = (uint32_t)S8(c->r[5]);
+        if (c->r[8] != 0) {
+            *B(c->r[16] + 1) = 1;
+            *H(c->r[16] + 18) = (uint16_t)((uint32_t)S16(c->r[7] + 18) - 0x78);
+            ARG(0) = (uint32_t)S16(c->r[7] + 22) + 9;
+            c->r[7] = 0x08ACCC0Cu;
+            *H(c->r[16] + 22) = (uint16_t)ARG(0);
+            ARG(0) = *B((uint32_t)S8(c->r[5] + 1) + c->r[7]) + 0x2B;
+            *H(c->r[16] + 84) = (uint16_t)ARG(0);
+            ARG(0) = (uint32_t)S8(c->r[5] + 1);
+            c->r[7] = c->r[6] + 4;
+            c->r[5] = (ARG(0) << 5) + 0x08ACC480u;
+            ARG(0) = 2;
+            c->r[6] = 0;
+            c->r[8] = 1; f_0880AEA8(c);
+            ARG(0) = *H(c->r[17] + 4);
+        }
+    }
+    if (ARG(0) == 0) { ARG(0) = c->r[16]; f_088231C8(c); }
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[17] = *W(c->r[29] + 36);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+

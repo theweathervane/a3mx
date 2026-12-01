@@ -277,3 +277,43 @@ SFA_FUNC(088221B8, set_up_fighter_list) {
     frame_out(c);
 }
 
+
+
+/* (side): the two players' +386 + 1 written to the bytes at 0x08B0264C and 0x08B0264D (swapped by bit 0
+ * of the byte at 0x08E75945), then the byte at 0x08A13864 for the side's one stored at 0x0950FF6C (side
+ * 0) or 0x0950FF6D (leaf). */
+SFA_FUNC(0884A158, set_sides_by_386_3864) {
+    c->r[10] = ARG(0) & 0xFF;
+    ARG(0) = 0x08E75910u;
+    ARG(0) = (uint32_t)S8(ARG(0) + 53);
+    ARG(1) = 0x092E3EA0u;
+    c->r[11] = ARG(0) & 1;
+    ARG(0) = 0x092E4338u;
+    c->r[8] = (uint32_t)S8(ARG(1) + 386);
+    ARG(2) = (uint32_t)S8(ARG(0) + 386);
+    c->r[9] = 0x0950FF60u;
+    ARG(0) = 0x08A13864u;
+    c->r[8] += 1;
+    ARG(2) += 1;
+    ARG(3) = 0x08B00000u;
+    ARG(1) = 0x08B00000u;
+    if (c->r[11] != 0) {
+        *B(ARG(3) + 9804) = (uint8_t)c->r[8];
+        *B(ARG(1) + 9805) = (uint8_t)ARG(2);
+    } else {
+        *B(ARG(3) + 9804) = (uint8_t)ARG(2);
+        *B(ARG(1) + 9805) = (uint8_t)c->r[8];
+    }
+    if (c->r[10] != 0) {
+        ARG(1) = *B(ARG(1) + 9805);
+        ARG(0) = ARG(1) + ARG(0);
+        ARG(0) = *B(ARG(0));
+        *B(c->r[9] + 13) = (uint8_t)ARG(0);
+    } else {
+        ARG(1) = *B(ARG(3) + 9804);
+        ARG(0) = ARG(1) + ARG(0);
+        ARG(0) = *B(ARG(0));
+        *B(c->r[9] + 12) = (uint8_t)ARG(0);
+    }
+}
+

@@ -853,3 +853,169 @@ SFA_FUNC(08870DF8, check_696_then_other_handler) {
     frame_out_tails455(c);
 }
 
+
+
+static void frame_out_tails458(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (other, fighter, rec): v0 = 1 when the fighter's +386 is 1, the rec's +21 has none of mask, its +14 is
+ * 1, the other is in the air or its +8 is set, and the fighter's +606 is below 3; then the byte at
+ * 0x0935843D = 1, the fighter's +696 = v696, steps 1, 0, 6, 5 and +607 the rec's +9; else v0 = 0. Two
+ * copies. */
+static void throw_check_at(Cpu *c, uint32_t mask, int v696) {
+    ARG(3) = (uint32_t)S8(ARG(1) + 386);
+    c->r[2] = 1;
+    if (ARG(3) != 1) { c->r[2] = 0; return; }
+    ARG(3) = *B(ARG(2) + 21) & mask;
+    if (ARG(3) != 0) { c->r[2] = 0; return; }
+    ARG(3) = *B(ARG(2) + 14);
+    if (ARG(3) != 1) { c->r[2] = 0; return; }
+    ARG(3) = *B(ARG(0) + 8);
+    if (ARG(3) == 0) {
+        ARG(0) = (uint32_t)S8(ARG(0) + 73);
+        if (ARG(0) != 0) { c->r[2] = 0; return; }
+    }
+    ARG(0) = (uint32_t)S8(ARG(1) + 606);
+    ARG(0) = (int32_t)ARG(0) < 3;
+    int low = ARG(0) != 0;
+    ARG(3) = 0x09360000u;
+    if (!low) { c->r[2] = 0; return; }
+    ARG(3) -= 0x7BF0;
+    *B(ARG(3) + 45) = 1;
+    *B(ARG(1) + 696) = v696 ? (uint8_t)c->r[2] : 0;
+    ARG(2) = *B(ARG(2) + 9);
+    *B(ARG(1) + 4) = 1;
+    *B(ARG(1) + 607) = (uint8_t)ARG(2);
+    *B(ARG(1) + 5) = 0;
+    *B(ARG(1) + 6) = 6;
+    *B(ARG(1) + 7) = 5;
+}
+
+/* (other, fighter, rec): v0 = 1 when the fighter faces its +697, the other has +195 set and is on the
+ * ground (+8 clear), bit 0 of the rec's +21 is clear (clear_bit) or set, and the other's +1146 is clear;
+ * then the byte at 0x0935843D = 1 and the fighter's handler (+416, +140) called with (fighter, other);
+ * else v0 = 0 (0x20 frame). Two copies. */
+static void face_697_throw_check_at(Cpu *c, int want_set, uint32_t back) {
+    c->r[29] -= 0x20;
+    ARG(3) = ARG(1);
+    c->r[8] = *B(ARG(3) + 11);
+    c->r[9] = (uint32_t)S8(ARG(3) + 697);
+    ARG(1) = ARG(0);
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) = ARG(3);
+    int ok = 0;
+    if (c->r[8] == c->r[9]) {
+        ARG(3) = *B(ARG(1) + 195);
+        if (ARG(3) != 0) {
+            ARG(3) = *B(ARG(1) + 8);
+            if (ARG(3) == 0) {
+                ARG(2) = *B(ARG(2) + 21) & 1;
+                if ((ARG(2) != 0) == (want_set != 0)) {
+                    ARG(2) = (uint32_t)S8(ARG(1) + 1146);
+                    ARG(3) = 0x09360000u;
+                    ok = ARG(2) == 0;
+                }
+            }
+        }
+    }
+    if (!ok) { c->r[2] = 0; frame_out_tails458(c); return; }
+    ARG(2) = 1;
+    ARG(3) -= 0x7BF0;
+    *B(ARG(3) + 45) = 1;
+    ARG(2) = *W(ARG(0) + 416);
+    ARG(2) = *W(ARG(2) + 140);
+    ARG(2) = *W(ARG(2));
+    c->r[31] = back; rt_call_indirect(c, ARG(2));
+    c->r[2] = 1;
+    frame_out_tails458(c);
+}
+
+SFA_FUNC(08870C54, throw_check_mask_1) { throw_check_at(c, 1, 0); }
+
+SFA_FUNC(08870CE4, throw_check_mask_3) { throw_check_at(c, 3, 1); }
+
+/* (other, fighter, rec): v0 = 1 when the other is on the ground (+8 clear), faces away from the fighter
+ * (+11), has bit 0 of +195, the rec's +19 is clear and its +21 has bit 1; then the byte at 0x0935843D =
+ * 1 and the fighter's handler (+416, +140) called with it; else v0 = 0 (0x20 frame). */
+SFA_FUNC(08870E7C, back_throw_check_handler) {
+    c->r[29] -= 0x20;
+    ARG(3) = *B(ARG(0) + 8);
+    *W(c->r[29] + 16) = c->r[31];
+    int ok = 0;
+    if (ARG(3) == 0) {
+        ARG(3) = *B(ARG(0) + 11);
+        c->r[8] = *B(ARG(1) + 11);
+        if (ARG(3) != c->r[8]) {
+            ARG(0) = *B(ARG(0) + 195) & 1;
+            if (ARG(0) != 0) {
+                ARG(0) = *B(ARG(2) + 19);
+                if (ARG(0) == 0) {
+                    ARG(0) = *B(ARG(2) + 21) & 2;
+                    ARG(2) = 0x09360000u;
+                    ok = ARG(0) != 0;
+                }
+            }
+        }
+    }
+    if (!ok) { c->r[2] = 0; frame_out_tails458(c); return; }
+    ARG(0) = 1;
+    ARG(2) -= 0x7BF0;
+    *B(ARG(2) + 45) = 1;
+    ARG(2) = *W(ARG(1) + 416);
+    ARG(0) = ARG(1);
+    ARG(1) = *W(ARG(2) + 140);
+    ARG(1) = *W(ARG(1));
+    rt_call_indirect(c, ARG(1));
+    c->r[2] = 1;
+    frame_out_tails458(c);
+}
+
+SFA_FUNC(088710C8, face_697_throw_check_bit0_clear) { face_697_throw_check_at(c, 0, 0x0887113Cu); }
+
+SFA_FUNC(0887115C, face_697_throw_check_bit0_set) { face_697_throw_check_at(c, 1, 0x088711D0u); }
+
+
+
+static void frame_out_tails474(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (attacker, target, pad): r2 1 when the target's +416 table (+140) handler takes the hit (with +45 of
+ * 0x09358410 set): the attacker active (+8 clear), facing the other way and either on the ground with
+ * +195 bit 2 and the pad's +21 bit 2, or in the air (+73) with +195 bit 1, not in phases 7 or 8, coming
+ * down at least 64 above and within 80 across. */
+SFA_FUNC(08870B30, air_or_ground_hit_check) {
+    c->r[29] -= 0x20;
+    ARG(3) = ARG(1);
+    c->r[8] = *B(ARG(0) + 8);
+    ARG(1) = ARG(0);
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) = ARG(3);
+    int hit = 0;
+    if (c->r[8] == 0 && *B(ARG(1) + 11) != *B(ARG(0) + 11)) {
+        c->r[8] = (uint32_t)S8(ARG(1) + 73);
+        ARG(3) = *B(ARG(1) + 195);
+        if (c->r[8] == 0) {
+            hit = (ARG(3) & 2) && (*B(ARG(2) + 21) & 2);
+        } else if (ARG(3) & 1) {
+            ARG(2) = *B(ARG(1) + 6);
+            if (ARG(2) != 8 && ARG(2) != 7 && (int32_t)*W(ARG(1) + 100) < 0
+                && (int32_t)(((uint32_t)S16(ARG(1) + 22) - (uint32_t)S16(ARG(0) + 22)) & 0xFFFF) >= 64) {
+                int32_t dx = (int16_t)((uint32_t)S16(ARG(1) + 18) - (uint32_t)S16(ARG(0) + 18));
+                if (dx < 0) dx = (int16_t)(0 - (uint32_t)dx);
+                hit = dx < 80;
+            }
+        }
+    }
+    if (hit) {
+        ARG(2) = ARG(0);
+        *B(0x09358410u + 45) = 1;
+        ARG(3) = *W(*W(ARG(2) + 416) + 140);
+        ARG(0) = ARG(1);
+        ARG(1) = ARG(2);
+        ARG(2) = *W(ARG(3));
+        rt_call_indirect(c, ARG(2));
+        c->r[2] = 1;
+    } else {
+        c->r[2] = 0;
+    }
+    frame_out_tails474(c);
+}
+

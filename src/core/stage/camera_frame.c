@@ -406,3 +406,248 @@ SFA_FUNC(0881D1A8, camera_frame) {
     c->r[31] = 0x0881D230; f_08819CFC(c);
     c->r[29] += 0x20;
 }
+
+
+/* (no arguments): the three layers at 0x092E8800, 0x092E88A0 and 0x092E8940 follow their scroll: x is
+ * +18 plus its +88 and y the negative of +22 less the camera's y (+74 of 0x092E1228) plus its +90, as
+ * halves on the first (+18, +98) and as 16.16 words on the other two (+16, +96); the second's y also goes
+ * to +124 of 0x092E5F78. */
+SFA_FUNC(0881E260, layers_follow_scroll_3) {
+    uint32_t a = 0x092E8800u, b = 0x092E88A0u, l = 0x092E8940u;
+    c->r[8] = (uint32_t)S16(0x092E1228u + 74);
+    *H(a + 18) = (uint16_t)((uint32_t)S16(a + 18) + (uint32_t)S16(a + 88));
+    *H(a + 98) = (uint16_t)(0 - ((uint32_t)S16(a + 22) - c->r[8] + (uint32_t)S16(a + 90)));
+    c->r[9] = (uint32_t)S16(b + 90);
+    *W(b + 16) = ((uint32_t)S16(b + 18) + (uint32_t)S16(b + 88)) << 16;
+    *W(b + 96) = (0 - ((uint32_t)S16(b + 22) - c->r[8] + c->r[9])) << 16;
+    *W(0x092E5F78u + 124) = *W(b + 96);
+    ARG(3) = (uint32_t)S16(l + 22) - c->r[8];
+    ARG(2) = ARG(3) + (uint32_t)S16(l + 90);
+    *W(l + 16) = ((uint32_t)S16(l + 18) + (uint32_t)S16(l + 88)) << 16;
+    ARG(1) = (0 - ARG(2)) << 16;
+    *W(l + 96) = ARG(1);
+}
+
+
+
+void f_0881E058(Cpu *c);
+void f_0881E148(Cpu *c);
+
+/* (tail, s0 the stage, s1 the round, s2 and s3 inputs): at state 0x20 with no shake (+37 and +52 of the
+ * round clear) the scroll +80 moves on 3 (wrapping at 0x200); then 0x0881E058 (stage, s3) and 0x0881E148
+ * (stage, s2), the stage's position (+16, +20) and saved copy (+40, +44) from +32 / +36, and the layer
+ * 0x092E8940's x (+34 + +88) and y (the negative of +38 less the camera +74 plus +90) as 16.16 words; then
+ * the caller's s0..s3 and ra back and its 0x30 frame gone. */
+SFA_FUNC(0881DE34, stage_scroll_tail_8940) {
+    ARG(1) = 0x20;
+    int st = ARG(0) == ARG(1);
+    ARG(0) = c->r[16];
+    if (st) {
+        ARG(0) = (uint32_t)S8(c->r[17] + 37);
+        ARG(1) = (uint32_t)S8(c->r[17] + 52);
+        ARG(0) |= ARG(1);
+        int shake = ARG(0) != 0;
+        ARG(0) = c->r[16];
+        if (!shake) {
+            ARG(0) = *W(c->r[16] + 80) + 0x30000;
+            *W(c->r[16] + 80) = ARG(0);
+            ARG(1) = 0x1FF0000;
+            ARG(0) &= ARG(1);
+            *W(c->r[16] + 80) = ARG(0);
+            ARG(0) = c->r[16];
+        }
+    }
+    ARG(1) = c->r[19]; f_0881E058(c);
+    ARG(0) = c->r[16];
+    ARG(1) = c->r[18]; f_0881E148(c);
+    ARG(0) = *W(c->r[16] + 32);
+    ARG(1) = *W(c->r[16] + 36);
+    ARG(2) = (uint32_t)S16(c->r[16] + 34);
+    ARG(3) = (uint32_t)S16(c->r[16] + 88);
+    *W(c->r[16] + 16) = ARG(0);
+    *W(c->r[16] + 20) = ARG(1);
+    ARG(1) = 0x092E8940u;
+    *W(ARG(1) + 16) = (ARG(2) + ARG(3)) << 16;
+    *H(c->r[16] + 16) = *H(c->r[16] + 32);
+    ARG(2) = (uint32_t)S16(c->r[16] + 38);
+    ARG(0) = (uint32_t)S16(c->r[17] + 74);
+    ARG(3) = (uint32_t)S16(c->r[16] + 90);
+    ARG(0) = (0 - (ARG(2) - ARG(0) + ARG(3))) << 16;
+    *W(ARG(1) + 96) = ARG(0);
+    ARG(0) = *H(c->r[16] + 36);
+    ARG(2) = *W(c->r[16] + 32);
+    *H(c->r[16] + 20) = (uint16_t)ARG(0);
+    ARG(1) = *W(c->r[16] + 36);
+    *W(c->r[16] + 40) = ARG(2);
+    *W(c->r[16] + 44) = ARG(1);
+    for (int k = 0; k < 4; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+/* (stage, _, y, _, x, ..., r10, r11): the layer 0x092E88A0 starts (+123 = 0xF) at x (+16 and +32) and
+ * y (+96 and +100) as 16.16 words; the stage's view box (0x10, 0) to (0x100, 0x280), its position (+18,
+ * +22) from +34 / +38 and the layer at that plus the scroll (+88, +90) less the camera's y (+74 of
+ * 0x092E1228); then +56 and +57 the stage's half +2 of 0x08A09468 with the bits of r11 and r10 cleared
+ * and +1 = 1. */
+SFA_FUNC(0881ED74, stage_layer_88a0_start) {
+    ARG(3) = 0x092E88A0u;
+    ARG(1) = 0xF;
+    c->r[8] <<= 16;
+    *B(ARG(3) + 123) = 0xF;
+    *W(ARG(3) + 16) = c->r[8];
+    ARG(1) = ARG(2) << 16;
+    *W(ARG(3) + 32) = c->r[8];
+    *W(ARG(3) + 96) = ARG(1);
+    *W(ARG(3) + 100) = ARG(1);
+    *H(ARG(0) + 64) = 0x10;
+    *H(ARG(0) + 66) = 0;
+    ARG(2) = (uint32_t)S16(ARG(0) + 34);
+    *H(ARG(0) + 68) = 0x100;
+    *H(ARG(0) + 70) = 0x280;
+    ARG(1) = (uint32_t)S16(ARG(0) + 38);
+    c->r[8] = (uint32_t)S16(ARG(0) + 88);
+    *H(ARG(0) + 18) = (uint16_t)ARG(2);
+    *H(ARG(0) + 22) = (uint16_t)ARG(1);
+    *W(ARG(3) + 16) = (ARG(2) + c->r[8]) << 16;
+    ARG(1) = (uint32_t)S16(ARG(0) + 38);
+    ARG(2) = (uint32_t)S16(0x092E1228u + 74);
+    c->r[8] = (uint32_t)S16(ARG(0) + 90);
+    ARG(1) = (0 - (ARG(1) - ARG(2) + c->r[8])) << 16;
+    *W(ARG(3) + 96) = ARG(1);
+    ARG(1) = ((uint32_t)*B(ARG(0) + 2) << 1) + 0x08A09468u;
+    ARG(3) = ~c->r[11];
+    ARG(2) = ARG(3) & (uint32_t)S16(ARG(1));
+    *B(ARG(0) + 56) = (uint8_t)ARG(2);
+    c->r[8] = ~c->r[10];
+    ARG(1) = c->r[8] & (uint32_t)S16(ARG(1));
+    *B(ARG(0) + 57) = (uint8_t)ARG(1);
+    *B(ARG(0) + 1) = 1;
+}
+
+
+
+void f_0881D8A8(Cpu *c);
+void f_0881E058(Cpu *c);
+void f_0881E148(Cpu *c);
+void f_08821368(Cpu *c);
+void f_089F3430(Cpu *c);
+
+/* (tail, s0 the stage, s1 the round, s2 and s3 inputs, a0 the state): at state 0x1D 0x0881D8A8; at 0x20
+ * with no shake the scroll +80 moves on 3 (wrapping at 0x200); then as the tail 0x0881DE34: 0x0881E058
+ * (stage, s3), 0x0881E148 (stage, s2), the position and saved copy from +32 / +36 and the layer
+ * 0x092E8940; then the caller's s0..s3 and ra back and its 0x30 frame gone. */
+SFA_FUNC(0881DE18, stage_scroll_tail_1d) {
+    ARG(1) = 0x1D;
+    int st1d = ARG(0) == ARG(1);
+    ARG(1) = 0x20;
+    if (st1d) {
+        ARG(0) = c->r[16]; f_0881D8A8(c);
+        ARG(0) = c->r[16];
+    } else {
+        int st = ARG(0) == ARG(1);
+        ARG(0) = c->r[16];
+        if (st) {
+            ARG(0) = (uint32_t)S8(c->r[17] + 37);
+            ARG(1) = (uint32_t)S8(c->r[17] + 52);
+            ARG(0) |= ARG(1);
+            int shake = ARG(0) != 0;
+            ARG(0) = c->r[16];
+            if (!shake) {
+                ARG(0) = *W(c->r[16] + 80) + 0x30000;
+                *W(c->r[16] + 80) = ARG(0);
+                ARG(1) = 0x1FF0000;
+                ARG(0) &= ARG(1);
+                *W(c->r[16] + 80) = ARG(0);
+                ARG(0) = c->r[16];
+            }
+        }
+    }
+    ARG(1) = c->r[19]; f_0881E058(c);
+    ARG(0) = c->r[16];
+    ARG(1) = c->r[18]; f_0881E148(c);
+    ARG(0) = *W(c->r[16] + 32);
+    ARG(1) = *W(c->r[16] + 36);
+    ARG(2) = (uint32_t)S16(c->r[16] + 34);
+    ARG(3) = (uint32_t)S16(c->r[16] + 88);
+    *W(c->r[16] + 16) = ARG(0);
+    *W(c->r[16] + 20) = ARG(1);
+    ARG(1) = 0x092E8940u;
+    *W(ARG(1) + 16) = (ARG(2) + ARG(3)) << 16;
+    *H(c->r[16] + 16) = *H(c->r[16] + 32);
+    ARG(2) = (uint32_t)S16(c->r[16] + 38);
+    ARG(0) = (uint32_t)S16(c->r[17] + 74);
+    ARG(3) = (uint32_t)S16(c->r[16] + 90);
+    ARG(0) = (0 - (ARG(2) - ARG(0) + ARG(3))) << 16;
+    *W(ARG(1) + 96) = ARG(0);
+    ARG(0) = *H(c->r[16] + 36);
+    ARG(2) = *W(c->r[16] + 32);
+    *H(c->r[16] + 20) = (uint16_t)ARG(0);
+    ARG(1) = *W(c->r[16] + 36);
+    *W(c->r[16] + 40) = ARG(2);
+    *W(c->r[16] + 44) = ARG(1);
+    for (int k = 0; k < 4; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+/* (stage): its wait +62 one down; at zero the next of thirty rows from the 60-byte table 0x08A093BC
+ * (copied to the stack by 0x089F3430): +132 its speed (row byte 0 << 16), +62 its byte 1 plus a roll (with
+ * +32 of 0x08E75910) mod 8, and after the 30th row (+124) five rounds (+125) then +6 one up with a wait of
+ * 0x28..0x37 and speed 0x10000; the scroll +80 moves by +132 (s0 kept, 0x60 frame). */
+SFA_FUNC(0881D79C, scroll_rows_93bc) {
+    c->r[29] -= 0x60;
+    *W(c->r[29] + 76) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = c->r[29] + 0x10;
+    c->r[6] = 0x3C;
+    *W(c->r[29] + 80) = c->r[31];
+    c->r[5] = 0x08A093BCu; f_089F3430(c);
+    ARG(0) = (uint32_t)S16(c->r[16] + 62);
+    int wait = ARG(0) != 0;
+    ARG(0) -= 1;
+    if (wait) {
+        *H(c->r[16] + 62) = (uint16_t)ARG(0);
+    } else {
+        f_08821368(c);
+        ARG(0) = *B(0x08E75910u + 32);
+        c->r[5] = (uint32_t)S8(c->r[16] + 124);
+        ARG(0) = c->r[2] + ARG(0);
+        c->r[6] = c->r[29] + c->r[5] * 2;
+        c->r[7] = (uint32_t)S8(c->r[6] + 16);
+        c->r[6] = (uint32_t)S8(c->r[6] + 17);
+        ARG(0) &= 7;
+        c->r[7] <<= 16;
+        *W(c->r[16] + 132) = c->r[7];
+        ARG(0) = c->r[6] + ARG(0);
+        c->r[5] += 1;
+        *H(c->r[16] + 62) = (uint16_t)ARG(0);
+        ARG(0) = (int32_t)(int8_t)c->r[5] < 30;
+        *B(c->r[16] + 124) = (uint8_t)c->r[5];
+        if (ARG(0) == 0) {
+            ARG(0) = (uint32_t)S8(c->r[16] + 125);
+            *B(c->r[16] + 124) = 0;
+            ARG(0) += 1;
+            c->r[5] = ARG(0) << 24;
+            *B(c->r[16] + 125) = (uint8_t)ARG(0);
+            ARG(0) = (uint32_t)((int32_t)c->r[5] >> 24);
+            ARG(0) = (int32_t)ARG(0) < 5;
+            if (ARG(0) == 0) {
+                ARG(0) = *B(c->r[16] + 6) + 1;
+                *B(c->r[16] + 6) = (uint8_t)ARG(0);
+                f_08821368(c);
+                ARG(0) = (c->r[2] & 0xF) + 0x28;
+                *H(c->r[16] + 62) = (uint16_t)ARG(0);
+                *W(c->r[16] + 132) = 0x10000;
+            }
+        }
+        ARG(0) = *W(c->r[16] + 80);
+        c->r[5] = *W(c->r[16] + 132);
+        ARG(0) += c->r[5];
+        *W(c->r[16] + 80) = ARG(0);
+    }
+    c->r[16] = *W(c->r[29] + 76);
+    c->r[31] = *W(c->r[29] + 80);
+    c->r[29] += 0x60;
+}
+

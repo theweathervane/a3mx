@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.249.0
+### For players
+- **More of the game's code sits with the thing it belongs to:** another 1,440 short routine ends (the last steps of the characters', objects' and screens' longer routines) moved out of numbered files into the files for those characters, objects and screens. Nothing plays or looks different.
+
+### Technical
+- Plan batches 55 - 74 (section F): `object/batch_tails458.c` to `batch_tails477.c` (20 files of 72 routines) are gone. As in 0.244.0, each routine went to the file of the nearest named routine below it in the program, the routine it is the end of.
+- Before moving, each file went through the readable-pass tools. 47 more routines read without register code. A routine whose tidied text failed to build, or differed from the original in the snapshot test, kept its old text. These later tails mostly read the caller's saved registers or frame, so most stay register-level.
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Readable pass: 9,846 functions without register code (66.16%), 10,936 in named files (73.49%), up from 9,799 and 9,496.
+- Checked on top of 0.248.0: parity identical in 38 scenarios. Snapshot test, 200 cases each, on every routine that changed text: all identical.
+
 ## 0.248.0
 ### For players
 - **Centred in any language:** the pause menu's rows (CONFIG TASTI and the like), and any other text the game centres on the screen, are centred by the translation's length, as the headings already were.

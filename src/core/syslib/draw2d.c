@@ -204,3 +204,183 @@ SFA_FUNC(089E4978, fade_alpha_set) {
     *W(0x08AD7CE0u) = ARG(1);
 }
 
+
+
+void f_089E1618(Cpu *c);
+
+/* (path, a1, flags; f12 the scale): flag bit 1 walks the path's points (+0 the halves, +4 the words,
+ * +12 the count) in pairs through 0x089E1618 (pairs of 2 on the stack, the f12 scale each time), else
+ * 0x089E1618 on the path itself (f20 and s0..s6 and ra kept at +48, 0x60 frame). */
+SFA_FUNC(089E12F0, path_segments) {
+    c->r[29] -= 0x60;
+    *W(c->r[29] + 52) = c->r[16];
+    *W(c->r[29] + 60) = c->r[18];
+    c->r[18] = c->r[29] + 0x20;
+    c->r[16] = ARG(0);
+    ARG(0) = c->r[29] + 0x28;
+    *W(c->r[29] + 16) = c->r[18];
+    *W(c->r[29] + 20) = ARG(0);
+    c->r[7] = 2;
+    *W(c->r[29] + 24) = 0;
+    *W(c->r[29] + 28) = 2;
+    *W(c->r[29] + 48) = c->f[20];
+    c->f[20] = c->f[12];
+    c->r[7] = c->r[6] & 1;
+    *W(c->r[29] + 56) = c->r[17];
+    *W(c->r[29] + 64) = c->r[19];
+    *W(c->r[29] + 68) = c->r[20];
+    *W(c->r[29] + 72) = c->r[21];
+    *W(c->r[29] + 76) = c->r[22];
+    *W(c->r[29] + 80) = c->r[31];
+    c->r[17] = c->r[6];
+    if (c->r[7] == 0) {
+        ARG(0) = c->r[16];
+        c->f[12] = c->f[20];
+        c->r[6] = c->r[17];
+        f_089E1618(c);
+    } else {
+        c->r[5] = *W(c->r[16]);
+        c->r[6] = (uint32_t)S16(c->r[5]);
+        c->r[5] = (uint32_t)S16(c->r[5] + 2);
+        *H(c->r[18]) = (uint16_t)c->r[6];
+        *H(c->r[18] + 2) = (uint16_t)c->r[5];
+        c->r[5] = *W(*W(c->r[16] + 4));
+        c->r[18] = 1;
+        *W(ARG(0)) = c->r[5];
+        c->r[19] = c->r[29] + 0x24;
+        if (c->r[18] < *W(c->r[16] + 12)) {
+            c->r[21] = c->r[29] + 0x2C;
+            c->r[22] = c->r[29] + 0x10;
+            c->r[20] = 4;
+            do {
+                ARG(0) = *W(c->r[16]) + c->r[20];
+                c->f[12] = c->f[20];
+                c->r[5] = (uint32_t)S16(ARG(0));
+                ARG(0) = (uint32_t)S16(ARG(0) + 2);
+                *H(c->r[19]) = (uint16_t)c->r[5];
+                *H(c->r[19] + 2) = (uint16_t)ARG(0);
+                c->r[5] = *W(c->r[16] + 4) + c->r[20];
+                c->r[6] = *W(c->r[5]);
+                *W(c->r[21]) = c->r[6];
+                ARG(0) = c->r[22]; c->r[5] = 2; c->r[6] = c->r[17];
+                f_089E1618(c);
+                c->r[18] += 1;
+                c->r[20] += 4;
+            } while (c->r[18] < *W(c->r[16] + 12));
+        }
+    }
+    c->f[20] = *W(c->r[29] + 48);
+    c->r[16] = *W(c->r[29] + 52);
+    c->r[17] = *W(c->r[29] + 56);
+    c->r[18] = *W(c->r[29] + 60);
+    c->r[19] = *W(c->r[29] + 64);
+    c->r[20] = *W(c->r[29] + 68);
+    c->r[21] = *W(c->r[29] + 72);
+    c->r[22] = *W(c->r[29] + 76);
+    c->r[31] = *W(c->r[29] + 80);
+    c->r[29] += 0x60;
+}
+
+
+
+void f_089E40C0(Cpu *c);
+void f_089E44EC(Cpu *c);
+
+/* (poly, colour index, f12 the depth): the polygon's +12 points (+0 halves, +4 colour words) closed on
+ * the first, copied to the frame; a 0x1C draw command and its (points + 1) 16-byte vertices
+ * (0x089E40C0 each) with the points moved (+0x30, -8) and the colours' red and blue swapped, then
+ * queued by 0x089E44EC (the depth's low byte, 2) (f20, s0..s2 and ra kept at +80, 0x70 frame). */
+SFA_FUNC(089E0F0C, polygon_queue) {
+    c->r[29] -= 0x70;
+    *W(c->r[29] + 84) = c->r[16];
+    *W(c->r[29] + 92) = c->r[18];
+    ARG(1) = 0;
+    *W(c->r[29] + 80) = c->f[20];
+    c->f[20] = c->f[12];
+    ARG(3) = ARG(1) < c->r[18];
+    ARG(0) = *W(c->r[16]);
+    *W(c->r[29] + 88) = c->r[17];
+    *W(c->r[29] + 96) = c->r[31];
+    if (ARG(3) != 0) {
+        ARG(2) = 0;
+        ARG(3) = c->r[29] + 0x10;
+        c->r[8] = c->r[29] + 0x30;
+        do {
+            ARG(0) += ARG(2);
+            c->r[9] = (uint32_t)S16(ARG(0));
+            ARG(0) = (uint32_t)S16(ARG(0) + 2);
+            *H(ARG(3)) = (uint16_t)c->r[9];
+            *H(ARG(3) + 2) = (uint16_t)ARG(0);
+            ARG(0) = *W(*W(c->r[16] + 4) + ARG(2));
+            ARG(1) += 1;
+            ARG(2) += 4;
+            *W(c->r[8]) = ARG(0);
+            ARG(3) += 4;
+            c->r[8] += 4;
+            c->r[9] = ARG(1) < c->r[18];
+            ARG(0) = *W(c->r[16]);
+        } while (c->r[9] != 0);
+    }
+    ARG(1) = c->r[29] + (c->r[18] << 2) + 0x10;
+    ARG(2) = (uint32_t)S16(ARG(0));
+    ARG(0) = (uint32_t)S16(ARG(0) + 2);
+    *H(ARG(1)) = (uint16_t)ARG(2);
+    *H(ARG(1) + 2) = (uint16_t)ARG(0);
+    ARG(0) = *W(c->r[16] + 12) << 2;
+    ARG(1) = *W(*W(c->r[16] + 4));
+    ARG(2) = c->r[29] + ARG(0) + 0x30;
+    ARG(0) = 0x1C;
+    *W(ARG(2)) = ARG(1);
+    f_089E40C0(c);
+    ARG(0) = (*W(c->r[16] + 12) << 4) + 0x10;
+    f_089E40C0(c);
+    *W(c->r[18]) = c->r[2];
+    ARG(2) = *W(c->r[16] + 12) + 1;
+    ARG(0) = 0;
+    ARG(2) = ARG(0) < ARG(2);
+    ARG(1) = c->r[2];
+    if (ARG(2) != 0) {
+        ARG(2) = c->r[29];
+        ARG(3) = 0xFF0000;
+        c->r[8] = 0xFF000000u;
+        do {
+            *H(ARG(1) + 8) = (uint16_t)((uint32_t)S16(ARG(2) + 16) + 0x30);
+            *H(ARG(1) + 10) = (uint16_t)((uint32_t)S16(ARG(2) + 18) - 8);
+            c->r[9] = *W(ARG(2) + 48);
+            c->r[10] = (c->r[9] & 0xFF) << 16;
+            c->r[11] = c->r[9] & 0xFF00;
+            c->r[2] = c->r[9] & ARG(3);
+            c->r[10] |= c->r[11];
+            c->r[11] = c->r[2] >> 16;
+            c->r[9] &= c->r[8];
+            c->r[9] = c->r[10] | c->r[11] | c->r[9];
+            *W(ARG(1) + 4) = c->r[9];
+            *H(ARG(1)) = 0;
+            *H(ARG(1) + 2) = 0;
+            c->r[9] = *W(c->r[16] + 12) + 1;
+            ARG(0) += 1;
+            ARG(1) += 0x10;
+            c->r[9] = ARG(0) < c->r[9];
+            ARG(2) += 4;
+        } while (c->r[9] != 0);
+    }
+    *W(c->r[18] + 4) = 0;
+    c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 20));
+    *W(c->r[18] + 8) = 0;
+    *W(c->r[18] + 12) = c->r[17];
+    ARG(0) = *W(c->r[16] + 12);
+    *H(c->r[18] + 20) = 0;
+    ARG(1) = c->f[12];
+    *W(c->r[18] + 16) = ARG(0) + 1;
+    *H(c->r[18] + 22) = 0;
+    *B(c->r[18] + 24) = 0;
+    *B(c->r[18] + 25) = 0;
+    ARG(0) = ARG(1) & 0xFF;
+    *B(c->r[18] + 26) = 0;
+    ARG(1) = c->r[18]; ARG(2) = 2;
+    f_089E44EC(c);
+    c->f[20] = *W(c->r[29] + 80);
+    c->r[31] = *W(c->r[29] + 96);
+    c->r[29] += 0x70;
+}
+

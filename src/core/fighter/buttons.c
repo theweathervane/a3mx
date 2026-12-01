@@ -304,3 +304,97 @@ SFA_FUNC(0882BA8C, by_5e44_or_57_bb68_or_b8ec) {
     tail_s0_s1_tails456(c);
 }
 
+
+
+void f_088728B0(Cpu *c);
+
+/* (tail, s0 the panel, s1 the flags, a0 the count, a1 the fighter): with fewer than 4 the flags get bit
+ * 6 when the fighter (by bit 1 of its +337: itself, or both other-side slots 0x092E47D0 / 0x092E4C68 for
+ * 3 or fewer, both own-side slots 0x092E3EA0 / 0x092E4338 at 3) is at +112 = 0x90; then 0x088728B0
+ * (fighter, flags), the panel's +68 half the flags' byte at 0x08A21F4E, and the caller's s0, s1 and ra
+ * back and its 0x20 frame gone. */
+SFA_FUNC(08872794, flags_by_slots_90_tail) {
+    uint32_t n = ARG(0), p = c->r[5];
+    c->r[6] = (int32_t)n < 3;
+    ARG(0) = (int32_t)n < 4;
+    int mark = 0;
+    if (c->r[6] != 0 || ARG(0) != 0) {
+        int three = c->r[6] == 0;
+        c->r[6] = (uint32_t)S8(p + 337) & 2;
+        ARG(0) = 0x90;
+        int bit = c->r[6] != 0;
+        if (bit != three) {
+            uint32_t a = three ? 0x092E3EA0u : 0x092E47D0u, b = three ? 0x092E4338u : 0x092E4C68u;
+            c->r[6] = (uint32_t)S16(a + 112);
+            int ok = c->r[6] == ARG(0);
+            c->r[6] = 0x092E0000u;
+            if (ok) {
+                c->r[6] = (uint32_t)S16(b + 112);
+                mark = c->r[6] == ARG(0);
+            }
+        } else {
+            c->r[6] = (uint32_t)S16(p + 112);
+            mark = c->r[6] == ARG(0);
+        }
+    }
+    if (mark) c->r[17] = (c->r[17] | 0x40) & 0xFF;
+    ARG(0) = p;
+    c->r[5] = c->r[17]; f_088728B0(c);
+    c->r[5] = 0x08A21F4Eu;
+    ARG(0) = *B((c->r[17] & 0xF) + c->r[5]);
+    ARG(0) = (uint32_t)((int32_t)ARG(0) >> 1);
+    *B(c->r[16] + 68) = (uint8_t)ARG(0);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08821368(Cpu *c);
+
+/* (-, object, player, out): a 5-byte score record: +1 a roll & 31 of the object's (+20) 32-byte row of
+ * 0x08A0EF60, +0 that plus the 0x08A0F020 bonus for its 0x08A0F124 row + +9, +5 3 (or the player's
+ * +248 without +13), +1 then from 0x08A0F13F by +5 & 15, +2 from 0x08A0F14F by the player's +357 (up to
+ * 15), and the sum of +0..+2 into +3 (high) and +4 (low) (s0..s3 and ra kept at +0, 0x20 frame). */
+SFA_FUNC(0882BD74, score_record) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 8) = c->r[18];
+    c->r[18] = c->r[5];
+    ARG(0) = (uint32_t)S16(c->r[18] + 20) + 0x08A0EF44u;
+    *W(c->r[29]) = c->r[16];
+    *W(c->r[29] + 4) = c->r[17];
+    ARG(0) = (uint32_t)S8(ARG(0));
+    c->r[16] = c->r[7];
+    c->r[17] = c->r[6];
+    *W(c->r[29] + 12) = c->r[19];
+    *W(c->r[29] + 16) = c->r[31];
+    c->r[19] = ARG(0) << 5;
+    f_08821368(c);
+    *B(c->r[16] + 1) = (uint8_t)S8(c->r[19] + (c->r[2] & 0x1F) + 0x08A0EF60u);
+    ARG(0) = *B((uint32_t)S16(c->r[18] + 20) + 0x08A0F124u) + (uint32_t)S8(c->r[18] + 9);
+    c->r[6] = *B(c->r[16] + 1);
+    c->r[5] = c->r[6] + (uint32_t)S8(ARG(0) + 0x08A0F020u);
+    *B(c->r[16]) = (uint8_t)c->r[5];
+    c->r[5] = (uint32_t)S8(c->r[18] + 13);
+    ARG(0) = c->r[5] != 0 ? 3 : ((uint32_t)S8(c->r[17] + 248) & 0xFF);
+    *B(c->r[16] + 5) = (uint8_t)ARG(0);
+    *B(c->r[16] + 1) = (uint8_t)S8((*B(c->r[16] + 5) & 0xF) + 0x08A0F13Fu);
+    c->r[17] = (uint32_t)S8(c->r[17] + 357);
+    if (!((int32_t)c->r[17] < 15)) c->r[17] = 0xF;
+    *B(c->r[16] + 2) = (uint8_t)S8(c->r[17] + 0x08A0F14Fu);
+    ARG(0) = *B(c->r[16]) + *B(c->r[16] + 1) + *B(c->r[16] + 2);
+    c->r[6] = *B(c->r[16] + 2);
+    c->r[5] = (uint32_t)((int32_t)ARG(0) >> 8);
+    ARG(0) &= 0xFF;
+    *B(c->r[16] + 3) = (uint8_t)c->r[5];
+    *B(c->r[16] + 4) = (uint8_t)ARG(0);
+    c->r[16] = *W(c->r[29]);
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[18] = *W(c->r[29] + 8);
+    c->r[19] = *W(c->r[29] + 12);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+

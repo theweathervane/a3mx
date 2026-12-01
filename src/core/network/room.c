@@ -603,3 +603,51 @@ SFA_FUNC(088D56E4, rec_reset_eb2c) {
     *B(r + 47) = 0;
 }
 
+
+
+void f_088DD114(Cpu *c);
+void f_088DD124(Cpu *c);
+void f_088DD370(Cpu *c);
+void f_088DD380(Cpu *c);
+
+static void tail_s0_s1(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+/* (kind): 1 when the entries all have that kind (their +2; 0 means the kind of 0x088DD370's answer):
+ * with 0x088DD124 answering, entry 0x088DD380 (0) alone, else each of the 0x088DD114 entries from the
+ * last down; 0 for a missing entry or another kind (s0, s1 kept, 0x20 frame). */
+SFA_FUNC(088E4684, entries_all_kind) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 24) = c->r[31];
+    if (c->r[17] == 0) {
+        f_088DD370(c);
+    }
+    f_088DD124(c);
+    if (c->r[2] != 0) {
+        ARG(0) = 0; f_088DD380(c);
+        ARG(0) = c->r[2];
+        if (ARG(0) == 0) { c->r[2] = 0; tail_s0_s1(c); return; }
+        ARG(0) = *B(ARG(0) + 2);
+        c->r[2] = ARG(0) ^ c->r[17];
+        c->r[2] = c->r[2] < 1u;
+        tail_s0_s1(c);
+        return;
+    }
+    f_088DD114(c);
+    while ((int32_t)c->r[16] > 0) {
+        ARG(0) = c->r[16]; f_088DD380(c);
+        ARG(0) = c->r[2];
+        if (ARG(0) == 0) { c->r[2] = 0; tail_s0_s1(c); return; }
+        ARG(0) = *B(ARG(0) + 2);
+        int other = ARG(0) != c->r[17];
+        c->r[16] -= 1;
+        if (other) { c->r[2] = 0; tail_s0_s1(c); return; }
+    }
+    c->r[2] = 1;
+    tail_s0_s1(c);
+}
+

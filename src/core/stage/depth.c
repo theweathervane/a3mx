@@ -31,3 +31,54 @@ SFA_FUNC(0880A68C, tail_string_reverse_loop) {
     c->r[29] += 0x20;
 }
 
+
+
+/* (x, y, colour, text): the text into the 80 x 33 cell grid at 0x092DCA40 from (x, y) (nothing when
+ * off it): each character a cell of 8, the low bits of the colour and the character; a space clears the
+ * cell's character (0xFFFF) and moves on, a newline moves 0x80 bytes down, and 0 or '#' ends it. */
+SFA_FUNC(0880A3E4, text_to_grid_ca40) {
+    c->r[8] = ARG(2);
+    ARG(2) = ARG(0) & 0xFFFF;
+    ARG(0) = c->r[8] & 0xFFFF;
+    c->r[8] = (int32_t)ARG(2) < 81;
+    ARG(1) &= 0xFFFF;
+    if (c->r[8] == 0) return;
+    c->r[8] = (int32_t)ARG(1) < 33;
+    int fits = c->r[8] != 0;
+    c->r[8] = ARG(1) << 6;
+    if (!fits) return;
+    ARG(1) <<= 4;
+    c->r[11] = ARG(0);
+    ARG(0) = ARG(2) + c->r[8] + ARG(1);
+    c->r[2] = (ARG(0) << 2) + 0x092DCA40u;
+    ARG(2) = c->r[11] & 7;
+    c->r[10] = 0x23;
+    c->r[9] = 0xA;
+    c->r[8] = 0x20;
+    ARG(1) = 0xFFFFFFFFu;
+    ARG(0) = 8;
+    c->r[11] = *B(ARG(3));
+    for (;;) {
+        if (c->r[11] == 0 || c->r[11] == c->r[10]) return;
+        if (c->r[11] == c->r[9]) {
+            ARG(3) += 1;
+            c->r[2] += 0x80;
+            c->r[11] = *B(ARG(3));
+        }
+        if (c->r[11] == c->r[8]) {
+            *H(c->r[2] + 2) = (uint16_t)ARG(1);
+            ARG(3) += 1;
+            c->r[2] += 4;
+            c->r[11] = *B(ARG(3));
+        }
+        if (c->r[11] == c->r[9] || c->r[11] == c->r[8] || c->r[11] == 0 || c->r[11] == c->r[10]) continue;
+        c->r[11] = *B(ARG(3));
+        *B(c->r[2]) = (uint8_t)ARG(0);
+        *B(c->r[2] + 1) = (uint8_t)ARG(2);
+        ARG(3) += 1;
+        *H(c->r[2] + 2) = (uint16_t)c->r[11];
+        c->r[2] += 4;
+        c->r[11] = *B(ARG(3));
+    }
+}
+

@@ -404,3 +404,117 @@ SFA_FUNC(089E4408, frame_list_run) {
     c->r[31] = sv[7]; c->r[29] += 0x30;
 }
 
+
+
+void f_089E40C0(Cpu *c);
+void f_089E44EC(Cpu *c);
+
+/* (vertices, count, slot, colour, r8 the layer, r9 the texture row): a textured polygon: the blend
+ * mode by the slot's (0x08B0C334, 24 bytes) +20 texture's +24 word (top byte 5..6: 0, 7..8: 1, others
+ * 2, or 3 with bit 0 of the next byte), a 0x1C draw command with its vertices
+ * (moved +0x30 / -8, red and blue swapped, the +6 / +8 texture places), the texture's size (+36 /
+ * +40), its row (0x09525E08 + 32 * row), and queued by 0x089E44EC (the first vertex's +4 low byte, 1)
+ * (s0..s7, fp and ra kept at +24, 0x40 frame). */
+SFA_FUNC(089E1B34, textured_polygon_queue) {
+    c->r[29] -= 0x40;
+    c->r[6] <<= 3;
+    c->r[10] = c->r[6] + c->r[6];
+    *W(c->r[29] + 48) = c->r[22];
+    c->r[22] = c->r[6] + c->r[10] + 0x08B0C334u;
+    *W(c->r[29] + 44) = c->r[21];
+    c->r[21] = *W(c->r[22] + 20);
+    *W(c->r[29] + 36) = c->r[19];
+    c->r[19] = c->r[5];
+    c->r[5] = *W(c->r[21] + 24);
+    *W(c->r[29] + 32) = c->r[18];
+    *W(c->r[29] + 52) = c->r[23];
+    c->r[23] = ARG(0);
+    c->r[18] = 0xFF000000u;
+    *W(c->r[29] + 28) = c->r[17];
+    ARG(0) = (c->r[5] & c->r[18]) >> 24;
+    c->r[17] = 0xFF0000;
+    c->r[5] &= c->r[17];
+    *W(c->r[29] + 56) = c->r[30];
+    c->r[30] = (c->r[9] << 4) & 0xFFFF;
+    ARG(0) &= 0xFF;
+    c->r[5] = (c->r[5] >> 16) & 0xFF;
+    *W(c->r[29] + 16) = c->r[8];
+    c->r[6] = (int32_t)ARG(0) < 7;
+    *W(c->r[29] + 24) = c->r[16];
+    *W(c->r[29] + 40) = c->r[20];
+    *W(c->r[29] + 60) = c->r[31];
+    *W(c->r[29] + 20) = c->r[7];
+    int check = 0;
+    if (c->r[6] != 0) {
+        ARG(0) = (int32_t)ARG(0) < 5;
+        c->r[20] = 2;
+        if (ARG(0) != 0) check = 1; else c->r[20] = 0;
+    } else {
+        ARG(0) = (int32_t)ARG(0) < 9;
+        c->r[20] = 2;
+        if (ARG(0) == 0) check = 1; else c->r[20] = 1;
+    }
+    if (check) {
+        ARG(0) = c->r[5] & 1;
+        if (ARG(0) != 0) c->r[20] = 3;
+    }
+    ARG(0) = 0x1C;
+    f_089E40C0(c);
+    c->r[16] = c->r[2];
+    ARG(0) = c->r[19] << 4;
+    f_089E40C0(c);
+    c->r[5] = 0;
+    *W(c->r[16]) = c->r[2];
+    c->r[6] = c->r[5] < c->r[19];
+    ARG(0) = c->r[2];
+    if (c->r[6] != 0) {
+        c->r[6] = c->r[23];
+        do {
+            *H(ARG(0) + 8) = (uint16_t)((uint32_t)S16(c->r[6]) + 0x30);
+            *H(ARG(0) + 10) = (uint16_t)((uint32_t)S16(c->r[6] + 2) - 8);
+            c->r[7] = *W(c->r[6] + 12);
+            c->r[8] = (c->r[7] & 0xFF) << 16;
+            c->r[9] = c->r[7] & 0xFF00;
+            c->r[10] = c->r[7] & c->r[17];
+            c->r[8] |= c->r[9];
+            c->r[9] = c->r[10] >> 16;
+            c->r[7] &= c->r[18];
+            c->r[7] = c->r[8] | c->r[9] | c->r[7];
+            *W(ARG(0) + 4) = c->r[7];
+            c->r[7] = *H(c->r[6] + 6);
+            c->r[5] += 1;
+            *H(ARG(0)) = (uint16_t)c->r[7];
+            c->r[7] = *H(c->r[6] + 8);
+            c->r[6] += 0x10;
+            *H(ARG(0) + 2) = (uint16_t)c->r[7];
+            c->r[7] = c->r[5] < c->r[19];
+            ARG(0) += 0x10;
+        } while (c->r[7] != 0);
+    }
+    ARG(0) = *W(c->r[21] + 36);
+    c->r[5] = c->r[30] + c->r[30];
+    *H(c->r[16] + 20) = (uint16_t)ARG(0);
+    ARG(0) = *W(c->r[21] + 40);
+    *H(c->r[16] + 22) = (uint16_t)ARG(0);
+    ARG(0) = *W(0x09520000u + 24072) + c->r[5];
+    *W(c->r[16] + 4) = ARG(0);
+    ARG(0) = *W(c->r[29] + 20);
+    c->r[5] = *W(c->r[22]);
+    *W(c->r[16] + 12) = ARG(0);
+    *W(c->r[16] + 8) = c->r[5];
+    *W(c->r[16] + 16) = c->r[19];
+    ARG(0) = *W(c->r[29] + 16);
+    *B(c->r[16] + 24) = (uint8_t)c->r[20];
+    *B(c->r[16] + 25) = 0;
+    *B(c->r[16] + 26) = (uint8_t)ARG(0);
+    ARG(0) = *H(c->r[23] + 4) & 0xFF;
+    c->r[5] = c->r[16]; c->r[6] = 1;
+    f_089E44EC(c);
+    c->r[16] = *W(c->r[29] + 24);
+    c->r[17] = *W(c->r[29] + 28);
+    for (int k = 2; k < 8; k++) c->r[16 + k] = *W(c->r[29] + 24 + 4 * k);
+    c->r[30] = *W(c->r[29] + 56);
+    c->r[31] = *W(c->r[29] + 60);
+    c->r[29] += 0x40;
+}
+

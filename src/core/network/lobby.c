@@ -1364,3 +1364,96 @@ SFA_FUNC(088E516C, entry_by_dd124_or_398c) {
     c->r[29] += 0x10;
 }
 
+
+
+/* (entry): once only (the byte at 0x095239A6), when the entry's +8 is the count at 0x095239A5 less one,
+ * its eight bytes (+7 down to +0) copied into the column for it at 0x08B03F49 (seven apart), or into
+ * 0x08B03F50 when that is below zero; then the byte = 1 (leaf). */
+SFA_FUNC(088E50E4, copy_entry_column_once) {
+    c->r[10] = 0x09523980u;
+    ARG(1) = *B(c->r[10] + 38);
+    if (ARG(1) != 0) return;
+    if (ARG(0) == 0) return;
+    ARG(1) = *B(c->r[10] + 37);
+    ARG(2) = (uint32_t)S8(ARG(0) + 8);
+    ARG(1) -= 1;
+    c->r[9] = ARG(1) << 24;
+    c->r[9] = (uint32_t)((int32_t)c->r[9] >> 24);
+    int other = ARG(2) != c->r[9];
+    ARG(1) = 0x08B00000u;
+    if (other) return;
+    ARG(2) = c->r[9] + 0x31;
+    ARG(1) += 0x3F18;
+    ARG(2) += ARG(1);
+    ARG(1) = 0x08B03F50u;
+    c->r[8] = 7;
+    int more;
+    do {
+        ARG(3) = c->r[8] + ARG(0);
+        int neg = (int32_t)c->r[9] < 0;
+        ARG(3) = (uint32_t)S8(ARG(3));
+        if (neg) {
+            c->r[11] = c->r[8] + ARG(1);
+            *B(c->r[11]) = (uint8_t)ARG(3);
+        } else {
+            *B(ARG(2)) = (uint8_t)ARG(3);
+        }
+        c->r[8] -= 1;
+        more = (int32_t)c->r[8] >= 0;
+        ARG(2) -= 7;
+    } while (more);
+    ARG(0) = 1;
+    *B(c->r[10] + 38) = 1;
+}
+
+
+
+void f_088DD114(Cpu *c);
+void f_088DD380(Cpu *c);
+
+/* (league): for each player from the 0x088DD114 count down, its match against the opponent (by
+ * 0x08B03F50 and the 7-byte rows of 0x08B03EE0 at round +37 - 1) scored into the 0x08B03F18 rows: a
+ * 0x088DD380 result 4 is a win (1 / -1), 5 a loss (-1 / 1) (s0..s7, fp and ra kept at +20, 0x40 frame). */
+SFA_FUNC(088E4CF0, league_score_round) {
+    c->r[29] -= 0x40;
+    for (int k = 0; k < 8; k++) *W(c->r[29] + 20 + 4 * k) = c->r[16 + k];
+    *W(c->r[29] + 52) = c->r[30];
+    *W(c->r[29] + 56) = c->r[31];
+    f_088DD114(c);
+    if ((int32_t)c->r[17] >= 0) {
+        *W(c->r[29] + 16) = 0x08B03EE0u;
+
+        do {
+            ARG(0) = c->r[17];
+            f_088DD380(c);
+            ARG(1) = (uint32_t)S8(c->r[17] + c->r[16]);
+            ARG(1) = (uint32_t)S8(ARG(1) * 7 + c->r[19] + *W(c->r[29] + 16));
+            ARG(0) = c->r[2];
+            for (ARG(2) = 7; ; ) {
+                ARG(3) = (uint32_t)S8(ARG(2) + c->r[16]);
+                if (ARG(3) == ARG(1)) break;
+                ARG(2) -= 1;
+                if ((int32_t)ARG(2) < 0) { ARG(2) = 0; break; }
+            }
+            if (ARG(0) != 0) {
+                ARG(0) = *B(ARG(0) + 2);
+                uint32_t other = ARG(2) * 7 + c->r[19] + c->r[20];
+                if (ARG(0) == c->r[30]) {
+                    *B(c->r[18]) = (uint8_t)c->r[22];
+                    *B(other) = (uint8_t)c->r[21];
+                } else if (ARG(0) == c->r[23]) {
+                    *B(c->r[18]) = (uint8_t)c->r[21];
+                    *B(other) = (uint8_t)c->r[22];
+                } else {
+                    ARG(0) = ARG(2) << 3;
+                }
+            }
+            c->r[17] -= 1;
+            c->r[18] -= 7;
+        } while ((int32_t)c->r[17] >= 0);
+    }
+    for (int k = 0; k < 8; k++) c->r[16 + k] = *W(c->r[29] + 20 + 4 * k);
+    c->r[31] = *W(c->r[29] + 56);
+    c->r[29] += 0x40;
+}
+

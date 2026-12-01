@@ -224,3 +224,48 @@ SFA_FUNC(08824E74, next_when_four_372_clear) {
     *H(ARG(0) + 8) = (uint16_t)ARG(1);
 }
 
+
+
+void f_088679BC(Cpu *c);
+
+/* (fighter): its partner (+1168) gets +270 = 1 and step 1, 9, 0, 0 (+4..+7), it takes the partner's
+ * facing (+11), and goes to step 1, 9, 3, 0 when bits 4..9 of its +760 are 0x110 or 0x088679BC answers
+ * 1, else to step 1, 9, 3, 1 (s0..s4 kept, 0x30 frame). */
+SFA_FUNC(08862210, partner_step_1_9_by_79bc) {
+    c->r[29] -= 0x30;
+    c->r[5] = *W(ARG(0) + 1168);
+    *W(c->r[29] + 32) = c->r[20];
+    c->r[20] = 1;
+    *W(c->r[29] + 28) = c->r[19];
+    c->r[19] = 1;
+    *B(c->r[5] + 270) = 1;
+    *W(c->r[29] + 24) = c->r[18];
+    c->r[18] = 9;
+    *B(c->r[5] + 4) = 1;
+    *B(c->r[5] + 5) = 9;
+    *B(c->r[5] + 6) = 0;
+    *B(c->r[5] + 7) = 0;
+    c->r[6] = *H(ARG(0) + 760);
+    c->r[5] = *B(c->r[5] + 11);
+    *W(c->r[29] + 20) = c->r[17];
+    *B(ARG(0) + 11) = (uint8_t)c->r[5];
+    c->r[6] &= 0x3F0;
+    c->r[5] = 0x110;
+    c->r[17] = 3;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 36) = c->r[31];
+    c->r[16] = ARG(0);
+    int last = 1;
+    if (c->r[6] != c->r[5]) {
+        ARG(0) = c->r[16]; f_088679BC(c);
+        last = c->r[2] == c->r[20];
+    }
+    *B(c->r[16] + 4) = 1;
+    *B(c->r[16] + 5) = 9;
+    *B(c->r[16] + 6) = 3;
+    *B(c->r[16] + 7) = last ? 0 : 1;
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+

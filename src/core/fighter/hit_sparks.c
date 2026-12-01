@@ -150,3 +150,50 @@ SFA_FUNC(08875DBC, fighter_hit_spark) {
     *H(spark + 18) = (uint16_t)(((x1 - x2) >> 1) + x2);
     *H(spark + 22) = (uint16_t)(((y1 - y2) >> 1) + y2);
 }
+
+
+void f_08822EAC(Cpu *c);
+
+/* (owner, x, y): three objects 0x08822EAC (7, 2) owned by it (+88) with +9 and +73 cleared, +78 = 2, 1,
+ * 0 in turn, its +12, +13, +14 and +24, +86 = 5 and the target (x, y) in +112 / +114; r2 = 1, or 0 when
+ * one cannot be had (s0..s4 kept, 0x30 frame). */
+SFA_FUNC(0887FF58, spawn_three_7_targets) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 28) = c->r[19];
+    *W(c->r[29] + 32) = c->r[20];
+    c->r[20] = (uint32_t)(int32_t)(int16_t)c->r[5];
+    c->r[19] = (uint32_t)(int32_t)(int16_t)c->r[6];
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[18];
+    c->r[18] = 2;
+    c->r[17] = 5;
+    c->r[16] = ARG(0);
+    *W(c->r[29] + 36) = c->r[31];
+    c->r[2] = 1;
+    do {
+        ARG(0) = 7;
+        c->r[5] = 2; f_08822EAC(c);
+        ARG(0) = c->r[2];
+        if (ARG(0) == 0) { c->r[2] = 0; break; }
+        *B(ARG(0) + 9) = 0;
+        *B(ARG(0) + 12) = *B(c->r[16] + 12);
+        c->r[5] = *B(c->r[16] + 13);
+        *B(ARG(0) + 73) = 0;
+        *B(ARG(0) + 13) = (uint8_t)c->r[5];
+        *B(ARG(0) + 78) = (uint8_t)c->r[18];
+        *B(ARG(0) + 14) = *B(c->r[16] + 14);
+        c->r[18] -= 1;
+        c->r[5] = *H(c->r[16] + 24);
+        *H(ARG(0) + 86) = (uint16_t)c->r[17];
+        *H(ARG(0) + 24) = (uint16_t)c->r[5];
+        *W(ARG(0) + 88) = c->r[16];
+        *H(ARG(0) + 112) = (uint16_t)c->r[20];
+        *H(ARG(0) + 114) = (uint16_t)c->r[19];
+        c->r[2] = 1;
+    } while ((int32_t)c->r[18] >= 0);
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+

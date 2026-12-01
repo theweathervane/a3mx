@@ -370,3 +370,57 @@ SFA_FUNC(088271DC, fight_over) {
     }
     c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; c->r[29] += 0x30;
 }
+
+
+void f_08831924(Cpu *c);
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (pick, -, fighter, list): the list's index (+1) one up and the fighter's +338, +386, +376 and +439
+ * from the entry bytes 3, 6, 9 and 12 past it, +420, +114 and +112 = 0x90; with +441 clear +422 its
+ * +366, else +366 and +422 = 0x90 when the pick's +119 or +137 is set (+366 cleared alone with +313 set,
+ * both cleared otherwise); then +357 cleared and 0x08831924 (0x20 frame). */
+SFA_FUNC(08827668, next_pick_setup_1924) {
+    c->r[29] -= 0x20;
+    c->r[5] = c->r[7];
+    c->r[7] = (uint32_t)S8(c->r[5] + 1) + 1;
+    c->r[8] = (uint32_t)((int32_t)(c->r[7] << 24) >> 24);
+    *B(c->r[5] + 1) = (uint8_t)c->r[7];
+    c->r[8] += c->r[5];
+    c->r[7] = (uint32_t)S8(c->r[8] + 3);
+    *B(c->r[6] + 338) = (uint8_t)c->r[7];
+    c->r[7] = (uint32_t)S8(c->r[8] + 6);
+    *B(c->r[6] + 386) = (uint8_t)c->r[7];
+    c->r[9] = (uint32_t)S8(c->r[8] + 9);
+    *B(c->r[6] + 376) = (uint8_t)c->r[9];
+    c->r[7] = 0x90;
+    c->r[8] = (uint32_t)S8(c->r[8] + 12);
+    *H(c->r[6] + 420) = 0x90;
+    *B(c->r[6] + 439) = (uint8_t)c->r[8];
+    *H(c->r[6] + 114) = 0x90;
+    c->r[8] = (uint32_t)S8(c->r[6] + 441);
+    *W(c->r[29] + 16) = c->r[31];
+    *H(c->r[6] + 112) = 0x90;
+    if (c->r[8] == 0) {
+        ARG(0) = (uint32_t)S16(c->r[6] + 366);
+        *H(c->r[6] + 422) = (uint16_t)ARG(0);
+    } else {
+        c->r[8] = (uint32_t)S8(c->r[6] + 313);
+        if (c->r[8] != 0) {
+            *H(c->r[6] + 366) = 0;
+        } else {
+            c->r[8] = (uint32_t)S8(ARG(0) + 119);
+            int on = c->r[8] != 0;
+            if (!on) {
+                ARG(0) = (uint32_t)S8(ARG(0) + 137);
+                on = ARG(0) != 0;
+            }
+            *H(c->r[6] + 366) = on ? 0x90 : 0;
+            *H(c->r[6] + 422) = on ? 0x90 : 0;
+        }
+    }
+    *B(c->r[6] + 357) = 0;
+    ARG(0) = c->r[6]; f_08831924(c);
+    frame_out(c);
+}
+

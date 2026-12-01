@@ -450,3 +450,227 @@ SFA_FUNC(089E2FFC, tail_pair_ceb0) {
     c->r[29] += 0x30;
 }
 
+
+
+void f_089ED490(Cpu *c);
+void f_089EDAC0(Cpu *c);
+
+/* (tail, s0 a request, s4 a bank number): bank s4 of the 0xA414-byte banks at 0x08D52380, with both its
+ * data (+0) and size (+4) set, opened by 0x089ED490 (bank + 0xC, data, size) into +8 and each of its 128
+ * 0x148-byte entries with a name (+20 of the entry) found in it by 0x089EDAC0 (entry + 0x1C, name, +8)
+ * into the entry's +24; then the request's callback (+12, not 0 or -1) with its +16; r2 = 0 and the
+ * caller's s0..s5 and ra back and its 0x30 frame gone. */
+SFA_FUNC(089E2CA4, open_bank_a414_then_callback) {
+    ARG(0) = 0xA414;
+    { int64_t m = (int64_t)(int32_t)c->r[20] * (int32_t)ARG(0); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
+    c->r[18] = 0x08D52380u;
+    c->r[17] = c->lo;
+    c->r[19] = c->r[17] + c->r[18];
+    c->r[20] = *W(c->r[19] + 4);
+    if (c->r[20] != 0) {
+        ARG(0) = *W(c->r[19]);
+        c->r[5] = ARG(0);
+        if (ARG(0) != 0) {
+            c->r[21] = c->r[17];
+            ARG(0) = c->r[21] + c->r[18] + 0xC;
+            c->r[6] = c->r[20]; f_089ED490(c);
+            c->r[20] = c->r[18] + 0x1C;
+            *W(c->r[19] + 8) = c->r[2];
+            c->r[17] = 0;
+            c->r[18] = c->r[21] + c->r[18];
+            c->r[20] = c->r[21] + c->r[20];
+            do {
+                ARG(0) = *W(c->r[18] + 20);
+                c->r[5] = ARG(0);
+                if (ARG(0) != 0) {
+                    c->r[6] = *W(c->r[19] + 8);
+                    ARG(0) = c->r[20]; f_089EDAC0(c);
+                    *W(c->r[18] + 24) = c->r[2];
+                }
+                c->r[17] += 1;
+                c->r[18] += 0x148;
+                ARG(0) = (int32_t)c->r[17] < 128;
+                c->r[20] += 0x148;
+            } while (ARG(0) != 0);
+        }
+    }
+    ARG(0) = *W(c->r[16] + 12);
+    c->r[5] = 0xFFFFFFFFu;
+    if (ARG(0) != 0) {
+        int none = ARG(0) == c->r[5];
+        c->r[5] = ARG(0);
+        if (!none) {
+            ARG(0) = *W(c->r[16] + 16);
+            rt_call_indirect(c, c->r[5]);
+        }
+    }
+    c->r[2] = 0;
+    for (int k = 0; k < 6; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+
+
+/* (tail, a0 a count, s0 the request, s4 a bank number): with a count below the header word (the
+ * request's +4) and the header 'PPHD' (0x44485050) with a size (+8) below 4096, bank s4 of the 0x1204-byte
+ * banks at 0x08ACCEE0 gets its entry count (+20 - +16 + 1 of its +24 header) in +4096 and the offset of
+ * each entry (its +8 stride from +0x20) from +4100; then the request's callback (+12, not 0 or -1) with
+ * its +16; r2 = 0 and the caller's s0..s5 and ra back and its 0x30 frame gone. */
+SFA_FUNC(089E2D34, bank_index_pphd_then_callback) {
+    ARG(1) = *W(c->r[16] + 4);
+    ARG(2) = ARG(0);
+    ARG(0) = *W(ARG(1));
+    ARG(1) = (int32_t)ARG(2) < (int32_t)ARG(0);
+    int below = ARG(1) != 0;
+    ARG(1) = 0x44480000u;
+    if (below) {
+        ARG(1) += 0x5050;
+        if (ARG(0) == ARG(1)) {
+            ARG(0) = (int32_t)*W(c->r[16] + 8) < 4096;
+            int fits = ARG(0) != 0;
+            ARG(0) = c->r[20] << 2;
+            if (fits) {
+                ARG(1) = ARG(0);
+                ARG(0) <<= 7;
+                ARG(0) <<= 3;
+                c->r[20] += ARG(0);
+                ARG(0) = 0x08ACCEE0u;
+                c->r[8] = c->r[20] + ARG(0);
+                ARG(1) = *W(c->r[8] + 24);
+                ARG(1) = c->r[20] + ARG(1) + ARG(0);
+                ARG(2) = *W(ARG(1) + 20);
+                c->r[9] = *W(ARG(1) + 16);
+                ARG(3) = 0;
+                ARG(2) = ARG(2) - c->r[9] + 1;
+                *W(c->r[8] + 4096) = ARG(2);
+                c->r[8] = (int32_t)ARG(3) < (int32_t)ARG(2);
+                int any = c->r[8] != 0;
+                c->r[8] = ARG(0);
+                if (any) {
+                    ARG(0) = ARG(1) + 0x20;
+                    c->r[20] += c->r[8];
+                    do {
+                        c->r[8] = *W(ARG(1) + 8);
+                        { int64_t m = (int64_t)(int32_t)c->r[8] * (int32_t)ARG(3); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
+                        ARG(3) += 1;
+                        c->r[8] = (int32_t)ARG(3) < (int32_t)ARG(2);
+                        c->r[9] = ARG(0) + c->lo;
+                        *W(c->r[20] + 4100) = c->r[9];
+                        c->r[20] += 4;
+                    } while (c->r[8] != 0);
+                }
+            }
+        }
+    }
+    ARG(0) = *W(c->r[16] + 12);
+    ARG(1) = 0xFFFFFFFFu;
+    if (ARG(0) != 0) {
+        int none = ARG(0) == ARG(1);
+        ARG(1) = ARG(0);
+        if (!none) {
+            ARG(0) = *W(c->r[16] + 16);
+            rt_call_indirect(c, ARG(1));
+        }
+    }
+    c->r[2] = 0;
+    for (int k = 0; k < 6; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_089ED490(Cpu *c);
+void f_089EDAC0(Cpu *c);
+
+/* The bank entry's set-up after its two words were checked (r5 / r6 its first and second word): the
+ * entry at 0x08D52380 + s1 opened by 0x089ED490 (its +0x0C, into +8) and its 128 0x148-byte tracks
+ * (from +0x1C) each with a +20 word started by 0x089EDAC0 (into +24); rk keeps the offset, rcur walks
+ * the tracks, re is the entry. */
+static void bank_entry_open(Cpu *c, int re, int rk, int rcur, uint32_t ra_open, uint32_t ra_track) {
+    c->r[rk] = c->r[17];
+    ARG(0) = c->r[18] + 0xC + c->r[rk];
+    c->r[31] = ra_open; f_089ED490(c);
+    uint32_t base = c->r[18], k = c->r[rk];
+    ARG(0) = base + 0x1C;
+    *W(c->r[re] + 8) = c->r[2];
+    c->r[rcur] = k + base + 0x1C;
+    do {
+        ARG(0) = *W(c->r[18] + 20);
+        ARG(1) = ARG(0);
+        if (ARG(0) != 0) {
+            ARG(2) = *W(c->r[re] + 8);
+            ARG(0) = c->r[rcur];
+            c->r[31] = ra_track; f_089EDAC0(c);
+            *W(c->r[18] + 24) = c->r[2];
+        }
+        c->r[17] += 1;
+        c->r[18] += 0x148;
+        ARG(0) = (int32_t)c->r[17] < 128;
+        c->r[rcur] += 0x148;
+    } while (ARG(0) != 0);
+}
+
+/* (tail, s0 the request, s4 the bank, a0 / r5 the two versions): a bank whose version (+4 word's
+ * first) is past r5 and is 'DHPP'-tagged (0x44485050), or not past a0, gets its 0xA414-byte entry
+ * opened (bank_entry_open) when both its words are set; then the request's +12 callback (not 0 / -1)
+ * runs with its +16; r2 0 (s0..s5 and ra back from +16, 0x30 frame). */
+SFA_FUNC(089E2BDC, bank_open_then_callback) {
+    c->r[6] = *W(c->r[16] + 4);
+    c->r[7] = c->r[5];
+    c->r[5] = *W(c->r[6]);
+    c->r[6] = (int32_t)c->r[7] < (int32_t)c->r[5];
+    int past = c->r[6] != 0;
+    ARG(0) = (int32_t)ARG(0) < (int32_t)c->r[5];
+    int open_second = 0;
+    if (!past) {
+        if (ARG(0) == 0) { ARG(0) = 0xA414; open_second = 1; }
+        else goto callback;
+    } else {
+        int tagged = c->r[5] == 0x44485050u;
+        ARG(0) = 0xA414;
+        if (!tagged) open_second = 1;
+        else {
+            { int64_t m = (int64_t)(int32_t)c->r[20] * (int32_t)ARG(0); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
+            c->r[18] = 0x08D52380u;
+            c->r[17] = c->lo;
+            c->r[20] = c->r[17] + c->r[18];
+            ARG(0) = *W(c->r[20]);
+            if (ARG(0) == 0) goto callback;
+            c->r[5] = *W(c->r[20] + 4);
+            c->r[6] = c->r[5];
+            if (c->r[5] == 0) goto callback;
+            c->r[5] = ARG(0);
+            bank_entry_open(c, 20, 19, 19, 0x089E2C58u, 0x089E2C84u);
+            goto callback;
+        }
+    }
+    if (open_second) {
+        { int64_t m = (int64_t)(int32_t)c->r[20] * (int32_t)ARG(0); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
+        c->r[18] = 0x08D52380u;
+        c->r[17] = c->lo;
+        c->r[19] = c->r[17] + c->r[18];
+        c->r[20] = *W(c->r[19] + 4);
+        if (c->r[20] == 0) goto callback;
+        ARG(0) = *W(c->r[19]);
+        c->r[5] = ARG(0);
+        if (ARG(0) == 0) goto callback;
+        c->r[6] = c->r[20];
+        bank_entry_open(c, 19, 21, 20, 0x089E2CE8u, 0x089E2D14u);
+    }
+callback:
+    ARG(0) = *W(c->r[16] + 12);
+    c->r[5] = 0xFFFFFFFFu;
+    if (ARG(0) != 0 && ARG(0) != c->r[5]) {
+        c->r[5] = ARG(0);
+        uint32_t t = c->r[5];
+        ARG(0) = *W(c->r[16] + 16);
+        rt_call_indirect(c, t);
+    }
+    c->r[2] = 0;
+    for (int k = 0; k < 6; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+

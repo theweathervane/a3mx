@@ -509,3 +509,149 @@ SFA_FUNC(088188A8, by_buttons_8180_step_88a8) {
     frame_s0_out(c);
 }
 
+
+
+void f_0880A39C(Cpu *c);
+void f_08822934(Cpu *c);
+void f_08822EAC(Cpu *c);
+void f_08823304(Cpu *c);
+void f_08823338(Cpu *c);
+void f_088D2B54(Cpu *c);
+
+static void frame_s0_out_tails458(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (rec): +2 = 1, +4 = 0x4F, +3 cleared, then 0x0880A39C, 0x08822934, 0x08823304, 0x088D2B54, new
+ * objects 0x08822EAC (0x99, 12) and (0x99, 13), 0x08823338 (0x18, k) for k 0..2 and 0x08823338 (6,
+ * 0x10) and (6, 0x19) (s0 kept, 0x20 frame). */
+SFA_FUNC(0881817C, start_scene_objects) {
+    c->r[29] -= 0x20;
+    c->r[5] = 1;
+    c->r[6] = 0x4F;
+    *B(ARG(0) + 2) = 1;
+    *B(ARG(0) + 4) = 0x4F;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    *B(ARG(0) + 3) = 0; f_0880A39C(c);
+    f_08822934(c);
+    f_08823304(c);
+    f_088D2B54(c);
+    ARG(0) = 0x99; c->r[5] = 0xC; f_08822EAC(c);
+    ARG(0) = 0x99; c->r[5] = 0xD; f_08822EAC(c);
+    c->r[16] = 0;
+    ARG(0) = 0x18;
+    int more;
+    do {
+        c->r[5] = c->r[16]; f_08823338(c);
+        c->r[16] = (c->r[16] + 1) & 0xFF;
+        more = (int32_t)c->r[16] < 3;
+        ARG(0) = 0x18;
+    } while (more);
+    ARG(0) = 6; c->r[5] = 0x10; f_08823338(c);
+    ARG(0) = 6; c->r[5] = 0x19; f_08823338(c);
+    frame_s0_out_tails458(c);
+}
+
+
+
+void f_0880A39C(Cpu *c);
+void f_08822934(Cpu *c);
+void f_08822EAC(Cpu *c);
+void f_08823304(Cpu *c);
+void f_08823338(Cpu *c);
+void f_088D2B54(Cpu *c);
+
+static void frame_s0_out_tails464(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (rec): 0x0880A39C, 0x08822934, 0x08823304, 0x088D2B54, new objects 0x08822EAC (0x99, 12) and (0x99,
+ * 13), 0x08823338 (0x18, 0), (0x18, 1) and (6, k) for k 0x10, 0x19, 0x11..0x14, then +2 = 2, +4 = 0x34
+ * and +9 = -1 (s0 kept, 0x20 frame). */
+SFA_FUNC(088187DC, start_scene_objects_b) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    f_0880A39C(c);
+    f_08822934(c);
+    f_08823304(c);
+    f_088D2B54(c);
+    ARG(0) = 0x99; c->r[5] = 0xC; f_08822EAC(c);
+    ARG(0) = 0x99; c->r[5] = 0xD; f_08822EAC(c);
+    static const uint32_t a[8] = { 0x18, 0x18, 6, 6, 6, 6, 6, 6 };
+    static const uint32_t k[8] = { 0, 1, 0x10, 0x19, 0x11, 0x12, 0x13, 0x14 };
+    static const uint32_t b[8] = { 0x0881882Cu, 0x08818838u, 0x08818844u, 0x08818850u,
+                                   0x0881885Cu, 0x08818868u, 0x08818874u, 0x08818880u };
+    for (int i = 0; i < 8; i++) { ARG(0) = a[i]; c->r[5] = k[i]; c->r[31] = b[i]; f_08823338(c); }
+    ARG(0) = 2;
+    c->r[5] = 0x34;
+    *B(c->r[16] + 2) = 2;
+    ARG(0) = 0xFFFFFFFFu;
+    *B(c->r[16] + 4) = 0x34;
+    *B(c->r[16] + 9) = 0xFF;
+    frame_s0_out_tails464(c);
+}
+
+
+
+void f_0880A6CC(Cpu *c);
+void f_0881781C(Cpu *c);
+void f_0887C4CC(Cpu *c);
+
+/* (menu): the three-line choice (+1) moved by the pad word 0x08B014D8 (bit 8 up, bit 4 down, wrapped
+ * 0..2; sound 0x38), bit 0x100 cancels (sound 0x2F, +0 4), 0x8080 confirms (sound 0x39, +0 the choice
+ * + 2, 0x0881781C); then the three texts 0x089FE080 / 0x089FE088 / 0x089FE090 at (0x98, 0x68 / 0x88 /
+ * 0xA8) lit from the choice's row of 0x08A077E4 (s0, s1 and ra kept at +32, 0x30 frame). */
+SFA_FUNC(0881753C, three_choice_menu) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 36) = c->r[17];
+    c->r[17] = 0x08B00000u;
+    c->r[5] = *W(c->r[17] + 5336);
+    *W(c->r[29] + 32) = c->r[16];
+    c->r[16] = ARG(0);
+    *W(c->r[29] + 40) = c->r[31];
+    if (c->r[5] & 8) {
+        *B(c->r[16] + 1) = (uint8_t)((uint32_t)S8(c->r[16] + 1) - 1);
+        if (S8(c->r[16] + 1) < 0) *B(c->r[16] + 1) = 2;
+    }
+    if (*W(c->r[17] + 5336) & 4) {
+        *B(c->r[16] + 1) = (uint8_t)((uint32_t)S8(c->r[16] + 1) + 1);
+        if (!(S8(c->r[16] + 1) < 3)) *B(c->r[16] + 1) = 0;
+    }
+    ARG(0) = *W(c->r[17] + 5336);
+    if (ARG(0) & 0xC) {
+        ARG(0) = 0; c->r[5] = 0x38; c->r[6] = 0xC0;
+        f_0887C4CC(c);
+        ARG(0) = *W(c->r[17] + 5336);
+    }
+    c->r[5] = ARG(0) & 0x100;
+    ARG(0) &= 0x8080;
+    if (c->r[5] != 0) {
+        ARG(0) = 0; c->r[5] = 0x2F; c->r[6] = 0xC0;
+        f_0887C4CC(c);
+        *B(c->r[16]) = 4;
+    } else if (ARG(0) != 0) {
+        ARG(0) = 0; c->r[5] = 0x39; c->r[6] = 0xC0;
+        f_0887C4CC(c);
+        ARG(0) = (uint32_t)S8(c->r[16] + 1) + 2;
+        *B(c->r[16]) = (uint8_t)ARG(0);
+        f_0881781C(c);
+    }
+    static const uint32_t txt[3] = { 0x089FE080u, 0x089FE088u, 0x089FE090u };
+    static const uint32_t ra[3] = { 0x08817654u, 0x08817680u, 0x088176ACu };
+    c->r[17] = 0x08A077E4u;
+    for (int k = 0; k < 3; k++) {
+        c->r[8] = *B((uint32_t)S8(c->r[16] + 1) * 3 + c->r[17] + (uint32_t)k);
+        ARG(0) = txt[k]; c->r[5] = 2; c->r[6] = 0x98; c->r[7] = 0x68 + 0x20 * (uint32_t)k;
+        c->r[31] = ra[k]; f_0880A6CC(c);
+    }
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[17] = *W(c->r[29] + 36);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+

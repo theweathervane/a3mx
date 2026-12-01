@@ -265,3 +265,54 @@ SFA_FUNC(0881C82C, stage_floor_bison) {
     f_0881C5A8(c);
     c->r[29] += 0x50;
 }
+
+
+/* (mask): the word blocks at 0x092E8A00 cleared by mask bits: bit 0 the first 0x800 words, bit 1 the
+ * next 0x800, bit 2 the 0x200 after (leaf). */
+SFA_FUNC(088198F8, clear_word_blocks_by_mask) {
+    ARG(1) = ARG(0) & 1;
+    ARG(3) = 0;
+    if (ARG(1) != 0) {
+        ARG(2) = 0x092E8A00u;
+        ARG(1) = 0;
+        int more;
+        do {
+            *W(ARG(2)) = ARG(3);
+            ARG(1) += 1;
+            c->r[8] = (int32_t)ARG(1) < 2048;
+            more = c->r[8] != 0;
+            ARG(2) += 4;
+        } while (more);
+    }
+    ARG(1) = ARG(0) & 2;
+    int b1 = ARG(1) != 0;
+    ARG(2) = 0x092F0000u;
+    if (b1) {
+        ARG(2) = 0x092E8A00u + 0x2000;
+        ARG(1) = 0;
+        int more;
+        do {
+            *W(ARG(2)) = ARG(3);
+            ARG(1) += 1;
+            c->r[8] = (int32_t)ARG(1) < 2048;
+            more = c->r[8] != 0;
+            ARG(2) += 4;
+        } while (more);
+    }
+    ARG(0) &= 4;
+    int b2 = ARG(0) != 0;
+    ARG(0) = 0x092F0000u;
+    if (b2) {
+        ARG(2) = 0x092E8A00u + 0x4000;
+        ARG(1) = 0;
+        int more;
+        do {
+            *W(ARG(2)) = ARG(3);
+            ARG(1) += 1;
+            ARG(0) = (int32_t)ARG(1) < 512;
+            more = ARG(0) != 0;
+            ARG(2) += 4;
+        } while (more);
+    }
+}
+

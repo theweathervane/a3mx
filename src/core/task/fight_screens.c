@@ -716,3 +716,190 @@ SFA_FUNC(08838264, rec_12_by_side) {
     *B(ARG(1) + 12) = (uint8_t)ARG(0);
 }
 
+
+
+/* (fighter, obj): when the settings at 0x09517A78 have +857 set and bits 0..4 of +858 all set: with
+ * +856 at 5 (or below 5 with the word +8 of the side block for the fighter's +53 bit 0 (0x0935887C clear,
+ * 0x09358528 set) under 0x2DC6C0) the obj's +150 cleared (set to 1 at 5), its +70 = 1 and the side
+ * block's +58 = 1 (leaf). */
+SFA_FUNC(088384B4, by_settings_flag_150_70) {
+    ARG(3) = 0x09517A78u;
+    ARG(2) = (uint32_t)S8(ARG(3) + 857);
+    c->r[9] = 0;
+    if (ARG(2) == 0) return;
+    c->r[8] = (uint32_t)S8(ARG(3) + 858);
+    ARG(2) = 1;
+    c->r[10] = 1;
+    for (;;) {
+        c->r[10] = c->r[8] & c->r[10];
+        c->r[9] += 1;
+        if (c->r[10] == 0) return;
+        c->r[10] = (int32_t)c->r[9] < 5;
+        int more = c->r[10] != 0;
+        c->r[10] = ARG(2) << (c->r[9] & 31);
+        if (!more) break;
+    }
+    ARG(0) = (uint32_t)S8(ARG(0) + 53);
+    c->r[8] = 0x09360000u;
+    c->r[9] = ARG(0) & 1;
+    ARG(0) = c->r[9] == 0 ? 0x0935887Cu : 0x09358528u;
+    c->r[8] = (uint32_t)S8(ARG(3) + 856);
+    c->r[8] = (int32_t)c->r[8] < 5;
+    if (c->r[8] == 0) {
+        *B(ARG(1) + 150) = 0;
+    } else {
+        c->r[8] = *W(ARG(0) + 8);
+        c->r[9] = 0x2DC6C0;
+        c->r[8] = c->r[8] < c->r[9];
+        if (c->r[8] == 0) return;
+        *B(ARG(1) + 150) = 0;
+    }
+    ARG(3) = (uint32_t)S8(ARG(3) + 856);
+    c->r[8] = 5;
+    if (ARG(3) == c->r[8]) *B(ARG(1) + 150) = 1;
+    *B(ARG(1) + 70) = 1;
+    *B(ARG(0) + 58) = 1;
+}
+
+
+
+void f_08826424(Cpu *c);
+void f_08836F24(Cpu *c);
+
+/* (the tail of a round start; a0 a fighter, s0 the round, s1 the round block, s2 a value): the
+ * fighter's +422 its +366, 0x08826424 (block, round), with the round's +13 clear +28 = 0x3C and +29, +30
+ * = 3; the block's +6 one up and +8 cleared, the round's +14 and +7 and the block's +43 = s2, the block's
+ * +72 = -1, the round's +45 and the four fighters' +237 cleared and 0x08836F24; then the caller's s0..s3
+ * and ra back and its 0x30 frame gone. */
+SFA_FUNC(0883815C, round_start_tail_6424_6f24) {
+    ARG(1) = (uint32_t)S16(ARG(0) + 366);
+    *H(ARG(0) + 422) = (uint16_t)ARG(1);
+    ARG(0) = c->r[17];
+    ARG(1) = c->r[16]; f_08826424(c);
+    ARG(0) = (uint32_t)S8(c->r[16] + 13);
+    int set = ARG(0) != 0;
+    ARG(0) = 0x3C;
+    if (!set) {
+        ARG(1) = 3;
+        *B(c->r[16] + 28) = 0x3C;
+        *B(c->r[16] + 29) = 3;
+        *B(c->r[16] + 30) = 3;
+    }
+    ARG(0) = *H(c->r[17] + 6);
+    *H(c->r[17] + 8) = 0;
+    ARG(0) += 1;
+    *H(c->r[17] + 6) = (uint16_t)ARG(0);
+    *B(c->r[16] + 14) = (uint8_t)c->r[18];
+    ARG(0) = 0xFFFFFFFFu;
+    *B(c->r[17] + 43) = (uint8_t)c->r[18];
+    *B(c->r[17] + 72) = 0xFF;
+    *B(c->r[16] + 7) = (uint8_t)c->r[18];
+    *B(c->r[16] + 45) = 0;
+    *B(0x092E3EA0u + 237) = 0;
+    *B(0x092E4338u + 237) = 0;
+    *B(0x092E47D0u + 237) = 0;
+    ARG(0) = 0x092E4C68u;
+    *B(ARG(0) + 237) = 0; f_08836F24(c);
+    for (int k = 0; k < 4; k++) c->r[16 + k] = *W(c->r[29] + 24 + 4 * k);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+
+
+/* (obj, other): +4 one up; its +47 cleared while +904 of 0x09517A78 is 0, 3 with the other's +79 set,
+ * else at +904 = 2 it is 2 and the pad for the side picked by bit 0 of +53 (0x09517A28 from 0x092E3EA0,
+ * else 0x09517A50 from 0x092E4338) takes its +338 (+3), +386 (+6) and +376 (+9) with +0 cleared, and else
+ * 0; then 3 unless +906 is set (not -1). */
+SFA_FUNC(08837E78, pick_47_by_904_pad) {
+    *H(ARG(0) + 4) = (uint16_t)(*H(ARG(0) + 4) + 1);
+    ARG(3) = 0x09517A78u;
+    c->r[8] = (uint32_t)S8(ARG(3) + 904);
+    ARG(2) = 3;
+    if (c->r[8] == 0) {
+        *B(ARG(0) + 47) = 0;
+    } else {
+        ARG(1) = (uint32_t)S8(ARG(1) + 79);
+        if (ARG(1) != 0) {
+            *B(ARG(0) + 47) = 3;
+        } else {
+            ARG(1) = 2;
+            if (c->r[8] != ARG(1)) {
+                *B(ARG(0) + 47) = 0;
+            } else {
+                c->r[8] = (uint32_t)S8(ARG(0) + 53);
+                *B(ARG(0) + 47) = 2;
+                ARG(1) = c->r[8] & 1;
+                if (ARG(1) != 0) { c->r[9] = 0x092E3EA0u; c->r[8] = 0x09517A28u; }
+                else { c->r[9] = 0x092E4338u; c->r[8] = 0x09517A50u; }
+                *B(c->r[8] + 3) = (uint8_t)S8(c->r[9] + 338);
+                *B(c->r[8] + 6) = (uint8_t)S8(c->r[9] + 386);
+                ARG(1) = (uint32_t)S8(c->r[9] + 376);
+                *B(c->r[8]) = 0;
+                *B(c->r[8] + 9) = (uint8_t)ARG(1);
+            }
+        }
+    }
+    c->r[9] = (uint32_t)S8(ARG(0) + 47);
+    if (c->r[9] == ARG(2)) return;
+    ARG(1) = (uint32_t)S8(ARG(3) + 906);
+    ARG(3) = 0xFFFFFFFFu;
+    if (ARG(1) != ARG(3)) return;
+    *B(ARG(0) + 47) = 3;
+}
+
+
+
+void f_08822AEC(Cpu *c);
+void f_088386B0(Cpu *c);
+
+/* (mode, pad): 0x088386B0, then the side (+53) noted in +41 and +57 and its block (0x092E3EA0 /
+ * 0x092E4338) reset (+407 1, +336 2, flags clear, 0x08822AEC, +388 0); the mode's +58 and +43 set, the
+ * pad's flags clear, pages +2 2 and +4 5 and the halves +6..+22 cleared (s0..s3 and ra kept at +16,
+ * 0x30 frame). */
+SFA_FUNC(08837CC4, mode_side_reset) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = c->r[5];
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[18];
+    *W(c->r[29] + 28) = c->r[19];
+    *W(c->r[29] + 32) = c->r[31];
+    c->r[17] = ARG(0);
+    f_088386B0(c);
+    ARG(0) = (uint32_t)S8(c->r[17] + 53);
+    c->r[5] = ARG(0) & 1;
+    c->r[18] = c->r[5] ? 0x092E3EA0u : 0x092E4338u;
+    *B(c->r[17] + 41) = (uint8_t)ARG(0);
+    *B(c->r[17] + 57) = (uint8_t)ARG(0);
+    c->r[19] = 1;
+    static const uint16_t clear[] = { 412, 432, 413, 431, 428, 385, 430, 356, 451, 374, 373 };
+    for (unsigned k = 0; k < sizeof clear / sizeof clear[0]; k++) *B(c->r[18] + clear[k]) = 0;
+    *B(c->r[18] + 407) = 1;
+    *H(c->r[18] + 426) = 0;
+    *B(c->r[18] + 336) = 2;
+    ARG(0) = c->r[18]; f_08822AEC(c);
+    *W(c->r[18] + 388) = 0;
+    *B(c->r[17] + 58) = 1;
+    *B(c->r[16] + 67) = 0;
+    *B(c->r[17] + 43) = 1;
+    *B(c->r[17] + 38) = 0;
+    *B(c->r[16] + 59) = 0;
+    *B(c->r[16] + 45) = 0;
+    *B(c->r[16] + 36) = 0;
+    *B(c->r[17] + 72) = 0;
+    *B(c->r[16] + 81) = 0;
+    *B(c->r[17] + 69) = 0;
+    *B(c->r[17] + 43) = 1;
+    *H(c->r[17] + 2) = 2;
+    *H(c->r[17] + 4) = 5;
+    for (int k = 6; k <= 22; k += 2) *H(c->r[17] + k) = 0;
+    ARG(0) = 2; c->r[5] = 5;
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+

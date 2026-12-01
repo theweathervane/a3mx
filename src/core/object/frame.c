@@ -264,3 +264,79 @@ SFA_FUNC(088214E8, object_draw_if_on_screen_margin) {
     c->r[29] += 0x20;
     c->r[16] = s16; c->r[17] = s17;
 }
+
+
+/* (): flags cleared: 0x092E29F8..FA, 0x092E2898..99, 0x092E2488..8B, 0x092E22F8..F9, 0x095177C0..C1
+ * and the eight at 0x092E29A8 (leaf). */
+SFA_FUNC(08822568, clear_flag_blocks) {
+    ARG(0) = 0x092E0000u;
+    ARG(1) = ARG(0) + 0x29F8;
+    *B(ARG(1) + 2) = 0;
+    *B(ARG(1) + 1) = 0;
+    *B(ARG(0) + 10744) = 0;
+    ARG(1) = ARG(0) + 0x2898;
+    *B(ARG(1) + 1) = 0;
+    *B(ARG(0) + 10392) = 0;
+    ARG(1) = ARG(0) + 0x2488;
+    *B(ARG(1) + 3) = 0;
+    *B(ARG(1) + 2) = 0;
+    *B(ARG(1) + 1) = 0;
+    *B(ARG(0) + 9352) = 0;
+    ARG(1) = ARG(0) + 0x22F8;
+    *B(ARG(1) + 1) = 0;
+    *B(ARG(0) + 8952) = 0;
+    ARG(0) = 0x09510000u;
+    *B(ARG(0) + 30657) = 0;
+    *B(ARG(0) + 30656) = 0;
+    ARG(0) = 0x092E29B0u;
+    ARG(1) = 8;
+    int more;
+    do {
+        ARG(0) -= 1;
+        ARG(1) -= 1;
+        more = ARG(1) != 0;
+        *B(ARG(0)) = 0;
+    } while (more);
+}
+
+
+
+void f_089F3430(Cpu *c);
+
+/* (base, x, words): the sixteen 8-byte pairs at words copied into the 0x20-strided column of base picked
+ * by ((x - base) >> 7) & 0xFF from the 16-entry offset table 0x08A04BA0 (copied to the stack first; s0..s2
+ * and ra kept at +80, 0x60 frame). */
+SFA_FUNC(0880EC54, copy_pairs_to_column) {
+    c->r[29] -= 0x60;
+    *W(c->r[29] + 80) = c->r[16];
+    *W(c->r[29] + 84) = c->r[17];
+    *W(c->r[29] + 88) = c->r[18];
+    c->r[17] = c->r[5];
+    c->r[16] = c->r[6];
+    c->r[18] = ARG(0);
+    ARG(0) = c->r[29] + 0x10; c->r[5] = 0x08A04BA0u; c->r[6] = 0x40;
+    *W(c->r[29] + 92) = c->r[31];
+    f_089F3430(c);
+    ARG(0) = (((c->r[17] - c->r[18]) >> 7) & 0xFF) << 2;
+    ARG(0) = *W(c->r[29] + ARG(0) + 16);
+    c->r[7] = *W(c->r[16] + 4);
+    c->r[6] = *W(c->r[16]);
+    ARG(0) = c->r[18] + ARG(0);
+    *W(ARG(0) + 4) = c->r[7];
+    c->r[5] = c->r[16] + 8;
+    *W(ARG(0)) = c->r[6];
+    for (int k = 1; k < 16; k++) {
+        c->r[7] = *W(c->r[5] + 4);
+        c->r[6] = *W(c->r[5]);
+        ARG(0) += 0x20;
+        *W(ARG(0) + 4) = c->r[7];
+        if (k < 15) c->r[5] += 8;
+        *W(ARG(0)) = c->r[6];
+    }
+    c->r[16] = *W(c->r[29] + 80);
+    c->r[17] = *W(c->r[29] + 84);
+    c->r[18] = *W(c->r[29] + 88);
+    c->r[31] = *W(c->r[29] + 92);
+    c->r[29] += 0x60;
+}
+

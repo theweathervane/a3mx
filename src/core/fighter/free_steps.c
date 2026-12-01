@@ -482,3 +482,121 @@ SFA_FUNC(0885A458, down_wait_crouch) { lying_down(c, ARG(0), f_08864740); }
 
 /* (fighter): lying down, then standing. */
 SFA_FUNC(0885A66C, down_wait_stand) { lying_down(c, ARG(0), f_0886469C); }
+
+
+void f_0886163C(Cpu *c);
+void f_08861848(Cpu *c);
+void f_08861D5C(Cpu *c);
+void f_08861D78(Cpu *c);
+void f_08861E94(Cpu *c);
+void f_08861EDC(Cpu *c);
+void f_08862484(Cpu *c);
+void f_088639C0(Cpu *c);
+void f_088639CC(Cpu *c);
+void f_08863B40(Cpu *c);
+void f_08863D4C(Cpu *c);
+void f_0886469C(Cpu *c);
+void f_08864740(Cpu *c);
+
+static void frame_s0_out(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): with +373 set 0x0886469C once bit 7 of +75 is set, else +11 = +697 and 0x08861848;
+ * otherwise the first of these checks that holds runs its action: 0x08863B40 → 0x08863D4C, 0x088639C0 →
+ * 0x088639CC, 0x08861E94 → 0x08861EDC, 0x08862484 → +7, +696 cleared, +11 = +697 and 0x0886163C (fighter,
+ * 0x16), 0x08861D5C → 0x08861D78; failing all the same as with +373 set (s0 kept, 0x20 frame). */
+SFA_FUNC(0885BA48, idle_checks_3b40_1d5c) {
+    c->r[29] -= 0x20;
+    c->r[5] = (uint32_t)S8(ARG(0) + 373);
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    uint32_t ra1, ra2;
+    if (c->r[5] != 0) {
+        ra1 = 0x0885BB5Cu; ra2 = 0x0885BB70u;
+    } else {
+        ARG(0) = c->r[16]; f_08863B40(c);
+        if (c->r[2] != 0) { ARG(0) = c->r[16]; f_08863D4C(c); frame_s0_out(c); return; }
+        ARG(0) = c->r[16]; f_088639C0(c);
+        if (c->r[2] != 0) { ARG(0) = c->r[16]; f_088639CC(c); frame_s0_out(c); return; }
+        ARG(0) = c->r[16]; f_08861E94(c);
+        if (c->r[2] != 0) { ARG(0) = c->r[16]; f_08861EDC(c); frame_s0_out(c); return; }
+        ARG(0) = c->r[16]; f_08862484(c);
+        if (c->r[2] != 0) {
+            ARG(0) = (uint32_t)S8(c->r[16] + 697);
+            *B(c->r[16] + 7) = 0;
+            *B(c->r[16] + 696) = 0;
+            *B(c->r[16] + 11) = (uint8_t)ARG(0);
+            ARG(0) = c->r[16];
+            c->r[5] = 0x16; f_0886163C(c);
+            frame_s0_out(c);
+            return;
+        }
+        ARG(0) = c->r[16]; f_08861D5C(c);
+        if (c->r[2] != 0) { ARG(0) = c->r[16]; f_08861D78(c); frame_s0_out(c); return; }
+        ra1 = 0x0885BB28u; ra2 = 0x0885BB3Cu;
+    }
+    ARG(0) = (uint32_t)S8(c->r[16] + 75) & 0x80;
+    if (ARG(0) != 0) {
+        ARG(0) = c->r[16]; c->r[31] = ra1; f_0886469C(c);
+    } else {
+        c->r[5] = (uint32_t)S8(c->r[16] + 697);
+        ARG(0) = c->r[16];
+        *B(c->r[16] + 11) = (uint8_t)c->r[5];
+        c->r[31] = ra2; f_08861848(c);
+    }
+    frame_s0_out(c);
+}
+
+/* (fighter): with +373 set 0x08864740 once bit 7 of +75 is set, else +11 = +697 and 0x08861848;
+ * otherwise the first of these checks that holds runs its action: 0x08863B40 → 0x08863D4C, 0x088639C0 →
+ * 0x088639CC, 0x08861E94 → 0x08861EDC, 0x08862484 → +7 = 2, +696 = 1, +11 = +697 and 0x0886163C (fighter,
+ * 0x19), 0x08861D5C → 0x08861D78; failing all the same as with +373 set (s0 kept, 0x20 frame). */
+SFA_FUNC(0885BD70, idle_air_checks_3b40_1d5c) {
+    c->r[29] -= 0x20;
+    c->r[5] = (uint32_t)S8(ARG(0) + 373);
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    uint32_t ra1, ra2;
+    if (c->r[5] != 0) {
+        ra1 = 0x0885BE88u; ra2 = 0x0885BE9Cu;
+    } else {
+        ARG(0) = c->r[16]; f_08863B40(c);
+        if (c->r[2] != 0) { ARG(0) = c->r[16]; f_08863D4C(c); frame_s0_out(c); return; }
+        ARG(0) = c->r[16]; f_088639C0(c);
+        if (c->r[2] != 0) { ARG(0) = c->r[16]; f_088639CC(c); frame_s0_out(c); return; }
+        ARG(0) = c->r[16]; f_08861E94(c);
+        if (c->r[2] != 0) { ARG(0) = c->r[16]; f_08861EDC(c); frame_s0_out(c); return; }
+        ARG(0) = c->r[16]; f_08862484(c);
+        int hit = c->r[2] != 0;
+        ARG(0) = 2;
+        if (hit) {
+            *B(c->r[16] + 7) = 2;
+            c->r[5] = 1;
+            ARG(0) = (uint32_t)S8(c->r[16] + 697);
+            *B(c->r[16] + 696) = 1;
+            *B(c->r[16] + 11) = (uint8_t)ARG(0);
+            ARG(0) = c->r[16];
+            c->r[5] = 0x19; f_0886163C(c);
+            frame_s0_out(c);
+            return;
+        }
+        ARG(0) = c->r[16]; f_08861D5C(c);
+        if (c->r[2] != 0) { ARG(0) = c->r[16]; f_08861D78(c); frame_s0_out(c); return; }
+        ra1 = 0x0885BE54u; ra2 = 0x0885BE68u;
+    }
+    ARG(0) = (uint32_t)S8(c->r[16] + 75) & 0x80;
+    if (ARG(0) != 0) {
+        ARG(0) = c->r[16]; c->r[31] = ra1; f_08864740(c);
+    } else {
+        c->r[5] = (uint32_t)S8(c->r[16] + 697);
+        ARG(0) = c->r[16];
+        *B(c->r[16] + 11) = (uint8_t)c->r[5];
+        c->r[31] = ra2; f_08861848(c);
+    }
+    frame_s0_out(c);
+}
+

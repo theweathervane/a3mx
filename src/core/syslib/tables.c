@@ -416,3 +416,47 @@ SFA_FUNC(089E298C, lib_fail_frame_d0_a) { lib_fail_frame_d0(c); }
 
 SFA_FUNC(089E29C0, lib_fail_frame_d0_b) { lib_fail_frame_d0(c); }
 
+
+
+void f_089EE594(Cpu *c);
+void f_089F3470(Cpu *c);
+
+/* (entry, out): 0x089F3470 (out, 0, 0x1C); when the entry is one of the eight 0x18-byte slots at
+ * 0x08AD3C38, out's +24 = 1 if 0x089EE594 (the slot's +16) answers 1; v0 = 0 (s0, s1 kept, 0x20
+ * frame). */
+SFA_FUNC(089E20DC, slot_check_ee594) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[17];
+    c->r[16] = c->r[5];
+    c->r[17] = ARG(0);
+    ARG(0) = c->r[16];
+    c->r[5] = 0;
+    *W(c->r[29] + 24) = c->r[31];
+    c->r[6] = 0x1C; f_089F3470(c);
+    c->r[6] = 0x08AD3C38u;
+    ARG(0) = 0;
+    c->r[5] = 0;
+    ARG(0) += c->r[6];
+    for (;;) {
+        int found = ARG(0) == c->r[17];
+        c->r[6] = 8;
+        if (found) break;
+        c->r[5] += 1;
+        c->r[6] = (int32_t)c->r[5] < 8;
+        int more = c->r[6] != 0;
+        ARG(0) += 0x18;
+        if (!more) { c->r[6] = 8; break; }
+    }
+    if (c->r[5] != c->r[6]) {
+        ARG(0) = *W(ARG(0) + 16); f_089EE594(c);
+        ARG(0) = 1;
+        if (c->r[2] == ARG(0)) *W(c->r[16] + 24) = 1;
+    }
+    c->r[2] = 0;
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+

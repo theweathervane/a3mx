@@ -171,3 +171,85 @@ SFA_FUNC(0886CC70, fighter_112_grow) {
     if (ARG(2) == 0) ARG(1) = 0x90;
     *H(ARG(0) + 112) = (uint16_t)ARG(1);
 }
+
+
+void f_0887C408(Cpu *c);
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* The end of a routine in a 0x20 frame (a0 a fighter, a1 a rec, a2 a kind): unless kind 4 or 5 with bit
+ * 1 of +337 clear and the rec's +20 set, when its +0 is set and its +313 clear, +366 up by 2 to at most
+ * 0x90; on reaching 0x90 exactly, 0x0887C408 (fighter, +337, 0x31). */
+SFA_FUNC(0882594C, tail_366_up_to_90_c408_31) {
+    ARG(3) = 4;
+    int four = ARG(2) == ARG(3);
+    ARG(3) = 5;
+    int check = four || ARG(2) == ARG(3);
+    if (check) {
+        ARG(2) = (uint32_t)S8(ARG(0) + 337) & 2;
+        if (ARG(2) == 0) {
+            ARG(1) = (uint32_t)S16(ARG(1) + 20);
+            if (ARG(1) != 0) { frame_out(c); return; }
+        }
+    }
+    ARG(1) = *B(ARG(0));
+    if (ARG(1) == 0) { frame_out(c); return; }
+    ARG(1) = (uint32_t)S8(ARG(0) + 313);
+    if (ARG(1) != 0) { frame_out(c); return; }
+    ARG(1) = (uint32_t)S16(ARG(0) + 366) + 2;
+    ARG(2) = ARG(1) << 16;
+    *H(ARG(0) + 366) = (uint16_t)ARG(1);
+    ARG(1) = (uint32_t)((int32_t)ARG(2) >> 16);
+    ARG(1) = (int32_t)ARG(1) < 144;
+    if (ARG(1) != 0) { frame_out(c); return; }
+    ARG(2) = (uint32_t)S16(ARG(0) + 366);
+    ARG(1) = 0x90;
+    if (ARG(2) != ARG(1)) { *H(ARG(0) + 366) = 0x90; frame_out(c); return; }
+    ARG(1) = (uint32_t)S8(ARG(0) + 337);
+    ARG(2) = 0x31; f_0887C408(c);
+    frame_out(c);
+}
+
+
+
+/* (fighter): v0 = 1 when the 8-entry row for its +508 + 0x10 (below 257) and its height gap to its owner
+ * (+92, below 128) at 0x08A1BF94 names a record (not 0xFF); then +192..+194 and +290 from that 4-byte
+ * record at 0x08A1BD98; else v0 = 0 (leaf). */
+SFA_FUNC(0886CCC0, pick_192_by_508_height) {
+    ARG(1) = *W(ARG(0) + 92);
+    ARG(2) = (uint32_t)S16(ARG(0) + 22);
+    ARG(3) = (uint32_t)S16(ARG(1) + 22);
+    ARG(1) = (uint32_t)S16(ARG(0) + 508);
+    ARG(2) -= ARG(3);
+    if ((int32_t)ARG(2) < 0) ARG(2) = 0 - ARG(2);
+    ARG(1) += 0x10;
+    ARG(3) = (int32_t)ARG(1) < 257;
+    int ok = ARG(3) != 0;
+    ARG(3) = (int32_t)ARG(2) < 128;
+    if (!ok) { c->r[2] = 0; return; }
+    ok = ARG(3) != 0;
+    ARG(2) = (uint32_t)((int32_t)ARG(2) >> 4);
+    if (!ok) { c->r[2] = 0; return; }
+    ARG(1) = (uint32_t)((int32_t)ARG(1) >> 5);
+    ARG(2) <<= 2;
+    ARG(1) += ARG(2);
+    ARG(2) = 0x08A1BF94u;
+    ARG(2) = ARG(1) + ARG(2);
+    ARG(2) = *B(ARG(2));
+    ARG(1) = 0xFF;
+    int none = ARG(2) == ARG(1);
+    ARG(1) = ARG(2) << 2;
+    if (none) { c->r[2] = 0; return; }
+    ARG(2) = 0x08A1BD98u;
+    ARG(1) += ARG(2);
+    ARG(2) = *B(ARG(1));
+    *B(ARG(0) + 192) = (uint8_t)ARG(2);
+    ARG(2) = *B(ARG(1) + 1);
+    *B(ARG(0) + 193) = (uint8_t)ARG(2);
+    ARG(2) = *B(ARG(1) + 2);
+    c->r[2] = 1;
+    *B(ARG(0) + 194) = (uint8_t)ARG(2);
+    ARG(1) = *B(ARG(1) + 3) & 0xFF;
+    *H(ARG(0) + 290) = (uint16_t)ARG(1);
+}
+

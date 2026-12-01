@@ -1661,3 +1661,104 @@ static void course_step(Cpu *c, GuestFunc rest) {
 }
 SFA_FUNC(08837AFC, course_object_step_a) { course_step(c, f_08837B5C); }
 SFA_FUNC(088D425C, course_object_step_b) { course_step(c, f_088D42BC); }
+
+
+/* (the tail of a fighter setup; s0 and a0 two picks, s1 the settings, s2 the fighter, s3 an index, s4 a
+ * kind): s3 moved by 0x2A (0x54 for a settings +79 of 1..6), the fighter's +371 the byte at 0x08A0F434
+ * for it when that is set (when the picks match, only with +79 below 7), then +430 = 1 when its +371 is
+ * the kind and its +338 is 0xA, else cleared; then the caller's s0..s4 and ra back and its 0x20 frame
+ * gone. */
+SFA_FUNC(0883168C, setup_tail_371_430) {
+    c->r[5] = (uint32_t)S8(c->r[17] + 79);
+    c->r[19] += 0x2A;
+    if ((int32_t)c->r[5] > 0) {
+        c->r[5] = (int32_t)c->r[5] < 7;
+        if (c->r[5] != 0) c->r[19] += 0x2A;
+    }
+    int look = 1;
+    if (c->r[16] == ARG(0)) {
+        ARG(0) = (uint32_t)S8(c->r[17] + 79);
+        ARG(0) = (int32_t)ARG(0) < 7;
+        look = ARG(0) != 0;
+    }
+    ARG(0) = 0x08A10000u;
+    if (look) {
+        ARG(0) = 0x08A0F434u;
+        c->r[19] = (uint32_t)S8(c->r[19] + ARG(0));
+        if (c->r[19] != 0) *B(c->r[18] + 371) = (uint8_t)c->r[19];
+    }
+    ARG(0) = (uint32_t)S8(c->r[18] + 371);
+    if (ARG(0) != c->r[20]) {
+        *B(c->r[18] + 430) = 0;
+    } else {
+        ARG(0) = (uint32_t)S8(c->r[18] + 338);
+        c->r[5] = 0xA;
+        int ten = ARG(0) == c->r[5];
+        ARG(0) = 1;
+        *B(c->r[18] + 430) = ten ? 1 : 0;
+    }
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 4 * k);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+/* (tail, a0 a cursor, a1 a count, s0 the slot, s1 the state, s2 the fighter, s3 a row, s4 a value):
+ * the row moves on by the fighter's side (+337 bit 1) and state +79 (0x2A, 0x54, 0x7E or 0xA8 with
+ * fewer than 3, 0x54 at 3); its byte at 0x08A0F434 (when the slot is the cursor only with +79 below 7)
+ * goes to +371 when set; +430 = 1 when +371 is the value and the look +338 is 0xA, else cleared; then
+ * the caller's s0..s4 (+0..+16) and ra (+20) back and its 0x20 frame gone. */
+SFA_FUNC(08831670, row_371_430_tail) {
+    c->r[6] = (int32_t)c->r[5] < 3;
+    int three = (int32_t)c->r[5] < 4;
+    c->r[5] = three;
+    if (c->r[6] != 0) {
+        c->r[5] = (uint32_t)S8(c->r[18] + 337) & 2;
+        if (c->r[5] == 0) {
+            c->r[19] += 0x2A;
+        } else {
+            c->r[5] = (uint32_t)S8(c->r[17] + 79);
+            c->r[6] = 6;
+            int six = c->r[5] == c->r[6];
+            c->r[5] = 0x11;
+            if (six) c->r[19] += 0xA8;
+            else if (c->r[16] != c->r[5]) c->r[19] += 0x54;
+            else c->r[19] += 0x7E;
+        }
+    } else if (three) {
+        c->r[5] = (uint32_t)S8(c->r[18] + 337) & 2;
+        if (c->r[5] != 0) c->r[19] += 0x54;
+    }
+    int cursor = c->r[16] == ARG(0);
+    ARG(0) = 0x08A10000u;
+    int look = 1;
+    if (cursor) {
+        ARG(0) = (int32_t)S8(c->r[17] + 79) < 7;
+        look = ARG(0) != 0;
+        ARG(0) = 0x08A10000u;
+    }
+    if (look) {
+        ARG(0) = 0x08A0F434u;
+        c->r[19] = (uint32_t)S8(c->r[19] + ARG(0));
+        if (c->r[19] != 0) *B(c->r[18] + 371) = (uint8_t)c->r[19];
+    }
+    ARG(0) = (uint32_t)S8(c->r[18] + 371);
+    if (ARG(0) != c->r[20]) {
+        *B(c->r[18] + 430) = 0;
+    } else {
+        ARG(0) = (uint32_t)S8(c->r[18] + 338);
+        c->r[5] = 0xA;
+        int ten = ARG(0) == c->r[5];
+        ARG(0) = 1;
+        *B(c->r[18] + 430) = ten ? 1 : 0;
+    }
+    c->r[16] = *W(c->r[29]);
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[18] = *W(c->r[29] + 8);
+    c->r[19] = *W(c->r[29] + 12);
+    c->r[20] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+

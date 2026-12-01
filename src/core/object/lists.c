@@ -348,3 +348,243 @@ SFA_FUNC(08805C64, set_up_by_i_2f82) {
     *W(ARG(0) + 44) = c->f[12];
 }
 
+
+
+/* (the tail of an ADPCM encode step; the caller's a0 the sign, a1 the code byte, a2 the state, a3 the
+ * high-nibble flag, t0 the step index, t1 the code bits, t2 the predictor, t3 and v0 the delta parts):
+ * the predictor moved by the delta and clamped to a half, the step index moved by the word for the code
+ * at 0x08A02F98 and kept in 0..0x58, the code put in the low or high nibble of the byte and the predictor
+ * and index kept in the state (leaf). */
+SFA_FUNC(088071E4, adpcm_step_tail) {
+    c->r[9] |= 1;
+    c->r[2] = c->r[11] + c->r[2];
+    if (ARG(0) == 0) c->r[10] += c->r[2];
+    else c->r[10] -= c->r[2];
+    c->r[11] = c->r[10];
+    c->r[2] = 0x7FFF;
+    c->r[2] = (int32_t)c->r[2] < (int32_t)c->r[11];
+    c->r[10] = (int32_t)c->r[10] < -32768;
+    if (c->r[2] != 0) c->r[11] = 0x7FFF;
+    else if (c->r[10] != 0) c->r[11] = 0xFFFF8000u;
+    ARG(0) = c->r[9] | ARG(0);
+    c->r[10] = 0x08A02F98u;
+    c->r[9] = (ARG(0) << 2) + c->r[10];
+    c->r[9] = *W(c->r[9]);
+    c->r[8] += c->r[9];
+    if ((int32_t)c->r[8] < 0) c->r[8] = 0;
+    c->r[9] = (int32_t)c->r[8] < 89;
+    if (c->r[9] == 0) c->r[8] = 0x58;
+    if (ARG(3) != 0) {
+        ARG(3) = (uint32_t)S8(ARG(1));
+        ARG(0) &= 0xF;
+        ARG(0) = ARG(3) | ARG(0);
+    } else {
+        ARG(0) = (ARG(0) << 4) & 0xF0;
+    }
+    *B(ARG(1)) = (uint8_t)ARG(0);
+    *W(ARG(2)) = c->r[11];
+    *B(ARG(2) + 4) = (uint8_t)c->r[8];
+}
+
+
+
+/* (emitter): its wait +33 one down; at zero the slot +32's particle (+120 table) is started when free
+ * (+0 = 1, the source's (+108) position (+12) and speed (+0x30) words, +4 bit 11 and scale +72 = 1.0)
+ * with +33 = 2 and +32 the other slot; when busy +33 = 1 to try again. */
+SFA_FUNC(08805D98, emit_particle_by_slot) {
+    ARG(1) = (uint32_t)S8(ARG(0) + 33) - 1;
+    ARG(2) = ARG(1) << 24;
+    *B(ARG(0) + 33) = (uint8_t)ARG(1);
+    ARG(1) = (uint32_t)((int32_t)ARG(2) >> 24);
+    if (ARG(1) != 0) return;
+    ARG(1) = (uint32_t)S8(ARG(0) + 32);
+    ARG(2) = *W(ARG(0) + (ARG(1) << 2) + 120);
+    ARG(3) = *W(ARG(2));
+    int busy = ARG(3) != 0;
+    ARG(3) = 2;
+    if (busy) {
+        ARG(1) = 1;
+        *B(ARG(0) + 33) = 1;
+        return;
+    }
+    c->r[8] = ARG(1) + 1;
+    *B(ARG(0) + 33) = 2;
+    ARG(1) = c->r[8] & 1;
+    if ((int32_t)c->r[8] < 0) ARG(1) = 0 - ARG(1);
+    ARG(3) = *W(ARG(0) + 108);
+    *B(ARG(0) + 32) = (uint8_t)ARG(1);
+    *W(ARG(2)) = 1;
+    ARG(0) = ARG(3) + 0xC;
+    c->f[12] = *W(ARG(0));
+    c->f[13] = *W(ARG(0) + 4);
+    ARG(1) = ARG(2) + 0xC;
+    c->f[14] = *W(ARG(0) + 8);
+    *W(ARG(1)) = c->f[12];
+    *W(ARG(1) + 4) = c->f[13];
+    *W(ARG(1) + 8) = c->f[14];
+    ARG(0) = ARG(3) + 0x30;
+    ARG(3) = *W(ARG(0));
+    c->r[8] = *W(ARG(0) + 4);
+    ARG(1) = ARG(2) + 0x30;
+    ARG(0) = *W(ARG(0) + 8);
+    *W(ARG(1)) = ARG(3);
+    *W(ARG(1) + 4) = c->r[8];
+    *W(ARG(1) + 8) = ARG(0);
+    ARG(0) = *W(ARG(2) + 4) | 0x800;
+    ARG(1) = 0x3F800000u;
+    c->f[12] = ARG(1);
+    *W(ARG(2) + 4) = ARG(0);
+    *W(ARG(2) + 72) = c->f[12];
+}
+
+
+
+/* (bytes, out, state, high): one IMA ADPCM nibble (the high one with a3 clear) of the byte decoded by
+ * the step for the state's index (+4) from 0x08A02FD8 into the predictor (+0), clamped to a half and
+ * stored, and the index moved by the nibble's entry at 0x08A02F98 (kept in 0..88). */
+SFA_FUNC(0880728C, adpcm_nibble_2fd8) {
+    c->r[10] = ARG(3);
+    ARG(3) = *B(ARG(2) + 4);
+    c->r[9] = ARG(0);
+    ARG(0) = *W(ARG(2));
+    c->r[8] = *B(c->r[9]);
+    if (c->r[10] == 0) c->r[8] = ((uint32_t)((int32_t)c->r[8] >> 4) & 0xF) & 0xFF;
+    else c->r[8] = (c->r[8] & 0xF) & 0xFF;
+    c->r[9] = ARG(3) << 2;
+    c->r[10] = *W(c->r[9] + 0x08A02FD8u);
+    c->r[11] = c->r[8] & 4;
+    c->r[9] = (uint32_t)((int32_t)c->r[10] >> 3);
+    if (c->r[11] != 0) c->r[9] = c->r[10] + c->r[9];
+    c->r[11] = c->r[8] & 2;
+    int two = c->r[11] != 0;
+    c->r[11] = c->r[8] & 1;
+    if (two) {
+        c->r[11] = (uint32_t)((int32_t)c->r[10] >> 1);
+        c->r[9] += c->r[11];
+        c->r[11] = c->r[8] & 1;
+    }
+    int one = c->r[11] != 0;
+    c->r[10] = (uint32_t)((int32_t)c->r[10] >> 2);
+    if (one) c->r[9] += c->r[10];
+    c->r[10] = c->r[8] & 8;
+    if (c->r[10] != 0) c->r[9] = 0 - c->r[9];
+    ARG(0) = c->r[9] + ARG(0);
+    c->r[9] = (int32_t)0x7FFF < (int32_t)ARG(0);
+    if (c->r[9] != 0) {
+        c->r[9] = (int32_t)ARG(0) < -32768;
+        ARG(0) = 0x7FFF;
+    } else {
+        c->r[9] = (int32_t)ARG(0) < -32768;
+        if (c->r[9] != 0) ARG(0) = 0xFFFF8000u;
+    }
+    *H(ARG(1)) = (uint16_t)ARG(0);
+    ARG(1) = 0x08A02F98u;
+    c->r[8] <<= 2;
+    ARG(1) = *W(c->r[8] + ARG(1));
+    ARG(3) += ARG(1);
+    int neg = (int32_t)ARG(3) < 0;
+    ARG(1) = (int32_t)ARG(3) < 89;
+    if (neg) ARG(3) = 0;
+    else if (ARG(1) == 0) ARG(3) = 0x58;
+    *B(ARG(2) + 4) = (uint8_t)ARG(3);
+    *W(ARG(2)) = ARG(0);
+}
+
+
+
+#define SCR_CUR_A  0x08AD9284u
+#define SCR_NEXT_A 0x08AD9288u
+#define SCR_CUR_B  0x08AD928Cu
+#define SCR_NEXT_B 0x08AD9290u
+#define SCR_RUN    0x08AD9294u
+#define SCR_COUNT  0x08AD9296u
+#define SCR_LIMIT  0x08AD9298u
+
+/* (): r2 the script step: both cursors move to their next; a new run skips a 0x17 (20 bytes) and an 8
+ * (4) entry and takes the limit from a 0x41 entry, then counts on from 0; while the count is under the
+ * limit it goes on (0); at the end of the limit the next half (0xFF: stop, -1) is the new limit (its
+ * size) and both cursors step 2 more; -1 for an 0xFF entry. */
+SFA_FUNC(08806028, script_step) {
+    c->r[11] = 0x08AE0000u; c->r[10] = 0x08AE0000u;
+    c->r[3] = 0x08AE0000u;
+    c->r[9] = *W(SCR_NEXT_A);
+    *W(SCR_CUR_A) = c->r[9];
+    ARG(0) = *W(SCR_NEXT_B);
+    *W(SCR_CUR_B) = ARG(0);
+    ARG(0) = (uint32_t)S16(SCR_RUN);
+    if (ARG(0) != 0) {
+        ARG(2) = *W(SCR_CUR_B);
+    } else {
+        c->r[2] = (uint32_t)S16(c->r[9]);
+        ARG(0) = c->r[2] & 0xFF;
+        if (c->r[2] == 0xFF) { c->r[2] = 0xFFFFFFFFu; return; }
+        ARG(1) = 0x17;
+        if (ARG(0) == ARG(1)) {
+            ARG(0) = *W(SCR_CUR_B);
+            c->r[9] += 0x14;
+            *W(SCR_CUR_A) = c->r[9];
+            ARG(0) += 0x14;
+            *W(SCR_CUR_B) = ARG(0);
+            c->r[2] = (uint32_t)S16(c->r[9]);
+            ARG(0) = c->r[2] & 0xFF;
+        }
+        ARG(1) = 8;
+        if (ARG(0) == ARG(1)) {
+            ARG(0) = *W(SCR_CUR_B);
+            c->r[9] += 4;
+            *W(SCR_CUR_A) = c->r[9];
+            ARG(0) += 4;
+            *W(SCR_CUR_B) = ARG(0);
+        }
+        ARG(1) = (uint32_t)S16(c->r[9]);
+        c->r[9] += 2;
+        ARG(1) &= 0xFF;
+        ARG(2) = 0x41;
+        *W(SCR_CUR_A) = c->r[9];
+        if (ARG(1) == ARG(2)) {
+            c->r[9] += 4;
+            ARG(0) = (uint32_t)S16(c->r[9]);
+            ARG(1) = 0x08AE0000u;
+            ARG(2) = *W(SCR_CUR_B);
+            c->r[9] += 2;
+            *H(SCR_LIMIT) = (uint16_t)ARG(0);
+            *W(SCR_CUR_A) = c->r[9];
+            ARG(0) = ARG(2) + 8;
+            *W(SCR_CUR_B) = ARG(0);
+        }
+        *H(SCR_RUN) = 1;
+        ARG(0) = 0x08AE0000u;
+        *H(SCR_COUNT) = 0;
+        ARG(2) = *W(SCR_CUR_B);
+    }
+    ARG(0) = c->r[9] + 6;
+    ARG(1) = ARG(2) + 6;
+    *W(SCR_NEXT_A) = ARG(0);
+    *W(SCR_NEXT_B) = ARG(1);
+    c->r[2] = (uint32_t)S16(SCR_COUNT);
+    ARG(1) = 0x08AE0000u;
+    c->r[12] = (uint32_t)S16(SCR_LIMIT);
+    c->r[12] = (int32_t)c->r[2] < (int32_t)c->r[12];
+    if (c->r[12] != 0) {
+        ARG(1) = c->r[2] + 1;
+        *H(SCR_COUNT) = (uint16_t)ARG(1);
+        c->r[2] = 0;
+        return;
+    }
+    c->r[2] = (uint32_t)S16(c->r[9]);
+    c->r[12] = 0xFF;
+    if (c->r[2] == c->r[12]) { *H(SCR_RUN) = 0; c->r[2] = 0xFFFFFFFFu; return; }
+    if ((int32_t)c->r[2] < 0) c->r[2] = 0 - c->r[2];
+    c->r[9] += 2;
+    *H(SCR_LIMIT) = (uint16_t)c->r[2];
+    ARG(1) = ARG(2) + 2;
+    *W(SCR_CUR_A) = c->r[9];
+    ARG(2) = c->r[9] + 6;
+    *W(SCR_CUR_B) = ARG(1);
+    ARG(1) += 6;
+    *W(SCR_NEXT_A) = ARG(2);
+    *W(SCR_NEXT_B) = ARG(1);
+    *H(SCR_COUNT) = 1;
+    c->r[2] = 0;
+}
+

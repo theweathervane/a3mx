@@ -79,3 +79,63 @@ SFA_FUNC(08876C50, something_to_block) {
     }
     RETURN(CALL2(f_08876EA0, fighter, *W(fighter + F_OPPONENT)));
 }
+
+
+void f_08876EA0(Cpu *c);
+
+/* Whether one of the 12 objects from base (0x168 apart) is live (+0 1, +136 not negative), on the other
+ * side (+121) and within 80 across. */
+static int near_foe_in(Cpu *c, uint32_t base) {
+    c->r[6] = base;
+    for (c->r[18] = 0; (int32_t)c->r[18] < 12; c->r[6] += 0x168) {
+        c->r[7] = *B(c->r[6]);
+        if (c->r[7] == c->r[17] && S8(c->r[6] + 136) >= 0 && (uint32_t)S8(c->r[6] + 121) != c->r[5]) {
+            c->r[7] = (((uint32_t)S16(c->r[6] + 18) - ARG(0) + 0x50) & 0xFFFF);
+            c->r[7] = (int32_t)c->r[7] < 160;
+            if (c->r[7] != 0) return 1;
+        }
+        c->r[18] += 1;
+        c->r[7] = (int32_t)c->r[18] < 12;
+    }
+    return 0;
+}
+
+/* (fighter): r2 1 when a foe object of either list (0x0950FFB0, 0x09511090) is within 80 across, or one
+ * of its four +263 checks of 0x08A17F88 takes by 0x08876EA0; else 0 (s0..s3 and ra kept at +16, 0x30
+ * frame). */
+SFA_FUNC(08876D3C, foe_near_check) {
+    c->r[29] -= 0x30;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    c->r[5] = (uint32_t)S8(c->r[16] + 121);
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[18];
+    c->r[18] = 0;
+    c->r[17] = 1;
+    ARG(0) = (uint32_t)S16(c->r[16] + 18);
+    *W(c->r[29] + 28) = c->r[19];
+    *W(c->r[29] + 32) = c->r[31];
+    int hit = near_foe_in(c, 0x0950FFB0u) || near_foe_in(c, 0x09511090u);
+    if (!hit) {
+        c->r[19] = 0x08A17F88u;
+        for (c->r[18] = 0; (int32_t)c->r[18] < 4; c->r[19] += 4) {
+            ARG(0) = (uint32_t)S8(c->r[16] + 263);
+            c->r[5] = c->r[17] << (c->r[18] & 31);
+            ARG(0) &= c->r[5];
+            if (ARG(0) != 0) {
+                c->r[5] = *W(c->r[19]);
+                ARG(0) = c->r[16]; f_08876EA0(c);
+                if (c->r[2] != 0) { hit = 1; break; }
+            }
+            c->r[18] += 1;
+            ARG(0) = (int32_t)c->r[18] < 4;
+        }
+    }
+    c->r[2] = hit ? c->r[17] : 0;
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}

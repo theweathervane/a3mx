@@ -575,3 +575,108 @@ SFA_FUNC(08858BA0, intro_name_plate) {
     *W(o + 156) = INTRO_PLATE_PIECES;
     ARG(0) = o; f_08858C5C(c);
 }
+
+
+void f_0882196C(Cpu *c);
+void f_08855D80(Cpu *c);
+
+static void tail_s0_s1(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+/* (obj): 0x08855D80 (obj, 5, -0x90, 0x78), one step on (+4) with +148 and +164 = 1, +86 = 6 and +73 =
+ * 4; the window halves at 0x08A1674E (from 0x08A16EF8 by the low bits of +3 of 0x095179D8) and four more
+ * six bytes apart from 0x08A16EF0; then 0x0882196C (obj, the word +16 of 0x08A16B0C) (s0, s1 kept, 0x20
+ * frame). */
+SFA_FUNC(08856820, window_rows_6ef0) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[17];
+    c->r[16] = ARG(0);
+    c->r[17] = 0;
+    c->r[5] = 5;
+    c->r[6] = 0xFFFFFF70u;
+    *W(c->r[29] + 24) = c->r[31];
+    c->r[7] = 0x78; f_08855D80(c);
+    *B(c->r[16] + 4) = (uint8_t)(*B(c->r[16] + 4) + 1);
+    c->r[5] = 1;
+    *W(c->r[16] + 148) = 1;
+    *H(c->r[16] + 86) = 6;
+    *W(c->r[16] + 164) = 1;
+    ARG(0) = 4;
+    *B(c->r[16] + 73) = 4;
+    ARG(0) = (*B(0x095179D8u + 3) & 0xF) * 2 + 0x08A16EF8u;
+    c->r[5] = 0x08A166D8u;
+    ARG(0) = (uint32_t)S16(ARG(0));
+    c->r[6] = c->r[5] + 0x72;
+    *H(c->r[6] + 4) = (uint16_t)ARG(0);
+    c->r[5] = c->r[6] + 6;
+    c->r[6] = c->r[5];
+    ARG(0) = 0x08A16EF0u;
+    do {
+        c->r[7] = (uint32_t)S16(c->r[17] * 2 + ARG(0));
+        c->r[17] += 1;
+        *H(c->r[5] + 4) = (uint16_t)c->r[7];
+        c->r[5] = c->r[6] + 6;
+        c->r[17] &= 0xFFFF;
+        c->r[7] = (int32_t)c->r[17] < 4;
+        c->r[6] = c->r[5];
+    } while (c->r[7] != 0);
+    c->r[5] = *W(0x08A16B0Cu + 16);
+    ARG(0) = c->r[16]; f_0882196C(c);
+    tail_s0_s1(c);
+}
+
+
+
+void f_0882196C(Cpu *c);
+void f_088576EC(Cpu *c);
+
+static void tail_s0_s1_tails473(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+/* (object): set up the score readout (+82 23, look 7 at (0xF6, 0x78), 0x0882196C with +36 of
+ * 0x08A16B0C), then the digits of 0x095179D8 (three by 10 and its half by 1000) written by 0x088576EC
+ * from the +28 entry's 6-byte row of 0x08A166D8, the last one's flag (0x8000 at -2) set. */
+SFA_FUNC(088566E0, score_readout_setup) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    *B(c->r[16] + 4) = (uint8_t)(*B(c->r[16] + 4) + 1);
+    *H(c->r[16] + 82) = 0x17;
+    *B(c->r[16] + 78) = 3;
+    *B(c->r[16] + 9) = 4;
+    *B(c->r[16] + 14) = 0;
+    *H(c->r[16] + 86) = 6;
+    *W(c->r[16] + 164) = 1;
+    *W(c->r[16] + 148) = 1;
+    *B(c->r[16] + 13) = 0;
+    *B(c->r[16] + 12) = 0;
+    *H(c->r[16] + 24) = 7;
+    *H(c->r[16] + 18) = 0xF6;
+    *H(c->r[16] + 22) = 0x78;
+    c->r[5] = *W(0x08A16B0Cu + 36);
+    c->r[6] = 0x09510000u;
+    ARG(0) = c->r[16];
+    *W(c->r[29] + 20) = c->r[17];
+    *W(c->r[29] + 24) = c->r[31];
+    c->r[17] = 0x095179D8u;
+    f_0882196C(c);
+    ARG(0) = *H(*W(c->r[16] + 28) + 4);
+    ARG(0) = ARG(0) * 6 + 0x08A166D8u;
+    c->r[5] = *B(c->r[17]); c->r[6] = 0xA;
+    f_088576EC(c);
+    c->r[5] = *B(c->r[17] + 1); ARG(0) = c->r[2]; c->r[6] = 0xA;
+    f_088576EC(c);
+    c->r[5] = *B(c->r[17] + 2); ARG(0) = c->r[2]; c->r[6] = 0xA;
+    f_088576EC(c);
+    c->r[5] = *H(c->r[17] + 4); ARG(0) = c->r[2]; c->r[6] = 0x3E8;
+    f_088576EC(c);
+    ARG(0) = *H(c->r[2] - 2) | 0x8000;
+    *H(c->r[2] - 2) = (uint16_t)ARG(0);
+    tail_s0_s1_tails473(c);
+}
+

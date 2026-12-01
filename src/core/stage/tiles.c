@@ -584,3 +584,259 @@ static void draw_layer_32_wide_map(Cpu *c, gaddr layer, gaddr map) {
 
 /* void draw_layer_32_wide_map(layer *a0, u32 *map a1) */
 SFA_FUNC(0881B7C8, stage_draw_layer_32_wide_map) { draw_layer_32_wide_map(c, ARG(0), ARG(1)); }
+
+
+void f_0880A3C4(Cpu *c);
+void f_089E0EA4(Cpu *c);
+void f_089E1618(Cpu *c);
+
+/* The four corners of the tile quad (0x08B014EC; its first half mirrored at 0x08B014EC by the +5356
+ * of 0x08B00000) from the tile's x0 (+42), x1 (+44), y0 (+46) and y1 (+48), flipped across by bit
+ * 0x10000000 and up by bit 0x20000000 of its cell. */
+static void tile_quad_corners(Cpu *c, int flip_x, int flip_y) {
+    static const uint8_t lo_x[2] = { 12, 8 }, lo_x2[2] = { 0, 4 };
+    static const uint8_t lo_y[2] = { 6, 14 }, lo_y2[2] = { 2, 10 };
+    for (int k = 0; k < 2; k++) {
+        ARG(0) = (uint32_t)S16(c->r[16] + 42 + 2 * k);
+        int at = k ^ flip_x;
+        *H(c->r[17] + lo_x[at]) = (uint16_t)ARG(0);
+        if (at == 0) *H(c->r[19] + 5356) = (uint16_t)ARG(0);
+        else *H(c->r[17] + lo_x2[at]) = (uint16_t)ARG(0);
+    }
+    for (int k = 0; k < 2; k++) {
+        ARG(0) = (uint32_t)S16(c->r[16] + 46 + 2 * k);
+        int at = k ^ flip_y;
+        *H(c->r[17] + lo_y[at]) = (uint16_t)ARG(0);
+        *H(c->r[17] + lo_y2[at]) = (uint16_t)ARG(0);
+    }
+}
+
+/* (tail, s0 the tile map, r4 / r5 0x08E70000, r6 the scroll, r7 the cells): the scroll wrapped under
+ * 768 (into +54), the map's start (+12, +32 the screen of the scroll by +23020 / +23016, +36 / +54 /
+ * +92 / +88 the cell counts and +20 the first cell, +28 / +30 the +23044 / +23052 centre, +84 / +86 0x18,
+ * +14 / +48 the rows), then 9 rows of 13 cells (+4, +0): each row from +20 (jumping by +92 cells at the
+ * +36 one), each cell (+16, back +86 at the +34 one) with a negative word drawn: its texture (+58 >> 8,
+ * 0x089E0EA4), the quad corners flipped by the cell's top bits, the texture box from the +58 low byte
+ * (0x08B0150C) and 0x089E1618 (0x80000060 / 0x80000020 by bit 0x40000000) with 0x0880A3C4 (1, +122 of
+ * the +116 word); then s0..s7, fp and ra back from +124 and the 0xB0 frame gone. */
+SFA_FUNC(0881B898, tile_map_draw_tail) {
+    if (!((int32_t)c->r[6] < 768)) {
+        c->r[6] -= 0x300;
+        for (;;) {
+            c->r[6] = (uint32_t)(int32_t)(int16_t)c->r[6];
+            if ((int32_t)c->r[6] < 768) break;
+            c->r[6] -= 0x300;
+        }
+        *H(c->r[16] + 54) = (uint16_t)c->r[6];
+        c->r[6] = (uint32_t)S16(c->r[16] + 54);
+    }
+    c->r[8] = (uint32_t)S16(c->r[16] + 56);
+    c->f[12] = *W(ARG(0) + 23020);
+    ARG(0) = c->r[8] & 0x1F;
+    c->f[13] = ARG(0);
+    FSET(c, 13, (float)(int32_t)c->f[13]);
+    ARG(0) = c->r[6] & 0x1F;
+    c->f[14] = ARG(0);
+    *W(c->r[29] + 120) = c->r[7];
+    FSET(c, 14, (float)(int32_t)c->f[14]);
+    FSET(c, 12, FS(c, 13) * FS(c, 12));
+    ARG(0) = (uint32_t)((int32_t)c->r[6] >> 5);
+    c->r[6] = c->r[8] & 0xFFE0;
+    c->f[12] ^= 0x80000000u;
+    c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 12));
+    c->r[9] = c->f[12];
+    *H(c->r[16] + 12) = (uint16_t)c->r[9];
+    c->f[13] = *W(c->r[5] + 23016);
+    FSET(c, 13, FS(c, 14) * FS(c, 13));
+    *H(c->r[16] + 54) = (uint16_t)ARG(0);
+    c->r[5] = (uint32_t)((int32_t)c->r[6] >> 2);
+    *W(c->r[16] + 20) = c->r[7];
+    ARG(0) = (uint32_t)((int32_t)c->r[8] >> 5);
+    c->f[13] ^= 0x80000000u;
+    c->r[6] = 0x40;
+    c->f[13] = (uint32_t)CVT_TRUNC(c, FS(c, 13));
+    c->r[8] = c->r[5] + c->r[5];
+    ARG(0) = c->r[6] - ARG(0);
+    c->r[5] += c->r[8];
+    c->r[9] = c->f[13];
+    *H(c->r[16] + 32) = (uint16_t)c->r[9];
+    *H(c->r[16] + 36) = (uint16_t)ARG(0);
+    *H(c->r[16] + 92) = (uint16_t)c->r[6];
+    ARG(0) = c->r[5] << 2;
+    c->r[5] = (uint32_t)S16(c->r[16] + 54);
+    ARG(0) = c->r[7] + ARG(0);
+    c->r[6] = 0x18;
+    c->r[7] = c->r[6] - c->r[5];
+    *W(c->r[16] + 20) = ARG(0);
+    c->r[5] <<= 2;
+    *H(c->r[16] + 88) = (uint16_t)c->r[7];
+    ARG(0) += c->r[5];
+    *W(c->r[16] + 20) = ARG(0);
+    c->f[12] = *W(0x08E75A04u);
+    ARG(0) = 0x3F000000u;
+    c->f[13] = ARG(0);
+    FSET(c, 12, FS(c, 12) + FS(c, 13));
+    c->r[5] = (uint32_t)S16(c->r[16] + 12);
+    ARG(0) = 0x08E70000u;
+    c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 12));
+    c->r[7] = c->f[12];
+    *H(c->r[16] + 28) = (uint16_t)c->r[7];
+    c->f[14] = *W(0x08E75A0Cu);
+    *H(c->r[16] + 14) = (uint16_t)c->r[5];
+    FSET(c, 13, FS(c, 14) + FS(c, 13));
+    ARG(0) = (uint32_t)S16(c->r[16] + 14);
+    *H(c->r[16] + 84) = (uint16_t)c->r[6];
+    *H(c->r[16] + 86) = (uint16_t)c->r[6];
+    c->f[13] = (uint32_t)CVT_TRUNC(c, FS(c, 13));
+    c->r[5] = 0;
+    c->r[6] = c->f[13];
+    *H(c->r[16] + 30) = (uint16_t)c->r[6];
+    c->r[6] = (uint32_t)S16(c->r[16] + 30);
+    *W(c->r[16] + 4) = 0;
+    ARG(0) += c->r[6];
+    *H(c->r[16] + 48) = (uint16_t)ARG(0);
+    c->r[19] = 0x08B00000u;
+    c->r[22] = 0x08B00000u;
+    c->r[17] = 0x08B014ECu;
+    c->r[18] = 0x08B0150Cu;
+    c->r[20] = 0x08B014DCu;
+    c->r[30] = 0x80000060u;
+    c->r[23] = 0x80000020u;
+    c->r[21] = 0x30000000u;
+    ARG(0) = (uint32_t)S16(c->r[16] + 36);
+    do {
+        if (c->r[5] == ARG(0)) {
+            c->r[6] = (uint32_t)S16(c->r[16] + 54);
+            c->r[7] = *W(c->r[29] + 120);
+            c->r[6] <<= 2;
+            c->r[8] = (uint32_t)S16(c->r[16] + 92);
+            c->r[6] = c->r[7] + c->r[6];
+            *W(c->r[16] + 20) = c->r[6];
+            ARG(0) += c->r[8];
+            *H(c->r[16] + 36) = (uint16_t)ARG(0);
+        }
+        c->r[6] = (uint32_t)S16(c->r[16] + 12);
+        c->r[7] = (uint32_t)S16(c->r[16] + 26);
+        ARG(0) = *W(c->r[16] + 20);
+        c->r[8] = (uint32_t)S16(c->r[16] + 32);
+        c->r[6] += c->r[7];
+        *W(c->r[16] + 16) = ARG(0);
+        c->r[7] = (uint32_t)S16(c->r[16] + 48);
+        *H(c->r[16] + 8) = (uint16_t)c->r[8];
+        *H(c->r[16] + 12) = (uint16_t)c->r[6];
+        *H(c->r[16] + 46) = (uint16_t)c->r[7];
+        c->r[6] = (uint32_t)S16(c->r[16] + 12);
+        c->r[7] = (uint32_t)S16(c->r[16] + 30);
+        c->r[8] = (uint32_t)S16(c->r[16] + 88);
+        c->r[6] += c->r[7];
+        *H(c->r[16] + 48) = (uint16_t)c->r[6];
+        *H(c->r[16] + 34) = (uint16_t)c->r[8];
+        c->r[6] = 0;
+        c->r[7] = 1;
+        *W(c->r[16]) = 0;
+        c->r[5] = (uint32_t)S16(c->r[16] + 34);
+        do {
+            ARG(0) = *W(c->r[16] + 16);
+            if (c->r[6] == c->r[5]) {
+                c->r[5] = (uint32_t)S16(c->r[16] + 86) << 2;
+                ARG(0) -= c->r[5];
+                *W(c->r[16] + 16) = ARG(0);
+            }
+            c->r[5] = *W(ARG(0));
+            if ((int32_t)c->r[5] >= 0) {
+                c->r[5] = (uint32_t)S16(c->r[16] + 8);
+            } else {
+                *H(c->r[16] + 58) = (uint16_t)c->r[5];
+                ARG(0) = *H(c->r[16] + 58) >> 8;
+                f_089E0EA4(c);
+                ARG(0) = (uint32_t)S16(c->r[16] + 8);
+                c->r[5] = (uint32_t)S16(c->r[16] + 28);
+                c->r[6] = (uint32_t)S16(c->r[16] + 24);
+                c->r[7] = ARG(0) + c->r[5];
+                ARG(0) += c->r[6];
+                *H(c->r[16] + 42) = (uint16_t)c->r[7];
+                ARG(0) += c->r[5];
+                c->r[5] = *W(c->r[16] + 16);
+                *H(c->r[16] + 44) = (uint16_t)ARG(0);
+                c->r[5] = *W(c->r[5]) & c->r[21];
+                if (c->r[5] == 0x30000000u) {
+                    ARG(0) = 0x20000000u;
+                    tile_quad_corners(c, 1, 1);
+                    ARG(0) = *H(c->r[16] + 58);
+                } else if (c->r[5] == 0x20000000u) {
+                    tile_quad_corners(c, 0, 1);
+                    ARG(0) = *H(c->r[16] + 58);
+                } else if (c->r[5] == 0x10000000u) {
+                    tile_quad_corners(c, 1, 0);
+                    ARG(0) = *H(c->r[16] + 58);
+                } else if (c->r[5] != 0) {
+                    ARG(0) = *H(c->r[16] + 58);
+                } else {
+                    tile_quad_corners(c, 0, 0);
+                    ARG(0) = *H(c->r[16] + 58);
+                }
+                c->r[5] = (ARG(0) & 0xF) << 4;
+                *H(c->r[16] + 38) = (uint16_t)c->r[5];
+                ARG(0) &= 0xF0;
+                c->r[5] = (uint32_t)S16(c->r[16] + 38);
+                *H(c->r[16] + 40) = (uint16_t)ARG(0);
+                *H(c->r[18] + 12) = (uint16_t)c->r[5];
+                *H(c->r[22] + 5388) = (uint16_t)c->r[5];
+                ARG(0) = (uint32_t)S16(c->r[16] + 38) + 0x20;
+                *H(c->r[18] + 8) = (uint16_t)ARG(0);
+                *H(c->r[18] + 4) = (uint16_t)ARG(0);
+                ARG(0) = (uint32_t)S16(c->r[16] + 40);
+                *H(c->r[18] + 6) = (uint16_t)ARG(0);
+                *H(c->r[18] + 2) = (uint16_t)ARG(0);
+                ARG(0) = (uint32_t)S16(c->r[16] + 40);
+                c->r[6] = 0x40000000u;
+                ARG(0) += 0x20;
+                *H(c->r[18] + 14) = (uint16_t)ARG(0);
+                *H(c->r[18] + 10) = (uint16_t)ARG(0);
+                ARG(0) = *W(c->r[16] + 16);
+                c->r[5] = *W(c->r[29] + 116);
+                ARG(0) = *W(ARG(0));
+                c->r[6] = ARG(0) & c->r[6];
+                ARG(0) = *B(c->r[5] + 122);
+                int light = c->r[6] != 0;
+                c->r[5] = ARG(0);
+                ARG(0) = 1;
+                c->r[31] = light ? 0x0881BC48u : 0x0881BC78u; f_0880A3C4(c);
+                c->f[12] = c->r[2];
+                ARG(0) = c->r[20];
+                FSET(c, 12, (float)(int32_t)c->f[12]);
+                c->r[5] = 4;
+                c->r[6] = light ? c->r[30] : c->r[23];
+                c->r[31] = light ? 0x0881BC60u : 0x0881BC90u; f_089E1618(c);
+                ARG(0) = *W(c->r[16] + 16);
+                c->r[6] = *W(c->r[16]);
+                c->r[5] = (uint32_t)S16(c->r[16] + 8);
+            }
+            c->r[6] += 1;
+            c->r[7] = (uint32_t)S16(c->r[16] + 24);
+            ARG(0) += 4;
+            *W(c->r[16]) = c->r[6];
+            *W(c->r[16] + 16) = ARG(0);
+            ARG(0) = c->r[5] + c->r[7];
+            *H(c->r[16] + 8) = (uint16_t)ARG(0);
+            ARG(0) = (int32_t)c->r[6] < 13;
+            if (ARG(0) != 0) c->r[5] = (uint32_t)S16(c->r[16] + 34);
+        } while (ARG(0) != 0);
+        ARG(0) = *W(c->r[16] + 20);
+        c->r[5] = *W(c->r[16] + 4);
+        c->r[6] = (uint32_t)S16(c->r[16] + 84);
+        c->r[5] += 1;
+        c->r[6] <<= 2;
+        *W(c->r[16] + 4) = c->r[5];
+        ARG(0) += c->r[6];
+        *W(c->r[16] + 20) = ARG(0);
+        ARG(0) = (int32_t)c->r[5] < 9;
+        if (ARG(0) != 0) ARG(0) = (uint32_t)S16(c->r[16] + 36);
+        else break;
+    } while (1);
+    for (int k = 0; k < 8; k++) c->r[16 + k] = *W(c->r[29] + 124 + 4 * k);
+    c->r[30] = *W(c->r[29] + 156);
+    c->r[31] = *W(c->r[29] + 160);
+    c->r[29] += 0xB0;
+}
+

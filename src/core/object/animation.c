@@ -222,3 +222,181 @@ SFA_FUNC(089042B8, start_count_254_or_by_75) {
     frame_out(c);
 }
 
+
+
+void f_088616EC(Cpu *c);
+void f_08861848(Cpu *c);
+void f_0886B144(Cpu *c);
+void f_0887C614(Cpu *c);
+void f_089049E4(Cpu *c);
+
+static void frame_s0_out_tails461(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): 0x089049E4; when it answers below zero and the fighter is down to its floor (+132), step 4,
+ * 0x0887C614, it stands on the floor, +73 cleared and 0x088616EC (fighter, 5); otherwise, when its +77
+ * is set, step 3 and 0x0886B144 (fighter, 0x92), and 0x08861848 (s0 kept, 0x20 frame). */
+SFA_FUNC(08904870, f49e4_land_16ec_5_or_b144_92) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    f_089049E4(c);
+    if ((int32_t)c->r[2] < 0) {
+        ARG(0) = (uint32_t)S16(c->r[16] + 132);
+        c->r[5] = (uint32_t)S16(c->r[16] + 22);
+        ARG(0) = (int32_t)ARG(0) < (int32_t)c->r[5];
+        int above = ARG(0) != 0;
+        ARG(0) = 4;
+        if (!above) {
+            *B(c->r[16] + 7) = 4;
+            ARG(0) = c->r[16]; f_0887C614(c);
+            ARG(0) = (uint32_t)S16(c->r[16] + 132);
+            c->r[5] = 0;
+            *H(c->r[16] + 22) = (uint16_t)ARG(0);
+            *B(c->r[16] + 73) = 0;
+            ARG(0) = 0;
+            *H(c->r[16] + 20) = 0;
+            ARG(0) = c->r[16];
+            c->r[5] = 5; f_088616EC(c);
+            frame_s0_out_tails461(c);
+            return;
+        }
+    }
+    ARG(0) = (uint32_t)S8(c->r[16] + 77);
+    int none = ARG(0) == 0;
+    ARG(0) = 3;
+    if (!none) {
+        *B(c->r[16] + 7) = 3;
+        ARG(0) = c->r[16];
+        c->r[5] = 0x92; f_0886B144(c);
+    }
+    ARG(0) = c->r[16]; f_08861848(c);
+    frame_s0_out_tails461(c);
+}
+
+
+
+void f_088616EC(Cpu *c);
+void f_08861848(Cpu *c);
+void f_0886A6D4(Cpu *c);
+
+static void frame_s0_out_tails470(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* Two copies: the fighter (a0): until bit 7 of +75 is set 0x08861848; then +7 = 2 and with 0x0886A6D4 (fighter, 0x91)
+ * failing +7 = 3 and the move 1; else it turns (+11) when +373 is set and it is left of the layer
+ * 0x092E88A0's x + 0xC0 (from facing right), or by bit 0 of +754, and the move 3 (s0 kept, 0x20 frame). */
+static void special_91_turn_754_at(Cpu *c, const uint32_t *b) {
+    c->r[29] -= 0x20;
+    ARG(1) = (uint32_t)S8(ARG(0) + 75);
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    if ((int32_t)ARG(1) >= 0) {
+        ARG(0) = c->r[16]; c->r[31] = b[0]; f_08861848(c);
+        frame_s0_out_tails470(c);
+        return;
+    }
+    *B(c->r[16] + 7) = 2;
+    ARG(0) = c->r[16];
+    ARG(1) = 0x91; c->r[31] = b[1]; f_0886A6D4(c);
+    if (c->r[2] == 0) {
+        *B(c->r[16] + 7) = 3;
+        ARG(0) = c->r[16];
+        ARG(1) = 1; c->r[31] = b[2]; f_088616EC(c);
+        frame_s0_out_tails470(c);
+        return;
+    }
+    uint32_t ra;
+    if (S8(c->r[16] + 373) != 0) {
+        *B(c->r[16] + 11) = 0;
+        ARG(1) = (uint32_t)S16(0x092E88A0u + 18) + 0xC0;
+        int left = (int32_t)S16(c->r[16] + 18) < (int32_t)ARG(1);
+        if (left) { *B(c->r[16] + 11) = (uint8_t)(*B(c->r[16] + 11) ^ 1); ra = b[3]; }
+        else ra = b[4];
+    } else {
+        if (*H(c->r[16] + 754) & 1) *B(c->r[16] + 11) = (uint8_t)(*B(c->r[16] + 11) ^ 1);
+        ra = b[5];
+    }
+    ARG(0) = c->r[16];
+    ARG(1) = 3; c->r[31] = ra; f_088616EC(c);
+    frame_s0_out_tails470(c);
+}
+
+/* (fighter): the special 0x91 with the turn by +754. */
+SFA_FUNC(0890458C, special_91_turn_754) {
+    static const uint32_t b[6] = { 0x0890466Cu, 0x089045B8u, 0x089045D0u, 0x08904630u, 0x08904610u, 0x0890465Cu };
+    special_91_turn_754_at(c, b);
+}
+
+
+
+void f_088616EC(Cpu *c);
+void f_08864888(Cpu *c);
+void f_0886AE04(Cpu *c);
+void f_089049E4(Cpu *c);
+
+static void frame_s0_out_tails472(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): +7 = 1 and the special 0x0886AE04 (fighter, 0x92): holding, it turns (+11) when +373 is set
+ * and it is left of the layer 0x092E88A0's x + 0xC0 (from facing right), or by bit 0 of +754, +82 = 0xC
+ * and the move 4; else falling onto the floor +132 (0x089049E4 negative) 0x08864888, and otherwise +7 two
+ * up and the move 2 (s0 kept, 0x20 frame). */
+SFA_FUNC(08904744, special_92_turn_4) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    *B(c->r[16] + 7) = 1;
+    ARG(0) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[5] = 0x92; f_0886AE04(c);
+    if (c->r[2] != 0) {
+        c->r[5] = (uint32_t)S8(c->r[16] + 373);
+        ARG(0) = 0xC;
+        int turn;
+        if (c->r[5] != 0) {
+            *B(c->r[16] + 11) = 0;
+            c->r[6] = (uint32_t)S16(0x092E88A0u + 18) + 0xC0;
+            c->r[5] = (int32_t)S16(c->r[16] + 18) < (int32_t)c->r[6];
+            turn = c->r[5] != 0;
+        } else {
+            c->r[5] = *H(c->r[16] + 754) & 1;
+            turn = c->r[5] != 0;
+        }
+        if (turn) {
+            c->r[5] = *B(c->r[16] + 11) ^ 1;
+            *B(c->r[16] + 11) = (uint8_t)c->r[5];
+        }
+        *H(c->r[16] + 82) = 0xC;
+        ARG(0) = c->r[16];
+        c->r[5] = 4; f_088616EC(c);
+        frame_s0_out_tails472(c);
+        return;
+    }
+    ARG(0) = c->r[16]; f_089049E4(c);
+    int land = 0;
+    if ((int32_t)c->r[2] < 0) {
+        ARG(0) = (uint32_t)S16(c->r[16] + 132);
+        c->r[5] = (uint32_t)S16(c->r[16] + 22);
+        ARG(0) = (int32_t)ARG(0) < (int32_t)c->r[5];
+        land = ARG(0) == 0;
+    }
+    if (land) {
+        ARG(0) = c->r[16]; f_08864888(c);
+        frame_s0_out_tails472(c);
+        return;
+    }
+    c->r[5] = *B(c->r[16] + 7) + 2;
+    ARG(0) = c->r[16];
+    *B(c->r[16] + 7) = (uint8_t)c->r[5];
+    c->r[5] = 2; f_088616EC(c);
+    frame_s0_out_tails472(c);
+}
+

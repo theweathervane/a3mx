@@ -292,3 +292,126 @@ SFA_FUNC(08836EBC, take_by_361_random_6e60) {
     frame_out(c);
 }
 
+
+
+/* (_, list): r2 = how many steps the list's level (+5 + its row +2 + 1) moves on while the value of
+ * row's word (+12) is at least the threshold for the level (the table 0x08A11E0C, 0x08A11E88 or
+ * 0x08A11F04 for row 0, 1 or else), stopping at level 0x1F or when the count +4 would reach 0x1F;
+ * 0 when that count is already 0x1F. */
+SFA_FUNC(088394E8, level_up_by_threshold) {
+    c->r[9] = (uint32_t)S8(ARG(1) + 2);
+    ARG(3) = *B(ARG(1) + 4);
+    c->r[2] = 0;
+    c->r[8] = 0x1F;
+    c->r[9] += 1;
+    if (ARG(3) == c->r[8]) { c->r[2] = 0; return; }
+    ARG(0) = ARG(1);
+    ARG(2) = c->r[9] + ARG(0);
+    ARG(1) = *B(ARG(2) + 5);
+    c->r[10] = c->r[9] << 2;
+    ARG(0) = *W(ARG(0) + c->r[10] + 12);
+    ARG(1) <<= 2;
+    if (c->r[9] == 0) c->r[9] = 0x08A11E0Cu;
+    else {
+        int one = c->r[9] == 1;
+        c->r[10] = 1;
+        c->r[9] = one ? 0x08A11E88u : 0x08A11F04u;
+    }
+    c->r[9] += ARG(1);
+    ARG(1) = ARG(0) < *W(c->r[9]);
+    if (ARG(1) != 0) return;
+    ARG(1) = *B(ARG(2) + 5);
+    for (;;) {
+        c->r[2] += 1;
+        ARG(1) += 1;
+        *B(ARG(2) + 5) = (uint8_t)ARG(1);
+        ARG(1) &= 0xFF;
+        c->r[9] += 4;
+        if (ARG(1) == c->r[8]) return;
+        ARG(3) += 1;
+        if (ARG(3) == c->r[8]) return;
+        ARG(1) = ARG(0) < *W(c->r[9]);
+        if (ARG(1) != 0) return;
+        ARG(1) = *B(ARG(2) + 5);
+    }
+}
+
+
+
+/* (fighter, panel): the panel's five halves +38..+46 from the fighter's +386 row of five bytes at
+ * 0x08A12179 and five halves +48..+56 from its row of five halves at 0x08A1218E. */
+SFA_FUNC(08839308, panel_rows_by_386) {
+    ARG(2) = (uint32_t)S8(ARG(0) + 386);
+    c->r[8] = ARG(2) << 2;
+    ARG(2) = ARG(2) + c->r[8] + 0x08A12179u;
+    for (int k = 0; k < 5; k++) {
+        ARG(3) = (uint32_t)S8(ARG(2) + k);
+        *H(ARG(1) + 38 + 2 * k) = (uint16_t)ARG(3);
+    }
+    ARG(2) = ARG(3);
+    ARG(0) = (uint32_t)S8(ARG(0) + 386);
+    ARG(3) = ARG(0) << 3;
+    ARG(3) = ARG(0) + ARG(3);
+    ARG(0) = ARG(0) + ARG(3) + 0x08A1218Eu;
+    for (int k = 0; k < 4; k++) {
+        ARG(2) = (uint32_t)S16(ARG(0) + 2 * k);
+        *H(ARG(1) + 48 + 2 * k) = (uint16_t)ARG(2);
+    }
+    ARG(0) = (uint32_t)S16(ARG(0) + 8);
+    *H(ARG(1) + 56) = (uint16_t)ARG(0);
+}
+
+
+
+void f_08821368(Cpu *c);
+
+/* One rolled stat of 0x088395BC: the half at off, over max cut to max, under 1 raised to 1. */
+static uint32_t stat_clamp(Cpu *c, gaddr obj, uint32_t off, uint32_t max, uint32_t v) {
+    if ((int32_t)max < (int32_t)v) {
+        *H(obj + off) = (uint16_t)max;
+        v = (uint32_t)S16(obj + off);
+    }
+    if ((int32_t)v < 1) *H(obj + off) = 1;
+    return v;
+}
+
+/* (fighter, slot): the five stats (+38..+46) each moved by a rolled row (0, 0xF or 0x1E by the roll's
+ * low 5 bits: under 28, 28..29, 30..31) of the slot's 5 bytes in the level's table (0x08A121A2 under
+ * level 9 by +5 of the slot, 0x08A121CF under 19, else 0x08A121FC), each kept within 1 .. its
+ * maximum (+48..+56) (s0, s1 and ra kept at the 0x10 frame). */
+SFA_FUNC(088395BC, roll_stats) {
+    c->r[29] -= 0x10;
+    *W(c->r[29] + 4) = c->r[17];
+    c->r[17] = c->r[5];
+    *W(c->r[29]) = c->r[16];
+    *W(c->r[29] + 8) = c->r[31];
+    c->r[16] = ARG(0);
+    f_08821368(c);
+    c->r[6] = *B(c->r[17] + c->r[16] + 5);
+    ARG(0) = c->r[2] & 0x1F;
+    c->r[5] = 0;
+    if (!((int32_t)ARG(0) < 28)) c->r[5] = (int32_t)ARG(0) < 30 ? 0xF : 0x1E;
+    c->r[5] += c->r[17] * 5;
+    if ((int32_t)c->r[6] < 9) c->r[5] += 0x08A121A2u;
+    else if ((int32_t)c->r[6] < 19) c->r[5] += 0x08A121CFu;
+    else c->r[5] += 0x08A121FCu;
+    uint32_t v[5];
+    for (int k = 0; k < 5; k++) {
+        v[k] = (uint32_t)S16(c->r[16] + 38 + 2 * k);
+        *H(c->r[16] + 38 + 2 * k) = (uint16_t)(v[k] + (uint32_t)S8(c->r[5] + (uint32_t)k));
+    }
+    c->r[3] = (uint32_t)S16(c->r[16] + 48);
+    for (int k = 0; k < 5; k++) v[k] = (uint32_t)S16(c->r[16] + 38 + 2 * k);
+    for (int k = 0; k < 5; k++) {
+        uint32_t max = (uint32_t)S16(c->r[16] + 48 + 2 * k);
+        if (k == 0) max = c->r[3];
+        v[k] = stat_clamp(c, c->r[16], 38 + 2 * k, max, v[k]);
+    }
+    c->r[8] = v[0]; c->r[9] = v[1]; c->r[10] = v[2]; c->r[11] = v[3]; c->r[2] = v[4];
+    ARG(0) = 1;
+    c->r[16] = *W(c->r[29]);
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[31] = *W(c->r[29] + 8);
+    c->r[29] += 0x10;
+}
+

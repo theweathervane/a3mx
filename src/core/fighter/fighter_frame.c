@@ -1167,3 +1167,335 @@ SFA_FUNC(08859A14, tail_least_252_366) {
     if (ARG(2) != 0) *H(ARG(1) + 366) = (uint16_t)ARG(0);
 }
 
+
+
+void f_088487E8(Cpu *c);
+void f_08849E54(Cpu *c);
+void f_08849E9C(Cpu *c);
+void f_08849F44(Cpu *c);
+void f_0884AB58(Cpu *c);
+
+/* The end of a routine with s0..s4 kept in a 0x40 frame (s0, s1 the two players, s2 the menu): s2's
+ * +17 and +11 cleared, 0x0884AB58 (s2, s0, s1, 1), 0x08849E54 (s2, s0), 0x08849E9C (s2, s1) and (s2,
+ * s0), s0's +764 and +752 its +362 & 0x83FF, then 0x08849F44 (s2, s0, s1) and 0x088487E8 (s2, s0,
+ * s1). */
+SFA_FUNC(0884A5F8, tail_menu_players_calls) {
+    *B(c->r[18] + 17) = 0;
+    *B(c->r[18] + 11) = 0;
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; ARG(2) = c->r[17];
+    ARG(3) = 1; f_0884AB58(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; f_08849E54(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[17]; f_08849E9C(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; f_08849E9C(c);
+    ARG(0) = *H(c->r[16] + 362) & 0x83FF;
+    *H(c->r[16] + 764) = (uint16_t)ARG(0);
+    *H(c->r[16] + 752) = (uint16_t)ARG(0);
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; ARG(2) = c->r[17]; f_08849F44(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; ARG(2) = c->r[17]; f_088487E8(c);
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 32 + 4 * k);
+    c->r[31] = *W(c->r[29] + 52);
+    c->r[29] += 0x40;
+}
+
+
+
+void f_088487E8(Cpu *c);
+void f_08849E9C(Cpu *c);
+void f_08849F44(Cpu *c);
+void f_0884AB58(Cpu *c);
+
+/* The end of a routine with s0..s4 kept in a 0x40 frame (s0, s1 the two players, s2 the menu): s2's
+ * count at +42 one down (below zero: +42 cleared and +40 = 1), s0's +362 cleared, then 0x0884AB58 (s2,
+ * s0, s1, 1), 0x08849E9C (s2, s1) and (s2, s0), 0x08849F44 (s2, s0, s1) and 0x088487E8 (s2, s0, s1). */
+SFA_FUNC(0884AAC4, tail_menu_count_42_calls) {
+    ARG(0) = (uint32_t)S16(c->r[18] + 42) - 1;
+    ARG(1) = ARG(0) << 16;
+    *H(c->r[18] + 42) = (uint16_t)ARG(0);
+    ARG(0) = (uint32_t)((int32_t)ARG(1) >> 16);
+    int left = (int32_t)ARG(0) >= 0;
+    ARG(0) = 1;
+    if (!left) {
+        *H(c->r[18] + 42) = 0;
+        *B(c->r[18] + 40) = 1;
+    }
+    *H(c->r[16] + 362) = 0;
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; ARG(2) = c->r[17];
+    ARG(3) = 1; f_0884AB58(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[17]; f_08849E9C(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; f_08849E9C(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; ARG(2) = c->r[17]; f_08849F44(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; ARG(2) = c->r[17]; f_088487E8(c);
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 32 + 4 * k);
+    c->r[31] = *W(c->r[29] + 52);
+    c->r[29] += 0x40;
+}
+
+
+
+void f_0880A6CC(Cpu *c);
+void f_08828C04(Cpu *c);
+void f_088487E8(Cpu *c);
+void f_08849F44(Cpu *c);
+
+/* The end of a routine with s0..s4 kept in a 0x40 frame (s0, s1 the two players, s2 the menu): both
+ * players' +362, +752, +764 cleared, 0x0880A6CC (0x089FEDF8, 0, 0x78, 0x5A, 9) with bit 3 of the word at
+ * 0x08E75C58, 0x08828C04 (s1) while the menu's +40 is below 2, then 0x08849F44 (s2, s0, s1) and
+ * 0x088487E8 (s2, s0, s1). */
+SFA_FUNC(0884A908, tail_menu_clear_players_calls) {
+    *H(c->r[17] + 362) = 0;
+    *H(c->r[17] + 752) = 0;
+    *H(c->r[17] + 764) = 0;
+    *H(c->r[16] + 362) = 0;
+    *H(c->r[16] + 752) = 0;
+    *H(c->r[16] + 764) = 0;
+    ARG(0) = 0x08E70000u;
+    ARG(0) = *W(ARG(0) + 23640);
+    ARG(0) &= 8;
+    int set = ARG(0) != 0;
+    ARG(0) = 0x08A00000u;
+    if (set) {
+        ARG(1) = 0;
+        ARG(2) = 0x78;
+        ARG(3) = 0x5A;
+        c->r[8] = 9;
+        ARG(0) -= 0x1208; f_0880A6CC(c);
+    }
+    ARG(0) = (uint32_t)S8(c->r[18] + 40);
+    ARG(0) = (int32_t)ARG(0) < 2;
+    int low = ARG(0) != 0;
+    ARG(0) = c->r[18];
+    if (low) {
+        ARG(0) = c->r[17]; f_08828C04(c);
+        ARG(0) = c->r[18];
+    }
+    ARG(1) = c->r[16];
+    ARG(2) = c->r[17]; f_08849F44(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; ARG(2) = c->r[17]; f_088487E8(c);
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 32 + 4 * k);
+    c->r[31] = *W(c->r[29] + 52);
+    c->r[29] += 0x40;
+}
+
+
+
+void f_088487E8(Cpu *c);
+void f_08849E9C(Cpu *c);
+void f_08849F44(Cpu *c);
+void f_0884AB58(Cpu *c);
+
+/* (the tail of a menu step; s0 and s1 two pads, s2 the menu): with the round's byte at 0x092E1254 at 6,
+ * the menu's +40 one up, its pending half (+46) written as 0x2000 at 0x09525888 + its +44 * 2 and
+ * cleared, +42 and +44 cleared; then 0x0884AB58 (menu, s0, s1, 1), 0x08849E9C (menu, s1) and (menu,
+ * s0), 0x08849F44 (menu, s0, s1) and 0x088487E8 (menu, s0, s1); then the caller's s0..s4 and ra back and
+ * its 0x40 frame gone. */
+SFA_FUNC(0884A9A4, menu_tail_ab58_9e9c_9f44_87e8) {
+    ARG(1) = (uint32_t)S8(0x092E1254u);
+    ARG(0) = 6;
+    int six = ARG(1) == ARG(0);
+    ARG(0) = c->r[18];
+    if (six) {
+        ARG(0) = (uint32_t)S8(c->r[18] + 40) + 1;
+        ARG(1) = (uint32_t)S16(c->r[18] + 46);
+        *B(c->r[18] + 40) = (uint8_t)ARG(0);
+        if (ARG(1) != 0) {
+            ARG(0) = (uint32_t)S16(c->r[18] + 44);
+            ARG(2) = 0x09525888u;
+            ARG(0) = ARG(0) + ARG(0) + ARG(2);
+            ARG(1) = 0x2000;
+            *H(ARG(0)) = 0x2000;
+            *H(c->r[18] + 46) = 0;
+        }
+        *H(c->r[18] + 42) = 0;
+        *H(c->r[18] + 44) = 0;
+        ARG(0) = c->r[18];
+    }
+    ARG(1) = c->r[16];
+    ARG(2) = c->r[17];
+    ARG(3) = 1; f_0884AB58(c);
+    ARG(0) = c->r[18];
+    ARG(1) = c->r[17]; f_08849E9C(c);
+    ARG(0) = c->r[18];
+    ARG(1) = c->r[16]; f_08849E9C(c);
+    ARG(0) = c->r[18];
+    ARG(1) = c->r[16];
+    ARG(2) = c->r[17]; f_08849F44(c);
+    ARG(0) = c->r[18];
+    ARG(1) = c->r[16];
+    ARG(2) = c->r[17]; f_088487E8(c);
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 32 + 4 * k);
+    c->r[31] = *W(c->r[29] + 52);
+    c->r[29] += 0x40;
+}
+
+
+
+void f_08828C04(Cpu *c);
+void f_088487E8(Cpu *c);
+void f_08849F44(Cpu *c);
+
+/* (tail, s0 a, s1 the fighter, s2 the state): at round step +44 = 6 the fighter's inputs (+362, +752,
+ * +764) cleared, the state's +40 one up with +42 = 0x258, +44 = 0 and +46 = 1, and the three bytes of
+ * the side (bit 0 of +53 of 0x08E75910: +16, else +36 of 0x08A058A0) into 0x09525D98; with +40 below 2
+ * 0x08828C04 (fighter); then 0x08849F44 and 0x088487E8 (state, s0, fighter) and the caller's s0..s4 and
+ * ra back and its 0x40 frame gone. */
+SFA_FUNC(0884A690, state_44_6_tail) {
+    ARG(1) = (uint32_t)S8(0x092E1228u + 44);
+    ARG(0) = 6;
+    if (ARG(1) == ARG(0)) {
+        *H(c->r[17] + 362) = 0;
+        *H(c->r[17] + 752) = 0;
+        *H(c->r[17] + 764) = 0;
+        ARG(0) = (uint32_t)S8(c->r[18] + 40) + 1;
+        ARG(1) = 0x258;
+        *B(c->r[18] + 40) = (uint8_t)ARG(0);
+        *H(c->r[18] + 42) = 0x258;
+        ARG(0) = 1;
+        *H(c->r[18] + 44) = 0;
+        *H(c->r[18] + 46) = 1;
+        c->r[8] = (uint32_t)S8(0x08E75910u + 53) & 1;
+        ARG(0) = 0x08A058A0u;
+        ARG(1) = 0x09520000u;
+        ARG(2) = 0x09520000u;
+        ARG(3) = 0x09520000u;
+        uint32_t off = c->r[8] != 0 ? 16 : 36;
+        c->r[8] = (uint32_t)S8(ARG(0) + off);
+        c->r[9] = (uint32_t)S8(ARG(0) + off + 1);
+        *B(ARG(1) + 23960) = (uint8_t)c->r[8];
+        ARG(0) = (uint32_t)S8(ARG(0) + off + 2);
+        *B(ARG(2) + 23961) = (uint8_t)c->r[9];
+        *B(ARG(3) + 23962) = (uint8_t)ARG(0);
+    }
+    ARG(0) = (uint32_t)S8(c->r[18] + 40);
+    ARG(0) = (int32_t)ARG(0) < 2;
+    int few = ARG(0) != 0;
+    ARG(0) = c->r[18];
+    if (few) {
+        ARG(0) = c->r[17]; f_08828C04(c);
+        ARG(0) = c->r[18];
+    }
+    ARG(1) = c->r[16];
+    ARG(2) = c->r[17]; f_08849F44(c);
+    ARG(0) = c->r[18];
+    ARG(1) = c->r[16];
+    ARG(2) = c->r[17]; f_088487E8(c);
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 32 + 4 * k);
+    c->r[31] = *W(c->r[29] + 52);
+    c->r[29] += 0x40;
+}
+
+
+
+void f_0880A6CC(Cpu *c);
+void f_08828C04(Cpu *c);
+void f_088487E8(Cpu *c);
+void f_08849F44(Cpu *c);
+
+/* (tail, a0 the phase, s0 and s1 the players, s2 the state): phases 0..3 clear both players' pads (+362,
+ * +752, +764), phases 0..2 also running the state's +52 count down (its end moving +40 on); both show 0x089FEDF8 with bit 8 of 0x08E75C58; then 0x08828C04 (s1) while +40 is under 2,
+ * 0x08849F44 and 0x088487E8 (state, s0, s1); then s0..s4 and ra back from +32 and the 0x40 frame gone. */
+SFA_FUNC(0884A674, round_intro_tail) {
+    ARG(1) = (int32_t)ARG(0) < 3;
+    ARG(0) = (int32_t)ARG(0) < 4;
+    if (ARG(1) != 0 || ARG(0) != 0) {
+        *H(c->r[17] + 362) = 0;
+        *H(c->r[17] + 752) = 0;
+        *H(c->r[17] + 764) = 0;
+        *H(c->r[16] + 362) = 0;
+        *H(c->r[16] + 752) = 0;
+        *H(c->r[16] + 764) = 0;
+        uint32_t ra = 0x0884A94Cu;
+        if (ARG(1) != 0) {
+            ra = 0x0884A900u;
+            ARG(0) = *W(c->r[18] + 52) - 1;
+            *W(c->r[18] + 52) = ARG(0);
+            if ((int32_t)ARG(0) < 0) {
+                *W(c->r[18] + 52) = 0;
+                *B(c->r[18] + 40) = (uint8_t)((uint32_t)S8(c->r[18] + 40) + 1);
+            }
+        }
+        if (*W(0x08E75C58u) & 8) {
+            ARG(0) = 0x089FEDF8u; ARG(1) = 0; ARG(2) = 0x78; ARG(3) = 0x5A; c->r[8] = 9;
+            c->r[31] = ra; f_0880A6CC(c);
+        }
+    }
+    if (S8(c->r[18] + 40) < 2) {
+        ARG(0) = c->r[17]; f_08828C04(c);
+    }
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; ARG(2) = c->r[17];
+    f_08849F44(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; ARG(2) = c->r[17];
+    f_088487E8(c);
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 32 + 4 * k);
+    c->r[31] = *W(c->r[29] + 52);
+    c->r[29] += 0x40;
+}
+
+
+
+void f_088487E8(Cpu *c);
+void f_08849E9C(Cpu *c);
+void f_08849F44(Cpu *c);
+void f_0884A2D0(Cpu *c);
+void f_0884AB58(Cpu *c);
+
+/* (tail, a0 the phase, s0 and s1 the players, s2 the state): phases 0 and 1 play the demo pad: s0's
+ * +362 from the next half of 0x09525888 (+44 the index; bit 0x2000 ends it: +42 10 and phase 2 at
+ * +40), its left/right swapped when the facing and side agree, and 0x0884A2D0 with it; phase 2 runs the
+ * +42 count (its end: phase 1) with the pad clear; then 0x0884AB58 (1), 0x08849E9C for both,
+ * 0x08849F44 and 0x088487E8; then s0..s4 and ra back from +32 and the 0x40 frame gone. */
+SFA_FUNC(0884A988, demo_pad_tail) {
+    ARG(1) = (int32_t)ARG(0) < 2;
+    ARG(0) = (int32_t)ARG(0) < 3;
+    if (ARG(1) != 0) {
+        *H(c->r[16] + 362) = 0;
+        ARG(0) = c->r[18] + 0x2C;
+        ARG(1) = (uint32_t)S16(ARG(0));
+        ARG(2) = 0x09520000u;
+        ARG(3) = ARG(1) + ARG(1);
+        *H(ARG(0)) = (uint16_t)(ARG(1) + 1);
+        *H(c->r[16] + 362) = *H(ARG(3) + 0x09525888u);
+        ARG(0) = *H(c->r[16] + 362) & 0x2000;
+        if (ARG(0) != 0) {
+            *H(c->r[16] + 362) = 0;
+            *H(c->r[18] + 44) = 0;
+            *H(c->r[18] + 42) = 0xA;
+            *B(c->r[18] + 40) = 2;
+            ARG(1) = *H(c->r[16] + 362);
+        } else {
+            int facing = *B(c->r[16] + 11) != 0;
+            int side = S8(c->r[16] + 337) != 0;
+            if (facing == side) {
+                ARG(0) = *H(c->r[16] + 362);
+                *H(c->r[16] + 362) = (uint16_t)(ARG(0) & 0xFFFFFFFCu);
+                ARG(1) = (uint32_t)((int32_t)(ARG(0) & 2) >> 1);
+                ARG(0) = (ARG(0) & 1) << 1;
+                ARG(2) = *H(c->r[16] + 362);
+                *H(c->r[16] + 362) = (uint16_t)(ARG(1) | ARG(0) | ARG(2));
+            }
+            ARG(1) = *H(c->r[16] + 362);
+        }
+        ARG(0) = c->r[16]; f_0884A2D0(c);
+    } else if (ARG(0) != 0) {
+        ARG(0) = (uint32_t)S16(c->r[18] + 42) - 1;
+        *H(c->r[18] + 42) = (uint16_t)ARG(0);
+        if ((int16_t)ARG(0) < 0) {
+            *H(c->r[18] + 42) = 0;
+            *B(c->r[18] + 40) = 1;
+        }
+        *H(c->r[16] + 362) = 0;
+    }
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; ARG(2) = c->r[17]; ARG(3) = 1;
+    f_0884AB58(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[17];
+    f_08849E9C(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[16];
+    f_08849E9C(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; ARG(2) = c->r[17];
+    f_08849F44(c);
+    ARG(0) = c->r[18]; ARG(1) = c->r[16]; ARG(2) = c->r[17];
+    f_088487E8(c);
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 32 + 4 * k);
+    c->r[31] = *W(c->r[29] + 52);
+    c->r[29] += 0x40;
+}
+
