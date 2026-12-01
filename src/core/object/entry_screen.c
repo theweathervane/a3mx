@@ -206,12 +206,13 @@ static void frame_s0_out(Cpu *c) {
 static void steps_then_clear_1_by_5881(Cpu *c, uint32_t table, uint32_t back) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
-    ARG(1) = table;
+    c->r[16] = ARG(0);
+    c->r[5] = table;
     ARG(0) = ((uint32_t)*B(c->r[16] + 4) << 2) + table;
-    ARG(1) = *W(ARG(0));
+    c->r[5] = *W(ARG(0));
     *W(c->r[29] + 20) = c->r[31];
     ARG(0) = c->r[16];
-    c->r[31] = back; rt_call_indirect(c, ARG(1));
+    c->r[31] = back; rt_call_indirect(c, c->r[5]);
     ARG(0) = (uint32_t)S8(0x09525881u);
     if (ARG(0) != 0) *B(c->r[16] + 1) = 0;
     frame_s0_out(c);
@@ -360,20 +361,20 @@ void f_08823338(Cpu *c);
 /* A 0x354-byte palette block copied from src to dst two words at a time, each pair's next word read
  * before the pair is written (r4 src, r5 0x350, r6 0, r7 / r9 the last word's places, r8 its value). */
 static void copy_palette_354(Cpu *c, uint32_t src, uint32_t dst) {
-    ARG(0) = src;
-    ARG(1) = 0; ARG(2) = 0x6A; c->r[9] = dst;
-    ARG(3) = src;
-    c->r[8] = *W(ARG(3));
+    c->r[4] = src;
+    c->r[5] = 0; c->r[6] = 0x6A; c->r[9] = dst;
+    c->r[7] = src;
+    c->r[8] = *W(c->r[7]);
     do {
-        ARG(3) = *W(ARG(3) + 4);
+        c->r[7] = *W(c->r[7] + 4);
         *W(c->r[9]) = c->r[8];
-        ARG(1) += 8;
-        *W(c->r[9] + 4) = ARG(3);
-        ARG(3) = ARG(0) + ARG(1);
-        ARG(2) -= 1;
-        c->r[8] = *W(ARG(3));
-        c->r[9] = dst + ARG(1);
-    } while (ARG(2) != 0);
+        c->r[5] += 8;
+        *W(c->r[9] + 4) = c->r[7];
+        c->r[7] = c->r[4] + c->r[5];
+        c->r[6] -= 1;
+        c->r[8] = *W(c->r[7]);
+        c->r[9] = dst + c->r[5];
+    } while (c->r[6] != 0);
     *W(c->r[9]) = c->r[8];
 }
 

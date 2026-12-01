@@ -641,7 +641,7 @@ SFA_FUNC(0881CFD0, screen_backdrop_picture) {
 void f_0881AB28(Cpu *c);
 
 static void tail_s0_s1(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 24);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
 
@@ -712,10 +712,10 @@ static void round_tail_side(Cpu *c, uint32_t f, uint32_t bit, uint32_t slot, con
     if (first) { *B(f + 7) = (uint8_t)ARG(0); return; }
     ARG(0) = *B(c->r[17] + 123) & bit;
     if (ARG(0) == 0) return;
-    ARG(1) = (uint32_t)S8(f + 155);
+    c->r[5] = (uint32_t)S8(f + 155);
     ARG(0) = slot;
-    int none = ARG(1) == 0;
-    ARG(1) = ARG(0);
+    int none = c->r[5] == 0;
+    c->r[5] = ARG(0);
     ARG(0) = f;
     if (none) { c->r[31] = ra[1]; f_0881AB28(c); }
     else { c->r[31] = ra[0]; f_0881A8E0(c); }
@@ -1023,27 +1023,27 @@ static void three_objects_step_end(Cpu *c) {
     }
     ARG(0) = *B(c->r[17] + 7);
     if (ARG(0) == 0) {
-        ARG(1) = (uint32_t)S16(c->r[16]);
+        c->r[5] = (uint32_t)S16(c->r[16]);
         ARG(0) = 1;
-        ARG(1) = (ARG(1) & 0xFF) + 0x70;
-        *B(c->r[17] + 3) = (uint8_t)ARG(1);
+        c->r[5] = (c->r[5] & 0xFF) + 0x70;
+        *B(c->r[17] + 3) = (uint8_t)c->r[5];
         *B(c->r[17] + 7) = 1;
     } else if ((*B(c->r[18] + 123) & 1) != 0) {
         ARG(0) = *B(c->r[17] + 3);
-        ARG(1) = 0x8E;
+        c->r[5] = 0x8E;
         if (ARG(0) == 0x7A || ARG(0) == 0x8E) {
             ARG(0) = c->r[17]; f_08819498(c);
         } else {
-            ARG(1) = ARG(0);
-            ARG(2) = 0x90;
+            c->r[5] = ARG(0);
+            c->r[6] = 0x90;
             ARG(0) = 0x092E8A00u;
-            if (ARG(1) == ARG(2)) {
-                ARG(1) = ARG(0);
+            if (c->r[5] == c->r[6]) {
+                c->r[5] = ARG(0);
                 ARG(0) = c->r[17]; f_0881C354(c);
             } else {
-                ARG(1) = (uint32_t)S8(c->r[17] + 155);
-                int lit = ARG(1) != 0;
-                ARG(1) = ARG(0);
+                c->r[5] = (uint32_t)S8(c->r[17] + 155);
+                int lit = c->r[5] != 0;
+                c->r[5] = ARG(0);
                 ARG(0) = c->r[17];
                 if (lit) { f_0881A8E0(c); }
                 else { f_0881AB28(c); }
@@ -1052,29 +1052,29 @@ static void three_objects_step_end(Cpu *c) {
     }
     ARG(0) = *B(c->r[19] + 7);
     if (ARG(0) == 0) {
-        ARG(1) = (uint32_t)S16(c->r[16]);
+        c->r[5] = (uint32_t)S16(c->r[16]);
         ARG(0) = 1;
-        ARG(1) = (ARG(1) & 0xFF) + 0xD0;
-        *B(c->r[19] + 3) = (uint8_t)ARG(1);
+        c->r[5] = (c->r[5] & 0xFF) + 0xD0;
+        *B(c->r[19] + 3) = (uint8_t)c->r[5];
         *B(c->r[19] + 7) = 1;
     } else if ((*B(c->r[18] + 123) & 4) != 0) {
-        ARG(1) = *B(c->r[19] + 3);
-        ARG(2) = 0xE5;
+        c->r[5] = *B(c->r[19] + 3);
+        c->r[6] = 0xE5;
         ARG(0) = 0x092E8A00u;
-        if (ARG(1) == ARG(2)) {
-            ARG(1) = ARG(0) + 0x4400;
+        if (c->r[5] == c->r[6]) {
+            c->r[5] = ARG(0) + 0x4400;
             ARG(0) = c->r[19]; f_0881AB28(c);
         } else {
-            ARG(2) = 0xF0;
-            int f0 = ARG(1) == ARG(2);
-            ARG(1) = ARG(0) + 0x5400;
+            c->r[6] = 0xF0;
+            int f0 = c->r[5] == c->r[6];
+            c->r[5] = ARG(0) + 0x5400;
             if (f0) {
                 ARG(0) = c->r[19]; f_0881AB28(c);
             } else {
-                ARG(1) = (uint32_t)S8(c->r[19] + 155);
+                c->r[5] = (uint32_t)S8(c->r[19] + 155);
                 ARG(0) += 0x4000;
-                int lit = ARG(1) != 0;
-                ARG(1) = ARG(0);
+                int lit = c->r[5] != 0;
+                c->r[5] = ARG(0);
                 ARG(0) = c->r[19];
                 if (lit) { f_0881A8E0(c); }
                 else { f_0881AB28(c); }

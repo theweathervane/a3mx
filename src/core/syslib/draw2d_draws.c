@@ -562,9 +562,9 @@ static void record_texture_bind(Cpu *c, uint32_t rec, uint32_t format, uint32_t 
     *W(TEX_LAST) = tex;
     *B(TEX_LAST_FORMAT) = *B(rec + 24);
     ARG(0) = *W(0x08AD7EB8u + ((uint32_t)*B(rec + 25) << 2));
-    ARG(1) = 0; ARG(2) = 0xFF; ARG(3) = 0;
+    c->r[5] = 0; c->r[6] = 0xFF; c->r[7] = 0;
     c->r[31] = ra; f_089E89EC(c);
-    ARG(0) = mode; ARG(1) = *W(rec + 4);
+    ARG(0) = mode; c->r[5] = *W(rec + 4);
     c->r[31] = ra + 0xC; f_089E8A28(c);
 }
 
@@ -575,9 +575,11 @@ static void textured_end(Cpu *c) {
     ARG(0) = 4;
     if (*W(rec + 12) != 0) { f_089E7E34(c); }
     else { f_089E7E8C(c); }
-    ARG(2) = *W(rec + 16);
-    ARG(0) = 4; ARG(1) = 0x0080011Eu; ARG(3) = 0; c->r[8] = c->r[16];
+    c->r[6] = *W(rec + 16);
+    c->r[16] = *W(rec);
+    ARG(0) = 4; c->r[5] = 0x0080011Eu; c->r[7] = 0; c->r[8] = c->r[16];
     f_089E8010(c);
+    c->r[16] = *W(c->r[29] + 32);
     c->r[31] = *W(c->r[29] + 36);
     c->r[29] += 0x30;
 }
@@ -591,9 +593,12 @@ static void flagged_end(Cpu *c) {
     if (*W(rec + 12) & 0x40) { f_089E7E34(c); }
     else { f_089E7E8C(c); }
     uint32_t strip = *W(rec + 12) & 0x20;
-    ARG(2) = *W(rec + 16);
-    ARG(0) = strip ? 5 : 2; ARG(1) = c->r[17]; ARG(3) = 0; c->r[8] = c->r[16];
+    c->r[6] = *W(rec + 16);
+    c->r[16] = *W(rec);
+    ARG(0) = strip ? 5 : 2; c->r[5] = c->r[17]; c->r[7] = 0; c->r[8] = c->r[16];
     c->r[31] = strip ? 0x089E5510u : 0x089E552Cu; f_089E8010(c);
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[17] = *W(c->r[29] + 36);
     c->r[31] = *W(c->r[29] + 40);
     c->r[29] += 0x30;
 }

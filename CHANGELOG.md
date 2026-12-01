@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.261.0
+### For players
+- **Repairs to the readability pass:** RANKING > ARCADE no longer hangs. The routines behind the World Tour LOAD GAME screen, EDIT MODE and the save dialogs that the clean-up had changed are back as they were. A clean-up tool used in 0.244.0 - 0.252.0 had removed register writes that some routines exist for. Every routine and helper it changed that way is now back to its earlier text.
+- **Section F of the readability pass is finished:** the last 511 short routine ends left 92 numbered files for the files of the characters, objects and screens they belong to.
+
+### Technical
+- The readable-pass tidy (C:\_Notes\decomp-tools\readable\tidy.py) dropped every write to s0 - s7 / fp. A routine's whole point can be such a write (a tail restoring its caller's registers, a helper leaving values in s0 - s7 for the code it returns into). Static helpers are not tested on their own, and routines that failed the snapshot test went back to their old text while still calling tidied helpers. Repairs:
+  - every static helper the tidy changed in batches 38 - 104 is back to its pre-tidy text (843 helpers, 1,157 copies after the moves; `text_map` behind 0x088C033C was the RANKING hang, `kicks_start_select` broke a fight from frame 3,512);
+  - the 319 routines in the fix thread's scan against 0.237.0 (C:\_Notes\fix\tidy-suspects-main-0.259.0.txt; `polygon_queue` 0x089E0F0C is left to fix/menu-bugs-0259), and 47 more section F routines whose bodies write fewer of s0 - s7 / fp than before the tidy, are back to their pre-tidy text, among them save/dialog.c's seven, option_mode.c's 0x088CC8A4 and fight_round.c's `grid_menu_step`;
+  - restored routines call their own batch's helpers (the `_tailsNNN` copies the moves made), not a same-named helper from another batch.
+- tidy.py now drops a saved-register save / restore pair only when the routine writes that register nowhere else, and drops no other saved-register write.
+- Plan batches 98 - 104 (section F's end): `object/batch_tails542.c` to `batch_tails639.c` (92 files) are gone, so every `object/batch_tails*.c` file is gone. In `object/draw_kinds.c` the moved flipped scale pair is `FLIP_SCALE_X` / `FLIP_SCALE_Y` (`SCALE_X` + 8 / `SCALE_Y` + 8).
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- Readable pass: 9,997 functions without register code (67.18%; the repairs only restored code that was already register-level), 13,080 in named files (87.90%, up from 12,569).
+- Checked on top of 0.260.0: parity identical in 38 scenarios.
+
 ## 0.260.0
 ### For players
 - **ITALIANO's pictures:** the MODE MENU's tiles (and NETWORK's menu's) are lettered in Italian, in the tiles' own letters and colours; NETWORK's menu descriptions, the ENTRY MODE's help lines and questions, and the ENTRY DATA view's "You do not have ISM-PLUS." are in Italian too. In English they are the game's pictures, as before.

@@ -861,7 +861,8 @@ void f_0887A10C(Cpu *c);
 static void tail_a10c_frame30(Cpu *c, uint32_t a0, uint32_t a1, uint32_t back) {
     ARG(0) = a0; ARG(1) = a1;
     c->r[31] = back; f_0887A10C(c);
-    c->r[31] = *W(c->r[29] + 32);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28); c->r[31] = *W(c->r[29] + 32);
     c->r[29] += 0x30;
 }
 
@@ -929,22 +930,22 @@ void f_0887A10C(Cpu *c);
 static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
 
 static void tail_s0_s1(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 24);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
 
 /* (fighter, x): 0x08879C8C or 0x0887A10C (fighter, x) by its byte +o (0x20 frame). Three copies. */
 static void a10c_or_c8c(Cpu *c, int o, int c8c_when_set, uint32_t b_a10c, uint32_t b_c8c) {
     c->r[29] -= 0x20;
-    ARG(2) = ARG(1);
-    ARG(3) = (uint32_t)S8(ARG(0) + o);
-    ARG(1) = ARG(0);
+    c->r[6] = ARG(1);
+    c->r[7] = (uint32_t)S8(ARG(0) + o);
+    c->r[5] = ARG(0);
     *W(c->r[29] + 16) = c->r[31];
-    ARG(0) = ARG(2);
-    int c8c = (ARG(3) != 0) == c8c_when_set;
-    ARG(2) = ARG(0);
-    ARG(0) = ARG(1);
-    ARG(1) = ARG(2);
+    ARG(0) = c->r[6];
+    int c8c = (c->r[7] != 0) == c8c_when_set;
+    c->r[6] = ARG(0);
+    ARG(0) = c->r[5];
+    c->r[5] = c->r[6];
     if (c8c) { c->r[31] = b_c8c; f_08879C8C(c); }
     else { c->r[31] = b_a10c; f_0887A10C(c); }
     frame_out(c);
@@ -1641,18 +1642,20 @@ void f_0887B528(Cpu *c);
  * ra kept at +16). */
 SFA_FUNC(08878480, script_hit_start) {
     c->r[29] -= 0x20;
-    ARG(2) = (uint32_t)S16(ARG(1));
+    c->r[6] = (uint32_t)S16(c->r[5]);
     *W(c->r[29] + 20) = c->r[17];
-    ARG(0) = ARG(1) + 2;
-    *H(c->r[17] + 490) = (uint16_t)ARG(2);
-    ARG(1) = (uint32_t)S16(ARG(0));
+    c->r[17] = ARG(0);
+    ARG(0) = c->r[5] + 2;
+    *H(c->r[17] + 490) = (uint16_t)c->r[6];
+    c->r[5] = (uint32_t)S16(ARG(0));
     *W(c->r[29] + 16) = c->r[16];
-    *H(c->r[17] + 492) = (uint16_t)ARG(1);
+    c->r[16] = ARG(0) + 2;
+    *H(c->r[17] + 492) = (uint16_t)c->r[5];
     ARG(0) = (uint32_t)S16(c->r[16]);
-    ARG(1) = (uint32_t)S16(c->r[17] + 490);
+    c->r[5] = (uint32_t)S16(c->r[17] + 490);
     *H(c->r[17] + 494) = (uint16_t)ARG(0);
     c->r[16] += 2;
-    ARG(1) &= 0xFFFF;
+    c->r[5] &= 0xFFFF;
     *W(c->r[29] + 24) = c->r[18];
     *W(c->r[29] + 28) = c->r[31];
     ARG(0) = c->r[17]; f_0887B528(c);
@@ -1660,10 +1663,11 @@ SFA_FUNC(08878480, script_hit_start) {
     ARG(0) = c->r[17]; f_0887B504(c);
     ARG(0) = c->r[17];
     if (c->r[2] == 0) {
-        ARG(1) = c->r[16];
+        c->r[5] = c->r[16];
         f_0887A10C(c);
     } else {
         if (*B(c->r[17] + 4) == 1 && *B(c->r[17] + 5) == 1 && *B(c->r[17] + 6) == 2 && *B(c->r[17] + 7) == 0) {
+            c->r[18] = 2;
             ARG(0) = c->r[17]; f_0886B468(c);
             *B(c->r[2] + 356) = (uint8_t)c->r[18];
         }
@@ -1681,14 +1685,17 @@ SFA_FUNC(08878480, script_hit_start) {
         *B(c->r[17] + 123) = 0;
         ARG(0) = c->r[17]; f_0886DC3C(c);
         ARG(0) = (uint32_t)S8(c->r[17] + 492);
-        ARG(1) = (uint32_t)S8(c->r[17] + 493);
-        ARG(2) = (uint32_t)((int32_t)ARG(0) >> 1);
-        *B(c->r[17] + 497) = (uint8_t)ARG(1);
+        c->r[5] = (uint32_t)S8(c->r[17] + 493);
+        c->r[6] = (uint32_t)((int32_t)ARG(0) >> 1);
+        *B(c->r[17] + 497) = (uint8_t)c->r[5];
         *B(c->r[17] + 496) = (uint8_t)ARG(0);
-        ARG(2) = *W((ARG(2) << 2) + 0x08A2255Cu);
-        ARG(0) = c->r[17]; ARG(1) = c->r[16];
-        rt_call_indirect(c, ARG(2));
+        c->r[6] = *W((c->r[6] << 2) + 0x08A2255Cu);
+        ARG(0) = c->r[17]; c->r[5] = c->r[16];
+        rt_call_indirect(c, c->r[6]);
     }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
     c->r[31] = *W(c->r[29] + 28);
     c->r[29] += 0x20;
 }
@@ -1706,22 +1713,24 @@ static void target_range(Cpu *c, int above, void (*miss)(Cpu *), uint32_t bmiss,
                          uint32_t bhit, uint32_t bc) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 20) = c->r[17];
-    ARG(0) = (uint32_t)S16(ARG(1));
-    ARG(2) = *W(c->r[17] + 92);
+    c->r[17] = ARG(0);
+    ARG(0) = (uint32_t)S16(c->r[5]);
+    c->r[6] = *W(c->r[17] + 92);
     *H(c->r[17] + 492) = (uint16_t)ARG(0);
-    ARG(0) = ARG(2);
-    ARG(2) = *B(ARG(0) + 536);
+    ARG(0) = c->r[6];
+    c->r[6] = *B(ARG(0) + 536);
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 24) = c->r[31];
+    c->r[16] = c->r[5] + 2;
     int pick_hit = 0;
-    if (ARG(2) != 0) {
+    if (c->r[6] != 0) {
         ARG(0) = *W(ARG(0) + 228);
         if (ARG(0) != 0) {
-            ARG(1) = *B(ARG(0) + 4);
-            int live = ARG(1) != 0;
-            ARG(1) = ARG(0);
+            c->r[5] = *B(ARG(0) + 4);
+            int live = c->r[5] != 0;
+            c->r[5] = ARG(0);
             if (live) {
-                ARG(2) = *W(ARG(1) + 296);
+                c->r[6] = *W(c->r[5] + 296);
                 ARG(0) = c->r[17]; c->r[31] = bc; f_08879C00(c);
                 ARG(0) = (uint32_t)S16(c->r[17] + 492);
                 if (above) { ARG(0) = (int32_t)ARG(0) < (int32_t)c->r[2]; pick_hit = ARG(0) == 0; }
@@ -1730,9 +1739,11 @@ static void target_range(Cpu *c, int above, void (*miss)(Cpu *), uint32_t bmiss,
         }
     }
     ARG(0) = c->r[17];
-    ARG(1) = c->r[16];
+    c->r[5] = c->r[16];
     if (pick_hit) { c->r[31] = bhit; hit(c); }
     else { c->r[31] = bmiss; miss(c); }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
     c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }

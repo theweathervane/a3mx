@@ -428,3 +428,104 @@ SFA_FUNC(089E3A78, read_blocks) {
     c->r[29] += 0x20;
 }
 
+
+
+void f_089E3868(Cpu *c);
+
+/* (o): the memory an object set needs: the 0x8000-aligned sizes (0x089E3868) of the +124 block
+ * and a 0x1330 header, plus each of the four optional parts (+1412.., +1428.., +1444.., +1460..)
+ * whose two flag words are set, sized by its third word; then one 0x8000 page per 1024 parts
+ * counted (the count starts at 3 and adds one per part present). A 0x30 frame keeping s0..s3. */
+SFA_FUNC(089E3890, object_set_memory_size) {
+    c->r[29] -= 0x30;
+    uint32_t sp = c->r[29];
+    *W(sp + 16) = c->r[16];
+    *W(sp + 20) = c->r[17];
+    *W(sp + 24) = c->r[18];
+    *W(sp + 28) = c->r[19];
+    *W(sp + 32) = c->r[31];
+    uint32_t o = ARG(0);
+    ARG(0) = *W(o + 124); ARG(1) = 0x8000; f_089E3868(c);
+    uint32_t total = c->r[2];
+    ARG(0) = 0x1330; ARG(1) = 0x8000; f_089E3868(c);
+    total += c->r[2];
+    uint32_t count = 3;
+    static const uint32_t part[4] = { 1412, 1428, 1444, 1460 };
+    static const uint32_t ra[4] = { 0x089E38F4u, 0x089E3920u, 0x089E394Cu, 0x089E3978u };
+    for (int k = 0; k < 4; k++) {
+        if (*W(o + part[k]) == 0 || *W(o + part[k] + 4) == 0) continue;
+        ARG(0) = *W(o + part[k] + 8); ARG(1) = 0x8000; c->r[31] = ra[k]; f_089E3868(c);
+        total += c->r[2];
+        count++;
+    }
+    DIVU(c, count, 0x400u);
+    ARG(0) = (c->lo + 1) << 15;
+    c->r[2] = total + ARG(0);
+
+    c->r[31] = *W(sp + 32);
+    c->r[29] += 0x30;
+}
+
+
+
+void hle_sceFontClose(Cpu *c);
+void hle_sceFontDoneLib(Cpu *c);
+void hle_sceKernelWaitEventFlag(Cpu *c);
+
+/* Closes the font (0x08E65C6C) and its library (0x08E65C68) when the font system is up
+ * (0x08AD7EFC). */
+SFA_FUNC(089E4D54, font_shutdown) {
+    c->r[29] -= 0x20;
+    ARG(0) = *W(0x08AD7EFCu);
+    *W(c->r[29] + 16) = c->r[31];
+    int up = ARG(0) != 0;
+    ARG(0) = 0x08E60000u;
+    if (up) {
+        ARG(0) = *W(0x08E65C6Cu);
+        hle_sceFontClose(c);
+        ARG(0) = *W(0x08E65C68u);
+        hle_sceFontDoneLib(c);
+    }
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* (id, bits): waits for the bits (mode 1, the result on the stack, no timeout). */
+SFA_FUNC(089E5BA0, event_flag_wait) {
+    c->r[29] -= 0x30;
+    ARG(3) = c->r[29] + 0x20;
+    ARG(2) = 1;
+    *W(c->r[29] + 36) = c->r[31];
+    c->r[8] = 0;
+    hle_sceKernelWaitEventFlag(c);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+
+
+
+void hle_sceIoDevctl(Cpu *c);
+void hle_sceKernelDeleteCallback(Cpu *c);
+void hle_scePowerUnregisterCallback(Cpu *c);
+
+/* The system callbacks' removal at exit: the power callback (0x08AD7CD8), the exit callback
+ * (0x08D64DD8), and the memory stick callback (0x08D64DD4, unregistered from the ms device
+ * by devctl 0x02415822) deleted. A 0x30 frame keeping s0. */
+SFA_FUNC(089E3FC8, system_callbacks_remove) {
+    c->r[29] -= 0x30;
+    uint32_t sp = c->r[29];
+    *W(sp + 36) = c->r[16];
+    *W(sp + 40) = c->r[31];
+    ARG(0) = *W(0x08AD7CD8u);
+    hle_scePowerUnregisterCallback(c);
+    ARG(0) = *W(0x08D64DD8u);
+    hle_sceKernelDeleteCallback(c);
+    *W(sp + 32) = *W(0x08D64DD4u);
+    ARG(0) = 0x08A01DC0u; ARG(1) = 0x02415822u; ARG(2) = sp + 0x20; ARG(3) = 4; c->r[8] = 0; c->r[9] = 0;
+    hle_sceIoDevctl(c);
+    ARG(0) = *W(0x08D64DD4u);
+    hle_sceKernelDeleteCallback(c);
+    c->r[31] = *W(sp + 40);
+    c->r[29] += 0x30;
+}
+

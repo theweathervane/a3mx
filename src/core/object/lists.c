@@ -250,6 +250,8 @@ SFA_FUNC(088059E8, frame_start) {
 
 /* Two ways out of a routine with s0..s5 kept in a 0x30 frame. */
 static void tail_s0_s5_frame30(Cpu *c) {
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28); c->r[20] = *W(c->r[29] + 32); c->r[21] = *W(c->r[29] + 36);
     c->r[31] = *W(c->r[29] + 40);
     c->r[29] += 0x30;
 }
@@ -739,3 +741,1065 @@ SFA_FUNC(08805ECC, draw_scene_models) {
     c->r[29] += 0x30;
 }
 
+
+
+void f_089E0540(Cpu *c);
+void f_089E0B64(Cpu *c);
+void f_089E0C24(Cpu *c);
+void f_089E0C44(Cpu *c);
+void f_089E0C4C(Cpu *c);
+
+/* Tail of a mode's end (s0 the mode, s1 the 0x08E70000 state): the four 0x089E0C24 releases,
+ * the loaded buffers freed (0x089E0540: the 0x08AD9220 / 0x08AD923C tables' words, 0x08AD9048 /
+ * 0x08AD904C), the seven 0x089E0C44 handles at 0x08AD9268..0x08AD9280 released, the mode count
+ * +22800 on and +2 cleared, 0x089E0C4C (0) and the 0x089E0B64 fade to black; s0..s5 and ra
+ * restored, the 0x30 frame popped. */
+SFA_FUNC(08805B1C, mode_end_release) {
+    for (uint32_t k = 1; k <= 4; k++) { ARG(0) = k; c->r[31] = 0x08805B24u + 8 * (k - 1); f_089E0C24(c); }
+    c->r[18] = 0x08AE0000u;
+    c->r[19] = 0x08AD9220u;
+    c->r[20] = 0x08AE0000u;
+    c->r[21] = 0x08AD923Cu;
+    static const struct { uint8_t tab, off; } fr[] = {
+        { 0, 24 }, { 1, 24 }, { 0, 20 }, { 1, 20 }, { 0, 16 }, { 0, 12 }, { 1, 12 }, { 0, 8 }, { 0, 4 }, { 1, 4 },
+        { 0, 0 }, { 1, 0 },
+    };
+    for (int i = 0; i < 12; i++) {
+        ARG(0) = *W((fr[i].tab ? 0x08AD923Cu : 0x08AD9220u) + fr[i].off);
+        c->r[31] = i == 0 ? 0x08805B4Cu : 0x08805B5Cu + 8 * (i - 1);
+        f_089E0540(c);
+    }
+    for (int i = 0; i < 7; i++) {
+        ARG(0) = *W(0x08AD9280u - 4 * i);
+        c->r[31] = 0x08805BB8u + 0xC * i;
+        f_089E0C44(c);
+    }
+    ARG(0) = *W(0x08AD9048u); f_089E0540(c);
+    ARG(0) = *W(0x08AD904Cu); f_089E0540(c);
+    uint32_t n = *H(c->r[17] + 22800);
+    *H(c->r[16] + 2) = 0;
+    *H(c->r[17] + 22800) = (uint16_t)(n + 1);
+    ARG(0) = 0; f_089E0C4C(c);
+    ARG(0) = 0xFF000000u; c->r[5] = 0xFF000000u; c->r[6] = 0xFF000000u;
+    f_089E0B64(c);
+    for (int k = 0; k < 6; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_088071E4(Cpu *c);
+
+/* (sample, out, state, odd): one ADPCM encode step. The difference of the 16-bit sample from the
+ * state's prediction (+0) is quantised against the step size of the state's index (+4, table
+ * 0x08A02FD8) into the code bits 8 (sign), 4, 2 and 1; the 1 bit and the rest of the step are the
+ * tail 0x088071E4. Here the 1 bit is clear: the prediction moves by the accumulated step and is
+ * clamped to 16 bits, the index moves by the 0x08A02F98 table (0..88), and the code goes into the
+ * low nibble of *out (odd) or the high one. */
+SFA_FUNC(08807164, adpcm_encode_step) {
+    uint32_t st = ARG(2);
+    c->r[8] = *B(st + 4);
+    c->r[10] = *W(st);
+    c->r[12] = *W(0x08A02FD8u + (c->r[8] << 2));
+    c->r[9] = (c->r[8] << 2);
+    int32_t diff = S16(ARG(0)) - (int32_t)c->r[10];
+    ARG(0) = 0;
+    c->r[11] = (uint32_t)((int32_t)c->r[12] >> 1);
+    if (diff < 0) { ARG(0) = 8; diff = -diff; }
+    c->r[9] = 0;
+    c->r[2] = (uint32_t)((int32_t)c->r[12] >> 3);
+    c->r[13] = diff < (int32_t)c->r[12];
+    if (c->r[13] == 0) {
+        c->r[9] = 4;
+        diff -= (int32_t)c->r[12];
+        c->r[2] += c->r[12];
+    }
+    c->r[12] = c->r[11];
+    c->r[13] = diff < (int32_t)c->r[12];
+    c->r[11] = (uint32_t)((int32_t)c->r[12] >> 1);
+    if (c->r[13] == 0) {
+        c->r[9] |= 2;
+        diff -= (int32_t)c->r[12];
+        c->r[2] += c->r[12];
+    }
+    c->r[3] = diff < (int32_t)c->r[11];
+    if (c->r[3] == 0) { f_088071E4(c); return; }
+
+    if (ARG(0) == 0) c->r[10] += c->r[2];
+    else c->r[10] -= c->r[2];
+    c->r[11] = c->r[10];
+    c->r[2] = 0x7FFF < (int32_t)c->r[11];
+    c->r[10] = (int32_t)c->r[10] < -32768;
+    if (c->r[2] != 0) c->r[11] = 0x7FFF;
+    else if (c->r[10] != 0) c->r[11] = 0xFFFF8000u;
+    uint32_t code = c->r[9] | ARG(0);
+    ARG(0) = code;
+    c->r[10] = 0x08A02F98u;
+    c->r[9] = *W(0x08A02F98u + (code << 2));
+    int32_t idx = (int32_t)c->r[8] + (int32_t)c->r[9];
+    if (idx < 0) idx = 0;
+    if (idx >= 89) idx = 0x58;
+    c->r[8] = (uint32_t)idx;
+    if (ARG(3) != 0) {
+        ARG(3) = (uint32_t)S8(ARG(1));
+        ARG(0) = ARG(3) | (code & 0xF);
+    } else ARG(0) = (code << 4) & 0xF0;
+    *B(ARG(1)) = (uint8_t)ARG(0);
+    *W(st) = c->r[11];
+    *B(st + 4) = (uint8_t)c->r[8];
+}
+
+
+
+void f_08805B14(Cpu *c);
+void f_08805B1C(Cpu *c);
+void f_08806860(Cpu *c);
+void f_08805B0C(Cpu *c);
+
+/* 0x08806860, then on at 0x08805B14. */
+SFA_FUNC(08805B0C, boot_call_6860) {
+    f_08806860(c);
+    f_08805B14(c);
+}
+
+/* a0 == a1 goes to the 0x08806860 step (0x08805B0C), else on at 0x08805B1C. */
+SFA_FUNC(08805B04, boot_compare_step) {
+    if (ARG(0) != ARG(1)) { f_08805B1C(c); return; }
+    f_08805B0C(c);
+}
+
+
+
+void f_08805AFC(Cpu *c);
+void f_08805B04(Cpu *c);
+void f_08806204(Cpu *c);
+
+/* The main loop's first step (0x08E75910 +2 0 runs the boot set-up 0x08806204 first), in the
+ * loop's 0x30 frame (s0..s5). */
+SFA_FUNC(08805AC0, main_loop_enter) {
+    c->r[29] -= 0x30;
+    uint32_t sp = c->r[29];
+    *W(sp + 20) = c->r[17];
+    c->r[17] = 0x08E70000u;
+    *W(sp + 16) = c->r[16];
+    c->r[16] = 0x08E75910u;
+    ARG(0) = *H(0x08E75910u + 2);
+    *W(sp + 24) = c->r[18];
+    *W(sp + 28) = c->r[19];
+    *W(sp + 32) = c->r[20];
+    *W(sp + 36) = c->r[21];
+    *W(sp + 40) = c->r[31];
+    c->r[5] = 1;
+    if (ARG(0) != 0) { f_08805B04(c); return; }
+    f_08806204(c);
+    f_08805AFC(c);
+}
+
+
+
+/* An ADPCM block encoder (src, dst, count, state; the step table 0x08A02FD8 and the index
+ * table 0x08A02F98) in a 0x10 frame keeping s0 / s1. Each sample: the difference of the next
+ * 16-bit sample from the prediction (t1, the state's +0) quantised against the step v0 into
+ * the code bits (8 sign, 4, 2, 1, the accumulated step t8); the prediction moves and is
+ * clamped (t5 = 0x7FFF); the index t0 (+4) moves by the table (0..88) and the next step comes
+ * from the step table; codes go in pairs into dst (a0 the half). At the end the last half
+ * byte and the state are stored. 0x088070A8 enters where a sample's code takes its 1 bit. */
+static void adpcm_block_run(Cpu *c, int entry) {
+    if (entry) goto bit1;
+    c->r[29] -= 0x10;
+    {
+        uint32_t st = c->r[7];
+        c->r[8] = *B(st + 4);
+        c->r[11] = c->r[5];
+        c->r[5] = 0x08A02FD8u;
+        c->r[2] = c->r[8] << 2;
+        c->r[10] = ARG(0);
+        c->r[9] = *W(st);
+        ARG(0) = c->r[2] + c->r[5];
+        c->r[2] = *W(ARG(0));
+        *W(c->r[29]) = c->r[16];
+        *W(c->r[29] + 4) = c->r[17];
+        ARG(0) = 1;
+        if ((int32_t)c->r[6] <= 0) goto done;
+        c->r[12] = 0x08A02F98u;
+        c->r[13] = 0x7FFF;
+    }
+    for (;;) {
+        c->r[16] = (uint32_t)S16(c->r[10]);
+        c->r[10] += 2;
+        c->r[16] -= c->r[9];
+        c->r[15] = 0;
+        if ((int32_t)c->r[16] < 0) { c->r[15] = 8; c->r[16] = 0 - c->r[16]; }
+        c->r[14] = 0;
+        c->r[25] = (int32_t)c->r[16] < (int32_t)c->r[2];
+        c->r[24] = (uint32_t)((int32_t)c->r[2] >> 3);
+        if (c->r[25] == 0) { c->r[14] = 4; c->r[16] -= c->r[2]; c->r[24] += c->r[2]; }
+        c->r[2] = (uint32_t)((int32_t)c->r[2] >> 1);
+        c->r[17] = (int32_t)c->r[16] < (int32_t)c->r[2];
+        c->r[25] = (uint32_t)((int32_t)c->r[2] >> 1);
+        if (c->r[17] == 0) { c->r[14] |= 2; c->r[16] -= c->r[2]; c->r[24] += c->r[2]; }
+        c->r[2] = (int32_t)c->r[16] < (int32_t)c->r[25];
+        if (c->r[2] == 0) {
+bit1:
+            c->r[14] |= 1;
+            c->r[24] += c->r[25];
+        }
+        c->r[2] = c->r[15] == 0 ? c->r[9] + c->r[24] : c->r[9] - c->r[24];
+        c->r[9] = c->r[2];
+        c->r[24] = (int32_t)c->r[13] < (int32_t)c->r[9];
+        c->r[2] = (int32_t)c->r[2] < -32768;
+        if (c->r[24] != 0) c->r[9] = c->r[13];
+        else if (c->r[2] != 0) c->r[9] = 0xFFFF8000u;
+        c->r[15] = c->r[14] | c->r[15];
+        c->r[2] = *W(c->r[12] + (c->r[15] << 2));
+        c->r[8] += c->r[2];
+        if ((int32_t)c->r[8] < 0) c->r[8] = 0;
+        c->r[2] = (int32_t)c->r[8] < 89;
+        if (c->r[2] == 0) c->r[8] = 0x58;
+        c->r[2] = *W((c->r[8] << 2) + c->r[5]);
+        if (ARG(0) != 0) c->r[3] = (c->r[15] << 4) & 0xF0;
+        else {
+            c->r[14] = (c->r[15] & 0xF) | c->r[3];
+            *B(c->r[11]) = (uint8_t)c->r[14];
+            c->r[11]++;
+        }
+        c->r[6]--;
+        ARG(0) = ARG(0) < 1;
+        if ((int32_t)c->r[6] <= 0) break;
+    }
+done:
+    if (ARG(0) == 0) *B(c->r[11]) = (uint8_t)c->r[3];
+    *W(c->r[7]) = c->r[9];
+    *B(c->r[7] + 4) = (uint8_t)c->r[8];
+    c->r[16] = *W(c->r[29]);
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[29] += 0x10;
+}
+
+SFA_FUNC(08807000, adpcm_encode_samples) { adpcm_block_run(c, 0); }
+
+SFA_FUNC(088070A8, adpcm_encode_block) { adpcm_block_run(c, 1); }
+
+
+
+#define SC 0x08E75FA8u   /* the scene: +0 its step, +12 / +16 timers, +96..+112 its four objects */
+
+void f_08805C64(Cpu *c);
+void f_08805CC0(Cpu *c);
+void f_08805D98(Cpu *c);
+void f_08805E70(Cpu *c);
+void f_08805ECC(Cpu *c);
+void f_089E0CB4(Cpu *c);
+void f_089E0CBC(Cpu *c);
+
+/* f[n] = the float with these bits */
+static void fbits(Cpu *c, int n, uint32_t bits) { c->f[n] = bits; }
+
+/* the word at a as f[n] */
+static void fload(Cpu *c, int n, uint32_t a) { c->f[n] = *W(a); }
+
+/* f[n] into the word at a */
+static void fstore(Cpu *c, int n, uint32_t a) { *W(a) = c->f[n]; }
+
+/* the scene's timer +12 one less (left in a0): 1 when it has run out */
+static int scene_timer(Cpu *c) {
+    ARG(0) = *W(SC + 12) - 1;
+    *W(SC + 12) = ARG(0);
+    return ARG(0) == 0;
+}
+
+/* An object shown: +0 1, +4 bit 0x800 on and 0x00200000 off. */
+static void obj_show(Cpu *c, uint32_t slot) {
+    ARG(0) = *W(SC + slot);
+    c->r[5] = *W(ARG(0) + 4) | 0x800;
+    *W(ARG(0) + 4) = c->r[5];
+    ARG(0) = *W(SC + slot);
+    c->r[5] = 0xFFDFFFFFu;
+    c->r[6] = *W(ARG(0) + 4);
+    c->r[5] = c->r[6] & c->r[5];
+    *W(ARG(0) + 4) = c->r[5];
+}
+
+/* The boot logo scene's step (the 0x089FD180 table by +0): 0 the logo (+96) starts moving
+ * in (from -19.5 at 19.55 / 0, scale 1, 20 frames); 1 moves on by its speed, then -1638.4;
+ * 2 sways by sin / cos (0x089E0CB4 / 0x089E0CBC) of its angle (+52), held at 500, then its
+ * speed to come back in 30 frames; 3 the way back, then the second object (+104) shows and
+ * the logo goes to the 0x08A02EDC place; 4 the logo fades out as the second fades in
+ * (0.05 a frame); 5 the third (+108) drops in; 6 it bounces by the 0x08A02F6C table; 7 a
+ * wait; 8 the third slides off as the fourth (+100) and the fifth (+112) come in; 9 their
+ * fade by the 0x08AD9258 colour ramp (0x111111 a frame, then 0x08805C64), the fifth fading
+ * out after +16, the fourth's +44 down to 0; 10 the frame counter 0x08E75912. Each step
+ * ends in 0x08805ECC (and 1..3 in 0x08805CC0). A 0x30 frame keeping s0 / s1 / f20..f24. */
+SFA_FUNC(08806860, logo_scene_step) {
+    c->r[29] -= 0x30;
+    uint32_t sp = c->r[29];
+    *W(sp + 28) = c->r[16];
+    c->r[16] = SC;
+    uint32_t step = *B(SC);
+    ARG(0) = step;
+    *W(sp + 16) = c->f[20];
+    c->r[5] = step < 11;
+    *W(sp + 20) = c->f[22];
+    *W(sp + 24) = c->f[24];
+    *W(sp + 32) = c->r[17];
+    *W(sp + 36) = c->r[31];
+    if (c->r[5] == 0) goto tail;
+    c->r[1] = *W(0x089FD180u + (step << 2));    /* the original's jump table */
+    switch (step) {
+    case 0: {
+        ARG(0) = step + 1;
+        *B(SC) = (uint8_t)ARG(0);
+        c->r[5] = 0x14;
+        uint32_t a = *W(SC + 96);
+        ARG(0) = a;
+        *W(SC + 12) = 0x14;
+        c->r[5] = *W(a + 4);
+        c->r[6] = 1;
+        c->f[12] = 0;
+        c->r[7] = 0x200000;
+        *W(a) = 1;
+        c->r[6] = c->r[7] + 0x2800;
+        c->r[5] |= c->r[6];
+        *W(a + 4) = c->r[5];
+        c->r[5] = 0xC19C0000u;
+        fbits(c, 13, c->r[5]);
+        c->r[5] = 0x419C0000u;
+        fstore(c, 13, a + 24);
+        c->r[5] |= 0x6666;
+        fstore(c, 12, a + 28);
+        fbits(c, 12, c->r[5]);
+        fstore(c, 12, a + 32);
+        c->r[5] = 0x3F800000u;
+        fbits(c, 12, c->r[5]);
+        fstore(c, 12, a + 72);
+        break;
+    }
+    case 1: {
+        c->r[17] = *W(SC + 96);
+        uint32_t a = c->r[17];
+        fload(c, 12, a + 12);
+        fload(c, 13, a + 24);
+        fload(c, 14, a + 16);
+        FSET(c, 12, FS(c, 12) + FS(c, 13));
+        fload(c, 15, a + 28);
+        fload(c, 16, a + 20);
+        fload(c, 17, a + 32);
+        FSET(c, 14, FS(c, 14) + FS(c, 15));
+        fstore(c, 12, a + 12);
+        FSET(c, 12, FS(c, 16) + FS(c, 17));
+        fstore(c, 14, a + 16);
+        fstore(c, 12, a + 20);
+        if (scene_timer(c)) {
+            ARG(0) = (uint32_t)*B(SC) + 1;
+            c->r[5] = 0xA;
+            *B(SC) = (uint8_t)ARG(0);
+            ARG(0) = 0xC4CCCCCDu;
+            *W(SC + 12) = 0xA;
+            fbits(c, 12, ARG(0));
+            fstore(c, 12, a + 64);
+        }
+        ARG(0) = SC; f_08805CC0(c);
+        break;
+    }
+    case 2: {
+        c->r[17] = *W(SC + 96);
+        uint32_t a = c->r[17];
+        ARG(0) = *W(a + 52);
+        fload(c, 12, a + 64);
+        fbits(c, 13, ARG(0));
+        FSET(c, 13, (float)(int32_t)c->f[13]);
+        fload(c, 20, a + 12);
+        FSET(c, 12, FS(c, 13) + FS(c, 12));
+        c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 12));
+        ARG(0) = c->f[12];
+        *W(a + 52) = ARG(0);
+        ARG(0) += 0xFFFFC000u;
+        f_089E0CB4(c);
+        ARG(0) = 0x41200000u;
+        fbits(c, 22, ARG(0));
+        FSET(c, 13, FS(c, 0) * FS(c, 22));
+        ARG(0) = *W(a + 52);
+        fload(c, 24, a + 20);
+        ARG(0) += 0xFFFFC000u;
+        FSET(c, 12, FS(c, 20) + FS(c, 13));
+        fstore(c, 12, a + 12);
+        f_089E0CBC(c);
+        FSET(c, 14, FS(c, 0) * FS(c, 22));
+        ARG(0) = 0x43FA0000u;
+        fbits(c, 12, ARG(0));
+        FSET(c, 14, FS(c, 24) + FS(c, 14));
+        fstore(c, 14, a + 20);
+        c->fcc = FCMP(FS(c, 14), FS(c, 12), 12);
+        if (!c->fcc) fstore(c, 12, a + 20);
+        if (scene_timer(c)) {
+            ARG(0) = (uint32_t)*B(SC) + 1;
+            c->r[5] = 0x1E;
+            *B(SC) = (uint8_t)ARG(0);
+            *W(SC + 12) = 0x1E;
+            ARG(0) = 0xC1F00000u;
+            fload(c, 12, a + 12);
+            fbits(c, 13, ARG(0));
+            FSET(c, 12, FS(c, 12) / FS(c, 13));
+            fload(c, 14, a + 20);
+            ARG(0) = 0xC4EEEEEFu;
+            FSET(c, 13, FS(c, 14) / FS(c, 13));
+            fstore(c, 12, a + 24);
+            c->f[12] = 0;
+            fstore(c, 12, a + 28);
+            fbits(c, 12, ARG(0));
+            fstore(c, 12, a + 64);
+            fstore(c, 13, a + 32);
+        }
+        ARG(0) = SC; f_08805CC0(c);
+        break;
+    }
+    case 3: {
+        c->r[17] = *W(SC + 96);
+        uint32_t a = c->r[17];
+        ARG(0) = *W(a + 52);
+        fload(c, 12, a + 12);
+        fload(c, 13, a + 24);
+        fbits(c, 14, ARG(0));
+        FSET(c, 14, (float)(int32_t)c->f[14]);
+        fload(c, 15, a + 16);
+        fload(c, 16, a + 28);
+        FSET(c, 12, FS(c, 12) + FS(c, 13));
+        fload(c, 17, a + 64);
+        fload(c, 18, a + 20);
+        FSET(c, 15, FS(c, 15) + FS(c, 16));
+        FSET(c, 14, FS(c, 14) + FS(c, 17));
+        fload(c, 19, a + 32);
+        fstore(c, 12, a + 12);
+        FSET(c, 12, FS(c, 18) + FS(c, 19));
+        fstore(c, 15, a + 16);
+        c->f[13] = (uint32_t)CVT_TRUNC(c, FS(c, 14));
+        fstore(c, 12, a + 20);
+        ARG(0) = c->f[13];
+        *W(a + 52) = ARG(0);
+        if (scene_timer(c)) {
+            ARG(0) = *W(a + 4) | 0x800;
+            *W(a + 4) = ARG(0);
+            ARG(0) = (uint32_t)*B(SC) + 1;
+            c->r[5] = *W(SC + 104);
+            *B(SC) = (uint8_t)ARG(0);
+            ARG(0) = 1;
+            *W(c->r[5]) = 1;
+            c->f[12] = 0;
+            obj_show(c, 104);
+            ARG(0) = *W(SC + 104);
+            fstore(c, 12, ARG(0) + 72);
+            ARG(0) = *W(SC + 104);
+            c->r[5] = 0x3F800000u;
+            fstore(c, 12, ARG(0) + 76);
+            fbits(c, 13, c->r[5]);
+            ARG(0) = *W(SC + 104);
+            c->r[5] = 0x14;
+            fstore(c, 12, ARG(0) + 80);
+            ARG(0) = *W(SC + 104);
+            fstore(c, 13, ARG(0) + 84);
+            *W(SC + 12) = 0x14;
+            /* the logo to its place: 0x08A02EDC (+12..+20) and 0x08A02EE8 (+48..+56) */
+            c->r[5] = 0x08A00000u;
+            fload(c, 13, 0x08A02EDCu);
+            c->r[5] = 0x08A02EDCu;
+            fload(c, 14, c->r[5] + 4);
+            c->r[6] = c->f[13];
+            ARG(0) = a + 0xC;
+            fload(c, 15, c->r[5] + 8);
+            c->r[5] = c->f[14];
+            *W(ARG(0)) = c->r[6];
+            c->r[6] = c->f[15];
+            *W(ARG(0) + 4) = c->r[5];
+            *W(ARG(0) + 8) = c->r[6];
+            c->r[5] = 0x08A00000u;
+            fstore(c, 12, a + 20);
+            c->r[6] = 0x08A02EE8u;
+            c->r[5] = *W(0x08A02EE8u);
+            c->r[7] = *W(c->r[6] + 4);
+            ARG(0) = a + 0x30;
+            c->r[6] = *W(c->r[6] + 8);
+            *W(ARG(0)) = c->r[5];
+            *W(ARG(0) + 4) = c->r[7];
+            *W(ARG(0) + 8) = c->r[6];
+        }
+        ARG(0) = SC; f_08805CC0(c);
+        break;
+    }
+    case 4: {
+        /* the logo fades out, the second object in */
+        ARG(0) = *W(SC + 96);
+        c->r[5] = 0x3D4CCCCDu;
+        fload(c, 12, ARG(0) + 72);
+        fbits(c, 13, c->r[5]);
+        FSET(c, 12, FS(c, 12) - FS(c, 13));
+        fstore(c, 12, ARG(0) + 72);
+        for (uint32_t off = 76; off <= 84; off += 4) {
+            ARG(0) = *W(SC + 96);
+            fload(c, 12, ARG(0) + off);
+            FSET(c, 12, FS(c, 12) - FS(c, 13));
+            fstore(c, 12, ARG(0) + off);
+        }
+        ARG(0) = *W(SC + 104);
+        fload(c, 12, ARG(0) + 72);
+        FSET(c, 12, FS(c, 12) + FS(c, 13));
+        fstore(c, 12, ARG(0) + 72);
+        if (!scene_timer(c)) break;
+        ARG(0) = *B(SC);
+        c->r[5] = *W(SC + 96);
+        ARG(0) += 1;
+        *B(SC) = (uint8_t)ARG(0);
+        *W(c->r[5]) = 0;
+        ARG(0) = *W(SC + 104);
+        c->r[5] = 0x3F800000u;
+        fbits(c, 12, c->r[5]);
+        c->r[6] = 0xC1A00000u;
+        fstore(c, 12, ARG(0) + 72);
+        ARG(0) = *W(SC + 108);
+        fbits(c, 12, c->r[6]);
+        c->r[5] = 1;
+        *W(ARG(0)) = 1;
+        ARG(0) = *W(SC + 108);
+        c->r[5] = 0xA;
+        fstore(c, 12, ARG(0) + 28);
+        *W(SC + 12) = 0xA;
+        break;
+    }
+    case 5:
+        c->r[17] = *W(SC + 108);
+        fload(c, 12, c->r[17] + 16);
+        fload(c, 13, c->r[17] + 28);
+        FSET(c, 12, FS(c, 12) + FS(c, 13));
+        fstore(c, 12, c->r[17] + 16);
+        if (!scene_timer(c)) break;
+        ARG(0) = *B(SC);
+        c->f[12] = 0;
+        ARG(0) += 1;
+        *B(SC) = (uint8_t)ARG(0);
+        fstore(c, 12, c->r[17] + 16);
+        *W(SC + 12) = 0;
+        break;
+    case 6:
+        /* the bounce: the 0x08A02F6C table by the timer, until a 0 */
+        ARG(0) = (uint32_t)S8(*W(SC + 12) + 0x08A02F6Cu);
+        c->r[5] = *W(SC + 104);
+        fbits(c, 12, ARG(0));
+        FSET(c, 12, (float)(int32_t)c->f[12]);
+        fload(c, 13, c->r[5] + 16);
+        ARG(0) = 0x40000000u;
+        fbits(c, 14, ARG(0));
+        FSET(c, 13, FS(c, 13) - FS(c, 12));
+        FSET(c, 14, FS(c, 12) * FS(c, 14));
+        c->f[20] = 0;
+        fstore(c, 13, c->r[5] + 16);
+        ARG(0) = *W(SC + 108);
+        c->fcc = FCMP(FS(c, 12), FS(c, 20), 2);
+        fload(c, 13, ARG(0) + 16);
+        FSET(c, 13, FS(c, 13) + FS(c, 14));
+        fstore(c, 13, ARG(0) + 16);
+        ARG(0) = *W(SC + 12) + 1;
+        *W(SC + 12) = ARG(0);
+        if (!c->fcc) break;
+        ARG(0) = *B(SC);
+        c->r[5] = *W(SC + 104);
+        ARG(0) += 1;
+        *B(SC) = (uint8_t)ARG(0);
+        fstore(c, 20, c->r[5] + 16);
+        ARG(0) = *W(SC + 108);
+        c->r[5] = 0xC2470000u;
+        fstore(c, 20, ARG(0) + 16);
+        ARG(0) = c->r[5] | 0x999A;
+        c->r[5] = *W(SC + 108);
+        fbits(c, 12, ARG(0));
+        ARG(0) = 0xA;
+        fstore(c, 12, c->r[5] + 32);
+        *W(SC + 12) = 0xA;
+        break;
+    case 7:
+        c->r[5] = *W(SC + 12) - 1;
+        *W(SC + 12) = c->r[5];
+        if (c->r[5] != 0) break;
+        ARG(0) = step + 1;
+        c->r[5] = 0xA;
+        *B(SC) = (uint8_t)ARG(0);
+        *W(SC + 12) = 0xA;
+        break;
+    case 8:
+        c->r[17] = *W(SC + 108);
+        fload(c, 12, c->r[17] + 20);
+        fload(c, 13, c->r[17] + 32);
+        ARG(0) = SC;
+        FSET(c, 12, FS(c, 12) + FS(c, 13));
+        fstore(c, 12, c->r[17] + 20);
+        f_08805D98(c);
+        ARG(0) = SC; f_08805E70(c);
+        if (!scene_timer(c)) break;
+        ARG(0) = *B(SC);
+        c->r[5] = 0x3DCC0000u;
+        ARG(0) += 1;
+        *B(SC) = (uint8_t)ARG(0);
+        ARG(0) = c->r[5] | 0xCCCD;
+        fbits(c, 12, ARG(0));
+        c->r[6] = 0x3F800000u;
+        fstore(c, 12, c->r[17] + 20);
+        c->r[5] = *W(SC + 100);
+        fbits(c, 12, c->r[6]);
+        ARG(0) = 1;
+        *W(c->r[5]) = 1;
+        c->r[5] = *W(SC + 100);
+        c->r[6] = 0xBC880000u;
+        fstore(c, 12, c->r[5] + 44);
+        c->r[5] = c->r[6] | 0x8889;
+        c->r[6] = *W(SC + 100);
+        fbits(c, 13, c->r[5]);
+        fstore(c, 13, c->r[6] + 32);
+        c->r[5] = *W(SC + 100);
+        c->f[13] = 0;
+        c->r[6] = *W(c->r[5] + 4) | 0x800;
+        *W(c->r[5] + 4) = c->r[6];
+        c->r[5] = *W(SC + 100);
+        c->r[6] = 0x42240000u;
+        fstore(c, 13, c->r[5] + 72);
+        c->r[5] = *W(SC + 100);
+        fbits(c, 13, c->r[6]);
+        fstore(c, 13, c->r[5] + 20);
+        c->r[5] = *W(SC + 112);
+        *W(c->r[5]) = ARG(0);
+        obj_show(c, 112);
+        ARG(0) = *W(SC + 112);
+        c->r[5] = 0x28;
+        fstore(c, 12, ARG(0) + 72);
+        ARG(0) = *W(SC + 108);
+        *W(SC + 16) = 0x28;
+        *W(ARG(0)) = 0;
+        break;
+    case 9:
+        ARG(0) = SC; f_08805E70(c);
+        c->r[6] = 0x08AE0000u;
+        c->f[20] = 0;
+        c->r[5] = *W(0x08AD9258u);
+        c->r[7] = 0x3F800000u;
+        ARG(0) = 0xFFFFFFFFu;
+        fbits(c, 22, c->r[7]);
+        if (c->r[5] != ARG(0)) {
+            /* the colour ramp: three words up by 0x111111 a frame until the first is white */
+            c->r[7] = 0x111111;
+            c->r[8] = 0x08AD9258u;
+            c->r[5] += c->r[7];
+            c->r[9] = *W(c->r[8] + 4);
+            *W(0x08AD9258u) = c->r[5];
+            c->r[6] = *W(c->r[8] + 8);
+            c->r[9] += c->r[7];
+            *W(c->r[8] + 4) = c->r[9];
+            c->r[6] += c->r[7];
+            *W(c->r[8] + 8) = c->r[6];
+            if (c->r[5] == ARG(0)) {
+                ARG(0) = *W(SC + 108);
+                c->r[5] = 1;
+                *W(ARG(0)) = 1;
+                ARG(0) = *W(SC + 108);
+                c->r[5] = 6;
+                f_08805C64(c);
+                ARG(0) = *W(SC + 104);
+                *W(ARG(0)) = 0;
+            }
+        }
+        /* the fourth object's +72 up to 1 */
+        ARG(0) = *W(SC + 100);
+        fload(c, 12, ARG(0) + 72);
+        c->fcc = FCMP(FS(c, 12), FS(c, 22), 2);
+        c->r[5] = 0x3D800000u;
+        if (!c->fcc) {
+            fbits(c, 13, c->r[5]);
+            FSET(c, 12, FS(c, 12) + FS(c, 13));
+            c->fcc = FCMP(FS(c, 12), FS(c, 22), 12);
+            fstore(c, 12, ARG(0) + 72);
+            if (!c->fcc) {
+                ARG(0) = *W(SC + 100);
+                fstore(c, 22, ARG(0) + 72);
+            }
+        }
+        /* the fifth's +72 down to 0 after +16 frames */
+        {
+            uint32_t t = *W(SC + 16);
+            ARG(0) = t - 1;
+            if (t != 0) *W(SC + 16) = ARG(0);
+            else {
+                ARG(0) = *W(SC + 112);
+                fload(c, 12, ARG(0) + 72);
+                c->fcc = FCMP(FS(c, 12), FS(c, 20), 14);
+                c->r[5] = 0x3D800000u;
+                if (!c->fcc) {
+                    fbits(c, 13, c->r[5]);
+                    FSET(c, 12, FS(c, 12) - FS(c, 13));
+                    c->fcc = FCMP(FS(c, 12), FS(c, 20), 14);
+                    fstore(c, 12, ARG(0) + 72);
+                    if (c->fcc) {
+                        ARG(0) = *W(SC + 112);
+                        fstore(c, 20, ARG(0) + 72);
+                    }
+                }
+            }
+        }
+        /* the fourth's +44 by its +32, the step on at 0 */
+        c->r[17] = *W(SC + 100);
+        fload(c, 12, c->r[17] + 44);
+        fload(c, 13, c->r[17] + 32);
+        FSET(c, 12, FS(c, 12) + FS(c, 13));
+        c->fcc = FCMP(FS(c, 12), FS(c, 20), 14);
+        fstore(c, 12, c->r[17] + 44);
+        if (!c->fcc) break;
+        ARG(0) = (uint32_t)*B(SC) + 1;
+        *B(SC) = (uint8_t)ARG(0);
+        *W(c->r[17]) = 0;
+        break;
+    default: /* 10 */
+        ARG(0) = 0x08E75910u;
+        c->r[5] = (uint32_t)*H(ARG(0) + 2) + 1;
+        *H(ARG(0) + 2) = (uint16_t)c->r[5];
+        break;
+    }
+tail:
+    f_08805ECC(c);
+    c->f[20] = *W(sp + 16);
+    c->f[22] = *W(sp + 20);
+    c->f[24] = *W(sp + 24);
+    c->r[16] = *W(sp + 28);
+    c->r[17] = *W(sp + 32);
+    c->r[31] = *W(sp + 36);
+    c->r[29] += 0x30;
+}
+
+
+#define LK(off) (0x08AE0000u - (off))
+
+void f_08805C64(Cpu *c);
+void f_0887C6E4(Cpu *c);
+void f_089E04EC(Cpu *c);
+void f_089E0B64(Cpu *c);
+void f_089E0C54(Cpu *c);
+void f_089E0C5C(Cpu *c);
+void f_089E0C64(Cpu *c);
+void f_089E0C6C(Cpu *c);
+void f_089E0C74(Cpu *c);
+void f_089E0C7C(Cpu *c);
+void f_089E0C84(Cpu *c);
+void f_089E0C8C(Cpu *c);
+void f_089E0C94(Cpu *c);
+void f_089E0C9C(Cpu *c);
+void f_089E0CA4(Cpu *c);
+void f_089E0CAC(Cpu *c);
+void f_089E0D54(Cpu *c);
+void f_089E4054(Cpu *c);
+
+/* the half of a 16-bit screen size, rounded toward zero, as the original works it */
+static uint32_t half_of(Cpu *c, uint32_t v) {
+    ARG(0) = v;
+    c->r[5] = (uint32_t)((int32_t)ARG(0) >> 1) >> 31;
+    ARG(0) += c->r[5];
+    ARG(0) = (uint32_t)((int32_t)ARG(0) >> 1);
+    return ARG(0);
+}
+
+/* (f12) the int bits in f[12] made a float and stored at a */
+static void store_float_of(Cpu *c, uint32_t v, uint32_t a) {
+    c->f[12] = v;
+    FSET(c, 12, (float)(int32_t)c->f[12]);
+    *W(a) = c->f[12];
+}
+
+/* One scene object's set-up (r[slot] + 96 the object): 0x08805C64 (its kind), +0 0, +4 the
+ * flags (s5), its place (+12..+20) from r[pos] and its turn (+48..+56) from r[src], scales
+ * +72..+84 f20, +96 / +100 f22. */
+static void obj_setup(Cpu *c, int slot, int pos, int src, uint32_t kind, uint32_t back) {
+    ARG(0) = *W(c->r[slot] + 96); c->r[5] = kind;
+    c->r[31] = back; f_08805C64(c);
+    ARG(0) = *W(c->r[slot] + 96);
+    *W(ARG(0)) = 0;
+    ARG(0) = *W(c->r[slot] + 96);
+    *W(ARG(0) + 4) = c->r[21];
+    ARG(0) = *W(c->r[slot] + 96);
+    c->f[12] = *W(c->r[pos]);
+    c->f[13] = *W(c->r[pos] + 4);
+    ARG(0) += 0xC;
+    c->r[5] = c->f[12];
+    c->f[14] = *W(c->r[pos] + 8);
+    c->r[6] = c->f[13];
+    *W(ARG(0)) = c->r[5];
+    c->r[5] = c->f[14];
+    *W(ARG(0) + 4) = c->r[6];
+    *W(ARG(0) + 8) = c->r[5];
+    ARG(0) = *W(c->r[slot] + 96);
+    c->r[5] = *W(c->r[src]);
+    c->r[6] = *W(c->r[src] + 4);
+    ARG(0) += 0x30;
+    c->r[7] = *W(c->r[src] + 8);
+    *W(ARG(0)) = c->r[5];
+    *W(ARG(0) + 4) = c->r[6];
+    *W(ARG(0) + 8) = c->r[7];
+    ARG(0) = *W(c->r[slot] + 96);
+    c->r[5] = *W(c->r[slot] + 96);
+    *W(ARG(0) + 84) = c->f[20];
+    ARG(0) = *W(c->r[slot] + 96);
+    *W(c->r[5] + 80) = c->f[20];
+    c->r[5] = *W(c->r[slot] + 96);
+    *W(ARG(0) + 76) = c->f[20];
+    *W(c->r[5] + 72) = c->f[20];
+    ARG(0) = *W(c->r[slot] + 96);
+    c->r[5] = *W(c->r[slot] + 96);
+    *W(ARG(0) + 100) = c->f[22];
+}
+
+/* A model (0x089E0C9C, with sp + 36 / sp + 40 for its out values) from the loaded file at
+ * LK(file), its handle stored at a. */
+static void model_of(Cpu *c, uint32_t file_reg_val, uint32_t file_off, uint32_t back, uint32_t a) {
+    ARG(0) = *W(file_reg_val - file_off);
+    c->r[5] = c->r[20]; c->r[6] = c->r[19];
+    c->r[31] = back; f_089E0C9C(c);
+    *W(a) = c->r[2];
+}
+
+/* The boot logo scene's set-up: its two work areas (0x089E04EC: 0x3200 and 0x137800 bytes,
+ * kept at 0x08AD9048 / 0x08AD904C), the clear colour and the 0x08AD9258 ramp black, the
+ * display (0x089E0B64, 0x089E0C54 for a 240-line screen, 0x089E0C5C..0x089E0C7C, the camera
+ * at 600 with the screen's size and centre, 0x089E0C84 / 0x089E0C8C), the scene's seven
+ * files (0x089E0C94 from 0x089FD108..0x089FD168, 0x089E4054 around them) and their models
+ * into the 0x08AD9220 / 0x08AD923C tables (0x089E0C9C, 0x089E0D54), the scene block
+ * 0x08E75FA8 and its objects 0x08E75C68 cleared, the eight objects' places / turns
+ * (0x08A02EF4 / 0x08A02F30) and kinds (0..5, then 3), +33 1, the frame counter 1 and the music
+ * 0x133 (0x0887C6E4). A 0x80 frame keeping s0..s7, fp, ra and f20..f24. */
+SFA_FUNC(08806204, logo_scene_start) {
+    c->r[29] -= 0x80;
+    uint32_t sp = c->r[29];
+    *W(sp + 64) = c->f[20];
+    *W(sp + 68) = c->f[22];
+    *W(sp + 72) = c->f[24];
+    *W(sp + 76) = c->r[16];
+    *W(sp + 80) = c->r[17];
+    *W(sp + 84) = c->r[18];
+    *W(sp + 88) = c->r[19];
+    *W(sp + 92) = c->r[20];
+    *W(sp + 96) = c->r[21];
+    *W(sp + 100) = c->r[22];
+    *W(sp + 104) = c->r[23];
+    *W(sp + 108) = c->r[30];
+    *W(sp + 112) = c->r[31];
+    ARG(0) = 0x3200; f_089E04EC(c);
+    c->r[16] = 0x08AE0000u;
+    *W(LK(28600)) = c->r[2];
+    ARG(0) = 0x137800; f_089E04EC(c);
+    c->r[17] = 0x08AE0000u;
+    *W(LK(28596)) = c->r[2];
+    /* the colour ramp black */
+    ARG(0) = 0xFF000000u;
+    c->r[5] = 0x08AE0000u;
+    c->r[6] = LK(28072);
+    *W(c->r[6] + 12) = ARG(0);
+    *W(c->r[6] + 8) = ARG(0);
+    *W(c->r[6] + 4) = ARG(0);
+    *W(LK(28072)) = ARG(0);
+    c->r[5] = ARG(0); c->r[6] = ARG(0);
+    f_089E0B64(c);
+    c->r[18] = 0x08E70000u;
+    ARG(0) = (uint32_t)S16(0x08E759FCu);
+    c->r[5] = 0xF0;
+    c->r[6] = 0x3F800000u;
+    c->f[20] = c->r[6];                          /* 1.0 */
+    c->r[19] = 0x08E75FA8u;
+    c->r[20] = 0x08E75C68u;
+    c->r[21] = 0x00202000u;
+    c->r[22] = 0x08A02EF4u;
+    c->r[23] = 0x08A02F30u;
+    c->f[22] = 0;
+    if (ARG(0) == c->r[5]) {
+        /* a 240-line screen */
+        ARG(0) = 0x3EE66666u;
+        c->f[12] = c->f[20];
+        c->f[13] = ARG(0);
+        f_089E0C54(c);
+    }
+    *W(sp + 60) = c->r[19];
+    *W(sp + 56) = c->r[20];
+    *W(sp + 52) = c->r[21];
+    *W(sp + 48) = c->r[22];
+    *W(sp + 44) = c->r[23];
+    ARG(0) = *W(c->r[16] - 28600); c->r[5] = 0xC8; c->r[6] = 1;
+    f_089E0C5C(c);
+    ARG(0) = *W(c->r[17] - 28596); c->r[5] = 0x4E20;
+    f_089E0C64(c);
+    ARG(0) = LK(28472); c->r[5] = 0x10;
+    f_089E0C6C(c);
+    c->r[16] = LK(28592);
+    ARG(0) = c->r[16]; f_089E0C74(c);
+    ARG(0) = 0x44160000u;
+    c->f[24] = ARG(0);                           /* 600.0 */
+    *W(c->r[16] + 72) = c->f[24];
+    ARG(0) = c->r[16]; f_089E0C7C(c);
+    /* the view: 500, the screen's size and its centre, as floats at sp + 16.. */
+    ARG(0) = 0x43FA0000u;
+    c->f[12] = ARG(0);
+    *W(sp + 16) = c->f[12];
+    ARG(0) = 0x08E70000u;
+    c->r[5] = (uint32_t)S16(0x08E759FAu);
+    store_float_of(c, c->r[5], sp + 20);
+    c->r[5] = (uint32_t)S16(0x08E759FCu);
+    store_float_of(c, c->r[5], sp + 24);
+    store_float_of(c, half_of(c, (uint32_t)S16(0x08E759FAu)), sp + 28);
+    store_float_of(c, half_of(c, (uint32_t)S16(0x08E759FCu)), sp + 32);
+    ARG(0) = sp + 0x10; f_089E0C84(c);
+    c->f[12] = c->f[24]; f_089E0C8C(c);
+    ARG(0) = 0x089FD100u; f_089E4054(c);
+    /* the seven files */
+    {
+        static const struct { uint32_t name, back, slot; int reg; } F[7] = {
+            { 0x089FD108u, 0x088063E0u, 28056, 16 }, { 0x089FD118u, 0x088063F4u, 28052, 17 },
+            { 0x089FD128u, 0x08806408u, 28048, 18 }, { 0x089FD138u, 0x0880641Cu, 28044, 30 },
+            { 0x089FD148u, 0x08806430u, 28040, 23 }, { 0x089FD158u, 0x08806444u, 28036, 22 },
+            { 0x089FD168u, 0x08806458u, 28032, 21 },
+        };
+        for (int i = 0; i < 7; i++) {
+            ARG(0) = F[i].name; c->r[31] = F[i].back; f_089E0C94(c);
+            c->r[F[i].reg] = 0x08AE0000u;
+            *W(LK(F[i].slot)) = c->r[2];
+        }
+    }
+    /* the models: the first file's two, then one or two of each of the others */
+    *W(sp + 36) = 0;
+    c->r[20] = sp + 0x24;
+    c->r[19] = sp + 0x28;
+    model_of(c, c->r[16], 28056, 0x0880647Cu, LK(28100));
+    c->r[21] = 0x08AE0000u;
+    model_of(c, c->r[16], 28056, 0x08806494u, LK(28128));
+    c->r[16] = 0x08AE0000u;
+    *W(sp + 36) = 0;
+    ARG(0) = *W(c->r[17] - 28052); c->r[5] = c->r[20]; c->r[6] = c->r[19];
+    f_089E0C9C(c);
+    c->r[21] = LK(28100);
+    *W(c->r[21] + 4) = c->r[2];
+    *W(c->r[21] + 8) = c->r[2];
+    ARG(0) = *W(c->r[17] - 28052); c->r[5] = c->r[20]; c->r[6] = c->r[19];
+    f_089E0C9C(c);
+    c->r[16] = LK(28128);
+    *W(c->r[16] + 4) = c->r[2];
+    *W(sp + 36) = 0;
+    model_of(c, c->r[18], 28048, 0x088064E8u, c->r[16] + 8);
+    *W(sp + 36) = 0;
+    ARG(0) = *W(c->r[30] - 28044); c->r[5] = c->r[20]; c->r[6] = c->r[19];
+    f_089E0C9C(c);
+    *W(c->r[21] + 12) = c->r[2];
+    *W(c->r[21] + 16) = c->r[2];
+    model_of(c, c->r[30], 28044, 0x08806518u, c->r[16] + 12);
+    *W(sp + 36) = 0;
+    model_of(c, c->r[23], 28040, 0x08806530u, c->r[16] + 16);
+    *W(sp + 36) = 0;
+    model_of(c, c->r[22], 28036, 0x08806548u, c->r[21] + 20);
+    model_of(c, c->r[22], 28036, 0x0880655Cu, c->r[16] + 20);
+    *W(sp + 36) = 0;
+    c->r[17] = 0x08AE0000u;
+    model_of(c, c->r[17], 28032, 0x08806578u, c->r[21] + 24);
+    model_of(c, c->r[17], 28032, 0x0880658Cu, c->r[16] + 24);
+    ARG(0) = *W(LK(28100)); f_089E0D54(c);
+    ARG(0) = *W(c->r[21] + 4); f_089E0D54(c);
+    ARG(0) = *W(c->r[21] + 12); f_089E0D54(c);
+    ARG(0) = *W(c->r[21] + 24); f_089E0D54(c);
+    ARG(0) = 0x089FD178u; f_089E4054(c);
+    ARG(0) = 0x800; f_089E0CA4(c);
+    c->r[5] = 0x01202000u;
+    ARG(0) = 0xFFFFFFFFu; f_089E0CAC(c);
+    /* the scene block and its objects cleared (ra the pointer, as the original has it) */
+    c->r[19] = *W(sp + 60);
+    c->r[31] = c->r[19];
+    c->r[16] = 0;
+    c->r[23] = *W(sp + 44);
+    c->r[22] = *W(sp + 48);
+    c->r[21] = *W(sp + 52);
+    c->r[20] = *W(sp + 56);
+    do {
+        *B(c->r[31]) = 0;
+        c->r[16]++;
+        ARG(0) = c->r[16] < 0x80;
+        c->r[31]++;
+    } while (ARG(0) != 0);
+    ARG(0) = c->r[20];
+    c->r[5] = 0;
+    do {
+        *B(ARG(0)) = 0;
+        c->r[5]++;
+        c->r[6] = c->r[5] < 0x340;
+        ARG(0)++;
+    } while (c->r[6] != 0);
+    /* the eight object pointers, 0x68 apart */
+    ARG(0) = 0;
+    c->r[20] = 0 + c->r[20];
+    c->r[5] = 0;
+    ARG(0) = c->r[19];
+    do {
+        *W(ARG(0) + 96) = c->r[20];
+        c->r[5]++;
+        c->r[20] += 0x68;
+        c->r[6] = (int32_t)c->r[5] < 8;
+        ARG(0) += 4;
+    } while (c->r[6] != 0);
+    /* the scene's place from 0x08A02ED0 */
+    c->f[12] = *W(0x08A02ED0u);
+    ARG(0) = 0x08A02ED0u;
+    c->f[13] = *W(ARG(0) + 4);
+    c->r[5] = c->f[12];
+    c->f[14] = *W(ARG(0) + 8);
+    ARG(0) = c->f[13];
+    *W(c->r[19] + 36) = c->r[5];
+    c->r[16] = 0;
+    c->r[5] = c->f[14];
+    *W(c->r[19] + 40) = ARG(0);
+    c->r[17] = c->r[16] + c->r[22];
+    *W(c->r[19] + 44) = c->r[5];
+    c->r[20] = 0;
+    c->r[18] = c->r[19];
+    c->r[16] += c->r[23];
+    /* objects 0..5, of kinds 0..5 */
+    do {
+        obj_setup(c, 18, 17, 16, c->r[20], 0x08806698u);
+        c->r[20]++;
+        *W(c->r[5] + 96) = c->f[22];
+        c->r[18] += 4;
+        c->r[17] += 0xC;
+        ARG(0) = (int32_t)c->r[20] < 6;
+        c->r[16] += 0xC;
+    } while (ARG(0) != 0);
+    /* objects 6 and 7, of kind 3 */
+    c->r[18] = 0x48;
+    c->r[22] = c->r[18] + c->r[22];
+    c->r[16] = 6;
+    c->r[17] = c->r[19] + 0x18;
+    c->r[18] = c->r[18] + c->r[23];
+    do {
+        obj_setup(c, 17, 22, 18, 3, 0x0880675Cu);
+        c->r[16]++;
+        *W(c->r[5] + 96) = c->f[22];
+        c->r[17] += 4;
+        c->r[22] += 0xC;
+        ARG(0) = (int32_t)c->r[16] < 8;
+        c->r[18] += 0xC;
+    } while (ARG(0) != 0);
+    ARG(0) = 1;
+    *B(c->r[19] + 33) = 1;
+    c->r[5] = 0x08E70000u;
+    *W(c->r[19] + 28) = c->f[22];
+    c->r[5] = 0x08E75910u;
+    *H(c->r[5] + 2) = 1;
+    ARG(0) = 0x133; f_0887C6E4(c);
+    c->f[20] = *W(sp + 64);
+    c->f[22] = *W(sp + 68);
+    c->f[24] = *W(sp + 72);
+    c->r[16] = *W(sp + 76);
+    c->r[17] = *W(sp + 80);
+    c->r[18] = *W(sp + 84);
+    c->r[19] = *W(sp + 88);
+    c->r[20] = *W(sp + 92);
+    c->r[21] = *W(sp + 96);
+    c->r[22] = *W(sp + 100);
+    c->r[23] = *W(sp + 104);
+    c->r[30] = *W(sp + 108);
+    c->r[31] = *W(sp + 112);
+    c->r[29] += 0x80;
+}

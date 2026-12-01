@@ -382,3 +382,74 @@ SFA_FUNC(088095A8, tail_172_is_8) {
     c->r[29] += 0x30;
 }
 
+
+
+void f_089E2AA0(Cpu *c);
+void f_089E2E28(Cpu *c);
+void hle_sceIoReadAsync(Cpu *c);
+
+/* An archive file's open and first read in the loader's 0x40 frame (s0 the file object, s1
+ * the flags, +144 the size): the handle (+140) from 0x089E2AA0 (bit 7: the archive by the
+ * flag bytes) or 0x089E2E28 ('SMPB', the low byte, bit 15); then the first chunk (up to
+ * 0x8000 bytes) read asynchronously into 0x08E76E20, the state +172 9 (busy), 3 (started) or
+ * 8 (failed). Returns 0. */
+SFA_FUNC(088092DC, archive_open_read) {
+    uint32_t f = c->r[16], fl = c->r[17];
+    c->r[5] = fl & 0x80;
+    ARG(0) = *W(f + 144);
+    if (c->r[5] != 0) {
+        c->r[6] = ARG(0);
+        c->r[5] = (uint32_t)(int32_t)(int8_t)((fl >> 8) & 0xFF);
+        ARG(0) = (uint32_t)(int32_t)(int8_t)(fl & 0x7F);
+        f_089E2AA0(c);
+    } else {
+        c->r[6] = ARG(0);
+        c->r[7] = (fl >> 15) & 1;
+        c->r[5] = (uint32_t)(int32_t)(int8_t)(fl & 0xFF);
+        ARG(0) = 0x42504D53u;
+        f_089E2E28(c);
+    }
+    *W(f + 140) = c->r[2];
+    uint32_t size = *W(f + 144);
+    *W(f + 152) = 0;
+    *W(f + 148) = (uint32_t)((int32_t)(size + 0x7FF) >> 11);
+    c->r[5] = 0x8000;
+    *W(f + 156) = 0;
+    c->r[6] = (int32_t)size < 0x8000;
+    *W(f + 164) = 0;
+    c->r[5] = 0;
+    if (c->r[6] != 0) {
+        c->r[6] = *W(f + 148);
+        c->r[5] = size;
+        *W(f + 164) = c->r[6];
+        *W(f + 156) = size;
+        *W(f + 152) = size;
+    } else {
+        c->r[6] = 0x8000;
+        *W(f + 164) = 0x10;
+        *W(f + 156) = 0x8000;
+        *W(f + 152) = 0x8000;
+    }
+    ARG(0) = *W(f);
+    c->r[5] = *W(f + 164);
+    c->r[6] = c->r[5] << 11;
+    c->r[5] = 0x08E76E20u;
+    hle_sceIoReadAsync(c);
+    c->r[5] = 0x80020329u;
+    ARG(0) = c->r[2];
+    if (c->r[2] == c->r[5]) *W(f + 172) = 9;
+    else {
+        ARG(0) = 8;
+        if (c->r[2] != 0) *W(f + 172) = 8;
+        else { ARG(0) = 3; *W(f + 172) = 3; }
+    }
+    if (c->r[2] == c->r[5]) ARG(0) = 9;
+    c->r[2] = 0;
+    uint32_t sp = c->r[29];
+    c->r[16] = *W(sp + 32);
+    c->r[17] = *W(sp + 36);
+    c->r[18] = *W(sp + 40);
+    c->r[19] = *W(sp + 44);
+    c->r[31] = *W(sp + 48);
+    c->r[29] += 0x40;
+}

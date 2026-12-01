@@ -806,18 +806,18 @@ void f_0880A6CC(Cpu *c);
  * from r10's table (r2's when there are no hundreds), r7 left at the units, r6 the count mod 100. */
 static void count_digits(Cpu *c) {
     c->r[12] = 100;
-    DIV(c, ARG(2), c->r[12]);
-    c->r[13] = ARG(2);
+    DIV(c, c->r[6], c->r[12]);
+    c->r[13] = c->r[6];
     c->r[14] = c->lo;
-    DIV(c, ARG(2), c->r[12]);
-    ARG(2) = (uint32_t)S8(c->r[14] + c->r[2]);
-    *B(ARG(3)) = (uint8_t)ARG(2);
-    ARG(3) += 1;
-    ARG(2) = c->hi;
+    DIV(c, c->r[6], c->r[12]);
+    c->r[6] = (uint32_t)S8(c->r[14] + c->r[2]);
+    *B(c->r[7]) = (uint8_t)c->r[6];
+    c->r[7] += 1;
+    c->r[6] = c->hi;
     DIV(c, c->r[13], c->r[12]);
     c->r[12] = c->lo;
-    ARG(2) &= 0xFFFF;
-    DIV(c, ARG(2), c->r[11]);
+    c->r[6] &= 0xFFFF;
+    DIV(c, c->r[6], c->r[11]);
     if (c->r[12] != 0) {
         c->r[2] = c->lo + c->r[10];
     } else {
@@ -825,8 +825,8 @@ static void count_digits(Cpu *c) {
         c->r[2] = c->r[12] + c->r[2];
     }
     c->r[2] = (uint32_t)S8(c->r[2]);
-    *B(ARG(3)) = (uint8_t)c->r[2];
-    ARG(3) += 1;
+    *B(c->r[7]) = (uint8_t)c->r[2];
+    c->r[7] += 1;
 }
 
 /* (fighter, y): the fighter's corner count when the round's banner (0x092E1228's +36) is off and the

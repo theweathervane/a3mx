@@ -303,3 +303,121 @@ SFA_FUNC(088055BC, workers_stop) {
     c->r[29] += 0x20;
 }
 
+
+
+void f_08808408(Cpu *c);
+void f_088D7EDC(Cpu *c);
+void f_089E3E9C(Cpu *c);
+void f_089E3FC8(Cpu *c);
+void f_089E4D54(Cpu *c);
+void hle_sceKernelDelayThreadCB(Cpu *c);
+void hle_sceKernelExitGame(Cpu *c);
+
+/* The game's exit: waits (10 ms steps) while 0x089E3E9C is busy or 0x08808408 holds, then
+ * 0x088D7EDC, 0x089E3FC8, the font shutdown, 0x08A02DE8 1 and sceKernelExitGame. */
+SFA_FUNC(08804A88, game_exit) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    for (;;) {
+        f_089E3E9C(c);
+        if (c->r[2] == 0) {
+            f_08808408(c);
+            if (c->r[2] == 0) break;
+        }
+        ARG(0) = 0x2710; hle_sceKernelDelayThreadCB(c);
+    }
+    f_088D7EDC(c);
+    f_089E3FC8(c);
+    f_089E4D54(c);
+    ARG(0) = 1;
+    ARG(1) = 0x08A00000u;
+    *W(0x08A02DE8u) = 1;
+    hle_sceKernelExitGame(c);
+    c->r[2] = 0;
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void hle_sceKernelCancelWakeupThread(Cpu *c);
+void hle_sceKernelCreateThread(Cpu *c);
+void hle_sceKernelSleepThread(Cpu *c);
+void hle_sceKernelStartThread(Cpu *c);
+void hle_sceKernelWakeupThread(Cpu *c);
+
+/* The boot code's task loop from a waiting task's countdown (its 0x40 frame: s6 + 23616 the
+ * current 12-byte task, s0 the table end, s4 the running state, s5 the ready state, s3 / s2
+ * / s1 the thread name, stack and attributes). A new task (state 1) gets its thread created
+ * (priority 0x6B) and started; a waiting one (state 2) counts +2 down; a ready one (s5) or
+ * one whose count ran out is woken; each time the boot thread sleeps until it is called back.
+ * The loop ends at the table end. */
+SFA_FUNC(08805450, boot_task_loop) {
+    uint32_t cur = c->r[22] + 23616;
+    ARG(0) = *H(c->r[5] + 2);
+    goto countdown;
+    for (;;) {
+        ARG(0) = *H(c->r[5]);
+        c->r[6] = (int32_t)ARG(0) < 3;
+        if (c->r[6] == 0) {
+            if (ARG(0) == c->r[21]) { *H(c->r[5]) = (uint16_t)c->r[20]; goto wake; }
+            ARG(0) = c->r[5] + 0xC;
+            goto advance;
+        }
+        {
+            int32_t st = (int32_t)ARG(0);
+            ARG(0) = st < 2;
+            if (st <= 0) goto next;
+            if (ARG(0) == 0) { ARG(0) = *H(c->r[5] + 2); goto countdown; }
+        }
+        /* a new task: its thread created and started */
+        *H(c->r[5]) = (uint16_t)c->r[20];
+        c->r[5] = *W(*W(cur) + 4);
+        ARG(0) = c->r[19]; c->r[6] = 0x6B; c->r[7] = c->r[18]; c->r[8] = c->r[17]; c->r[9] = 0;
+        hle_sceKernelCreateThread(c);
+        ARG(0) = *W(cur);
+        c->r[5] = 0;
+        *W(ARG(0) + 8) = c->r[2];
+        ARG(0) = *W(*W(cur) + 8);
+        c->r[6] = 0;
+        hle_sceKernelStartThread(c);
+        hle_sceKernelSleepThread(c);
+        ARG(0) = 0; hle_sceKernelCancelWakeupThread(c);
+        c->r[5] = *W(cur);
+        goto next;
+countdown:
+        ARG(0) -= 1;
+        *H(c->r[5] + 2) = (uint16_t)ARG(0);
+        ARG(0) &= 0xFFFF;
+        {
+            int still = ARG(0) != 0;
+            c->r[5] = *W(cur);
+            if (still) goto next;
+        }
+        *H(c->r[5]) = (uint16_t)c->r[20];
+wake:
+        ARG(0) = *W(*W(cur) + 8);
+        hle_sceKernelWakeupThread(c);
+        hle_sceKernelSleepThread(c);
+        ARG(0) = 0; hle_sceKernelCancelWakeupThread(c);
+        c->r[5] = *W(cur);
+next:
+        ARG(0) = c->r[5] + 0xC;
+advance:
+        *W(cur) = ARG(0);
+        ARG(0) = ARG(0) < c->r[16];
+        if (ARG(0) == 0) break;
+        c->r[5] = *W(cur);
+    }
+    uint32_t sp = c->r[29];
+    c->r[16] = *W(sp + 32);
+    c->r[17] = *W(sp + 36);
+    c->r[18] = *W(sp + 40);
+    c->r[19] = *W(sp + 44);
+    c->r[20] = *W(sp + 48);
+    c->r[21] = *W(sp + 52);
+    c->r[22] = *W(sp + 56);
+    c->r[31] = *W(sp + 60);
+    c->r[29] += 0x40;
+}
+

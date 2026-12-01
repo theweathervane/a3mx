@@ -518,43 +518,44 @@ SFA_FUNC(089E2CA4, open_bank_a414_then_callback) {
  * each entry (its +8 stride from +0x20) from +4100; then the request's callback (+12, not 0 or -1) with
  * its +16; r2 = 0 and the caller's s0..s5 and ra back and its 0x30 frame gone. */
 SFA_FUNC(089E2D34, bank_index_pphd_then_callback) {
-    ARG(1) = *W(c->r[16] + 4);
-    ARG(2) = ARG(0);
-    ARG(0) = *W(ARG(1));
-    ARG(1) = (int32_t)ARG(2) < (int32_t)ARG(0);
-    int below = ARG(1) != 0;
-    ARG(1) = 0x44480000u;
+    c->r[5] = *W(c->r[16] + 4);
+    c->r[6] = ARG(0);
+    ARG(0) = *W(c->r[5]);
+    c->r[5] = (int32_t)c->r[6] < (int32_t)ARG(0);
+    int below = c->r[5] != 0;
+    c->r[5] = 0x44480000u;
     if (below) {
-        ARG(1) += 0x5050;
-        if (ARG(0) == ARG(1)) {
+        c->r[5] += 0x5050;
+        if (ARG(0) == c->r[5]) {
             ARG(0) = (int32_t)*W(c->r[16] + 8) < 4096;
             int fits = ARG(0) != 0;
             ARG(0) = c->r[20] << 2;
             if (fits) {
-                ARG(1) = ARG(0);
+                c->r[5] = ARG(0);
                 ARG(0) <<= 7;
+                c->r[20] = c->r[5] + ARG(0);
                 ARG(0) <<= 3;
                 c->r[20] += ARG(0);
                 ARG(0) = 0x08ACCEE0u;
                 c->r[8] = c->r[20] + ARG(0);
-                ARG(1) = *W(c->r[8] + 24);
-                ARG(1) = c->r[20] + ARG(1) + ARG(0);
-                ARG(2) = *W(ARG(1) + 20);
-                c->r[9] = *W(ARG(1) + 16);
-                ARG(3) = 0;
-                ARG(2) = ARG(2) - c->r[9] + 1;
-                *W(c->r[8] + 4096) = ARG(2);
-                c->r[8] = (int32_t)ARG(3) < (int32_t)ARG(2);
+                c->r[5] = *W(c->r[8] + 24);
+                c->r[5] = c->r[20] + c->r[5] + ARG(0);
+                c->r[6] = *W(c->r[5] + 20);
+                c->r[9] = *W(c->r[5] + 16);
+                c->r[7] = 0;
+                c->r[6] = c->r[6] - c->r[9] + 1;
+                *W(c->r[8] + 4096) = c->r[6];
+                c->r[8] = (int32_t)c->r[7] < (int32_t)c->r[6];
                 int any = c->r[8] != 0;
                 c->r[8] = ARG(0);
                 if (any) {
-                    ARG(0) = ARG(1) + 0x20;
+                    ARG(0) = c->r[5] + 0x20;
                     c->r[20] += c->r[8];
                     do {
-                        c->r[8] = *W(ARG(1) + 8);
-                        { int64_t m = (int64_t)(int32_t)c->r[8] * (int32_t)ARG(3); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
-                        ARG(3) += 1;
-                        c->r[8] = (int32_t)ARG(3) < (int32_t)ARG(2);
+                        c->r[8] = *W(c->r[5] + 8);
+                        { int64_t m = (int64_t)(int32_t)c->r[8] * (int32_t)c->r[7]; c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
+                        c->r[7] += 1;
+                        c->r[8] = (int32_t)c->r[7] < (int32_t)c->r[6];
                         c->r[9] = ARG(0) + c->lo;
                         *W(c->r[20] + 4100) = c->r[9];
                         c->r[20] += 4;
@@ -564,13 +565,13 @@ SFA_FUNC(089E2D34, bank_index_pphd_then_callback) {
         }
     }
     ARG(0) = *W(c->r[16] + 12);
-    ARG(1) = 0xFFFFFFFFu;
+    c->r[5] = 0xFFFFFFFFu;
     if (ARG(0) != 0) {
-        int none = ARG(0) == ARG(1);
-        ARG(1) = ARG(0);
+        int none = ARG(0) == c->r[5];
+        c->r[5] = ARG(0);
         if (!none) {
             ARG(0) = *W(c->r[16] + 16);
-            rt_call_indirect(c, ARG(1));
+            rt_call_indirect(c, c->r[5]);
         }
     }
     c->r[2] = 0;
@@ -595,12 +596,14 @@ static void bank_entry_open(Cpu *c, int re, int rk, int rcur, uint32_t ra_open, 
     uint32_t base = c->r[18], k = c->r[rk];
     ARG(0) = base + 0x1C;
     *W(c->r[re] + 8) = c->r[2];
+    c->r[17] = 0;
+    c->r[18] = k + base;
     c->r[rcur] = k + base + 0x1C;
     do {
         ARG(0) = *W(c->r[18] + 20);
-        ARG(1) = ARG(0);
+        c->r[5] = ARG(0);
         if (ARG(0) != 0) {
-            ARG(2) = *W(c->r[re] + 8);
+            c->r[6] = *W(c->r[re] + 8);
             ARG(0) = c->r[rcur];
             c->r[31] = ra_track; f_089EDAC0(c);
             *W(c->r[18] + 24) = c->r[2];

@@ -275,6 +275,7 @@ static void d35d0_1_up_landing_at(Cpu *c, uint32_t k, uint32_t b1, uint32_t b2, 
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
     c->r[31] = b1; f_088D3EC0(c);
     ARG(0) = c->r[16]; c->r[31] = b2; f_08862004(c);
     ARG(0) = c->r[16]; c->r[31] = b3; f_088D35D0(c);
@@ -284,10 +285,10 @@ static void d35d0_1_up_landing_at(Cpu *c, uint32_t k, uint32_t b1, uint32_t b2, 
         *B(c->r[16] + 73) = 0;
         ARG(0) += 1;
         *B(c->r[16] + 7) = (uint8_t)ARG(0);
-        ARG(0) = c->r[16]; ARG(1) = k; c->r[31] = b4; f_088616EC(c);
+        ARG(0) = c->r[16]; c->r[5] = k; c->r[31] = b4; f_088616EC(c);
         ARG(0) = c->r[16]; c->r[31] = b5; f_088D2DBC(c);
         ARG(0) = c->r[16]; c->r[31] = b6; f_088D36D0(c);
-        ARG(0) = c->r[16]; ARG(1) = 0; ARG(2) = 0; c->r[31] = b7; f_088D3960(c);
+        ARG(0) = c->r[16]; c->r[5] = 0; c->r[6] = 0; c->r[31] = b7; f_088D3960(c);
     }
     frame_s0_out(c);
 }
@@ -393,7 +394,7 @@ void f_088D3968(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 static void tail_s0_s1(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 24);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
 
@@ -495,7 +496,7 @@ void f_088D3EC0(Cpu *c);
 void f_088D4144(Cpu *c);
 
 static void tail_s0_s1_tails469(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 24);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
 

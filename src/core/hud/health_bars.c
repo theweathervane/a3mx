@@ -416,30 +416,30 @@ static void gauge_colour(Cpu *c, uint32_t at) {
 
 /* The gauge's colour at half brightness. */
 static void gauge_dim(Cpu *c, uint32_t at) {
-    ARG(1) = *B(at + 48);
-    ARG(3) = *B(at + 42);
-    ARG(1) >>= 1;
+    c->r[5] = *B(at + 48);
+    c->r[7] = *B(at + 42);
+    c->r[5] >>= 1;
     c->r[8] = *B(at + 36);
-    *B(at + 48) = (uint8_t)ARG(1);
-    ARG(1) = ARG(3) >> 1;
-    *B(at + 42) = (uint8_t)ARG(1);
-    ARG(1) = c->r[8] >> 1;
-    *B(at + 36) = (uint8_t)ARG(1);
+    *B(at + 48) = (uint8_t)c->r[5];
+    c->r[5] = c->r[7] >> 1;
+    *B(at + 42) = (uint8_t)c->r[5];
+    c->r[5] = c->r[8] >> 1;
+    *B(at + 36) = (uint8_t)c->r[5];
     gauge_spread(c, at, 5, 7);
 }
 
 /* Whether the gauges are dimmed: the fighter's partner (+92) not in play (+237 clear) while
  * 0x08E75910's +89 or +145 is set, or in play. */
 static int gauge_dimmed(Cpu *c) {
-    ARG(1) = (uint32_t)S8(ARG(1) + 237);
-    int on = ARG(1) != 0;
-    ARG(1) = 0x08E70000u;
+    c->r[5] = (uint32_t)S8(c->r[5] + 237);
+    int on = c->r[5] != 0;
+    c->r[5] = 0x08E70000u;
     if (on) return 1;
-    ARG(1) = 0x08E75910u;
-    ARG(3) = (uint32_t)S8(ARG(1) + 89);
-    if (ARG(3) != 0) return 1;
-    ARG(1) = (uint32_t)S8(ARG(1) + 145);
-    return ARG(1) != 0;
+    c->r[5] = 0x08E75910u;
+    c->r[7] = (uint32_t)S8(c->r[5] + 89);
+    if (c->r[7] != 0) return 1;
+    c->r[5] = (uint32_t)S8(c->r[5] + 145);
+    return c->r[5] != 0;
 }
 
 /* (tail, a0 the gauge set, a1 the fighter, a2 the side, a3 the gauges, t0 the colours, t1 the width,
@@ -516,8 +516,11 @@ void f_0880AEA8(Cpu *c);
 static void stock_blink(Cpu *c) {
     c->r[9] = (c->r[8] & 3) < 3;
     if (c->r[9] != 0) {
+        c->r[8] = ((c->r[8] & 3) + 0x1D) & 0xFFFF;
     } else {
-
+        c->r[9] = c->r[8];
+        c->r[8] = 0x21;
+        c->r[8] = (c->r[8] - (c->r[9] & 3)) & 0xFFFF;
     }
 }
 

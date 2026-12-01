@@ -600,3 +600,44 @@ SFA_FUNC(0885BD70, idle_air_checks_3b40_1d5c) {
     frame_s0_out(c);
 }
 
+
+
+void f_08863D24(Cpu *c);
+
+/* A move check's last part in its parent's 0x20 frame (s0 the fighter, s1 the crouch, a0 the
+ * input bits): with bit 4 the +338 motion must match the 0x08A17F74 (crouching) or 0x08A17F6E
+ * table by 0x08863D24 (+192 1); without, a crouch takes it at once (+192 0) and a stand needs
+ * the 0x08A17F68 table. Taken: +193 the crouch, +192, 1; else 0. */
+SFA_FUNC(08863C90, move_check_motion) {
+    uint32_t x = c->r[16];
+    int ok;
+    ARG(0) &= 4;
+    if (ARG(0) != 0) {
+        c->r[18] = 1;
+        ARG(0) = (uint32_t)S8(x + 338) & 0xFF;
+        c->r[5] = c->r[17] != 0 ? 0x08A17F74u : 0x08A17F6Eu;
+        c->r[31] = c->r[17] != 0 ? 0x08863CD4u : 0x08863CB8u; f_08863D24(c);
+        ok = c->r[2] != 0;
+    } else {
+        c->r[18] = 0;
+        if (c->r[17] == 0) ok = 1;
+        else {
+            ARG(0) = (uint32_t)S8(x + 338) & 0xFF;
+            c->r[5] = 0x08A17F68u;
+            f_08863D24(c);
+            ok = c->r[2] != 0;
+        }
+    }
+    if (ok) {
+        *B(x + 193) = (uint8_t)c->r[17];
+        *B(x + 192) = (uint8_t)c->r[18];
+        c->r[2] = 1;
+    } else c->r[2] = 0;
+    uint32_t sp = c->r[29];
+    c->r[16] = *W(sp + 16);
+    c->r[17] = *W(sp + 20);
+    c->r[18] = *W(sp + 24);
+    c->r[31] = *W(sp + 28);
+    c->r[29] += 0x20;
+}
+

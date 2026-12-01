@@ -231,3 +231,90 @@ SFA_FUNC(089E5B24, music_requests_end) {
     c->r[29] += 0x20;
 }
 
+
+
+void f_089E5B24(Cpu *c);
+void hle_sceKernelCreateEventFlag(Cpu *c);
+void hle_sceKernelDeleteEventFlag(Cpu *c);
+
+/* (name): an event flag (attribute 0x200, clear) created. */
+SFA_FUNC(089E5AF0, event_flag_create) {
+    c->r[29] -= 0x20;
+    ARG(1) = 0x200; ARG(2) = 0;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(3) = 0;
+    hle_sceKernelCreateEventFlag(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* (id): the event flag deleted; 0x089E5B24 finishes with the frame. */
+SFA_FUNC(089E5B14, event_flag_delete) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    hle_sceKernelDeleteEventFlag(c);
+    f_089E5B24(c);
+}
+
+
+
+void f_089ECAA0(Cpu *c);
+void f_089ECADC(Cpu *c);
+void f_089ECBF8(Cpu *c);
+void f_089ECC5C(Cpu *c);
+void f_089ECCAC(Cpu *c);
+void f_089ECD54(Cpu *c);
+void f_089ECDC0(Cpu *c);
+void f_089F3470(Cpu *c);
+
+/* The SAS voice slots' update loop (its 0x40 frame: s2 the 28-byte slot, s3 the index, s0 /
+ * s1 the envelope pair) from a slot at state 2 or more: state 1 slots start their voice (key
+ * on 0x089ECADC, then pitch / volume / envelope set-up 0x089ECCAC, 0x089ECBF8, 0x089ECC5C,
+ * 0x089ECDC0, 0x089ECD54, 0x089ECAA0) and clear; state 2 slots stop theirs (0x089ECADC) and
+ * clear. 32 slots. */
+SFA_FUNC(089E5918, sas_slots_update) {
+    ARG(0) = (int32_t)ARG(0) < 3;
+    goto test2;
+    for (;;) {
+        ARG(0) = *W(c->r[18]);
+        c->r[5] = (int32_t)ARG(0) < 2;
+        if (c->r[5] == 0) {
+            ARG(0) = (int32_t)ARG(0) < 3;
+test2:
+            if (ARG(0) != 0) {
+                ARG(0) = *W(c->r[18] + 4);
+                f_089ECADC(c);
+                ARG(0) = c->r[18]; c->r[5] = 0; c->r[6] = 0x1C;
+                f_089F3470(c);
+            }
+        } else if ((int32_t)ARG(0) > 0) {
+            uint32_t s = c->r[18];
+            ARG(0) = *W(s + 4); f_089ECADC(c);
+            ARG(0) = *W(s + 4); c->r[5] = *W(s + 8); c->r[6] = *W(s + 12); c->r[7] = 1;
+            f_089ECCAC(c);
+            ARG(0) = *W(s + 4); c->r[5] = *W(s + 16); c->r[6] = *W(s + 20); c->r[7] = 0; c->r[8] = 0;
+            f_089ECBF8(c);
+            ARG(0) = *W(s + 4); c->r[5] = *W(s + 24);
+            f_089ECC5C(c);
+            ARG(0) = *W(s + 4); c->r[5] = 0xF; c->r[6] = 0; c->r[7] = 5; c->r[8] = 5; c->r[9] = 1;
+            f_089ECDC0(c);
+            ARG(0) = *W(s + 4); c->r[5] = 0xF; c->r[6] = c->r[17]; c->r[7] = c->r[16]; c->r[8] = c->r[16]; c->r[9] = c->r[17];
+            f_089ECD54(c);
+            ARG(0) = *W(s + 4); f_089ECAA0(c);
+            ARG(0) = s; c->r[5] = 0; c->r[6] = 0x1C;
+            f_089F3470(c);
+        }
+        c->r[19]++;
+        ARG(0) = (int32_t)c->r[19] < 32;
+        c->r[18] += 0x1C;
+        if (ARG(0) == 0) break;
+    }
+    uint32_t sp = c->r[29];
+    c->r[16] = *W(sp + 32);
+    c->r[17] = *W(sp + 36);
+    c->r[18] = *W(sp + 40);
+    c->r[19] = *W(sp + 44);
+    c->r[31] = *W(sp + 48);
+    c->r[29] += 0x40;
+}
+

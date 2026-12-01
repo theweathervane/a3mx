@@ -494,8 +494,8 @@ out:
 /* (fighter): 1 when its +386 is clear and its +366 (unsigned) is at least 144 or 48. */
 static void fighter_ready_u(Cpu *c, int32_t least) {
     gaddr f = ARG(0);
-    ARG(1) = (uint32_t)S8(f + 386);
-    if (ARG(1) != 0) { c->r[2] = 0; return; }
+    c->r[5] = (uint32_t)S8(f + 386);
+    if (c->r[5] != 0) { c->r[2] = 0; return; }
     ARG(0) = (int32_t)(uint32_t)*H(f + 366) < least;
     c->r[2] = ARG(0) == 0;
 }

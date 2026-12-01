@@ -139,10 +139,10 @@ void f_088054C8(Cpu *c);
 static void start_task_3_once(Cpu *c, gaddr routine, uint32_t back) {
     c->r[29] -= 0x20;
     ARG(0) = 0x08E75910u;
-    ARG(1) = (uint32_t)S8(0x08E75910u + 93);
+    c->r[5] = (uint32_t)S8(0x08E75910u + 93);
     *W(c->r[29] + 16) = c->r[31];
-    int busy = ARG(1) != 0;
-    ARG(1) = 0xFFFFFFFFu;
+    int busy = c->r[5] != 0;
+    c->r[5] = 0xFFFFFFFFu;
     if (!busy) {
         *B(0x08E75910u + 93) = 0xFF;
         ARG(0) = 3; ARG(1) = routine;

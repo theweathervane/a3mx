@@ -2031,9 +2031,11 @@ void f_089EA1E8(Cpu *c);
 
 /* A 0x10 frame with ra at +0 around one call. */
 static void ra10_call(Cpu *c, void (*fn)(Cpu *), uint32_t back) {
+    c->r[29] -= 0x10;
     *W(c->r[29]) = c->r[31];
     c->r[31] = back; fn(c);
     c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
 }
 
 /* Tail: a result v0 not negative is kept at a0's +28 and 0 returned, else returned; s0 and ra
@@ -2179,3 +2181,2128 @@ SFA_FUNC(089EA278, list_cmd_9b) {
     f_089EA288(c);
 }
 
+
+
+void f_089E7A2C(Cpu *c);
+void f_089E7A34(Cpu *c);
+void f_089E7A40(Cpu *c);
+void f_089E7F38(Cpu *c);
+void f_089E7F50(Cpu *c);
+void f_089E85D8(Cpu *c);
+void f_089E9BFC(Cpu *c);
+void f_089EA278(Cpu *c);
+
+/* (which, v): the word swap by which: 1 the 0x08E692D0 one, 4 the one at 0x08E692D0 + 4, else
+ * none (a2 returned through 0x089E7A2C). */
+SFA_FUNC(089E7A10, word_swap_by) {
+    ARG(3) = 1;
+    c->r[3] = 0x08E70000u;
+    ARG(2) = 0;
+    if (ARG(0) == 1) { f_089E7A40(c); return; }
+    ARG(3) = 4;
+    c->r[3] = 0x08E692D0u;
+    if (ARG(0) == 4) { f_089E7A34(c); return; }
+    f_089E7A2C(c);
+}
+
+/* (state, on): a draw state set: on, 0x089E9BFC (the context's +72, state, 1) and bit state of
+ * +68 set (the end 0x089E7F38); off through 0x089E7F50. A 0x10 frame keeping s0..s2. */
+SFA_FUNC(089E7EE8, draw_state_set) {
+    c->r[29] -= 0x10;
+    c->r[3] = 0x08E70000u;
+    *W(c->r[29] + 8) = c->r[18];
+    c->r[18] = 0x08E69300u;
+    c->r[3] = c->r[5];
+    *W(c->r[29]) = c->r[16];
+    c->r[6] = 0;
+    c->r[16] = ARG(0);
+    *W(c->r[29] + 12) = c->r[31];
+    c->r[5] = ARG(0);
+    *W(c->r[29] + 4) = c->r[17];
+    if (c->r[3] == 0) { f_089E7F50(c); return; }
+    ARG(0) = *W(c->r[18] + 72);
+    c->r[6] = 1;
+    f_089E9BFC(c);
+    c->r[5] = *W(c->r[18] + 68);
+    c->r[7] = 1;
+    c->r[6] = 1u << (c->r[16] & 31);
+    ARG(0) = c->r[5] | c->r[6];
+    *W(c->r[18] + 68) = ARG(0);
+    f_089E7F38(c);
+}
+
+/* (on): 0x089EA278 (the list context, on) in a 0x10 frame, popped by 0x089E85D8. */
+SFA_FUNC(089E85BC, list_cmd_9b_call) {
+    c->r[3] = 0x08E70000u;
+    c->r[5] = ARG(0);
+    ARG(0) = *W(0x08E69348u);
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[31];
+    f_089EA278(c);
+    f_089E85D8(c);
+}
+
+
+
+/* (ctx, mode): the 0x37 command at the context's position: 0x37000002 for mode 0, 0x37000001
+ * for 2, 0x37000000 for 4, none otherwise. */
+SFA_FUNC(089EA10C, list_cmd_37) {
+    c->r[2] = 0x37000000u;
+    uint32_t m = ARG(1), word;
+    if (m == 2) word = 0x37000001u;
+    else if ((int32_t)m >= 3) { if (m != 4) return; word = 0x37000000u; }
+    else { if (m != 0) return; word = 0x37000002u; }
+    uint32_t p = *W(ARG(0) + 8);
+    *W(p) = word;
+    *W(ARG(0) + 8) = p + 4;
+}
+
+
+
+void f_089EA10C(Cpu *c);
+
+/* (mode): 0x089EA10C (the list context, mode). */
+SFA_FUNC(089E8478, list_cmd_37_call) {
+    c->r[3] = 0x08E70000u;
+    c->r[5] = ARG(0);
+    ARG(0) = *W(0x08E69348u);
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[31];
+    f_089EA10C(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+
+
+void f_089EAB30(Cpu *c);
+
+/* (format, address, width): 0x089EAB30, then the draw buffer kept in the display context at
+ * 0x08E69300 +72 (+24 the format, +28 / +32 from the context's +60 / +64) and its 0xD2 / 0x9C /
+ * 0x9D commands appended. A 0x10 frame keeping s0..s2. */
+SFA_FUNC(089E7CD0, draw_buffer_keep) {
+    c->r[29] -= 0x10;
+    *W(c->r[29] + 12) = c->r[31];
+    *W(c->r[29] + 8) = c->r[18];
+    c->r[18] = c->r[6];
+    *W(c->r[29] + 4) = c->r[17];
+    c->r[17] = ARG(0);
+    *W(c->r[29]) = c->r[16];
+    c->r[16] = c->r[5];
+    f_089EAB30(c);
+    ARG(0) = 0x08E69300u;
+    c->r[10] = *W(ARG(0) + 72);
+    c->r[6] = c->r[16] >> 24;
+    c->r[8] = c->r[6] & 0xF;
+    c->r[7] = *W(c->r[10] + 8);
+    c->r[25] = 0xFF0000u;
+    c->r[15] = c->r[8] << 16;
+    c->r[9] = 0xD2000000u;
+    c->r[14] = 0xFFFFFFu;
+    c->r[13] = *W(ARG(0) + 64);
+    c->r[24] = *W(ARG(0) + 60);
+    c->r[5] = c->r[17] | 0xD2000000u;
+    *W(c->r[10] + 24) = c->r[17];
+    c->r[3] = c->r[16] & 0xFFFFFF;
+    c->r[11] = c->r[15] | c->r[18];
+    c->r[12] = 0x9C000000u;
+    c->r[31] = *W(c->r[29] + 12);
+    c->r[18] = *W(c->r[29] + 8);
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[16] = *W(c->r[29]);
+    c->r[9] = c->r[3] | 0x9C000000u;
+    c->r[2] = 0x9D000000u;
+    c->r[3] = c->r[7] + 4;
+    c->r[8] = c->r[11] | 0x9D000000u;
+    c->r[6] = c->r[3] + 8;
+    *W(c->r[10] + 28) = c->r[24];
+    *W(c->r[10] + 32) = c->r[13];
+    *W(c->r[10] + 8) = c->r[6];
+    *W(c->r[7]) = c->r[5];
+    *W(c->r[3]) = c->r[9];
+    *W(c->r[3] + 4) = c->r[8];
+    c->r[29] += 0x10;
+}
+
+/* (ctx, n, kind, type, pos): light n: its type command 0x5F + n (kind << 8 | 2 for type 8, 1 for
+ * 6, else 0) after the three position words 0x63 + 3n .. 0x65 + 3n (the vector's floats >> 8). */
+SFA_FUNC(089EA2A4, list_light) {
+    c->r[3] = c->r[5] << 1;
+    c->r[12] = c->r[5] + 0x5F;
+    c->r[14] = c->r[3] + c->r[5];
+    c->r[2] = c->r[6] << 8;
+    c->r[9] = ARG(0);
+    ARG(0) = c->r[12] << 24;
+    c->r[10] = c->r[14] + 0x63;
+    c->r[15] = c->r[14] + 0x64;
+    c->r[13] = c->r[14] + 0x65;
+    c->r[5] = ARG(0) | c->r[2];
+    ARG(0) = 8;
+    c->r[3] = c->r[10] << 24;
+    c->r[11] = c->r[7] ^ 6;
+    c->r[10] = c->r[15] << 24;
+    c->r[12] = c->r[13] << 24;
+    c->r[6] = 2;
+    if (c->r[7] != 8) c->r[6] = c->r[11] < 1;
+    c->r[25] = *W(c->r[8]);
+    c->r[24] = *W(c->r[9] + 8);
+    c->r[11] = c->r[5] | c->r[6];
+    c->r[7] = c->r[25] >> 8;
+    ARG(0) = c->r[3] | c->r[7];
+    c->r[7] = c->r[24] + 4;
+    *W(c->r[24]) = ARG(0);
+    c->r[2] = c->r[7] + 4;
+    c->r[25] = c->r[7] + 0xC;
+    *W(c->r[9] + 8) = c->r[7];
+    c->r[15] = *W(c->r[8] + 4);
+    *W(c->r[9] + 8) = c->r[2];
+    c->r[14] = c->r[15] >> 8;
+    c->r[13] = c->r[10] | c->r[14];
+    *W(c->r[7]) = c->r[13];
+    c->r[24] = *W(c->r[8] + 8);
+    *W(c->r[9] + 8) = c->r[25];
+    c->r[8] = c->r[24] >> 8;
+    c->r[5] = c->r[12] | c->r[8];
+    *W(c->r[7] + 4) = c->r[5];
+    *W(c->r[7] + 8) = c->r[11];
+}
+
+
+void f_089EA2A4(Cpu *c);
+
+/* (n, kind, type, pos): the light 0x089EA2A4 (the list context, n, kind, type, pos). */
+SFA_FUNC(089E860C, list_light_call) {
+    c->r[8] = 0x08E70000u;
+    c->r[3] = ARG(0);
+    ARG(0) = *W(0x08E69348u);
+    c->r[2] = c->r[5];
+    c->r[10] = c->r[6];
+    c->r[29] -= 0x10;
+    c->r[8] = c->r[7];
+    c->r[5] = c->r[3];
+    c->r[6] = c->r[2];
+    *W(c->r[29]) = c->r[31];
+    c->r[7] = c->r[10];
+    f_089EA2A4(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* (ctx, mode, v): the 0x0E command for mode 1 (0x0E01 v, 0x0C), 2 (0x0E02 v, 0x0C) or 3 (0x0E03 v,
+ * 0x0C, 0x0F, 0x0C) at the context's position. */
+SFA_FUNC(089E9B40, list_cmd_0e) {
+    uint32_t ctx = ARG(0), m = ARG(1), v = ARG(2) & 0xFFFF;
+
+    c->r[2] = 0x0E020000u;
+
+    c->r[3] = v | 0x0E020000u;
+    if (m == 2) {
+        uint32_t p = *W(ctx + 8);
+        *W(ctx + 8) = p + 8;
+        *W(p) = c->r[3];
+        *W(p + 4) = 0x0C000000u;
+    } else if ((int32_t)m >= 3) {
+
+        if (m == 3) {
+            uint32_t p = *W(ctx + 8);
+            *W(p) = v | 0x0E030000u;
+            *W(ctx + 8) = p + 16;
+            *W(p + 8) = 0x0F000000u;
+            *W(p + 12) = 0x0C000000u;
+            *W(p + 4) = 0x0C000000u;
+        }
+    } else {
+        c->r[3] = 1;
+        if (m == 1) {
+            uint32_t p = *W(ctx + 8);
+            *W(p) = v | 0x0E010000u;
+            *W(ctx + 8) = p + 8;
+            *W(p + 4) = 0x0C000000u;
+        }
+    }
+}
+
+
+void f_089E7A04(Cpu *c);
+void f_089E9B40(Cpu *c);
+void f_089EA70C(Cpu *c);
+
+/* (mode, v): the 0x0E command 0x089E9B40 (the list context, mode, v) and 0x089EA70C in a 0x10
+ * frame, popped by 0x089E7A04. */
+SFA_FUNC(089E79D8, list_cmd_0e_call) {
+    c->r[3] = c->r[5];
+    c->r[5] = 0x08E70000u;
+    c->r[7] = ARG(0);
+    ARG(0) = *W(0x08E69348u);
+    c->r[29] -= 0x10;
+    c->r[6] = c->r[3] & 0xFFFF;
+    *W(c->r[29]) = c->r[31];
+    c->r[5] = c->r[7];
+    f_089E9B40(c);
+    f_089EA70C(c);
+    f_089E7A04(c);
+}
+
+
+
+/* (ctx, type, u, v, indices, vertices): a bezier patch: the vertex type 0x12 (when set), the
+ * index (0x10 base, 0x02) and vertex (0x10 base, 0x01) addresses when set, then 0x05 (v << 8 |
+ * u). */
+SFA_FUNC(089E90AC, list_bezier) {
+    uint32_t ctx = ARG(0);
+    c->r[24] = 0xFF0000u;
+    c->r[14] = 0xFFFFFFu;
+    c->r[11] = c->r[8] >> 24;
+    c->r[13] = 0xFFFFFFu;
+    c->r[12] = c->r[11] & 0xF;
+    c->r[2] = ARG(1) & 0xFFFFFF;
+    c->r[15] = 0x12000000u;
+    c->r[3] = c->r[9] >> 24;
+    c->r[11] = 0x10000000u;
+    c->r[24] = 0xFFFFFFu;
+    c->r[10] = c->r[12] << 16;
+    c->r[14] = c->r[2] | 0x12000000u;
+    c->r[25] = 0x2000000u;
+    c->r[15] = c->r[8] & 0xFFFFFF;
+    c->r[13] = c->r[3] & 0xF;
+    c->r[12] = c->r[10] | 0x10000000u;
+    c->r[3] = c->r[9] & 0xFFFFFF;
+    c->r[10] = c->r[15] | 0x2000000u;
+    c->r[2] = ARG(3) << 8;
+    c->r[25] = c->r[13] << 16;
+    c->r[15] = 0x1000000u;
+    c->r[13] = c->r[25] | 0x10000000u;
+    c->r[11] = c->r[3] | 0x1000000u;
+    c->r[3] = c->r[2] | ARG(2);
+    ARG(2) = 0x5000000u;
+    ARG(3) = c->r[3] | 0x5000000u;
+    if (ARG(1) != 0) {
+        ARG(2) = *W(ctx + 8);
+        ARG(1) = ARG(2) + 4;
+        *W(ARG(2)) = c->r[14];
+        *W(ctx + 8) = ARG(1);
+    }
+    if (c->r[8] != 0) {
+        c->r[3] = *W(ctx + 8);
+        c->r[8] = c->r[3] + 4;
+        c->r[25] = c->r[8] + 4;
+        *W(c->r[3]) = c->r[12];
+        *W(ctx + 8) = c->r[25];
+        *W(c->r[8]) = c->r[10];
+    }
+    if (c->r[9] != 0) {
+        c->r[10] = *W(ctx + 8);
+        c->r[9] = c->r[10] + 4;
+        *W(c->r[10]) = c->r[13];
+        c->r[13] = c->r[9] + 4;
+        *W(ctx + 8) = c->r[13];
+        *W(c->r[9]) = c->r[11];
+    }
+    c->r[12] = *W(ctx + 8);
+    *W(c->r[12]) = ARG(3);
+    ARG(3) = c->r[12] + 4;
+    *W(ctx + 8) = ARG(3);
+}
+
+
+void f_089E80FC(Cpu *c);
+void f_089E90AC(Cpu *c);
+void f_089EA70C(Cpu *c);
+
+/* (type, u, v, indices, vertices): the bezier patch 0x089E90AC on the list context, then
+ * 0x089EA70C, in a 0x10 frame popped by 0x089E80FC. */
+SFA_FUNC(089E80B8, list_bezier_call) {
+    c->r[3] = 0x08E70000u;
+    c->r[10] = *W(0x08E69348u);
+    c->r[11] = c->r[5];
+    c->r[12] = c->r[6];
+    c->r[13] = c->r[7];
+    c->r[2] = ARG(0);
+    c->r[29] -= 0x10;
+    c->r[9] = c->r[8];
+    ARG(0) = c->r[10];
+    c->r[5] = c->r[2];
+    c->r[6] = c->r[11];
+    c->r[7] = c->r[12];
+    *W(c->r[29]) = c->r[31];
+    c->r[8] = c->r[13];
+    f_089E90AC(c);
+    f_089EA70C(c);
+    f_089E80FC(c);
+}
+
+/* (ctx, type, u, v, uedge, vedge, indices, vertices): a spline surface: the vertex type 0x12
+ * (when set), the index (0x10 base, 0x02) and vertex (0x10 base, 0x01) addresses when set, then
+ * 0x06 (vedge << 18 | uedge << 16 | v << 8 | u). */
+SFA_FUNC(089E917C, list_spline) {
+    uint32_t ctx = ARG(0);
+    c->r[12] = 0xFF0000u;
+    c->r[24] = 0xFFFFFFu;
+    c->r[13] = c->r[10] >> 24;
+    c->r[14] = c->r[13] & 0xF;
+    c->r[2] = ARG(1) & 0xFFFFFF;
+    c->r[15] = 0x12000000u;
+    c->r[12] = 0xFFFFFFu;
+    c->r[25] = 0xFFFFFFu;
+    c->r[13] = 0x10000000u;
+    c->r[24] = c->r[2] | 0x12000000u;
+    c->r[15] = c->r[14] << 16;
+    c->r[14] = c->r[15] | 0x10000000u;
+    c->r[3] = 0x2000000u;
+    c->r[15] = c->r[10] & 0xFFFFFF;
+    c->r[12] = c->r[15] | 0x2000000u;
+    c->r[3] = c->r[11] >> 24;
+    c->r[15] = c->r[3] & 0xF;
+    c->r[3] = c->r[15] << 16;
+    c->r[2] = c->r[9] << 18;
+    c->r[15] = c->r[3] | 0x10000000u;
+    c->r[8] <<= 16;
+    c->r[3] = c->r[11] & 0xFFFFFF;
+    c->r[25] = 0x1000000u;
+    c->r[13] = c->r[3] | 0x1000000u;
+    c->r[3] = c->r[2] | c->r[8];
+    c->r[25] = ARG(3) << 8;
+    c->r[2] = c->r[3] | c->r[25];
+    c->r[3] = c->r[2] | ARG(2);
+    ARG(2) = 0x6000000u;
+    c->r[9] = c->r[3] | 0x6000000u;
+    if (ARG(1) != 0) {
+        ARG(3) = *W(ctx + 8);
+        ARG(1) = ARG(3) + 4;
+        *W(ARG(3)) = c->r[24];
+        *W(ctx + 8) = ARG(1);
+    }
+    if (c->r[10] != 0) {
+        ARG(2) = *W(ctx + 8);
+        c->r[8] = ARG(2) + 4;
+        c->r[10] = c->r[8] + 4;
+        *W(ARG(2)) = c->r[14];
+        *W(ctx + 8) = c->r[10];
+        *W(c->r[8]) = c->r[12];
+    }
+    if (c->r[11] != 0) {
+        c->r[3] = *W(ctx + 8);
+        c->r[11] = c->r[3] + 4;
+        c->r[25] = c->r[11] + 4;
+        *W(c->r[3]) = c->r[15];
+        *W(ctx + 8) = c->r[25];
+        *W(c->r[11]) = c->r[13];
+    }
+    c->r[14] = *W(ctx + 8);
+    *W(c->r[14]) = c->r[9];
+    c->r[9] = c->r[14] + 4;
+    *W(ctx + 8) = c->r[9];
+}
+
+
+void f_089E8160(Cpu *c);
+void f_089E917C(Cpu *c);
+void f_089EA70C(Cpu *c);
+
+/* (type, u, v, uedge, vedge, indices, vertices): the spline surface 0x089E917C on the list
+ * context, then 0x089EA70C, in a 0x10 frame (s0, ra) popped by 0x089E8160. */
+SFA_FUNC(089E8108, list_spline_call) {
+    c->r[3] = 0x08E70000u;
+    c->r[12] = *W(0x08E69348u);
+    c->r[29] -= 0x10;
+    c->r[13] = c->r[5];
+    c->r[14] = c->r[6];
+    c->r[15] = c->r[7];
+    c->r[24] = c->r[9];
+    c->r[2] = ARG(0);
+    *W(c->r[29]) = c->r[16];
+    c->r[16] = c->r[8];
+    c->r[11] = c->r[10];
+    c->r[9] = c->r[16];
+    ARG(0) = c->r[12];
+    c->r[5] = c->r[2];
+    c->r[6] = c->r[13];
+    c->r[7] = c->r[14];
+    c->r[8] = c->r[15];
+    *W(c->r[29] + 4) = c->r[31];
+    c->r[10] = c->r[24];
+    f_089E917C(c);
+    f_089EA70C(c);
+    f_089E8160(c);
+}
+
+
+void f_089E8EE8(Cpu *c);
+
+/* (ctx, type, count, indices, vertices): an object's start: the vertex type 0x12 (when set), the
+ * index / vertex addresses (0x10 base + 0x02 / 0x01) when set, the bounding box 0x07 count, then
+ * a bounding jump (0x10, 0x09) whose place is pushed on the context's stack (+116 depth, +120..
+ * entries) for the end to patch. */
+SFA_FUNC(089E8DF0, list_object_begin) {
+    c->r[15] = 0xFF0000u;
+    c->r[13] = 0xFFFFFFu;
+    c->r[11] = 0x12000000u;
+    c->r[10] = ARG(3) >> 24;
+    c->r[2] = ARG(1) & 0xFFFFFF;
+    c->r[24] = 0xFFFFFFu;
+    c->r[15] = 0xFFFFFFu;
+    c->r[25] = c->r[8] >> 24;
+    c->r[13] = c->r[2] | 0x12000000u;
+    c->r[11] = ARG(0);
+    ARG(0) = c->r[10] & 0xF;
+    c->r[3] = ARG(3) & 0xFFFFFF;
+    c->r[10] = 0x10000000u;
+    c->r[9] = ARG(0) << 16;
+    c->r[14] = 0x2000000u;
+    c->r[12] = c->r[25] & 0xF;
+    ARG(0) = c->r[9] | 0x10000000u;
+    c->r[24] = c->r[12] << 16;
+    c->r[9] = c->r[3] | 0x2000000u;
+    c->r[3] = c->r[8] & 0xFFFFFF;
+    c->r[14] = 0x1000000u;
+    c->r[12] = c->r[24] | 0x10000000u;
+    c->r[10] = c->r[3] | 0x1000000u;
+    c->r[3] = 0x7000000u;
+    ARG(2) |= 0x7000000u;
+    uint32_t ctx = c->r[11];
+    if (ARG(1) != 0) {
+        c->r[25] = *W(ctx + 8);
+        ARG(1) = c->r[25] + 4;
+        *W(c->r[25]) = c->r[13];
+        *W(ctx + 8) = ARG(1);
+    }
+    if (ARG(3) != 0) {
+        c->r[14] = *W(ctx + 8);
+        c->r[3] = c->r[14] + 4;
+        ARG(3) = c->r[3] + 4;
+        *W(c->r[14]) = ARG(0);
+        *W(ctx + 8) = ARG(3);
+        *W(c->r[3]) = c->r[9];
+    }
+    if (c->r[8] != 0) {
+        c->r[24] = *W(ctx + 8);
+        *W(c->r[24]) = c->r[12];
+        c->r[12] = c->r[24] + 4;
+        c->r[8] = c->r[12] + 4;
+        *W(c->r[12]) = c->r[10];
+        *W(ctx + 8) = c->r[8];
+    }
+    ARG(1) = *W(ctx + 8);
+    c->r[10] = 0x10000000u;
+    *W(ARG(1)) = ARG(2);
+    ARG(2) = ARG(1) + 4;
+    ARG(3) = ARG(2) + 8;
+    c->r[25] = *W(ctx + 116);
+    *W(ctx + 8) = ARG(3);
+    c->r[2] = c->r[25] << 2;
+    c->r[13] = c->r[2] + ctx;
+    c->r[15] = c->r[25] + 1;
+    *W(ctx + 116) = c->r[15];
+    *W(c->r[13] + 120) = ARG(2);
+    *W(ARG(2)) = 0x10000000u;
+    *W(ARG(2) + 4) = 0x9000000u;
+}
+
+/* (ctx, prim, type, count, n, indices, vertices): the vertex type 0x12 (when set), the index /
+ * vertex addresses when set, then n primitive commands 0x04 ((prim & 7) << 16 | count). */
+SFA_FUNC(089E8FBC, list_draw_array_n) {
+    c->r[11] = ARG(0);
+    uint32_t ctx = c->r[11];
+    c->r[12] = ARG(1);
+    if (ARG(2) != 0) {
+        ARG(1) = *W(ctx + 8);
+        c->r[14] = 0xFF0000u;
+        c->r[3] = 0xFFFFFFu;
+        c->r[13] = ARG(2) & 0xFFFFFF;
+        ARG(2) = 0x12000000u;
+        ARG(0) = c->r[13] | 0x12000000u;
+        c->r[2] = ARG(1) + 4;
+        *W(ARG(1)) = ARG(0);
+        *W(ctx + 8) = c->r[2];
+    }
+    c->r[24] = c->r[9] >> 24;
+    if (c->r[9] != 0) {
+        c->r[13] = *W(ctx + 8);
+        c->r[14] = 0xFF0000u;
+        ARG(0) = c->r[24] & 0xF;
+        ARG(1) = 0xFFFFFFu;
+        c->r[15] = 0x10000000u;
+        c->r[24] = c->r[9] & 0xFFFFFF;
+        c->r[3] = ARG(0) << 16;
+        c->r[9] = c->r[13] + 4;
+        c->r[25] = 0x2000000u;
+        ARG(2) = c->r[3] | 0x10000000u;
+        c->r[2] = c->r[9] + 4;
+        c->r[15] = c->r[24] | 0x2000000u;
+        *W(c->r[13]) = ARG(2);
+        *W(ctx + 8) = c->r[2];
+        *W(c->r[9]) = c->r[15];
+    }
+    c->r[25] = c->r[10] >> 24;
+    if (c->r[10] != 0) {
+        c->r[14] = *W(ctx + 8);
+        ARG(0) = c->r[25] & 0xF;
+        c->r[24] = 0xFF0000u;
+        c->r[9] = 0x10000000u;
+        c->r[3] = ARG(0) << 16;
+        ARG(1) = 0xFFFFFFu;
+        c->r[15] = c->r[3] | 0x10000000u;
+        c->r[13] = c->r[10] & 0xFFFFFF;
+        c->r[9] = c->r[14] + 4;
+        ARG(2) = 0x1000000u;
+        c->r[25] = c->r[13] | 0x1000000u;
+        c->r[10] = c->r[9] + 4;
+        *W(c->r[14]) = c->r[15];
+        *W(ctx + 8) = c->r[10];
+        *W(c->r[9]) = c->r[25];
+    }
+    c->r[13] = c->r[12] & 7;
+    if ((int32_t)c->r[8] > 0) {
+        c->r[10] = c->r[13] << 16;
+        ARG(0) = *W(ctx + 8);
+        c->r[12] = c->r[10] | ARG(3);
+        ARG(3) = 0x4000000u;
+        c->r[2] = c->r[12] | 0x4000000u;
+        do {
+            c->r[8] -= 1;
+            *W(ARG(0)) = c->r[2];
+            ARG(0) += 4;
+        } while (c->r[8] != 0);
+        *W(ctx + 8) = ARG(0);
+    }
+}
+
+/* (ctx, psm, sx, sy, width, height, srcw, src, dx, dy, destw, dest): an image copy: the source
+ * 0xB2 / 0xB3 and its position 0xEB, the destination 0xB4 / 0xB5 and its position 0xEC, the size
+ * 0xEE and the transfer 0xEA (1 for the 32-bit format 3). Stack arguments at sp + 16..28. */
+SFA_FUNC(089E93B4, list_copy_image) {
+    c->r[29] -= 0x10;
+    *W(c->r[29] + 4) = c->r[17];
+    c->r[14] = 0xFF0000u;
+    c->r[15] = c->r[11] >> 24;
+    c->r[17] = *W(c->r[29] + 28);
+    c->r[13] = *W(ARG(0) + 8);
+    *W(c->r[29]) = c->r[16];
+    c->r[2] = c->r[17] >> 24;
+    c->r[16] = 0xFFFFFFu;
+    c->r[24] = c->r[11] & 0xFFFFFF;
+    c->r[12] = c->r[2] & 0xF;
+    c->r[2] = 0xB2000000u;
+    c->r[25] = c->r[24] | 0xB2000000u;
+    c->r[3] = c->r[15] & 0xF;
+    c->r[24] = c->r[3] << 16;
+    c->r[3] = c->r[12] << 16;
+    c->r[12] = *W(c->r[29] + 20);
+    *W(c->r[13]) = c->r[25];
+    c->r[25] = c->r[24] | c->r[10];
+    c->r[2] = c->r[7] << 10;
+    c->r[10] = *W(c->r[29] + 24);
+    c->r[24] = c->r[2] | c->r[6];
+    c->r[9] -= 1;
+    c->r[6] = *W(c->r[29] + 16);
+    c->r[11] = c->r[3] | c->r[10];
+    c->r[8] -= 1;
+    c->r[3] = 0xB3000000u;
+    c->r[2] = 0xEB000000u;
+    c->r[9] <<= 10;
+    c->r[14] = c->r[25] | 0xB3000000u;
+    c->r[9] |= c->r[8];
+    c->r[25] = c->r[24] | 0xEB000000u;
+    c->r[8] = c->r[17] & 0xFFFFFF;
+    c->r[12] <<= 10;
+    c->r[16] = 0xB4000000u;
+    c->r[2] = 0xB5000000u;
+    c->r[10] = c->r[12] | c->r[6];
+    c->r[24] = c->r[8] | 0xB4000000u;
+    c->r[6] = c->r[13] + 4;
+    c->r[16] = c->r[11] | 0xB5000000u;
+    c->r[3] = 0xEC000000u;
+    *W(c->r[6] + 12) = c->r[16];
+    c->r[5] ^= 3;
+    c->r[11] = c->r[10] | 0xEC000000u;
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[16] = *W(c->r[29]);
+    c->r[5] = c->r[5] < 1;
+    c->r[8] = 0xEE000000u;
+    c->r[3] = 0xEA000000u;
+    c->r[10] = c->r[9] | 0xEE000000u;
+    c->r[2] = c->r[6] + 0x1C;
+    c->r[8] = c->r[5] | 0xEA000000u;
+    *W(ARG(0) + 8) = c->r[2];
+    *W(c->r[6]) = c->r[14];
+    *W(c->r[6] + 4) = c->r[25];
+    *W(c->r[6] + 8) = c->r[24];
+    *W(c->r[6] + 16) = c->r[11];
+    *W(c->r[6] + 20) = c->r[10];
+    *W(c->r[6] + 24) = c->r[8];
+    c->r[29] += 0x10;
+}
+
+/* Tail of a sprite draw (s2 the context, s0..s4 / the frame's +36..+44 its fields): the 0xD3
+ * state word, a jump over the five-word vertex block it writes (texture coordinates and
+ * positions from the frame), 0x089E8EE8 (ctx, 6, 0x1280011C, 2, 0, the block), the closing
+ * 0xD3000000; s0..s4 and ra restored, the 0x20 frame popped. */
+SFA_FUNC(089E96EC, sprite_draw_tail) {
+    c->r[10] = *W(c->r[18] + 8);
+    c->r[12] = 0xD3000000u;
+    c->r[15] = 0xD3000001u;
+    c->r[12] = c->r[10] + 0x20;
+    c->r[6] = *W(c->r[29] + 44);
+    c->r[9] = *W(c->r[29] + 40);
+    c->r[2] = c->r[12] >> 24;
+    c->r[16] = *W(c->r[29] + 36);
+    c->r[3] = c->r[2] & 0xF;
+    c->r[17] = 0xFF0000u;
+    c->r[2] = c->r[3] << 16;
+    c->r[3] = 0x10000000u;
+    c->r[13] = c->r[9] << 9;
+    c->r[2] |= 0x10000000u;
+    c->r[11] = c->r[6] << 10;
+    c->r[9] = 0xFFFFFFu;
+    *W(c->r[10]) = c->r[2];
+    c->r[11] |= c->r[13];
+    c->r[9] = c->r[12] & 0xFFFFFF;
+    c->r[14] = c->r[16] << 8;
+    c->r[2] = 0x8000000u;
+    c->r[13] = c->r[9] | 0x8000000u;
+    c->r[3] = c->r[10] + 4;
+    c->r[2] = c->r[11] | c->r[14];
+    *W(c->r[3]) = c->r[13];
+    c->r[16] = c->r[25] + c->r[8];
+    c->r[13] = c->r[3] + 4;
+    c->r[14] = c->r[2] | c->r[15];
+    c->r[17] = c->r[19] + ARG(0);
+    c->r[15] = c->r[12] + 4;
+    *W(c->r[13] + 12) = c->r[24];
+    c->r[7] = 0x12800000u;
+    ARG(0) = c->r[18];
+    *H(c->r[13] + 16) = (uint16_t)c->r[16];
+    c->r[6] = 0x1280011Cu;
+    c->r[5] = 6;
+    *H(c->r[13] + 18) = (uint16_t)c->r[17];
+    c->r[7] = 2;
+    c->r[8] = 0;
+    *H(c->r[13] + 20) = (uint16_t)c->r[20];
+    c->r[9] = c->r[13];
+    *W(c->r[18] + 8) = c->r[15];
+    *W(c->r[13]) = c->r[24];
+    *H(c->r[13] + 6) = (uint16_t)c->r[19];
+    *H(c->r[13] + 8) = (uint16_t)c->r[20];
+    *W(c->r[12]) = c->r[14];
+    *H(c->r[13] + 4) = (uint16_t)c->r[25];
+    f_089E8EE8(c);
+    c->r[5] = *W(c->r[18] + 8);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[20] = *W(c->r[29] + 16);
+    ARG(0) = c->r[5] + 4;
+    *W(c->r[18] + 8) = ARG(0);
+    c->r[2] = 0xD3000000u;
+    c->r[19] = *W(c->r[29] + 12);
+    c->r[18] = *W(c->r[29] + 8);
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[16] = *W(c->r[29]);
+    *W(c->r[5]) = 0xD3000000u;
+    c->r[29] += 0x20;
+}
+
+
+
+void f_089E8DF0(Cpu *c);
+void f_089E8FBC(Cpu *c);
+void f_089E93B4(Cpu *c);
+void f_089E96EC(Cpu *c);
+void f_089EA70C(Cpu *c);
+
+/* (type, count, indices, vertices): the object begin 0x089E8DF0 on the list context. */
+SFA_FUNC(089E7FD0, list_object_begin_call) {
+    c->r[3] = 0x08E70000u;
+    c->r[9] = *W(0x08E69348u);
+    c->r[2] = ARG(0);
+    c->r[10] = c->r[5];
+    c->r[11] = c->r[6];
+    c->r[29] -= 0x10;
+    c->r[8] = c->r[7];
+    ARG(0) = c->r[9];
+    c->r[5] = c->r[2];
+    c->r[6] = c->r[10];
+    *W(c->r[29]) = c->r[31];
+    c->r[7] = c->r[11];
+    f_089E8DF0(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* (prim, type, count, n, indices, vertices): the draw 0x089E8FBC on the list context, then
+ * 0x089EA70C. */
+SFA_FUNC(089E8060, list_draw_array_n_call) {
+    c->r[3] = 0x08E70000u;
+    c->r[11] = *W(0x08E69348u);
+    c->r[12] = c->r[5];
+    c->r[13] = c->r[6];
+    c->r[14] = c->r[7];
+    c->r[15] = c->r[8];
+    c->r[2] = ARG(0);
+    c->r[29] -= 0x10;
+    c->r[10] = c->r[9];
+    ARG(0) = c->r[11];
+    c->r[5] = c->r[2];
+    c->r[6] = c->r[12];
+    c->r[7] = c->r[13];
+    c->r[8] = c->r[14];
+    *W(c->r[29]) = c->r[31];
+    c->r[9] = c->r[15];
+    f_089E8FBC(c);
+    f_089EA70C(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* (psm, sx, sy, width, height, srcw, src, dx, dy, destw, dest): the image copy 0x089E93B4 on the
+ * list context, the stack arguments moved down. A 0x20 frame keeping s0..s2. */
+SFA_FUNC(089E81FC, list_copy_image_call) {
+    c->r[29] -= 0x20;
+    uint32_t sp = c->r[29];
+    c->r[3] = 0x08E70000u;
+    c->r[12] = *W(0x08E69348u);
+    c->r[3] = *W(sp + 32);
+    c->r[2] = *W(sp + 36);
+    c->r[25] = ARG(0);
+    *W(sp + 4) = c->r[3];
+    c->r[13] = c->r[5];
+    c->r[14] = c->r[6];
+    c->r[3] = *W(sp + 40);
+    c->r[15] = c->r[7];
+    *W(sp + 24) = c->r[18];
+    c->r[18] = c->r[10];
+    c->r[24] = c->r[11];
+    *W(sp + 20) = c->r[17];
+    c->r[17] = c->r[9];
+    c->r[10] = c->r[17];
+    *W(sp + 16) = c->r[16];
+    c->r[16] = c->r[8];
+    c->r[9] = c->r[16];
+    c->r[11] = c->r[18];
+    ARG(0) = c->r[12];
+    c->r[5] = c->r[25];
+    c->r[6] = c->r[13];
+    c->r[7] = c->r[14];
+    c->r[8] = c->r[15];
+    *W(sp + 28) = c->r[31];
+    *W(sp) = c->r[24];
+    *W(sp + 8) = c->r[2];
+    *W(sp + 12) = c->r[3];
+    f_089E93B4(c);
+    c->r[31] = *W(c->r[29] + 28);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* (ctx, kind, ...): a sprite draw's state word t8 by kind (3 or 1: t3 << 31, 2: t3 << 28 with
+ * t2), then the common draw 0x089E96EC. A 0x20 frame keeping s0..s4. */
+SFA_FUNC(089E9694, sprite_draw_by_kind) {
+    c->r[29] -= 0x20;
+    c->r[25] = c->r[6];
+    c->r[6] = 3;
+    *W(c->r[29] + 16) = c->r[20];
+    c->r[24] = c->r[10];
+    c->r[3] = c->r[11] << 24;
+    *W(c->r[29] + 12) = c->r[19];
+    c->r[19] = c->r[7];
+    *W(c->r[29] + 8) = c->r[18];
+    c->r[18] = ARG(0);
+    ARG(0) = c->r[9];
+    *W(c->r[29] + 20) = c->r[31];
+    *W(c->r[29] + 4) = c->r[17];
+    *W(c->r[29]) = c->r[16];
+    c->r[20] = *W(c->r[29] + 32);
+    if (c->r[5] == 3) { c->r[24] |= c->r[3]; f_089E96EC(c); return; }
+    c->r[6] = 1;
+    c->r[3] = c->r[11] << 31;
+    if (c->r[5] == 1) { c->r[24] |= c->r[3]; f_089E96EC(c); return; }
+    c->r[3] = 2;
+    c->r[11] <<= 28;
+    if (c->r[5] == 2) { c->r[24] = c->r[10] | c->r[11]; f_089E96EC(c); return; }
+    f_089E96EC(c);
+}
+
+
+
+void f_089E8324(Cpu *c);
+void f_089E9588(Cpu *c);
+void f_089E9694(Cpu *c);
+
+/* Tail of a sprite draw in its parent's 0x20 frame (t1 the sprite, t0/t2/t4/t5 the stacked
+ * arguments): the draw by kind 0x089E9694 with the sprite's +24 kind, +40 / +44 origin, the
+ * size +48 - +40 + 1 by +52 - +44 + 1, +72 / +76 and +80 stacked; then the frame pops
+ * (0x089E8324). */
+SFA_FUNC(089E832C, sprite_draw_tail_b) {
+    uint32_t o = ARG(3), sp = c->r[29];
+    c->r[10] = *W(o + 80);
+    c->r[8] = *W(o + 40);
+    c->r[2] = *W(o + 48);
+    c->r[9] = *W(o + 44);
+    c->r[15] = *W(o + 52);
+    *W(sp) = c->r[10];
+    ARG(0) = o;
+    c->r[11] = c->r[2] - c->r[8];
+    *W(sp + 4) = c->r[12];
+    ARG(3) = c->r[15] - c->r[9];
+    c->r[8] = c->r[11] + 1;
+    *W(sp + 8) = c->r[14];
+    c->r[9] = ARG(3) + 1;
+    *W(sp + 12) = c->r[13];
+    ARG(1) = *W(o + 24);
+    ARG(2) = *W(o + 40);
+    ARG(3) = *W(o + 44);
+    c->r[10] = *W(o + 72);
+    c->r[11] = *W(o + 76);
+    f_089E9694(c);
+    c->r[31] = *W(c->r[29] + 16);
+    f_089E8324(c);
+}
+
+/* Fragment of a list draw (s0 the list context, a1 the kind, t4 the colour, t0 the depth): a
+ * vertex strip of n entries (16, or 32 for kind 3) is put inline in the display list behind a
+ * base / jump pair (0x10 base, 0x08 jump over it); each entry is the colour word, u (column
+ * (i / 2 + i % 2) << 6, << 5 for kind 3), v ((i % 2) * 17 << 4) and the depth. The draw goes on
+ * at 0x089E9588 with a2 the new list end. */
+SFA_FUNC(089E94E4, list_strip_inline) {
+    int wide = ARG(1) == 3;
+    int n = wide ? 32 : 16, ushift = wide ? 5 : 6;
+    c->r[3] = 0xFF0000;
+    uint32_t p = *W(c->r[16] + 8);
+    uint32_t end = p + 8 + (uint32_t)n * 12;
+    *W(c->r[16] + 8) = end;
+    *W(p) = 0x10000000u | (((end >> 24) & 0xF) << 16);
+    *W(p + 4) = 0x08000000u | (end & 0xFFFFFF);
+    uint32_t v = p + 8;
+    uint32_t half = 0, odd = 0, u = 0, vv = 0;
+    for (int i = 0; i < n; i++, v += 12) {
+        half = (uint32_t)(i / 2);
+        odd = (uint32_t)(i % 2);
+        u = (half + odd) << ushift;
+        vv = (odd * 17) << 4;
+        *H(v + 4) = (uint16_t)u;
+        *H(v + 6) = (uint16_t)vv;
+        *W(v) = c->r[12];
+        *H(v + 8) = (uint16_t)c->r[8];
+    }
+    ARG(0) = half << 1;
+    ARG(1) = v;
+    ARG(3) = (uint32_t)n;
+    c->r[9] = p + 8;
+    c->r[14] = 0;
+    c->r[15] = u;
+    c->r[2] = vv;
+    c->r[24] = wide ? odd * 17 : half + odd;
+    c->r[25] = wide ? half + odd : odd * 17;
+    ARG(2) = *W(c->r[16] + 8);
+    f_089E9588(c);
+}
+
+
+
+void f_089E8EE8(Cpu *c);
+void f_089E9340(Cpu *c);
+void f_089E94E4(Cpu *c);
+
+/* (ctx, x, y, z, w, h, xw, yh; u, v, flip u, flip v, kind on the stack): a two-vertex sprite put
+ * inline in the display list (behind a base / jump pair): vertex 0 (u, v, x, y, z), vertex 1
+ * (u + w, v + h, x + xw, y + yh, z), the u and v pairs swapped by the flips. Kind 1, 2 and 3
+ * rotate it by swapping y, x and y, or x between the vertices before the draw tail 0x089E9340;
+ * kind 0 or less draws it here as sprites (prim 6, 2 vertices, vtype 0x12800102, by
+ * 0x089E8EE8). A 0x10 frame keeping ra. */
+SFA_FUNC(089E925C, list_sprite_inline) {
+    c->r[29] -= 0x10;
+    uint32_t sp = c->r[29];
+    *W(sp) = c->r[31];
+    uint32_t ctx = ARG(0), x = ARG(1), y = ARG(2), z = ARG(3);
+    c->r[24] = ctx;
+    uint32_t p = *W(ctx + 8);
+    uint32_t u0 = *W(sp + 16), v0 = *W(sp + 20);
+    uint32_t end = p + 0x1C;
+    c->r[12] = end;
+    c->r[14] = v0;
+    c->r[13] = u0;
+    c->r[3] = 0x10000000u | (((end >> 24) & 0xF) << 16);
+    ARG(0) = 0x08000000u | (end & 0xFFFFFF);
+    c->r[25] = *W(sp + 32);
+    *W(p) = c->r[3];
+    *W(p + 4) = ARG(0);
+    uint32_t v = p + 8;
+    c->r[15] = v;
+    uint32_t u1 = u0 + c->r[8];
+    c->r[3] = u1;
+    c->r[8] = x + c->r[10];
+    *H(v + 4) = (uint16_t)x;
+    ARG(0) = v0 + c->r[9];
+    c->r[2] = y + c->r[11];
+    ARG(1) = *W(sp + 24);
+    *H(v + 12) = (uint16_t)ARG(0);
+    *H(v + 14) = (uint16_t)c->r[8];
+    *H(v + 16) = (uint16_t)c->r[2];
+    *H(v + 18) = (uint16_t)z;
+    *W(ctx + 8) = end;
+    *H(v) = (uint16_t)u0;
+    *H(v + 2) = (uint16_t)v0;
+    *H(v + 6) = (uint16_t)y;
+    *H(v + 8) = (uint16_t)z;
+    *H(v + 10) = (uint16_t)u1;
+    if (ARG(1) != 0) { *H(v) = (uint16_t)u1; *H(v + 10) = (uint16_t)u0; }
+    c->r[3] = *W(sp + 28);
+    ARG(3) = 1;
+    if (c->r[3] != 0) {
+        ARG(2) = (uint32_t)S16(v + 2);
+        ARG(1) = *H(v + 12);
+        *H(v + 12) = (uint16_t)ARG(2);
+        *H(v + 2) = (uint16_t)ARG(1);
+    }
+    int32_t kind = (int32_t)c->r[25];
+    c->r[9] = kind < 2;
+    if (kind == 1) {
+        c->r[13] = (uint32_t)S16(v + 6);
+        c->r[12] = *H(v + 16);
+        *H(v + 16) = (uint16_t)c->r[13];
+        *H(v + 6) = (uint16_t)c->r[12];
+        f_089E9340(c);
+        return;
+    }
+    if (c->r[9] != 0) {
+        ARG(0) = ctx; ARG(1) = 6; ARG(2) = 0x12800102u; ARG(3) = 2; c->r[8] = 0; c->r[9] = v;
+        f_089E8EE8(c);
+        c->r[31] = *W(c->r[29]);
+        c->r[29] += 0x10;
+        return;
+    }
+    c->r[10] = 2;
+    c->r[11] = 3;
+    if (kind == 2) {
+        c->r[2] = (uint32_t)S16(v + 4);
+        c->r[8] = (uint32_t)S16(v + 6);
+        c->r[14] = *H(v + 14);
+        c->r[25] = *H(v + 16);
+        *H(v + 14) = (uint16_t)c->r[2];
+        *H(v + 4) = (uint16_t)c->r[14];
+        *H(v + 6) = (uint16_t)c->r[25];
+        *H(v + 16) = (uint16_t)c->r[8];
+    } else if (kind == 3) {
+        c->r[3] = (uint32_t)S16(v + 4);
+        ARG(0) = *H(v + 14);
+        *H(v + 14) = (uint16_t)c->r[3];
+        *H(v + 4) = (uint16_t)ARG(0);
+    }
+    f_089E9340(c);
+}
+
+/* (ctx, kind, colour, bits, ..., t1): the strip draw's colour word by kind (bits << 24 for 3,
+ * << 31 for 1, << 28 for 2, ORed into the colour), then the strip 0x089E94E4. A 0x10 frame
+ * keeping s0 (the context) and ra. */
+SFA_FUNC(089E94A8, list_strip_by_kind) {
+    c->r[29] -= 0x10;
+    c->r[3] = 3;
+    *W(c->r[29]) = c->r[16];
+    c->r[13] = c->r[9];
+    c->r[16] = ARG(0);
+    *W(c->r[29] + 4) = c->r[31];
+    c->r[12] = c->r[6];
+    c->r[2] = c->r[7] << 24;
+    if (c->r[5] == 3) { c->r[12] |= c->r[2]; f_089E94E4(c); return; }
+    c->r[3] = 1;
+    c->r[2] = c->r[7] << 31;
+    if (c->r[5] == 1) { c->r[12] |= c->r[2]; f_089E94E4(c); return; }
+    ARG(0) = 2;
+    c->r[2] = c->r[7] << 28;
+    if (c->r[5] == 2) c->r[12] |= c->r[2];
+    f_089E94E4(c);
+}
+
+
+
+void f_089E81F0(Cpu *c);
+void f_089E8324(Cpu *c);
+void f_089E832C(Cpu *c);
+void f_089E925C(Cpu *c);
+void f_089E94A8(Cpu *c);
+void f_089EA70C(Cpu *c);
+
+/* (flags): the current sprite (0x08E69348) drawn with the flip bits 1 / 2 / 4: with 0x10 as a
+ * strip by kind (0x089E94A8, its +24 kind, +72 colour, +76 bits, +80), else by the sprite draw
+ * tail 0x089E832C, in a 0x20 frame popped by 0x089E8324. */
+SFA_FUNC(089E82CC, sprite_draw_flags) {
+    uint32_t f = ARG(0);
+    ARG(2) = f;
+    ARG(1) = f >> 1;
+    c->r[3] = f >> 2;
+    c->r[8] = f & 0x10;
+    uint32_t o = *W(0x08E69348u);
+    ARG(3) = o;
+    c->r[29] -= 0x20;
+    c->r[14] = ARG(1) & 1;
+    c->r[13] = c->r[3] & 1;
+    c->r[12] = f & 1;
+    *W(c->r[29] + 16) = c->r[31];
+    c->r[10] = c->r[14];
+    ARG(0) = o;
+    c->r[11] = c->r[13];
+    c->r[9] = c->r[12];
+    if (c->r[8] == 0) { f_089E832C(c); return; }
+    ARG(1) = *W(o + 24);
+    ARG(2) = *W(o + 72);
+    c->r[8] = *W(o + 80);
+    ARG(3) = *W(o + 76);
+    f_089E94A8(c);
+    c->r[31] = *W(c->r[29] + 16);
+    f_089E8324(c);
+}
+
+/* (x, y, z, u, v, flips, kind): the current sprite (0x08E69348) as an inline two-vertex sprite
+ * (0x089E925C, the sprite's +56..+68 as the extents, flip u / v from bits 1 / 2), then 0x089EA70C,
+ * in a 0x30 frame popped by 0x089E81F0. */
+SFA_FUNC(089E818C, sprite_draw_rect) {
+    uint32_t flips = c->r[9];
+    c->r[15] = flips >> 1;
+    c->r[29] -= 0x30;
+    uint32_t sp = c->r[29];
+    c->r[12] = flips & 1;
+    c->r[13] = c->r[15] & 1;
+    c->r[11] = 0x08E70000u;
+    *W(sp + 32) = c->r[31];
+    c->r[3] = ARG(1);
+    c->r[2] = ARG(0);
+    uint32_t o = *W(0x08E69348u);
+    c->r[14] = o;
+    *W(sp) = ARG(3);
+    ARG(1) = c->r[2];
+    ARG(3) = ARG(2);
+    *W(sp + 8) = c->r[12];
+    ARG(0) = o;
+    ARG(2) = c->r[3];
+    *W(sp + 12) = c->r[13];
+    *W(sp + 4) = c->r[8];
+    *W(sp + 16) = c->r[10];
+    c->r[8] = *W(o + 56);
+    c->r[9] = *W(o + 60);
+    c->r[10] = *W(o + 64);
+    c->r[11] = *W(o + 68);
+    f_089E925C(c);
+    f_089EA70C(c);
+    f_089E81F0(c);
+}
+
+
+
+void f_089E9ED0(Cpu *c);
+
+/* A GE matrix data word: the command in the top byte over the float's high 24 bits, read the
+ * way the original's LWR at (float + 1) reads it. */
+static uint32_t ge_float24(uint32_t cmd, uint32_t a) {
+    uint32_t s = (a & 3) * 8, w = *W(a & ~3u);
+    return (cmd & ~(0xFFFFFFFFu >> s)) | (w >> s);
+}
+
+/* (ctx, kind, m): a matrix into the display list (the list end +8): kind 0 the projection
+ * (0x3E, then 16 0x3F words from the 4x4 m), 1 the view (0x3C / 0x3D), 2 the world (0x3A /
+ * 0x3B) and 3 the texture matrix (0x40 / 0x41), these from the 4x3 rows of m (16 bytes
+ * apart). The new end goes back by 0x089E9ED0; another kind does nothing. */
+SFA_FUNC(089E9E08, list_matrix_upload) {
+    int32_t kind = (int32_t)ARG(1);
+    uint32_t m = ARG(2);
+    uint32_t start, data;
+    int cols;
+    c->r[3] = 1;
+    c->r[3] = kind < 2;
+    if (kind == 1) { start = 0x3C000000u; data = 0x3D000000u; cols = 3; }
+    else {
+        ARG(3) = 2;
+        if (kind < 2) {
+            if (kind != 0) return;
+            start = 0x3E000000u; data = 0x3F000000u; cols = 4;
+        } else {
+            c->r[8] = 3;
+            if (kind == 2) { start = 0x3A000000u; data = 0x3B000000u; cols = 3; }
+            else if (kind == 3) { start = 0x40000000u; data = 0x41000000u; cols = 3; }
+            else return;
+        }
+    }
+    uint32_t p = *W(ARG(0) + 8);
+    c->r[8] = start;
+    *W(p) = start;
+    uint32_t o = p + 4;
+    for (uint32_t row = 0; row < 4; row++)
+        for (int k = 0; k < cols; k++) {
+            uint32_t v = ge_float24(data, m + 16 * row + 4 * (uint32_t)k + 1);
+            c->r[8 + k] = v;
+            *W(o) = v;
+            o += 4;
+        }
+    c->r[2] = o;
+    f_089E9ED0(c);
+}
+
+
+void f_089E9E08(Cpu *c);
+
+/* (kind, m): a matrix upload (0x089E9E08) on the list context 0x08E69348. */
+SFA_FUNC(089E7FA4, list_matrix_call) {
+    c->r[2] = 0x08E70000u;
+    c->r[7] = ARG(0);
+    ARG(0) = *W(0x08E69348u);
+    c->r[29] -= 0x10;
+    c->r[6] = c->r[5];
+    *W(c->r[29]) = c->r[31];
+    c->r[5] = c->r[7];
+    f_089E9E08(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+
+void f_089E9890(Cpu *c);
+void f_089E9934(Cpu *c);
+void f_089E9AB4(Cpu *c);
+void f_089EA344(Cpu *c);
+void f_089EA7E4(Cpu *c);
+
+/* A colour pack step: v0 |= v1 << 5, t4 >>= 3, then on at 0x089EA7E4. */
+SFA_FUNC(089EA7D8, pack_colour_step) {
+    ARG(0) = c->r[3] << 5;
+    c->r[2] |= ARG(0);
+    c->r[12] = (uint32_t)((int32_t)c->r[12] >> 3);
+    f_089EA7E4(c);
+}
+
+/* (a0): the list context's (0x08E69348) +92 set to a0, then 0x089E9890 with its +84 / +88. */
+SFA_FUNC(089E8404, list_set_92_call) {
+    c->r[29] -= 0x10;
+    c->r[3] = 0x08E70000u;
+    uint32_t ctx = *W(0x08E69348u);
+    c->r[6] = ctx;
+    *W(c->r[29]) = c->r[31];
+    c->r[2] = ARG(0);
+    c->r[7] = ARG(0);
+    *W(ctx + 92) = c->r[2];
+    ARG(0) = ctx;
+    c->r[5] = *W(ctx + 84);
+    c->r[6] = *W(ctx + 88);
+    f_089E9890(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* (a0, a1): 0x089E9934 on the list context. */
+SFA_FUNC(089E86DC, list_call_9934) {
+    c->r[3] = 0x08E70000u;
+    c->r[7] = *W(0x08E69348u);
+    c->r[2] = ARG(0);
+    c->r[29] -= 0x10;
+    c->r[6] = c->r[5];
+    ARG(0) = c->r[7];
+    *W(c->r[29]) = c->r[31];
+    c->r[5] = c->r[2];
+    f_089E9934(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* (a0, a1, a2): 0x089EA344 on the list context. */
+SFA_FUNC(089E870C, list_call_a344) {
+    c->r[7] = 0x08E70000u;
+    c->r[3] = ARG(0);
+    ARG(0) = *W(0x08E69348u);
+    c->r[2] = c->r[5];
+    c->r[29] -= 0x10;
+    c->r[7] = c->r[6];
+    c->r[5] = c->r[3];
+    *W(c->r[29]) = c->r[31];
+    c->r[6] = c->r[2];
+    f_089EA344(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* (a0): 0x089E9AB4 on the list context. */
+SFA_FUNC(089E8A80, list_call_9ab4) {
+    c->r[3] = 0x08E70000u;
+    c->r[6] = *W(0x08E69348u);
+    c->r[29] -= 0x10;
+    c->r[5] = ARG(0);
+    *W(c->r[29]) = c->r[31];
+    ARG(0) = c->r[6];
+    f_089E9AB4(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+
+
+void f_089E9890(Cpu *c);
+
+/* (a, b): the list context's +84 / +88 set, then 0x089E9890 (ctx, a, b, +92). */
+SFA_FUNC(089E83C4, list_set_84_88_call) {
+    c->r[29] -= 0x10;
+    c->r[6] = 0x08E70000u;
+    uint32_t ctx = *W(0x08E69348u);
+    c->r[7] = ctx;
+    *W(c->r[29]) = c->r[31];
+    c->r[2] = ARG(0);
+    c->r[3] = c->r[5];
+    ARG(0) = ctx;
+    *W(ctx + 84) = c->r[2];
+    c->r[5] = c->r[2];
+    c->r[6] = c->r[3];
+    *W(ctx + 88) = c->r[3];
+    c->r[7] = *W(ctx + 92);
+    f_089E9890(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+
+
+void f_089EA5A8(Cpu *c);
+
+/* (value, ring): a 16-entry halfword ring (+8.., +40 the count) takes the value; the ring's
+ * callback (+0) hears it, then 0x089EA5A8 goes on with +44. Opens the 0x10 frame (s0, ra) the
+ * tail pops. */
+SFA_FUNC(089EA550, ring_push_notify) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[16];
+    uint32_t ring = ARG(1);
+    ARG(3) = ARG(0);
+    *W(c->r[29] + 4) = c->r[31];
+    c->r[9] = ARG(3) & 0xFFFF;
+    int32_t n = (int32_t)*W(ring + 40);
+    c->r[10] = (uint32_t)n;
+    ARG(2) = *W(ring);
+    c->r[14] = (uint32_t)(n >> 31);
+    c->r[13] = c->r[14] >> 28;
+    c->r[12] = (uint32_t)n + c->r[13];
+    c->r[11] = (uint32_t)((int32_t)c->r[12] >> 4);
+    ARG(1) = c->r[11] << 4;
+    ARG(0) = (uint32_t)n - ARG(1);              /* n % 16 */
+    c->r[2] = ARG(0) << 1;
+    c->r[8] = c->r[2] + ring;
+    ARG(3) = (uint32_t)n + 1;
+    ARG(0) = c->r[9];
+    *H(c->r[8] + 8) = (uint16_t)c->r[9];
+    *W(ring + 40) = ARG(3);
+    if (ARG(2) != 0) { rt_call_indirect(c, ARG(2)); }
+    ARG(0) = *W(c->r[16] + 44);
+    f_089EA5A8(c);
+}
+
+
+
+void f_089E7550(Cpu *c);
+void f_089E9BFC(Cpu *c);
+void f_089EA7D8(Cpu *c);
+void f_089EA82C(Cpu *c);
+void f_089EA864(Cpu *c);
+
+/* (mask): the first pass of the light switch loop over the list state 0x08E69300: light 0 on
+ * or off by mask bit 0 (0x089E9BFC on +72), its bit kept in +68; the loop goes on at
+ * 0x089E7550. Opens the 0x20 frame (s0..s3, ra) the loop pops. */
+SFA_FUNC(089E74F8, light_mask_first) {
+    c->r[29] -= 0x20;
+    uint32_t sp = c->r[29];
+    *W(sp + 16) = c->r[31];
+    c->r[3] = 0x08E70000u;
+    *W(sp + 12) = c->r[19];
+    c->r[19] = 1;
+    *W(sp + 8) = c->r[18];
+    c->r[18] = ARG(0);
+    *W(sp + 4) = c->r[17];
+    const uint32_t st = 0x08E69300u;
+    c->r[17] = st;
+    *W(sp) = c->r[16];
+    c->r[16] = 0;
+    ARG(0) = c->r[18];
+    c->r[3] = ARG(0) & 1;
+    c->r[5] = 0;
+    c->r[6] = 1;
+    if (c->r[3] != 0) {
+        ARG(0) = *W(st + 72);
+        f_089E9BFC(c);
+        c->r[6] = *W(st + 68);
+        c->r[2] = 1;
+        c->r[5] = c->r[6] | c->r[2];
+        *W(st + 68) = c->r[5];
+    } else {
+        ARG(0) = *W(st + 72); c->r[5] = 0; c->r[6] = 0;
+        f_089E9BFC(c);
+        c->r[8] = *W(st + 68);
+        c->r[10] = 1;
+        c->r[9] = ~c->r[10];
+        c->r[7] = c->r[8] & c->r[9];
+        *W(st + 68) = c->r[7];
+    }
+    f_089E7550(c);
+}
+
+/* (x, y, colour, text): queues a debug text line into the current print buffer (0x08E69C38;
+ * its count at 0x08E71C3C, 1024 glyphs of 16 bytes from 0x08E69C3C): the colour split into
+ * bytes, then packed to 16 bits (5-6-5, 0x089EA7D8) or kept (0x08E71C48 set, 0x089EA864); a
+ * full buffer takes nothing. */
+SFA_FUNC(089EA764, debug_print_begin) {
+    c->r[24] = 0x08E70000u;
+    uint32_t buf = *W(0x08E69C38u);
+    c->r[10] = buf;
+    c->r[15] = 0x08E70000u;
+    c->r[2] = 0x08E71C3Cu;
+    c->r[3] = (buf << 2) + c->r[2];
+    uint32_t n = *W(c->r[3]);
+    c->r[11] = n;
+    c->r[9] = 0x08E70000u;
+    c->r[12] = buf << 14;
+    c->r[8] = 0x08E69C3Cu;
+    c->r[10] = (int32_t)n < 1024;
+    c->r[9] = c->r[12] + c->r[8];
+    c->r[14] = ARG(0);
+    if (c->r[10] == 0) return;
+    uint32_t col = ARG(2);
+    c->r[8] = 0x08E70000u;
+    c->r[10] = *W(0x08E71C48u);
+    ARG(0) = col >> 8;
+    c->r[13] = col >> 16;
+    c->r[25] = n << 4;
+    c->r[3] = ARG(0) & 0xFF;
+    c->r[9] += c->r[25];
+    ARG(0) = c->r[13] & 0xFF;
+    c->r[8] = c->r[14];
+    c->r[12] = col & 0xFF;
+    c->r[13] = col >> 24;
+    if (c->r[10] != 0) { f_089EA864(c); return; }
+    ARG(2) = (uint32_t)((int32_t)ARG(0) >> 3);
+    c->r[3] = (uint32_t)((int32_t)c->r[3] >> 2);
+    c->r[2] = ARG(2) << 11;
+    f_089EA7D8(c);
+}
+
+/* The glyph loop of the debug print (t1 the text, t0 / a1 the pen, a2 the colour word, t3 the
+ * count, t1's slot in t1 = s): the end stores the count; a newline moves the pen down 8 to the
+ * line start; a glyph (char - 0x20) goes in with its pen and colour, the pen 8 on. The next
+ * glyph is 0x089EA82C; a full buffer ends it. */
+SFA_FUNC(089EA7E4, debug_print_glyph) {
+    ARG(2) = c->r[2] | c->r[12];
+    c->r[2] = (uint32_t)S8(ARG(3));
+    if (c->r[2] != 0) {
+        c->r[3] = c->r[2];
+        c->r[10] = 0xA;
+        ARG(0) = c->r[3] - 0x20;
+        if (c->r[3] == c->r[10]) {
+            c->r[8] = c->r[14];
+            ARG(1) += 8;
+            ARG(3)++;
+            f_089EA82C(c);
+            return;
+        }
+        c->r[11]++;
+        c->r[12] = (int32_t)c->r[11] < 1024;
+        *W(c->r[9]) = c->r[8];
+        ARG(3)++;
+        c->r[8] += 8;
+        *B(c->r[9] + 12) = (uint8_t)ARG(0);
+        *W(c->r[9] + 4) = ARG(1);
+        *W(c->r[9] + 8) = ARG(2);
+        c->r[9] += 0x10;
+        if (c->r[12] != 0) { f_089EA82C(c); return; }
+    }
+    c->r[9] = *W(c->r[24] - 25544);
+    c->r[14] = c->r[15] + 0x1C3C;
+    ARG(3) = c->r[9] << 2;
+    ARG(1) = ARG(3) + c->r[14];
+    *W(ARG(1)) = c->r[11];
+}
+
+
+
+void f_089E724C(Cpu *c);
+void f_089E7258(Cpu *c);
+void f_089E7750(Cpu *c);
+void f_089E775C(Cpu *c);
+
+/* (addr): a display-list call (GE 0x10 base and 0x0A call, with the 0x0C / 0xE1 words kept
+ * in a1 / t2 for the tail): queued on the list state 0x08E69300's context (+72, its end +8),
+ * or with the state's +16 mode 1 handed to 0x089E7258. A 0x10 frame its tails pop. */
+SFA_FUNC(089E71C8, list_call_list) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[31];
+    uint32_t a = ARG(0);
+    const uint32_t st = 0x08E69300u;
+    c->r[7] = 0x00FFFFFFu;
+    c->r[9] = st;
+    c->r[10] = a >> 24;
+    c->r[11] = *W(st + 16);
+    c->r[2] = a & 0x00FFFFFFu;
+    c->r[25] = a >> 16;
+    c->r[3] = 0x0A000000u;
+    c->r[24] = c->r[25] & 0xFFF;
+    c->r[15] = 0x0E110000u;
+    c->r[14] = (c->r[10] & 0xF) << 16;
+    c->r[12] = a & 0xFFFF;
+    c->r[13] = 0x0C000000u;
+    c->r[6] = c->r[2] | c->r[3];
+    c->r[2] = 1;
+    c->r[8] = c->r[14] | 0x10000000u;
+    c->r[10] = c->r[24] | c->r[15];
+    c->r[5] = c->r[12] | c->r[13];
+    if (c->r[11] == c->r[2]) { f_089E7258(c); return; }
+    uint32_t ctx = *W(st + 72);
+    c->r[13] = ctx;
+    uint32_t p = *W(ctx + 8);
+    c->r[5] = p;
+    c->r[12] = p + 4;
+    c->r[2] = c->r[12] + 4;
+    *W(p) = c->r[8];
+    *W(ctx + 8) = c->r[2];
+    *W(c->r[12]) = c->r[6];
+    c->r[3] = 0;
+    c->r[31] = *W(c->r[29]);
+    f_089E724C(c);
+}
+
+/* (): a display-list return: the context's call depth (+116) drops and the saved return slot
+ * (+120 by depth) is patched to jump back to the list end (base 0x10 and 0x09 jump); with no
+ * call open v0 gets 0x80000025. The state's +12 picks the tail (0x089E775C when clear). A 0x10
+ * frame its tails pop. */
+SFA_FUNC(089E76D0, list_return) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[31];
+    const uint32_t st = 0x08E69300u;
+    c->r[8] = st;
+    uint32_t ctx = *W(st + 72);
+    ARG(0) = ctx;
+    c->r[2] = 0x80000000u;
+    c->r[3] = *W(ctx + 116);
+    c->r[6] = 0x00FFFFFFu;
+    c->r[5] = 0x80000025u;
+    c->r[2] = c->r[3] - 1;
+    c->r[7] = c->r[2] << 2;
+    c->r[3] = c->r[7] + ctx;
+    if ((int32_t)c->r[2] >= 0) {
+        c->r[5] = *W(ctx + 8);
+        c->r[9] = *W(c->r[3] + 120);
+        c->r[14] = 0x10000000u;
+        c->r[24] = c->r[5] >> 24;
+        c->r[15] = c->r[24] & 0xF;
+        c->r[11] = c->r[5] & c->r[6];
+        c->r[13] = c->r[15] << 16;
+        c->r[12] = 0x09000000u;
+        c->r[7] = c->r[13] | c->r[14];
+        c->r[10] = c->r[11] | c->r[12];
+        *W(ctx + 116) = c->r[2];
+        *W(c->r[9] + 4) = c->r[10];
+        *W(c->r[9]) = c->r[7];
+        c->r[6] = *W(st + 12);
+        if (c->r[6] == 0) { f_089E775C(c); return; }
+        c->r[5] = 0;
+    }
+    c->r[31] = *W(c->r[29]);
+    f_089E7750(c);
+}
+
+
+void f_089E724C(Cpu *c);
+void f_089E7750(Cpu *c);
+void f_089E9BFC(Cpu *c);
+void f_089EA70C(Cpu *c);
+void hle_sceGeListUpdateStallAddr(Cpu *c);
+
+/* The light switch loop (s0 the light, s2 the mask, s1 the list state, s3 1): lights 1..21
+ * on or off by their mask bit (0x089E9BFC on +72), their bits kept in +68; then the frame
+ * (s0..s3, ra) pops. */
+SFA_FUNC(089E7550, light_mask_loop) {
+    for (;;) {
+        c->r[16]++;
+        c->r[11] = (int32_t)c->r[16] < 22;
+        if (c->r[11] == 0) break;
+        ARG(0) = c->r[18] >> (c->r[16] & 31);
+        c->r[3] = ARG(0) & 1;
+        c->r[5] = c->r[16];
+        c->r[6] = 1;
+        if (c->r[3] != 0) {
+            ARG(0) = *W(c->r[17] + 72);
+            f_089E9BFC(c);
+            c->r[6] = *W(c->r[17] + 68);
+            c->r[2] = c->r[19] << (c->r[16] & 31);
+            c->r[5] = c->r[6] | c->r[2];
+            *W(c->r[17] + 68) = c->r[5];
+        } else {
+            ARG(0) = *W(c->r[17] + 72); c->r[5] = c->r[16]; c->r[6] = 0;
+            f_089E9BFC(c);
+            c->r[8] = *W(c->r[17] + 68);
+            c->r[10] = c->r[19] << (c->r[16] & 31);
+            c->r[9] = ~c->r[10];
+            c->r[7] = c->r[8] & c->r[9];
+            *W(c->r[17] + 68) = c->r[7];
+        }
+    }
+    uint32_t sp = c->r[29];
+    c->r[31] = *W(sp + 16);
+    c->r[19] = *W(sp + 12);
+    c->r[18] = *W(sp + 8);
+    c->r[17] = *W(sp + 4);
+    c->r[16] = *W(sp);
+    c->r[29] += 0x20;
+}
+
+/* The debug print's glyph loop from its byte read (see 0x089EA7E4): glyphs until the end
+ * byte or a full buffer, newlines back to the line start; the count stored at the end. */
+SFA_FUNC(089EA82C, debug_print_loop) {
+    for (;;) {
+        ARG(0) = (uint32_t)S8(ARG(3));
+        c->r[3] = ARG(0);
+        if (ARG(0) == 0) break;
+        ARG(0) = c->r[3] - 0x20;
+        if (c->r[3] == c->r[10]) {
+            c->r[8] = c->r[14];
+            ARG(1) += 8;
+            ARG(3)++;
+            continue;
+        }
+        c->r[11]++;
+        c->r[12] = (int32_t)c->r[11] < 1024;
+        *W(c->r[9]) = c->r[8];
+        ARG(3)++;
+        c->r[8] += 8;
+        *B(c->r[9] + 12) = (uint8_t)ARG(0);
+        *W(c->r[9] + 4) = ARG(1);
+        *W(c->r[9] + 8) = ARG(2);
+        c->r[9] += 0x10;
+        if (c->r[12] == 0) break;
+    }
+    c->r[9] = *W(c->r[24] - 25544);
+    c->r[14] = c->r[15] + 0x1C3C;
+    ARG(3) = c->r[9] << 2;
+    ARG(1) = ARG(3) + c->r[14];
+    *W(ARG(1)) = c->r[11];
+}
+
+/* The display-list call in the list state's mode 1 (from 0x089E71C8: t1 the state, t2 / a1 the
+ * 0xE1 / 0x0C words): both words queued on the context (+72, its end +8), then 0x089EA70C; v1
+ * its answer, 0 when it holds. On at 0x089E724C with ra back. */
+SFA_FUNC(089E7258, list_call_queued) {
+    uint32_t ctx = *W(c->r[9] + 72);
+    ARG(3) = ctx;
+    uint32_t p = *W(ctx + 8);
+    c->r[3] = p;
+    ARG(2) = p + 4;
+    ARG(0) = ARG(2) + 4;
+    *W(p) = c->r[10];
+    *W(ctx + 8) = ARG(0);
+    *W(ARG(2)) = ARG(1);
+    f_089EA70C(c);
+    c->r[3] = c->r[2];
+    if ((int32_t)c->r[2] >= 0) c->r[3] = 0;
+    c->r[31] = *W(c->r[29]);
+    f_089E724C(c);
+}
+
+/* The display-list return's stall update (t0 the list state: +24 the list id) through
+ * sceGeListUpdateStallAddr; a1 its answer, 0 when it holds. On at 0x089E7750 with ra back. */
+SFA_FUNC(089E775C, list_return_stall) {
+    ARG(0) = *W(c->r[8] + 24);
+    hle_sceGeListUpdateStallAddr(c);
+    ARG(1) = c->r[2];
+    if ((int32_t)c->r[2] >= 0) ARG(1) = 0;
+    c->r[31] = *W(c->r[29]);
+    f_089E7750(c);
+}
+
+
+
+void f_089E72F8(Cpu *c);
+void f_089E7A7C(Cpu *c);
+void hle_sceDisplayWaitVblankStart(Cpu *c);
+void hle_sceGeBreak(Cpu *c);
+void hle_sceGeContinue(Cpu *c);
+void hle_sceGeListEnQueueHead(Cpu *c);
+void hle_sceKernelSetEventFlag(Cpu *c);
+
+/* Waits for the next vertical blank. */
+SFA_FUNC(089E4940, wait_vblank) {
+    *W(c->r[29]) = c->r[31];
+    hle_sceDisplayWaitVblankStart(c);
+    c->r[31] = *W(c->r[29]);
+}
+
+/* The event flag's bit 1 set (a0 the id) in the caller's 0x10 frame (s0, ra), which pops. */
+SFA_FUNC(089EA5A8, event_flag_set_1) {
+    c->r[5] = 1;
+    hle_sceKernelSetEventFlag(c);
+    c->r[31] = *W(c->r[29] + 4);
+    c->r[16] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* A display list queued at the head (t3 its stack at +32), then 0x089E72F8 with the list state
+ * 0x08E69300 (s0 the base). */
+SFA_FUNC(089E731C, list_enqueue_head) {
+    ARG(2) = *W(c->r[11] + 32);
+    hle_sceGeListEnQueueHead(c);
+    ARG(0) = c->r[16] - 0x6D00;
+    f_089E72F8(c);
+}
+
+/* (mode): the GE broken off, the break parameter at 0x08E692C0. */
+SFA_FUNC(089E7A4C, ge_break) {
+    c->r[2] = 0x08E70000u;
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[31];
+    c->r[5] = 0x08E692C0u;
+    hle_sceGeBreak(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* The GE continued; 0x089E7A7C finishes with the frame. */
+SFA_FUNC(089E7A6C, ge_continue) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[31];
+    hle_sceGeContinue(c);
+    f_089E7A7C(c);
+}
+
+
+
+void hle_sceGeUnsetCallback(Cpu *c);
+void hle_sceKernelDeleteEventFlag(Cpu *c);
+
+/* The display list system's shutdown: its event flag (0x08E692FC) deleted and the GE callback
+ * (+32 of 0x08E69300) removed, the state's +0 cleared; 0x80000001 when it was not up, else 0. */
+SFA_FUNC(089E7838, list_system_shutdown) {
+    c->r[29] -= 0x10;
+    uint32_t sp = c->r[29];
+    *W(sp) = c->r[16];
+    const uint32_t st = 0x08E69300u;
+    c->r[2] = 0x80000000u;
+    ARG(0) = *W(st);
+    *W(sp + 4) = c->r[17];
+    c->r[3] = 0x80000001u;
+    *W(sp + 8) = c->r[31];
+    if (ARG(0) != 0) {
+        c->r[3] = 0x08E70000u;
+        ARG(0) = *W(0x08E692FCu);
+        hle_sceKernelDeleteEventFlag(c);
+        ARG(0) = *W(st + 32);
+        hle_sceGeUnsetCallback(c);
+        *W(st) = 0;
+        c->r[3] = 0;
+    }
+    c->r[31] = *W(sp + 8);
+    c->r[2] = c->r[3];
+    c->r[29] += 0x10;
+}
+
+
+
+void f_089E72F8(Cpu *c);
+void f_089E731C(Cpu *c);
+void hle_sceGeListEnQueue(Cpu *c);
+void hle_sceKernelClearEventFlag(Cpu *c);
+void hle_sceKernelWaitEventFlag(Cpu *c);
+
+/* (id): waits until the display list `id` has left the queue 0x08E692D0 (its ids at +8, the
+ * count +40), the queue's event flag (+44) waited for and cleared between looks. 0 once gone,
+ * else the event call's error. A 0x20 frame keeping s0..s3. */
+SFA_FUNC(089E7114, list_wait_done) {
+    c->r[29] -= 0x20;
+    uint32_t sp = c->r[29];
+    *W(sp + 16) = c->r[31];
+    *W(sp + 4) = c->r[17];
+    *W(sp + 12) = c->r[19];
+    *W(sp + 8) = c->r[18];
+    const uint32_t q = 0x08E692D0u;
+    *W(sp) = c->r[16];
+    ARG(3) = *W(q + 40);
+    for (;;) {
+        ARG(0) = 0;
+        c->r[3] = q + 8;
+        ARG(2) = (int32_t)ARG(0) < (int32_t)ARG(3);
+        for (;;) {
+            ARG(0)++;
+            ARG(1) = (int32_t)ARG(0) < 16;
+            if (ARG(2) == 0) break;
+            c->r[8] = *H(c->r[3]);
+            ARG(2) = 0;
+            c->r[3] += 2;
+            if (c->r[8] == c->r[16]) goto out;
+            if (ARG(1) == 0) break;
+            ARG(2) = (int32_t)ARG(0) < (int32_t)ARG(3);
+        }
+        ARG(0) = *W(q + 44); ARG(2) = 0; ARG(1) = 1; ARG(3) = 0; c->r[8] = 0;
+        hle_sceKernelWaitEventFlag(c);
+        ARG(2) = c->r[2];
+        if ((int32_t)c->r[2] < 0) goto out;
+        ARG(0) = *W(q + 44); ARG(1) = 0xFFFFFFFEu;
+        hle_sceKernelClearEventFlag(c);
+        if ((int32_t)c->r[2] < 0) { ARG(2) = c->r[2]; goto out; }
+        ARG(3) = *W(q + 40);
+    }
+out:
+    c->r[31] = *W(sp + 16);
+
+    c->r[2] = ARG(2);
+    c->r[29] += 0x20;
+}
+
+/* (where, list, stall, callback arg, t0): a display list queued (the 16-byte argument block on
+ * the stack: size 0x10, stall, the callback argument, t0) at the head for `where` 1
+ * (0x089E731C) or the tail by sceGeListEnQueue; 0x08E692F8 cleared, 0x089E72F8 goes on. A 0x20
+ * frame keeping s0. */
+SFA_FUNC(089E7288, list_enqueue) {
+    c->r[29] -= 0x20;
+    uint32_t sp = c->r[29];
+    c->r[3] = 0x10;
+    c->r[9] = ARG(3);
+    *W(sp + 16) = c->r[16];
+    c->r[12] = ARG(0);
+    ARG(0) = 0x08E70000u;
+    *W(sp) = 0x10;
+    c->r[3] = 1;
+    c->r[10] = ARG(1);
+    *W(0x08E692F8u) = 0;
+    c->r[11] = 0x08E69300u;
+    ARG(0) = ARG(1);
+    *W(sp + 20) = c->r[31];
+    ARG(3) = sp;
+    ARG(1) = 0;
+    *W(sp + 4) = ARG(2);
+    *W(sp + 8) = c->r[9];
+    *W(sp + 12) = c->r[8];
+    if (c->r[12] == c->r[3]) { f_089E731C(c); return; }
+    c->r[8] = 0x08E69300u;
+    ARG(2) = *W(c->r[8] + 32);
+    ARG(0) = c->r[10]; ARG(1) = 0; ARG(3) = sp;
+    hle_sceGeListEnQueue(c);
+    ARG(0) = 0x08E69300u;
+    f_089E72F8(c);
+}
+
+
+
+/* (f12): a GE 0xD0 command with the float's high 24 bits on the list context's end. */
+SFA_FUNC(089E89C0, list_cmd_d0_float) {
+    uint32_t ctx = *W(0x08E69348u);
+    c->r[3] = c->f[12];
+    c->r[8] = 0xD0000000u;
+    uint32_t p = *W(ctx + 8);
+    ARG(3) = c->r[3] >> 8;
+    ARG(0) = ARG(3) | c->r[8];
+    c->r[2] = p + 4;
+    *W(p) = ARG(0);
+    *W(ctx + 8) = c->r[2];
+}
+
+/* (light, f12): a light's GE command 0x2C + light with the float (after a 0xFF000000 word). */
+SFA_FUNC(089E8DB4, list_light_float) {
+    c->r[12] = 0x08E70000u;
+    uint32_t ctx = *W(0x08E69348u);
+    ARG(1) = c->f[12];
+    ARG(3) = ARG(0) + 0x2C;
+    uint32_t p = *W(ctx + 8);
+    c->r[10] = p;
+    c->r[2] = ARG(3) << 24;
+    ARG(2) = ARG(1) >> 8;
+    ARG(3) = p + 4;
+    c->r[11] = 0xFF000000u;
+    c->r[8] = c->r[2] | ARG(2);
+    c->r[3] = ARG(3) + 4;
+    *W(p) = c->r[11];
+    *W(ctx + 8) = c->r[3];
+    *W(ARG(3)) = c->r[8];
+}
+
+/* (light, f12, f13, f14): a light's three GE words 0x7B / 0x7C / 0x7D + 3 * light with the
+ * floats' high 24 bits. */
+SFA_FUNC(089E8670, list_light_vector) {
+    c->r[3] = 0x08E70000u;
+    uint32_t ctx = *W(0x08E69348u);
+    c->r[11] = ctx;
+    uint32_t n = ARG(0);
+    c->r[2] = n << 1;
+    c->r[8] = c->f[12];
+    uint32_t p = *W(ctx + 8);
+    c->r[14] = p;
+    ARG(1) = c->f[13];
+    ARG(3) = c->f[14];
+    c->r[25] = c->r[2] + n;                      /* 3 * light */
+    ARG(0) = c->r[25] + 0x7B;
+    c->r[9] = c->r[25] + 0x7D;
+    c->r[15] = c->r[25] + 0x7C;
+    ARG(2) = ARG(0) << 24;
+    c->r[10] = c->r[8] >> 8;
+    c->r[2] = c->r[9] << 24;
+    c->r[12] = c->r[15] << 24;
+    c->r[9] = p + 4;
+    c->r[13] = ARG(1) >> 8;
+    c->r[8] = ARG(3) >> 8;
+    c->r[24] = ARG(2) | c->r[10];
+    ARG(0) = c->r[9] + 8;
+    c->r[10] = c->r[12] | c->r[13];
+    ARG(2) = c->r[2] | c->r[8];
+    *W(p) = c->r[24];
+    *W(ctx + 8) = ARG(0);
+    *W(c->r[9]) = c->r[10];
+    *W(c->r[9] + 4) = ARG(2);
+}
+
+
+
+void f_089EA37C(Cpu *c);
+
+/* Two light colour words (GE base + 3 * light, base + 1) with the colour's low 24 bits. */
+static void light_colour_pair(Cpu *c, uint32_t base) {
+    uint32_t ctx = c->r[8], n = c->r[5];
+    uint32_t p = *W(ctx + 8);
+    c->r[13] = p;
+    ARG(0) = n << 1;
+    c->r[15] = ARG(0) + n;
+    c->r[3] = 0xFF0000;
+    c->r[24] = c->r[15] + base;
+    c->r[25] = 0x00FFFFFFu;
+    c->r[5] = c->r[15] + base + 1;
+    c->r[12] = c->r[7] & c->r[25];
+    c->r[9] = p + 4;
+    c->r[7] = c->r[24] << 24;
+    c->r[11] = c->r[5] << 24;
+    c->r[14] = c->r[7] | c->r[12];
+    c->r[6] = c->r[11] | c->r[12];
+    c->r[10] = c->r[9] + 4;
+    *W(p) = c->r[14];
+    *W(ctx + 8) = c->r[10];
+    *W(c->r[9]) = c->r[6];
+}
+
+/* (ctx, x0, x1, y): the screen offset and scissor x range for a centre: GE 0x44 the half
+ * width ((x0 + x1) / 2 - x0, as a float), 0x47 the centre + y, then 0xD6 / 0xD7 the smaller
+ * and larger x. */
+SFA_FUNC(089E9890, list_viewport_x) {
+    uint32_t ctx = ARG(0);
+    int32_t x0 = (int32_t)ARG(1), x1 = (int32_t)ARG(2);
+    c->r[11] = (uint32_t)(x0 + x1);
+    c->r[2] = c->r[11] >> 31;
+    c->r[10] = c->r[11] + c->r[2];
+    c->r[9] = (uint32_t)((int32_t)c->r[10] >> 1);
+    c->f[6] = (uint32_t)x0;
+    c->f[4] = c->r[9];
+    c->f[3] = ARG(3);
+    FSET(c, 1, (float)(int32_t)c->f[6]);
+    FSET(c, 2, (float)(int32_t)c->f[4]);
+    FSET(c, 5, (float)(int32_t)c->f[3]);
+    c->r[8] = (uint32_t)x0;
+    c->r[11] = x0 < x1;
+    FSET(c, 0, FS(c, 2) - FS(c, 1));
+    c->r[10] = ctx;
+    ARG(0) = (uint32_t)x0;
+    ARG(1) = 0x44000000u;
+    c->r[3] = c->f[0];
+    ARG(3) = (uint32_t)x1;
+    FSET(c, 3, FS(c, 2) + FS(c, 5));
+    c->r[12] = c->r[3] >> 8;
+    c->r[9] = c->r[12] | ARG(1);
+    if (c->r[11] == 0) { ARG(0) = (uint32_t)x1; ARG(3) = c->r[8]; }
+    uint32_t p = *W(ctx + 8);
+    c->r[24] = p;
+    c->r[3] = c->f[3];
+    c->r[25] = 0xD7000000u;
+    c->r[8] = ARG(3) | c->r[25];
+    ARG(1) = c->r[3] >> 8;
+    ARG(3) = p + 4;
+    ARG(2) = 0x47000000u;
+    c->r[12] = 0xD6000000u;
+    c->r[14] = ARG(1) | ARG(2);
+    c->r[13] = ARG(0) | c->r[12];
+    c->r[15] = ARG(3) + 0xC;
+    *W(p) = c->r[9];
+    *W(ctx + 8) = c->r[15];
+    *W(ARG(3)) = c->r[14];
+    *W(ARG(3) + 4) = c->r[13];
+    *W(ARG(3) + 8) = c->r[8];
+}
+
+/* (ctx, light, vec; f12, f13): a light's GE words: 0x87 + light and 0x8B + light from the
+ * floats, then 0x6F / 0x70 / 0x71 + 3 * light from the vector's three floats. */
+SFA_FUNC(089E9934, list_light_params) {
+    uint32_t ctx = ARG(0), n = c->r[5], v = c->r[6];
+    uint32_t p = *W(ctx + 8);
+    c->r[12] = p;
+    c->r[14] = c->f[12];
+    c->r[9] = c->f[13];
+    c->r[15] = n + 0x87;
+    c->r[10] = n + 0x8B;
+    c->r[7] = c->r[15] << 24;
+    c->r[13] = c->r[14] >> 8;
+    c->r[25] = c->r[10] << 24;
+    c->r[11] = c->r[9] >> 8;
+    c->r[10] = p + 4;
+    c->r[8] = c->r[7] | c->r[13];
+    c->r[3] = c->r[25] | c->r[11];
+    c->r[24] = c->r[10] + 4;
+    *W(p) = c->r[8];
+    c->r[15] = n << 1;
+    c->r[25] = c->r[15] + n;                    /* 3 * light */
+    *W(ctx + 8) = c->r[24];
+    c->r[2] = c->r[25] + 0x6F;
+    c->r[12] = c->r[2] << 24;
+    *W(c->r[10]) = c->r[3];
+    c->r[7] = c->r[10] + 8;
+    c->r[8] = c->r[25] + 0x70;
+    c->r[14] = *W(v);
+    *W(ctx + 8) = c->r[7];
+    c->r[24] = c->r[10] + 0xC;
+    c->r[13] = c->r[14] >> 8;
+    c->r[11] = c->r[12] | c->r[13];
+    *W(c->r[10] + 4) = c->r[11];
+    c->r[12] = c->r[8] << 24;
+    c->r[15] = c->r[25] + 0x71;
+    c->r[14] = *W(v + 4);
+    *W(ctx + 8) = c->r[24];
+    c->r[8] = c->r[15] << 24;
+    c->r[13] = c->r[14] >> 8;
+    c->r[11] = c->r[12] | c->r[13];
+    *W(c->r[10] + 8) = c->r[11];
+    c->r[2] = c->r[10] + 0x10;
+    c->r[7] = *W(v + 8);
+    *W(ctx + 8) = c->r[2];
+    c->r[5] = c->r[7] >> 8;
+    ARG(0) = c->r[8] | c->r[5];
+    *W(c->r[10] + 12) = ARG(0);
+}
+
+/* (ctx, colour; f12 near, f13 far): the fog: GE 0xCF the colour, 0xCD the far end and 0xCE
+ * the scale 1 / (far - near) (the 0x08A02DD0 one, 0 for an empty range). */
+SFA_FUNC(089E9AB4, list_fog) {
+    FSET(c, 1, FS(c, 13) - FS(c, 12));
+    c->f[0] = 0;
+    uint32_t ctx = ARG(0);
+    ARG(3) = ctx;
+    c->fcc = FCMP(FS(c, 0), FS(c, 1), 12);
+    c->r[3] = ARG(1);
+    int scale = c->fcc;
+    if (!scale) { c->fcc = FCMP(FS(c, 1), FS(c, 0), 12); scale = c->fcc; }
+    if (scale) {
+        ARG(0) = 0x08A00000u;
+        c->f[2] = *W(0x08A02DD0u);
+        FSET(c, 0, FS(c, 2) / FS(c, 1));
+    }
+    uint32_t p = *W(ctx + 8);
+    c->r[14] = p;
+    c->r[8] = c->f[13];
+    ARG(2) = c->f[0];
+    c->r[25] = 0x00FFFFFFu;
+    c->r[12] = c->r[8] >> 8;
+    c->r[15] = c->r[3] & c->r[25];
+    c->r[8] = p + 4;
+    c->r[24] = 0xCF000000u;
+    c->r[11] = ARG(2) >> 8;
+    c->r[13] = 0xCD000000u;
+    c->r[2] = 0xCE000000u;
+    ARG(1) = c->r[15] | c->r[24];
+    c->r[10] = c->r[12] | c->r[13];
+    c->r[9] = c->r[11] | c->r[2];
+    c->r[3] = c->r[8] + 8;
+    *W(p) = ARG(1);
+    *W(ctx + 8) = c->r[3];
+    *W(c->r[8]) = c->r[10];
+    *W(c->r[8] + 4) = c->r[9];
+}
+
+/* (ctx, light, kind, colour): a light's colours by kind (the 0x08A02540 jump table, 0..6):
+ * one of the ambient / diffuse / specular words (0x8F / 0x90 / 0x91 + 3 * light, written by
+ * 0x089EA37C), or the ambient + diffuse or diffuse + specular pair. */
+SFA_FUNC(089EA344, list_light_colour) {
+    uint32_t kind = ARG(2);
+    c->r[3] = kind < 7;
+    c->r[8] = ARG(0);
+    if (c->r[3] == 0) return;
+    c->r[9] = kind << 2;
+    ARG(2) = 0x08A00000u;
+    c->r[2] = 0x08A02540u;
+    ARG(0) = c->r[9] + c->r[2];
+    c->r[3] = *W(ARG(0));
+    uint32_t n = ARG(1);
+    switch (c->r[3]) {
+    case 0x089EA36Cu:
+        c->r[11] = n << 1; c->r[10] = c->r[11] + n;
+        c->r[3] = 0xFF0000; c->r[2] = c->r[10] + 0x8F;
+        f_089EA37C(c);
+        return;
+    case 0x089EA3A0u:
+        c->r[13] = n << 1; c->r[12] = c->r[13] + n;
+        c->r[3] = 0xFF0000; c->r[2] = c->r[12] + 0x90;
+        f_089EA37C(c);
+        return;
+    case 0x089EA3B4u: light_colour_pair(c, 0x8F); return;
+    case 0x089EA3FCu:
+        c->r[3] = n << 1; ARG(0) = c->r[3] + n;
+        c->r[2] = ARG(0) + 0x91; c->r[3] = 0xFF0000;
+        f_089EA37C(c);
+        return;
+    case 0x089EA410u: return;
+    case 0x089EA418u: light_colour_pair(c, 0x90); return;
+    default: rt_bad_jump(c, c->r[3], 0x089EA364u); return;
+    }
+}
+
+
+void f_089EA7D8(Cpu *c);
+void f_089EA7E4(Cpu *c);
+void f_089EA82C(Cpu *c);
+
+/* The debug print's colour by format (t2: 1 the 5-5-5-1 pack, then 0x089EA7D8; 2 the 4-4-4-4
+ * pack, then 0x089EA7E4; other the full word as it is) and, for the full word, the glyph loop
+ * from its first byte (see 0x089EA82C). */
+SFA_FUNC(089EA864, debug_print_format) {
+    c->r[25] = 1;
+    int f1 = c->r[10] == c->r[25];
+    c->r[25] = 2;
+    if (f1) {
+        c->r[2] = (uint32_t)((int32_t)ARG(0) >> 3);
+        ARG(2) = (uint32_t)((int32_t)c->r[13] >> 7);
+        c->r[10] = ARG(2) << 15;
+        c->r[13] = c->r[2] << 10;
+        c->r[3] = (uint32_t)((int32_t)c->r[3] >> 3);
+        c->r[2] = c->r[10] | c->r[13];
+        f_089EA7D8(c);
+        return;
+    }
+    if (c->r[10] == c->r[25]) {
+        ARG(2) = (uint32_t)((int32_t)c->r[13] >> 4);
+        c->r[10] = (uint32_t)((int32_t)ARG(0) >> 4);
+        c->r[25] = ARG(2) << 12;
+        c->r[2] = c->r[10] << 8;
+        ARG(2) = (uint32_t)((int32_t)c->r[3] >> 4);
+        c->r[10] = c->r[25] | c->r[2];
+        c->r[13] = ARG(2) << 4;
+        c->r[2] = c->r[10] | c->r[13];
+        c->r[12] = (uint32_t)((int32_t)c->r[12] >> 4);
+        f_089EA7E4(c);
+        return;
+    }
+    c->r[2] = (uint32_t)S8(ARG(3));
+    if (c->r[2] != 0) {
+        c->r[3] = c->r[2];
+        c->r[10] = 0xA;
+        ARG(0) = c->r[3] - 0x20;
+        if (c->r[3] == c->r[10]) {
+            c->r[8] = c->r[14];
+            ARG(1) += 8;
+            ARG(3)++;
+            f_089EA82C(c);
+            return;
+        }
+        c->r[11]++;
+        c->r[12] = (int32_t)c->r[11] < 1024;
+        *W(c->r[9]) = c->r[8];
+        ARG(3)++;
+        c->r[8] += 8;
+        *B(c->r[9] + 12) = (uint8_t)ARG(0);
+        *W(c->r[9] + 4) = ARG(1);
+        *W(c->r[9] + 8) = ARG(2);
+        c->r[9] += 0x10;
+        if (c->r[12] != 0) { f_089EA82C(c); return; }
+    }
+    c->r[9] = *W(c->r[24] - 25544);
+    c->r[14] = c->r[15] + 0x1C3C;
+    ARG(3) = c->r[9] << 2;
+    ARG(1) = ARG(3) + c->r[14];
+    *W(ARG(1)) = c->r[11];
+}

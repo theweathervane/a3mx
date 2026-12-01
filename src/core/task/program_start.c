@@ -421,3 +421,454 @@ SFA_FUNC(089F2F24, lib_state_or_default) {
     c->r[2] = *W(0x08AD84DCu);
 }
 
+
+
+void f_088043D8(Cpu *c);
+void f_08804420(Cpu *c);
+
+/* (path, flags, ...): the io open's 0x30 frame with a2..t3 kept at +24..+44 and the mode t4 by
+ * the flags' low bits (0: 1, 1: 2 through 0x08804420, 2: 3, else 0), then on into 0x088043D8. */
+SFA_FUNC(08804390, io_open_args) {
+    c->r[29] -= 0x30;
+    c->r[13] = ARG(1);
+    c->r[3] = ARG(1) & 3;
+    ARG(1) = 1;
+    *W(c->r[29]) = c->r[31];
+    c->r[12] = 0;
+    for (int k = 0; k < 6; k++) *W(c->r[29] + 24 + 4 * k) = c->r[6 + k];
+    if (c->r[3] == 1) { f_08804420(c); return; }
+    if (c->r[3] == 0) c->r[12] = 1;
+    else {
+        ARG(1) = 2;
+        if (c->r[3] == 2) c->r[12] = 3;
+    }
+    f_088043D8(c);
+}
+
+
+
+void f_089F3FF0(Cpu *c);
+
+/* (reent, buf, fmt, ...): sprintf: a string FILE (+20 / +36 the buffer, flags 0x208, size
+ * 0x7FFFFFFF) at sp + 20 for 0x089F3FF0 (reent, the FILE, fmt, the varargs at sp + 124), then
+ * the end 0 written. A 0x90 frame. */
+SFA_FUNC(089F313C, sprintf_r) {
+    c->r[29] -= 0x90;
+    uint32_t sp = c->r[29];
+    *W(sp + 124) = ARG(3);
+    *W(sp + 128) = c->r[8];
+    *W(sp + 132) = c->r[9];
+    *W(sp + 136) = c->r[10];
+    *W(sp + 140) = c->r[11];
+    *W(sp + 20) = ARG(1);
+    *W(sp + 36) = ARG(1);
+    ARG(3) = 0x208;
+    ARG(1) = 0x7FFFFFFFu;
+    *H(sp + 32) = 0x208;
+    *W(sp + 28) = 0x7FFFFFFFu;
+    ARG(3) = 0x70;
+    *W(sp + 104) = ARG(0);
+    *W(sp + 40) = 0x7FFFFFFFu;
+    ARG(0) = sp + 0x70;
+    ARG(1) = ARG(2);
+    ARG(2) = ARG(0) + 0xC;
+    *W(sp + 108) = c->r[31];
+    ARG(0) = sp + 0x14;
+    f_089F3FF0(c);
+    ARG(0) = *W(c->r[29] + 20);
+    *B(ARG(0)) = 0;
+    c->r[31] = *W(c->r[29] + 108);
+    c->r[29] += 0x90;
+}
+
+
+void f_08804460(Cpu *c);
+void f_08804538(Cpu *c);
+
+/* Branch pieces of the boot code's thread start: a0 set goes on at 0x08804460, else 0x08804538. */
+SFA_FUNC(08804530, boot_branch_a0) {
+    if (ARG(0) != 0) { f_08804460(c); return; }
+    f_08804538(c);
+}
+
+/* The boot code's result (v0) as the argument of 0x08804460. */
+SFA_FUNC(08804540, boot_result_on_a) { ARG(0) = c->r[2]; f_08804460(c); }
+
+SFA_FUNC(08804550, boot_result_on_b) { ARG(0) = c->r[2]; f_08804460(c); }
+
+
+
+void f_0880448C(Cpu *c);
+
+/* The boot code's thread start, in its 0x10 frame (s0 the count): a negative a0 fails (-9);
+ * else s1 takes the count (the compare chain of the original keeps it as it is) and it goes
+ * on at 0x0880448C. */
+SFA_FUNC(08804460, boot_thread_count) {
+    c->r[2] = 0xFFFFFFF7u;
+    if ((int32_t)ARG(0) < 0) {
+        uint32_t sp = c->r[29];
+        c->r[31] = *W(sp + 12);
+        c->r[18] = *W(sp + 8);
+        c->r[17] = *W(sp + 4);
+        c->r[16] = *W(sp);
+        c->r[29] += 0x10;
+        return;
+    }
+    int32_t n = (int32_t)c->r[16];
+    c->r[6] = 1;
+    c->r[17] = 1;
+    if (n != 1) {
+        c->r[7] = n < 2;
+        c->r[8] = 2;
+        c->r[17] = n < 2 ? 0 : 2;
+        if (n != 0 && n != 2) c->r[17] = (uint32_t)n;
+    }
+    f_0880448C(c);
+}
+
+
+
+void f_08804460(Cpu *c);
+void f_08804540(Cpu *c);
+void f_08804748(Cpu *c);
+void hle_sceKernelStderr(Cpu *c);
+void hle_sceKernelStdin(Cpu *c);
+
+/* The boot code's standard handles: stderr's id on to 0x08804460 (a0). */
+SFA_FUNC(08804520, boot_stderr_on) {
+    hle_sceKernelStderr(c);
+    ARG(0) = c->r[2];
+    f_08804460(c);
+}
+
+/* stdin's id, then 0x08804540 passes it on. */
+SFA_FUNC(08804538, boot_stdin_on) {
+    hle_sceKernelStdin(c);
+    f_08804540(c);
+}
+
+/* stderr's id for the print paths at 0x08804748 / 0x08804880. */
+SFA_FUNC(0880477C, print_stderr_a) {
+    hle_sceKernelStderr(c);
+    f_08804748(c);
+}
+
+
+
+void f_08804460(Cpu *c);
+void f_088044B0(Cpu *c);
+void f_08804520(Cpu *c);
+void f_08804530(Cpu *c);
+void f_08804550(Cpu *c);
+void hle_sceKernelStderr(Cpu *c);
+void hle_sceKernelStdin(Cpu *c);
+void hle_sceKernelStdout(Cpu *c);
+
+/* (fd, a1, a2): the boot code's file write by descriptor: 1 is stdout (then 0x08804550), 0 /
+ * negative 0x08804530, 2 stderr (0x08804520), others 0x08804460. A 0x10 frame (s0..s2, ra)
+ * the paths pop. */
+SFA_FUNC(08804428, boot_write_fd) {
+    c->r[29] -= 0x10;
+    uint32_t sp = c->r[29];
+    int32_t fd = (int32_t)ARG(0);
+    c->r[3] = 1;
+    *W(sp + 8) = c->r[18];
+    *W(sp) = c->r[16];
+    *W(sp + 12) = c->r[31];
+    *W(sp + 4) = c->r[17];
+    if (fd == 1) { hle_sceKernelStdout(c); f_08804550(c); return; }
+    c->r[3] = fd < 2;
+    ARG(1) = 2;
+    if (fd < 2) { f_08804530(c); return; }
+    if (fd == 2) { f_08804520(c); return; }
+    f_08804460(c);
+}
+
+/* (fd): a descriptor mapped to its handle (0 stdin, 1 stdout, 2 stderr, others as they are)
+ * for the write at 0x088044B0 (a2 = s2). */
+SFA_FUNC(0880448C, boot_fd_handle) {
+    int32_t fd = (int32_t)ARG(0);
+    c->r[9] = 1;
+    c->r[10] = fd < 2;
+    if (fd == 1) { hle_sceKernelStdout(c); }
+    else {
+        c->r[11] = 2;
+        if (fd < 2) {
+            if (fd != 0) c->r[2] = (uint32_t)fd;
+            else { hle_sceKernelStdin(c); }
+        } else if (fd == 2) { hle_sceKernelStderr(c); }
+        else c->r[2] = (uint32_t)fd;
+    }
+    ARG(2) = c->r[18];
+    f_088044B0(c);
+}
+
+
+
+void f_08804748(Cpu *c);
+void f_0880477C(Cpu *c);
+void hle_sceKernelStdin(Cpu *c);
+void hle_sceKernelStdout(Cpu *c);
+
+/* (fd, a1, a2): a file read's descriptor to handle (0 stdin, 1 stdout, 2 stderr by
+ * 0x0880477C, others as they are), then the read at 0x08804748. A 0x10 frame (s0, s1, ra). */
+SFA_FUNC(08804710, read_fd_handle) {
+    c->r[29] -= 0x10;
+    uint32_t sp = c->r[29];
+    int32_t fd = (int32_t)ARG(0);
+    c->r[3] = 1;
+    *W(sp + 4) = c->r[17];
+    *W(sp) = c->r[16];
+    *W(sp + 8) = c->r[31];
+    if (fd == 1) { hle_sceKernelStdout(c); f_08804748(c); return; }
+    c->r[3] = fd < 2;
+    ARG(1) = 2;
+    if (fd < 2) {
+        if (fd != 0) c->r[2] = (uint32_t)fd;
+        else { hle_sceKernelStdin(c); }
+        f_08804748(c);
+        return;
+    }
+    if (fd == 2) { f_0880477C(c); return; }
+    c->r[2] = (uint32_t)fd;
+    f_08804748(c);
+}
+
+
+
+void f_08807574(Cpu *c);
+void f_08807EF8(Cpu *c);
+void f_088080D8(Cpu *c);
+void f_08808144(Cpu *c);
+void f_089E0DC4(Cpu *c);
+void hle_sceIoLseek(Cpu *c);
+
+/* A whole-file read in the loader's 0x40 frame (s0 the file object, s1 the destination): the
+ * size by two lseeks (to the end, back to 0, the offset pair at 0x08A03790) into +180, then
+ * chunks of up to 0x8000 bytes (+164 sectors, +152 bytes) read into 0x08E76E20 by 0x088080D8
+ * (a failed read goes to 0x08807574), finished by 0x08807EF8 and copied on (0x089E0DC4,
+ * +140 the destination, +144 left). Then 0x08808144 and the size. */
+SFA_FUNC(08807490, file_read_whole) {
+    uint32_t f = c->r[16];
+    ARG(0) = *W(f);
+    c->r[5] = 0x08A00000u;
+    c->r[19] = *W(0x08A03794u);
+    c->r[18] = *W(0x08A03790u);
+    c->r[8] = 2;
+    c->r[7] = c->r[19];
+    c->r[6] = c->r[18];
+    hle_sceIoLseek(c);
+    ARG(0) = c->r[2];
+    c->r[5] = *W(f);
+    *W(f + 180) = ARG(0);
+    c->r[7] = c->r[19]; c->r[6] = c->r[18]; ARG(0) = c->r[5]; c->r[8] = 0;
+    hle_sceIoLseek(c);
+    ARG(0) = *W(f + 180);
+    *W(f + 140) = c->r[17];
+    *W(f + 144) = ARG(0);
+    *W(f + 148) = (uint32_t)((int32_t)(ARG(0) + 0x7FF) >> 11);
+    *W(f + 156) = 0;
+    *W(f + 152) = 0;
+    *W(f + 184) = 0;
+    *W(f + 164) = 0;
+    *W(f + 192) = 0;
+    ARG(0) = *W(f + 144);
+    *H(f + 210) = 0;
+    if ((int32_t)ARG(0) > 0) {
+        const uint32_t buf = 0x08E76E20u;
+        c->r[17] = 0x8000;
+        c->r[18] = 0x10;
+        c->r[19] = buf;
+        do {
+            if ((int32_t)ARG(0) < 0x8000) {
+                ARG(0) = *W(f + 148);
+                c->r[5] = *W(f + 144);
+                *W(f + 164) = ARG(0);
+                *W(f + 152) = c->r[5];
+            } else {
+                *W(f + 164) = 0x10;
+                *W(f + 152) = 0x8000;
+            }
+            ARG(0) = *W(f + 164) << 11;
+            c->r[2] = *W(f);
+            c->r[6] = ARG(0);
+            ARG(0) = c->r[2];
+            c->r[5] = buf;
+            f_088080D8(c);
+            if (c->r[2] == 0) { f_08807574(c); return; }
+            ARG(0) = c->r[2]; f_08807EF8(c);
+            *W(f + 136) = buf;
+            c->r[6] = *W(f + 152);
+            ARG(0) = *W(f + 140);
+            c->r[5] = *W(f + 136);
+            *W(f + 156) = c->r[6];
+            f_089E0DC4(c);
+            ARG(0) = *W(f + 140);
+            c->r[5] = *W(f + 156);
+            c->r[6] = *W(f + 144);
+            ARG(0) += c->r[5];
+            c->r[5] = *W(f + 156);
+            *W(f + 140) = ARG(0);
+            ARG(0) = c->r[6] - c->r[5];
+            *W(f + 144) = ARG(0);
+        } while ((int32_t)ARG(0) > 0);
+    }
+    ARG(0) = f; f_08808144(c);
+    c->r[16] = *W(f + 180);
+    c->r[2] = c->r[16];
+    uint32_t sp = c->r[29];
+    c->r[16] = *W(sp + 32);
+    c->r[17] = *W(sp + 36);
+    c->r[18] = *W(sp + 40);
+    c->r[19] = *W(sp + 44);
+    c->r[31] = *W(sp + 48);
+    c->r[29] += 0x40;
+}
+
+
+
+void f_08807490(Cpu *c);
+void f_08807EF8(Cpu *c);
+void f_08807F18(Cpu *c);
+
+/* (name, dest): a whole file into dest through the current loader slot (0x08E76084, 216-byte
+ * objects from 0x08E76088): -1 while the loader is busy (0x08E76070); 0x08807F18 opens it
+ * (0x08807EF8 on a failure), then the read 0x08807490 returns its size. Opens the 0x40 frame
+ * (s0..s3, ra) the read keeps. */
+SFA_FUNC(0880741C, file_load_whole) {
+    c->r[29] -= 0x40;
+    uint32_t sp = c->r[29];
+    c->r[6] = *H(0x08E76068u + 8);
+    *W(sp + 32) = c->r[16];
+    c->r[16] = 0xFFFFFFFFu;
+    *W(sp + 36) = c->r[17];
+    *W(sp + 40) = c->r[18];
+    *W(sp + 44) = c->r[19];
+    *W(sp + 48) = c->r[31];
+    c->r[17] = c->r[5];
+    if (c->r[6] != 0) {
+        c->r[2] = c->r[16];
+        c->r[16] = *W(sp + 32);
+        c->r[17] = *W(sp + 36);
+        c->r[18] = *W(sp + 40);
+        c->r[19] = *W(sp + 44);
+        c->r[31] = *W(sp + 48);
+        c->r[29] += 0x40;
+        return;
+    }
+    c->r[5] = ARG(0);
+    uint32_t slot = *B(0x08E76084u);
+    c->r[6] = slot << 5;
+    c->r[16] = (((slot << 5) - slot) << 3) - c->r[6] + 0x08E76088u;   /* slot * 216 */
+    ARG(0) = c->r[16];
+    f_08807F18(c);
+    ARG(0) = c->r[2];
+    if (ARG(0) != 0) { f_08807EF8(c); }
+    f_08807490(c);
+}
+
+
+
+/* (state): the C library's exit: the exit handler blocks (+328, each a count at +4 and the
+ * handlers from +8) called last first, then the state's +60 cleanup with the state; a null
+ * state is the library's own 0x08AD84DC. A 0x30 frame keeping s0..s3. */
+SFA_FUNC(089F30A0, libc_run_exit_handlers) {
+    c->r[29] -= 0x30;
+    uint32_t sp = c->r[29];
+    *W(sp + 16) = c->r[16];
+    *W(sp + 20) = c->r[17];
+    *W(sp + 24) = c->r[18];
+    *W(sp + 28) = c->r[19];
+    *W(sp + 32) = c->r[31];
+    c->r[16] = ARG(0);
+    if (ARG(0) == 0) { ARG(0) = 0x08AE0000u; c->r[16] = *W(0x08AD84DCu); }
+    uint32_t st = c->r[16];
+    for (c->r[19] = *W(st + 328); c->r[19] != 0; c->r[19] = *W(c->r[19])) {
+        c->r[18] = *W(c->r[19] + 4);
+        c->r[18]--;
+        c->r[17] = c->r[18] << 2;
+        if ((int32_t)c->r[18] < 0) continue;
+        c->r[17] += c->r[19];
+        do {
+            ARG(0) = *W(c->r[17] + 8);
+            rt_call_indirect(c, ARG(0));
+            c->r[18]--;
+            c->r[17] -= 4;
+        } while ((int32_t)c->r[18] >= 0);
+    }
+    ARG(0) = *W(st + 60);
+    c->r[5] = ARG(0);
+    if (ARG(0) != 0) { ARG(0) = st; rt_call_indirect(c, c->r[5]); }
+    c->r[16] = *W(sp + 16);
+    c->r[17] = *W(sp + 20);
+    c->r[18] = *W(sp + 24);
+    c->r[19] = *W(sp + 28);
+    c->r[31] = *W(sp + 32);
+    c->r[29] += 0x30;
+}
+
+
+void f_08807EF8(Cpu *c);
+void f_088080D8(Cpu *c);
+void f_08808144(Cpu *c);
+void f_089E0DC4(Cpu *c);
+
+/* The whole-file read's loop after a direct read (its 0x40 frame: s0 the file object, s1
+ * 0x8000, s2 16, s3 the buffer 0x08E76E20): +148 the sectors left less the chunk, then each
+ * chunk copied on (0x089E0DC4) and the next read (0x088080D8, finished by 0x08807EF8 when it
+ * hands back a wait) until +144 is used up; then 0x08808144 and the size (+180). */
+SFA_FUNC(08807574, file_read_rest) {
+    uint32_t f = c->r[16];
+    goto direct;
+    for (;;) {
+        if ((int32_t)ARG(0) < (int32_t)c->r[17]) {
+            ARG(0) = *W(f + 148);
+            c->r[5] = *W(f + 144);
+            *W(f + 164) = ARG(0);
+            *W(f + 152) = c->r[5];
+        } else {
+            *W(f + 164) = c->r[18];
+            *W(f + 152) = c->r[17];
+        }
+        ARG(0) = *W(f + 164) << 11;
+        c->r[2] = *W(f);
+        c->r[6] = ARG(0);
+        ARG(0) = c->r[2];
+        c->r[5] = c->r[19];
+        f_088080D8(c);
+        if (c->r[2] != 0) { ARG(0) = c->r[2]; f_08807EF8(c); }
+        else {
+direct:
+            ARG(0) = *W(f + 148);
+            c->r[5] = *W(f + 164);
+            ARG(0) -= c->r[5];
+            *W(f + 148) = ARG(0);
+        }
+        *W(f + 136) = c->r[19];
+        c->r[6] = *W(f + 152);
+        ARG(0) = *W(f + 140);
+        c->r[5] = *W(f + 136);
+        *W(f + 156) = c->r[6];
+        f_089E0DC4(c);
+        ARG(0) = *W(f + 140);
+        c->r[5] = *W(f + 156);
+        c->r[6] = *W(f + 144);
+        ARG(0) += c->r[5];
+        c->r[5] = *W(f + 156);
+        *W(f + 140) = ARG(0);
+        ARG(0) = c->r[6] - c->r[5];
+        *W(f + 144) = ARG(0);
+        if ((int32_t)ARG(0) <= 0) break;
+    }
+    ARG(0) = f; f_08808144(c);
+    c->r[16] = *W(f + 180);
+    c->r[2] = c->r[16];
+    uint32_t sp = c->r[29];
+    c->r[16] = *W(sp + 32);
+    c->r[17] = *W(sp + 36);
+    c->r[18] = *W(sp + 40);
+    c->r[19] = *W(sp + 44);
+    c->r[31] = *W(sp + 48);
+    c->r[29] += 0x40;
+}
+

@@ -376,3 +376,49 @@ SFA_FUNC(0885C3E4, set_586_c350_or_c374) {
     frame_out(c);
 }
 
+
+
+void f_08877258(Cpu *c);
+
+/* A throw check's last part in its parent's 0x20 frame (s0 the fighter, a0 the partner): no
+ * throw while any hold is up (+586, +773, the partner's +38, the round's 0x092E1228 +13 / +14,
+ * +702, +587, +592), unless 0x08877258 finds the 0x08A22AA0 range, or within 48 of the floor;
+ * else 1. */
+SFA_FUNC(08866CBC, throw_check_last) {
+    uint32_t x = c->r[16];
+    const uint32_t R = 0x092E1228u;
+    c->r[5] = (uint32_t)S8(x + 586);
+    c->r[6] = (uint32_t)S8(x + 773);
+    ARG(0) = (uint32_t)S8(ARG(0) + 38);
+    c->r[5] |= c->r[6];
+    c->r[7] = (uint32_t)S8(R + 14);
+    c->r[6] = (uint32_t)S8(R + 13);
+    c->r[8] = (uint32_t)S8(x + 702);
+    c->r[6] |= c->r[7];
+    c->r[5] |= c->r[6];
+    c->r[6] = (uint32_t)S8(x + 587);
+    ARG(0) |= c->r[8];
+    ARG(0) |= c->r[6];
+    ARG(0) |= c->r[5];
+    int ok = ARG(0) == 0;
+    if (ok) {
+        ARG(0) = (uint32_t)S8(x + 592);
+        c->r[5] = 0x08A20000u;
+        ok = ARG(0) == 0;
+    }
+    if (ok) {
+        ARG(0) = x; c->r[5] = 0x08A22AA0u;
+        f_08877258(c);
+        ok = c->r[2] != 0;
+    }
+    if (ok) {
+        c->r[5] = (uint32_t)S16(x + 132);
+        ARG(0) = (S16(x + 22) - (int32_t)c->r[5]) < 48;
+        ok = ARG(0) == 0;
+    }
+    c->r[2] = ok ? 1 : 0;
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+

@@ -140,3 +140,65 @@ SFA_FUNC(08805180, buttons_note_4000) {
     *B(0x08AD8FE4u) = (uint8_t)held;
 }
 
+
+
+void f_08804F50(Cpu *c);
+void f_088D7F18(Cpu *c);
+void f_088E3550(Cpu *c);
+
+/* The frame's input records (0x08E75C28, 8 bytes each: slot, present, buttons) for the three
+ * player slots, each handed to the input processor 0x08804F50 (the state 0x08E75BA0 + 0x2C
+ * slot): the local pad 0x08AD8FE0 to the slot 0x08AD8FE4 names, nothing to the others; skipped
+ * offline (0x088D7F18 0) while 0x088E3550 says the frame is not to run. hooks.c feeds pads 2 and
+ * 3 into the other slots. A 0x30 frame keeping s0..s3 and ra. */
+SFA_FUNC_WRAPPED(0880509C, input_records, hooks_input_records) {
+    c->r[29] -= 0x30;
+    uint32_t sp = c->r[29];
+    *W(sp + 16) = c->r[16];
+    *W(sp + 20) = c->r[17];
+    *W(sp + 24) = c->r[18];
+    *W(sp + 28) = c->r[19];
+    *W(sp + 32) = c->r[31];
+    f_088D7F18(c);
+    c->r[19] = 0x08E70000u;
+    if (c->r[2] == 0) {
+        f_088E3550(c);
+        if (c->r[2] != 0) goto out;
+        c->r[19] = 0x08E70000u;
+    }
+    c->r[19] = 0x08E75C28u;
+    c->r[5] = c->r[19];
+    c->r[18] = 1;
+    *H(c->r[5]) = 0;
+    *H(c->r[5] + 2) = 1;
+    c->r[17] = 0x08AE0000u;
+    c->r[6] = *B(0x08AD8FE4u);
+    ARG(0) = 0;
+    c->r[16] = 0x08E75BA0u;
+    if (c->r[6] == 0) ARG(0) = *W(0x08AD8FE0u);
+    *W(c->r[5] + 4) = ARG(0);
+    ARG(0) = c->r[16]; f_08804F50(c);
+    c->r[5] = c->r[19] + 8;
+    *H(c->r[5]) = 1;
+    *H(c->r[5] + 2) = 1;
+    c->r[6] = *B(0x08AD8FE4u);
+    c->r[7] = 1;
+    ARG(0) = 0;
+    if (c->r[6] == c->r[7]) ARG(0) = *W(0x08AD8FE0u);
+    *W(c->r[5] + 4) = ARG(0);
+    ARG(0) = c->r[16] + 0x2C; f_08804F50(c);
+    c->r[5] = c->r[19] + 0x10;
+    ARG(0) = 2;
+    *H(c->r[5]) = 2;
+    *H(c->r[5] + 2) = 1;
+    *W(c->r[5] + 4) = 0;
+    ARG(0) = c->r[16] + 0x58; f_08804F50(c);
+out:
+    c->r[16] = *W(sp + 16);
+    c->r[17] = *W(sp + 20);
+    c->r[18] = *W(sp + 24);
+    c->r[19] = *W(sp + 28);
+    c->r[31] = *W(sp + 32);
+    c->r[29] += 0x30;
+}
+

@@ -1028,3 +1028,47 @@ SFA_FUNC(08893E78, menu_page_tail_b) {
     c->r[29] += 0x10;
 }
 
+
+
+void f_088054F0(Cpu *c);
+void f_0880B6CC(Cpu *c);
+void f_08837690(Cpu *c);
+void f_08887AFC(Cpu *c);
+void f_089E32CC(Cpu *c);
+void f_089E3E00(Cpu *c);
+
+/* Waits for the 0x089E32CC load to finish (-1 while it runs), the 0x088054F0 (1) frame wait
+ * between polls, with s1 the -1 it compares against. */
+static void wait_load(Cpu *c, uint32_t ra_wait, uint32_t ra_poll) {
+    c->r[17] = 0xFFFFFFFFu;
+    do {
+        ARG(0) = 1; c->r[31] = ra_wait; f_088054F0(c);
+        c->r[31] = ra_poll; f_089E32CC(c);
+    } while (c->r[2] == c->r[17]);
+}
+
+/* Tail of a load step in its parent's 0x20 frame (s0 the scene): with a0 1 the loader runs and
+ * is waited for, then 0x09523C69 -1, the scene's +4 3 and 0x09525880 0xF; the screen draws
+ * (0x08837690, 0x08887AFC, 0x0880B6CC). */
+SFA_FUNC(0888D530, load_then_scene) {
+    c->r[5] = 1;
+    if (ARG(0) == c->r[5]) {
+        f_089E3E00(c);
+        wait_load(c, 0x0888D550u, 0x0888D558u);
+        c->r[5] = 0x09523C60u;
+        ARG(0) = 0xFFFFFFFFu;
+        *B(0x09523C60u + 9) = 0xFF;
+        *H(c->r[16] + 4) = 3;
+        ARG(0) = 0xF;
+        c->r[5] = 0x09520000u;
+        *B(0x09525880u) = 0xF;
+    }
+    f_08837690(c);
+    f_08887AFC(c);
+    f_0880B6CC(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+

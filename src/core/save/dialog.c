@@ -339,6 +339,8 @@ void f_08816FBC(Cpu *c);
 
 /* Two ways out of a routine with s0..s5 kept in a 0x30 frame. */
 static void tail_s0_s5_frame30(Cpu *c) {
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28); c->r[20] = *W(c->r[29] + 32); c->r[21] = *W(c->r[29] + 36);
     c->r[31] = *W(c->r[29] + 40);
     c->r[29] += 0x30;
 }
@@ -484,20 +486,21 @@ static void frame_s0_out(Cpu *c) {
  * any other step, 0x0887C4CC (0, 0x2F, 0xC0), +2 = 5, +9 = 1 and step 1 (0x20 frame). */
 SFA_FUNC(088188A8, by_buttons_8180_step_88a8) {
     c->r[29] -= 0x20;
-    ARG(1) = *W(0x08B014D8u);
+    c->r[5] = *W(0x08B014D8u);
     *W(c->r[29] + 16) = c->r[16];
-    ARG(0) = ARG(1) & 0x8180;
+    c->r[16] = ARG(0);
+    ARG(0) = c->r[5] & 0x8180;
     *W(c->r[29] + 20) = c->r[31];
     if (ARG(0) != 0) {
         ARG(0) = (uint32_t)S8(c->r[16] + 4);
-        ARG(1) = 0x13;
+        c->r[5] = 0x13;
         int other = ARG(0) != 0x13;
         ARG(0) = 0;
         if (other) {
-            ARG(1) = 0x2F;
-            ARG(2) = 0xC0; f_0887C4CC(c);
+            c->r[5] = 0x2F;
+            c->r[6] = 0xC0; f_0887C4CC(c);
             ARG(0) = 5;
-            ARG(1) = 1;
+            c->r[5] = 1;
             *B(c->r[16] + 2) = 5;
             *B(c->r[16] + 9) = 1;
             *B(c->r[16] + 4) = 1;
@@ -767,15 +770,17 @@ out:
 SFA_FUNC(08817720, rec_message_reset) {
     c->r[29] -= 0x30;
     *W(c->r[29] + 32) = c->r[16];
+    c->r[16] = ARG(0);
     ARG(0) = 0x089FE0A4u;
-    ARG(1) = 2; ARG(2) = 0x78; ARG(3) = 5; c->r[8] = 0xB;
+    c->r[5] = 2; c->r[6] = 0x78; c->r[7] = 5; c->r[8] = 0xB;
     *W(c->r[29] + 36) = c->r[31];
     f_0880A6CC(c);
     ARG(0) = 0;
-    ARG(1) = 0; f_08817834(c);
+    c->r[5] = 0; f_08817834(c);
     ARG(0) = c->r[16]; f_088177A0(c);
     ARG(0) = 1;
     *B(c->r[16]) = (uint8_t)ARG(0);
+    c->r[16] = *W(c->r[29] + 32);
     c->r[31] = *W(c->r[29] + 36);
     c->r[29] += 0x30;
 }
@@ -790,15 +795,19 @@ void f_08817834(Cpu *c);
 SFA_FUNC(088176C0, rec_message_reset_1) {
     c->r[29] -= 0x30;
     *W(c->r[29] + 32) = c->r[16];
+    c->r[16] = ARG(0);
     ARG(0) = 0x089FE098u;
-    ARG(1) = 2; ARG(2) = 0x78; ARG(3) = 5; c->r[8] = 0xB;
+    c->r[5] = 2; c->r[6] = 0x78; c->r[7] = 5; c->r[8] = 0xB;
     *W(c->r[29] + 36) = c->r[17];
     *W(c->r[29] + 40) = c->r[31];
     f_0880A6CC(c);
+    c->r[17] = 1;
     ARG(0) = 1;
-    ARG(1) = 0; f_08817834(c);
+    c->r[5] = 0; f_08817834(c);
     ARG(0) = c->r[16]; f_088177A0(c);
     *B(c->r[16]) = (uint8_t)c->r[17];
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[17] = *W(c->r[29] + 36);
     c->r[31] = *W(c->r[29] + 40);
     c->r[29] += 0x30;
 }
@@ -1015,10 +1024,12 @@ SFA_FUNC(08818A94, io_check_step) {
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 20) = c->r[17];
     *W(c->r[29] + 24) = c->r[31];
+    c->r[16] = ARG(0);
     f_08818BA4(c);
     ARG(0) = c->r[2];
-    ARG(1) = 0xFFFFFFFFu;
-    int fail = ARG(0) == ARG(1);
+    c->r[5] = 0xFFFFFFFFu;
+    int fail = ARG(0) == c->r[5];
+    c->r[17] = 1;
     if (fail) { *B(c->r[16] + 2) = 0; goto done; }
     if (ARG(0) != c->r[17]) goto done;
     ARG(0) = (uint32_t)S8(c->r[16] + 9);
@@ -1030,13 +1041,15 @@ SFA_FUNC(08818A94, io_check_step) {
         if (none) { *B(c->r[16] + 2) = (uint8_t)c->r[17]; *B(c->r[16] + 4) = (uint8_t)ARG(0); goto done; }
     }
     ARG(0) = 0;
-    ARG(1) = 2; f_08816B74(c);
+    c->r[5] = 2; f_08816B74(c);
     {
         int none = c->r[2] == 0;
         ARG(0) = 0x35;
         if (none) { *B(c->r[16] + 2) = (uint8_t)c->r[17]; *B(c->r[16] + 4) = (uint8_t)ARG(0); }
     }
 done:
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
     c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
@@ -1063,23 +1076,26 @@ void f_088D2B5C(Cpu *c);
 SFA_FUNC(08818094, dialog_loop_7820) {
     c->r[29] -= 0x30;
     *W(c->r[29] + 40) = c->r[18];
+    c->r[18] = 0x09523C60u;
     ARG(0) = 1;
     *W(c->r[29] + 32) = c->r[16];
     *W(c->r[29] + 36) = c->r[17];
     *B(c->r[18] + 8) = (uint8_t)ARG(0);
+    c->r[17] = 0x08A07820u;
+    c->r[16] = 0x089FE098u;
     *B(c->r[18] + 10) = (uint8_t)ARG(0);
     *W(c->r[29] + 44) = c->r[31];
     do {
         f_08818CB8(c);
         f_08816AE4(c);
-        ARG(1) = (uint32_t)S8(c->r[18] + 2) << 2;
-        ARG(1) += c->r[17];
-        ARG(1) = *W(ARG(1));
-        ARG(0) = c->r[18]; rt_call_indirect(c, ARG(1));
+        c->r[5] = (uint32_t)S8(c->r[18] + 2) << 2;
+        c->r[5] += c->r[17];
+        c->r[5] = *W(c->r[5]);
+        ARG(0) = c->r[18]; rt_call_indirect(c, c->r[5]);
         f_08887AFC(c);
         f_08837690(c);
         f_08818CD8(c);
-        ARG(0) = c->r[16]; ARG(1) = 2; ARG(2) = 0x78; ARG(3) = 5;
+        ARG(0) = c->r[16]; c->r[5] = 2; c->r[6] = 0x78; c->r[7] = 5;
         c->r[8] = 0xB; f_0880A6CC(c);
         f_088D2B5C(c);
         f_0880B6CC(c);
@@ -1090,6 +1106,9 @@ SFA_FUNC(08818094, dialog_loop_7820) {
     f_08822934(c);
     f_08823304(c);
     c->r[2] = (uint32_t)S8(c->r[18] + 11);
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[17] = *W(c->r[29] + 36);
+    c->r[18] = *W(c->r[29] + 40);
     c->r[31] = *W(c->r[29] + 44);
     c->r[29] += 0x30;
 }
@@ -1100,20 +1119,23 @@ SFA_FUNC(08818094, dialog_loop_7820) {
 SFA_FUNC(088186F8, dialog_loop_7844) {
     c->r[29] -= 0x30;
     *W(c->r[29] + 40) = c->r[18];
+    c->r[18] = 0x09523C60u;
     *W(c->r[29] + 32) = c->r[16];
     *W(c->r[29] + 36) = c->r[17];
+    c->r[17] = 0x08A07844u;
+    c->r[16] = 0x089FE0B0u;
     *B(c->r[18] + 2) = 0;
     *W(c->r[29] + 44) = c->r[31];
     do {
         f_08818CB8(c);
         f_08816AE4(c);
-        ARG(1) = (uint32_t)S8(c->r[18] + 2) << 2;
-        ARG(1) += c->r[17];
-        ARG(1) = *W(ARG(1));
-        ARG(0) = c->r[18]; rt_call_indirect(c, ARG(1));
+        c->r[5] = (uint32_t)S8(c->r[18] + 2) << 2;
+        c->r[5] += c->r[17];
+        c->r[5] = *W(c->r[5]);
+        ARG(0) = c->r[18]; rt_call_indirect(c, c->r[5]);
         f_08887AFC(c);
         f_08837690(c);
-        ARG(0) = c->r[16]; ARG(1) = 2; ARG(2) = 0x88; ARG(3) = 5;
+        ARG(0) = c->r[16]; c->r[5] = 2; c->r[6] = 0x88; c->r[7] = 5;
         c->r[8] = 0xB; f_0880A6CC(c);
         f_088D2B5C(c);
         f_08818CD8(c);
@@ -1125,6 +1147,9 @@ SFA_FUNC(088186F8, dialog_loop_7844) {
     f_08822934(c);
     f_08823304(c);
     f_08816F5C(c);
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[17] = *W(c->r[29] + 36);
+    c->r[18] = *W(c->r[29] + 40);
     c->r[31] = *W(c->r[29] + 44);
     c->r[29] += 0x30;
 }
@@ -1143,17 +1168,19 @@ void f_08818BA4(Cpu *c);
 SFA_FUNC(08818918, io_check_step_msg) {
     c->r[29] -= 0x30;
     *W(c->r[29] + 32) = c->r[16];
+    c->r[16] = ARG(0);
     *W(c->r[29] + 36) = c->r[17];
     ARG(0) = 0x08A00000u;
-    ARG(1) = 1; ARG(2) = 0x68; ARG(3) = 0xCA; c->r[8] = 0xB;
+    c->r[17] = 1;
+    c->r[5] = 1; c->r[6] = 0x68; c->r[7] = 0xCA; c->r[8] = 0xB;
     *W(c->r[29] + 40) = c->r[31];
     ARG(0) += 0xFFFFE0B8u; f_0880A6CC(c);
-    ARG(0) = 0; ARG(1) = 0x98;
-    ARG(2) = 0xB4; f_0880A7B0(c);
+    ARG(0) = 0; c->r[5] = 0x98;
+    c->r[6] = 0xB4; f_0880A7B0(c);
     ARG(0) = c->r[16]; f_08818BA4(c);
     ARG(0) = c->r[2];
-    ARG(1) = 0xFFFFFFFFu;
-    if (ARG(0) == ARG(1)) { *B(c->r[16] + 2) = 0; goto done; }
+    c->r[5] = 0xFFFFFFFFu;
+    if (ARG(0) == c->r[5]) { *B(c->r[16] + 2) = 0; goto done; }
     if (ARG(0) != c->r[17]) goto done;
     ARG(0) = (uint32_t)S8(c->r[16] + 9);
     if ((int32_t)ARG(0) < 0) { *B(c->r[16] + 2) = 0; goto done; }
@@ -1164,13 +1191,15 @@ SFA_FUNC(08818918, io_check_step_msg) {
         if (none) { *B(c->r[16] + 2) = (uint8_t)c->r[17]; *B(c->r[16] + 4) = (uint8_t)ARG(0); goto done; }
     }
     ARG(0) = 0;
-    ARG(1) = 2; f_08816B74(c);
+    c->r[5] = 2; f_08816B74(c);
     {
         int none = c->r[2] == 0;
         ARG(0) = 0x35;
         if (none) { *B(c->r[16] + 2) = (uint8_t)c->r[17]; *B(c->r[16] + 4) = (uint8_t)ARG(0); }
     }
 done:
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[17] = *W(c->r[29] + 36);
     c->r[31] = *W(c->r[29] + 40);
     c->r[29] += 0x30;
 }
@@ -1190,5 +1219,435 @@ SFA_FUNC(089E3E70, stick_present_done) { (void)c; }
 /* Tail of the save status fetch: the status byte at 0x08AD7CCD. */
 SFA_FUNC(089E3E9C, save_status_byte) {
     c->r[2] = *B(0x08AD7CCDu);
+}
+
+
+
+void f_08816FC4(Cpu *c);
+void f_089E3E70(Cpu *c);
+
+/* (o): a file object's open: +4 0x10, 0x08816FC4; with a handle the 0x089E3E70 check (0) and
+ * then +5 the handle, +11 -1, +2 3 and +4 0x12 (a nonzero result), or +2 0 and +11 1. */
+SFA_FUNC(08818290, file_open_state) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 20) = c->r[16];
+    c->r[16] = ARG(0);
+    uint32_t o = c->r[16];
+    ARG(0) = 0x10;
+    *W(c->r[29] + 24) = c->r[31];
+    *B(o + 4) = 0x10;
+    f_08816FC4(c);
+    c->r[5] = c->r[2];
+    ARG(0) = 0xFFFFFFFFu;
+    if (c->r[5] != 0xFFFFFFFFu) {
+        *W(c->r[29] + 16) = c->r[5];
+        ARG(0) = 0;
+        f_089E3E70(c);
+        c->r[5] = *W(c->r[29] + 16);
+        ARG(0) = 0xFFFFFFFFu;
+        *B(o + 5) = (uint8_t)c->r[5];
+        if (c->r[5] != 0) {
+            c->r[5] = 3;
+            *B(o + 11) = 0xFF;
+            ARG(0) = 0x12;
+            *B(o + 2) = 3;
+            *B(o + 4) = 0x12;
+        } else {
+            ARG(0) = 1;
+            *B(o + 2) = 0;
+            *B(o + 11) = 1;
+        }
+    }
+    c->r[16] = *W(c->r[29] + 20);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_089E3E00(Cpu *c);
+
+/* 0x089E3E00 in a 0x10 frame. */
+SFA_FUNC(08816AC8, call_089E3E00) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[31];
+    f_089E3E00(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+
+
+void f_088054F0(Cpu *c);
+void f_089E32CC(Cpu *c);
+void f_089E3E00(Cpu *c);
+
+/* Waits for the 0x089E32CC load to finish (-1 while it runs), the 0x088054F0 (1) frame wait
+ * between polls, with s1 the -1 it compares against. */
+static void wait_load(Cpu *c, uint32_t ra_wait, uint32_t ra_poll) {
+    c->r[17] = 0xFFFFFFFFu;
+    do {
+        ARG(0) = 1; c->r[31] = ra_wait; f_088054F0(c);
+        c->r[31] = ra_poll; f_089E32CC(c);
+    } while (c->r[2] == c->r[17]);
+}
+
+/* Tail of a load step in its parent's 0x20 frame (s0 the state): with a0 1 the loader
+ * 0x089E3E00 runs and is waited for, then +4 the next screen (0x49, or 0x4A with +8 clear),
+ * +2 8 and +9 -1. */
+SFA_FUNC(08818024, load_then_screen) {
+    c->r[5] = 1;
+    if (ARG(0) == c->r[5]) {
+        f_089E3E00(c);
+        wait_load(c, 0x08818044u, 0x0881804Cu);
+        ARG(0) = (uint32_t)S8(c->r[16] + 8);
+        int none = ARG(0) == 0;
+        ARG(0) = 0x4A;
+        if (!none) ARG(0) = 0x49;
+        *B(c->r[16] + 4) = (uint8_t)ARG(0);
+        ARG(0) = 8;
+        c->r[5] = 0xFFFFFFFFu;
+        *B(c->r[16] + 2) = 8;
+        *B(c->r[16] + 9) = 0xFF;
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088054F0(Cpu *c);
+void f_089E0B64(Cpu *c);
+void f_089E32CC(Cpu *c);
+void f_089E3E00(Cpu *c);
+
+/* Tail of a load step in its parent's 0x20 frame (s0 the state): with a0 1 the screen goes
+ * black, the loader 0x089E3E00 runs and is waited for (0x088054F0 / 0x089E32CC), the screen
+ * fades in (0xFF000080 to 0xFF000010), +2 5, +9 -1 and +4 the next screen (0x49, or 0x4A with
+ * +8 clear). */
+SFA_FUNC(088185A4, load_fade_screen) {
+    c->r[5] = 1;
+    uint32_t go = ARG(0) == c->r[5];
+    ARG(0) = 0xFF000000u;
+    if (go) {
+        c->r[5] = 0xFF000000u; c->r[6] = 0xFF000000u;
+        f_089E0B64(c);
+        f_089E3E00(c);
+        c->r[17] = 0xFFFFFFFFu;
+        do {
+            ARG(0) = 1; f_088054F0(c);
+            f_089E32CC(c);
+            ARG(0) = 0xFF000000u;
+        } while (c->r[2] == c->r[17]);
+        ARG(0) = 0xFF000080u; c->r[5] = 0xFF000080u; c->r[6] = 0xFF000010u;
+        f_089E0B64(c);
+        uint32_t s = c->r[16];
+        *B(s + 2) = 5;
+        c->r[5] = 0xFFFFFFFFu;
+        ARG(0) = (uint32_t)S8(s + 8);
+        *B(s + 9) = 0xFF;
+        ARG(0) = ARG(0) != 0 ? 0x49 : 0x4A;
+        *B(s + 4) = (uint8_t)ARG(0);
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088054F0(Cpu *c);
+void f_08818BA4(Cpu *c);
+void f_089E32CC(Cpu *c);
+void f_089E3E00(Cpu *c);
+
+/* (state): a load step: 0x08818BA4's answer 1 runs the loader 0x089E3E00 and waits for it
+ * (0x088054F0 / 0x089E32CC), -1 goes straight on; then +4 the next screen (0x49, or 0x4A with
+ * +8 clear), +2 8 and +9 -1. Other answers do nothing. A 0x20 frame keeping s0 / s1. */
+SFA_FUNC(08817FEC, load_step_screen) {
+    c->r[29] -= 0x20;
+    uint32_t sp = c->r[29];
+    *W(sp + 16) = c->r[16];
+    *W(sp + 20) = c->r[17];
+    *W(sp + 24) = c->r[31];
+    uint32_t s = ARG(0);
+    f_08818BA4(c);
+    int32_t r = (int32_t)c->r[2];
+    ARG(0) = (uint32_t)r;
+    ARG(1) = 1;
+    if (r >= 0) {
+        if (r != 1) goto out;
+        f_089E3E00(c);
+        do {
+            ARG(0) = 1; f_088054F0(c);
+            f_089E32CC(c);
+        } while (c->r[2] == c->r[17]);
+    } else {
+        ARG(0) = r < -1;
+        if (ARG(0) != 0) goto out;
+    }
+    ARG(0) = S8(s + 8) != 0 ? 0x49 : 0x4A;
+    *B(s + 4) = (uint8_t)ARG(0);
+    ARG(0) = 8;
+    ARG(1) = 0xFFFFFFFFu;
+    *B(s + 2) = 8;
+    *B(s + 9) = 0xFF;
+out:
+    c->r[31] = *W(sp + 24);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088054F0(Cpu *c);
+void f_08818BA4(Cpu *c);
+void f_089E0B64(Cpu *c);
+void f_089E32CC(Cpu *c);
+void f_089E3E00(Cpu *c);
+
+/* (state): a load step with a fade: 0x08818BA4's answer 1 blacks the screen, runs the loader
+ * 0x089E3E00 and waits for it, then fades in (0xFF000080 to 0xFF000010); -1 goes straight on;
+ * then +2 5, +9 -1 and +4 the next screen (0x49, or 0x4A with +8 clear). Other answers do
+ * nothing. A 0x20 frame keeping s0 / s1. */
+SFA_FUNC(0881856C, load_step_fade) {
+    c->r[29] -= 0x20;
+    uint32_t sp = c->r[29];
+    *W(sp + 16) = c->r[16];
+    *W(sp + 20) = c->r[17];
+    *W(sp + 24) = c->r[31];
+    uint32_t s = ARG(0);
+    f_08818BA4(c);
+    int32_t r = (int32_t)c->r[2];
+    ARG(0) = (uint32_t)r;
+    ARG(1) = 1;
+    if (r >= 0) {
+        ARG(0) = 0xFF000000u;
+        if (r != 1) goto out;
+        ARG(1) = 0xFF000000u; ARG(2) = 0xFF000000u;
+        f_089E0B64(c);
+        f_089E3E00(c);
+        do {
+            ARG(0) = 1; f_088054F0(c);
+            f_089E32CC(c);
+            ARG(0) = 0xFF000000u;
+        } while (c->r[2] == c->r[17]);
+        ARG(0) = 0xFF000080u; ARG(1) = 0xFF000080u; ARG(2) = 0xFF000010u;
+        f_089E0B64(c);
+    } else {
+        ARG(0) = r < -1;
+        if (ARG(0) != 0) goto out;
+    }
+    *B(s + 2) = 5;
+    ARG(1) = 0xFFFFFFFFu;
+    ARG(0) = (uint32_t)S8(s + 8);
+    *B(s + 9) = 0xFF;
+    ARG(0) = ARG(0) != 0 ? 0x49 : 0x4A;
+    *B(s + 4) = (uint8_t)ARG(0);
+out:
+    c->r[31] = *W(sp + 24);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_089E3248(Cpu *c);
+void hle_sceUtilitySavedataInitStart(Cpu *c);
+
+/* The save data size check's start (mode 7 on the parameters 0x08D5C7C0 from 0x089E3248):
+ * -1 when it does not start, else the state 0x08AD3D38 0x101 and 0. */
+SFA_FUNC(089E3E00, savedata_size_start) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    const uint32_t prm = 0x08D5C7C0u;
+    ARG(0) = prm;
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(1) = 0;
+    f_089E3248(c);
+    *W(prm + 48) = 7;
+    ARG(0) = prm; hle_sceUtilitySavedataInitStart(c);
+    uint32_t neg = c->r[2] & 0x80000000u;
+    if (neg) c->r[2] = 0xFFFFFFFFu;
+    else {
+        *W(0x08AD3D38u) = 0x101;
+        c->r[2] = 0;
+    }
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088054F0(Cpu *c);
+void f_089E3158(Cpu *c);
+void f_089E32CC(Cpu *c);
+void f_089E36D0(Cpu *c);
+void hle_sceUtilitySavedataInitStart(Cpu *c);
+
+/* The save data load: the parameters 0x08D653F0 (0x089E36D0 with 0x089E3158's name, the
+ * 0x200-byte buffer 0x08D659F0) start the dialog, which is waited for (0x088054F0 /
+ * 0x089E32CC). 0 when it loaded, -251 when there is no save (0xF7), else 0xFFFF0000. A 0x20
+ * frame keeping s0 / s1. */
+SFA_FUNC(089E372C, savedata_load) {
+    c->r[29] -= 0x20;
+    uint32_t sp = c->r[29];
+    *W(sp + 16) = c->r[16];
+    const uint32_t prm = 0x08D653F0u;
+    c->r[16] = prm;
+    *W(sp + 20) = c->r[17];
+    *W(sp + 24) = c->r[31];
+    f_089E3158(c);
+    ARG(0) = prm; c->r[5] = c->r[2]; c->r[6] = 0x08D659F0u; c->r[7] = 0x200;
+    f_089E36D0(c);
+    ARG(0) = prm; hle_sceUtilitySavedataInitStart(c);
+    c->r[17] = 0xFFFFFFFFu;
+    do {
+        ARG(0) = 1; f_088054F0(c);
+        f_089E32CC(c);
+    } while (c->r[2] == c->r[17]);
+    ARG(0) = *W(prm + 48);
+    if (ARG(0) != 0) c->r[2] = 0xFFFF0000u;
+    else {
+        c->r[16] = *W(prm + 28);
+        ARG(0) = 0xF7;
+        if (c->r[16] == 0) c->r[2] = 0;
+        else if (c->r[16] != 0xF7) c->r[2] = 0xFFFF0000u;
+        else c->r[2] = 0xFFFFFF05u;
+    }
+    c->r[16] = *W(sp + 16);
+    c->r[17] = *W(sp + 20);
+    c->r[31] = *W(sp + 24);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088054F0(Cpu *c);
+void f_08816AC8(Cpu *c);
+void f_08816FC4(Cpu *c);
+
+/* Starts the loader (0x08816AC8) and waits a frame at a time until 0x08816FC4 answers. */
+SFA_FUNC(08818B5C, load_start_wait) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    f_08816AC8(c);
+    for (;;) {
+        f_08816FC4(c);
+        if (c->r[2] != c->r[16]) break;
+        ARG(0) = 1; f_088054F0(c);
+    }
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+#define PRESSED 0x08B014D8u   /* the pads' newly pressed buttons */
+
+void f_0887C4CC(Cpu *c);
+
+/* (t): the save / load task's result shown (state 4; t +5 the result, +8 the mode): on any of
+ * 0x8180 pressed, state 5 for a success; 4 (a full card) message 0x50 and state 0xB; a failure
+ * message 0x4A (or 0x49 while saving, +8) and state 8 (+9 -1 the cursor). sysdata.c moves a
+ * "Load / Save completed." on by itself. */
+SFA_FUNC_WRAPPED(08817C10, save_result_wait, sysdata_result_shown) {
+    uint32_t t = ARG(0);
+    ARG(1) = *W(PRESSED) & 0x8180;
+    if (ARG(1) == 0) return;
+    ARG(1) = (uint32_t)S8(t + 5);
+    ARG(2) = 4;
+    if ((int32_t)ARG(1) > 0) {
+        int full = ARG(1) == ARG(2);
+        ARG(1) = 0x50;
+        if (full) {
+            *B(t + 4) = 0x50;
+            ARG(1) = 0xFFFFFFFFu;
+            *B(t + 2) = 0xB;
+            *B(t + 9) = 0xFF;
+            return;
+        }
+    } else {
+        int failed = (int32_t)ARG(1) < 0;
+        ARG(1) = 5;
+        if (!failed) { *B(t + 2) = 5; return; }
+    }
+    ARG(1) = (uint32_t)S8(t + 8);
+    ARG(1) = ARG(1) == 0 ? 0x4A : 0x49;
+    *B(t + 4) = (uint8_t)ARG(1);
+
+    *B(t + 2) = 8;
+    *B(t + 9) = 0xFF;
+}
+
+/* (q): a Yes / No question's cursor (q +9: 1 Yes, -1 No), with its sounds (0x0887C4CC): 0x8 to
+ * Yes, 0x4 to No; 0x100 cancels (-1), 0x8080 answers with the cursor (0 when none). The cursor
+ * is cleared after. sysdata.c answers the load questions Yes by itself. A 0x20 frame keeping
+ * s0..s2 and ra. */
+SFA_FUNC_WRAPPED(08818BA4, yes_no_question, sysdata_question) {
+    c->r[29] -= 0x20;
+    uint32_t sp = c->r[29];
+    *W(sp + 16) = c->r[16];
+    *W(sp + 20) = c->r[17];
+    uint32_t q = ARG(0);
+    ARG(0) = *W(PRESSED);
+    *W(sp + 24) = c->r[18];
+    ARG(1) = ARG(0) & 0x8;
+    *W(sp + 28) = c->r[31];
+    {
+        int yes = ARG(1) != 0;
+        ARG(1) = ARG(0) & 0x4;
+        if (yes) {
+            ARG(1) = (uint32_t)S8(q + 9);
+            int there = ARG(1) == c->r[18];
+            ARG(1) = ARG(0) & 0x4;
+            if (!there) {
+                ARG(0) = 0; ARG(1) = 0x38; ARG(2) = 0xC0;
+                f_0887C4CC(c);
+                *B(q + 9) = (uint8_t)c->r[18];
+                ARG(0) = *W(PRESSED);
+                ARG(1) = ARG(0) & 0x4;
+            }
+        }
+    }
+    {
+        int no = ARG(1) != 0;
+        ARG(1) = ARG(0) & 0x100;
+        if (no) {
+            ARG(1) = (uint32_t)S8(q + 9);
+            int there = ARG(1) == c->r[18];
+            ARG(1) = ARG(0) & 0x100;
+            if (!there) {
+                ARG(0) = 0; ARG(1) = 0x38; ARG(2) = 0xC0;
+                f_0887C4CC(c);
+                *B(q + 9) = (uint8_t)c->r[18];
+                ARG(0) = *W(PRESSED);
+                ARG(1) = ARG(0) & 0x100;
+            }
+        }
+    }
+    {
+        int cancel = ARG(1) != 0;
+        ARG(0) &= 0x8080;
+        if (cancel) {
+            ARG(0) = 0; ARG(1) = 0x2F; ARG(2) = 0xC0;
+            f_0887C4CC(c);
+            *B(q + 9) = 0;
+            c->r[2] = 0xFFFFFFFFu;
+        } else {
+            int answer = ARG(0) != 0;
+            ARG(0) = 0;
+            if (answer) {
+                ARG(1) = 0x39; ARG(2) = 0xC0;
+                f_0887C4CC(c);
+                c->r[2] = (uint32_t)S8(q + 9);
+                *B(q + 9) = 0;
+            } else c->r[2] = 0;
+        }
+    }
+    c->r[31] = *W(sp + 28);
+    c->r[29] += 0x20;
 }
 

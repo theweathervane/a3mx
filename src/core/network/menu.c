@@ -481,14 +481,15 @@ SFA_FUNC(088ED6D4, end_if_e3fd0_and_5916) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
     f_088E3FD0(c);
     ARG(0) = 1;
-    ARG(1) = 0x08E70000u;
+    c->r[5] = 0x08E70000u;
     if (c->r[2] == 1) {
-        ARG(1) = *H(0x08E75910u + 6);
-        if (ARG(1) == 1) { ARG(0) = c->r[16]; f_08821424(c); }
+        c->r[5] = *H(0x08E75910u + 6);
+        if (c->r[5] == 1) { ARG(0) = c->r[16]; f_08821424(c); }
     }
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -497,7 +498,7 @@ SFA_FUNC(088ED6D4, end_if_e3fd0_and_5916) {
 void f_0882196C(Cpu *c);
 
 static void tail_s0_s1(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 24);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
 
@@ -505,14 +506,16 @@ static void tail_s0_s1(Cpu *c) {
  * s1 kept, 0x20 frame). Two copies. */
 static void picture_once(Cpu *c, uint32_t pic, uint32_t back) {
     c->r[29] -= 0x20;
-    ARG(1) = *B(ARG(0) + 6);
+    c->r[5] = *B(ARG(0) + 6);
     *W(c->r[29] + 20) = c->r[17];
-    ARG(2) = 1;
+    c->r[6] = 1;
+    c->r[17] = 1;
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 24) = c->r[31];
-    if (ARG(1) != ARG(2)) {
+    c->r[16] = ARG(0);
+    if (c->r[5] != c->r[6]) {
         ARG(0) = 0x08A3F740u;
-        ARG(1) = *W(pic);
+        c->r[5] = *W(pic);
         ARG(0) = c->r[16];
         c->r[31] = back; f_0882196C(c);
         *B(c->r[16] + 6) = (uint8_t)c->r[17];
@@ -586,16 +589,18 @@ void f_088EB790(Cpu *c);
  * 0x08A3F698 + o, 2, x, 0x60, 0xA when a0's +46 is set, else 0xB), then +129 = 1 and +93 cleared unless
  * 0x088EB790 (n) says so. Two copies. */
 static void tail_a6cc_by_46_b790_at(Cpu *c, int o, uint32_t x, uint32_t n, uint32_t bA, uint32_t bB, uint32_t b790) {
-    ARG(1) = (uint32_t)S8(ARG(0) + 46);
+    c->r[5] = (uint32_t)S8(ARG(0) + 46);
     ARG(0) = *W(0x08A3F698u + o);
-    uint32_t k = ARG(1) != 0 ? 0xA : 0xB, back = ARG(1) != 0 ? bA : bB;
-    ARG(1) = 2;
-    ARG(2) = x;
-    ARG(3) = 0x60;
+    uint32_t k = c->r[5] != 0 ? 0xA : 0xB, back = c->r[5] != 0 ? bA : bB;
+    c->r[5] = 2;
+    c->r[6] = x;
+    c->r[7] = 0x60;
     c->r[8] = k; c->r[31] = back; f_0880A6CC(c);
     ARG(0) = n; c->r[31] = b790; f_088EB790(c);
     int yes = c->r[2] != 0;
+    ARG(0) = 1;
     if (!yes) { *B(c->r[16] + 129) = 1; *B(c->r[16] + 93) = 0; }
+    c->r[16] = *W(c->r[29] + 32);
     c->r[31] = *W(c->r[29] + 36);
     c->r[29] += 0x30;
 }
@@ -613,25 +618,27 @@ void f_088EB790(Cpu *c);
  * 0x0880A6CC (the word at 0x08A3F698 + w, 2, x, 0x70, 11 when the record's +46 is 1, else 10); then
  * unless 0x088EB790 (n) says so, s0's +129 = 1 and +93 cleared. Two copies. */
 static void tail_a6cc_by_46_at(Cpu *c, uint32_t w, uint32_t x, uint32_t n, const uint32_t *b) {
-    ARG(1) = (int32_t)ARG(1) < 2;
-    if (ARG(1) != 0) {
-        ARG(1) = (uint32_t)S8(ARG(0) + 46);
+    c->r[5] = (int32_t)c->r[5] < 2;
+    if (c->r[5] != 0) {
+        c->r[5] = (uint32_t)S8(ARG(0) + 46);
         ARG(0) = 0x08A3F698u;
-        ARG(2) = 1;
-        int one = ARG(1) == 1;
+        c->r[6] = 1;
+        int one = c->r[5] == 1;
         ARG(0) = *W(ARG(0) + w);
-        ARG(1) = 2;
-        ARG(2) = x;
-        ARG(3) = 0x70;
+        c->r[5] = 2;
+        c->r[6] = x;
+        c->r[7] = 0x70;
         if (one) { c->r[8] = 0xB; c->r[31] = b[0]; f_0880A6CC(c); }
         else { c->r[8] = 0xA; c->r[31] = b[1]; f_0880A6CC(c); }
     }
     ARG(0) = n; c->r[31] = b[2]; f_088EB790(c);
     int yes = c->r[2] != 0;
+    ARG(0) = 1;
     if (!yes) {
         *B(c->r[16] + 129) = 1;
         *B(c->r[16] + 93) = 0;
     }
+    c->r[16] = *W(c->r[29] + 32);
     c->r[31] = *W(c->r[29] + 36);
     c->r[29] += 0x30;
 }
@@ -816,26 +823,27 @@ static void draw_choice_f698_at(Cpu *c, uint32_t w0, uint32_t x0, uint32_t w1, u
                                 const uint32_t *b) {
     c->r[29] -= 0x30;
     *W(c->r[29] + 32) = c->r[16];
-    ARG(1) = *B(c->r[16] + 92);
+    c->r[16] = ARG(0);
+    c->r[5] = *B(c->r[16] + 92);
     *W(c->r[29] + 36) = c->r[31];
     ARG(0) = 0x09523980u;
-    if (ARG(1) == 0) {
-        ARG(1) = (uint32_t)S8(ARG(0) + 46);
-        int lit = ARG(1) == 0;
+    if (c->r[5] == 0) {
+        c->r[5] = (uint32_t)S8(ARG(0) + 46);
+        int lit = c->r[5] == 0;
         ARG(0) = *W(0x08A3F698u + w0);
-        ARG(1) = 2;
-        ARG(2) = x0;
-        ARG(3) = 0x60;
+        c->r[5] = 2;
+        c->r[6] = x0;
+        c->r[7] = 0x60;
         c->r[8] = lit ? 0xB : 0xA; c->r[31] = lit ? b[0] : b[1]; f_0880A6CC(c);
     } else {
-        ARG(2) = 1;
-        if (ARG(1) == ARG(2)) {
-            ARG(1) = (uint32_t)S8(ARG(0) + 46);
-            int lit = ARG(1) == ARG(2);
+        c->r[6] = 1;
+        if (c->r[5] == c->r[6]) {
+            c->r[5] = (uint32_t)S8(ARG(0) + 46);
+            int lit = c->r[5] == c->r[6];
             ARG(0) = *W(0x08A3F698u + w1);
-            ARG(1) = 2;
-            ARG(2) = x1;
-            ARG(3) = 0x70;
+            c->r[5] = 2;
+            c->r[6] = x1;
+            c->r[7] = 0x70;
             c->r[8] = lit ? 0xB : 0xA; c->r[31] = lit ? b[2] : b[3]; f_0880A6CC(c);
         }
     }
@@ -846,6 +854,7 @@ static void draw_choice_f698_at(Cpu *c, uint32_t w0, uint32_t x0, uint32_t w1, u
         *B(c->r[16] + 129) = 1;
         *B(c->r[16] + 93) = 0;
     }
+    c->r[16] = *W(c->r[29] + 32);
     c->r[31] = *W(c->r[29] + 36);
     c->r[29] += 0x30;
 }

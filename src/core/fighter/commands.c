@@ -830,14 +830,14 @@ SFA_FUNC(0886A0F4, pressed_mk_hp_or_mp_hk) {
 /* (fighter): from its buttons (+752): 1 when `held` and 0x40 are set, or when `dir` and 0x200 are; else 0. */
 static void buttons_752(Cpu *c, uint32_t held, uint32_t dir) {
     ARG(0) = *H(ARG(0) + 752);
-    ARG(1) = ARG(0) & held;
-    if (ARG(1) != 0) {
-        ARG(1) = ARG(0) & 0x40;
-        if (ARG(1) != 0) { c->r[2] = 1; return; }
+    c->r[5] = ARG(0) & held;
+    if (c->r[5] != 0) {
+        c->r[5] = ARG(0) & 0x40;
+        if (c->r[5] != 0) { c->r[2] = 1; return; }
     }
-    ARG(1) = ARG(0) & dir;
+    c->r[5] = ARG(0) & dir;
     c->r[2] = 0;
-    if (ARG(1) == 0) return;
+    if (c->r[5] == 0) return;
     ARG(0) &= 0x200;
     if (ARG(0) != 0) c->r[2] = 1;
 }
@@ -1072,7 +1072,7 @@ void f_08868208(Cpu *c);
 void f_0886892C(Cpu *c);
 
 static void tail_s0_s1(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 24);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
 
@@ -1191,12 +1191,15 @@ SFA_FUNC(08869F90, check_9c88_9e20) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
     f_08869C88(c);
     ARG(0) = c->r[16];
     if (c->r[2] != 0) { f_08869FC4(c); return; }
+    c->r[16] = 0;
     f_08869E20(c);
-    if (c->r[2] != 0)
+    if (c->r[2] != 0) c->r[16] = 1;
     c->r[2] = c->r[16];
+    c->r[16] = *W(c->r[29] + 16);
     c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
@@ -1211,14 +1214,17 @@ SFA_FUNC(08869F34, either_9be0_9c34) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
     f_08869BE0(c);
     ARG(0) = c->r[16];
     if (c->r[2] != 0) c->r[2] = 1;
     else {
+        c->r[16] = 0;
         f_08869C34(c);
-        if (c->r[2] != 0)
+        if (c->r[2] != 0) c->r[16] = 1;
         c->r[2] = c->r[16];
     }
+    c->r[16] = *W(c->r[29] + 16);
     c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
@@ -1233,9 +1239,11 @@ void f_0886A144(Cpu *c);
 SFA_FUNC(08869D18, check_7c84_a144_70) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
     *W(c->r[29] + 20) = c->r[17];
+    c->r[17] = *H(c->r[16] + 752);
     *W(c->r[29] + 24) = c->r[31];
-    ARG(1) = 0x81; f_08867C84(c);
+    c->r[5] = 0x81; f_08867C84(c);
     if (c->r[2] != 0) c->r[2] = 1;
     else {
         ARG(0) = c->r[16]; f_0886A144(c);
@@ -1244,6 +1252,8 @@ SFA_FUNC(08869D18, check_7c84_a144_70) {
         if (set) c->r[2] = 1;
         else { c->r[2] = ARG(0) ^ 0x70; c->r[2] = c->r[2] < 1u; }
     }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
     c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
@@ -1294,3 +1304,48 @@ done:
     c->r[29] += 0x20;
 }
 
+
+
+/* (f): a fighter's newly pressed buttons, one bit each (0x10..0x200, 0x4000, 0x8000 -> bits 0..7):
+ * in TRAINING (0x08E75982 2) its own +362 less +364, else its pad's (+775: 0..2) presses at
+ * 0x08E75BAC / 0x08E75BD8 / 0x08E75C04; none for no pad. playercfg.c adds L2 / R2. */
+SFA_FUNC_WRAPPED(08867794, fighter_new_presses, playercfg_new_presses) {
+    uint32_t f = ARG(0);
+    ARG(2) = (uint32_t)S8(0x08E75982u);
+    ARG(1) = 2;
+    c->r[2] = 0;
+    if (ARG(2) == ARG(1)) {
+        ARG(1) = *H(f + 364);
+        ARG(0) = *H(f + 362);
+        ARG(1) = ~ARG(1);
+        ARG(0) = (ARG(0) & ARG(1)) & 0xFFFF;
+        ARG(1) = ARG(0) & 0x10;
+    } else {
+        ARG(0) = (uint32_t)S8(f + 775);
+        if ((int32_t)ARG(0) > 0) {
+            int one = (int32_t)ARG(0) < 2;
+            ARG(0) = (int32_t)ARG(0) < 3;
+            if (one) ARG(0) = *W(0x08E75BD8u) & 0xFFFF;
+            else if (ARG(0) != 0) ARG(0) = *W(0x08E75C04u) & 0xFFFF;
+            else { ARG(1) = ARG(0) & 0x10; goto bits; }
+            ARG(1) = ARG(0) & 0x10;
+        } else if ((int32_t)ARG(0) < 0) {
+            ARG(1) = ARG(0) & 0x10;
+        } else {
+            ARG(0) = *W(0x08E75BACu) & 0xFFFF;
+            ARG(1) = ARG(0) & 0x10;
+        }
+    }
+bits:
+    /* one bit each, a1 the last button tested as the original leaves it */
+    if (ARG(1) != 0) c->r[2] = 1;
+    {
+        static const uint32_t pad[6] = { 0x20, 0x40, 0x80, 0x100, 0x200, 0x4000 };
+        for (int i = 0; i < 6; i++) {
+            ARG(1) = ARG(0) & pad[i];
+            if (ARG(1) != 0) c->r[2] = (c->r[2] | (2u << i)) & 0xFF;
+        }
+    }
+    ARG(0) &= 0x8000;
+    if (ARG(0) != 0) c->r[2] = (c->r[2] | 0x80) & 0xFF;
+}

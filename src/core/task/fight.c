@@ -1762,3 +1762,90 @@ SFA_FUNC(08831670, row_371_430_tail) {
     c->r[29] += 0x20;
 }
 
+
+
+void f_088054F0(Cpu *c);
+void f_08820C94(Cpu *c);
+void f_088235C0(Cpu *c);
+void f_08823674(Cpu *c);
+void f_088859C8(Cpu *c);
+void f_088D7FF4(Cpu *c);
+void f_088D80D8(Cpu *c);
+void f_088DBC7C(Cpu *c);
+void f_088E30FC(Cpu *c);
+void f_088E3550(Cpu *c);
+void f_088E3FF0(Cpu *c);
+
+/* The game's frame loop (s1 the game state, s0 the input; it never returns). Each pass, while
+ * 0x088E3550 reports a frame to run and no pause (+89 / +138 / +145) holds, the frame counter
+ * +32 moves and 0x088235C0 / 0x08820C94 run; then the frame's work (0x088D7FF4, 0x088DBC7C,
+ * 0x088E3FF0, 0x088859C8, 0x08823674, 0x088D80D8). When the next frame is not yet due, the
+ * wait 0x088054F0 (1) and the frame skip +36 -1 (0x088E30FC) come in, as the skip flag +36 and
+ * the input's +23 decide. The two entries are where the original branches in. */
+static void frame_loop_run(Cpu *c, uint32_t entry) {
+    uint32_t g = c->r[17], in = c->r[16];
+    if (entry == 0x088234C4u) { ARG(0) = (uint32_t)S8(g + 89); goto paused_test; }
+    ARG(0) = (uint32_t)S8(g + 36);
+    goto skip_test;
+    for (;;) {
+wait:
+        ARG(0) = 1; f_088054F0(c);
+        ARG(0) = 0xFFFFFFFFu;
+        *B(g + 36) = (uint8_t)ARG(0);
+        ARG(0) = g; f_088E30FC(c);
+again:
+        f_088E3550(c);
+        ARG(0) = (uint32_t)S8(g + 89);
+        if (c->r[2] != 0) {
+            int held = ARG(0) != 0 || (ARG(0) = (uint32_t)S8(g + 138)) != 0 || (ARG(0) = (uint32_t)S8(g + 145)) != 0;
+            ARG(0) = g;
+            if (!held) {
+                c->r[5] = (uint32_t)*B(g + 32) + 1;
+                *B(g + 32) = (uint8_t)c->r[5];
+                c->r[5] = in; f_088235C0(c);
+                f_08820C94(c);
+                ARG(0) = g;
+            }
+            goto work;
+        }
+paused_test:
+        {
+            int held = ARG(0) != 0 || (ARG(0) = (uint32_t)S8(g + 138)) != 0 || (ARG(0) = (uint32_t)S8(g + 145)) != 0;
+            if (!held) {
+                ARG(0) = (uint32_t)*B(g + 32) + 1;
+                *B(g + 32) = (uint8_t)ARG(0);
+            }
+            ARG(0) = g;
+            c->r[5] = in; f_088235C0(c);
+            f_08820C94(c);
+            ARG(0) = g;
+        }
+work:
+        c->r[5] = in; f_088D7FF4(c);
+        ARG(0) = g; c->r[5] = in; f_088DBC7C(c);
+        ARG(0) = in; f_088E3FF0(c);
+        f_088859C8(c);
+        ARG(0) = g; c->r[5] = in; f_08823674(c);
+        f_088D80D8(c);
+        f_088E3550(c);
+        if (c->r[2] != 0) {
+            if ((ARG(0) = (uint32_t)S8(g + 89)) != 0 || (ARG(0) = (uint32_t)S8(g + 138)) != 0
+                || (ARG(0) = (uint32_t)S8(g + 145)) != 0) goto wait;
+            ARG(0) = (uint32_t)S8(g + 36);
+            if (ARG(0) == 0) goto again;
+            ARG(0) = (uint32_t)S8(in + 23);
+            if (ARG(0) != 0) goto again;
+            goto wait;
+        }
+        ARG(0) = (uint32_t)S8(g + 36);
+skip_test:
+        if (ARG(0) == 0) goto again;
+        ARG(0) = (uint32_t)S8(in + 23);
+        if (ARG(0) == 0) goto wait;
+        goto again;
+    }
+}
+
+SFA_FUNC(088234C4, frame_loop_at_paused) { frame_loop_run(c, 0x088234C4u); }
+
+SFA_FUNC(088235A0, frame_loop_at_skip) { frame_loop_run(c, 0x088235A0u); }

@@ -398,6 +398,7 @@ SFA_FUNC(089E23E8, voice_bend_factor_set) {
 static void lib_fail_frame_d0(Cpu *c) {
     c->r[2] = 0xFFFFFFFFu;
     for (int k = 0; k < 8; k++) c->r[16 + k] = *W(c->r[29] + 168 + 4u * (uint32_t)k);
+    c->r[30] = *W(c->r[29] + 200);
     c->r[31] = *W(c->r[29] + 204);
     c->r[29] += 0xD0;
 }
@@ -512,4 +513,227 @@ SFA_FUNC(089E29F4, load_index_tail) {
     c->r[31] = *W(c->r[29] + 204);
     c->r[29] += 0xD0;
 }
+
+
+
+void f_089E298C(Cpu *c);
+void f_089E29C0(Cpu *c);
+void f_089E29F4(Cpu *c);
+void f_089F31AC(Cpu *c);
+void f_089F351C(Cpu *c);
+void hle_sceIoClose(Cpu *c);
+void hle_sceIoLseek(Cpu *c);
+void hle_sceIoOpen(Cpu *c);
+void hle_sceIoRead(Cpu *c);
+
+/* (name, magic, slot): a sound bank's two files for one of the seven slots (4612 bytes each
+ * from 0x08ACCEE0): the name formatted (0x089F31AC with 0x08AD3CF8) and, for the 'BSOS'
+ * magic, the header (+".0x08A01DB0" name) read into the slot when under 4096 bytes, then the
+ * data file (0x08A01DB8) checked against the slot's buffer (0x08ACCEB0 pairs: a fitting one
+ * goes on at 0x089E29F4, a missing one at 0x089E298C, a missing header at 0x089E29C0); one
+ * that does not fit gets its entry table (+4100.., the header's +24 entry: (+20 - +16 + 1)
+ * entries of +8 bytes from +0x20) and the count at +4096. Returns 0. A 0xD0 frame keeping
+ * s0..s7 and fp. */
+SFA_FUNC(089E27E0, sound_bank_load) {
+    c->r[29] -= 0xD0;
+    uint32_t sp = c->r[29];
+    *W(sp + 200) = c->r[30];
+    int32_t slot = (int32_t)(int8_t)c->r[6];
+    c->r[30] = (uint32_t)slot;
+    *W(sp + 168) = c->r[16];
+    *W(sp + 184) = c->r[20];
+    uint32_t magic = c->r[5];
+    c->r[16] = magic;
+    c->r[6] = ARG(0);
+    uint32_t path = sp + 0x20;
+    c->r[20] = path;
+    ARG(0) = path; c->r[5] = 0x08AD3CF8u;
+    *W(sp + 172) = c->r[17];
+    *W(sp + 176) = c->r[18];
+    *W(sp + 180) = c->r[19];
+    *W(sp + 188) = c->r[21];
+    *W(sp + 192) = c->r[22];
+    *W(sp + 196) = c->r[23];
+    *W(sp + 204) = c->r[31];
+    f_089F31AC(c);
+    ARG(0) = path; f_089F351C(c);
+    ARG(0) = 0x42534F53u;
+    c->r[22] = c->r[2];
+    if (magic != 0x42534F53u) goto out;
+    uint32_t off = (uint32_t)slot * 4612;
+    ARG(0) = off;
+    c->r[5] = 0x08ACCEE0u;
+    uint32_t sb = off + 0x08ACCEE0u;
+    c->r[23] = sb;
+    *W(sp + 164) = off;
+    *W(sb + 4096) = 0;
+    ARG(0) = slot < 7;
+    *W(sp + 160) = c->r[5];
+    if (ARG(0) == 0) goto out;
+    c->r[22] = sp + c->r[22] + 0x20;            /* the name's end */
+    ARG(0) = c->r[22]; c->r[5] = 0x08A01DB0u;
+    f_089F31AC(c);
+    c->r[21] = 0x020F0001u;
+    ARG(0) = path; c->r[5] = c->r[21]; c->r[6] = 0;
+    hle_sceIoOpen(c);
+    c->r[16] = c->r[2];
+    ARG(0) = 0x08AD0000u;
+    if ((int32_t)c->r[16] < 0) { f_089E29C0(c); return; }
+    c->r[19] = *W(0x08AD3D24u);
+    c->r[18] = *W(0x08AD3D20u);
+    ARG(0) = c->r[16]; c->r[7] = c->r[19]; c->r[6] = c->r[18]; c->r[8] = 2;
+    hle_sceIoLseek(c);
+    c->r[17] = c->r[2];
+    c->r[7] = c->r[19]; c->r[6] = c->r[18]; ARG(0) = c->r[16]; c->r[8] = 0;
+    hle_sceIoLseek(c);
+    ARG(0) = (int32_t)c->r[17] < 4096;
+    int fits = ARG(0) != 0;
+    ARG(0) = c->r[16];
+    if (fits) {
+        c->r[5] = c->r[23]; c->r[6] = c->r[17];
+        hle_sceIoRead(c);
+    }
+    ARG(0) = c->r[16]; hle_sceIoClose(c);
+    c->r[5] = 0x08A01DB8u;
+    ARG(0) = c->r[22];
+    f_089F31AC(c);
+    ARG(0) = path; c->r[5] = c->r[21]; c->r[6] = 0;
+    hle_sceIoOpen(c);
+    c->r[16] = c->r[2];
+    c->r[7] = c->r[19];
+    if ((int32_t)c->r[16] < 0) { f_089E298C(c); return; }
+    ARG(0) = c->r[16]; c->r[6] = c->r[18]; c->r[8] = 2;
+    hle_sceIoLseek(c);
+    c->r[17] = c->r[2];
+    c->r[7] = c->r[19]; ARG(0) = c->r[16]; c->r[6] = c->r[18]; c->r[8] = 0;
+    hle_sceIoLseek(c);
+    ARG(0) = 0x08ACCEB0u;
+    c->r[30] = ((uint32_t)slot << 3) + 0x08ACCEB0u;
+    ARG(0) = *W(c->r[30] + 4);
+    ARG(0) = (int32_t)c->r[17] < (int32_t)ARG(0);
+    if (ARG(0) != 0) { c->r[5] = *W(c->r[30]); f_089E29F4(c); return; }
+    ARG(0) = c->r[16]; hle_sceIoClose(c);
+    c->r[8] = *W(sp + 164);
+    ARG(0) = *W(c->r[23] + 24);
+    c->r[7] = *W(sp + 160);
+    c->r[16] = c->r[8] + ARG(0) + c->r[7];
+    c->r[5] = *W(c->r[16] + 20);
+    c->r[6] = *W(c->r[16] + 16);
+    ARG(0) = 0;
+    c->r[5] = c->r[5] - c->r[6] + 1;
+    *W(c->r[23] + 4096) = c->r[5];
+    c->r[23] = c->r[5];
+    c->r[5] = (int32_t)ARG(0) < (int32_t)c->r[23];
+    int any = c->r[5] != 0;
+    c->r[5] = c->r[16] + 0x20;
+    if (any) {
+        c->r[6] = c->r[8] + c->r[7];
+        do {
+            c->r[7] = *W(c->r[16] + 8);
+            int64_t m = (int64_t)(int32_t)c->r[7] * (int32_t)ARG(0);
+            c->lo = (uint32_t)m; c->hi = (uint32_t)((uint64_t)m >> 32);
+            ARG(0)++;
+            c->r[7] = (int32_t)ARG(0) < (int32_t)c->r[23];
+            c->r[8] = c->r[5] + c->lo;
+            *W(c->r[6] + 4100) = c->r[8];
+            c->r[6] += 4;
+        } while (c->r[7] != 0);
+    }
+out:
+    c->r[2] = 0;
+    c->r[16] = *W(sp + 168);
+    c->r[17] = *W(sp + 172);
+    c->r[18] = *W(sp + 176);
+    c->r[19] = *W(sp + 180);
+    c->r[20] = *W(sp + 184);
+    c->r[21] = *W(sp + 188);
+    c->r[22] = *W(sp + 192);
+    c->r[23] = *W(sp + 196);
+    c->r[30] = *W(sp + 200);
+    c->r[31] = *W(sp + 204);
+    c->r[29] += 0xD0;
+}
+
+
+void f_089E0540(Cpu *c);
+void f_089ED540(Cpu *c);
+void f_089EE210(Cpu *c);
+
+/* The sound banks' release (one bank of 0xA414 bytes at 0x08D52380: 128 voices of 0x148 bytes
+ * and the bank's buffers): each voice's data freed (+24 by 0x089EE210, +20 by 0x089E0540),
+ * then the bank's (+8 by 0x089ED540, +0 / +4 by 0x089E0540). Returns 0. A 0x30 frame keeping
+ * s0..s6; 0x089E1F14 enters at the bank's +4 clear. */
+static void bank_release_run(Cpu *c, int entry) {
+    if (entry) goto e_089E1F14;
+    c->r[29] -= 0x30;
+    {
+        uint32_t sp = c->r[29];
+        *W(sp + 20) = c->r[17];
+        c->r[17] = 0x08D52380u;
+        *W(sp + 16) = c->r[16];
+        *W(sp + 24) = c->r[18];
+        *W(sp + 28) = c->r[19];
+        *W(sp + 32) = c->r[20];
+        c->r[20] = 0;
+        c->r[19] = 0xA414;
+        c->r[18] = 0;
+        c->r[16] = c->r[17];
+        *W(sp + 36) = c->r[21];
+        *W(sp + 40) = c->r[22];
+        *W(sp + 44) = c->r[31];
+    }
+    for (;;) {
+        c->r[22] = 0;
+        c->r[21] = c->r[18] + c->r[17];
+        do {
+            ARG(0) = *W(c->r[21] + 20);
+            if (ARG(0) != 0) {
+                ARG(0) = *W(c->r[21] + 24);
+                f_089EE210(c);
+                ARG(0) = *W(c->r[21] + 20);
+                *W(c->r[21] + 24) = 0;
+                f_089E0540(c);
+                *W(c->r[21] + 20) = 0;
+            }
+            c->r[22]++;
+            ARG(0) = (int32_t)c->r[22] < 128;
+            c->r[21] += 0x148;
+        } while (ARG(0) != 0);
+        ARG(0) = *W(c->r[16]);
+        if (ARG(0) != 0) {
+            ARG(0) = *W(c->r[16] + 8);
+            f_089ED540(c);
+            ARG(0) = *W(c->r[16]);
+            *W(c->r[16] + 8) = 0;
+            f_089E0540(c);
+            *W(c->r[16]) = 0;
+        }
+        ARG(0) = *W(c->r[16] + 4);
+        if (ARG(0) != 0) {
+            f_089E0540(c);
+e_089E1F14:
+            *W(c->r[16] + 4) = 0;
+        }
+        c->r[20]++;
+        c->r[18] += c->r[19];
+        ARG(0) = (int32_t)c->r[20] < 1;
+        c->r[16] += c->r[19];
+        if (ARG(0) == 0) break;
+    }
+    c->r[2] = 0;
+    uint32_t sp = c->r[29];
+    c->r[16] = *W(sp + 16);
+    c->r[17] = *W(sp + 20);
+    c->r[18] = *W(sp + 24);
+    c->r[19] = *W(sp + 28);
+    c->r[20] = *W(sp + 32);
+    c->r[21] = *W(sp + 36);
+    c->r[22] = *W(sp + 40);
+    c->r[31] = *W(sp + 44);
+    c->r[29] += 0x30;
+}
+
+SFA_FUNC(089E1E64, sound_banks_release) { bank_release_run(c, 0); }
+
+SFA_FUNC(089E1F14, bank_release_loop) { bank_release_run(c, 1); }
 

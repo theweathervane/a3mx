@@ -3536,12 +3536,12 @@ void f_0892EA9C(Cpu *c);
    0x0887E7AC (a0, rec) (0x20 frame). Two requests. */
 static void request_e7ac(Cpu *c, gaddr rec, uint32_t kind, uint32_t back) {
     c->r[29] -= 0x20;
-    ARG(3) = 0x08B00000u;
+    c->r[7] = 0x08B00000u;
     c->r[8] = rec;
     c->r[9] = 1;
     *B(rec) = 0;
     *B(rec + 1) = 1;
-    ARG(3) = kind;
+    c->r[7] = kind;
     *H(rec + 4) = (uint16_t)ARG(1);
     *B(rec + 2) = (uint8_t)kind;
     *H(rec + 6) = (uint16_t)ARG(2);
@@ -3993,14 +3993,14 @@ SFA_FUNC(08882570, follow_owner_127_15c4_31c8) {
 /* Two copies: the object's (a0) +98 one up and, until it reaches the limit, +136 down by the step
  * (cleared below zero, left alone at exactly zero); with +136 at zero +128 one up. */
 static void fade_136_by_98_at(Cpu *c, uint32_t limit, uint32_t step) {
-    ARG(1) = *H(ARG(0) + 98);
-    if ((int32_t)ARG(1) < (int32_t)limit) {
-        ARG(1) = *B(ARG(0) + 136) - step;
-        if ((int32_t)ARG(1) > 0) *B(ARG(0) + 136) = (uint8_t)ARG(1);
-        if ((int32_t)ARG(1) < 0) *B(ARG(0) + 136) = 0;
+    c->r[5] = *H(ARG(0) + 98);
+    if ((int32_t)c->r[5] < (int32_t)limit) {
+        c->r[5] = *B(ARG(0) + 136) - step;
+        if ((int32_t)c->r[5] > 0) *B(ARG(0) + 136) = (uint8_t)c->r[5];
+        if ((int32_t)c->r[5] < 0) *B(ARG(0) + 136) = 0;
     }
-    ARG(1) = *B(ARG(0) + 136);
-    if (ARG(1) != 0) return;
+    c->r[5] = *B(ARG(0) + 136);
+    if (c->r[5] != 0) return;
     *B(ARG(0) + 128) = (uint8_t)(*B(ARG(0) + 128) + 1);
 }
 
@@ -4075,7 +4075,7 @@ void f_0887CA88(Cpu *c);
 void f_0887CAF4(Cpu *c);
 
 static void tail_s0_s1(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 24);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
 
@@ -4147,22 +4147,22 @@ SFA_FUNC(088820B4, anim_by_owner_caf4) {
 /* The step of a scroll layer: its +10/+11 speed (signed by +10) added to the half and, unless +1, wrapped
  * into the screen by span (adding span below lo, taking it off from top on); the half kept to 10 bits. */
 static void scroll_wrap(Cpu *c, uint32_t at, int32_t lo_add, int32_t top, uint32_t span) {
-    ARG(3) = (uint32_t)S8(ARG(0) + 10);
-    ARG(2) = *B(ARG(0) + 11);
-    if ((int32_t)ARG(3) < 0) ARG(2) = (uint32_t)(int32_t)(int16_t)(0 - ARG(2));
-    else ARG(2) = (uint32_t)(int32_t)(int16_t)(ARG(2) & 0xFF);
-    ARG(3) = (uint32_t)S16(ARG(0) + at);
+    c->r[7] = (uint32_t)S8(ARG(0) + 10);
+    c->r[6] = *B(ARG(0) + 11);
+    if ((int32_t)c->r[7] < 0) c->r[6] = (uint32_t)(int32_t)(int16_t)(0 - c->r[6]);
+    else c->r[6] = (uint32_t)(int32_t)(int16_t)(c->r[6] & 0xFF);
+    c->r[7] = (uint32_t)S16(ARG(0) + at);
     c->r[8] = *B(ARG(0) + 1);
-    ARG(2) = (uint32_t)(int32_t)(int16_t)(ARG(2) + ARG(3));
+    c->r[6] = (uint32_t)(int32_t)(int16_t)(c->r[6] + c->r[7]);
     if (c->r[8] == 0) {
-        if ((int32_t)ARG(2) < lo_add) ARG(2) += span;
-        ARG(3) = (uint32_t)(int32_t)(int16_t)ARG(2);
-        ARG(2) = ARG(3);
-        c->r[8] = (int32_t)ARG(2) < top;
-        if (c->r[8] == 0) ARG(2) = (uint32_t)(int32_t)(int16_t)(ARG(3) - span);
+        if ((int32_t)c->r[6] < lo_add) c->r[6] += span;
+        c->r[7] = (uint32_t)(int32_t)(int16_t)c->r[6];
+        c->r[6] = c->r[7];
+        c->r[8] = (int32_t)c->r[6] < top;
+        if (c->r[8] == 0) c->r[6] = (uint32_t)(int32_t)(int16_t)(c->r[7] - span);
     }
-    ARG(2) &= 0x3FF;
-    *H(ARG(0) + at) = (uint16_t)ARG(2);
+    c->r[6] &= 0x3FF;
+    *H(ARG(0) + at) = (uint16_t)c->r[6];
 }
 
 /* (layers): two scroll layers (+0x20, +0x30) stepped down (+4, wrapped over 0xF0) and three more
@@ -4182,25 +4182,25 @@ void f_0887C408(Cpu *c);
 /* A 0x2B spark of the given kind copying the fighter's look (+24 / +14 / +38 / +11 / +121, +88 it,
  * +86 5) at its place (+18) and floor (+132); 0 when none was made. */
 static uint32_t spark_on_floor(Cpu *c, uint32_t kind, uint32_t back) {
-    ARG(0) = 0x2B; ARG(1) = kind;
+    ARG(0) = 0x2B; c->r[5] = kind;
     c->r[31] = back; f_08822EAC(c);
     ARG(0) = c->r[2];
     if (ARG(0) == 0) return 0;
-    ARG(1) = *H(c->r[16] + 24);
-    *H(ARG(0) + 24) = (uint16_t)ARG(1);
-    ARG(1) = *B(c->r[16] + 14);
-    *B(ARG(0) + 14) = (uint8_t)ARG(1);
-    ARG(1) = (uint32_t)S16(c->r[16] + 38);
-    *H(ARG(0) + 38) = (uint16_t)ARG(1);
-    ARG(1) = *B(c->r[16] + 11);
-    *B(ARG(0) + 11) = (uint8_t)ARG(1);
-    ARG(1) = (uint32_t)S16(c->r[16] + 18);
-    *H(ARG(0) + 18) = (uint16_t)ARG(1);
-    ARG(1) = (uint32_t)S16(c->r[16] + 132);
-    *H(ARG(0) + 22) = (uint16_t)ARG(1);
-    ARG(1) = (uint32_t)S8(c->r[16] + 121);
+    c->r[5] = *H(c->r[16] + 24);
+    *H(ARG(0) + 24) = (uint16_t)c->r[5];
+    c->r[5] = *B(c->r[16] + 14);
+    *B(ARG(0) + 14) = (uint8_t)c->r[5];
+    c->r[5] = (uint32_t)S16(c->r[16] + 38);
+    *H(ARG(0) + 38) = (uint16_t)c->r[5];
+    c->r[5] = *B(c->r[16] + 11);
+    *B(ARG(0) + 11) = (uint8_t)c->r[5];
+    c->r[5] = (uint32_t)S16(c->r[16] + 18);
+    *H(ARG(0) + 18) = (uint16_t)c->r[5];
+    c->r[5] = (uint32_t)S16(c->r[16] + 132);
+    *H(ARG(0) + 22) = (uint16_t)c->r[5];
+    c->r[5] = (uint32_t)S8(c->r[16] + 121);
     *W(ARG(0) + 88) = c->r[16];
-    *B(ARG(0) + 121) = (uint8_t)ARG(1);
+    *B(ARG(0) + 121) = (uint8_t)c->r[5];
     *H(ARG(0) + 86) = (uint16_t)c->r[17];
     return 1;
 }
@@ -4267,12 +4267,14 @@ void f_0888239C(Cpu *c);
 static void kind_then_look(Cpu *c, uint32_t kind, uint32_t look, uint32_t b1, uint32_t b2) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
     ARG(0) = kind;
     *B(c->r[16] + 9) = (uint8_t)ARG(0);
     *W(c->r[29] + 20) = c->r[31];
     ARG(0) = c->r[16]; c->r[31] = b1; f_0888239C(c);
     ARG(0) = c->r[16];
-    ARG(1) = look; c->r[31] = b2; f_0887DF88(c);
+    c->r[5] = look; c->r[31] = b2; f_0887DF88(c);
+    c->r[16] = *W(c->r[29] + 16);
     c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }

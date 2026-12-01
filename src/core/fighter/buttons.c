@@ -227,23 +227,23 @@ SFA_FUNC(088688EC, fighter_pressed_4000_or_8000) {
 void f_088728B0(Cpu *c);
 
 static void tail_s0_s1(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 24);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
 
 /* (fighter): v0 = whether two or more of the three buttons a, b, d are held (or pressed) in +760 | +762. */
 static void two_of_three(Cpu *c, uint32_t a, uint32_t b, uint32_t d) {
-    ARG(2) = *H(ARG(0) + 760);
+    c->r[6] = *H(ARG(0) + 760);
     ARG(0) = *H(ARG(0) + 762);
-    ARG(1) = 0;
-    ARG(0) = (ARG(2) | ARG(0)) & 0xFFFF;
-    ARG(2) = ARG(0) & a;
-    if (ARG(2) != 0) ARG(1) = 1;
-    ARG(2) = ARG(0) & b;
-    if (ARG(2) != 0) ARG(1) = (ARG(1) + 1) & 0xFFFF;
+    c->r[5] = 0;
+    ARG(0) = (c->r[6] | ARG(0)) & 0xFFFF;
+    c->r[6] = ARG(0) & a;
+    if (c->r[6] != 0) c->r[5] = 1;
+    c->r[6] = ARG(0) & b;
+    if (c->r[6] != 0) c->r[5] = (c->r[5] + 1) & 0xFFFF;
     ARG(0) &= d;
-    if (ARG(0) != 0) ARG(1) = (ARG(1) + 1) & 0xFFFF;
-    c->r[2] = ((int32_t)ARG(1) < 2) ^ 1;
+    if (ARG(0) != 0) c->r[5] = (c->r[5] + 1) & 0xFFFF;
+    c->r[2] = ((int32_t)c->r[5] < 2) ^ 1;
 }
 
 SFA_FUNC(08869BE0, two_of_punches) { two_of_three(c, 0x10, 0x20, 0x40); }
@@ -275,7 +275,7 @@ void f_0882BB68(Cpu *c);
 void f_088D5E44(Cpu *c);
 
 static void tail_s0_s1_tails456(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 24);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
 
@@ -284,22 +284,24 @@ static void tail_s0_s1_tails456(Cpu *c) {
 SFA_FUNC(0882BA8C, by_5e44_or_57_bb68_or_b8ec) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = c->r[5];
     *W(c->r[29] + 20) = c->r[17];
     *W(c->r[29] + 24) = c->r[31];
-    f_088D5E44(c);
+    c->r[17] = ARG(0); f_088D5E44(c);
     int yes = c->r[2] != 0;
-    ARG(2) = 0x83F0;
+    c->r[6] = 0x83F0;
     if (yes) {
-        ARG(0) = c->r[17]; ARG(1) = c->r[16]; f_0882BB68(c);
+        ARG(0) = c->r[17]; c->r[5] = c->r[16]; f_0882BB68(c);
         tail_s0_s1_tails456(c);
         return;
     }
     ARG(0) = (uint32_t)S8(c->r[17] + 57);
-    ARG(1) = 3;
+    c->r[5] = 3;
     int three = ARG(0) == 3;
-    ARG(2) = 0x83F0;
-    if (three) { ARG(0) = c->r[17]; ARG(1) = c->r[16]; f_0882BB68(c); }
-    else { ARG(0) = c->r[17]; ARG(1) = c->r[16]; f_0882B8EC(c); }
+    c->r[6] = 0x83F0;
+    if (three) { ARG(0) = c->r[17]; c->r[5] = c->r[16]; f_0882BB68(c); }
+    else { ARG(0) = c->r[17]; c->r[5] = c->r[16]; f_0882B8EC(c); }
+    c->r[17] = c->r[2];
     c->r[2] = c->r[17];
     tail_s0_s1_tails456(c);
 }

@@ -1121,3 +1121,93 @@ out:
     c->r[29] += 0x40;
 }
 
+
+
+void f_0881CE4C(Cpu *c);
+void f_0887C6E4(Cpu *c);
+void f_089E11C8(Cpu *c);
+
+/* Tail of a palette set-up (s0 the palette buffer, s1 the first source, a0 the mode): modes 0 / 1
+ * copy s1 and the 0x09335A60 / 5A20 / 5A80 / 5B40 rows, mode 2 the 5A60 / 5AC0 / 5A80 / 5AE0 /
+ * 5B60 rows (0x089E11C8, 0x10 each, 0x20 for the fourth) to +0x100.. +0x280; then 0x092E0980 1,
+ * 0x0881CE4C (0, 1) and the 0x0887C6E4 music 0x107; s0..s2 and ra restored. */
+SFA_FUNC(088BC33C, palette_rows_copy) {
+    static const uint16_t dst[5] = { 0x100, 0x120, 0x140, 0x160, 0x280 };
+    static const uint8_t len[5] = { 0x10, 0x10, 0x10, 0x20, 0x10 };
+    static const uint16_t src01[5] = { 0, 0x5A60, 0x5A20, 0x5A80, 0x5B40 };
+    static const uint16_t src2[5] = { 0x5A60, 0x5AC0, 0x5A80, 0x5AE0, 0x5B60 };
+    int32_t mode = (int32_t)ARG(0);
+    c->r[5] = mode < 2;
+    if (mode < 3) {
+        uint32_t ra = mode < 2 ? 0x088BC368u : 0x088BC3D4u;
+        for (int i = 0; i < 5; i++) {
+            ARG(0) = c->r[16] + dst[i];
+            c->r[5] = mode < 2 && i == 0 ? c->r[17] : 0x09330000u + (mode < 2 ? src01[i] : src2[i]);
+            c->r[6] = len[i];
+            c->r[31] = ra + 0x14 * i;
+            f_089E11C8(c);
+        }
+    } else c->r[5] = 0x09330000u;
+    ARG(0) = 1;
+    c->r[5] = 0x092E0000u;
+    *W(0x092E0980u) = 1;
+    ARG(0) = 0; c->r[5] = 1; f_0881CE4C(c);
+    ARG(0) = 0x107; f_0887C6E4(c);
+    for (int k = 0; k < 3; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 28);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08892020(Cpu *c);
+void f_0889268C(Cpu *c);
+void f_08892A14(Cpu *c);
+void f_088935D8(Cpu *c);
+
+/* (m, d): a versus round's result: the round count +8 on; when the 2P side's +337 bit is in m's
+ * +53 the 2P fighter's +469..+472 and +478 are copied to the 1P fighter; both fighters'
+ * 0x0889268C and 0x088935D8 (1P, 2P); a negative 1P +474 runs 0x08892A14 (m, d), else each side's
+ * +474 picks 0x08892020 (it, 1) or +341 2. A 0x30 frame. */
+SFA_FUNC(088926F4, versus_round_result) {
+    c->r[29] -= 0x30;
+    uint32_t m = ARG(0);
+    *H(m + 8) = (uint16_t)(*H(m + 8) + 1);
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = 0x092E4338u;
+    c->r[6] = (uint32_t)S8(m + 53);
+    c->r[7] = 1u << ((uint32_t)S8(c->r[16] + 337) & 31);
+    *W(c->r[29] + 20) = c->r[17];
+    c->r[17] = 0x092E3EA0u;
+    *W(c->r[29] + 28) = c->r[19];
+    c->r[19] = m;
+    *W(c->r[29] + 24) = c->r[18];
+    *W(c->r[29] + 32) = c->r[31];
+    c->r[18] = c->r[5];
+    uint32_t p1 = c->r[17], p2 = c->r[16];
+    if (c->r[6] & c->r[7]) {
+        for (int k = 469; k <= 472; k++) *B(p1 + k) = (uint8_t)S8(p2 + k);
+        *H(p1 + 478) = *H(p2 + 478);
+    }
+    ARG(0) = p1; f_0889268C(c);
+    ARG(0) = p2; f_0889268C(c);
+    ARG(0) = p1; c->r[5] = p2; f_088935D8(c);
+    int32_t r1 = S8(p1 + 474);
+    if (r1 < 0) {
+        ARG(0) = c->r[19]; c->r[5] = c->r[18];
+        f_08892A14(c);
+    } else {
+        if (r1 != 0) { ARG(0) = p1; c->r[5] = 1; f_08892020(c); }
+        else { ARG(0) = 2; *B(p1 + 341) = 2; }
+        c->r[17] = (uint32_t)S8(p2 + 474);
+        if (c->r[17] != 0) { ARG(0) = p2; c->r[5] = 1; f_08892020(c); }
+        else { ARG(0) = 2; *B(p2 + 341) = 2; }
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+

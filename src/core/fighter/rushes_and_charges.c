@@ -689,7 +689,7 @@ void f_0886B68C(Cpu *c);
 void f_0886E3CC(Cpu *c);
 
 static void tail_s0_s1(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 24);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
 
@@ -742,18 +742,65 @@ static void state_table(Cpu *c, uint32_t at, int sgn, uint32_t tab, uint32_t bac
                         void (*after)(Cpu *), uint32_t b2) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
     ARG(0) = sgn ? (uint32_t)S8(c->r[16] + at) : *B(c->r[16] + at);
-    ARG(1) = tab;
+    c->r[5] = tab;
     ARG(0) <<= 2;
-    ARG(0) += ARG(1);
-    ARG(1) = *W(ARG(0));
+    ARG(0) += c->r[5];
+    c->r[5] = *W(ARG(0));
     *W(c->r[29] + 20) = c->r[31];
     ARG(0) = c->r[16];
-    c->r[31] = back; rt_call_indirect(c, ARG(1));
+    c->r[31] = back; rt_call_indirect(c, c->r[5]);
     ARG(0) = c->r[16]; c->r[31] = b2; after(c);
+    c->r[16] = *W(c->r[29] + 16);
     c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
 /* (obj): its state handler (0x08A957F4), then 0x0898C690. */
 SFA_FUNC(0898C35C, state_table_57f4) { state_table(c, 7, 0, 0x08A957F4u, 0x0898C38Cu, f_0898C690, 0x0898C394u); }
+
+
+void f_088616EC(Cpu *c);
+void f_08861848(Cpu *c);
+void f_0887E14C(Cpu *c);
+
+/* x kept in s0 in a fresh 0x20 frame (s0 +16, ra +20). */
+static uint32_t frame_x_in(Cpu *c) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    return c->r[16];
+}
+
+static void frame_x_out(Cpu *c) {
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+static void call_x(Cpu *c, uint32_t x, void (*fn)(Cpu *), uint32_t back) { ARG(0) = x; c->r[31] = back; fn(c); }
+
+/* (x): a hit (+75) sets the step 1 with the speeds (vx, vy, ax -0x8000, ay -0x6000) and action
+ * `act`; else the +77 clear and 0x08861848. */
+static void hit_launch(Cpu *c, uint32_t vx, uint32_t vy, uint32_t act, uint32_t ra_act, uint32_t ra_flag, uint32_t ra_run) {
+    c->r[5] = (uint32_t)S8(ARG(0) + 75);
+    uint32_t x = frame_x_in(c);
+    if ((int32_t)c->r[5] < 0) {
+        *B(x + 7) = 1;
+        *W(x + 96) = vx;
+        *W(x + 104) = 0xFFFF8000u;
+        *W(x + 100) = vy;
+        *W(x + 108) = 0xFFFFA000u;
+        c->r[5] = act;
+        call_x(c, x, f_088616EC, ra_act);
+    } else {
+        if (S8(x + 77) != 0) { *B(x + 77) = 0; call_x(c, x, f_0887E14C, ra_flag); }
+        call_x(c, x, f_08861848, ra_run);
+    }
+    frame_x_out(c);
+}
+
+SFA_FUNC(088F369C, hit_launch_18) { hit_launch(c, 0xB0000, 0xA0000, 0x18, 0x088F36E8u, 0x088F3708u, 0x088F3710u); }
+

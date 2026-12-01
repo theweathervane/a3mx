@@ -862,32 +862,35 @@ static void frame_out_tails458(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] 
  * 0x0935843D = 1, the fighter's +696 = v696, steps 1, 0, 6, 5 and +607 the rec's +9; else v0 = 0. Two
  * copies. */
 static void throw_check_at(Cpu *c, uint32_t mask, int v696) {
-    ARG(3) = (uint32_t)S8(ARG(1) + 386);
+    c->r[7] = (uint32_t)S8(c->r[5] + 386);
     c->r[2] = 1;
-    if (ARG(3) != 1) { c->r[2] = 0; return; }
-    ARG(3) = *B(ARG(2) + 21) & mask;
-    if (ARG(3) != 0) { c->r[2] = 0; return; }
-    ARG(3) = *B(ARG(2) + 14);
-    if (ARG(3) != 1) { c->r[2] = 0; return; }
-    ARG(3) = *B(ARG(0) + 8);
-    if (ARG(3) == 0) {
+    if (c->r[7] != 1) { c->r[2] = 0; return; }
+    c->r[7] = *B(c->r[6] + 21) & mask;
+    if (c->r[7] != 0) { c->r[2] = 0; return; }
+    c->r[7] = *B(c->r[6] + 14);
+    if (c->r[7] != 1) { c->r[2] = 0; return; }
+    c->r[7] = *B(ARG(0) + 8);
+    if (c->r[7] == 0) {
         ARG(0) = (uint32_t)S8(ARG(0) + 73);
         if (ARG(0) != 0) { c->r[2] = 0; return; }
     }
-    ARG(0) = (uint32_t)S8(ARG(1) + 606);
+    ARG(0) = (uint32_t)S8(c->r[5] + 606);
     ARG(0) = (int32_t)ARG(0) < 3;
     int low = ARG(0) != 0;
-    ARG(3) = 0x09360000u;
+    c->r[7] = 0x09360000u;
     if (!low) { c->r[2] = 0; return; }
-    ARG(3) -= 0x7BF0;
-    *B(ARG(3) + 45) = 1;
-    *B(ARG(1) + 696) = v696 ? (uint8_t)c->r[2] : 0;
-    ARG(2) = *B(ARG(2) + 9);
-    *B(ARG(1) + 4) = 1;
-    *B(ARG(1) + 607) = (uint8_t)ARG(2);
-    *B(ARG(1) + 5) = 0;
-    *B(ARG(1) + 6) = 6;
-    *B(ARG(1) + 7) = 5;
+    ARG(0) = 1;
+    c->r[7] -= 0x7BF0;
+    *B(c->r[7] + 45) = 1;
+    *B(c->r[5] + 696) = v696 ? (uint8_t)c->r[2] : 0;
+    c->r[6] = *B(c->r[6] + 9);
+    *B(c->r[5] + 4) = 1;
+    *B(c->r[5] + 607) = (uint8_t)c->r[6];
+    ARG(0) = 6;
+    *B(c->r[5] + 5) = 0;
+    c->r[6] = 5;
+    *B(c->r[5] + 6) = 6;
+    *B(c->r[5] + 7) = 5;
 }
 
 /* (other, fighter, rec): v0 = 1 when the fighter faces its +697, the other has +195 set and is on the
@@ -1081,6 +1084,125 @@ SFA_FUNC(0886DC78, reset_guard_state) {
         ARG(0) = 0xFFFFFFB0u;
         if (!down) *W(c->r[16] + 108) = ARG(0);
     }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_0887C408(Cpu *c);
+void f_089B64A0(Cpu *c);
+
+/* (x, y, z): y's throw check: a y facing its +697 direction, x's +195 bit 1 and z's +19 not 2
+ * throw through 0x089B64A0 (x, y) with the 0x09358410 +45 flag set (1); else the 0x0887C408 hit
+ * (y, y's side +337, 0x217) and 0. */
+SFA_FUNC(08871040, throw_or_hit) {
+    c->r[29] -= 0x20;
+    uint32_t x = ARG(0), y = ARG(1);
+    ARG(3) = y;
+    c->r[8] = *B(y + 11);
+    c->r[9] = (uint32_t)S8(y + 697);
+    ARG(1) = x;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) = y;
+    int thr = 0;
+    if (c->r[8] == c->r[9]) {
+        ARG(3) = *B(x + 195) & 1;
+        if (ARG(3) != 0) {
+            ARG(2) = *B(ARG(2) + 19);
+            ARG(3) = 2;
+            int two = ARG(2) == 2;
+            ARG(2) = y;
+            thr = !two;
+        }
+    }
+    if (thr) {
+        ARG(0) = x; ARG(1) = y;
+        f_089B64A0(c);
+        ARG(1) = 0x09358410u;
+        ARG(0) = 1;
+        *B(0x09358410u + 45) = 1;
+        c->r[2] = 1;
+    } else {
+        ARG(1) = (uint32_t)S8(y + 337);
+        ARG(2) = 0x217;
+        f_0887C408(c);
+        c->r[2] = 0;
+    }
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_089B616C(Cpu *c);
+void f_089B644C(Cpu *c);
+
+/* (x, y, z): y's grab check: y facing its +697 direction, x's +8 clear, x's +195 holding the bit
+ * of y's +194 and z's +19 not 2 grab through 0x089B644C (y) with the 0x09358410 +45 flag and y's
+ * +270 set (1); else 0. */
+SFA_FUNC(08870F10, grab_check_644c) {
+    c->r[29] -= 0x20;
+    uint32_t x = ARG(0), y = c->r[5];
+    c->r[7] = *B(y + 11);
+    c->r[8] = (uint32_t)S8(y + 697);
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    int ok = 0;
+    if (c->r[7] == c->r[8] && *B(x + 8) == 0) {
+        c->r[7] = (uint32_t)S8(y + 194);
+        ARG(0) = *B(x + 195);
+        c->r[16] = 1;
+        c->r[7] = 1u << (c->r[7] & 31);
+        if (ARG(0) & c->r[7]) {
+            ARG(0) = *B(c->r[6] + 19);
+            c->r[6] = 0x09360000u;
+            ok = ARG(0) != 2;
+        }
+    }
+    if (ok) {
+        ARG(0) = 1;
+        c->r[6] = 0x09358410u;
+        *B(0x09358410u + 45) = 1;
+        *B(y + 270) = (uint8_t)c->r[16];
+        ARG(0) = y; f_089B644C(c);
+        c->r[2] = c->r[16];
+    } else c->r[2] = 0;
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (x, y, z): y's other grab check: y facing +697, x's +8 and +195 set, z's +19 not 2 and x's
+ * +255 0 or 1 grab through 0x089B616C (y, x) with the 0x09358410 +45 flag (1); else 0. */
+SFA_FUNC(08870FA4, grab_check_616c) {
+    c->r[29] -= 0x20;
+    uint32_t x = ARG(0), y = c->r[5];
+    c->r[7] = y;
+    c->r[8] = *B(y + 11);
+    c->r[9] = (uint32_t)S8(y + 697);
+    c->r[5] = x;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = y;
+    int ok = 0;
+    if (c->r[8] == c->r[9] && *B(x + 8) != 0 && *B(x + 195) != 0) {
+        c->r[6] = *B(c->r[6] + 19);
+        c->r[7] = 2;
+        if (c->r[6] != 2) {
+            c->r[6] = (uint32_t)S8(x + 255);
+            c->r[16] = 1;
+            ok = c->r[6] == 0 || c->r[6] == 1;
+        }
+    }
+    if (ok) {
+        c->r[7] = 0x09358410u;
+        c->r[6] = 1;
+        *B(0x09358410u + 45) = 1;
+        f_089B616C(c);
+        c->r[2] = c->r[16];
+    } else c->r[2] = 0;
     c->r[16] = *W(c->r[29] + 16);
     c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;

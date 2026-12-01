@@ -2362,6 +2362,7 @@ static void pop16_return(Cpu *c, int via) {
     c->r[via] = c->r[2];
     c->r[31] = *W(c->r[29]);
     c->r[2] = c->r[via];
+    c->r[29] += 0x10;
 }
 
 SFA_FUNC(089EDEBC, tail_ede3c_end_a) { pop16_return(c, 5); }
@@ -2442,19 +2443,20 @@ static void voice_pair(Cpu *c, uint32_t off) {
     c->r[11] = 0x08AE0000u;
     c->r[10] = 0x08E70000u;
     c->r[9] = *W(0x08AD80D0u);
-    ARG(3) = ARG(0) << 4;
+    c->r[7] = ARG(0) << 4;
     c->r[8] = 0x08E74104u;
-    ARG(0) = ARG(3) + c->r[8];
+    ARG(0) = c->r[7] + c->r[8];
     c->r[3] = 0x80450000u;
-    ARG(3) = 0x80450001u;
+    c->r[8] = 0xFFFFFFFFu;
+    c->r[7] = 0x80450001u;
     if (c->r[9] != 0xFFFFFFFFu) {
         c->r[2] = *W(ARG(0) + off);
-        ARG(3) = 0;
-        *W(ARG(1)) = c->r[2];
-        ARG(1) = *W(ARG(0) + off + 4);
-        *W(ARG(2)) = ARG(1);
+        c->r[7] = 0;
+        *W(c->r[5]) = c->r[2];
+        c->r[5] = *W(ARG(0) + off + 4);
+        *W(c->r[6]) = c->r[5];
     }
-    c->r[2] = ARG(3);
+    c->r[2] = c->r[7];
 }
 
 SFA_FUNC(089EDB7C, voice_pair_0) { voice_pair(c, 0); }
@@ -2474,18 +2476,20 @@ SFA_FUNC(089EE00C, voice_size_call) {
     c->r[29] -= 0x10;
     *W(c->r[29]) = c->r[16];
     *W(c->r[29] + 4) = c->r[31];
-    ARG(2) = 0x80450001u;
+    c->r[16] = ARG(0);
+    c->r[6] = 0x80450001u;
     if (*W(0x08AD80D0u) != 0xFFFFFFFFu) {
-        ARG(2) = 0x8054000Au;
-        if (ARG(1) < 0x4000) {
+        c->r[6] = 0x8054000Au;
+        if (c->r[5] < 0x4000) {
             f_089ED0A8(c);
-            ARG(1) = c->r[2];
+            c->r[5] = c->r[2];
             ARG(0) = c->r[16]; f_089F2794(c);
-            ARG(2) = c->r[2];
+            c->r[6] = c->r[2];
         }
     }
     c->r[31] = *W(c->r[29] + 4);
-    c->r[2] = ARG(2);
+    c->r[16] = *W(c->r[29]);
+    c->r[2] = c->r[6];
     c->r[29] += 0x10;
 }
 
@@ -2555,12 +2559,14 @@ void f_089F1C68(Cpu *c);
 static void checked_then(Cpu *c, int err, void (*fn)(Cpu *), uint32_t back, void (*then)(Cpu *)) {
     c->r[3] = 0x08AE0000u;
     uint32_t st = *W(VOICE_STATE);
+    c->r[29] -= 0x10;
     c->r[2] = 0x80450000u;
     *W(c->r[29]) = c->r[31];
     c->r[err] = 0x80450001u;
     if (st == 0xFFFFFFFFu) {
         c->r[31] = *W(c->r[29]);
         c->r[2] = c->r[err];
+        c->r[29] += 0x10;
         return;
     }
     c->r[31] = back; fn(c);
@@ -2571,12 +2577,14 @@ static void checked_then(Cpu *c, int err, void (*fn)(Cpu *), uint32_t back, void
 static void checked_inline(Cpu *c, int err, void (*fn)(Cpu *), uint32_t back) {
     c->r[3] = 0x08AE0000u;
     uint32_t st = *W(VOICE_STATE);
+    c->r[29] -= 0x10;
     c->r[2] = 0x80450000u;
     *W(c->r[29]) = c->r[31];
     c->r[err] = 0x80450001u;
     if (st != 0xFFFFFFFFu) { c->r[31] = back; fn(c); c->r[err] = c->r[2]; }
     c->r[31] = *W(c->r[29]);
     c->r[2] = c->r[err];
+    c->r[29] += 0x10;
 }
 
 /* The checked calls of the voice and sequence library. */
@@ -2605,12 +2613,14 @@ SFA_FUNC(089EE14C, checked_voice_cecc) {
     c->r[29] -= 0x10;
     *W(c->r[29]) = c->r[16];
     c->r[2] = 0x80450000u;
+    c->r[16] = ARG(0);
     ARG(0) = 0xFFFFFFFFu;
     *W(c->r[29] + 4) = c->r[31];
-    ARG(1) = 0x80450001u;
+    c->r[5] = 0x80450001u;
     if (st == 0xFFFFFFFFu) {
         c->r[31] = *W(c->r[29] + 4);
-        c->r[2] = ARG(1);
+        c->r[16] = *W(c->r[29]);
+        c->r[2] = c->r[5];
         c->r[29] += 0x10;
         return;
     }
@@ -2618,3 +2628,407 @@ SFA_FUNC(089EE14C, checked_voice_cecc) {
     f_089EE17C(c);
 }
 
+
+
+void f_089EEDEC(Cpu *c);
+void f_089EF228(Cpu *c);
+
+/* Tail of the pitch to note (a0 the bank, t2 the note, a2 the pitch): the ratio a2 << 15 /
+ * (a0 - 0x7F2C)[t2] searched down the 128-entry 0x08AD80EC table; on into 0x089EEDEC with the step
+ * a1 where it fits. */
+SFA_FUNC(089EED98, pitch_note_search) {
+    c->r[14] = ARG(0) - 0x7F2C;
+    c->r[13] = c->r[10] << 1;
+    ARG(3) = c->r[13] + c->r[14];
+    c->r[8] = *H(ARG(3));
+    c->r[2] = ARG(2) << 15;
+    ARG(0) = 0x08AE0000u;
+    DIVU(c, c->r[2], c->r[8]);
+    c->r[3] = 0x08AD80ECu;
+    if (c->r[8] == 0) rt_break(c, 0x089EEDBCu);
+    ARG(3) = 0x7F;
+    c->r[8] = c->r[3] + 0xFE;
+    ARG(2) = c->lo;
+    c->r[3] = ARG(2) & 0xFFFF;
+    c->r[24] = *H(c->r[8]);
+    for (;;) {
+        c->r[15] = c->r[3] < c->r[24];
+        c->r[8] -= 2;
+        if (c->r[15] == 0) { ARG(1) = ARG(3) & 0xFFFF; break; }
+        ARG(3) -= 1;
+        if ((int32_t)ARG(3) < 0) break;
+        c->r[24] = *H(c->r[8]);
+    }
+    f_089EEDEC(c);
+}
+
+/* (n, k, p): sequence slot n's track k (under 16) +72 word into *p (0 for a bad slot): 0,
+ * 0x80450001 (no sequence state at 0x08E74304), 0x80540007 or 0x8054000A; on through
+ * 0x089EF228. */
+SFA_FUNC(089EF1CC, seq_track_word72) {
+    ARG(3) = 0x08E70000u;
+    c->r[8] = *W(0x08E74304u);
+    c->r[3] = 0x80450000u;
+    c->r[2] = ARG(0) < 0x80;
+    ARG(3) = 0x80450001u;
+    if (c->r[8] != 0) {
+        c->r[8] = 0x80540000u;
+        ARG(3) = 0x80540007u;
+        int bad = c->r[2] == 0;
+        c->r[8] = ARG(1) < 16;
+        if (bad) { *W(ARG(2)) = 0; f_089EF228(c); return; }
+        c->r[11] = 0x08E70000u;
+        c->r[10] = ARG(0) << 2;
+        c->r[9] = 0x08E74308u;
+        ARG(0) = 0x80540000u;
+        c->r[2] = c->r[10] + c->r[9];
+        ARG(1) <<= 4;
+        ARG(3) = 0x8054000Au;
+        if (c->r[8] != 0) {
+            c->r[13] = *W(c->r[2]);
+            ARG(3) = 0;
+            c->r[12] = ARG(1) + c->r[13];
+            ARG(1) = *W(c->r[12] + 72);
+            *W(ARG(2)) = ARG(1);
+        }
+    }
+    f_089EF228(c);
+}
+
+
+void f_089EE1FC(Cpu *c);
+void f_089EED98(Cpu *c);
+void f_089EF1CC(Cpu *c);
+
+/* A checked sequence call: 0x089EF1CC, its end 0x089EE1FC; 0x80450001 before the voice library
+ * starts. */
+SFA_FUNC(089EE1D4, checked_seq_track_word) {
+    c->r[3] = 0x08AE0000u;
+    uint32_t st = *W(0x08AD80D0u);
+    c->r[29] -= 0x10;
+    c->r[2] = 0x80450000u;
+    *W(c->r[29]) = c->r[31];
+    c->r[7] = 0x80450001u;
+    if (st == 0xFFFFFFFFu) {
+        c->r[31] = *W(c->r[29]);
+        c->r[2] = c->r[7];
+        c->r[29] += 0x10;
+        return;
+    }
+    f_089EF1CC(c);
+    f_089EE1FC(c);
+}
+
+/* The pitch to note with the note t2 from a3's low half (0x089EED98). */
+SFA_FUNC(089EEE3C, pitch_note_from_a3) {
+    c->r[10] = ARG(3) & 0xFFFF;
+    f_089EED98(c);
+}
+
+
+
+void f_089EED98(Cpu *c);
+void f_089EEE3C(Cpu *c);
+
+/* (bank, note, pitch): the pitch (under 0x4000) normalised by its top bit and searched down the
+ * 12-entry 0x08AD80D4 (bank) table; on into 0x089EED98 / 0x089EEE3C. */
+SFA_FUNC(089EED18, pitch_octave_search) {
+    ARG(2) &= 0xFFFF;
+    ARG(3) = 0x3FFF;
+    c->r[2] = ARG(2) < 0x4000;
+    if (c->r[2] == 0) ARG(2) = ARG(3);
+    c->r[11] = (uint32_t)(int32_t)(int16_t)ARG(1);
+    c->r[12] = ARG(0) & 0xFFFF;
+    c->r[9] = 0;
+    c->r[10] = 0;
+    ARG(1) = 0;
+    ARG(3) = 0;
+    c->r[8] = (uint32_t)((int32_t)ARG(2) >> 0);
+    for (;;) {
+        ARG(0) = c->r[8] & 1;
+        if (ARG(0) != 0) c->r[9] = ARG(3);
+        ARG(3) += 1;
+        c->r[3] = (int32_t)ARG(3) < 14;
+        c->r[8] = (uint32_t)((int32_t)ARG(2) >> (ARG(3) & 31));
+        if (c->r[3] == 0) break;
+    }
+    c->r[15] = 0xF;
+    c->r[14] = c->r[15] - c->r[9];
+    ARG(0) = 0x08AE0000u;
+    ARG(3) = 0x08AD80D4u;
+    c->r[13] = ARG(2) << (c->r[14] & 31);
+    c->r[3] = ARG(3) + 0x16;
+    ARG(2) = c->r[13] & 0xFFFF;
+    ARG(3) = 0xB;
+    c->r[25] = *H(c->r[3]);
+    for (;;) {
+        c->r[24] = ARG(2) < c->r[25];
+        c->r[3] -= 2;
+        if (c->r[24] == 0) { f_089EEE3C(c); return; }
+        ARG(3) -= 1;
+        if ((int32_t)ARG(3) < 0) break;
+        c->r[25] = *H(c->r[3]);
+    }
+    f_089EED98(c);
+}
+
+
+void f_089EF5C0(Cpu *c);
+
+/* (n): a checked sequence slot release (0x089EF5C0): 0x80450001 before the voice library
+ * starts. */
+SFA_FUNC(089EE288, checked_seq_release) {
+    c->r[3] = 0x08AE0000u;
+    uint32_t st = *W(0x08AD80D0u);
+    c->r[29] -= 0x10;
+    c->r[2] = 0x80450000u;
+    *W(c->r[29]) = c->r[31];
+    c->r[5] = 0x80450001u;
+    if (st != 0xFFFFFFFFu) { f_089EF5C0(c); c->r[5] = c->r[2]; }
+    c->r[31] = *W(c->r[29]);
+    c->r[2] = c->r[5];
+    c->r[29] += 0x10;
+}
+
+
+void f_089F2570(Cpu *c);
+
+/* (): the voice state (0x08AD80D0, -1 before the sound library starts): 0 when not started,
+ * else 0x089F2570's answer. */
+SFA_FUNC(089EDE5C, voice_state_query) {
+    c->r[3] = 0x08AE0000u;
+    c->r[6] = *W(0x08AD80D0u);
+    c->r[29] -= 0x10;
+    c->r[5] = 0xFFFFFFFFu;
+    *W(c->r[29]) = c->r[31];
+    ARG(0) = 0;
+    if (c->r[6] != c->r[5]) {
+        f_089F2570(c);
+        ARG(0) = c->r[2];
+    }
+    c->r[31] = *W(c->r[29]);
+    c->r[2] = ARG(0);
+    c->r[29] += 0x10;
+}
+
+
+void f_089EDEF8(Cpu *c);
+void f_089EE3DC(Cpu *c);
+void f_089EE454(Cpu *c);
+void f_089EE4CC(Cpu *c);
+void f_089EE544(Cpu *c);
+void f_089EF7D8(Cpu *c);
+void f_089EF9B8(Cpu *c);
+void f_089EFB5C(Cpu *c);
+void f_089EFCA0(Cpu *c);
+void f_089F1E24(Cpu *c);
+
+/* A sound library entry: before the library starts (voice state 0x08AD80D0 -1) it fails with
+ * 0x80450001; else the worker runs in a 0x10 frame that its tail pops. */
+static void sound_guarded(Cpu *c, void (*work)(Cpu *), uint32_t ra, void (*tail)(Cpu *)) {
+    c->r[3] = 0x08AE0000u;
+    c->r[8] = *W(0x08AD80D0u);
+    c->r[29] -= 0x10;
+    c->r[2] = 0x80450000u;
+    c->r[7] = 0xFFFFFFFFu;
+    *W(c->r[29]) = c->r[31];
+    c->r[6] = 0x80450001u;
+    if (c->r[8] == c->r[7]) {
+        c->r[31] = *W(c->r[29]);
+        c->r[2] = c->r[6];
+        c->r[29] += 0x10;
+        return;
+    }
+    c->r[31] = ra; work(c);
+    tail(c);
+}
+
+SFA_FUNC(089EDED0, sound_guarded_1e24) { sound_guarded(c, f_089F1E24, 0x089EDEF8u, f_089EDEF8); }
+
+SFA_FUNC(089EE3B4, sound_guarded_f7d8) { sound_guarded(c, f_089EF7D8, 0x089EE3DCu, f_089EE3DC); }
+
+SFA_FUNC(089EE42C, sound_guarded_f9b8) { sound_guarded(c, f_089EF9B8, 0x089EE454u, f_089EE454); }
+
+SFA_FUNC(089EE4A4, sound_guarded_fb5c) { sound_guarded(c, f_089EFB5C, 0x089EE4CCu, f_089EE4CC); }
+
+SFA_FUNC(089EE51C, sound_guarded_fca0) { sound_guarded(c, f_089EFCA0, 0x089EE544u, f_089EE544); }
+
+
+
+void f_089ECB18(Cpu *c);
+
+/* (slot, mode): a sequence slot's call 0x089ECB18 (mode 0 / 1) for a slot in use (+1 of its
+ * 0x68-byte entry at 0x08E74534): 0x80540011 past the slot count 0x08E74508, 0x8054000A for a
+ * bad mode, 0x80540012 for an empty slot. */
+SFA_FUNC(089F1E24, sequence_slot_call) {
+    c->r[3] = 0x08E70000u;
+    c->r[7] = *W(0x08E74508u);
+    c->r[2] = 0x80540000u;
+    c->r[29] -= 0x10;
+    c->r[8] = ARG(0) < c->r[7];
+    *W(c->r[29]) = c->r[31];
+    c->r[7] = 0x80540011u;
+    c->r[2] = c->r[5] < 2;
+    if (c->r[8] != 0) {
+        c->r[8] = 0x80540000u;
+        c->r[7] = 0x8054000Au;
+        if (c->r[2] != 0) {
+            c->r[15] = 0x68;
+            int64_t m = (int64_t)(int32_t)ARG(0) * 0x68;
+            c->lo = (uint32_t)m; c->hi = (uint32_t)((uint64_t)m >> 32);
+            c->r[13] = 0x08E70000u;
+            c->r[12] = 0x08E74534u;
+            c->r[14] = 0x80540000u;
+            c->r[11] = c->lo;
+            c->r[6] = c->r[11] + c->r[12];
+            c->r[10] = (uint32_t)S8(c->r[6] + 1);
+            c->r[7] = 0x80540012u;
+            if (c->r[10] != 0) {
+                f_089ECB18(c);
+                c->r[7] = c->r[2];
+            }
+        }
+    }
+    c->r[31] = *W(c->r[29]);
+    c->r[2] = c->r[7];
+    c->r[29] += 0x10;
+}
+
+
+void f_089ECBBC(Cpu *c);
+
+/* (): the sequence slots in use: 0x089ECBBC's mask without the bits (+0) of the empty slots
+ * (+1 clear) among the 0x08E74508 slots of 0x08E74534; 0 before the library starts
+ * (0x08AD81EC -1). */
+SFA_FUNC(089F2570, sequence_busy_mask) {
+    c->r[3] = 0x08AE0000u;
+    c->r[6] = *W(0x08AD81ECu);
+    c->r[29] -= 0x10;
+    c->r[5] = 0xFFFFFFFFu;
+    *W(c->r[29]) = c->r[31];
+    ARG(0) = 0;
+    if (c->r[6] != c->r[5]) {
+        f_089ECBBC(c);
+        ARG(0) = 0x08E70000u;
+        c->r[6] = c->r[2];
+        c->r[2] = *W(0x08E74508u);
+        c->r[5] = 0;
+        if (c->r[2] != 0) {
+            c->r[8] = 0x08E70000u;
+            c->r[3] = 0x08E74534u;
+            c->r[7] = c->r[2];
+            c->r[8] = 1;
+            do {
+                c->r[9] = (uint32_t)S8(c->r[3] + 1);
+                c->r[5]++;
+                ARG(0) = c->r[5] < c->r[7];
+                if (c->r[9] == 0) {
+                    c->r[12] = *B(c->r[3]);
+                    c->r[11] = c->r[8] << (c->r[12] & 31);
+                    c->r[10] = ~c->r[11];
+                    c->r[6] &= c->r[10];
+                }
+                c->r[3] += 0x68;
+            } while (ARG(0) != 0);
+        }
+        ARG(0) = c->r[6];
+    }
+    c->r[31] = *W(c->r[29]);
+    c->r[2] = ARG(0);
+    c->r[29] += 0x10;
+}
+
+
+void f_089ED9B0(Cpu *c);
+void f_089EE850(Cpu *c);
+void f_089F1C68(Cpu *c);
+
+/* The voice stop loop (s0 the voice, s2 the mask, s1 the library base, t1 the count at
+ * +16512): every later voice whose mask bit is set stops (0x089ED9B0, then 0x089F1C68); the
+ * end goes on at 0x089EE850 with a0 the voice. */
+SFA_FUNC(089EE8B4, voice_stop_loop) {
+    for (;;) {
+        c->r[16]++;
+        c->r[8] = c->r[16] < c->r[9];
+        ARG(3) = c->r[18] >> (c->r[16] & 31);
+        if (c->r[8] == 0) break;
+        ARG(2) = ARG(3) & 1;
+        ARG(0) = c->r[16];
+        ARG(1) = 0;
+        if (ARG(2) != 0) {
+            f_089ED9B0(c);
+            ARG(0) = c->r[16];
+            f_089F1C68(c);
+        }
+        c->r[9] = *W(c->r[17] + 16512);
+    }
+    ARG(0) = c->r[16];
+    f_089EE850(c);
+}
+
+
+void f_089ED9B0(Cpu *c);
+void f_089EE850(Cpu *c);
+void f_089EE8B4(Cpu *c);
+void f_089EE8E4(Cpu *c);
+void f_089F1C68(Cpu *c);
+void f_089F2188(Cpu *c);
+
+/* (a0, voice, ...): a voice's sound start: 0x80540011 past the voice count 0x08E74080; else
+ * 0x089EE8E4 sets it up (its error returned; the stack block at +16); when it asks for a stop
+ * group (+84), 0x089F2188 gives the voices to stop, the stop loop 0x089EE8B4 runs from voice 0;
+ * the end goes on at 0x089EE850. A 0x80 frame keeping s0..s2. */
+SFA_FUNC(089EE7E0, voice_sound_start) {
+    c->r[29] -= 0x80;
+    uint32_t sp = c->r[29];
+    *W(sp + 116) = c->r[17];
+    c->r[13] = 0x80540000u;
+    c->r[12] = *W(0x08E74080u);
+    *W(sp + 112) = c->r[16];
+    c->r[3] = ARG(1) < c->r[12];
+    *W(sp + 124) = c->r[31];
+    ARG(1) = ARG(2);
+    c->r[12] = 0x80540011u;
+    ARG(2) = ARG(3);
+    *W(sp + 120) = c->r[18];
+    ARG(3) = c->r[8];
+    c->r[8] = c->r[9];
+    c->r[9] = c->r[10];
+    c->r[10] = c->r[11];
+    if (c->r[3] == 0) goto fail;
+    c->r[11] = *W(sp + 128);
+    c->r[3] = sp + 0x10;
+    *W(sp) = c->r[3];
+    f_089EE8E4(c);
+    c->r[12] = c->r[2];
+    if (c->r[2] != 0) goto fail;
+    ARG(0) = *W(sp + 84);
+    if (ARG(0) != 0) {
+        ARG(1) = *W(sp + 88);
+        f_089F2188(c);
+        if (c->r[2] != 0) {
+            ARG(1) = *W(0x08E74080u);
+            if (ARG(1) != 0) {
+                ARG(3) = c->r[18];
+                ARG(2) = ARG(3) & 1;
+                ARG(0) = 0;
+                ARG(1) = 0;
+                if (ARG(2) != 0) {
+                    f_089ED9B0(c);
+                    ARG(0) = c->r[16];
+                    f_089F1C68(c);
+                }
+                c->r[9] = *W(0x08E74080u);
+                f_089EE8B4(c);
+                return;
+            }
+        }
+    }
+    ARG(0) = c->r[16];
+    f_089EE850(c);
+    return;
+fail:
+    c->r[31] = *W(sp + 124);
+    c->r[2] = c->r[12];
+    c->r[29] += 0x80;
+}

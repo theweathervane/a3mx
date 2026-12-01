@@ -1465,100 +1465,100 @@ owner at + 88, and frame data at + 296.
 | (29 functions) | (`object/effect_steps.c`, `fighter/move_ticks.c`, `sound/sequencer.c`, `task/option_mode.c`, `object/steps_fighters.c`, `sound/voices.c`, `fighter/move_leaves.c`, `fighter/landings.c`, `fighter/counters.c`, `fighter/move_starts.c`, `syslib/sas.c`) flag and countdown steps, step-on actions, pad checks, channel take, voice pairs and sequence slot fields |
 | (91 functions) | (`fighter/move_ticks.c`, `object/effect_steps.c`, `object/steps_fighters.c`, `fighter/move_ends.c`, `fighter/move_leaves.c`, `fighter/counters.c`, `object/object_steps.c`, `syslib/sas.c`, `fighter/landings.c`, `object/steps.c`, `fighter/step_choosers.c`, `sound/voices.c`, `sound/sequencer.c`, `fighter/move_starts.c`, `network/screens.c`, `object/screen_pieces.c`, `task/fight_round.c`, `select/battle_select.c`, `object/animation.c`, `task/ending.c`, `syslib/display_list.c`) fighter step routines (the +82 landing timers, hit actions, flag steps, child set-ups, effect set-ups), the channel and sequence slot fields, voices stop |
 | (40 functions) | (`sound/voices.c`, `fighter/move_ticks.c`, `syslib/display_list.c`, `syslib/sas.c`, `sound/sequencer.c`, `object/effect_steps.c`, `fighter/counters.c`, `syslib/sound_calls.c`, `fighter/move_starts.c`, `object/screen_pieces.c`, `task/program_start.c`, `libc/malloc.c`) the checked voice / sequence library calls, step pickers, channel rest tails, list calls |
-| (29 functions) | (`object/batch_tails542.c`) move starts, hit actions, limit checks, the io open's arguments, draw state set, channel steps |
-| (24 functions) | (`object/batch_tails543.c`) landing timers, floor and turn steps, menu leave fade, channel played length / twin take, voice tables reset, pitch search, sequence track word |
-| (22 functions) | (`object/batch_tails544.c`) file open state, menu next page, part limit and wait steps, hit actions, channel take check, voice start, sprintf |
-| (20 functions) | (`object/batch_tails545.c`) throw check, effect set-ups and launches, hit launches, part limits, direction turn, channel step pair |
-| (20 functions) | (`object/batch_tails546.c`) round state actions, grab checks, thrown start, check chains, count steps, falls, channel ring copy |
-| (16 functions) | (`object/batch_tails547.c`) thrown starts, check chains, step 0/1 hit actions, part limits, channel stop, pitch octave search |
-| (16 functions) | (`object/batch_tails548.c`) round row start, effect sway, ending screen start, camera hand-over, thrown starts, hit launches, knock-backs, channel scaled range, channels stop |
-| (14 functions) | (`object/batch_tails549.c`) round side call, record slots store, move check chains, thrown starts, held pair step, draw buffer keep, list light |
-| (12 functions) | (`object/batch_tails550.c`) file state next, effect launch wait, hop steps, move checks, held pair land, list light / 0x0E commands |
-| (12 functions) | (`object/batch_tails551.c`) effect sway / launch turn, step hit actions, cycle step, move checks, thrown start by kind, rise ease, child frame offset, side enter, sequence slot release |
-| (10 functions) | (`object/batch_tails552.c`) yes / no prompt, title object start, ending scene steps, step hit actions, slide steps, landing checks, round-flag checks, checked sequence release |
-| (10 functions) | (`object/batch_tails553.c`) title object start, special pick, timer steps, thrown start by kind, braking slide, grab start, flag / check chain, hit turn, count shrink, bezier patch |
-| (10 functions) | (`object/batch_tails554.c`) mode end release, hex text, three-row cursor, check chains, air hit bounce, throw hand-offs, bezier call, spline surface |
-| (8 functions) | (`object/batch_tails555.c`) palette rows copy, check chains, launch steps, fall landing, special-move starts, spline call |
-| (11 functions) | (`object/batch_tails556.c`) versus round result, ending scene steps, jump attack steps, timer hit, object begin, draw array n, copy image, sprite draw tail |
-| (13 functions) | (`object/batch_tails557.c`) Slide-in, five-step move, guard choice, three jump attacks, object set memory size, list wrappers, sprite draw by kind, channel levels |
-| (8 functions) | (`object/batch_tails558.c`) ADPCM encode step and block decode, move event bits, followers of a parent, thrown object, inline vertex strip, sprite draw tail |
-| (5 functions) | (`object/batch_tails559.c`) Ending scene steps, inline sprite and strip by kind, voice block decode step, buffered write |
-| (6 functions) | (`object/batch_tails560.c`) Sprite draw by flags and rect, empty buffered write, entry list release, turn set-up, timed effect cycle |
-| (4 functions) | (`object/batch_tails561.c`) Turn start, 1P throw grab, +77 event moves, spark pair timer |
-| (3 functions) | (`object/batch_tails562.c`) Effect landing drop, spark pair until, number digit grouping |
-| (2 functions) | (`object/batch_tails563.c`) Hit reaction pick, guard crush recovery |
-| (4 functions) | (`object/batch_tails564.c`) Special-input check chains (two fighters, one moved from batch 560), throw follow-up, round menu step |
-| (2 functions) | (`object/batch_tails565.c`) Continue prompt, locale set |
-| (2 functions) | (`object/batch_tails566.c`) Team turn set-up, memory card load steps |
-| (6 functions) | (`object/batch_tails567.c`) Global setlocale, scene continue / prompt steps, game-over prompt and close, gallery page select |
-| (2 functions) | (`object/batch_tails568.c`) Voice next ADPCM block, floor |
-| (2 functions) | (`object/batch_tails569.c`) Round frame (clock and end), round results start |
-| (1 functions) | (`object/batch_tails570.c`) Hit reaction pick with the crouch launch |
-| (1 functions) | (`object/batch_tails571.c`) Memory card save menu |
-| (1 functions) | (`object/batch_tails572.c`) Options screen with five entries |
-| (1 functions) | (`object/batch_tails573.c`) GE matrix upload |
-| (1 functions) | (`object/batch_tails574.c`) Team line-up screen set-up |
-| (1 functions) | (`object/batch_tails575.c`) Team order screen |
-| (3 functions) | (`object/batch_tails576.c`) Three-player colour select (and its second-order entry), matrix upload wrapper |
-| (19 functions) | (`object/batch_tails577.c`) Boot branch pieces, loop and scale steps, list-context wrappers, image draw alpha variants, voice state query |
-| (11 functions) | (`object/batch_tails578.c`) Sound library guarded entries, boot thread count, main loop entry, small screen and list wrappers, checked channel call |
-| (5 functions) | (`object/batch_tails579.c`) Load-and-continue tails, ring push with callback, guarded sound call, sequence slot call |
-| (5 functions) | (`object/batch_tails580.c`) Load and fade tail, light mask loop start, debug print begin and glyph loop, busy sequence mask |
-| (4 functions) | (`object/batch_tails581.c`) Load step screen, ending state 9, display-list call and return |
-| (3 functions) | (`object/batch_tails582.c`) Load step with fade, summoned helper start, voice volume step |
-| (13 functions) | (`object/batch_tails583.c`) Text cell loop entries, load wait test, light / glyph / voice stop loops, display-list stall pieces |
-| (4 functions) | (`object/batch_tails584.c`) Throw check pieces, channel set-up checks, voice sample fill loop |
-| (4 functions) | (`object/batch_tails585.c`) Move check motion, throw check last part, hit-box walk, recovery timer |
-| (14 functions) | (`object/batch_tails586.c`) System call wrappers: std handles, vblank wait, font shutdown, event flags, GE queue / break / continue, audio channel mode |
-| (8 functions) | (`object/batch_tails587.c`) Boot descriptor handling, game exit, SAS pause and sustain wrappers |
-| (8 functions) | (`object/batch_tails588.c`) Read descriptor handle, save data dialog starts, system callback removal, list system shutdown, audio volume / panned output, SAS mix |
-| (5 functions) | (`object/batch_tails589.c`) Save data load, display list wait and enqueue, sound thread start and stop |
-| (3 functions) | (`object/batch_tails590.c`) Sound thread pass, whole-file read, archive open and first read |
-| (2 functions) | (`object/batch_tails591.c`) Whole-file load, sound bank load |
-| (7 functions) | (`object/batch_tails592.c`) GE float commands and light words, mode screen handler, throw hold step, helper follow, libc exit handlers |
-| (4 functions) | (`object/batch_tails593.c`) GE viewport x, light parameters and colours, fog |
-| (5 functions) | (`object/batch_tails594.c`) Text cells put, load start wait, round end by mode, ending scene next, voice sound start |
-| (4 functions) | (`object/batch_tails595.c`) Channel set-up, round start and its side-placing entry, load prompt answer |
-| (4 functions) | (`object/batch_tails596.c`) Sound thread loop, volume mix step, push carry, sequence slot loop |
-| (4 functions) | (`object/batch_tails597.c`) Sequence volume and pan set (with their voice-loop entries) |
-| (4 functions) | (`object/batch_tails598.c`) Sequence expression and velocity scale (with their voice-loop entries) |
-| (4 functions) | (`object/batch_tails599.c`) File read rest loop, continue prompt second page, SAS slot update loop, debug print colour formats |
-| (3 functions) | (`object/batch_tails600.c`) Boot task loop, the game frame loop's two entries |
-| (2 functions) | (`object/batch_tails601.c`) Summoned piece start, third fighter's hit reaction |
-| (3 functions) | (`object/batch_tails602.c`) ADPCM block encoder (both entries, one moved from batch 601), 2P crouch hit reaction |
-| (5 functions) | (`object/batch_tails603.c`) Sound bank release (both entries, loop moved from batch 595), voice mixer first and next voice (first moved from batch 602), volume ramp sample pair |
-| (3 functions) | (`object/batch_tails604.c`) Demo, timed and results screen step machines |
-| (2 functions) | (`object/batch_tails605.c`) Winners and ranking screen step machines |
-| (1 functions) | (`object/batch_tails606.c`) Volume ramp step |
-| (1 functions) | (`object/batch_tails608.c`) Voice stream block fetch |
-| (1 functions) | (`object/batch_tails609.c`) Sound frame voice update (voice lists moved on, mixer set-up) |
-| (2 functions) | (`object/batch_tails610.c`) Order screen (columns, own / cursor boxes) and its rows and cursor |
-| (1 functions) | (`object/batch_tails611.c`) Tournament bracket draw (lines, growth, team names) |
-| (1 functions) | (`object/batch_tails613.c`) Fighter record panel (title, number, record counts as digits) |
-| (1 functions) | (`object/batch_tails614.c`) The second fighter record panel |
-| (5 functions) | (`object/batch_tails615.c`) C library fmod (fdlibm) and its four ilogb loop entries |
-| (1 functions) | (`object/batch_tails616.c`) C library log (fdlibm) through the soft-float calls |
-| (1 functions) | (`object/batch_tails617.c`) C library log10 (fdlibm) |
-| (1 functions) | (`object/batch_tails618.c`) C library printf double conversion |
-| (2 functions) | (`object/batch_tails619.c`) Link vs and vs result screen step machines (jump-table steps) |
-| (1 functions) | (`object/batch_tails620.c`) Boot logo scene step (jump-table steps, float animation) |
-| (1 functions) | (`object/batch_tails621.c`) Boot logo scene set-up (display, files, models, objects) |
-| (1 functions) | (`object/batch_tails622.c`) Option screen boxes (set-up by kind, record text, rows, choice flash, message box) |
-| (1 functions) | (`object/batch_tails623.c`) Summoned piece look from the cursors (jump-table cases) |
-| (1 functions) | (`object/batch_tails624.c`) Menu cursor gem draw (screen-space polygons) |
-| (1 functions) | (`object/batch_tails625.c`) Records screen (modes, pages, eight-digit records) |
-| (3 functions) | (`object/batch_tails626.c`) Time records screen (and its two mode entries) |
-| (3 functions) | (`object/batch_tails629.c`) Save result wait, Yes / No question, NETWORK entry (were extension hooks; now wrapped) |
-| (4 functions) | (`object/batch_tails630.c`) Player joins, player presses Start, input records, battle setup (were extension hooks; now wrapped) |
-| (3 functions) | (`object/batch_tails631.c`) Select display task, list menu cursor, fighter new presses (were extension hooks; now wrapped) |
-| (1 functions) | (`object/batch_tails632.c`) the pause BUTTON CONFIG green bar, wrapped (exsetting.c keeps it on our rows) |
-| (1 functions) | (`object/batch_tails633.c`) a fighter's pad turned into game bits once a frame, wrapped (playercfg.c adds L2 / R2 and pad hand-offs) |
-| (2 functions) | (`object/batch_tails634.c`) a mode cleared and an entry's ISM-Pluses, wrapped (cheats_unlocks.c runs them with its forced bits off) |
-| (3 functions) | (`object/batch_tails635.c`) the text pass (96 text slots drawn glyph by glyph) with its two loop entries, wrapped (selectscreen.c draws after it) |
-| (1 functions) | (`object/batch_tails636.c`) the other text pass (one layer's text slots drawn as sprites), wrapped: the last hook (selectscreen.c draws after it) |
+| (29 functions) | (`fighter/move_ticks.c`, `object/effect_steps.c`, `fighter/move_starts.c`, `syslib/display_list.c`, `object/object_steps.c`, `fighter/move_ends.c`, `syslib/sas.c`, `task/program_start.c`, `stage/objects.c`, `network/lobby.c`, `fighter/counters.c`, `object/screen_pieces.c`) move starts, hit actions, limit checks, the io open's arguments, draw state set, channel steps |
+| (24 functions) | (`object/effect_steps.c`, `fighter/counters.c`, `syslib/sas.c`, `fighter/move_ticks.c`, `object/steps_fighters.c`, `sound/voices.c`, `task/fight_round.c`, `object/object_steps.c`, `fighter/move_starts.c`, `syslib/display_list.c`, `sound/sequencer.c`) landing timers, floor and turn steps, menu leave fade, channel played length / twin take, voice tables reset, pitch search, sequence track word |
+| (22 functions) | (`fighter/counters.c`, `object/screen_pieces.c`, `object/effect_steps.c`, `fighter/move_ticks.c`, `task/ending.c`, `sound/voices.c`, `save/dialog.c`, `hud/menu_screen.c`, `object/steps_fighters.c`, `fighter/move_ends.c`, `syslib/display_list.c`, `syslib/sas.c`, `sound/sequencer.c`, `task/program_start.c`) file open state, menu next page, part limit and wait steps, hit actions, channel take check, voice start, sprintf |
+| (20 functions) | (`object/object_steps.c`, `fighter/move_ticks.c`, `object/effect_steps.c`, `fighter/counters.c`, `task/ending.c`, `fighter/hit.c`, `fighter/rushes_and_charges.c`, `fighter/landings.c`, `network/screens.c`, `syslib/sas.c`) throw check, effect set-ups and launches, hit launches, part limits, direction turn, channel step pair |
+| (20 functions) | (`fighter/move_ticks.c`, `object/effect_steps.c`, `fighter/hit.c`, `fighter/landings.c`, `object/steps_fighters.c`, `object/object_steps.c`, `fighter/counters.c`, `fighter/move_ends.c`, `fighter/step_choosers.c`, `task/ending.c`, `syslib/sas.c`) round state actions, grab checks, thrown start, check chains, count steps, falls, channel ring copy |
+| (16 functions) | (`fighter/counters.c`, `fighter/move_ticks.c`, `fighter/move_starts.c`, `object/screen_pieces.c`, `object/effect_steps.c`, `object/steps_fighters.c`, `syslib/sas.c`, `sound/voices.c`) thrown starts, check chains, step 0/1 hit actions, part limits, channel stop, pitch octave search |
+| (16 functions) | (`object/effect_steps.c`, `fighter/counters.c`, `syslib/sas.c`, `task/fight_round.c`, `object/object_steps.c`, `object/survival_ranking.c`, `object/steps.c`, `fighter/move_ends.c`, `fighter/specials.c`, `fighter/move_ticks.c`) round row start, effect sway, ending screen start, camera hand-over, thrown starts, hit launches, knock-backs, channel scaled range, channels stop |
+| (14 functions) | (`fighter/move_ticks.c`, `fighter/counters.c`, `syslib/display_list.c`, `task/fight_screens.c`, `network/state.c`, `object/effect_steps.c`, `object/small_steps.c`) round side call, record slots store, move check chains, thrown starts, held pair step, draw buffer keep, list light |
+| (12 functions) | (`fighter/move_ticks.c`, `object/effect_steps.c`, `syslib/display_list.c`, `task/fight_round.c`, `object/object_steps.c`, `fighter/move_leaves.c`, `fighter/move_starts.c`, `object/small_steps.c`) file state next, effect launch wait, hop steps, move checks, held pair land, list light / 0x0E commands |
+| (12 functions) | (`object/effect_steps.c`, `object/object_steps.c`, `fighter/counters.c`, `fighter/move_ends.c`, `fighter/move_starts.c`, `syslib/display_list.c`, `sound/sequencer.c`) effect sway / launch turn, step hit actions, cycle step, move checks, thrown start by kind, rise ease, child frame offset, side enter, sequence slot release |
+| (10 functions) | (`object/effect_steps.c`, `fighter/specials.c`, `task/fight_round.c`, `task/option_mode.c`, `network/state.c`, `fighter/counters.c`, `sound/voices.c`) yes / no prompt, title object start, ending scene steps, step hit actions, slide steps, landing checks, round-flag checks, checked sequence release |
+| (10 functions) | (`object/effect_steps.c`, `fighter/specials.c`, `task/option_mode.c`, `fighter/move_ticks.c`, `fighter/counters.c`, `fighter/move_leaves.c`, `syslib/display_list.c`) title object start, special pick, timer steps, thrown start by kind, braking slide, grab start, flag / check chain, hit turn, count shrink, bezier patch |
+| (10 functions) | (`object/effect_steps.c`, `syslib/display_list.c`, `object/lists.c`, `stage/depth.c`, `task/fight_round.c`, `fighter/move_ticks.c`, `fighter/counters.c`, `fighter/move_leaves.c`) mode end release, hex text, three-row cursor, check chains, air hit bounce, throw hand-offs, bezier call, spline surface |
+| (8 functions) | (`object/effect_steps.c`, `fighter/move_starts.c`, `object/ranking.c`, `fighter/counters.c`, `fighter/move_ticks.c`, `syslib/display_list.c`) palette rows copy, check chains, launch steps, fall landing, special-move starts, spline call |
+| (11 functions) | (`syslib/display_list.c`, `object/ranking.c`, `network/state.c`, `fighter/move_ends.c`, `fighter/move_ticks.c`, `fighter/counters.c`, `fighter/move_starts.c`, `object/effect_steps.c`) versus round result, ending scene steps, jump attack steps, timer hit, object begin, draw array n, copy image, sprite draw tail |
+| (13 functions) | (`syslib/display_list.c`, `fighter/move_ticks.c`, `object/steps_fighters.c`, `object/object_steps.c`, `fighter/move_starts.c`, `fighter/counters.c`, `object/steps.c`, `syslib/system.c`, `syslib/sas.c`) Slide-in, five-step move, guard choice, three jump attacks, object set memory size, list wrappers, sprite draw by kind, channel levels |
+| (8 functions) | (`syslib/display_list.c`, `object/object_steps.c`, `object/lists.c`, `fighter/move_ticks.c`, `fighter/landings.c`, `syslib/sas.c`) ADPCM encode step and block decode, move event bits, followers of a parent, thrown object, inline vertex strip, sprite draw tail |
+| (5 functions) | (`syslib/display_list.c`, `network/state.c`, `syslib/sas.c`, `libc/numconv.c`) Ending scene steps, inline sprite and strip by kind, voice block decode step, buffered write |
+| (6 functions) | (`syslib/display_list.c`, `libc/numconv.c`, `gfx/palettes.c`, `task/link_steps.c`, `object/steps_fighters.c`) Sprite draw by flags and rect, empty buffered write, entry list release, turn set-up, timed effect cycle |
+| (4 functions) | (`object/effect_steps.c`, `task/fight_round.c`, `fighter/move_ticks.c`) Turn start, 1P throw grab, +77 event moves, spark pair timer |
+| (3 functions) | (`object/effect_steps.c`, `libc/printf.c`) Effect landing drop, spark pair until, number digit grouping |
+| (2 functions) | (`fighter/palettes.c`, `object/effect_steps.c`) Hit reaction pick, guard crush recovery |
+| (4 functions) | (`fighter/special_steps.c`, `object/effect_steps.c`, `fighter/move_ticks.c`, `hud/menu_screen.c`) Special-input check chains (two fighters, one moved from batch 560), throw follow-up, round menu step |
+| (2 functions) | (`task/fight_round.c`, `libc/malloc.c`) Continue prompt, locale set |
+| (2 functions) | (`task/link_steps.c`, `task/fight_round.c`) Team turn set-up, memory card load steps |
+| (6 functions) | (`task/fight_round.c`, `object/survival_ranking.c`, `libc/malloc.c`, `task/option_mode.c`) Global setlocale, scene continue / prompt steps, game-over prompt and close, gallery page select |
+| (2 functions) | (`syslib/sas.c`, `libc/malloc.c`) Voice next ADPCM block, floor |
+| (2 functions) | (`task/fight_screens.c`, `task/fight_round.c`) Round frame (clock and end), round results start |
+| (1 functions) | (`fighter/move_starts.c`) Hit reaction pick with the crouch launch |
+| (1 functions) | (`task/fight_round.c`) Memory card save menu |
+| (1 functions) | (`object/steps.c`) Options screen with five entries |
+| (1 functions) | (`syslib/display_list.c`) GE matrix upload |
+| (1 functions) | (`task/fight_round.c`) Team line-up screen set-up |
+| (1 functions) | (`reset.c`) Team order screen |
+| (3 functions) | (`select/battle_select.c`, `syslib/display_list.c`) Three-player colour select (and its second-order entry), matrix upload wrapper |
+| (19 functions) | (`syslib/display_list.c`, `task/program_start.c`, `sound/sequencer.c`, `object/lists.c`, `gfx/palettes.c`, `stage/depth.c`, `save/dialog.c`, `syslib/sas.c`, `sound/voices.c`) Boot branch pieces, loop and scale steps, list-context wrappers, image draw alpha variants, voice state query |
+| (11 functions) | (`sound/voices.c`, `task/program_start.c`, `object/lists.c`, `task/option_mode.c`, `network/state.c`, `syslib/display_list.c`, `syslib/sas.c`) Sound library guarded entries, boot thread count, main loop entry, small screen and list wrappers, checked channel call |
+| (5 functions) | (`save/dialog.c`, `task/mode_menu.c`, `syslib/display_list.c`, `sound/sequencer.c`, `sound/voices.c`) Load-and-continue tails, ring push with callback, guarded sound call, sequence slot call |
+| (5 functions) | (`syslib/display_list.c`, `save/dialog.c`, `sound/voices.c`) Load and fade tail, light mask loop start, debug print begin and glyph loop, busy sequence mask |
+| (4 functions) | (`syslib/display_list.c`, `save/dialog.c`, `network/state.c`) Load step screen, ending state 9, display-list call and return |
+| (3 functions) | (`save/dialog.c`, `object/effect_steps.c`, `syslib/sas.c`) Load step with fade, summoned helper start, voice volume step |
+| (13 functions) | (`stage/depth.c`, `syslib/display_list.c`, `object/screen_pieces.c`, `sound/voices.c`) Text cell loop entries, load wait test, light / glyph / voice stop loops, display-list stall pieces |
+| (4 functions) | (`fighter/counters.c`, `syslib/sas.c`) Throw check pieces, channel set-up checks, voice sample fill loop |
+| (4 functions) | (`fighter/free_steps.c`, `fighter/knockdown.c`, `fighter/hit_check.c`, `fighter/move_ticks.c`) Move check motion, throw check last part, hit-box walk, recovery timer |
+| (14 functions) | (`syslib/display_list.c`, `task/program_start.c`, `syslib/system.c`, `syslib/callbacks.c`, `libc/printf.c`, `syslib/sas.c`) System call wrappers: std handles, vblank wait, font shutdown, event flags, GE queue / break / continue, audio channel mode |
+| (8 functions) | (`syslib/sas.c`, `task/program_start.c`, `libc/printf.c`, `task/task.c`) Boot descriptor handling, game exit, SAS pause and sustain wrappers |
+| (8 functions) | (`syslib/sas.c`, `task/program_start.c`, `object/screen_pieces.c`, `save/dialog.c`, `syslib/system.c`, `syslib/display_list.c`) Read descriptor handle, save data dialog starts, system callback removal, list system shutdown, audio volume / panned output, SAS mix |
+| (5 functions) | (`syslib/display_list.c`, `syslib/sas.c`, `save/dialog.c`) Save data load, display list wait and enqueue, sound thread start and stop |
+| (3 functions) | (`syslib/sas.c`, `task/program_start.c`, `loader/async.c`) Sound thread pass, whole-file read, archive open and first read |
+| (2 functions) | (`task/program_start.c`, `syslib/tables.c`) Whole-file load, sound bank load |
+| (7 functions) | (`syslib/display_list.c`, `task/fight_round.c`, `fighter/move_ticks.c`, `object/effect_steps.c`, `task/program_start.c`) GE float commands and light words, mode screen handler, throw hold step, helper follow, libc exit handlers |
+| (4 functions) | (`syslib/display_list.c`) GE viewport x, light parameters and colours, fog |
+| (5 functions) | (`stage/depth.c`, `save/dialog.c`, `select/battle_select.c`, `network/room.c`, `sound/voices.c`) Text cells put, load start wait, round end by mode, ending scene next, voice sound start |
+| (4 functions) | (`task/fight_screens.c`, `syslib/sas.c`, `hud/status_display.c`) Channel set-up, round start and its side-placing entry, load prompt answer |
+| (4 functions) | (`syslib/sas.c`, `fighter/state.c`, `sound/sequencer.c`) Sound thread loop, volume mix step, push carry, sequence slot loop |
+| (4 functions) | (`sound/sequencer.c`) Sequence volume and pan set (with their voice-loop entries) |
+| (4 functions) | (`sound/sequencer.c`) Sequence expression and velocity scale (with their voice-loop entries) |
+| (4 functions) | (`task/program_start.c`, `task/fight_round.c`, `syslib/callbacks.c`, `syslib/display_list.c`) File read rest loop, continue prompt second page, SAS slot update loop, debug print colour formats |
+| (3 functions) | (`task/fight.c`, `task/task.c`) Boot task loop, the game frame loop's two entries |
+| (2 functions) | (`task/option_mode.c`, `fighter/move_starts.c`) Summoned piece start, third fighter's hit reaction |
+| (3 functions) | (`object/lists.c`, `fighter/move_starts.c`) ADPCM block encoder (both entries, one moved from batch 601), 2P crouch hit reaction |
+| (5 functions) | (`syslib/sas.c`, `syslib/tables.c`) Sound bank release (both entries, loop moved from batch 595), voice mixer first and next voice (first moved from batch 602), volume ramp sample pair |
+| (3 functions) | (`network/state.c`, `network/room.c`) Demo, timed and results screen step machines |
+| (2 functions) | (`network/room.c`) Winners and ranking screen step machines |
+| (1 functions) | (`syslib/sas.c`) Volume ramp step |
+| (1 functions) | (`syslib/sas.c`) Voice stream block fetch |
+| (1 functions) | (`sound/sequencer.c`) Sound frame voice update (voice lists moved on, mixer set-up) |
+| (2 functions) | (`network/room.c`) Order screen (columns, own / cursor boxes) and its rows and cursor |
+| (1 functions) | (`network/room.c`) Tournament bracket draw (lines, growth, team names) |
+| (1 functions) | (`object/object_steps.c`) Fighter record panel (title, number, record counts as digits) |
+| (1 functions) | (`object/screen_pieces.c`) The second fighter record panel |
+| (5 functions) | (`libc/malloc.c`) C library fmod (fdlibm) and its four ilogb loop entries |
+| (1 functions) | (`libc/malloc.c`) C library log (fdlibm) through the soft-float calls |
+| (1 functions) | (`libc/malloc.c`) C library log10 (fdlibm) |
+| (1 functions) | (`libc/numconv.c`) C library printf double conversion |
+| (2 functions) | (`network/room.c`) Link vs and vs result screen step machines (jump-table steps) |
+| (1 functions) | (`object/lists.c`) Boot logo scene step (jump-table steps, float animation) |
+| (1 functions) | (`object/lists.c`) Boot logo scene set-up (display, files, models, objects) |
+| (1 functions) | (`object/object_steps.c`) Option screen boxes (set-up by kind, record text, rows, choice flash, message box) |
+| (1 functions) | (`task/option_mode.c`) Summoned piece look from the cursors (jump-table cases) |
+| (1 functions) | (`object/draw_kinds.c`) Menu cursor gem draw (screen-space polygons) |
+| (1 functions) | (`task/option_mode.c`) Records screen (modes, pages, eight-digit records) |
+| (3 functions) | (`task/option_mode.c`) Time records screen (and its two mode entries) |
+| (3 functions) | (`save/dialog.c`, `hud/status_display.c`) Save result wait, Yes / No question, NETWORK entry (were extension hooks; now wrapped) |
+| (4 functions) | (`fighter/state.c`, `task/fight_round.c`, `input/pad.c`, `task/fight_screens.c`) Player joins, player presses Start, input records, battle setup (were extension hooks; now wrapped) |
+| (3 functions) | (`select/battle_display.c`, `network/state.c`, `fighter/commands.c`) Select display task, list menu cursor, fighter new presses (were extension hooks; now wrapped) |
+| (1 functions) | (`hud/menu_screen.c`) the pause BUTTON CONFIG green bar, wrapped (exsetting.c keeps it on our rows) |
+| (1 functions) | (`fighter/state.c`) a fighter's pad turned into game bits once a frame, wrapped (playercfg.c adds L2 / R2 and pad hand-offs) |
+| (2 functions) | (`task/fight_round.c`) a mode cleared and an entry's ISM-Pluses, wrapped (cheats_unlocks.c runs them with its forced bits off) |
+| (3 functions) | (`gfx/palettes.c`) the text pass (96 text slots drawn glyph by glyph) with its two loop entries, wrapped (selectscreen.c draws after it) |
+| (1 functions) | (`object/mask_layer.c`) the other text pass (one layer's text slots drawn as sprites), wrapped: the last hook (selectscreen.c draws after it) |
 | (1 functions) | (`libc/printf.c`) 0x089F5F94, an unreached instruction in vfiprintf (t7 to the frame, then the octal digits): vfiprintf is now a run from an entry |
 | (1 functions) | (`loader/pac.c`) 0x08808910, an unreached instruction in pac_load's sound case: pac_load can resume there from the PSP code's registers |
-| (2 functions) | (`object/batch_tails639.c`) the full vfprintf (floating point e f g E G, written through 0x089F3E94), register for register, with its unreached octal entry |
+| (2 functions) | (`libc/printf.c`) the full vfprintf (floating point e f g E G, written through 0x089F3E94), register for register, with its unreached octal entry |
 | (2 functions) | (`object/survival_ranking.c`) the SURVIVAL MODE RANKING screen (four pages of two lists: wins, times, points, names), the program's largest function, as lists drawn by shared row functions; with its unreached entry 0x088C4158 |
 | (286 step dispatchers) | (0.166.0, `object/steps_fighters.c`) the step dispatchers the fighter scenarios reach, most of them characters' own move steps: run_step by a step byte (+3 - +7, +128, ...), half-word or signed byte (+194, +236, ...), and run_step_with (the owner +88 to the handler); one line each, matched to the translations' shape |
 

@@ -1297,7 +1297,7 @@ void f_08861848(Cpu *c);
 void f_08877258(Cpu *c);
 
 static void tail_s0_s1(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 24);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
 
@@ -1359,7 +1359,7 @@ SFA_FUNC(0886B880, by_373_7258_or_760_1848_twice) {
 void f_08877258(Cpu *c);
 
 static void tail_s0_s1_tails477(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 24);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
 
@@ -1533,5 +1533,60 @@ SFA_FUNC(0893B830, child_shot_start) {
     c->r[19] = *W(c->r[29] + 28);
     c->r[31] = *W(c->r[29] + 32);
     c->r[29] += 0x30;
+}
+
+
+
+void f_0886CE24(Cpu *c);
+
+/* The hit-box walk of a fighter's frame list (s0 the fighter, s1 the list going down, s2 the
+ * count; in its parent's 0x20 frame). Each entry's parts (10 bytes: +0 the box count, +1 the
+ * flags, bit 7 the last, +8 the shape index into the 12-byte shapes of +416 / +16) run on
+ * until one has a box (+1), which 0x0886CE24 (s0, the shape, s2, the boxes so far) checks. */
+SFA_FUNC(0886CDD0, hitbox_walk) {
+    goto e_0886CDD0;
+next_entry:
+    c->r[7] = *W(c->r[17]);
+    c->r[5] = *W(*W(c->r[16] + 416) + 16);
+    ARG(0) = *H(c->r[7] + 8);
+    c->r[8] = ARG(0) << 1;
+    ARG(0) = c->r[5] + ((ARG(0) + c->r[8]) << 2);
+    c->r[6] = 0;
+shape:
+    c->r[8] = *B(ARG(0) + 1);
+    if (c->r[8] != 0) {
+        c->r[7] = c->r[6];
+        c->r[5] = ARG(0);
+        ARG(0) = c->r[16];
+        c->r[6] = c->r[18];
+        f_0886CE24(c);
+        c->r[18]--;
+        goto step;
+    }
+    ARG(0) = *B(c->r[7]);
+    goto part;
+e_0886CDD0:
+    ARG(0) = *B(c->r[7]);
+part:
+    c->r[8] = (uint32_t)S8(c->r[7] + 1);
+    c->r[6] += ARG(0);
+    ARG(0) = c->r[8] & 0x80;
+    c->r[7] += 0xA;
+    if (ARG(0) == 0) {
+        ARG(0) = *H(c->r[7] + 8);
+        c->r[8] = ARG(0) << 1;
+        ARG(0) = c->r[5] + ((ARG(0) + c->r[8]) << 2);
+        goto shape;
+    }
+    c->r[18]--;
+step:
+    c->r[17] -= 4;
+    if ((int32_t)c->r[18] >= 0) goto next_entry;
+    uint32_t sp = c->r[29];
+    c->r[16] = *W(sp + 16);
+    c->r[17] = *W(sp + 20);
+    c->r[18] = *W(sp + 24);
+    c->r[31] = *W(sp + 28);
+    c->r[29] += 0x20;
 }
 

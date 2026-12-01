@@ -279,10 +279,14 @@ static void sound_then(Cpu *c, uint32_t snd, uint32_t b1, void (*fn)(Cpu *), uin
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 20) = c->r[17];
+    c->r[16] = ARG(0);
+    c->r[17] = c->r[5];
     *W(c->r[29] + 24) = c->r[31];
     ARG(0) = snd; c->r[31] = b1; f_08809BE4(c);
-    ARG(0) = c->r[16]; ARG(1) = c->r[17];
+    ARG(0) = c->r[16]; c->r[5] = c->r[17];
     c->r[31] = b2; fn(c);
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
     c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }

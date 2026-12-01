@@ -1856,10 +1856,11 @@ static void c4_then_step_unless_5910(Cpu *c, uint32_t back) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
     c->r[31] = back; f_088215C4(c);
-    ARG(1) = *H(0x08E75910u);
+    c->r[5] = *H(0x08E75910u);
     ARG(0) = 1;
-    if (ARG(1) != ARG(0)) {
+    if (c->r[5] != ARG(0)) {
         ARG(0) = *B(c->r[16] + 4) + 1u;
         *B(c->r[16] + 4) = (uint8_t)ARG(0);
     }
@@ -2163,8 +2164,10 @@ static void two_steps(Cpu *c, void (*f1)(Cpu *), uint32_t b1, void (*f2)(Cpu *),
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
     c->r[31] = b1; f1(c);
     ARG(0) = c->r[16]; c->r[31] = b2; f2(c);
+    c->r[16] = *W(c->r[29] + 16);
     c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
@@ -2342,6 +2345,39 @@ SFA_FUNC(088A8A58, setup_layer1) {
     ARG(0) = c->r[16]; f_088A8E64(c);
     c->r[16] = *W(c->r[29] + 16);
     c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088231C8(Cpu *c);
+
+/* (t): one kind of select screen display task: while the game's +196 bit 0x80 holds, its timer
+ * (+82) runs by 0x80 up to 2560 and wraps, and its step (+4) handler from the 0x08A2BC40 table
+ * runs (a0 the task, a1 its +92); otherwise the task ends (0x088231C8). selectscreen.c keeps
+ * each player on its own side in Dramatic Battle. A 0x20 frame keeping ra. */
+SFA_FUNC_WRAPPED(088A8404, select_display_task, selectscreen_own_side) {
+    c->r[29] -= 0x20;
+    uint32_t t = ARG(0);
+    ARG(1) = (uint32_t)S8(0x08E759D4u) & 0x80;
+    *W(c->r[29] + 16) = c->r[31];
+    if (ARG(1) == 0) {
+        f_088231C8(c);
+    } else {
+        ARG(1) = (uint32_t)S16(t + 82) + 0x80;
+        ARG(2) = ARG(1) << 16;
+        *H(t + 82) = (uint16_t)ARG(1);
+        ARG(1) = (int32_t)ARG(2) >> 16 < 2560;
+        if (ARG(1) == 0) *H(t + 82) = 0;
+        ARG(1) = (uint32_t)*B(t + 4) << 2;
+        ARG(3) = 0x08A2BC40u;
+        ARG(2) = *W(t + 92);
+        ARG(1) += ARG(3);
+        ARG(3) = *W(ARG(1));
+        ARG(1) = ARG(2);
+        rt_call_indirect(c, ARG(3));
+    }
+    c->r[31] = *W(c->r[29] + 16);
     c->r[29] += 0x20;
 }
 
