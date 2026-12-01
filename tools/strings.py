@@ -3,6 +3,7 @@
 
 Usage:  python tools/strings.py [--region us] [--work DIR]
         python tools/strings.py --survey LOG...      (maintainers: what a text log saw outside the ranges)
+        python tools/strings.py --check ITALIANO     (a translation's lines that won't fit: tools/data/limits.txt)
 
 Reads the program (work/boot.elf, written by tools/extract_assets.py, which also runs this) and
 writes assets/<region>/strings.txt: every string in the ranges tools/data/strings.txt lists, as
@@ -181,13 +182,72 @@ def survey(logs, work=None):
     print('%d string(s) outside tools/data/strings.txt' % len(seen))
 
 
+LIMITS = os.path.join(ROOT, 'tools', 'data', 'limits.txt')
+MAX_LETTERS = 32
+
+
+def read_table(path):
+    """{id: text} of a table file (strings.txt or a translation), \\x escapes turned into characters"""
+    out, section = {}, ''
+    for n, line in enumerate(open(path, encoding='utf-8-sig'), 1):
+        s = line.strip()
+        if not s or s.startswith('#'): continue
+        if s.startswith('['): section = s.strip('[]').strip(); continue
+        m = re.match(r'([^=\s]+)\s*=\s*"((?:[^"\\]|\\.)*)"', s)
+        if not m: print('%s:%d: not id = "text"' % (path, n)); continue
+        text = re.sub(r'\\x([0-9A-Fa-f]{2})|\\n|\\(.)',
+                      lambda e: chr(int(e.group(1), 16)) if e.group(1) else '\n' if e.group(0) == '\\n' else e.group(2), m.group(2))
+        out[(section + '.' if section else '') + m.group(1)] = text
+    return out
+
+
+def read_limits(path=LIMITS):
+    """[(name, width, letters, set of English)]"""
+    out = []
+    for n, line in enumerate(open(path, encoding='utf-8'), 1):
+        s = line.split('#', 1)[0].strip() if not line.lstrip().startswith('"') else line.strip()
+        if not s: continue
+        m = re.fullmatch(r'\[(\w+)\]\s+width\s+(\d+)\s+letters\s+"([^"]*)"', s)
+        if m: out.append((m.group(1), int(m.group(2)), set(m.group(3)), set())); continue
+        m = re.fullmatch(r'"([^"]*)"', s)
+        if not m or not out: raise SystemExit('%s:%d: expected [name] width N letters "..." or "ENGLISH"' % (path, n))
+        out[-1][3].add(m.group(1))
+    return out
+
+
+def check(language, region='us'):
+    """the translation's lines that won't fit: too long for their place, or a character its font hasn't"""
+    english = read_table(os.path.join(ROOT, 'assets', region, 'strings.txt'))
+    path = os.path.join(ROOT, 'assets', 'translations', language.lower() + '.txt')
+    theirs = read_table(path)
+    limits = read_limits()
+    problems = 0
+    for k, t in theirs.items():
+        en = english.get(k)
+        if en is None:
+            print('%s: %s is not in strings.txt' % (language, k)); problems += 1; continue
+        if len(t) > MAX_LETTERS:
+            print('%s: %s is %d letters (at most %d): "%s"' % (language, k, len(t), MAX_LETTERS, t)); problems += 1
+        for name, width, letters, which in limits:
+            if en not in which: continue
+            if len(t) > width:
+                print('%s: %s is drawn in the %s box, %d letters at most: "%s" has %d' % (language, k, name, width, t, len(t))); problems += 1
+            bad = sorted(set(c for c in t if c not in letters))
+            if bad:
+                print('%s: %s is drawn in the %s font, which has no %s: "%s"' % (language, k, name, ' '.join(repr(c) for c in bad), t)); problems += 1
+    print('%s: %d line(s), %d problem(s)' % (language, len(theirs), problems))
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--region', default='us')
     ap.add_argument('--work')
     ap.add_argument('--survey', nargs='+', metavar='LOG')
+    ap.add_argument('--check', nargs='+', metavar='LANGUAGE', help='report lines of these translations that will not fit')
     a = ap.parse_args()
     if a.survey: survey(a.survey, a.work)
+    elif a.check: sys.exit(1 if sum(check(l, a.region) for l in a.check) else 0)
     else: write(a.region, a.work)
 
 

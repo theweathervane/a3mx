@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.247.0
+### For players
+- **ITALIANO, the pause menu fits:** its rows are short enough for the pause box and its highlight, and have no full stop (the pause menu's big font has none, so "CONFIG. TASTI" showed an arrow): CONTINUA, CONFIG TASTI, FILTRO, MENU MODI, and SCHERMO / GIOCATORI for PREVIEW's way back; SI for YES.
+
+### Technical
+- `tools/strings.py --check LANGUAGE` (new): reports a translation's lines that won't fit: over 32 letters, or, for the English strings `tools/data/limits.txt` lists, longer than their place allows or using a character their font hasn't. First limit: the pause menu (14 letters; capitals, digits and spaces). ITALIANO passes.
+
 ## 0.245.0
 ### For players
 - **ITALIANO:** the game's menus in Italian, the first translation (for testing; the maintainer reads it). Choose it on OPTION MODE > EX. SETTING > EX. DISPLAY > LANGUAGE, which now lists ENGLISH and every file in `assets/translations/`. It covers the text the game itself holds (the menus and their values, OPTION MODE, training, results, rankings, the network screens and the title) and the MODE MENU's descriptions. Not yet: the win quotes, bios, intros and endings, the project's own menus (only their EXIT, ON and OFF change), and the other pictures with words (the MODE MENU's tiles).

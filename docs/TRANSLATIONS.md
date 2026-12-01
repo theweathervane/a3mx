@@ -61,6 +61,11 @@ press_start_button = "PREMI START"
   the gap where the English has it (`PREMI    PER USCIRE`) and the width where it is padded.
 - **Room.** Labels with a value beside them (GAME OPTION's rows) have a fixed column for the value:
   keep them about as long as the English, or they run into it.
+- **Check it fits:** `python tools/strings.py --check ITALIANO` lists the lines that won't: over 32
+  letters (the widest our menus and the MODE MENU's bar take), or longer than their box allows, or with a
+  character their font hasn't, for the places `tools/data/limits.txt` lists. The pause menu is one: 14
+  letters for its box and highlight, and its big font has only capitals, digits and spaces (a full stop
+  there is drawn as an arrow). Add a place there when a translation is found not to fit it.
 - **The characters** are the game's fonts': no accented letters. An accent is written as the
   apostrophe Italian uses in capitals (`DIFFICOLTA'`), until the fonts are extended.
 - Files are UTF-8; a byte-order mark is allowed.

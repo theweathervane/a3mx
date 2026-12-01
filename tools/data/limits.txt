@@ -1,0 +1,22 @@
+# Where the game has no room for a longer word, or draws it in a font without some characters:
+# tools/strings.py --check LANGUAGE reports a translation that breaks one (docs/TRANSLATIONS.md).
+#
+# [name] width N letters "CHARACTERS" then the English strings it applies to, one a line in quotes.
+#   width    the most letters the place has room for (its box and highlight bar)
+#   letters  the characters its font has; any other is drawn as whatever glyph the font has there
+#            (the pause menu's big font has no full stop: "CONFIG. TASTI" showed an arrow)
+# Every translation is also held to 32 letters (the widest line our menus and the MODE MENU's bar take).
+
+[pause] width 14 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 "
+# the pause menu in a fight (the game's 1P PAUSE box and pausefilter.c's rows, preview.c's return row)
+"1P PAUSE"
+"2P PAUSE"
+"3P PAUSE"
+"CONTINUE"
+"BUTTON CONFIG"
+"FILTER"
+"MODE MENU"
+"PLAYER CONFIG"
+"SCREEN SETTING"
+"YES"
+"NO"

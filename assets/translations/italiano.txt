@@ -6,6 +6,8 @@
 # PRESS    BUTTON TO EXIT, and the modes' names are centred by their spaces.
 # Left in English: names, numbers, button and ISM short names (LP + LK, XISM), the network screen's codes.
 # Translated by the project (Claude, for the maintainer to check), from the English ids.
+# Check it fits: python tools/strings.py --check ITALIANO (tools/data/limits.txt: the pause menu has
+# 14 letters and no full stop or apostrophe).
 
 [loading]
 now_loading                  = "CARICAMENTO..."
@@ -34,12 +36,12 @@ team_battle                  = " LOTTA A SQUADRE "
 team_vs                      = "SQUADRE VS"
 next                         = "AVANTI"
 stage                        = "LIVELLO"
-button_config                = "CONFIG. TASTI"
-mode_menu                    = "MENU MODALITA'"
+button_config                = "CONFIG TASTI"
+mode_menu                    = "MENU MODI"
 1p_pause                     = "PAUSA 1P"
 2p_pause                     = "PAUSA 2P"
 3p_pause                     = "PAUSA 3P"
-yes                          = "SI'"
+yes                          = "SI"
 
 [kumite]
 combo_attack                 = "ATTACCO COMBO"
@@ -207,7 +209,7 @@ type                         = "TIPO"
 rapid                        = "RAPIDO"
 wide                         = "LARGO"
 none                         = "NESSUNO"
-screen_setting               = "IMPOSTA SCHERMO"
+screen_setting               = "SCHERMO"
 screen_size                  = "DIMENSIONE"
 wallpaper                    = "SFONDO"
 delete                       = "CANCELLA"
@@ -297,7 +299,7 @@ ex_setting                   = "IMPOST. EX."
 2p_priority                  = "PRIORITA' 2P"
 3p_priority                  = "PRIORITA' 3P"
 virtual_psps                 = "PSP VIRTUALI"
-player_config                = "CONFIG. GIOCATORE"
+player_config                = "GIOCATORI"
 p1_config                    = "CONFIG. P1"
 p2_config                    = "CONFIG. P2"
 p3_config                    = "CONFIG. P3"
