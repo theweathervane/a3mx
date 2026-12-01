@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.244.0
+### For players
+- **More of the game's code sits with the thing it belongs to:** 2,545 short routine ends (the last steps of the characters', objects' and screens' longer routines) moved out of numbered files into the files for those characters, objects and screens. Nothing plays or looks different.
+- **A build warning is gone:** `PALETTES_DIRTY` was defined twice in `gfx/palettes.c` with different spellings of the same address.
+
+### Technical
+- Plan batches 38 - 54 (section F): `object/batch_tails439.c` to `batch_tails457.c` (17 files) are gone. Each routine went to the file of the nearest named routine below it in the program, the routine it is the end of: mostly `object/effect_steps.c`, `fighter/move_ticks.c`, `fighter/move_starts.c`, `fighter/counters.c`, `object/object_steps.c` and `fighter/landings.c`, among about 80 files.
+- Before moving, each file went through the readable-pass tools (calling helpers made plain calls, saved-register and frame bookkeeping taken out, argument stores nothing reads dropped). 242 more routines read without register code. A routine whose tidied text failed to build, or differed from the original in the snapshot test, kept its old text.
+- The routines that read the caller's saved registers or frame (most of these tails) stay register-level by nature.
+- 60 repeated `#define`s left by earlier moves were dropped (59 identical repeats, plus `PALETTES_DIRTY`).
+- docs/PSP_PROGRAM_MAP.md: the rows point at the new files.
+- The snapshot test's RAM snapshot (arcade_fight, frame 4600) was made again.
+- Readable pass: 9,799 functions without register code (65.85%), 9,496 in named files (63.81%), up from 9,557 and 6,951.
+- Checked on top of 0.242.0: parity identical in 38 scenarios. Snapshot test, 200 cases each, on every routine that changed text: all identical.
+
 ## 0.242.0
 ### For players
 - **EX. DISPLAY:** SCALED ENDINGS is now called WIDESCREEN ENDINGS (the same option: the endings fill the 16:9 screen in WIDE NATIVE). Your setting is kept.

@@ -246,3 +246,105 @@ SFA_FUNC(088059E8, frame_start) {
     c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
 }
 
+
+
+/* Two ways out of a routine with s0..s5 kept in a 0x30 frame. */
+static void tail_s0_s5_frame30(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+SFA_FUNC(08805AFC, tail_s0_s5_a) { tail_s0_s5_frame30(c); }
+
+SFA_FUNC(08805B14, tail_s0_s5_b) { tail_s0_s5_frame30(c); }
+
+/* (a, b): the pointer pair kept at 0x08AD9284 / 0x08AD928C and its copies at 0x08AD9288 /
+   0x08AD9290 set to a and b, the half-word at 0x08AD9294 cleared; 0 returned. */
+SFA_FUNC(08805FF8, pointers_9284_set) {
+    *W(0x08AD9284u) = ARG(0);
+    *W(0x08AD928Cu) = ARG(1);
+    *W(0x08AD9288u) = ARG(0);
+    *W(0x08AD9290u) = ARG(1);
+    *H(0x08AD9294u) = 0;
+    c->r[2] = 0;
+}
+
+/* (float *x, float *y): the record at 0x08AD9284's +2 and +4 (signed half-words) as floats; 0
+   returned (f12, f13 left holding them). */
+SFA_FUNC(088061A0, pointer_9284_xy) {
+    ARG(2) = *W(0x08AD9284u);
+    ARG(3) = (uint32_t)S16(ARG(2) + 2);
+    ARG(2) = (uint32_t)S16(ARG(2) + 4);
+    c->r[2] = 0;
+    FSET(c, 12, (float)(int32_t)ARG(3));
+    FSET(c, 13, (float)(int32_t)ARG(2));
+    *W(ARG(0)) = c->f[12];
+    *W(ARG(1)) = c->f[13];
+}
+
+/* (float *x, float *y): the record at 0x08AD928C gets them, cut to whole numbers, at +2 and +4; 0
+   returned (as 088061A0 the other way). */
+SFA_FUNC(088061D0, pointer_928c_set_xy) {
+    c->f[12] = *W(ARG(0));
+    ARG(0) = 0x08AE0000u;
+    c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 12));
+    ARG(2) = *W(0x08AD928Cu);
+    c->r[2] = 0;
+    ARG(3) = c->f[12];
+    *H(ARG(2) + 2) = (uint16_t)ARG(3);
+    c->f[13] = *W(ARG(1));
+    ARG(0) = *W(0x08AD928Cu);
+    c->f[13] = (uint32_t)CVT_TRUNC(c, FS(c, 13));
+    ARG(1) = c->f[13];
+    *H(ARG(0) + 4) = (uint16_t)ARG(1);
+}
+
+
+
+/* (rec): for its entries 6 and 7 (the pointers at +0x78 + 4 i), a live one's (word +0 set) float at +72
+ * loses 0.1, and the entry is ended (+0 cleared) once that is 0 or below. */
+SFA_FUNC(08805E70, fade_entries_6_7) {
+    c->f[12] = 0;
+    ARG(2) = 0x3DCCCCCDu;
+    ARG(1) = 6;
+    c->f[13] = ARG(2);
+    ARG(0) += 0x18;
+    do {
+        ARG(2) = *W(ARG(0) + 96);
+        ARG(3) = *W(ARG(2));
+        if (ARG(3) != 0) {
+            c->f[14] = *W(ARG(2) + 72);
+            FSET(c, 14, FS(c, 14) - FS(c, 13));
+            c->fcc = FCMP(FS(c, 14), FS(c, 12), 14);
+            *W(ARG(2) + 72) = c->f[14];
+            if (c->fcc) *W(ARG(2)) = 0;
+        }
+        ARG(1) += 1;
+        ARG(2) = (int32_t)ARG(1) < 8;
+        ARG(0) += 4;
+    } while (ARG(2) != 0);
+}
+
+
+
+/* (rec, i): +8 the half-word i at 0x08A02F82, +88 and +92 the words i at 0x08AD923C and 0x08AD9220, the
+ * floats +36, +40, +44 = 1.0. */
+SFA_FUNC(08805C64, set_up_by_i_2f82) {
+    ARG(3) = 0x08A00000u;
+    ARG(2) = ARG(1) + ARG(1);
+    ARG(3) = 0x08A02F82u;
+    ARG(2) = *H(ARG(2) + ARG(3));
+    ARG(1) <<= 2;
+    *W(ARG(0) + 8) = ARG(2);
+    ARG(2) = *W(ARG(1) + 0x08AD923Cu);
+    *W(ARG(0) + 88) = ARG(2);
+    ARG(2) = 0x08AD9220u;
+    ARG(1) = *W(ARG(1) + ARG(2));
+    ARG(2) = 0x3F800000u;
+    *W(ARG(0) + 92) = ARG(1);
+    c->f[12] = ARG(2);
+    *W(ARG(0) + 36) = c->f[12];
+    *W(ARG(0) + 40) = c->f[12];
+    *W(ARG(0) + 44) = c->f[12];
+}
+

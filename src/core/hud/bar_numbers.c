@@ -415,8 +415,6 @@ SFA_FUNC(0891F508, fighter_gauge_helpers) {
 
 void f_0887CC00(Cpu *c);   /* (fighter, piece, n) */
 
-#define GAUGE_PIECES   { 0x08B02698u, 0x08B02694u, 0x08B02690u }   /* where the three pieces are kept */
-#define F_COLOUR_MODE  593           /* s8 */
 
 /* (owner, fighter, value): the three gauge pieces take the owner's +14, the value for the fighter's
    side, a wait of 8 / 16 / 24, 0x0887CC00 (fighter, piece, n), +72 set and `value` at +100; then their
@@ -746,3 +744,57 @@ SFA_FUNC(08881240, gauge_digits_step) {
     ARG(0) = o; f_088812AC(c);
     ARG(0) = o; f_088215C4(c);
 }
+
+
+/* (obj): at +5 = 0, +5 = 1 and the count +18 = 24 while the round's +2 is clear, else the next step;
+ * at +5 set, the count +18 one down, and at zero the next step (+4 one up, +5 cleared). */
+SFA_FUNC(08887664, wait_round_2_count_18) {
+    ARG(1) = *B(ARG(0) + 5);
+    ARG(2) = 0x092E0000u;
+    if (ARG(1) != 0) {
+        ARG(1) = *B(ARG(0) + 18) - 1u;
+        *B(ARG(0) + 18) = (uint8_t)ARG(1);
+        ARG(1) &= 0xFF;
+        if (ARG(1) != 0) return;
+    } else {
+        ARG(2) = 0x092E1228u;
+        ARG(2) = (uint32_t)S16(ARG(2) + 2);
+        ARG(1) += 1;
+        if (ARG(2) == 0) {
+            *B(ARG(0) + 5) = (uint8_t)ARG(1);
+            *B(ARG(0) + 18) = 0x18;
+            return;
+        }
+    }
+    ARG(1) = *B(ARG(0) + 4);
+    *B(ARG(0) + 5) = 0;
+    ARG(1) += 1;
+    *B(ARG(0) + 4) = (uint8_t)ARG(1);
+}
+
+
+
+/* (_, pair): the +769 of the pair's first (+136) from the +126 of the fighter record at 0x092E4338; the
+ * second's (+140) +769 the sum of the +126 of 0x092E47D0 and 0x092E4C68 (99 at most), and its +357 the
+ * greater of that and itself. */
+SFA_FUNC(0886B5D8, set_769_from_records) {
+    ARG(2) = 0x092E0000u;
+    ARG(0) = *W(ARG(1) + 136);
+    ARG(2) = 0x092E4338u;
+    ARG(2) = (uint32_t)S8(ARG(2) + 126);
+    *B(ARG(0) + 769) = (uint8_t)ARG(2);
+    ARG(1) = *W(ARG(1) + 140);
+    ARG(0) = 0x092E47D0u;
+    ARG(2) = 0x092E0000u;
+    ARG(0) = (uint32_t)S8(ARG(0) + 126);
+    ARG(2) = 0x092E4C68u;
+    ARG(2) = (uint32_t)S8(ARG(2) + 126);
+    ARG(0) += ARG(2);
+    ARG(2) = (int32_t)ARG(0) < 99;
+    if (ARG(2) == 0) ARG(0) = 0x63;
+    ARG(2) = (uint32_t)S8(ARG(1) + 357);
+    *B(ARG(1) + 769) = (uint8_t)ARG(0);
+    ARG(2) = (int32_t)ARG(2) < (int32_t)ARG(0);
+    if (ARG(2) != 0) *B(ARG(1) + 357) = (uint8_t)ARG(0);
+}
+

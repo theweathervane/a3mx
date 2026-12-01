@@ -427,3 +427,222 @@ SFA_FUNC(088EB8F8, net_menu_head) {
     f_088EB790(c);
     if (c->r[2] == 0) { *B(o + 129) = 1; *B(o + 93) = 0; }
 }
+
+
+void f_0880A6CC(Cpu *c);
+void f_088EB790(Cpu *c);
+
+/* Ends of routines (0x30 frame): the text 0x0880A6CC of the string at 0x08A015A8 (or 0x08A015B8)
+   with (1, 0xC0, a1, 11). */
+static void tail_text(Cpu *c, gaddr text, uint32_t back) {
+    ARG(3) = ARG(1);
+    ARG(0) = text; ARG(1) = 1; ARG(2) = 0xC0; c->r[8] = 11;
+    c->r[31] = back; f_0880A6CC(c);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+SFA_FUNC(088EC86C, tail_text_15a8) { tail_text(c, 0x08A015A8u, 0x088EC888u); }
+
+SFA_FUNC(088EC96C, tail_text_15b8) { tail_text(c, 0x08A015B8u, 0x088EC988u); }
+
+/* (rec): 1 when its +42 is 2 or 3, else 0. */
+SFA_FUNC(088D58F4, rec_42_is_2_or_3) {
+    ARG(0) = *B(ARG(0) + 42);
+    c->r[2] = 0;
+    if (ARG(0) != 3) {
+        if (ARG(0) != 2) return;
+    }
+    c->r[2] = 1;
+}
+
+/* (obj): its +129 becomes 1 when 0x088EB790 (0) answers no (0x20 frame, s0 the object). */
+SFA_FUNC(088EB898, mark_129_unless_eb790) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = 0;
+    f_088EB790(c);
+    ARG(0) = 1;
+    if (c->r[2] == 0) *B(c->r[16] + 129) = 1;
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08821424(Cpu *c);
+void f_088E3FD0(Cpu *c);
+
+/* (obj): 0x08821424 when 0x088E3FD0 answers 1 and the half-word at 0x08E75916 is 1 (0x20 frame,
+   s0). */
+SFA_FUNC(088ED6D4, end_if_e3fd0_and_5916) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    f_088E3FD0(c);
+    ARG(0) = 1;
+    ARG(1) = 0x08E70000u;
+    if (c->r[2] == 1) {
+        ARG(1) = *H(0x08E75910u + 6);
+        if (ARG(1) == 1) { ARG(0) = c->r[16]; f_08821424(c); }
+    }
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_0882196C(Cpu *c);
+
+static void tail_s0_s1(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+/* (obj): unless its +6 is 1, 0x0882196C (obj, the picture at `pic`) and +6 = 1; +1 = 1 either way (s0,
+ * s1 kept, 0x20 frame). Two copies. */
+static void picture_once(Cpu *c, uint32_t pic, uint32_t back) {
+    c->r[29] -= 0x20;
+    ARG(1) = *B(ARG(0) + 6);
+    *W(c->r[29] + 20) = c->r[17];
+    ARG(2) = 1;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 24) = c->r[31];
+    if (ARG(1) != ARG(2)) {
+        ARG(0) = 0x08A3F740u;
+        ARG(1) = *W(pic);
+        ARG(0) = c->r[16];
+        c->r[31] = back; f_0882196C(c);
+        *B(c->r[16] + 6) = (uint8_t)c->r[17];
+    }
+    *B(c->r[16] + 1) = (uint8_t)c->r[17];
+    tail_s0_s1(c);
+}
+
+SFA_FUNC(088ECA54, picture_once_f750) { picture_once(c, 0x08A3F750u, 0x088ECA8Cu); }
+
+SFA_FUNC(088ECCC0, picture_once_f754) { picture_once(c, 0x08A3F754u, 0x088ECCF8u); }
+
+
+
+void f_0880A6CC(Cpu *c);
+void f_088EB790(Cpu *c);
+
+/* The end of a routine with the record in s0 (s0 kept at 32, 0x30 frame): 0x0880A6CC (the word at
+ * 0x08A3F698, 2, 0x90, 0x60, 0xA when a0's +46 is set, else 0xB), then +129 = 1 and +93 cleared unless
+ * 0x088EB790 (3) says so. */
+SFA_FUNC(088EB960, tail_a6cc_by_46_b790) {
+    c->r[5] = (uint32_t)S8(ARG(0) + 46);
+    ARG(0) = *W(0x08A3F698u);
+    c->r[5] = c->r[5] != 0;
+    uint32_t k = c->r[5] ? 0xA : 0xB, back = c->r[5] ? 0x088EB9A0u : 0x088EB984u;
+    c->r[5] = 2;
+    c->r[6] = 0x90;
+    c->r[7] = 0x60;
+    c->r[8] = k; c->r[31] = back; f_0880A6CC(c);
+    ARG(0) = 3; f_088EB790(c);
+    int yes = c->r[2] != 0;
+    ARG(0) = 1;
+    if (!yes) { *B(c->r[16] + 129) = 1; *B(c->r[16] + 93) = 0; }
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+
+/* The byte at 0x08A3F7A2 = 0x34 + the byte at 0x09523A89; 0x0880A6CC (0x08A3F7A2, 1, 0xC0, the +9 of the
+ * 11-byte entry for the byte at 0x095239AF in the table at 0x08A3EA34, 0xB) (0x30 frame). */
+SFA_FUNC(088ED0E0, text_by_39af_a6cc) {
+    c->r[29] -= 0x30;
+    ARG(0) = 0x09523980u;
+    ARG(1) = (uint32_t)S8(ARG(0) + 47);
+    ARG(2) = ARG(1) << 3;
+    ARG(2) = ARG(1) + ARG(2);
+    ARG(2) = ARG(1) + ARG(2);
+    ARG(1) = ARG(1) + ARG(2);
+    ARG(2) = 0x08A3EA34u;
+    ARG(0) = (uint32_t)S8(ARG(0) + 265);
+    ARG(1) += ARG(2);
+    ARG(3) = *B(ARG(1) + 9);
+    ARG(0) += 0x34;
+    ARG(1) = 0x08A40000u;
+    *B(0x08A3F7A2u) = (uint8_t)ARG(0);
+    ARG(0) = 0x08A3F7A2u;
+    ARG(1) = 1;
+    ARG(2) = 0xC0;
+    *W(c->r[29] + 32) = c->r[31];
+    c->r[8] = 0xB; f_0880A6CC(c);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_0880A6CC(Cpu *c);
+void f_088EB790(Cpu *c);
+
+/* The end of a routine with the record in s0 (s0 kept at 32, 0x30 frame): 0x0880A6CC (the word at
+ * 0x08A3F698 + o, 2, x, 0x60, 0xA when a0's +46 is set, else 0xB), then +129 = 1 and +93 cleared unless
+ * 0x088EB790 (n) says so. Two copies. */
+static void tail_a6cc_by_46_b790_at(Cpu *c, int o, uint32_t x, uint32_t n, uint32_t bA, uint32_t bB, uint32_t b790) {
+    ARG(1) = (uint32_t)S8(ARG(0) + 46);
+    ARG(0) = *W(0x08A3F698u + o);
+    uint32_t k = ARG(1) != 0 ? 0xA : 0xB, back = ARG(1) != 0 ? bA : bB;
+    ARG(1) = 2;
+    ARG(2) = x;
+    ARG(3) = 0x60;
+    c->r[8] = k; c->r[31] = back; f_0880A6CC(c);
+    ARG(0) = n; c->r[31] = b790; f_088EB790(c);
+    int yes = c->r[2] != 0;
+    if (!yes) { *B(c->r[16] + 129) = 1; *B(c->r[16] + 93) = 0; }
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+
+SFA_FUNC(088EBABC, tail_a6cc_by_46_b790_4) { tail_a6cc_by_46_b790_at(c, 12, 0xA0, 4, 0x088EBB00u, 0x088EBAE4u, 0x088EBB54u); }
+
+SFA_FUNC(088EBBCC, tail_a6cc_by_46_b790_5) { tail_a6cc_by_46_b790_at(c, 20, 0x68, 5, 0x088EBC10u, 0x088EBBF4u, 0x088EBC64u); }
+
+
+
+void f_0880A6CC(Cpu *c);
+void f_088EB790(Cpu *c);
+
+/* The end of a routine with s0 kept in a 0x30 frame (a0 a record, a1 a count): for counts 0 and 1,
+ * 0x0880A6CC (the word at 0x08A3F698 + w, 2, x, 0x70, 11 when the record's +46 is 1, else 10); then
+ * unless 0x088EB790 (n) says so, s0's +129 = 1 and +93 cleared. Two copies. */
+static void tail_a6cc_by_46_at(Cpu *c, uint32_t w, uint32_t x, uint32_t n, const uint32_t *b) {
+    ARG(1) = (int32_t)ARG(1) < 2;
+    if (ARG(1) != 0) {
+        ARG(1) = (uint32_t)S8(ARG(0) + 46);
+        ARG(0) = 0x08A3F698u;
+        ARG(2) = 1;
+        int one = ARG(1) == 1;
+        ARG(0) = *W(ARG(0) + w);
+        ARG(1) = 2;
+        ARG(2) = x;
+        ARG(3) = 0x70;
+        if (one) { c->r[8] = 0xB; c->r[31] = b[0]; f_0880A6CC(c); }
+        else { c->r[8] = 0xA; c->r[31] = b[1]; f_0880A6CC(c); }
+    }
+    ARG(0) = n; c->r[31] = b[2]; f_088EB790(c);
+    int yes = c->r[2] != 0;
+    if (!yes) {
+        *B(c->r[16] + 129) = 1;
+        *B(c->r[16] + 93) = 0;
+    }
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+
+SFA_FUNC(088EBAA8, tail_a6cc_by_46_98) {
+    static const uint32_t b[3] = { 0x088EBB30u, 0x088EBB4Cu, 0x088EBB54u };
+    tail_a6cc_by_46_at(c, 16, 0x98, 4, b);
+}
+
+SFA_FUNC(088EBBB8, tail_a6cc_by_46_68) {
+    static const uint32_t b[3] = { 0x088EBC40u, 0x088EBC5Cu, 0x088EBC64u };
+    tail_a6cc_by_46_at(c, 24, 0x68, 5, b);
+}
+

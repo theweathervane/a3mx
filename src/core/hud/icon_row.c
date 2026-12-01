@@ -188,3 +188,115 @@ SFA_FUNC(088D09A8, picture_object_start) {
     *H(o + 82) = 0;
     *B(o + 1) = 0; *B(o + 5) = 0;
 }
+
+
+void f_0882196C(Cpu *c);
+
+static void frame_s0_out(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* The end of a set-up with the object in s0 (0x20 frame): for a0 from 17 to 23, when the half-word
+ * a0 - 17 in a1's table at +0x28 is below 15, 0x0882196C (it, that word at 0x08A3CC78); then +82,
+ * +1 and +5 cleared. */
+SFA_FUNC(088D0B40, tail_picture_by_index) {
+    c->r[6] = (int32_t)ARG(0) < 17;
+    int low = c->r[6] != 0;
+    c->r[6] = (int32_t)ARG(0) < 24;
+    if (!low) {
+        int in = c->r[6] != 0;
+        c->r[5] += 0x28;
+        if (in) {
+            ARG(0) += ARG(0);
+            ARG(0) = c->r[5] + ARG(0);
+            ARG(0) = *H(ARG(0) - 34);
+            c->r[5] = (uint32_t)((int32_t)(ARG(0) << 16) >> 16);
+            ARG(0) = (int32_t)c->r[5] < 15;
+            int ok = ARG(0) != 0;
+            ARG(0) = c->r[5] << 2;
+            if (ok) {
+                c->r[5] = 0x08A3CC78u;
+                ARG(0) += c->r[5];
+                c->r[5] = *W(ARG(0));
+                ARG(0) = c->r[16]; f_0882196C(c);
+            }
+        }
+    }
+    *H(c->r[16] + 82) = 0;
+    *B(c->r[16] + 1) = 0;
+    *B(c->r[16] + 5) = 0;
+    frame_s0_out(c);
+}
+
+
+void f_088215C4(Cpu *c);
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (obj): while its +78 is below 2, every 4th frame (+82 counting to 4) its picture index +84 goes round
+ * 0..5; then 0x088215C4 (0x20 frame). */
+SFA_FUNC(088D1034, anim_84_every_4) {
+    c->r[29] -= 0x20;
+    ARG(1) = (uint32_t)S8(ARG(0) + 78);
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(1) = (int32_t)ARG(1) < 2;
+    if (ARG(1) != 0) {
+        ARG(1) = (uint32_t)S16(ARG(0) + 82);
+        ARG(2) = 4;
+        ARG(1) += 1;
+        ARG(3) = ARG(1) << 16;
+        *H(ARG(0) + 82) = (uint16_t)ARG(1);
+        ARG(1) = (uint32_t)((int32_t)ARG(3) >> 16);
+        if (ARG(1) == 4) {
+            ARG(1) = *H(ARG(0) + 84) + 1u;
+            ARG(2) = ARG(1) & 0xFFFF;
+            *H(ARG(0) + 84) = (uint16_t)ARG(1);
+            ARG(1) = (int32_t)ARG(2) < 6;
+            if (ARG(1) == 0) *H(ARG(0) + 84) = 0;
+            *H(ARG(0) + 82) = 0;
+        }
+    }
+    f_088215C4(c);
+    frame_out(c);
+}
+
+
+
+void f_088215C4(Cpu *c);
+void f_088B9F50(Cpu *c);
+void f_088D0C08(Cpu *c);
+
+static void frame_out_tails452(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* The end of a routine in a 0x20 frame (a0 an object, a1 a count, a2 a record): 0x088D0C08 (a0, 2,
+ * 0x11, the record's +2) for counts 17..23, 0x088215C4 (a0) for 24 and 25; then 0x088B9F50 (0) unless
+ * the byte at 0x0950FF4A is 3. */
+SFA_FUNC(088D0DD4, tail_by_count_0c08_or_15c4) {
+    ARG(3) = (int32_t)ARG(1) < 17;
+    int low = ARG(3) != 0;
+    ARG(3) = (int32_t)ARG(1) < 24;
+    int show = 0;
+    if (!low && ARG(3) != 0) {
+        ARG(3) = (uint32_t)S8(ARG(2) + 2) & 0xFF;
+        ARG(1) = 2;
+        ARG(2) = 0x11; f_088D0C08(c);
+    } else {
+        ARG(2) = 0x18;
+        int is18 = ARG(1) == 0x18;
+        ARG(2) = 0x19;
+        if (is18) show = 1;
+        else {
+            int other = ARG(1) != 0x19;
+            ARG(1) = 0x09510000u;
+            show = !other;
+        }
+        if (show) { f_088215C4(c); }
+    }
+    ARG(1) = 0x09510000u - 0xC0;
+    ARG(1) = *B(ARG(1) + 10);
+    ARG(0) = 3;
+    if (ARG(1) != 3) { ARG(0) = 0; f_088B9F50(c); }
+    frame_out_tails452(c);
+}
+

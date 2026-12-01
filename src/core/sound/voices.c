@@ -203,7 +203,6 @@ SFA_FUNC(089F2E40, tail_f2e40) {
 }
 
 
-#define SEQ_READY 0x08AD80D0u /* -1 until the sequences are made ready */
 #define BANKS     0x08E73E80u /* the banks' slots */
 #define VOICE_N   0x08E74080u /* how many voices the engine was started with */
 
@@ -1270,8 +1269,6 @@ SFA_FUNC(089EE300, sequence_stop_checked) {
 
 #include "../guest_mem.h"
 #define GE       0x08E69300u /* the drawing state */
-#define VOICES   0x08E74534u /* the sound's voices, 0x68 bytes each */
-#define VOICE_N  0x08E74080u /* how many voices the masks below go over */
 
 void f_089E6CA4(Cpu *c);
 void f_089E6F70(Cpu *c);
@@ -1519,10 +1516,6 @@ SFA_FUNC(089F2CA8, voices_update_rest) {
 
 
 #include "../guest_mem.h"
-#define GE       0x08E69300u /* the drawing state */
-#define VOICES   0x08E74534u /* the sound's voices, 0x68 bytes each */
-#define VOICE_COUNT  0x08E74508u /* how many there are */
-#define VOICES_READY 0x08AD81ECu /* -1 until they are set up */
 
 void f_089ECAA0(Cpu *c);
 void f_089ECBF8(Cpu *c);
@@ -1754,10 +1747,6 @@ SFA_FUNC(089F2ABC, tail_note_start) {
 
 
 #include "../guest_mem.h"
-#define GE      0x08E69300u /* the drawing state */
-#define VOICES  0x08E74534u /* the sound's voices, 0x68 bytes each */
-#define VOICE_COUNT 0x08E74508u /* how many there are */
-#define VOICES_READY 0x08AD81ECu /* -1 until they are set up */
 
 void f_089EAB30(Cpu *c);
 void f_089ECAA0(Cpu *c);
@@ -1877,7 +1866,6 @@ SFA_FUNC(089F249C, voices_playing_on_5) {
 }
 
 #include "../guest_mem.h"
-#define VOICES 0x08E74534u /* the sound's voices, 0x68 bytes each */
 
 void f_089ED778(Cpu *c);
 void f_089ED7D4(Cpu *c);
@@ -2174,7 +2162,6 @@ SFA_FUNC(089EE8E4, note_ready) {
 }
 
 #include "../guest_mem.h"
-#define GE 0x08E69300u /* the drawing state */
 
 void f_088098CC(Cpu *c);
 void f_0880A020(Cpu *c);
@@ -2269,10 +2256,6 @@ SFA_FUNC(089F2898, voice_reset) {
 
 #include "../guest_mem.h"
 #define LIST 0x08E69348u /* points at the drawing list being written; its +8 is the next place */
-#define GE   0x08E69300u /* the drawing state */
-#define VOICES   0x08E74534u /* the sound's voices, 0x68 bytes each */
-#define VOICE_COUNT  0x08E74508u /* how many there are */
-#define VOICES_READY 0x08AD81ECu /* -1 until they are set up */
 
 void f_089E57D0(Cpu *c);
 void f_089E7008(Cpu *c);

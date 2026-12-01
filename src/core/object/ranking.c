@@ -624,3 +624,92 @@ SFA_FUNC(088BD158, ranking_first_row_start) {
     *H(GAME + 10) = 0xFF78;
     f_088BCDD8(c);
 }
+
+
+void f_08891FE8(Cpu *c);
+
+/* (rec): 0x08891FE8 on both fighters (0x092E3EA0, 0x092E4338), then the rec's +10 one up (0x20
+   frame, s0). */
+SFA_FUNC(08892A14, both_fighters_91fe8_then_count) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = 0x092E3EA0u;
+    *W(c->r[29] + 20) = c->r[31];
+    f_08891FE8(c);
+    ARG(0) = 0x092E4338u;
+    f_08891FE8(c);
+    ARG(0) = *H(c->r[16] + 10) + 1u;
+    *H(c->r[16] + 10) = (uint16_t)ARG(0);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08891FA0(Cpu *c);
+
+/* The end of a routine (s0..s3 kept, 0x30 frame): 0x08891FA0 (s2) for a0 1; then when both s3's and
+ * s2's +341 are s1, s0's +8 one up. */
+SFA_FUNC(088929B0, tail_both_341_up) {
+    ARG(1) = 1;
+    if (ARG(0) == ARG(1)) { ARG(0) = c->r[18]; f_08891FA0(c); }
+    ARG(0) = (uint32_t)S8(c->r[19] + 341);
+    if (ARG(0) == c->r[17]) {
+        ARG(0) = (uint32_t)S8(c->r[18] + 341);
+        if (ARG(0) == c->r[17]) {
+            ARG(0) = *H(c->r[16] + 8) + 1u;
+            *H(c->r[16] + 8) = (uint16_t)ARG(0);
+        }
+    }
+    for (int k = 0; k < 4; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+
+
+/* (fighter): its +456..+463 set (0, 0x30, 0x30, 0x2D, .. 0), +350 = 0x960, +346 = 0x258, +348 = 0xF000,
+ * +474 cleared, and its +448 moved on: 0x25 becomes 0x15, 0x13 becomes 0x11. */
+SFA_FUNC(0889268C, reset_456_and_448) {
+    *B(ARG(0) + 463) = 0;
+    ARG(1) = 0x30;
+    *B(ARG(0) + 456) = 0;
+    *B(ARG(0) + 457) = 0x30;
+    *B(ARG(0) + 458) = 0x30;
+    ARG(1) = 0x960;
+    *B(ARG(0) + 459) = 0x2D;
+    *H(ARG(0) + 350) = 0x960;
+    ARG(1) = 0xF000;
+    *H(ARG(0) + 346) = 0x258;
+    *H(ARG(0) + 348) = 0xF000;
+    ARG(1) = (uint32_t)S8(ARG(0) + 448);
+    *B(ARG(0) + 474) = 0;
+    if (ARG(1) == 0x25) { ARG(1) = 0x15; *B(ARG(0) + 448) = 0x15; }
+    ARG(1) = (uint32_t)S8(ARG(0) + 448);
+    int other = ARG(1) != 0x13;
+    if (!other) *B(ARG(0) + 448) = 0x11;
+}
+
+/* The end of a routine with s0..s3 kept in a 0x30 frame: s3 = s2 + 4 when bit 0 of s0's +337 is set;
+ * then the bytes for s0's +456..+458 at 0x08A26DC0 written to s3 one after another. */
+SFA_FUNC(088928C4, tail_write_456_by_6dc0) {
+    ARG(0) = (uint32_t)S8(c->r[16] + 337) & 1;
+    if (ARG(0) != 0) c->r[19] = c->r[18] + 4;
+    c->r[5] = 0x08A26DC0u;
+    ARG(0) = 0;
+    do {
+        c->r[6] = ARG(0) + c->r[16];
+        c->r[6] = (uint32_t)S8(c->r[6] + 456);
+        ARG(0) += 1;
+        c->r[6] += c->r[5];
+        c->r[6] = *B(c->r[6]);
+        c->r[7] = (int32_t)ARG(0) < 3;
+        *B(c->r[19]) = (uint8_t)c->r[6];
+        c->r[19] += 1;
+    } while (c->r[7] != 0);
+    for (int k = 0; k < 4; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+

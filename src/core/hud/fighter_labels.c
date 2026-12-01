@@ -435,3 +435,18 @@ SFA_FUNC(08898C6C, name_plate_start) {
         *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
     }
 }
+
+
+/* (obj, a1, fighter): with the object's +69 set, the fighter's +412 is cleared; otherwise its
+   +341 and +342 and +340 are cleared and +343 takes +341 (that is, 0). */
+SFA_FUNC(088345D8, fighter_clear_340s) {
+    gaddr f = ARG(2);
+    ARG(0) = (uint32_t)S8(ARG(0) + 69);
+    if (ARG(0) != 0) { *B(f + 412) = 0; return; }
+    *B(f + 341) = 0;
+    *B(f + 342) = 0;
+    ARG(0) = (uint32_t)S8(f + 341);
+    *B(f + 340) = 0;
+    *B(f + 343) = (uint8_t)ARG(0);
+}
+

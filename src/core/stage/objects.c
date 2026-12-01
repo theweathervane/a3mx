@@ -1750,3 +1750,366 @@ SFA_FUNC(0885414C, critter_step) {
     }
     ARG(0) = o; f_08821424(c);
 }
+
+
+void f_08821368(Cpu *c);
+void f_088214E8(Cpu *c);
+void f_0882196C(Cpu *c);
+void f_0884D0B4(Cpu *c);
+
+/* (obj): its +78 becomes the low four bits of 0x08821368's answer (0x10 frame, s0 at +0 and the
+   return address at +4). */
+SFA_FUNC(0884F738, obj_78_from_21368) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[16];
+    *W(c->r[29] + 4) = c->r[31];
+    c->r[16] = ARG(0);
+    f_08821368(c);
+    ARG(0) = c->r[2] & 0xF;
+    *B(c->r[16] + 78) = (uint8_t)ARG(0);
+    c->r[16] = *W(c->r[29]); c->r[31] = *W(c->r[29] + 4);
+    c->r[29] += 0x10;
+}
+
+/* (obj): its +82 becomes 0x7F + the low byte of 0x08821368's answer (0x10 frame, s0 at +0). */
+SFA_FUNC(0884F708, obj_82_from_21368) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[16];
+    *W(c->r[29] + 4) = c->r[31];
+    c->r[16] = ARG(0);
+    f_08821368(c);
+    ARG(0) = (c->r[2] & 0xFF) + 0x7Fu;
+    *H(c->r[16] + 82) = (uint16_t)ARG(0);
+    c->r[16] = *W(c->r[29]); c->r[31] = *W(c->r[29] + 4);
+    c->r[29] += 0x10;
+}
+
+/* Ends of routines with the object in s0 (0x20 frame): its +5 = 1 and 0x0884D0B4 (or +5 cleared and
+   0x0882196C with the word at 0x08A14C30), then 0x088214E8 (it, 0x60). */
+SFA_FUNC(0884CF60, tail_5_set_d0b4_then_214e8) {
+    ARG(0) = 1;
+    *B(c->r[16] + 5) = 1;
+    ARG(0) = c->r[16];
+    f_0884D0B4(c);
+    ARG(0) = c->r[16]; ARG(1) = 0x60;
+    f_088214E8(c);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+SFA_FUNC(0884CFC0, tail_5_clear_1196c_then_214e8) {
+    *B(c->r[16] + 5) = 0;
+    ARG(1) = *W(0x08A14C30u);
+    ARG(0) = c->r[16];
+    f_0882196C(c);
+    ARG(0) = c->r[16]; ARG(1) = 0x60;
+    f_088214E8(c);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088214E8(Cpu *c);
+void f_088219B0(Cpu *c);
+
+static void tail_s0_s1(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+/* The end of a routine with the object in s0 (s0, s1 kept, 0x20 frame): 0x088219B0 unless the round's
+ * +37 or +52 is set, then 0x088214E8 (s0, the low half of its +96). Three copies. */
+static void tail_19b0_then_14e8(Cpu *c, uint32_t b1, uint32_t b2) {
+    ARG(0) = 0x092E1228u;
+    ARG(1) = (uint32_t)S8(0x092E1228u + 37);
+    ARG(0) = (uint32_t)S8(0x092E1228u + 52);
+    ARG(0) |= ARG(1);
+    if (ARG(0) == 0) { ARG(0) = c->r[16]; c->r[31] = b1; f_088219B0(c); }
+    ARG(1) = *W(c->r[16] + 96);
+    ARG(0) = c->r[16];
+    ARG(1) = (uint32_t)((int32_t)(ARG(1) << 16) >> 16);
+    c->r[31] = b2; f_088214E8(c);
+    tail_s0_s1(c);
+}
+
+SFA_FUNC(0884CCB0, tail_19b0_14e8_a) { tail_19b0_then_14e8(c, 0x0884CCD4u, 0x0884CCE8u); }
+
+SFA_FUNC(08851558, tail_19b0_14e8_b) { tail_19b0_then_14e8(c, 0x0885157Cu, 0x08851590u); }
+
+SFA_FUNC(08851CD8, tail_19b0_14e8_c) { tail_19b0_then_14e8(c, 0x08851CFCu, 0x08851D10u); }
+
+
+
+void f_088215C4(Cpu *c);
+void f_0887EF10(Cpu *c);
+
+static void frame_s0_out(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (obj): its count at +116 one down while running, its +160 four up; once out, +160 = 0xFF; then
+ * 0x0887EF10 and 0x088215C4 (0x20 frame). */
+SFA_FUNC(0887EA18, count_116_then_two) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = *B(c->r[16] + 116);
+    *W(c->r[29] + 20) = c->r[31];
+    if (ARG(0) == 0) {
+        ARG(0) = 0xFF;
+        *B(c->r[16] + 160) = 0xFF;
+    } else {
+        c->r[5] = *B(c->r[16] + 160);
+        ARG(0) -= 1;
+        *B(c->r[16] + 116) = (uint8_t)ARG(0);
+        ARG(0) = c->r[5] + 4;
+        *B(c->r[16] + 160) = (uint8_t)ARG(0);
+    }
+    ARG(0) = c->r[16]; f_0887EF10(c);
+    ARG(0) = c->r[16]; f_088215C4(c);
+    frame_s0_out(c);
+}
+
+
+
+void f_088214E8(Cpu *c);
+void f_088219B0(Cpu *c);
+void f_0884EBB4(Cpu *c);
+
+static void frame_s0_out_tails446(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* The end of a routine with the object in s0 (0x20 frame): when bit 7 of its +75 is set, +5 cleared
+ * and 0x0884EBB4; else 0x088219B0 unless the round's +37 or +52 is set, then 0x088214E8 (it, 0x20). */
+SFA_FUNC(0884EB48, tail_by_75_ebb4_or_214e8) {
+    ARG(0) = (uint32_t)S8(c->r[16] + 75);
+    int high = (int32_t)ARG(0) < 0;
+    ARG(0) = 0x092E0000u;
+    if (high) {
+        *B(c->r[16] + 5) = 0;
+        ARG(0) = c->r[16]; f_0884EBB4(c);
+    } else {
+        ARG(0) = 0x092E1228u;
+        c->r[5] = (uint32_t)S8(ARG(0) + 37);
+        ARG(0) = (uint32_t)S8(ARG(0) + 52);
+        ARG(0) = c->r[5] | ARG(0);
+        int busy = ARG(0) != 0;
+        ARG(0) = c->r[16];
+        if (!busy) { f_088219B0(c); ARG(0) = c->r[16]; }
+        c->r[5] = 0x20; f_088214E8(c);
+    }
+    frame_s0_out_tails446(c);
+}
+
+
+
+void f_08821368(Cpu *c);
+void f_088214E8(Cpu *c);
+void f_088215C4(Cpu *c);
+void f_0882196C(Cpu *c);
+void f_0884D0B4(Cpu *c);
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+static void frame_s0_out_tails447(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* The end of a routine with the object in s0 (0x20 frame): when the byte at 0x0951786D is below zero,
+ * 0x0884D0B4 when bit 5 of 0x08821368's answer is set, else +5 cleared and 0x0882196C (it, the word at
+ * 0x08A14C30); then 0x088214E8 (it, 0x60). */
+SFA_FUNC(0884CF88, tail_random_d0b4_or_196c) {
+    ARG(0) = (uint32_t)S8(0x09517868u + 5);
+    int neg = (int32_t)ARG(0) < 0;
+    ARG(0) = c->r[16];
+    if (neg) {
+        f_08821368(c);
+        ARG(0) = c->r[2] & 0x20;
+        if (ARG(0) != 0) {
+            ARG(0) = c->r[16]; f_0884D0B4(c);
+        } else {
+            *B(c->r[16] + 5) = 0;
+            c->r[5] = *W(0x08A14C30u);
+            ARG(0) = c->r[16]; f_0882196C(c);
+        }
+        ARG(0) = c->r[16];
+    }
+    c->r[5] = 0x60; f_088214E8(c);
+    frame_s0_out_tails447(c);
+}
+
+/* (obj): its count at +82 one down; once it is below zero step 2, else it flies one step (x +16 by +96,
+ * y +20 by +100) and 0x088215C4 (0x20 frame). */
+SFA_FUNC(0887EB24, count_82_fly_215c4) {
+    c->r[29] -= 0x20;
+    ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1;
+    ARG(3) = ARG(2) << 16;
+    ARG(1) = (uint32_t)((int32_t)ARG(3) >> 16);
+    *W(c->r[29] + 16) = c->r[31];
+    *H(ARG(0) + 82) = (uint16_t)ARG(2);
+    if ((int32_t)ARG(1) < 0) { ARG(1) = 2; *B(ARG(0) + 4) = 2; frame_out(c); return; }
+    ARG(1) = *W(ARG(0) + 16);
+    ARG(2) = *W(ARG(0) + 96);
+    ARG(3) = *W(ARG(0) + 20);
+    ARG(1) += ARG(2);
+    ARG(2) = *W(ARG(0) + 100);
+    *W(ARG(0) + 16) = ARG(1);
+    ARG(1) = ARG(3) + ARG(2);
+    *W(ARG(0) + 20) = ARG(1);
+    f_088215C4(c);
+    frame_out(c);
+}
+
+
+
+void f_088214E8(Cpu *c);
+void f_088215C4(Cpu *c);
+void f_088219B0(Cpu *c);
+void f_08823220(Cpu *c);
+
+static void frame_s0_out_tails449(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* The end of a routine with the object in s0 (0x20 frame): for a0 other than 1, 0x08823220; else
+ * 0x088219B0 unless the round's +37 or +52 is set, then 0x088214E8 (it, +96's low half) while its +96
+ * is set, else 0x088215C4. */
+SFA_FUNC(0884BC48, tail_by_a0_19b0_14e8) {
+    c->r[5] = 1;
+    int one = ARG(0) == 1;
+    ARG(0) = 0x092E0000u;
+    if (!one) { ARG(0) = c->r[16]; f_08823220(c); frame_s0_out_tails449(c); return; }
+    ARG(0) = 0x092E1228u;
+    c->r[5] = (uint32_t)S8(ARG(0) + 37);
+    ARG(0) = (uint32_t)S8(ARG(0) + 52);
+    ARG(0) = c->r[5] | ARG(0);
+    if (ARG(0) == 0) { ARG(0) = c->r[16]; f_088219B0(c); }
+    ARG(0) = *W(c->r[16] + 96);
+    c->r[5] = ARG(0) << 16;
+    if (ARG(0) != 0) {
+        c->r[5] = (uint32_t)((int32_t)c->r[5] >> 16);
+        ARG(0) = c->r[16]; f_088214E8(c);
+    } else {
+        ARG(0) = c->r[16]; f_088215C4(c);
+    }
+    frame_s0_out_tails449(c);
+}
+
+
+
+/* (obj): moves by the pair of words for its +78 at 0x08A153B8: x (+16) by the first (turned round
+ * while x (+18) is below 0x401), y (+20) by the second (turned round while y (+22) is below 0xC1). */
+SFA_FUNC(0884F764, drift_by_78_53b8) {
+    ARG(1) = (uint32_t)S8(ARG(0) + 78);
+    ARG(2) = 0x08A10000u;
+    ARG(1) <<= 3;
+    ARG(2) = 0x08A153B8u;
+    ARG(1) += ARG(2);
+    ARG(2) = *W(ARG(1));
+    ARG(1) = *W(ARG(1) + 4);
+    ARG(3) = (uint32_t)S16(ARG(0) + 18) - 0x3B0;
+    ARG(3) = (int32_t)ARG(3) < 81;
+    if (ARG(3) != 0) ARG(2) = 0 - ARG(2);
+    ARG(3) = (uint32_t)S16(ARG(0) + 22) - 0x40;
+    ARG(3) = (int32_t)ARG(3) < 129;
+    if (ARG(3) != 0) ARG(1) = 0 - ARG(1);
+    ARG(3) = *W(ARG(0) + 16);
+    c->r[8] = *W(ARG(0) + 20);
+    ARG(2) = ARG(3) + ARG(2);
+    *W(ARG(0) + 16) = ARG(2);
+    ARG(1) = c->r[8] + ARG(1);
+    *W(ARG(0) + 20) = ARG(1);
+}
+
+
+
+void f_088215C4(Cpu *c);
+void f_08822EAC(Cpu *c);
+void f_0887EF10(Cpu *c);
+
+static void frame_s0_out_tails456(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): unless its +81 is set, its count at +127 one down; once below zero, the next pair at
+ * 0x08A244F0 + its +82: +127 from the first byte and, unless the second is negative, +82 two on and a
+ * new object 0x08822EAC (6, the second byte); then 0x0887EF10 and 0x088215C4 (0x20 frame). */
+SFA_FUNC(0887EA70, count_127_script_spawn_6) {
+    c->r[29] -= 0x20;
+    c->r[5] = (uint32_t)S8(ARG(0) + 81);
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    if (c->r[5] == 0) {
+        ARG(0) = (uint32_t)S8(c->r[16] + 127) - 1;
+        c->r[5] = ARG(0) << 24;
+        *B(c->r[16] + 127) = (uint8_t)ARG(0);
+        ARG(0) = (uint32_t)((int32_t)c->r[5] >> 24);
+        if ((int32_t)ARG(0) < 0) {
+            c->r[5] = (uint32_t)S16(c->r[16] + 82);
+            ARG(0) = 0x08A244F0u;
+            ARG(0) = c->r[5] + ARG(0);
+            c->r[6] = (uint32_t)S8(ARG(0));
+            *B(c->r[16] + 127) = (uint8_t)c->r[6];
+            ARG(0) = (uint32_t)S8(ARG(0) + 1);
+            int neg = (int32_t)ARG(0) < 0;
+            c->r[5] += 2;
+            if (!neg) {
+                *H(c->r[16] + 82) = (uint16_t)c->r[5];
+                c->r[5] = ARG(0) & 0xFF;
+                ARG(0) = 6; f_08822EAC(c);
+            }
+        }
+    }
+    ARG(0) = c->r[16]; f_0887EF10(c);
+    ARG(0) = c->r[16]; f_088215C4(c);
+    frame_s0_out_tails456(c);
+}
+
+
+
+void f_088214E8(Cpu *c);
+void f_0882196C(Cpu *c);
+void f_08823220(Cpu *c);
+
+static void frame_s0_out_tails457(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (obj): 0x08823220 from step 2 on; at step 0, +15 and step (+4) 1, +12 = 0xFF, +13 = 0x29 and
+ * 0x0882196C (obj, the word at 0x08A14C84); then 0x088214E8 (obj, 16) (0x20 frame). */
+SFA_FUNC(0884D250, start_picture_29_14e8) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = *B(c->r[16] + 4);
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[5] = (int32_t)ARG(0) < 2;
+    if (c->r[5] == 0) { ARG(0) = c->r[16]; f_08823220(c); frame_s0_out_tails457(c); return; }
+    int later = ARG(0) != 0;
+    ARG(0) = c->r[16];
+    if (!later) {
+        ARG(0) = 1;
+        *B(c->r[16] + 15) = 1;
+        c->r[5] = 0xFFFFFFFFu;
+        *B(c->r[16] + 4) = 1;
+        ARG(0) = 0x29;
+        *B(c->r[16] + 12) = 0xFF;
+        *B(c->r[16] + 13) = 0x29;
+        ARG(0) = 0x08A14C70u;
+        c->r[5] = *W(ARG(0) + 20);
+        ARG(0) = c->r[16]; f_0882196C(c);
+        ARG(0) = c->r[16];
+    }
+    c->r[5] = 0x10; f_088214E8(c);
+    frame_s0_out_tails457(c);
+}
+

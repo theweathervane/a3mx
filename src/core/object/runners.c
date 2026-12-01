@@ -135,3 +135,42 @@ SFA_FUNC(0882D614, trails_1_2) {
     c->r[29] += 0x20;
     c->r[16] = saved;
 }
+
+
+void f_0881E8B0(Cpu *c);
+void f_0881EBCC(Cpu *c);
+
+/* (n): 0x0881EBCC on (record, the records at 0x092E47D0 and 0x092E4C68, n) for the record at
+   0x092E3EA0 (or 0x092E4338) (0x20 frame). */
+static void ebcc_with(Cpu *c, gaddr first, uint32_t back) {
+    c->r[29] -= 0x20;
+    ARG(3) = ARG(0);
+    ARG(0) = first; ARG(1) = 0x092E47D0u;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(2) = 0x092E4C68u;
+    c->r[31] = back; f_0881EBCC(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* (a, b): 0x0881E8B0 on (record, the records at 0x092E47D0 and 0x092E4C68, a, b) for the record at
+   0x092E3EA0 (or 0x092E4338) (0x30 frame). */
+static void e8b0_with(Cpu *c, gaddr first, uint32_t back) {
+    c->r[29] -= 0x30;
+    c->r[8] = ARG(1); ARG(3) = ARG(0);
+    ARG(0) = first; ARG(1) = 0x092E47D0u;
+    *W(c->r[29] + 32) = c->r[31];
+    ARG(2) = 0x092E4C68u;
+    c->r[31] = back; f_0881E8B0(c);
+    c->r[31] = *W(c->r[29] + 32);
+    c->r[29] += 0x30;
+}
+
+SFA_FUNC(0881EA78, ebcc_3ea0) { ebcc_with(c, 0x092E3EA0u, 0x0881EAA0u); }
+
+SFA_FUNC(0881EAAC, ebcc_4338) { ebcc_with(c, 0x092E4338u, 0x0881EAD4u); }
+
+SFA_FUNC(0881E6B8, e8b0_3ea0) { e8b0_with(c, 0x092E3EA0u, 0x0881E6E4u); }
+
+SFA_FUNC(0881E6F0, e8b0_4338) { e8b0_with(c, 0x092E4338u, 0x0881E71Cu); }
+

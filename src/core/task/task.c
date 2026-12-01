@@ -254,3 +254,22 @@ SFA_FUNC(088056A8, game_screens_task) { FRAME(0x30, screens_task(c)); }
 SFA_FUNC(08804A74, game_set_frame_pacing) { *W(FRAME_PACING) = ARG(0); }
 /* an empty function the main loop calls every frame (a stub left in the PSP build) */
 SFA_FUNC(08804A80, game_frame_stub) { }
+
+
+/* (i): bit 0x80 set in the half-word of entry i (12 bytes each) of the table at 0x08AD8FE8. */
+SFA_FUNC(08805654, table_8fe8_mark) {
+    ARG(1) = 0x08AD8FE8u;
+    ARG(0) = ARG(0) * 12u + 0x08AD8FE8u;
+    ARG(1) = *H(ARG(0)) | 0x80u;
+    *H(ARG(0)) = (uint16_t)ARG(1);
+}
+
+/* (i): bit 0x80 cleared in the half-word of entry i of the table at 0x08AD8FE8 (as 08805654). */
+SFA_FUNC(0880567C, table_8fe8_unmark) {
+    ARG(1) = 0x08AD8FE8u;
+    ARG(0) = ARG(0) * 12u + 0x08AD8FE8u;
+    ARG(2) = 0xFFFFFF7Fu;
+    ARG(1) = *H(ARG(0)) & ARG(2);
+    *H(ARG(0)) = (uint16_t)ARG(1);
+}
+

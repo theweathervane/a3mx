@@ -882,7 +882,6 @@ SFA_FUNC(089F035C, tail_track_event) {
 
 #include "../guest_mem.h"
 #define GE       0x08E69300u /* the drawing state */
-#define VOICES   0x08E74534u /* the sound's voices, 0x68 bytes each */
 #define VOICE_N  0x08E74080u /* how many voices the masks below go over */
 
 void f_089E6CA4(Cpu *c);
@@ -1162,10 +1161,6 @@ SFA_FUNC(089ED320, sequences_init) {
 
 #include "../guest_mem.h"
 #define LIST 0x08E69348u /* points at the drawing list being written; its +8 is the next place */
-#define GE   0x08E69300u /* the drawing state */
-#define VOICES   0x08E74534u /* the sound's voices, 0x68 bytes each */
-#define VOICE_COUNT  0x08E74508u /* how many there are */
-#define VOICES_READY 0x08AD81ECu /* -1 until they are set up */
 
 void f_089E57D0(Cpu *c);
 void f_089E7008(Cpu *c);
@@ -1284,7 +1279,6 @@ SFA_FUNC(089EF6E0, sequence_stop) {
 #define OUT_READY  0x08E71C5Cu /* 1 once the output channels are reserved */
 #define OUT_MAIN   0x08E72FA8u /* the main output channel's number */
 #define OUT_EXTRA  0x08E72FB8u /* three more channels' numbers */
-#define SEQ_READY  0x08AD80D0u /* -1 until the sequences are made ready */
 
 void f_089E575C(Cpu *c);
 void f_089E5968(Cpu *c);

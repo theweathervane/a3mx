@@ -219,7 +219,6 @@ SFA_FUNC(089E203C, entry_report) {
 
 #include "../guest_mem.h"
 #define LIST 0x08E69348u /* points at the drawing list being written; its +8 is the next place */
-#define GE   0x08E69300u /* the drawing state */
 #define VOICES   0x08E74534u /* the sound's voices, 0x68 bytes each */
 #define VOICE_COUNT  0x08E74508u /* how many there are */
 #define VOICES_READY 0x08AD81ECu /* -1 until they are set up */
@@ -393,3 +392,27 @@ SFA_FUNC(089E23E8, voice_bend_factor_set) {
     c->r[2] = 0;
     c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x20;
 }
+
+
+/* Two ways out of a library routine with s0..s7, fp kept in a 0xD0 frame: -1 returned. */
+static void lib_fail_frame_d0(Cpu *c) {
+    c->r[2] = 0xFFFFFFFFu;
+    for (int k = 0; k < 8; k++) c->r[16 + k] = *W(c->r[29] + 168 + 4u * (uint32_t)k);
+    c->r[31] = *W(c->r[29] + 204);
+    c->r[29] += 0xD0;
+}
+
+/* A library routine that takes its arguments and does nothing with them: they are put in its 0x20
+   frame (the first as a byte) and 0 is returned. */
+SFA_FUNC(089E2794, lib_ignore_args) {
+    gaddr sp = c->r[29] - 0x20;
+    *B(sp + 4) = (uint8_t)ARG(1);
+    *W(sp + 8) = ARG(2); *W(sp + 12) = ARG(3);
+    *W(sp + 16) = c->r[8]; *W(sp + 20) = c->r[9]; *W(sp + 24) = c->r[10]; *W(sp + 28) = c->r[11];
+    c->r[2] = 0;
+}
+
+SFA_FUNC(089E298C, lib_fail_frame_d0_a) { lib_fail_frame_d0(c); }
+
+SFA_FUNC(089E29C0, lib_fail_frame_d0_b) { lib_fail_frame_d0(c); }
+

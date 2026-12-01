@@ -418,3 +418,34 @@ SFA_FUNC(0881CD20, screen_profile_backdrop) {
     }
     c->r[29] += 0x20;
 }
+
+
+void f_0881F1FC(Cpu *c);
+void f_08823074(Cpu *c);
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* A new object from 0x08823074, when there is one: +8 the word at 0x08A0D888, +12 = 0x08A0D894, +16
+ * = 0x092EEA00, +20 = 0x0881EEF4, then 0x0881F1FC on it (0x20 frame). */
+SFA_FUNC(088207C4, new_obj_f1fc) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    f_08823074(c);
+    ARG(0) = c->r[2];
+    ARG(1) = 0x08A10000u;
+    if (ARG(0) != 0) {
+        ARG(1) = *W(0x08A0D888u);
+        ARG(2) = 0x08A10000u;
+        *W(ARG(0) + 8) = ARG(1);
+        ARG(1) = 0x08A0D894u;
+        ARG(2) = 0x092E8A00u;
+        *W(ARG(0) + 12) = ARG(1);
+        ARG(1) = 0x092EEA00u;
+        *W(ARG(0) + 16) = ARG(1);
+        ARG(1) = 0x0881EEF4u;
+        *W(ARG(0) + 20) = ARG(1);
+        f_0881F1FC(c);
+    }
+    frame_out(c);
+}
+

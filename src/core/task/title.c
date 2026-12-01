@@ -591,3 +591,76 @@ SFA_FUNC(08817950, demo_screen_setup) {
     *B(screen + 4) = 0x4F;
     ARG(0) = 0x4F;
 }
+
+
+/* (i, a signed byte): the signed byte i of the table at 0x09523C70. */
+SFA_FUNC(088179FC, table_3c70_byte) {
+    ARG(0) = 0x09523C70u + (uint32_t)(int32_t)(int8_t)ARG(0);
+    c->r[2] = (uint32_t)S8(ARG(0));
+}
+
+/* (obj): with its +7 clear, +4 = 0x13 and +2 = 6; otherwise +2 = 2 and +9 = -1. */
+SFA_FUNC(08817A1C, obj_finish_or_hold) {
+    ARG(1) = (uint32_t)S8(ARG(0) + 7);
+    if (ARG(1) != 0) {
+        *B(ARG(0) + 2) = 2;
+        *B(ARG(0) + 9) = 0xFF;
+        return;
+    }
+    *B(ARG(0) + 4) = 0x13;
+    *B(ARG(0) + 2) = 6;
+}
+
+
+
+void f_0880AA74(Cpu *c);
+void f_0888BA08(Cpu *c);
+
+/* The end of a routine with the object in s0 (0x20 frame): 0x0888BA08 (s0, a0) unless its +93 is
+   set; then, when its +53 is set, its +8 (a half-word) one up and 0x0880AA74. */
+SFA_FUNC(0888B990, tail_ba08_then_count_8) {
+    c->r[5] = (uint32_t)S8(c->r[16] + 93);
+    int skip = c->r[5] != 0;
+    c->r[5] = ARG(0);
+    if (!skip) { ARG(0) = c->r[16]; f_0888BA08(c); }
+    ARG(0) = (uint32_t)S8(c->r[16] + 53);
+    if (ARG(0) != 0) {
+        ARG(0) = *H(c->r[16] + 8) + 1u;
+        *H(c->r[16] + 8) = (uint16_t)ARG(0);
+        f_0880AA74(c);
+    }
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_089E40B4(Cpu *c);
+
+static void frame_s0_out(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* The end of a routine with the record in s0 (0x20 frame): for a1 below 2 and its +93 clear, step 7 at
+ * +0, +8 = a1 + 1, the byte at 0x08E759CD cleared and 0x089E40B4 (the half-word at 0x08A058F8). */
+SFA_FUNC(0888B97C, tail_step_7_40b4) {
+    ARG(0) = (int32_t)ARG(1) < 2;
+    if (ARG(0) != 0) {
+        ARG(0) = (uint32_t)S8(c->r[16] + 93);
+        int set = ARG(0) != 0;
+        ARG(0) = 7;
+        if (!set) {
+            c->r[5] = ARG(1) + 1;
+            *H(c->r[16]) = 7;
+            *H(c->r[16] + 8) = (uint16_t)c->r[5];
+            ARG(0) = 0x08E75910u;
+            c->r[5] = 0x08A058A0u;
+            *B(0x08E759CDu) = 0;
+            ARG(0) = (uint32_t)S16(0x08A058F8u);
+            f_089E40B4(c);
+        }
+    }
+    frame_s0_out(c);
+}
+

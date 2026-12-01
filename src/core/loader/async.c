@@ -370,3 +370,15 @@ SFA_FUNC(08807E7C, game_loader_retry_read)  { RETURN(st_retry_read(c, ARG(0))); 
 SFA_FUNC(0880777C, game_loader_step)        { loader_step(c); }
 /* the loader thread's body: a step, then wait for the next frame, for ever */
 SFA_FUNC(0880775C, game_loader_thread)      { c->r[29] -= 0x20; for (;;) { loader_step(c); CALL1(f_088054F0, 1); } }
+
+
+/* The end of a routine with s0..s4 kept at +24 on (0x30 frame): s0's +172 = 8, 0 returned. */
+SFA_FUNC(088095A8, tail_172_is_8) {
+    ARG(0) = 8;
+    *W(c->r[16] + 172) = 8;
+    c->r[2] = 0;
+    c->r[16] = *W(c->r[29] + 24); c->r[17] = *W(c->r[29] + 28); c->r[18] = *W(c->r[29] + 32);
+    c->r[19] = *W(c->r[29] + 36); c->r[20] = *W(c->r[29] + 40); c->r[31] = *W(c->r[29] + 44);
+    c->r[29] += 0x30;
+}
+

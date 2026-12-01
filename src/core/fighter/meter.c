@@ -151,3 +151,23 @@ SFA_FUNC(0886CBFC, gauge_change) {
     int32_t now = S16(g + F_METER);
     if (old != now && now == 0x90) { ARG(0) = g; ARG(1) = (uint32_t)(int32_t)S8(g + F_SIDE); ARG(2) = METER_READY; f_0887C408(c); }
 }
+
+
+/* (fighter, n): unless the round's +13 / +14 or the game's +38 is set, its +112 grows by n while it is
+ * not below zero, up to 144. */
+SFA_FUNC(0886CC70, fighter_112_grow) {
+    ARG(2) = 0x092E1228u;
+    ARG(3) = (uint32_t)S8(0x092E1228u + 13);
+    ARG(2) = (uint32_t)S8(0x092E1228u + 14);
+    ARG(2) |= ARG(3);
+    ARG(3) = (uint32_t)S8(0x08E75910u + 38);
+    ARG(2) |= ARG(3);
+    if (ARG(2) != 0) return;
+    ARG(2) = (uint32_t)S16(ARG(0) + 112);
+    int negative = (int32_t)ARG(2) < 0;
+    ARG(1) += ARG(2);
+    if (negative) return;
+    ARG(2) = (int32_t)ARG(1) < 144;
+    if (ARG(2) == 0) ARG(1) = 0x90;
+    *H(ARG(0) + 112) = (uint16_t)ARG(1);
+}

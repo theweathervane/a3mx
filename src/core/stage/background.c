@@ -636,3 +636,65 @@ SFA_FUNC(0881CFD0, screen_backdrop_picture) {
     f_089E1618(c);
     c->r[29] += 0x60;
 }
+
+
+void f_0881AB28(Cpu *c);
+
+static void tail_s0_s1(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+/* The end of a routine (s0, s1 kept, 0x20 frame): s1's +7 = a0 + 1; s0's +7 one up from 0, or else
+ * 0x0881AB28 (s0, 0x08A0813C) when bit 2 of s1's +123 is set. */
+SFA_FUNC(0881926C, tail_up_or_ab28) {
+    ARG(0) += 1;
+    *B(c->r[17] + 7) = (uint8_t)ARG(0);
+    ARG(0) = *B(c->r[16] + 7);
+    int zero = ARG(0) == 0;
+    ARG(0) += 1;
+    if (zero) *B(c->r[16] + 7) = (uint8_t)ARG(0);
+    else {
+        ARG(0) = *B(c->r[17] + 123) & 4u;
+        int clear = ARG(0) == 0;
+        c->r[5] = 0x08A00000u;
+        if (!clear) {
+            c->r[5] = 0x08A0813Cu;
+            ARG(0) = c->r[16];
+            f_0881AB28(c);
+        }
+    }
+    tail_s0_s1(c);
+}
+
+
+
+void f_0881A8E0(Cpu *c);
+void f_0881AB28(Cpu *c);
+
+/* The end of a routine with s0..s2 kept in a 0x20 frame (a0 a count): s2's +7 = a0 + 1; then s0's +7
+ * = 1 when it was clear; else, when bit 2 of s1's +123 is set, 0x0881AB28 (s0, 0x092ECA00) while s0's
+ * +155 is clear, otherwise 0x0881A8E0 (s0, 0x092ECA00). */
+SFA_FUNC(0881A250, tail_s2_7_then_a8e0_or_ab28) {
+    ARG(0) += 1;
+    *B(c->r[18] + 7) = (uint8_t)ARG(0);
+    ARG(0) = *B(c->r[16] + 7);
+    if (ARG(0) == 0) {
+        ARG(0) += 1;
+        *B(c->r[16] + 7) = (uint8_t)ARG(0);
+    } else {
+        ARG(0) = *B(c->r[17] + 123) & 4;
+        int none = ARG(0) == 0;
+        ARG(0) = 0x092F0000u;
+        if (!none) {
+            c->r[5] = (uint32_t)S8(c->r[16] + 155);
+            ARG(0) = 0x092ECA00u;
+            if (c->r[5] == 0) { c->r[5] = ARG(0); ARG(0) = c->r[16]; f_0881AB28(c); }
+            else { c->r[5] = ARG(0); ARG(0) = c->r[16]; f_0881A8E0(c); }
+        }
+    }
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[18] = *W(c->r[29] + 24);
+    c->r[31] = *W(c->r[29] + 28);
+    c->r[29] += 0x20;
+}
+

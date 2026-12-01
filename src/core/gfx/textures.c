@@ -373,3 +373,26 @@ SFA_FUNC(089E0A74, list_records_run) {
     if (ARG(1) != 0) f_089E08E4(c);
     for (uint32_t i = 0; i < *W(list + 4); i++) { ARG(0) = *W(*W(list) + i * 0xC + 8); f_089E0A58(c); }
 }
+
+
+void f_089E49FC(Cpu *c);
+
+/* How far 0x089E49FC's answer is between the words at 0x08B23354 and 0x08B23358, out of 100 (0x10 frame). */
+SFA_FUNC(089E0AE8, percent_of_49fc) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[31];
+    f_089E49FC(c);
+    ARG(0) = *W(0x08B23354u) - c->r[2];
+    c->r[5] = 0x08B20000u;
+    c->r[6] = ARG(0) << 5;
+    ARG(0) += c->r[6];
+    c->r[5] = *W(0x08B23358u);
+    ARG(0) <<= 2;
+    ARG(0) -= c->r[6];
+    c->r[5] -= c->r[2];
+    DIVU(c, ARG(0), c->r[5]);
+    c->r[2] = c->lo;
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+

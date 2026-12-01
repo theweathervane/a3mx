@@ -1201,3 +1201,93 @@ SFA_FUNC(08825520, hit_gauges) {
     }
     ARG(0) = a; ARG(1) = h; f_0882581C(c);
 }
+
+
+/* (fighter, other): the fighter's +240 one up when the other's +760 has any of bits 4..9. */
+SFA_FUNC(0886BAF8, count_240_by_760) {
+    ARG(1) = *H(ARG(1) + 760) & 0x3F0u;
+    if (ARG(1) == 0) return;
+    ARG(1) = (uint32_t)S16(ARG(0) + 240) + 1u;
+    *H(ARG(0) + 240) = (uint16_t)ARG(1);
+}
+
+/* (obj): its owner (+92) restarted: steps (1, 1, 1, 0), +116 = 6, +135 (and the object's) and +579
+   cleared, +82 = 100. */
+SFA_FUNC(0886B2A4, owner_restart) {
+    ARG(1) = *W(ARG(0) + 92);
+    *B(ARG(1) + 4) = 1; *B(ARG(1) + 5) = 1; *B(ARG(1) + 6) = 1;
+    *B(ARG(1) + 7) = 0;
+    *B(ARG(1) + 116) = 6;
+    *B(ARG(0) + 135) = 0;
+    *B(ARG(1) + 135) = 0;
+    *B(ARG(1) + 579) = 0;
+    *H(ARG(1) + 82) = 0x64;
+}
+
+
+
+/* (obj): its partner (+92) restarted: steps 1, 0, 0, 0 (1, 0, 0, 2 when the partner's +696 is set),
+ * the partner's +135, +579 and the obj's +135 cleared. */
+SFA_FUNC(0886B250, partner_restart) {
+    ARG(2) = *W(ARG(0) + 92);
+    ARG(3) = (uint32_t)S8(ARG(2) + 696);
+    *B(ARG(2) + 4) = 1;
+    *B(ARG(2) + 5) = 0;
+    if (ARG(3) != 0) { *B(ARG(2) + 6) = 0; *B(ARG(2) + 7) = 2; }
+    else { *B(ARG(2) + 6) = 0; *B(ARG(2) + 7) = 0; }
+    *B(ARG(0) + 135) = 0;
+    *B(ARG(2) + 135) = 0;
+    *B(ARG(2) + 579) = 0;
+}
+
+
+
+/* The end of a routine (a0, a1 two fighters, t0/t1/t3 their records): v0 gets bit 0 when the record's
+ * +112 is below zero and bit 1 when the other's is (when a1's +79 is 7 and its +109 is set, bit 0 is
+ * left alone; bit 1 of a0's +57 swaps which records are read). */
+SFA_FUNC(0882A47C, tail_bits_by_112) {
+    ARG(2) = (uint32_t)S8(ARG(1) + 79);
+    if (ARG(2) != 7) {
+        ARG(0) = (uint32_t)S16(c->r[8] + 112);
+        c->r[9] = (uint32_t)S16(c->r[9] + 112);
+        if ((int32_t)ARG(0) < 0) c->r[2] = 1;
+    } else {
+        ARG(0) = (uint32_t)S8(ARG(0) + 57) & 2;
+        if (ARG(0) != 0) { c->r[9] = c->r[8]; c->r[8] = c->r[11]; }
+        ARG(0) = (uint32_t)S8(ARG(1) + 109);
+        int set = ARG(0) != 0;
+        c->r[9] = (uint32_t)S16(c->r[9] + 112);
+        if (!set) {
+            ARG(0) = (uint32_t)S16(c->r[8] + 112);
+            if ((int32_t)ARG(0) < 0) c->r[2] = 1;
+        }
+    }
+    if ((int32_t)c->r[9] < 0) c->r[2] |= 2;
+}
+
+
+
+void f_08871AC4(Cpu *c);
+void f_088721B8(Cpu *c);
+void f_08872410(Cpu *c);
+void f_088724C0(Cpu *c);
+
+/* The end of a routine with s0..s6 kept in a 0x30 frame: s4's +72 = s5; s1's +117 = 0xFF, +555 = 0x78,
+ * +598 = 30; 0x08871AC4 (s1, s2), 0x088724C0 (s0, s1), 0x088721B8 (s0, s1, s2), 0x08872410 (s1, s2). */
+SFA_FUNC(08875870, tail_set_117_four_calls) {
+    *B(c->r[20] + 72) = (uint8_t)c->r[21];
+    ARG(0) = 0xFF;
+    ARG(1) = 0x78;
+    *B(c->r[17] + 117) = 0xFF;
+    ARG(0) = 0x1E;
+    *B(c->r[17] + 555) = 0x78;
+    *B(c->r[17] + 598) = 0x1E;
+    ARG(0) = c->r[17]; ARG(1) = c->r[18]; f_08871AC4(c);
+    ARG(0) = c->r[16]; ARG(1) = c->r[17]; f_088724C0(c);
+    ARG(0) = c->r[16]; ARG(1) = c->r[17]; ARG(2) = c->r[18]; f_088721B8(c);
+    ARG(0) = c->r[17]; ARG(1) = c->r[18]; f_08872410(c);
+    for (int k = 0; k < 7; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 44);
+    c->r[29] += 0x30;
+}
+

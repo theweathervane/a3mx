@@ -772,3 +772,84 @@ SFA_FUNC(08871420, hit_reaction) {
     ARG(0) = f; ARG(1) = x; ARG(2) = x;
     (lower ? LOWER : OTHER)[kind](c);
 }
+
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (fighter, other, rec): v0 = 1 when its +8 is clear, the two face different ways (+11), the rec's +19
+ * is not 2 and its +696 is clear; then the byte at 0x0935843D = 1 and the other's handler (+416's
+ * +140 first word) called on it; else v0 = 0 (0x20 frame). */
+SFA_FUNC(08870D74, check_then_other_handler) {
+    c->r[29] -= 0x20;
+    ARG(3) = *B(ARG(0) + 8);
+    *W(c->r[29] + 16) = c->r[31];
+    if (ARG(3) == 0) {
+        ARG(3) = *B(ARG(0) + 11);
+        c->r[8] = *B(ARG(1) + 11);
+        if (ARG(3) != c->r[8]) {
+            ARG(2) = *B(ARG(2) + 19);
+            ARG(3) = 2;
+            if (ARG(2) != 2) {
+                ARG(0) = (uint32_t)S8(ARG(0) + 696);
+                int set = ARG(0) != 0;
+                ARG(2) = 0x09360000u;
+                if (!set) {
+                    ARG(0) = 1;
+                    ARG(2) -= 0x7BF0;
+                    *B(ARG(2) + 45) = 1;
+                    ARG(2) = *W(ARG(1) + 416);
+                    ARG(0) = ARG(1);
+                    ARG(1) = *W(ARG(2) + 140);
+                    ARG(1) = *W(ARG(1));
+                    rt_call_indirect(c, ARG(1));
+                    c->r[2] = 1;
+                    frame_out(c);
+                    return;
+                }
+            }
+        }
+    }
+    c->r[2] = 0;
+    frame_out(c);
+}
+
+
+static void frame_out_tails455(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (fighter, other, rec): v0 = 1 when its +8 is clear, the two face different ways (+11), the rec's +19
+ * is not 2 and its +696 is set; then the byte at 0x0935843D = 1 and the other's handler (+416's +140
+ * first word) called on it; else v0 = 0 (0x20 frame). */
+SFA_FUNC(08870DF8, check_696_then_other_handler) {
+    c->r[29] -= 0x20;
+    ARG(3) = *B(ARG(0) + 8);
+    *W(c->r[29] + 16) = c->r[31];
+    if (ARG(3) == 0) {
+        ARG(3) = *B(ARG(0) + 11);
+        c->r[8] = *B(ARG(1) + 11);
+        if (ARG(3) != c->r[8]) {
+            ARG(2) = *B(ARG(2) + 19);
+            ARG(3) = 2;
+            if (ARG(2) != 2) {
+                ARG(0) = (uint32_t)S8(ARG(0) + 696);
+                int clear = ARG(0) == 0;
+                ARG(2) = 0x09360000u;
+                if (!clear) {
+                    ARG(0) = 1;
+                    ARG(2) -= 0x7BF0;
+                    *B(ARG(2) + 45) = 1;
+                    ARG(2) = *W(ARG(1) + 416);
+                    ARG(0) = ARG(1);
+                    ARG(1) = *W(ARG(2) + 140);
+                    ARG(1) = *W(ARG(1));
+                    rt_call_indirect(c, ARG(1));
+                    c->r[2] = 1;
+                    frame_out_tails455(c);
+                    return;
+                }
+            }
+        }
+    }
+    c->r[2] = 0;
+    frame_out_tails455(c);
+}
+

@@ -212,3 +212,37 @@ SFA_FUNC(08972670, helper_ride_in) {
         animation(c, helper, 0);
     }
 }
+
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (fighter): its count at +82, when set, one down; at zero its side's bit (1 << +337) set in the byte
+ * at 0x092E1233; then the handler the table at 0x08A64300 holds for its +78, called (0x20 frame). */
+SFA_FUNC(0891841C, count_82_mark_side_by_78) {
+    c->r[29] -= 0x20;
+    ARG(1) = (uint32_t)S16(ARG(0) + 82);
+    *W(c->r[29] + 16) = c->r[31];
+    int none = ARG(1) == 0;
+    ARG(1) -= 1;
+    if (!none) {
+        ARG(2) = ARG(1) << 16;
+        *H(ARG(0) + 82) = (uint16_t)ARG(1);
+        ARG(1) = (uint32_t)((int32_t)ARG(2) >> 16);
+        if (ARG(1) == 0) {
+            ARG(1) = (uint32_t)S8(ARG(0) + 337);
+            ARG(2) = 1;
+            ARG(1) = ARG(2) << (ARG(1) & 31);
+            ARG(2) = 0x092E1228u;
+            ARG(3) = (uint32_t)S8(ARG(2) + 11);
+            ARG(1) = ARG(3) | ARG(1);
+            *B(ARG(2) + 11) = (uint8_t)ARG(1);
+        }
+    }
+    ARG(1) = (uint32_t)S8(ARG(0) + 78);
+    ARG(2) = 0x08A64300u;
+    ARG(1) = (ARG(1) << 2) + ARG(2);
+    ARG(1) = *W(ARG(1));
+    rt_call_indirect(c, ARG(1));
+    frame_out(c);
+}
+

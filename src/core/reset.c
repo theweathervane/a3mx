@@ -230,3 +230,65 @@ SFA_FUNC(088B2EFC, scroll_flags_clear) {
     for (uint32_t i = 0; i < 0x10; i++) *B(0x08B0284Cu + i) = 0;
     *B(0x092E88A0u + 123) = 0;
 }
+
+
+/* (rec): v0 = -1 unless the byte at 0x09517DFC is set and the current entry (the word at 0x09517DD4)
+ * has a kind (+6) other than 0x80 whose bit is not yet in the rec's (+784) mask at +24; then that bit
+ * goes into its +24 and +28 and v0 = the kind. */
+SFA_FUNC(088397B0, mark_entry_kind) {
+    ARG(1) = 0x09510000u;
+    ARG(2) = 0x09517A78u;
+    ARG(1) = *W(ARG(2) + 860);
+    ARG(0) = *W(ARG(0) + 784);
+    ARG(2) = (uint32_t)S8(ARG(2) + 900);
+    c->r[2] = 0xFFFFFFFFu;
+    if (ARG(2) == 0) return;
+    ARG(2) = (uint32_t)S8(ARG(1) + 6);
+    ARG(3) = 0x80;
+    c->r[8] = ARG(2) & 0xFF;
+    int none = c->r[8] == 0x80;
+    ARG(3) = 1;
+    if (none) return;
+    c->r[2] = *W(ARG(0) + 24);
+    ARG(2) = ARG(3) << (ARG(2) & 31);
+    ARG(3) = c->r[2] & ARG(2);
+    ARG(2) = c->r[2] | ARG(2);
+    if (ARG(3) != 0) { c->r[2] = 0xFFFFFFFFu; return; }
+    *W(ARG(0) + 24) = ARG(2);
+    *W(ARG(0) + 28) = ARG(2);
+    c->r[2] = (uint32_t)S8(ARG(1) + 6);
+}
+
+
+void f_08821368(Cpu *c);
+void f_08836E60(Cpu *c);
+void f_08836E90(Cpu *c);
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (fighter): the half-word at 0x09524A68 loses the byte for its +361 at 0x08A0FB58 (0x48 from 16 on);
+ * then 0x08836E60 (the byte at 0x08A0FB68 for 0x08821368's answer & 0x1F) and 0x08836E90 (0x20 frame). */
+SFA_FUNC(08836EBC, take_by_361_random_6e60) {
+    c->r[29] -= 0x20;
+    ARG(0) = (uint32_t)S8(ARG(0) + 361);
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(2) = (int32_t)ARG(0) < 16;
+    ARG(1) = 0x48;
+    if (ARG(2) != 0) {
+        ARG(1) = 0x08A0FB58u;
+        ARG(0) += ARG(1);
+        ARG(1) = (uint32_t)S8(ARG(0));
+    }
+    ARG(0) = 0x09520000u;
+    ARG(2) = (uint32_t)S16(0x09524A68u);
+    ARG(1) = ARG(2) - ARG(1);
+    *H(0x09524A68u) = (uint16_t)ARG(1);
+    f_08821368(c);
+    ARG(1) = 0x08A0FB68u;
+    ARG(0) = (c->r[2] & 0x1F) + ARG(1);
+    ARG(0) = (uint32_t)S8(ARG(0));
+    f_08836E60(c);
+    f_08836E90(c);
+    frame_out(c);
+}
+

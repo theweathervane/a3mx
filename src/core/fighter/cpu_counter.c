@@ -288,3 +288,175 @@ SFA_FUNC(0885CC1C, cpu_aggression_nudge) {
     if (level & 0x80) *B(fighter + F_AGGRESSION) = 0;
     else if (S8(fighter + F_AGGRESSION) >= 15) *B(fighter + F_AGGRESSION) = 15;
 }
+
+
+void f_0887B1A8(Cpu *c);
+
+/* (obj): 0x0887B1A8 on it unless its +6 is set (0x20 frame). */
+SFA_FUNC(0887B0B4, b1a8_unless_6) {
+    c->r[29] -= 0x20;
+    ARG(1) = *B(ARG(0) + 6);
+    *W(c->r[29] + 16) = c->r[31];
+    if (ARG(1) == 0) { f_0887B1A8(c); }
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_0885CE18(Cpu *c);
+
+/* (fighter): +116 = 7, +631, +587 and +73 cleared, +599 = 1 unless its +112 is below zero, then
+   0x0885CE18 (0x20 frame). */
+SFA_FUNC(0885CD0C, fighter_reset_116_then_5ce18) {
+    c->r[29] -= 0x20;
+    *B(ARG(0) + 116) = 7;
+    *B(ARG(0) + 631) = 0;
+    *B(ARG(0) + 587) = 0;
+    ARG(1) = (uint32_t)S16(ARG(0) + 112);
+    *W(c->r[29] + 16) = c->r[31];
+    *B(ARG(0) + 73) = 0;
+    if ((int32_t)ARG(1) >= 0) { ARG(1) = 1; *B(ARG(0) + 599) = 1; }
+    f_0885CE18(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_0887B1A8(Cpu *c);
+void f_0887B6B8(Cpu *c);
+void f_0887B7CC(Cpu *c);
+
+static void frame_s0_out(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (obj): 0x0887B7CC when 0x0887B6B8 says so; else 0x0887B1A8 unless its owner's (+92) +73 is 1 (0x20 frame). */
+SFA_FUNC(0887A59C, b6b8_b7cc_or_b1a8) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    f_0887B6B8(c);
+    if (c->r[2] != 0) {
+        ARG(0) = c->r[16]; f_0887B7CC(c);
+    } else {
+        ARG(0) = *W(c->r[16] + 92);
+        c->r[5] = 1;
+        ARG(0) = (uint32_t)S8(ARG(0) + 73);
+        if (ARG(0) != c->r[5]) { ARG(0) = c->r[16]; f_0887B1A8(c); }
+    }
+    frame_s0_out(c);
+}
+
+
+
+void f_0887B1A8(Cpu *c);
+void f_0887B6B8(Cpu *c);
+void f_0887B7CC(Cpu *c);
+
+static void frame_s0_out_tails445(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (obj): 0x0887B7CC when 0x0887B6B8 says so; else 0x0887B1A8 when its +6 is clear or its +696 is (0x20 frame). */
+SFA_FUNC(0887A538, b6b8_b7cc_or_b1a8_by_6) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    f_0887B6B8(c);
+    if (c->r[2] != 0) { ARG(0) = c->r[16]; f_0887B7CC(c); frame_s0_out_tails445(c); return; }
+    ARG(0) = *B(c->r[16] + 6);
+    if (ARG(0) == 0) { ARG(0) = c->r[16]; f_0887B1A8(c); frame_s0_out_tails445(c); return; }
+    ARG(0) = (uint32_t)S8(c->r[16] + 696);
+    if (ARG(0) == 0) { ARG(0) = c->r[16]; f_0887B1A8(c); }
+    frame_s0_out_tails445(c);
+}
+
+
+
+void f_0887B1A8(Cpu *c);
+void f_0887B6B8(Cpu *c);
+void f_0887B7CC(Cpu *c);
+
+static void frame_s0_out_tails453(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): 0x0887B7CC when 0x0887B6B8 says so; else 0x0887B1A8 unless its owner (+92) is in the air
+ * (+73 is 1), or once the owner is falling (+100 below zero) and its y (+22) is no more than this
+ * fighter's +490 above the owner's floor (+132) (0x20 frame). */
+SFA_FUNC(0887A5F0, b6b8_b7cc_or_b1a8_by_owner) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    f_0887B6B8(c);
+    if (c->r[2] != 0) { ARG(0) = c->r[16]; f_0887B7CC(c); frame_s0_out_tails453(c); return; }
+    ARG(0) = *W(c->r[16] + 92);
+    c->r[5] = 1;
+    c->r[6] = (uint32_t)S8(ARG(0) + 73);
+    if (c->r[6] != 1) { ARG(0) = c->r[16]; f_0887B1A8(c); frame_s0_out_tails453(c); return; }
+    c->r[5] = (uint32_t)S16(c->r[16] + 490);
+    c->r[6] = (uint32_t)S16(ARG(0) + 132);
+    c->r[7] = (uint32_t)S16(ARG(0) + 22);
+    c->r[5] += c->r[6];
+    c->r[5] = (int32_t)c->r[5] < (int32_t)c->r[7];
+    if (c->r[5] == 0) {
+        ARG(0) = *W(ARG(0) + 100);
+        if ((int32_t)ARG(0) < 0) { ARG(0) = c->r[16]; f_0887B1A8(c); }
+    }
+    frame_s0_out_tails453(c);
+}
+
+/* (fighter): 0x0887B7CC when 0x0887B6B8 says so; else its count at +506 one down, and 0x0887B1A8 once
+ * it was or becomes zero, or once its +490 is no less than its +508 (0x20 frame). */
+SFA_FUNC(0887A904, b6b8_b7cc_or_count_506) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    f_0887B6B8(c);
+    if (c->r[2] != 0) { ARG(0) = c->r[16]; f_0887B7CC(c); frame_s0_out_tails453(c); return; }
+    ARG(0) = (uint32_t)S16(c->r[16] + 506);
+    int run = ARG(0) != 0;
+    ARG(0) -= 1;
+    if (!run) { ARG(0) = c->r[16]; f_0887B1A8(c); frame_s0_out_tails453(c); return; }
+    *H(c->r[16] + 506) = (uint16_t)ARG(0);
+    ARG(0) = (uint32_t)S16(c->r[16] + 506);
+    if (ARG(0) == 0) { ARG(0) = c->r[16]; f_0887B1A8(c); frame_s0_out_tails453(c); return; }
+    ARG(0) = (uint32_t)S16(c->r[16] + 490);
+    c->r[5] = (uint32_t)S16(c->r[16] + 508);
+    ARG(0) = (int32_t)ARG(0) < (int32_t)c->r[5];
+    if (ARG(0) == 0) { ARG(0) = c->r[16]; f_0887B1A8(c); }
+    frame_s0_out_tails453(c);
+}
+
+/* (fighter): 0x0887B7CC when 0x0887B6B8 says so; else its count at +506 one down, and 0x0887B1A8 once
+ * it was or becomes zero, or while its +490 is below its +508 (0x20 frame). */
+SFA_FUNC(0887A990, b6b8_b7cc_or_count_506_b) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    f_0887B6B8(c);
+    if (c->r[2] != 0) { ARG(0) = c->r[16]; f_0887B7CC(c); frame_s0_out_tails453(c); return; }
+    ARG(0) = (uint32_t)S16(c->r[16] + 506);
+    int run = ARG(0) != 0;
+    ARG(0) -= 1;
+    if (!run) { ARG(0) = c->r[16]; f_0887B1A8(c); frame_s0_out_tails453(c); return; }
+    *H(c->r[16] + 506) = (uint16_t)ARG(0);
+    ARG(0) = (uint32_t)S16(c->r[16] + 506);
+    if (ARG(0) == 0) { ARG(0) = c->r[16]; f_0887B1A8(c); frame_s0_out_tails453(c); return; }
+    ARG(0) = (uint32_t)S16(c->r[16] + 490);
+    c->r[5] = (uint32_t)S16(c->r[16] + 508);
+    ARG(0) = (int32_t)ARG(0) < (int32_t)c->r[5];
+    if (ARG(0) != 0) { ARG(0) = c->r[16]; f_0887B1A8(c); }
+    frame_s0_out_tails453(c);
+}
+

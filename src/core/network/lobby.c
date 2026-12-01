@@ -1312,3 +1312,55 @@ SFA_FUNC(088D9CD0, lobby_match_screen) {
     title(c, *W(CHOICE_TEXTS + (((uint32_t)*B(o + 42) + *B(o + 43)) << 2)), 0x30, 4, 9);
     ARG(0) = o; f_088D68C8(c);
 }
+
+
+/* The end of a routine with the record in s0 (s0..s2 kept at 32.., 0x30 frame): +44 = 1, +50 = a0,
+ * +46 cleared, +0 = a2 (one more when the byte at 0x095239AB is neither s1 nor s2). */
+SFA_FUNC(088D8838, tail_44_50_46_count) {
+    c->r[5] = 1;
+    *B(c->r[16] + 44) = 1;
+    c->r[5] = *B(0x09523980u + 43);
+    if (c->r[5] != c->r[17] && c->r[5] != c->r[18]) {
+        *H(c->r[16]) = (uint16_t)c->r[6];
+        c->r[6] = *H(c->r[16]) + 1u;
+    }
+    *H(c->r[16] + 50) = (uint16_t)ARG(0);
+    *B(c->r[16] + 46) = 0;
+    *H(c->r[16]) = (uint16_t)c->r[6];
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[17] = *W(c->r[29] + 36);
+    c->r[18] = *W(c->r[29] + 40);
+    c->r[31] = *W(c->r[29] + 44);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_088DD124(Cpu *c);
+
+/* (k): v0 = the 24-byte entry at 0x095239BE for the larger (k set) or smaller of 0x088DD124's answer
+ * and the word at 0x0952398C (s0, s1 kept, 0x10 frame). */
+SFA_FUNC(088E516C, entry_by_dd124_or_398c) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[16];
+    *W(c->r[29] + 4) = c->r[17];
+    c->r[17] = 0x09520000u;
+    c->r[16] = ARG(0);
+    *W(c->r[29] + 8) = c->r[31];
+    c->r[17] += 0x3980; f_088DD124(c);
+    c->r[6] = c->r[2];
+    ARG(0) = *W(c->r[17] + 12);
+    c->r[5] = c->r[6];
+    c->r[7] = (int32_t)ARG(0) < (int32_t)c->r[5];
+    if (c->r[7] != 0) { c->r[5] = ARG(0); ARG(0) = c->r[6]; }
+    if (c->r[16] != 0) c->r[5] = ARG(0);
+    ARG(0) = c->r[5] << 3;
+    c->r[5] = ARG(0) + ARG(0);
+    ARG(0) += c->r[5];
+    c->r[2] = c->r[17] + ARG(0) + 0x3E;
+    c->r[16] = *W(c->r[29]);
+    c->r[17] = *W(c->r[29] + 4);
+    c->r[31] = *W(c->r[29] + 8);
+    c->r[29] += 0x10;
+}
+

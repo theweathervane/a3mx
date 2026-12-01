@@ -77,3 +77,17 @@ SFA_FUNC(088158A4, fighters_by_character_list) {
     }
     RETURN(taken);
 }
+
+
+void f_089E0A74(Cpu *c);
+
+/* The library routine 0x089E0A74 on the record at 0x08A054C8, with 1. */
+SFA_FUNC(0881584C, record_54c8_on) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(0) = 0x08A054C8u; ARG(1) = 1;
+    f_089E0A74(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+

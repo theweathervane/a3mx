@@ -131,3 +131,12 @@ SFA_FUNC(08804ECC, pads_reset) {
     }
     *W(PAD_WORD) = 0;
 }
+
+
+/* (buttons): whether button 0x4000 is held, kept in the byte at 0x08AD8FE4. */
+SFA_FUNC(08805180, buttons_note_4000) {
+    uint32_t held = (ARG(0) & 0x4000u) != 0;
+
+    *B(0x08AD8FE4u) = (uint8_t)held;
+}
+

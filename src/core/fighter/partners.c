@@ -207,3 +207,20 @@ SFA_FUNC(08825F50, partner_wait) {
     *H(wait) = (uint16_t)left;
     if ((int16_t)left < 0) comes_back(c, game, (uint32_t)which);
 }
+
+
+/* (obj): its step (+8, a half-word) one up once the +372 of all four records at 0x092E3EA0, 0x092E4338,
+ * 0x092E47D0 and 0x092E4C68 are clear. */
+SFA_FUNC(08824E74, next_when_four_372_clear) {
+    ARG(1) = *B(0x092E3EA0u + 372);
+    ARG(3) = *B(0x092E47D0u + 372);
+    c->r[8] = *B(0x092E4C68u + 372);
+    ARG(2) = *B(0x092E4338u + 372);
+    ARG(3) |= c->r[8];
+    ARG(1) |= ARG(2);
+    ARG(1) = ARG(3) | ARG(1);
+    if (ARG(1) != 0) return;
+    ARG(1) = *H(ARG(0) + 8) + 1u;
+    *H(ARG(0) + 8) = (uint16_t)ARG(1);
+}
+

@@ -246,3 +246,34 @@ SFA_FUNC(0884A0B4, record_ff60_reset) {
     gaddr from = PAD_SETTINGS + ((S8(GAME + 53) & 1) ? 16 : 36);
     for (int i = 0; i < 3; i++) *B(MODE2_PADS + (uint32_t)i) = (uint8_t)S8(from + (uint32_t)i);
 }
+
+
+void f_0882222C(Cpu *c);
+void f_088222C4(Cpu *c);
+void f_0882235C(Cpu *c);
+void f_088224DC(Cpu *c);
+void f_088226E0(Cpu *c);
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* The fighters' set-up: 0x0882222C, 0x088222C4, 0x0882235C, the list at 0x092E22E8 = the four fighter
+ * records (0x092E3EA0, 0x092E4338, 0x092E47D0, 0x092E4C68), then 0x088226E0 (1) and 0x088224DC (1)
+ * (0x20 frame). */
+SFA_FUNC(088221B8, set_up_fighter_list) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    f_0882222C(c);
+    f_088222C4(c);
+    f_0882235C(c);
+    ARG(0) = 0x092E3EA0u;
+    ARG(1) = 0x092E0000u;
+    *W(0x092E22E8u) = ARG(0);
+    ARG(0) = 0x092E22E8u;
+    ARG(1) = 0x092E4338u; *W(ARG(0) + 4) = ARG(1);
+    ARG(1) = 0x092E47D0u; *W(ARG(0) + 8) = ARG(1);
+    ARG(1) = 0x092E4C68u; *W(ARG(0) + 12) = ARG(1);
+    ARG(0) = 1; f_088226E0(c);
+    ARG(0) = 1; f_088224DC(c);
+    frame_out(c);
+}
+

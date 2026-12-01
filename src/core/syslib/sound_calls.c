@@ -332,7 +332,6 @@ SFA_FUNC(089E6050, music_read_ahead) {
 
 
 #include "../guest_mem.h"
-#define SOUND      0x08E69200u /* the sound's state; it begins with the music file's path */
 #define OUT_READY  0x08E71C5Cu /* 1 once the output channels are reserved */
 #define OUT_MAIN   0x08E72FA8u /* the main output channel's number */
 #define OUT_EXTRA  0x08E72FB8u /* three more channels' numbers */
@@ -527,7 +526,6 @@ SFA_FUNC(089E6130, music_stream_open) {
 }
 
 #include "../guest_mem.h"
-#define SOUND 0x08E69200u
 
 void f_0880A028(Cpu *c);
 void f_0880A0B4(Cpu *c);
@@ -744,5 +742,15 @@ SFA_FUNC(089E68A4, music_stream_thread) {
     c->r[30] = sv[8]; c->r[31] = sv[9];
     c->r[1] = 0x9A20;
     c->r[29] += 0x9A20;
+}
+
+
+
+/* (n): n rounded up to a multiple of 2048 (2048 * ((n + 2047) / 2048), the division signed). */
+SFA_FUNC(088098AC, round_up_2048) {
+    int32_t n = (int32_t)(ARG(0) + 0x7FFu);
+    ARG(1) = (uint32_t)(n >> 11) >> 21;           /* the sign's correction */
+    int32_t q = (int32_t)((uint32_t)n + ARG(1)) >> 11;
+    c->r[2] = (uint32_t)q << 11;
 }
 

@@ -403,3 +403,50 @@ SFA_FUNC(089E2B60, bank_piece_loaded) {
     for (int i = 0; i < 6; i++) c->r[16 + i] = sv[i];
     c->r[31] = sv[6]; c->r[29] += 0x30;
 }
+
+
+/* The end of a routine (s0..s4 kept, 0x30 frame): for s0 below 4096, the s3-th record (4612 bytes
+ * each) at 0x08ACCEE0 returned; else v0 as it is. */
+SFA_FUNC(089E3010, tail_record_by_s3) {
+    ARG(0) = (int32_t)c->r[16] < 4096;
+    int small = ARG(0) != 0;
+    ARG(0) = c->r[19] << 2;
+    if (small) {
+        ARG(1) = ARG(0);
+        ARG(0) <<= 7;
+        ARG(1) += ARG(0);
+        ARG(0) <<= 3;
+        c->r[2] = ARG(1) + ARG(0);
+        ARG(0) = 0x08ACCEE0u;
+        c->r[2] += ARG(0);
+    }
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+
+
+
+/* The end of a lookup (s0..s4 kept, 0x30 frame): when a0 is below 2 and s0 is below the limit of
+ * entry s3 of the table of pairs at 0x08ACCEB0, the answer (v0) is that entry's value. */
+SFA_FUNC(089E2FFC, tail_pair_ceb0) {
+    ARG(0) = (int32_t)ARG(0) < 2;
+    int low = ARG(0) != 0;
+    ARG(0) = 0x08AD0000u;
+    if (low) {
+        c->r[19] <<= 3;
+        ARG(0) = 0x08ACCEB0u;
+        c->r[19] += ARG(0);
+        ARG(0) = *W(c->r[19] + 4);
+        ARG(0) = (int32_t)c->r[16] < (int32_t)ARG(0);
+        if (ARG(0) != 0) c->r[2] = *W(c->r[19]);
+    }
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[20] = *W(c->r[29] + 32);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+

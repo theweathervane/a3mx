@@ -183,3 +183,76 @@ SFA_FUNC(088CE834, entry_panel_setup) {
     *B(o + 13) = (uint8_t)(entry + 7);
     ARG(0) = o; ARG(1) = (uint32_t)(entry + 7); f_088CE89C(c);
 }
+
+
+/* (bits): how many bits are set (a0 left shifted down 32 times, a1 = 32, a2 = 0). Two copies. */
+static void count_bits(Cpu *c) {
+    uint32_t n = 0;
+    for (int i = 0; i < 32; i++) { n += ARG(0) & 1; ARG(0) = (uint32_t)((int32_t)ARG(0) >> 1); }
+    c->r[2] = n; ARG(1) = 32; ARG(2) = 0;
+}
+
+SFA_FUNC(088CE5F0, count_bits_c) { count_bits(c); }
+
+
+
+static void frame_s0_out(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (obj): the routine for its step (+4) from the table, then its +1 cleared when the byte at 0x09525881
+ * is set (0x20 frame). Two copies. */
+static void steps_then_clear_1_by_5881(Cpu *c, uint32_t table, uint32_t back) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    ARG(1) = table;
+    ARG(0) = ((uint32_t)*B(c->r[16] + 4) << 2) + table;
+    ARG(1) = *W(ARG(0));
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = c->r[16];
+    c->r[31] = back; rt_call_indirect(c, ARG(1));
+    ARG(0) = (uint32_t)S8(0x09525881u);
+    if (ARG(0) != 0) *B(c->r[16] + 1) = 0;
+    frame_s0_out(c);
+}
+
+SFA_FUNC(088CE61C, steps_c9bc_clear_1) { steps_then_clear_1_by_5881(c, 0x08A3C9BCu, 0x088CE64Cu); }
+
+
+
+void f_0882196C(Cpu *c);
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (obj): step (+4) one up, shown (+1), its picture set (+148, +164 cleared, +86 = 0x12, +24 = 6, +9 =
+ * 3, +13, +12, +38, +11 cleared, +14 = 2), then 0x0882196C (obj, the word at 0x08A3C89C) (0x20
+ * frame). */
+SFA_FUNC(088CE578, set_picture_12_196c) {
+    c->r[29] -= 0x20;
+    ARG(1) = *B(ARG(0) + 4) + 1u;
+    ARG(3) = 1;
+    *B(ARG(0) + 4) = (uint8_t)ARG(1);
+    *B(ARG(0) + 1) = 1;
+    ARG(1) = 0x12;
+    *W(ARG(0) + 148) = 0;
+    *H(ARG(0) + 86) = 0x12;
+    ARG(1) = 6;
+    *W(ARG(0) + 164) = 0;
+    ARG(3) = 3;
+    *H(ARG(0) + 24) = 6;
+    ARG(2) = 0;
+    *B(ARG(0) + 9) = 3;
+    *B(ARG(0) + 13) = 0;
+    ARG(1) = 0;
+    *B(ARG(0) + 12) = 0;
+    *H(ARG(0) + 38) = 0;
+    *B(ARG(0) + 11) = 0;
+    ARG(2) = 2;
+    ARG(1) = 0x08A3C87Cu;
+    *B(ARG(0) + 14) = 2;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(1) = *W(ARG(1) + 32); f_0882196C(c);
+    frame_out(c);
+}
+

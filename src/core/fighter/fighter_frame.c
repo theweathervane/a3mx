@@ -1117,3 +1117,53 @@ SFA_FUNC(0886D764, fighters_order) {
     ARG(0) = DRAW_ORDER;
     c->r[29] += 0x20;
 }
+
+
+void f_0886D944(Cpu *c);
+
+/* The end of a routine (0x20 frame): 0x0886D944 on the three records at 0x092E3EA0, 0x092E47D0
+   and 0x092E4C68. */
+SFA_FUNC(0886D8D0, tail_d944_three) {
+    ARG(0) = 0x092E3EA0u; ARG(1) = 0x092E47D0u; ARG(2) = 0x092E4C68u;
+    f_0886D944(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+/* (fighter): for the second side (+337 bit 1), its +252 lowers the third (+337 2: 0x092E4C68) or the
+ * second fighter's (0x092E47D0) +366 when it is below it. */
+SFA_FUNC(08859A28, lower_partner_366) {
+    ARG(1) = (uint32_t)S8(ARG(0) + 337);
+    ARG(2) = ARG(1) & 2;
+    int first = ARG(2) == 0;
+    ARG(2) = 2;
+    if (first) return;
+    int other = ARG(1) != ARG(2);
+    ARG(0) = (uint32_t)S16(ARG(0) + 252);
+    ARG(1) = other ? 0x092E47D0u : 0x092E4C68u;
+    ARG(2) = (uint32_t)S16(ARG(1) + 366);
+    ARG(2) = (int32_t)ARG(0) < (int32_t)ARG(2);
+    if (ARG(2) == 0) return;
+    *H(ARG(1) + 366) = (uint16_t)ARG(0);
+}
+
+
+
+/* The end of a check (fighter in a0, n in a1, no frame): for n below 4 and bit 1 of its +337 clear, the
+ * least +252 kept at +366 of the record at 0x092E3EA0 (0x092E4338 when +337 is clear). */
+SFA_FUNC(08859A14, tail_least_252_366) {
+    ARG(1) = (int32_t)ARG(1) < 4;
+    if (ARG(1) == 0) return;
+    ARG(1) = (uint32_t)S8(ARG(0) + 337);
+    ARG(2) = ARG(1) & 2;
+    if (ARG(2) != 0) return;
+    int set = ARG(1) != 0;
+    ARG(0) = (uint32_t)S16(ARG(0) + 252);
+    ARG(1) = set ? 0x092E3EA0u : 0x092E4338u;
+    ARG(2) = (uint32_t)S16(ARG(1) + 366);
+    ARG(2) = (int32_t)ARG(0) < (int32_t)ARG(2);
+    if (ARG(2) != 0) *H(ARG(1) + 366) = (uint16_t)ARG(0);
+}
+

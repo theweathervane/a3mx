@@ -825,3 +825,111 @@ SFA_FUNC(0886A0F4, pressed_mk_hp_or_mp_hk) {
     uint32_t pressed = *H(ARG(0) + F_PRESSED);
     RETURN(((pressed & 0x100) && (pressed & 0x40)) || ((pressed & 0x20) && (pressed & 0x200)));
 }
+
+
+/* (fighter): from its buttons (+752): 1 when `held` and 0x40 are set, or when `dir` and 0x200 are; else 0. */
+static void buttons_752(Cpu *c, uint32_t held, uint32_t dir) {
+    ARG(0) = *H(ARG(0) + 752);
+    ARG(1) = ARG(0) & held;
+    if (ARG(1) != 0) {
+        ARG(1) = ARG(0) & 0x40;
+        if (ARG(1) != 0) { c->r[2] = 1; return; }
+    }
+    ARG(1) = ARG(0) & dir;
+    c->r[2] = 0;
+    if (ARG(1) == 0) return;
+    ARG(0) &= 0x200;
+    if (ARG(0) != 0) c->r[2] = 1;
+}
+
+SFA_FUNC(0886A144, buttons_80_10) { buttons_752(c, 0x80, 0x10); }
+
+SFA_FUNC(0886A194, buttons_100_20) { buttons_752(c, 0x100, 0x20); }
+
+
+
+void f_088681F8(Cpu *c);
+void f_08868208(Cpu *c);
+void f_08868214(Cpu *c);
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (fighter, rec, keys): the rec's count at +4 one down; at zero 0x088681F8 (rec); else 0x08868214 (rec)
+ * when any of the keys' +2 directions (0x3F0) is in the fighter's +760 | +762, otherwise 0x08868208
+ * (rec) (0x20 frame). */
+SFA_FUNC(08868F8C, count_4_by_keys_760) {
+    c->r[29] -= 0x20;
+    c->r[8] = *B(ARG(1) + 4) - 1u;
+    ARG(3) = c->r[8] & 0xFF;
+    *W(c->r[29] + 16) = c->r[31];
+    *B(ARG(1) + 4) = (uint8_t)c->r[8];
+    if (ARG(3) == 0) { ARG(0) = ARG(1); f_088681F8(c); frame_out(c); return; }
+    ARG(2) = *H(ARG(2) + 2);
+    ARG(3) = *H(ARG(0) + 760);
+    ARG(0) = *H(ARG(0) + 762);
+    ARG(2) &= 0x3F0;
+    ARG(0) = (ARG(3) | ARG(0)) & 0xFFFF;
+    ARG(0) &= ARG(2);
+    if (ARG(0) == 0) { ARG(0) = ARG(1); f_08868208(c); }
+    else { ARG(0) = ARG(1); f_08868214(c); }
+    frame_out(c);
+}
+
+
+
+void f_088681F8(Cpu *c);
+void f_08868208(Cpu *c);
+void f_08868214(Cpu *c);
+
+static void frame_out_tails453(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (fighter, rec, keys): the rec's count at +4 one down; at zero 0x088681F8 (rec); else, by the
+ * fighter's directions (+760 & 0xF): none, 0x08868208 (rec); some of the keys, 0x08868214 (rec);
+ * others, 0x088681F8 (rec) (0x20 frame). */
+SFA_FUNC(08869950, count_4_by_dirs_760) {
+    c->r[29] -= 0x20;
+    ARG(3) = *B(ARG(1) + 4) - 1u;
+    *B(ARG(1) + 4) = (uint8_t)ARG(3);
+    ARG(3) &= 0xFF;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(2) &= 0xFFFF;
+    if (ARG(3) == 0) { ARG(0) = ARG(1); f_088681F8(c); frame_out_tails453(c); return; }
+    ARG(0) = *H(ARG(0) + 760) & 0xF;
+    int none = ARG(0) == 0;
+    ARG(0) &= ARG(2);
+    if (none) { ARG(0) = ARG(1); f_08868208(c); }
+    else if (ARG(0) == 0) { ARG(0) = ARG(1); f_088681F8(c); }
+    else { ARG(0) = ARG(1); f_08868214(c); }
+    frame_out_tails453(c);
+}
+
+
+
+/* (x, rec): v0 = the rank of the rec's count at +2 (1 below 121, then 2..9 below 241, 481, 961, 1441,
+ * 1921, 2401, 2881, 3361, else 10); the rec's +0, +2 and +7 cleared. */
+SFA_FUNC(08869734, rank_of_count_2) {
+    ARG(0) = ARG(1) + 2;
+    ARG(0) = (uint32_t)S16(ARG(0));
+    ARG(2) = (int32_t)ARG(0) < 121;
+    int done = ARG(2) != 0;
+    c->r[2] = 1;
+    if (!done) {
+        static const uint16_t th[7] = { 241, 481, 961, 1441, 1921, 2401, 2881 };
+        int k;
+        for (k = 0; k < 7; k++) {
+            ARG(3) = (int32_t)ARG(0) < (int32_t)th[k];
+            ARG(2) = (uint32_t)(k + 2);
+            if (ARG(3) != 0) break;
+        }
+        if (k == 7) {
+            ARG(2) = 0xA;
+            ARG(0) = (int32_t)ARG(0) < 3361;
+            if (ARG(0) != 0) ARG(2) = 9;
+        }
+        c->r[2] = ARG(2);
+    }
+    *B(ARG(1)) = 0;
+    *B(ARG(1) + 2) = 0;
+    *B(ARG(1) + 7) = 0;
+}
+

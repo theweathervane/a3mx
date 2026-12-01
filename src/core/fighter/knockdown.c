@@ -336,3 +336,43 @@ SFA_FUNC(08866A84, fighter_gets_up_early) {
     }
     RETURN((int32_t)need < (int32_t)((uint32_t)(S16(fighter + F_Y_GU) - S16(fighter + F_FLOOR)) & 0xFFFF));
 }
+
+
+void f_0885C350(Cpu *c);
+void f_0885C374(Cpu *c);
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (fighter): +586 = 0x7F, +568 = 1, +116 = 8; when its +112 is not below zero, +538 set and +698 clear,
+ * +655 = 0x16, +117 = 0xC and 0x0885C350; else +631 cleared and 0x0885C374 (0x20 frame). */
+SFA_FUNC(0885C3E4, set_586_c350_or_c374) {
+    c->r[29] -= 0x20;
+    ARG(1) = 0x7F;
+    ARG(2) = 1;
+    *B(ARG(0) + 586) = 0x7F;
+    *B(ARG(0) + 568) = 1;
+    ARG(2) = (uint32_t)S16(ARG(0) + 112);
+    ARG(1) = 8;
+    *W(c->r[29] + 16) = c->r[31];
+    *B(ARG(0) + 116) = 8;
+    if ((int32_t)ARG(2) >= 0) {
+        ARG(1) = (uint32_t)S8(ARG(0) + 538);
+        if (ARG(1) != 0) {
+            ARG(1) = (uint32_t)S8(ARG(0) + 698);
+            int set = ARG(1) != 0;
+            ARG(1) = 0x16;
+            if (!set) {
+                ARG(2) = 0xC;
+                *B(ARG(0) + 655) = 0x16;
+                *B(ARG(0) + 117) = 0xC;
+                f_0885C350(c);
+                frame_out(c);
+                return;
+            }
+        }
+    }
+    *B(ARG(0) + 631) = 0;
+    f_0885C374(c);
+    frame_out(c);
+}
+

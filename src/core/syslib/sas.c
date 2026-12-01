@@ -241,7 +241,6 @@ SFA_FUNC(089ECD54, voice_adsr) { sas_six(c, hle___sceSasSetADSR); }
 SFA_FUNC(089ECDC0, voice_adsr_mode) { sas_six(c, hle___sceSasSetADSRmode); }
 
 #include "../guest_mem.h"
-#define SOUND      0x08E69200u /* the sound's state; it begins with the music file's path */
 #define OUT_READY  0x08E71C5Cu /* 1 once the output channels are reserved */
 #define OUT_MAIN   0x08E72FA8u /* the main output channel's number */
 #define OUT_EXTRA  0x08E72FB8u /* three more channels' numbers */

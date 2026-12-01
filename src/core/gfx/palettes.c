@@ -158,7 +158,6 @@ SFA_FUNC(088AC488, palette_08A2C7A8) {
 
 /* ---- the palettes uploaded each frame ---- */
 
-#define PALETTES_DIRTY 0x092E0980u   /* u32 */
 #define PALETTES_ALL   0x092DF980u   /* 0x800 colours */
 #define PALETTES_SENT  0x092E12E0u   /* the copy uploaded */
 #define PALETTES_TO_SEND 0x092E12D8u /* u32 */

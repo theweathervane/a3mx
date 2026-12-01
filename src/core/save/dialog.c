@@ -333,3 +333,179 @@ SFA_FUNC(089E3C30, save_dialog_poll) {
     }
     c->r[31] = ra; c->r[29] += 0x10;
 }
+
+
+void f_08816FBC(Cpu *c);
+
+/* Two ways out of a routine with s0..s5 kept in a 0x30 frame. */
+static void tail_s0_s5_frame30(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+/* The end of a routine with a 0x30 frame (s0 the object, s1 a value): the object's +2 becomes s1
+   and its +4 0x13; s0, s1 and the return address are given back. */
+SFA_FUNC(088189C4, tail_set_2_and_13_frame30) {
+    ARG(0) = 0x13;
+    *B(c->r[16] + 2) = (uint8_t)c->r[17];
+    *B(c->r[16] + 4) = 0x13;
+    c->r[16] = *W(c->r[29] + 32); c->r[17] = *W(c->r[29] + 36); c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+/* The same in a 0x20 frame. */
+SFA_FUNC(08818B20, tail_set_2_and_13_frame20) {
+    ARG(0) = 0x13;
+    *B(c->r[16] + 2) = (uint8_t)c->r[17];
+    *B(c->r[16] + 4) = 0x13;
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+/* The end of a routine with s0..s5 kept (0x30 frame): 0x08816FBC on (3, s1's +6), then 0xFFFFFF41
+   (an error number) returned. */
+SFA_FUNC(088170A8, tail_6fbc_error) {
+    ARG(1) = (uint32_t)S8(c->r[17] + 6);
+    ARG(0) = 3;
+    f_08816FBC(c);
+    c->r[2] = 0xFFFFFF41u;
+    tail_s0_s5_frame30(c);
+}
+
+
+
+/* (obj): when any of buttons 0x8180 is held (the word at 0x08B014D8): at step 15, +2 = 5, +9 = 1 and
+ * step 1; at any other step, +2 cleared. */
+SFA_FUNC(08818A50, obj_on_buttons_8180) {
+    ARG(1) = *W(0x08B014D8u) & 0x8180u;
+    if (ARG(1) == 0) return;
+    ARG(1) = (uint32_t)S8(ARG(0) + 4);
+    ARG(2) = 0xF;
+    int other = ARG(1) != ARG(2);
+    if (other) { *B(ARG(0) + 2) = 0; return; }
+    *B(ARG(0) + 2) = 5;
+    *B(ARG(0) + 9) = 1;
+    *B(ARG(0) + 4) = 1;
+}
+
+
+
+void f_08816FBC(Cpu *c);
+void f_089E0DC4(Cpu *c);
+
+/* The end of a routine (s0..s5 kept, 0x30 frame): 0x089E0DC4 (0x0951A980, 0x08AF1624, 0x13F8),
+ * 0x08816FBC (2, s1's +6); s0 returned. */
+SFA_FUNC(088171FC, tail_0dc4_6fbc) {
+    ARG(0) = 0x08AF0000u;
+    ARG(1) = 0x08AF1624u;
+    ARG(2) = 0x13F8;
+    ARG(0) = 0x0951A980u;
+    f_089E0DC4(c);
+    ARG(1) = (uint32_t)S8(c->r[17] + 6);
+    ARG(0) = 2;
+    f_08816FBC(c);
+    c->r[2] = c->r[16];
+    for (int k = 0; k < 6; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_0880A39C(Cpu *c);
+void f_08822934(Cpu *c);
+void f_08823304(Cpu *c);
+void f_08823338(Cpu *c);
+void f_088D2B54(Cpu *c);
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* A reset: 0x0880A39C, 0x08822934, 0x08823304, 0x088D2B54, then 0x08823338 (6, k) for k = 0x10..0x14
+ * and 0x19 (0x20 frame). */
+SFA_FUNC(088177A0, reset_and_six_3338) {
+    static const uint8_t ks[6] = { 0x10, 0x11, 0x12, 0x13, 0x14, 0x19 };
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    f_0880A39C(c);
+    f_08822934(c);
+    f_08823304(c);
+    f_088D2B54(c);
+    for (int i = 0; i < 6; i++) {
+        ARG(0) = 6; ARG(1) = ks[i];
+        c->r[31] = 0x088177D4u + 12u * (uint32_t)i; f_08823338(c);
+    }
+    frame_out(c);
+}
+
+/* (obj): when any of the buttons 0x8180 in the word at 0x08B014D8 is held, +2 = 8, +9 = -1 and step
+ * 0x50 (5 and 0x49 when its +5 is not 4). */
+SFA_FUNC(0881830C, by_buttons_8180_step) {
+    ARG(2) = (uint32_t)S8(ARG(0) + 5);
+    ARG(1) = *W(0x08B014D8u);
+    ARG(1) &= 0x8180;
+    int four = ARG(2) == 4;
+    int none = ARG(1) == 0;
+    ARG(1) = four ? 8 : 5;
+    if (none) return;
+    *B(ARG(0) + 2) = (uint8_t)ARG(1);
+    ARG(1) = four ? 0x50 : 0x49;
+    *B(ARG(0) + 9) = 0xFF;
+    *B(ARG(0) + 4) = (uint8_t)ARG(1);
+}
+
+/* (obj): +2 = 1 while its +7 is set; else, when any of the buttons 0x8180 in the word at 0x08B014D8 is
+ * held, +2 = 5, +9 = -1 and step 0x49 (0x4A when its +8 is clear). */
+SFA_FUNC(08818368, by_7_or_buttons_8180) {
+    ARG(1) = (uint32_t)S8(ARG(0) + 7);
+    int set = ARG(1) != 0;
+    ARG(1) = 1;
+    if (set) { *B(ARG(0) + 2) = 1; return; }
+    ARG(1) = *W(0x08B014D8u) & 0x8180;
+    int held = ARG(1) != 0;
+    ARG(1) = 5;
+    if (!held) return;
+    *B(ARG(0) + 2) = 5;
+    ARG(1) = (uint32_t)S8(ARG(0) + 8);
+    *B(ARG(0) + 9) = 0xFF;
+    ARG(1) = ARG(1) == 0 ? 0x4A : 0x49;
+    *B(ARG(0) + 4) = (uint8_t)ARG(1);
+}
+
+
+
+void f_0887C4CC(Cpu *c);
+
+static void frame_s0_out(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (obj): when any of the buttons 0x8180 in the word at 0x08B014D8 is down: step (+4) 0x13 becomes 0x35;
+ * any other step, 0x0887C4CC (0, 0x2F, 0xC0), +2 = 5, +9 = 1 and step 1 (0x20 frame). */
+SFA_FUNC(088188A8, by_buttons_8180_step_88a8) {
+    c->r[29] -= 0x20;
+    ARG(1) = *W(0x08B014D8u);
+    *W(c->r[29] + 16) = c->r[16];
+    ARG(0) = ARG(1) & 0x8180;
+    *W(c->r[29] + 20) = c->r[31];
+    if (ARG(0) != 0) {
+        ARG(0) = (uint32_t)S8(c->r[16] + 4);
+        ARG(1) = 0x13;
+        int other = ARG(0) != 0x13;
+        ARG(0) = 0;
+        if (other) {
+            ARG(1) = 0x2F;
+            ARG(2) = 0xC0; f_0887C4CC(c);
+            ARG(0) = 5;
+            ARG(1) = 1;
+            *B(c->r[16] + 2) = 5;
+            *B(c->r[16] + 9) = 1;
+            *B(c->r[16] + 4) = 1;
+        } else {
+            ARG(0) = 0x35;
+            *B(c->r[16] + 4) = 0x35;
+        }
+    }
+    frame_s0_out(c);
+}
+

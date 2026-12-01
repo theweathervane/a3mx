@@ -406,3 +406,122 @@ SFA_FUNC(088C4158, survival_ranking_from_4158) {
     if (page < 4) ranking_page(c, page < 3 ? 2 : 3, c->r[19], c->r[16], c->r[22]);
     frame_leave(c);
 }
+
+
+void f_0880AA74(Cpu *c);
+void f_08819CFC(Cpu *c);
+void f_08821424(Cpu *c);
+
+/* (obj): when either pad word at 0x08E75BAC / 0x08E75BD8 has 0x100, the object's byte at `at`
+   becomes 2 (a1 left 2 either way). */
+static void on_button_100(Cpu *c, uint32_t at) {
+    ARG(2) = *W(0x08E75BA0u + 12);
+    ARG(1) = (ARG(2) | *W(0x08E75BA0u + 56)) & 0x100u;
+    int pressed = ARG(1) != 0;
+    if (pressed) *B(ARG(0) + at) = 2;
+}
+
+SFA_FUNC(088CBA6C, on_button_100_d) { on_button_100(c, 128); }
+
+/* (obj): its +18 moves 4 on until it reaches 0x40, then 0x08821424 on it (0x20 frame). */
+SFA_FUNC(088CBC84, obj_18_to_40_then_end) {
+    c->r[29] -= 0x20;
+    ARG(1) = (uint32_t)S16(ARG(0) + 18);
+    ARG(2) = 0x40;
+    *W(c->r[29] + 16) = c->r[31];
+    int there = ARG(1) == 0x40;
+    ARG(1) += 4;
+    if (!there) *H(ARG(0) + 18) = (uint16_t)ARG(1);
+    f_08821424(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* (obj): 0x0880AA74, its +4 (a half-word) one up, then 0x08819CFC (0x10 frame, s0 at +0). */
+SFA_FUNC(088CBF98, fade_then_next_then_19cfc) {
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = c->r[16];
+    *W(c->r[29] + 4) = c->r[31];
+    c->r[16] = ARG(0);
+    f_0880AA74(c);
+    ARG(0) = *H(c->r[16] + 4) + 1u;
+    *H(c->r[16] + 4) = (uint16_t)ARG(0);
+    f_08819CFC(c);
+    c->r[16] = *W(c->r[29]); c->r[31] = *W(c->r[29] + 4);
+    c->r[29] += 0x10;
+}
+
+
+
+void f_08821424(Cpu *c);
+
+/* (obj): its +82 count one down; below zero its step goes one up; then 0x08821424 (0x20 frame). */
+SFA_FUNC(088CBC44, count_82_next_step_then_end) {
+    c->r[29] -= 0x20;
+    ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1u;
+    ARG(3) = ARG(2) << 16;
+    ARG(1) = (uint32_t)((int32_t)ARG(3) >> 16);
+    *W(c->r[29] + 16) = c->r[31];
+    *H(ARG(0) + 82) = (uint16_t)ARG(2);
+    if ((int32_t)ARG(1) < 0) {
+        ARG(1) = *B(ARG(0) + 4) + 1u;
+        *B(ARG(0) + 4) = (uint8_t)ARG(1);
+    }
+    f_08821424(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+SFA_FUNC(088CBEA8, count_82_next_step_then_end_b) {
+    c->r[29] -= 0x20;
+    ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1u;
+    ARG(3) = ARG(2) << 16;
+    ARG(1) = (uint32_t)((int32_t)ARG(3) >> 16);
+    *W(c->r[29] + 16) = c->r[31];
+    *H(ARG(0) + 82) = (uint16_t)ARG(2);
+    if ((int32_t)ARG(1) < 0) {
+        ARG(1) = *B(ARG(0) + 4) + 1u;
+        *B(ARG(0) + 4) = (uint8_t)ARG(1);
+    }
+    f_08821424(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* (obj): its +18 moves 4 back until it reaches 0x114, then its step goes one up; then 0x08821424
+   (0x20 frame). */
+SFA_FUNC(088CBEE8, obj_slide_to_114) {
+    c->r[29] -= 0x20;
+    ARG(1) = (uint32_t)S16(ARG(0) + 18);
+    ARG(2) = 0x114;
+    *W(c->r[29] + 16) = c->r[31];
+    int there = ARG(1) == 0x114;
+    ARG(1) -= 4;
+    if (!there) *H(ARG(0) + 18) = (uint16_t)ARG(1);
+    else {
+        ARG(1) = *B(ARG(0) + 4) + 1u;
+        *B(ARG(0) + 4) = (uint8_t)ARG(1);
+    }
+    f_08821424(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_08821F9C(Cpu *c);
+
+/* (obj, rec): the rec's +150 cleared; the obj's step 3 and +6..+22 cleared, then 0x08821F9C (0x10 frame). */
+SFA_FUNC(088CC55C, step_3_clear_then_1f9c) {
+    c->r[29] -= 0x10;
+    *B(ARG(1) + 150) = 0;
+    c->r[5] = 3;
+    *H(ARG(0) + 4) = 3;
+    for (int o = 22; o >= 8; o -= 2) *H(ARG(0) + o) = 0;
+    *W(c->r[29]) = c->r[31];
+    *H(ARG(0) + 6) = 0;
+    f_08821F9C(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+

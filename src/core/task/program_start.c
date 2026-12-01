@@ -316,3 +316,20 @@ SFA_FUNC(089F3224, lib_atexit) {
     c->r[2] = 0;
     c->r[31] = ra; c->r[29] += 0x20;
 }
+
+
+/* The start-up's optional hook: the routine whose address is kept at 0x089FD06C is called (the
+   original first tests the address of that word, which is never zero); 0 returned. 0x10 frame,
+   the return address at +0. */
+SFA_FUNC(08804360, startup_hook) {
+    c->r[3] = 0x08A00000u;
+    c->r[29] -= 0x10;
+    ARG(0) = 0x089FD06Cu;
+    *W(c->r[29]) = c->r[31];
+    ARG(0) = *W(0x089FD06Cu);
+    rt_call_indirect(c, ARG(0));
+    c->r[31] = *W(c->r[29]);
+    c->r[2] = 0;
+    c->r[29] += 0x10;
+}
+

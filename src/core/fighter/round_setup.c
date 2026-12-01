@@ -260,7 +260,6 @@ void f_08824164(Cpu *c);   /* (fighter 1, fighter 2) */
 #define PARTY_2        0x09517A50u
 #define PARTY_VITALITY (0x09517A78u + 912)   /* u8: the vitality the side across starts on */
 #define F_CHARACTER    338
-#define F_CHOICE       386
 #define F_376          376
 #define F_439          439
 #define F_MARKED_413   413

@@ -446,7 +446,6 @@ SFA_FUNC(089E8C8C, list_cmd_df_e0_e1) {
 }
 
 #include "../guest_mem.h"
-#define GE       0x08E69300u /* the drawing state */
 #define VOICES   0x08E74534u /* the sound's voices, 0x68 bytes each */
 #define VOICE_N  0x08E74080u /* how many voices the masks below go over */
 
@@ -556,8 +555,6 @@ SFA_FUNC(089E7894, list_finish_0) {
 
 
 #include "../guest_mem.h"
-#define GE       0x08E69300u /* the drawing state */
-#define VOICES   0x08E74534u /* the sound's voices, 0x68 bytes each */
 #define VOICE_COUNT  0x08E74508u /* how many there are */
 #define VOICES_READY 0x08AD81ECu /* -1 until they are set up */
 
@@ -627,10 +624,6 @@ SFA_FUNC(089EA600, draw_state_reset) {
 
 
 #include "../guest_mem.h"
-#define GE      0x08E69300u /* the drawing state */
-#define VOICES  0x08E74534u /* the sound's voices, 0x68 bytes each */
-#define VOICE_COUNT 0x08E74508u /* how many there are */
-#define VOICES_READY 0x08AD81ECu /* -1 until they are set up */
 
 void f_089EAB30(Cpu *c);
 void f_089ECAA0(Cpu *c);
@@ -699,7 +692,6 @@ SFA_FUNC(089E73F0, draw_buffer_set) {
 
 
 #include "../guest_mem.h"
-#define LIST 0x08E69348u /* points at the drawing list being written; its +8 is the next place */
 
 
 void f_089E4978(Cpu *c); void f_089E6E40(Cpu *c); void f_089E77C8(Cpu *c); void f_089E77F4(Cpu *c); void f_089E895C(Cpu *c); void f_089E97F0(Cpu *c); void f_089E99E0(Cpu *c); void f_089F9F64(Cpu *c); void f_089FAC88(Cpu *c); void f_089FACA0(Cpu *c);
@@ -829,7 +821,6 @@ SFA_FUNC(089E99E0, list_cmd_c8_float) {
 }
 
 #include "../guest_mem.h"
-#define GE 0x08E69300u /* the drawing state */
 
 void f_088098CC(Cpu *c);
 void f_0880A020(Cpu *c);
@@ -1067,11 +1058,6 @@ SFA_FUNC(089E7AE4, draw_sync) {
 
 
 #include "../guest_mem.h"
-#define LIST 0x08E69348u /* points at the drawing list being written; its +8 is the next place */
-#define GE   0x08E69300u /* the drawing state */
-#define VOICES   0x08E74534u /* the sound's voices, 0x68 bytes each */
-#define VOICE_COUNT  0x08E74508u /* how many there are */
-#define VOICES_READY 0x08AD81ECu /* -1 until they are set up */
 
 void f_089E57D0(Cpu *c);
 void f_089E7008(Cpu *c);

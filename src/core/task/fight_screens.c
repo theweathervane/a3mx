@@ -666,3 +666,53 @@ SFA_FUNC(0882E1A0, fight_on_black) {
     for (uint32_t n = 0; n < 4; n++) *B(FIGHTER(n) + 1) = 1;
     ARG(0) = 0; f_0882E264(c);
 }
+
+
+void f_0882E264(Cpu *c);
+
+/* (obj): the round state at 0x092E1228 gets -1 at +36 and 11 at +43; the object's +1 is cleared. */
+SFA_FUNC(0882E208, round_state_reset_36_43) {
+    *B(0x092E1228u + 36) = 0xFF;
+    *B(0x092E1228u + 43) = 11;
+    *B(ARG(0) + 1) = 0;
+}
+
+/* (obj): its +20 count one down; below zero its step (+8, a half-word) goes one up. */
+SFA_FUNC(08827080, count_20_then_next_step) {
+    ARG(1) = (uint32_t)S16(ARG(0) + 20) - 1u;
+    ARG(2) = ARG(1) << 16;
+    *H(ARG(0) + 20) = (uint16_t)ARG(1);
+    ARG(1) = (uint32_t)((int32_t)ARG(2) >> 16);
+    if ((int32_t)ARG(1) >= 0) return;
+    ARG(1) = *H(ARG(0) + 8) + 1u;
+    *H(ARG(0) + 8) = (uint16_t)ARG(1);
+}
+
+/* (obj): the round state's (0x092E1228) +36 cleared when it is -1, the object's +1 = 1, then
+   0x0882E264 (0) (0x20 frame). */
+SFA_FUNC(0882E228, round_36_reset_then_2e264) {
+    c->r[29] -= 0x20;
+    ARG(1) = 0x092E1228u;
+    ARG(3) = (uint32_t)S8(0x092E1228u + 36);
+    ARG(2) = 0xFFFFFFFFu;
+    *W(c->r[29] + 16) = c->r[31];
+    if (ARG(3) == 0xFFFFFFFFu) *B(0x092E1228u + 36) = 0;
+    ARG(1) = 1;
+    *B(ARG(0) + 1) = 1;
+    ARG(0) = 0;
+    f_0882E264(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+/* (obj, rec): the rec's +12 = 1 when the fighter of the obj's side (+53 bit 0) has +337 set, else 2. */
+SFA_FUNC(08838264, rec_12_by_side) {
+    ARG(0) = (uint32_t)S8(ARG(0) + 53) & 1u;
+    ARG(0) = ARG(0) == 0 ? 0x092E4338u : 0x092E3EA0u;
+    ARG(0) = (uint32_t)S8(ARG(0) + 337);
+    ARG(0) = ARG(0) != 0 ? 1 : 2;
+    *B(ARG(1) + 12) = (uint8_t)ARG(0);
+}
+

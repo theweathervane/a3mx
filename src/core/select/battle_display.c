@@ -1792,3 +1792,235 @@ SFA_FUNC(0889C8A0, menu_item_confirm) { confirm(c, 4, f_0889C954); }
 
 /* (menu, item): the game confirmed (bit 3). */
 SFA_FUNC(0889CC20, menu_game_confirm) { confirm(c, 8, f_0889CCD4); }
+
+#include "../guest_mem.h"
+
+void f_088215C4(Cpu *c);
+void f_0889B3B4(Cpu *c);
+
+/* The end of a routine with s0, s1 kept (0x20 frame): s1's +6 one up, then 0x0889B3B4 on (s1, s0). */
+SFA_FUNC(0889B388, tail_6_up_then_9b3b4) {
+    ARG(0) = *B(c->r[17] + 6) + 1u;
+    *B(c->r[17] + 6) = (uint8_t)ARG(0);
+    ARG(0) = c->r[17]; ARG(1) = c->r[16];
+    f_0889B3B4(c);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
+    c->r[29] += 0x20;
+}
+
+/* (obj): swapped as 088B07E8 (+96 with +74, +100 with +28), then 0x088215C4 (0x20 frame). */
+SFA_FUNC(088A8D8C, obj_swap_then_215c4) {
+    c->r[29] -= 0x20;
+    gaddr o = ARG(0);
+    ARG(1) = *W(o + 96);
+    ARG(2) = (uint32_t)S8(o + 74);
+    ARG(3) = *W(o + 100);
+    *W(o + 96) = ARG(2);
+    ARG(2) = *W(o + 28);
+    *B(o + 74) = (uint8_t)ARG(1);
+    *W(o + 100) = ARG(2);
+    *W(c->r[29] + 16) = c->r[31];
+    *W(o + 28) = ARG(3);
+    f_088215C4(c);
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+/* (obj): the byte at 0x08B02748 set to 1, then the handler its +3 picks from the table at 0x08A2BE68
+   (0x20 frame). */
+SFA_FUNC(088A89E4, mark_2748_then_step_be68) {
+    c->r[29] -= 0x20;
+    ARG(1) = 1;
+    *B(0x08B02748u) = 1;
+    ARG(2) = 0x08A2BE68u;
+    ARG(1) = *W((*B(ARG(0) + 3) << 2) + 0x08A2BE68u);
+    *W(c->r[29] + 16) = c->r[31];
+    rt_call_indirect(c, ARG(1));
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088215C4(Cpu *c);
+
+static void frame_s0_out(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (obj): 0x088215C4 on it, then its step one up unless the half-word at 0x08E75910 is 1 (0x20 frame). */
+static void c4_then_step_unless_5910(Cpu *c, uint32_t back) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[31] = back; f_088215C4(c);
+    ARG(1) = *H(0x08E75910u);
+    ARG(0) = 1;
+    if (ARG(1) != ARG(0)) {
+        ARG(0) = *B(c->r[16] + 4) + 1u;
+        *B(c->r[16] + 4) = (uint8_t)ARG(0);
+    }
+    frame_s0_out(c);
+}
+
+SFA_FUNC(088A8AE8, c4_step_unless_5910_a) { c4_then_step_unless_5910(c, 0x088A8AFCu); }
+
+SFA_FUNC(088A8BD4, c4_step_unless_5910_b) { c4_then_step_unless_5910(c, 0x088A8BE8u); }
+
+
+
+static void frame_s0_out_tails447(Cpu *c) {
+    c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+
+/* (obj): placed (x +18, y +22) at the pair for 4 x +3 + 2 x the byte at 0x08B02748 in the table at
+ * 0x08A2BECC. */
+SFA_FUNC(088A8E0C, place_by_3_and_2748) {
+    ARG(1) = *B(ARG(0) + 3);
+    ARG(2) = 0x08B00000u;
+    ARG(1) = (uint32_t)((int32_t)(ARG(1) << 16) >> 16) << 2;
+    ARG(2) = (uint32_t)S8(0x08B02748u);
+    ARG(1) = (uint32_t)((int32_t)(ARG(1) << 16) >> 16);
+    ARG(2) <<= 1;
+    ARG(1) += ARG(2);
+    ARG(1) = (uint32_t)((int32_t)(ARG(1) << 16) >> 16);
+    ARG(2) = 0x08A2BECCu;
+    ARG(1) = ARG(1) + ARG(1) + ARG(2);
+    ARG(2) = (uint32_t)S16(ARG(1));
+    *H(ARG(0) + 18) = (uint16_t)ARG(2);
+    ARG(1) = (uint32_t)S16(ARG(1) + 2);
+    *H(ARG(0) + 22) = (uint16_t)ARG(1);
+}
+
+/* (obj): the handler the table at 0x08A2BEC4 holds for its +5, called; then its step (+4) one up unless
+ * the half-word at 0x08E75910 is 1 (0x20 frame). */
+SFA_FUNC(088A8CCC, step_5_bec4_next_by_5910) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = ARG(0);
+    ARG(0) = *B(c->r[16] + 5);
+    c->r[5] = 0x08A2BEC4u;
+    c->r[5] = *W((ARG(0) << 2) + c->r[5]);
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = c->r[16]; rt_call_indirect(c, c->r[5]);
+    c->r[5] = *H(0x08E75910u);
+    ARG(0) = 1;
+    if (c->r[5] != 1) {
+        ARG(0) = *B(c->r[16] + 4) + 1u;
+        *B(c->r[16] + 4) = (uint8_t)ARG(0);
+    }
+    frame_s0_out_tails447(c);
+}
+
+/* (obj): step (+4) one up and set up from its owner (+88: +12, +24): +9, +14, +15 and +38 cleared,
+ * +13 = 1, +82 = 32, +84 = 0x15D, +86 = 9, +148 = 10. */
+SFA_FUNC(088A913C, next_set_up_from_owner) {
+    ARG(1) = *B(ARG(0) + 4);
+    ARG(2) = *W(ARG(0) + 88);
+    ARG(1) += 1;
+    *B(ARG(0) + 4) = (uint8_t)ARG(1);
+    *B(ARG(0) + 9) = 0;
+    ARG(1) = (uint32_t)S8(ARG(2) + 12);
+    *B(ARG(0) + 12) = (uint8_t)ARG(1);
+    *B(ARG(0) + 13) = 1;
+    *B(ARG(0) + 14) = 0;
+    *B(ARG(0) + 15) = 0;
+    ARG(1) = *H(ARG(2) + 24);
+    *H(ARG(0) + 24) = (uint16_t)ARG(1);
+    *H(ARG(0) + 38) = 0;
+    *H(ARG(0) + 82) = 0x20;
+    *H(ARG(0) + 84) = 0x15D;
+    *H(ARG(0) + 86) = 9;
+    *W(ARG(0) + 148) = 0xA;
+}
+
+
+
+/* (obj): while its count at +82 runs, its picture (+84) blinks between 0x15D and 0x8000 (bit 1 of the
+ * count); after that +84 counts up, and from 355 on its step (+4) goes one up. */
+SFA_FUNC(088A9198, blink_then_count_84) {
+    ARG(1) = (uint32_t)S16(ARG(0) + 82);
+    if (ARG(1) != 0) {
+        ARG(1) -= 1;
+        *H(ARG(0) + 82) = (uint16_t)ARG(1);
+        ARG(1) = (uint32_t)S16(ARG(0) + 82);
+        ARG(2) = ARG(1) & 2;
+        ARG(2) = ARG(2) == 0 ? 0x15D : 0x8000;
+        *H(ARG(0) + 84) = (uint16_t)ARG(2);
+    }
+    if (ARG(1) != 0) return;
+    ARG(1) = *H(ARG(0) + 84) + 1u;
+    *H(ARG(0) + 84) = (uint16_t)ARG(1);
+    ARG(1) = *H(ARG(0) + 84);
+    ARG(1) = (int32_t)ARG(1) < 355;
+    if (ARG(1) != 0) return;
+    ARG(1) = *B(ARG(0) + 4) + 1u;
+    *B(ARG(0) + 4) = (uint8_t)ARG(1);
+}
+
+
+
+void f_0880AEA8(Cpu *c);
+void f_0881304C(Cpu *c);
+
+/* The end of a routine with s0, s1 kept in a 0x30 frame: 0x0881304C (0x092E3EA0, 0x092E4338,
+ * 0x092E47D0), 0x0880AEA8 (1, the word at 0x08A057B8, 0, 0x38, 6), the half-word at 0x08E75C50 from
+ * the one at 0x092E89F8, then s0's +18 = 60 and +157 = -1. */
+SFA_FUNC(08896748, tail_304c_aea8_set_5c50) {
+    ARG(0) = 0x092E3EA0u;
+    c->r[5] = 0x092E4338u;
+    c->r[6] = 0x092E47D0u; f_0881304C(c);
+    ARG(0) = 0x08A0577Cu;
+    c->r[5] = *W(ARG(0) + 60);
+    ARG(0) = 1;
+    c->r[6] = 0;
+    c->r[7] = 0x38;
+    c->r[8] = 6; f_0880AEA8(c);
+    ARG(0) = *H(0x092E89F8u);
+    c->r[5] = 0x08E70000u;
+    *H(0x08E75C50u) = (uint16_t)ARG(0);
+    ARG(0) = 0x3C;
+    c->r[5] = 0xFFFFFFFFu;
+    *H(c->r[16] + 18) = 0x3C;
+    *B(c->r[16] + 157) = 0xFF;
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[17] = *W(c->r[29] + 36);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+
+
+
+void f_0880AEA8(Cpu *c);
+void f_0881304C(Cpu *c);
+
+/* The end of a routine with s0, s1 kept in a 0x30 frame: 0x0881304C (0x092E4338, 0x092E47D0,
+ * 0x092E4C68), 0x0880AEA8 (1, the word at 0x08A057B8, 0, 0x38, 6), the half-word at 0x08E75C50 from
+ * the one at 0x092E89F8, then s0's +18 = 60 and +157 = -1. */
+SFA_FUNC(08896724, tail_304c_b_aea8_set_5c50) {
+    ARG(0) = 0x092E4338u;
+    c->r[5] = 0x092E47D0u;
+    c->r[6] = 0x092E4C68u; f_0881304C(c);
+    ARG(0) = 0x08A0577Cu;
+    c->r[5] = *W(ARG(0) + 60);
+    ARG(0) = 1;
+    c->r[6] = 0;
+    c->r[7] = 0x38;
+    c->r[8] = 6; f_0880AEA8(c);
+    ARG(0) = *H(0x092E89F8u);
+    c->r[5] = 0x08E70000u;
+    *H(0x08E75C50u) = (uint16_t)ARG(0);
+    ARG(0) = 0x3C;
+    c->r[5] = 0xFFFFFFFFu;
+    *H(c->r[16] + 18) = 0x3C;
+    *B(c->r[16] + 157) = 0xFF;
+    c->r[16] = *W(c->r[29] + 32);
+    c->r[17] = *W(c->r[29] + 36);
+    c->r[31] = *W(c->r[29] + 40);
+    c->r[29] += 0x30;
+}
+

@@ -131,3 +131,27 @@ SFA_FUNC(0887CF24, three_trails) {
         *W(p + 100) = w;
     }
 }
+
+
+void f_0882D794(Cpu *c);
+void f_0882D82C(Cpu *c);
+void f_0882D8C4(Cpu *c);
+
+/* The three lists at 0x09523CA8, +0x480 and +0x900 each set up by its own routine (0x20 frame, s0
+   the first). */
+SFA_FUNC(0882D684, lists_3ca8_reset) {
+    c->r[29] -= 0x20;
+    ARG(0) = 0x09520000u;
+    *W(c->r[29] + 16) = c->r[16];
+    c->r[16] = 0x09523CA8u;
+    *W(c->r[29] + 20) = c->r[31];
+    ARG(0) = c->r[16];
+    f_0882D794(c);
+    ARG(0) = c->r[16] + 0x480;
+    f_0882D82C(c);
+    ARG(0) = c->r[16] + 0x900;
+    f_0882D8C4(c);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
+    c->r[29] += 0x20;
+}
+

@@ -593,3 +593,13 @@ SFA_FUNC(088D7468, menu_frame_by_43) {
     ARG(0) = *W(CHOICE_TEXTS + (((uint32_t)*B(p + 42) + *B(p + 43)) << 2)); ARG(1) = 2; ARG(2) = 0x30; ARG(3) = 4; c->r[8] = 9;
     f_0880A6CC(c);
 }
+
+
+/* (rec): set up: +20 points at 0x08A3EB2C, +0, +2, +24 and +47 cleared. */
+SFA_FUNC(088D56E4, rec_reset_eb2c) {
+    gaddr r = ARG(0);
+    *W(r + 20) = 0x08A3EB2Cu;
+    *H(r + 24) = 0; *H(r + 2) = 0; *H(r) = 0;
+    *B(r + 47) = 0;
+}
+

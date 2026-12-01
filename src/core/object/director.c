@@ -362,3 +362,35 @@ SFA_FUNC(088AA8E8, director_next_pair_from_start) {
     c->r[4] = 0x08B0274Cu; f_088AA980(c);
     c->r[29] += 0x20;
 }
+
+
+void f_0880AEA8(Cpu *c);
+
+/* (k): 0x0880AEA8 (1, a 32-byte record on the stack of 0x7FFF7FFF words with the first's low half
+ * cleared, k, 0x1E, 1) (0x50 frame). */
+SFA_FUNC(088AC420, aea8_blank_record) {
+    c->r[29] -= 0x50;
+    ARG(3) = (uint32_t)((int32_t)(ARG(0) << 24) >> 24);
+    ARG(1) = 0x7FFF7FFFu;
+    ARG(2) = 0;
+    ARG(0) = c->r[29];
+    *W(c->r[29] + 64) = c->r[31];
+    do {
+        *W(ARG(0) + 32) = ARG(1);
+        ARG(2) += 1;
+        c->r[8] = ARG(2) < 8u;
+        ARG(0) += 4;
+    } while (c->r[8] != 0);
+    ARG(0) = *W(c->r[29] + 32);
+    ARG(1) = 0xFFFF0000u;
+    ARG(0) &= ARG(1);
+    *W(c->r[29] + 32) = ARG(0);
+    ARG(2) = ARG(3);
+    ARG(1) = c->r[29] + 0x20;
+    ARG(0) = 1;
+    ARG(3) = 0x1E;
+    c->r[8] = 1; f_0880AEA8(c);
+    c->r[31] = *W(c->r[29] + 64);
+    c->r[29] += 0x50;
+}
+

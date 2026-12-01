@@ -1379,7 +1379,6 @@ static void ism_wait(Cpu *c, gaddr me, gaddr other, gaddr list) {
 #define SPEEDS_B       0x08A2B3E0u   /* u8 by GAME + 124 + GAME + 118 - 1: BATTLE + 22 */
 #define RANDOM_STAGES  0x08A2B3E6u   /* s8 by stage choice - 1, or by a random number & 0x3F for RANDOM */
 #define G_SPEED_PICK   124           /* u8: bit 0 the speed choice */
-#define G_DIFFICULTY   190           /* s8: 0-7 */
 #define G_STAGE        193           /* s8: 0 RANDOM, 1-38 */
 #define G_STAGE_SHOWN  194           /* s8: the stage row is up (one fighter chooses for both) */
 
@@ -1708,3 +1707,208 @@ SFA_FUNC(088A44B8, bselect_choice_441) {
     f_088A4E90(c);
     *B(me + 5) = (uint8_t)(*B(me + 5) + 1);
 }
+
+#include "../guest_mem.h"
+
+void f_08821F9C(Cpu *c);
+void f_08823BEC(Cpu *c);
+void f_0882EACC(Cpu *c);
+void f_088A3AE0(Cpu *c);
+void f_088A4E90(Cpu *c);
+
+/* The end of a routine with s0..s3 kept at +0..+12 and the return address at +16 (0x20 frame):
+   s0's +386 takes a1's, and a1's +338 is returned. */
+SFA_FUNC(088A2BB4, tail_copy_386_return_338) {
+    ARG(0) = (uint32_t)S8(ARG(1) + 386);
+    *B(c->r[16] + 386) = (uint8_t)ARG(0);
+    c->r[2] = (uint32_t)S8(ARG(1) + 338);
+    c->r[16] = *W(c->r[29]); c->r[17] = *W(c->r[29] + 4); c->r[18] = *W(c->r[29] + 8);
+    c->r[19] = *W(c->r[29] + 12); c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* (fighter): unless the mode byte at 0x08E75982 is 3 or 14, its +439 becomes 1 and +386 is
+   cleared. */
+SFA_FUNC(088A2D18, fighter_439_unless_mode) {
+    ARG(1) = (uint32_t)S8(0x08E75910u + 114);
+    if (ARG(1) == 3) { return; }
+    int skip = ARG(1) == 14;
+    if (skip) return;
+    *B(ARG(0) + 439) = 1;
+    *B(ARG(0) + 386) = 0;
+}
+
+/* The end of a routine with s0..s2 kept (0x20 frame): 0x0882EACC (s0, s1), s0's +41 cleared,
+   0x08823BEC (s0, s1), then 0x08821F9C. */
+SFA_FUNC(088A20F8, tail_eacc_3bec_1f9c) {
+    ARG(0) = c->r[16]; ARG(1) = c->r[17];
+    f_0882EACC(c);
+    *B(c->r[16] + 41) = 0;
+    ARG(0) = c->r[16]; ARG(1) = c->r[17];
+    f_08823BEC(c);
+    f_08821F9C(c);
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[18] = *W(c->r[29] + 24);
+    c->r[31] = *W(c->r[29] + 28);
+    c->r[29] += 0x20;
+}
+
+/* (obj): its +5 one up, bit 3 set in its +78, +82 = 8, then 0x088A4E90 (0x10 frame, the return
+   address at +0). */
+SFA_FUNC(088A4164, obj_5_up_78_then_a4e90) {
+    c->r[29] -= 0x10;
+    c->r[6] = (uint32_t)S8(ARG(0) + 78);
+    *B(ARG(0) + 5) = (uint8_t)(*B(ARG(0) + 5) + 1u);
+    c->r[5] = c->r[6] | 8;
+    c->r[6] = 8;
+    *B(ARG(0) + 78) = (uint8_t)c->r[5];
+    *W(c->r[29]) = c->r[31];
+    *H(ARG(0) + 82) = 8;
+    f_088A4E90(c);
+    c->r[31] = *W(c->r[29]);
+    c->r[29] += 0x10;
+}
+
+/* The end of a routine with s0..s2 kept (0x20 frame; s0 a record, s2 a fighter): with bits 2..3 of
+   a0, 0x088A3AE0 (s2, a0 as a half-word); then the record's byte at +6 + its +1 takes the fighter's
+   +386. */
+SFA_FUNC(088A3990, tail_a3ae0_note_386) {
+    c->r[5] = ARG(0) & 0xC;
+    int any = c->r[5] != 0;
+    c->r[5] = ARG(0) & 0xFFFF;
+    if (any) { ARG(0) = c->r[18]; f_088A3AE0(c); }
+    ARG(0) = c->r[16] + (uint32_t)S8(c->r[16] + 1);
+    c->r[5] = (uint32_t)S8(c->r[18] + 386);
+    *B(ARG(0) + 6) = (uint8_t)c->r[5];
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[18] = *W(c->r[29] + 24);
+    c->r[31] = *W(c->r[29] + 28);
+    c->r[29] += 0x20;
+}
+
+
+
+/* (n): where n (as a byte) is in the list at 0x08A2B594 (each entry's low seven bits), as a signed
+   byte; the list is assumed to hold it. */
+SFA_FUNC(088A0E6C, index_in_b594) {
+    c->r[5] = 0x08A2B594u;
+    c->r[7] = ARG(0) & 0xFF;
+    ARG(0) = (uint32_t)S8(c->r[5]) & 0x7F;
+    c->r[6] = 0;
+    for (;;) {
+        c->r[2] = c->r[6] << 24;
+        if (ARG(0) == c->r[7]) break;
+        c->r[5] += 1;
+        ARG(0) = (uint32_t)S8(c->r[5]);
+        c->r[6] += 1;
+        ARG(0) &= 0x7F;
+    }
+    c->r[2] = (uint32_t)((int32_t)c->r[2] >> 24);
+}
+
+/* (rec): its +16 count one down; at zero its step (+4, a half-word) goes one up and +18, +16 and +6
+   are cleared. */
+SFA_FUNC(088A13BC, count_16_then_next_step) {
+    ARG(1) = (uint32_t)S16(ARG(0) + 16) - 1u;
+    ARG(2) = ARG(1) << 16;
+    *H(ARG(0) + 16) = (uint16_t)ARG(1);
+    ARG(1) = (uint32_t)((int32_t)ARG(2) >> 16);
+    if (ARG(1) != 0) return;
+    ARG(1) = *H(ARG(0) + 4);
+    *H(ARG(0) + 18) = 0;
+    ARG(1) += 1;
+    *H(ARG(0) + 4) = (uint16_t)ARG(1);
+    *H(ARG(0) + 16) = 0;
+    *H(ARG(0) + 6) = 0;
+}
+
+
+
+/* (obj): its count at +82 one down; when it runs out, the next step (+4, +5 cleared) and bit 4 of +424 set. */
+SFA_FUNC(088A419C, count_82_then_424) {
+    ARG(1) = (uint32_t)S16(ARG(0) + 82) - 1;
+    ARG(2) = ARG(1) << 16;
+    *H(ARG(0) + 82) = (uint16_t)ARG(1);
+    ARG(1) = (uint32_t)((int32_t)ARG(2) >> 16);
+    if (ARG(1) != 0) return;
+    ARG(1) = *B(ARG(0) + 4) + 1u;
+    ARG(2) = (uint32_t)S16(ARG(0) + 424);
+    *B(ARG(0) + 4) = (uint8_t)ARG(1);
+    *B(ARG(0) + 5) = 0;
+    ARG(1) = ARG(2) | 0x10;
+    *H(ARG(0) + 424) = (uint16_t)ARG(1);
+}
+
+
+
+/* (fighter, n): for n below 3 the second fighter (0x092E4338), for n 3 the third (0x092E47D0): when
+ * it is that one, +439 = 1 and +386 cleared. */
+SFA_FUNC(088A2CFC, fighter_439_by_slot) {
+    ARG(2) = (int32_t)ARG(1) < 3;
+    ARG(1) = (int32_t)ARG(1) < 4;
+    if (ARG(2) != 0) ARG(1) = 0x092E4338u;
+    else {
+        int three = ARG(1) != 0;
+        ARG(1) = 0x092E0000u;
+        if (!three) return;
+        ARG(1) = 0x092E47D0u;
+    }
+    int other = ARG(0) != ARG(1);
+    if (other) return;
+    *B(ARG(0) + 439) = 1;
+    *B(ARG(0) + 386) = 0;
+}
+
+
+
+/* (fighter, k): +448 and +338 = k, +376 and +449 = 2, +429, +81, +438 and the steps cleared; when bit 1
+ * of its +337 is set, +112 = 0x12 and +424 gets 0x12. */
+SFA_FUNC(088A0E18, reset_steps_by_k) {
+    *B(ARG(0) + 448) = (uint8_t)ARG(1);
+    *B(ARG(0) + 338) = (uint8_t)ARG(1);
+    *B(ARG(0) + 376) = 2;
+    *B(ARG(0) + 449) = 2;
+    *B(ARG(0) + 429) = 0;
+    *B(ARG(0) + 81) = 0;
+    *B(ARG(0) + 438) = 0;
+    *B(ARG(0) + 6) = 0;
+    ARG(1) = (uint32_t)S8(ARG(0) + 337);
+    *B(ARG(0) + 5) = 0;
+    ARG(1) &= 2;
+    *B(ARG(0) + 4) = 0;
+    if (ARG(1) == 0) return;
+    ARG(1) = (uint32_t)S16(ARG(0) + 424);
+    *H(ARG(0) + 112) = 0x12;
+    ARG(1) |= 0x12;
+    *H(ARG(0) + 424) = (uint16_t)ARG(1);
+}
+
+
+
+/* The end of a search with the fighter in s0 (s0..s4 kept, 0x30 frame): when bit 3 of s4 is set, s3
+ * steps down (wrapping to s1 below zero) until a bit of the mask s2 is set at it; +438 = s3. */
+SFA_FUNC(088A36E4, tail_find_bit_down_438) {
+    ARG(0) = c->r[20] & 8;
+    int skip = ARG(0) == 0;
+    ARG(0) = 1;
+    if (!skip) {
+        c->r[5] = c->r[19] - 1;
+        for (;;) {
+            c->r[6] = c->r[19];
+            c->r[19] = (uint32_t)((int32_t)(c->r[5] << 16) >> 16);
+            if (c->r[6] == 0) c->r[19] = c->r[17];
+            c->r[5] = ARG(0) << (c->r[19] & 31);
+            c->r[5] = c->r[18] & c->r[5];
+            int none = c->r[5] == 0;
+            c->r[5] = c->r[19] - 1;
+            if (!none) break;
+        }
+    }
+    *B(c->r[16] + 438) = (uint8_t)c->r[19];
+    c->r[16] = *W(c->r[29] + 16);
+    c->r[17] = *W(c->r[29] + 20);
+    c->r[18] = *W(c->r[29] + 24);
+    c->r[19] = *W(c->r[29] + 28);
+    c->r[20] = *W(c->r[29] + 32);
+    c->r[31] = *W(c->r[29] + 36);
+    c->r[29] += 0x30;
+}
+

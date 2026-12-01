@@ -342,7 +342,6 @@ int sprite_grid_wide_edges;
 int sprite_grid_wide_strip;   /* mode 4: 0 the side cells mirrored, then as they are; 1 the edge's colour stretched; 2 the side cells repeated along a slope */
 int sprite_grid_wide_dy;      /* mode 4, 2: the lines' rise in screen pixels over a cell to the right */
 int32_t sprite_grid_left_row;   /* mode 3: the row whose strip is drawn (the drawer resets it for each picture) */
-#define PICTURE_W 384
 #define MARGIN_W  48
 #define TAPER_FROM 300           /* ROUND (mode 2): the glow's dimmer step after the D (the D ends at 284; */
 #define TAPER_TO   304           /* past 304 the band has the hole for the 1's bar) */

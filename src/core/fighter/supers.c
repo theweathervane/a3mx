@@ -489,3 +489,117 @@ SFA_FUNC(0897BEDC, super_c_or_f) {
 out:
     c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
 }
+#include "../guest_mem.h"
+
+/* (fighter): 1 when its +386 is clear and its +366 (unsigned) is at least 144 or 48. */
+static void fighter_ready_u(Cpu *c, int32_t least) {
+    gaddr f = ARG(0);
+    ARG(1) = (uint32_t)S8(f + 386);
+    if (ARG(1) != 0) { c->r[2] = 0; return; }
+    ARG(0) = (int32_t)(uint32_t)*H(f + 366) < least;
+    c->r[2] = ARG(0) == 0;
+}
+
+SFA_FUNC(089B119C, fighter_at_least_48_u_b) {
+    ARG(0) = (uint32_t)(uint16_t)S16(ARG(0) + 366);
+    ARG(0) = (int32_t)ARG(0) < 48;
+    c->r[2] = ARG(0) == 0;
+}
+
+SFA_FUNC(089B116C, fighter_ready_u144_b) { fighter_ready_u(c, 144); }
+
+SFA_FUNC(08926618, fighter_ready_48_536_c) {
+    gaddr f = ARG(0);
+    ARG(1) = (uint32_t)S8(f + 386);
+    c->r[2] = 0;
+    if (ARG(1) != 0) return;
+    ARG(1) = (int32_t)S16(f + 366) < 48;
+    if (ARG(1) != 0) return;
+    ARG(0) = *B(f + 536);
+    if (ARG(0) != 0) return;
+    c->r[2] = 1;
+}
+
+SFA_FUNC(0899B69C, fighter_ready_536_48_c) {
+    gaddr f = ARG(0);
+    ARG(1) = (uint32_t)S8(f + 386);
+    if (ARG(1) != 0) { c->r[2] = 0; return; }
+    ARG(1) = *B(f + 536);
+    if (ARG(1) != 0) { c->r[2] = 0; return; }
+    ARG(0) = (int32_t)S16(f + 366) < 48;
+    c->r[2] = ARG(0) == 0;
+}
+
+
+
+void f_088616EC(Cpu *c);
+
+static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (fighter): steps 1, 0, 7, 0, +236 = 2, +235 = 1, +127 and +696 cleared, facing (+11) from +697, +573
+ * = 0x1B, +777 = 1, its owner's (+92) +127 = 0x17, then 0x088616EC (fighter, 2) (0x20 frame). */
+SFA_FUNC(0892AB20, steps_1_0_7_0_owner_17) {
+    c->r[29] -= 0x20;
+    ARG(1) = 1;
+    *B(ARG(0) + 4) = 1;
+    ARG(1) = 7;
+    *B(ARG(0) + 5) = 0;
+    *B(ARG(0) + 6) = 7;
+    ARG(1) = 2;
+    *B(ARG(0) + 7) = 0;
+    ARG(2) = 1;
+    *B(ARG(0) + 236) = 2;
+    *B(ARG(0) + 235) = 1;
+    ARG(1) = (uint32_t)S8(ARG(0) + 697);
+    *B(ARG(0) + 127) = 0;
+    *B(ARG(0) + 696) = 0;
+    ARG(3) = 0x1B;
+    *B(ARG(0) + 11) = (uint8_t)ARG(1);
+    *B(ARG(0) + 573) = 0x1B;
+    ARG(1) = *W(ARG(0) + 92);
+    *B(ARG(0) + 777) = 1;
+    ARG(2) = 0x17;
+    *B(ARG(1) + 127) = 0x17;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(1) = 2; f_088616EC(c);
+    frame_out(c);
+}
+
+
+
+void f_088616EC(Cpu *c);
+
+static void frame_out_tails455(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* (fighter): steps 1, 0, 7, 5, +236 and +235 = 1, +194 = 2, facing (+11) from +697, +696 and +127
+ * cleared, its owner's (+92) +127 = 0x1B, +573 = 0x1F, +777 = 1, then 0x088616EC (fighter, 1) (0x20
+ * frame). */
+SFA_FUNC(08906620, steps_1_0_7_5_owner_1b) {
+    c->r[29] -= 0x20;
+    ARG(1) = *W(ARG(0) + 92);
+    ARG(2) = 1;
+    *B(ARG(0) + 4) = 1;
+    ARG(2) = 7;
+    *B(ARG(0) + 5) = 0;
+    ARG(3) = 5;
+    *B(ARG(0) + 6) = 7;
+    ARG(2) = 1;
+    *B(ARG(0) + 7) = 5;
+    *B(ARG(0) + 236) = 1;
+    *B(ARG(0) + 235) = 1;
+    ARG(3) = 2;
+    c->r[8] = (uint32_t)S8(ARG(0) + 697);
+    *B(ARG(0) + 194) = 2;
+    *B(ARG(0) + 11) = (uint8_t)c->r[8];
+    *B(ARG(0) + 696) = 0;
+    *B(ARG(0) + 127) = 0;
+    ARG(3) = 0x1B;
+    *B(ARG(1) + 127) = 0x1B;
+    ARG(1) = 0x1F;
+    *B(ARG(0) + 573) = 0x1F;
+    *B(ARG(0) + 777) = 1;
+    *W(c->r[29] + 16) = c->r[31];
+    ARG(1) = 1; f_088616EC(c);
+    frame_out_tails455(c);
+}
+
