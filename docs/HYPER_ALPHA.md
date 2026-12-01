@@ -125,6 +125,13 @@ it runs, by the level, so those are kept in the tool, taken from the states.
 - A super (the gauge down by half a level or more at once) darkens our gauges and AUTO to about 60 % from 3
   frames on, for 36 frames, as Hyper darkens its HUD (the maintainer's ALPHA super footage); the pause
   halves them, as the game does its own HUD.
+- The super (and custom combo) finish's colours, the maintainer's choices (2026-12-01): ALPHA PRESENTATION (ON by
+  default): an ALPHA / ALPHA2 / ALPHA2G super in Hyper's yellow (zero9's colour records 0x11B - 0x136), an
+  ALPHA2 / ALPHA2G custom combo in Hyper's blue (0x137 - 0x152; Hyper's own use, the maintainer's footage); OFF:
+  A-ISM's green, V-ISM's purple. S-ISM PRESENTATION: A in X-ISM's red, B in Hyper's blue, C in A-ISM's green, D a
+  cherry blossom of ours (no supers); OFF: green. An I-ISM entry with ISM PRESENTATION: a sandstorm of ours; OFF:
+  green. The game's own cycles are its stage colour rows (green from 0x54, red 0x38, purple 0xA8), a row every
+  2 frames (0x0887EF10), 28 rows; ours keep that timing.
 - Free Battle (and so the PREVIEW fights, which are Free Battle) offers no ALPHA SELECT: its fighters
   play ALPHA3 with the game's VS labels, whatever was last chosen in Arcade.
 - Memory: the gauge and select pictures are held past the PSP's 32 MB (`rt_alloc_ext`, 0x0A000000 -

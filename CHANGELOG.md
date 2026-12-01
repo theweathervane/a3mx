@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.240.0
+### For players
+- **Classical versions (ALPHA2 / ALPHA2G in blue):** no supers any more, as Hyper's Classical characters have no super gauge (the meter stays empty, as for S-ISM D). Their ALPHA2 / ALPHA2G writing at the bottom now stays from round 2 on.
+- **VS screen:** the 2 in ALPHA2 and ALPHA2G is drawn like Hyper's (a round top, then a diagonal down to the base).
+- **Super finish colours** (the background behind a super or custom combo KO):
+  - **ALPHA PRESENTATION** (new, EX. ANTHOLOGY, ON by default): ON, an ALPHA / ALPHA2 / ALPHA2G super finishes in Hyper's yellow, white and orange, an ALPHA2 / ALPHA2G custom combo in Hyper's blue; OFF, A-ISM's green and V-ISM's purple.
+  - **S-ISM PRESENTATION** ON: S-ISM A in X-ISM's red, B in Hyper's blue, C in A-ISM's green (D has no supers; a cherry blossom pink is ready for it). OFF: A-ISM's green.
+  - **I-ISM** (an entry) with ISM PRESENTATION ON: a new sandstorm in the I-ISM wipe's yellows; OFF: A-ISM's green.
+- **S-ISM A, B, C, one bar as in Hyper** (the maintainer's description): a super only once the bar is full, and any super empties it (A-ISM's levels let one go from 48 and kept the rest).
+- **S-ISM C:** the Alpha counter is A-ISM's input only (forward, a punch and its kick, while blocking), needs the full bar and empties it; push block is two punch or kick presses in quick succession (or together) while blocking, no forward needed.
+- **S-ISM B:** super cancels from normal moves too, not only specials.
+- **MODE SELECT's carousel and the Survival-style TYPE boxes:** the S-ISMs now come in the order D, C, B, A, so CLASSIC sits next to S-ISM D.
+
+### Technical
+- `anthology_rules.c`: `no_meter()` (S-ISM D, ALPHA2C, ALPHA2GC) for meter_gain 0x0886CA2C (meter held at 0) and the super gauge test 0x0886C6EC.
+- `anthology_rules.c`: the super finish's colours (0x0887EDD8 / 0x0887EF10 / 0x0880B74C wrapped): the game's own cycles started at their rows (A-ISM green 0x54, X-ISM red 0x38, V-ISM purple 0xA8), ours (`super_finish.bin`: Hyper's yellow and blue from zero9's colour records 0x11B - 0x152, our sandstorm and blossom) put in palette line 0x3F each frame; `A3MX_FINISH_TEST=yellow|blue|sand|blossom` forces one (to look at it). `rt_alpha_presentation` (a3mx.cfg `alpha_presentation`).
+- `anthology_select.c`: a side whose bottom HUD element the game hides (a Classical fighter from round 2 on: picture hidden, y 0) takes the other side's slide-in, or none; the VS labels' "2" glyph redrawn.
+
 ## 0.239.0
 ### For players
 - **Fixed:** the PREVIEW's pause (SCREEN SETTING > PREVIEW, PLAYER CONFIG > PREVIEW) went to the MODE MENU on its last row's YES, though the row reads SCREEN SETTING or PLAYER CONFIG. It goes back to that screen again, with its cursor on PREVIEW.

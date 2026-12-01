@@ -1476,7 +1476,8 @@ void f_0880AEA8(Cpu *c);   /* (0, colours, 0, line, n): palette lines set */
 /* (object): every 2 frames (+134) a step: +126 counts down to the cycle's end (0x0887EDD8); meanwhile
    its row (+132) moves by +135 and goes into palette line 0x3F (kinds 7 and 8 also their row +112, moved
    by +114, into line 0x14), from the stage's colours. */
-SFA_FUNC(0887EF10, stage_object_palette_cycle) {
+/* (wrapped by extensions/anthology_rules.c: an ALPHA version's super finish in Hyper's colours) */
+SFA_FUNC_WRAPPED(0887EF10, stage_object_palette_cycle, anthology_finish_cycle) {
     gaddr object = ARG(0);
     gaddr colours = *W(STAGE_COLOURS);
     int8_t wait = (int8_t)(S8(object + 134) - 1);
@@ -1563,7 +1564,7 @@ SFA_FUNC(0887F00C, screen_piece_start) {
 /* (object): +126 = 0x1C; with a palette set for its kind: +135 = 1, +134 = 2, its row (+132) by the
    set (sets 0 - 7 by +78 and +73, odd picks running backwards, +135 = -1) into palette line 0x3F from
    the stage's colours; kinds 7 and 8 also +114 = -1 and their second row (+112) into line 0x14. */
-SFA_FUNC(0887EDD8, stage_object_palettes) {
+SFA_FUNC_WRAPPED(0887EDD8, stage_object_palettes, anthology_finish_start) {
     gaddr object = ARG(0);
     int32_t set = S8(PALETTE_SETS + *B(object + 3));
     *B(object + 126) = 0x1C;

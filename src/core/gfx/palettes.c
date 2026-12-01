@@ -168,7 +168,8 @@ void f_089E1254(Cpu *c);   /* (first, count, colours): uploaded */
 
 /* Each frame: when the palettes changed, all 0x800 colours copied and marked to send; when marked,
    uploaded. */
-SFA_FUNC(0880B74C, palettes_upload) {
+/* (wrapped by extensions/anthology_rules.c: a super finish's line 0x3F in Hyper's colours, every frame) */
+SFA_FUNC_WRAPPED(0880B74C, palettes_upload, anthology_finish_upload) {
     if (*W(PALETTES_DIRTY) != 0) {
         *W(PALETTES_DIRTY) = 0;
         *W(PALETTES_TO_SEND) = 1;

@@ -292,7 +292,7 @@ static int stub_value;              /* EXTRA MODES and LANGUAGE (0.198.2): shown
 static const char *const v_language[] = { "ENGLISH", NULL };
 extern int rt_hawk_walkback;        /* anthology.c */
 int anthology_files_present(void);
-extern int rt_alpha_select, rt_sism_select, rt_sism_presentation;     /* anthology_select.c */
+extern int rt_alpha_select, rt_sism_select, rt_sism_presentation, rt_alpha_presentation;     /* anthology_select.c */
 static int anthology_data;          /* EX. ANTHOLOGY's first row: the imported files are there (read only, set each frame) */
 static const char *const v_found[] = { "NOT FOUND", "FOUND", NULL };
 /* The rows go by whether the files are there, never loading them: the page drawn with ANTHOLOGY off leaves
@@ -375,8 +375,9 @@ static const Row page_anthology[] = {
     { "T.HAWK WALKBACK", &rt_hawk_walkback, v_off_on, { "T.HAWK WALKS BACK AS IN HYPER", "ALPHA. NEEDS THE ANTHOLOGY DISC." }, 0, hawk_walkback_available },
     { "ALPHA SELECT", &rt_alpha_select, v_off_on, { "PICK ALPHA - ALPHA3 VERSIONS.", "NEEDS THE ANTHOLOGY DISC." }, 0, hawk_walkback_available },
     { "S-ISM SELECT", &rt_sism_select, v_off_on, { "S-ISM MODES IN MODE SELECT.", "NEEDS THE DISC, MODE SELECT ON." }, 0, sism_select_available },
-    { "S-ISM PRESENTATION", &rt_sism_presentation, v_off_on, { "S-ISM WIPES INTO THE FIGHT AND", "S-ISM D PINK. NEEDS THE DISC." }, 0, hawk_walkback_available },
-    R_DEFAULT_ROW("ALL OFF."), R_EXIT_ROW,
+    { "ALPHA PRESENTATION", &rt_alpha_presentation, v_off_on, { "ALPHA VERSIONS' SUPER FINISH IN", "HYPER'S COLOURS. NEEDS THE DISC." }, 0, hawk_walkback_available },
+    { "S-ISM PRESENTATION", &rt_sism_presentation, v_off_on, { "S-ISM WIPES, FINISH COLOURS AND", "S-ISM D PINK. NEEDS THE DISC." }, 0, hawk_walkback_available },
+    R_DEFAULT_ROW("ALL OFF, ALPHA PRESENTATION ON."), R_EXIT_ROW,
 };
 static const Row page_display[] = {
     FEAT_ROW("MODE MENU ICONS", FEAT_MODE_MENU_ICONS, "PAD BUBBLES AND FRAME TIMING", "BADGE ON THE MODE MENU BAR."),
@@ -419,7 +420,7 @@ static void page_defaults(int pg) {
     else if (pg == PG_FIGHTERS12) cheats_unlocks_default_fighters(0, 1);
     else if (pg == PG_FIGHTERS34) cheats_unlocks_default_fighters(2, 2);
     else if (pg == PG_ENTRIES) cheats_unlocks_default_entries();
-    else if (pg == PG_ANTHOLOGY) { page_features_default(pg); rt_hawk_walkback = rt_alpha_select = rt_sism_select = rt_sism_presentation = 0; }
+    else if (pg == PG_ANTHOLOGY) { page_features_default(pg); rt_hawk_walkback = rt_alpha_select = rt_sism_select = rt_sism_presentation = 0; rt_alpha_presentation = 1; }
     else if (pg == PG_DISPLAY) { page_features_default(pg); rt_health_gradient = 1; }
     else { page_features_default(pg); rt_join_in[0] = rt_join_in[1] = rt_join_in[2] = 0; rt_virtual_psps = 1; }
 }

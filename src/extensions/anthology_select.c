@@ -59,6 +59,7 @@ void f_0887C4CC(Cpu *c);   /* sound effect (0, id, volume) */
 int anthology_hawk_available(void);
 
 int rt_alpha_select = 0, rt_sism_select = 0;   /* EX. SETTING > EX. ANTHOLOGY (settings.c keeps them; off by default: experimental) */
+int rt_alpha_presentation = 1;                 /* EX. ANTHOLOGY > ALPHA PRESENTATION: the ALPHA versions' finish colours (anthology_rules.c) */
 int rt_sism_presentation = 0;                  /* EX. ANTHOLOGY > S-ISM PRESENTATION: the S-ISMs' wipes, S-ISM D's pink (i_ism_display.c, below) */
 int anthology_select_available(void) { return FEATURE(ANTHOLOGY) && anthology_hawk_available(); }
 
@@ -97,7 +98,10 @@ static const char SHOWN_ALPHA2[] = "ALPHA2";
 static const char *const version_shown[V_COUNT] = { "ALPHA3", "ALPHA", SHOWN_ALPHA2, "ALPHA2G", "ALPHA2G", SHOWN_ALPHA2 };  /* ALPHA2GC: ALPHA2G in blue, ALPHA2C: ALPHA2 in blue (the maintainer) */
 #define CLASSICAL_VERSION(v) ((v) == V_ALPHA2GC || (v) == V_ALPHA2C)
 static const int listed[V_COUNT] = { V_ALPHA, V_ALPHA2, V_ALPHA2C, V_ALPHA2G, V_ALPHA2GC, V_ALPHA3 };   /* top to bottom */
-enum { T_NORMAL, T_MAZI, T_SAIKYO, T_CLASSIC, T_SISM_G, T_SISM_B, T_SISM_P, T_SISM_R, T_COUNT };   /* carousel order */
+enum { T_NORMAL, T_MAZI, T_SAIKYO, T_CLASSIC, T_SISM_G, T_SISM_B, T_SISM_P, T_SISM_R, T_COUNT };
+/* the carousel's order (and the Survival-style boxes'): the styles, then S-ISM D, C, B, A, so CLASSIC sits
+   by S-ISM D, its like (the maintainer, 2026-12-01) */
+static const int8_t tile_order[T_COUNT] = { T_NORMAL, T_MAZI, T_SAIKYO, T_CLASSIC, T_SISM_P, T_SISM_G, T_SISM_B, T_SISM_R };
 static const char *const tile_log[T_COUNT] = { "NORMAL", "MAZI", "SAIKYO", "CLASSICAL", "S-ISM GREEN", "S-ISM BLUE", "S-ISM PINK", "S-ISM RED" };
 static const int8_t sism_ism[4] = { 0, -1, -1, 0 };      /* green A, blue X, pink X, red A (zero9 0x2891A0) */
 
@@ -242,7 +246,8 @@ static void carousel_start(Cpu *c, uint32_t me, Player *p) {
     uint32_t offered = call3(c, f_088A4F1C, me, 0, 0) & 0xF;
     int ch = (int8_t)RB(me + F_CHARACTER), entry = RB(me + F_ENTRY_BOX) != 0;   /* an entry: the styles only, no S-ISM */
     p->ntiles = 0;
-    for (int t = 0; t < T_COUNT; t++) {
+    for (int o = 0; o < T_COUNT; o++) {
+        int t = tile_order[o];
         int ok = t <= T_CLASSIC ? (int)((offered >> t) & 1) : !entry && (offered & 1) && (t != T_SISM_P || sf2_fighter(ch));
         if (ok) p->tiles[p->ntiles++] = t;
     }
@@ -460,7 +465,8 @@ int anthology_bselect_style_choose(Cpu *c, uint32_t me, int after) {
     if (!b->rolling) {
         uint32_t offered = call3(c, f_088A4F1C, me, 0, 0) & 0xF;
         b->ntiles = 0;
-        for (int t = 0; t < T_COUNT; t++) {
+        for (int o = 0; o < T_COUNT; o++) {
+            int t = tile_order[o];
             int ok = t <= T_CLASSIC ? (int)((offered >> t) & 1) : (offered & 1) && (t != T_SISM_P || sf2_fighter(ch));
             if (ok) b->tiles[b->ntiles++] = t;
         }
@@ -1172,9 +1178,11 @@ static const char *const drawn_glyph[][15] = {
       "##########.......##########", "##########.......##########", "##########.......##########", "##########.......##########",
       "###########################", "###########################", "##########.......##########", "##########.......##########",
       "##########.......##########", "##########.......##########" },
-    { "2", "....###################....", "..#######################..", ".................##########", ".................##########",
-      ".................##########", ".................##########", "...######################..", ".#######################...",
-      "##########.................", "##########.................", "##########.................", "##########.................",
+    /* Hyper's 2 (its VS screen, the maintainer's screenshot, 2026-12-01): a round top, then a diagonal down to
+       the base */
+    { "2", "....###################....", "..#######################..", "##########.......##########", "##########.......##########",
+      "................###########", "............##############.", ".........##############....", "......##############.......",
+      "...##############..........", ".############..............", "##########.................", "##########.................",
       "###########################", "###########################" },
     { "G", "....###################....", "..#######################..", "##########.......##########", "##########.......##########",
       "##########.................", "##########.................", "##########....#############", "##########....#############",
@@ -1564,6 +1572,14 @@ static void super_seen(void) {
         last[k] = g;
     }
 }
+/* an ALPHA2 fighter's custom combo running (alpha2_draw: its gauge going down a little each frame), by side:
+   its super finish is Hyper's blue (anthology_rules.c) */
+static int last_g[2] = { -1, -1 }, combo[2]; static uint32_t combo_at[2], combo_seen[2];
+static uint32_t cc_start_seen[2];   /* the last frame its custom combo was starting (+237 set: an ALPHA2 fighter's supers leave it clear) */
+int anthology_combo_running(int side) {
+    if (side < 0 || side > 1) return 0;
+    return (combo[side] && frame_now() - combo_seen[side] <= 10) || (cc_start_seen[side] && frame_now() - cc_start_seen[side] <= 40);
+}
 static int super_dim(void) {
     uint32_t t = frame_now() - super_at;
     if (super_on && t >= 3 + 36) super_on = 0;
@@ -1579,7 +1595,7 @@ static void g_quad(Cpu *c, int u, int v, int w, int h, int x, int y, int flip, f
        HUD to about 60 % (super_dim) */
     uint32_t tint = g_colour;
     if (RB(GAME + 0x59)) tint = 0xFF000000u | (tint >> 1 & 0x7F7F7F);
-    else if (super_dim()) tint = 0xFF000000u | (((tint >> 16 & 0xFF) * 3 / 5) << 16) | (((tint >> 8 & 0xFF) * 3 / 5) << 8) | ((tint & 0xFF) * 3 / 5);
+    else if (super_dim() || RB(FIGHTER(0) + 237) || RB(FIGHTER(1) + 237)) tint   /* (+237: a custom combo starting) */ = 0xFF000000u | (((tint >> 16 & 0xFF) * 3 / 5) << 16) | (((tint >> 8 & 0xFF) * 3 / 5) << 8) | ((tint & 0xFF) * 3 / 5);
     for (int k = 0; k < 4; k++) WW(col + 4u * (uint32_t)k, tint);
     WH(uv + 0, ua); WH(uv + 2, v); WH(uv + 4, ub); WH(uv + 6, v); WH(uv + 8, ub); WH(uv + 0xA, v + h); WH(uv + 0xC, ua); WH(uv + 0xE, v + h);
     WW(g_prim, xy); WW(g_prim + 4, col); WW(g_prim + 8, uv); WW(g_prim + 0xC, 4);
@@ -1814,7 +1830,7 @@ static void alpha2_draw(Cpu *c, uint32_t f, int side, int auto_guard, float z, i
     /* A custom combo (the gauge going down a little each frame: a super takes it at once): Hyper shows the
        gauge empty, and from 4 frames on the bar flashes full for 36 frames, white then cream, 4 frames each
        (the maintainer's footage and word, 2026-11-30); empty again until the combo's gauge stops going down. */
-    static int last_g[2] = { -1, -1 }, combo[2]; static uint32_t combo_at[2], combo_seen[2];
+    if (RB(f + 237)) cc_start_seen[side] = frame_now();
     int d = last_g[side] >= 0 ? last_g[side] - g : 0;
     last_g[side] = g;
     if (d > 0 && d < 24 && !combo[side]) { combo[side] = 1; combo_at[side] = frame_now(); }
@@ -1926,6 +1942,11 @@ int anthology_hud_bottom(Cpu *c, uint32_t o, int after) {
     sx = ffrom(RW(0x08E759E8)); sy = ffrom(RW(0x08E759EC)); ox = ffrom(RW(0x08E75A04)); oy = ffrom(RW(0x08E75A0C));
     float z0 = (float)RH(HUD_DEPTHS + 2u * RB(o + 0x474 + 55)), z1 = (float)RH(HUD_DEPTHS + 2u * RB(o + 0xAB4 + 55));
     int r0 = (int16_t)RH(o + 0x474 + 10) - G_REST_Y, r1 = (int16_t)RH(o + 0xAB4 + 10) - G_REST_Y;
+    /* a side whose element the game leaves out (a Classical fighter from round 2 on: hidden, at y 0) comes in
+       with the other side's, or is in place */
+    int h0 = (RH(o + 0x474 + 60) & 0x8000) != 0, h1 = (RH(o + 0xAB4 + 60) & 0x8000) != 0;
+    if (h0) r0 = h1 ? 0 : r1;
+    if (h1) r1 = h0 ? 0 : r0;
     int top = (int16_t)RH(o + 0x234 + 10) - HUD_TOP_REST_Y;           /* the top of the HUD coming in: AUTO with it */
     if (s0 || s1) {
         WW(e, g_tex); WW(e + 4, g_tex); WW(e + 8, 0); WW(e + 0xC, 0); WW(e + 0x10, 0x80000000u); WW(e + 0x14, g_desc);

@@ -25,14 +25,14 @@
  * - S-ISM C (green, A-ISM's moves): chains, as in Darkstalkers. A normal on the ground that has made
  *   contact (+123: hit or blocked) gives way to a stronger normal pressed (LP < LK < MP < MK < HP < HK):
  *   after the attack's frame (0x0885B7D4) the game's own attack start runs (0x088639CC) as from
- *   standing. Push block, as in Darkstalkers: blocking, forward held and two or more punches pressed
- *   push the opponent back (PUSH_FRAMES frames of PUSH_STEP pixels, after the input each frame). The
- *   In the air the same (a jump attack runs in the fall's step, 0x0885AF00, wrapped), through the
- *   character's jump attack (0x08861F68). The
- *   Alpha counter also as in Darkstalkers' guard cancel: forward, down, down-forward (within
- *   DP_FRAMES) and two punches or two kicks while blocking start the character's own Alpha counter
- *   (0x0886A264, the counter's "punch and kick" input, says yes; A-ISM's own input still works; the
- *   counter's price and checks, 0x0886C380, are the game's).
+ *   standing. Push block, as in Darkstalkers: two punch or kick presses within PUSH_TAPS frames (or two
+ *   at once) while blocking push the opponent back (PUSH_FRAMES frames of PUSH_STEP pixels, after the
+ *   input each frame). In the air the same chains (a jump attack runs in the fall's step, 0x0885AF00,
+ *   wrapped), through the character's jump attack (0x08861F68). The Alpha counter is A-ISM's input only,
+ *   and only with the bar full (0x0886A264).
+ * - S-ISM A, B, C have one bar (the maintainer's description of Hyper, 2026-12-01): a super only with it
+ *   full (0x0886C6EC), and whatever spends from it (a super, C's Alpha counter) empties it (meter_gain).
+ *   B's super cancel also from a normal (part 5).
  */
 #include "rt.h"
 #include "ext_features.h"
@@ -73,6 +73,13 @@ static int sism_of(uint32_t f) {
     if (!anthology_select_available()) return SISM_NONE;
     return anthology_fighter_choice(f).sism;
 }
+/* no meter and no supers: S-ISM D, and the Classical versions (ALPHA2C, ALPHA2GC: Hyper's Classical
+   characters have no super gauge, the maintainer, 2026-12-01) */
+static int no_meter(uint32_t f) {
+    if (!anthology_select_available()) return 0;
+    AnthologyChoice ch = anthology_fighter_choice(f);
+    return ch.sism == SISM_D || ch.version == V_ALPHA2C || ch.version == V_ALPHA2GC;
+}
 
 /* 0x08831558 (BATTLE's game, battle, fighter): the round's rule set. The fighter is the third argument;
    kept from the call for after it. */
@@ -96,26 +103,35 @@ int anthology_round_behaviour(Cpu *c, uint32_t g, int after) {
     return 0;
 }
 
-/* 0x0886CA2C (fighter, amount): S-ISM D's meter doesn't move. An older version on AUTO guard has one
+/* 0x0886CA2C (fighter, amount): S-ISM D's and the Classical versions' meter doesn't move. An older version on AUTO guard has one
    level only, as in Hyper (its save states: the gauge stops at 48, with MAX): afterwards its meter is
    kept to 48. */
 #define AUTO_GAUGE_TOP 48
+static int one_bar(uint32_t f) { int s = sism_of(f); return s == SISM_A || s == SISM_B || s == SISM_C; }
 int anthology_meter_gain(Cpu *c, uint32_t f, int after) {
-    (void)c;
-    if (!after) return sism_of(f) == SISM_D;
+    static int32_t amount;
+    if (!after) { amount = (int32_t)c->r[5]; if (no_meter(f)) WH(f + 366, 0); return no_meter(f); }
+    /* S-ISM A, B, C: one bar; whatever spends from it (a super, C's Alpha counter) empties it (the
+       maintainer, 2026-12-01) */
+    if (amount < 0 && one_bar(f)) WH(f + 366, 0);
     AnthologyChoice ch = choice_of(f);
     if (ch.guard && ch.version != V_ALPHA3 && (int16_t)RH(f + 366) > AUTO_GAUGE_TOP) WH(f + 366, AUTO_GAUGE_TOP);
     return 0;
 }
 
-/* 0x0886C6EC (fighter): enough gauge for a super? Not for S-ISM D. */
+/* 0x0886C6EC (fighter): enough gauge for a super? Not for S-ISM D or a Classical version; S-ISM A, B, C only when full. */
 int anthology_super_gauge(Cpu *c, uint32_t f, int after) {
-    if (after || sism_of(f) != SISM_D) return 0;
+    if (after) return 0;
+    /* S-ISM A, B, C: one bar, as Hyper's Shadaloo gauge: a super only once it is full (the maintainer,
+       2026-12-01: A-ISM's levels let one go at 48) */
+    int s = sism_of(f);
+    if (!no_meter(f) && !((s == SISM_A || s == SISM_B || s == SISM_C) && (int16_t)RH(f + 366) < 144)) return 0;
     c->r[2] = 0;
     return 1;
 }
 
-/* 0x0886C164 (fighter, take): may the fighter start a move now? S-ISM B: a super from a special, on
+/* 0x0886C164 (fighter, take): may the fighter start a move now? S-ISM B: a super from a special or a normal
+   (the maintainer, 2026-12-01; only with the bar full: 0x0886C6EC), on
    the ground (the caller, 0x0886C6EC's reset_when_free, refuses in the air first). Any time in the
    special for now: +123 (the fighter's own hit landed) isn't set by a fireball's hit, and Hyper's own
    window is still to be read from its code. */
@@ -123,7 +139,7 @@ int anthology_may_start(Cpu *c, uint32_t f, int after) {
     static uint32_t take;
     if (!after) { take = c->r[5]; return 0; }
     if (c->r[2] != 0 || take == 0 || sism_of(f) != SISM_B) return 0;
-    if (RB(f + 4) == 1 && RB(f + 5) == 0 && RB(f + 6) == 8 && RB(f + 702) == 0)
+    if (RB(f + 4) == 1 && RB(f + 5) == 0 && (RB(f + 6) == 8 || RB(f + 6) == 5) && RB(f + 702) == 0)   /* a special (8) or a normal (5) */
     {
         static uint32_t told_f, told_move;
         c->r[2] = 1;
@@ -141,10 +157,10 @@ static int slot_of_fighter(uint32_t f) {
 }
 static uint32_t frames[4], forward_at[4], down_at[4];   /* the frame of each fighter's last input, and its last taps */
 static int8_t push_left[4], push_dir[4];                   /* S-ISM C's push block: on the fighter pushed */
-static uint32_t down_forward_at[4], forward_before[4];    /* S-ISM C's guard cancel motion: down-forward reached, the forward before the last */
-#define DP_FRAMES   15
 #define PUSH_FRAMES 14
 #define PUSH_STEP   4
+#define PUSH_TAPS   10      /* frames between two presses that make a push block */
+static uint32_t tap_at[4];  /* S-ISM C: the frame of its last punch or kick while blocking */
 #define F_X         18      /* s16: the fighter's x */
 #define F_HIT_KIND  117     /* -1: the hit taken was blocked */
 #define F_OPPONENT  92
@@ -158,17 +174,19 @@ int anthology_input_edges(Cpu *c, uint32_t f, int after) {
     int new_frame = now != frames[k];                               /* (the edges can run twice in a frame) */
     frames[k] = now;
     uint32_t pressed = RH(f + F_PRESSED);
-    if (pressed & 2) { forward_before[k] = forward_at[k]; forward_at[k] = frames[k]; }
+    if (pressed & 2) forward_at[k] = frames[k];
     if (pressed & 4) down_at[k] = frames[k];
-    if ((RH(f + 752) & 6) == 6 && (pressed & 6)) down_forward_at[k] = frames[k];
     if (push_left[k] > 0 && new_frame) {                                         /* being pushed off a push block */
         push_left[k]--;
         WH(f + F_X, (uint32_t)(int16_t)((int16_t)RH(f + F_X) + push_dir[k] * PUSH_STEP));
     }
     if (sism_of(f) == SISM_C && RB(f + 4) == 1 && RB(f + 5) == 1 && RB(f + F_HIT_KIND) == 0xFF
-        && (RH(f + 752) & 2)) {
-        uint32_t p = pressed & 0x70;
-        if ((p & (p - 1)) != 0) {                                   /* two or more punches */
+        && (pressed & 0x3F0) && new_frame) {
+        /* a punch or kick pressed while blocking, the second within PUSH_TAPS frames of the one before
+           (or two at once): the push (Darkstalkers' push block, by rapid presses; the maintainer, 2026-12-01) */
+        uint32_t p = pressed & 0x3F0, last = tap_at[k];
+        tap_at[k] = frames[k];
+        if ((p & (p - 1)) != 0 || (last && frames[k] - last <= PUSH_TAPS)) {
             uint32_t o = RW(f + F_OPPONENT);
             int j = slot_of_fighter(o);
             if (j >= 0 && push_left[j] == 0) {
@@ -201,6 +219,139 @@ int anthology_input_edges(Cpu *c, uint32_t f, int after) {
 #define AB_CUSTOM_COMBO 0x80u
 #define AUTO_BLOCKS 10
 static uint8_t auto_blocks[4];
+
+/* ---------------------------------------------------------------- the super finish's colours
+   The backdrop of a super (or custom combo) finish cycles through 28 colour rows, a row every 2 frames
+   (0x0887EDD8 its start, 0x0887EF10 a step): the game's own come from the stage colours (by the finishing
+   hit: A-ISM's green from row 0x54, X-ISM's red from 0x38, V-ISM's purple from 0xA8). By the finisher
+   (the maintainer, 2026-12-01):
+   - ALPHA, ALPHA2, ALPHA2G with ALPHA PRESENTATION on: a super in Hyper's yellow, white and orange; an
+     ALPHA2 / ALPHA2G custom combo in Hyper's blue. Off: a super in A-ISM's green, a custom combo in
+     V-ISM's purple.
+   - S-ISM PRESENTATION on: S-ISM A in X-ISM's red, B in Hyper's blue, C in A-ISM's green (D has no supers;
+     its cherry blossom cycle is made for later). Off: A-ISM's green.
+   - I-ISM (an entry) with ISM PRESENTATION on: a gold and yellow to white sandstorm. Off: A-ISM's green.
+   Our own cycles are super_finish.bin's (tools/anthology_hud.py: yellow, blue, sandstorm, blossom, 28 rows
+   each): after the game loads each row into palette line 0x3F it is loaded again from ours, moving the same
+   way (+135). A game cycle is started at its row instead (the object's +132), and the game runs it. */
+void f_0880AEA8(Cpu *c);   /* (0, colours, 0, line, lines) */
+extern char rt_assets_root[1024];
+extern int rt_sism_presentation, rt_alpha_presentation;   /* anthology_select.c: EX. ANTHOLOGY */
+#define F_LIFE      0x70
+#define FINISH_CYCLE 28
+enum { OWN_YELLOW, OWN_BLUE, OWN_SAND, OWN_BLOSSOM, OWN_COUNT };
+enum { ROW_GREEN = 0x54, ROW_RED = 0x38, ROW_PURPLE = 0xA8 };
+#define FIN_OWN(k)  (0x1000 | (k))          /* our cycle k */
+#define FIN_NONE    0                       /* the game's own, as it chose */
+static uint32_t finish_rows, finish_obj; static int finish_n = -1, finish_at, finish_base;
+static void finish_read(void) {
+    finish_n = 0;
+    if (!rt_assets_root[0]) return;
+    char path[1200]; snprintf(path, sizeof path, "%s/anthology/hud/super_finish.bin", rt_assets_root);
+    FILE *fp = fopen(path, "rb");
+    if (!fp) return;
+    uint8_t head[10]; uint16_t n = 0;
+    if (fread(head, 1, 10, fp) == 10 && !memcmp(head, "A3MXSFC1", 8)) n = (uint16_t)(head[8] | head[9] << 8);
+    if (n && n <= 256 && (finish_rows = rt_alloc_ext(32u * n, 64, "anthology super finish"))
+        && fread(HOST(finish_rows), 32, n, fp) == n) finish_n = n;
+    fclose(fp);
+    if (finish_n) rt_log("anthology: the super finish colours read (%d rows)", finish_n);
+}
+static void line_3f(Cpu *c, uint32_t colours) {
+    uint32_t keep[8], ra = c->r[31]; memcpy(keep, &c->r[4], sizeof keep);
+    c->r[4] = 0; c->r[5] = colours; c->r[6] = 0; c->r[7] = 0x3F; c->r[8] = 1;
+    f_0880AEA8(c);
+    memcpy(&c->r[4], keep, sizeof keep); c->r[31] = ra;
+}
+static void finish_load(Cpu *c) { line_3f(c, finish_rows + 32u * (uint32_t)(finish_base + finish_at)); }
+/* an entry's fighter (I-ISM), as the wipe tells it (i_ism_display.c): its player has an entry in use */
+#define ENTRIES     0x09358528u
+#define ENTRY_SIZE  0x354u
+static int plays_entry(uint32_t f) {
+    if ((int8_t)RB(0x08E75910u + 0x72) == 3 || (int8_t)RB(f + 438) == 3) return 0;   /* World Tour; CLASSIC */
+    int player = (int8_t)RB(f + 337);
+    return player >= 0 && player < 2 && RB(ENTRIES + ENTRY_SIZE * (uint32_t)player) != 0;
+}
+int anthology_combo_running(int side);   /* anthology_select.c */
+static const char *finish_test;          /* A3MX_FINISH_TEST: every finish in one cycle (to look at it) */
+/* the finisher: the backdrop's owner (+92), or the other fighter when the owner is the one knocked out.
+   Its colours: FIN_OWN(k), a game row (ROW_*), or FIN_NONE */
+static int finish_choice(uint32_t obj, int *combo) {
+    *combo = 0;
+    uint32_t owner = RW(obj + 92);
+    if (owner != FIGHTER0 && owner != FIGHTER0 + FIGHTER_SIZE) return FIN_NONE;
+    if ((int16_t)RH(owner + F_LIFE) <= 0) owner = owner == FIGHTER0 ? FIGHTER0 + FIGHTER_SIZE : FIGHTER0;
+    if (finish_test) {
+        if (!strcmp(finish_test, "yellow")) return FIN_OWN(OWN_YELLOW);
+        if (!strcmp(finish_test, "blue")) return FIN_OWN(OWN_BLUE);
+        if (!strcmp(finish_test, "sand")) return FIN_OWN(OWN_SAND);
+        if (!strcmp(finish_test, "blossom")) return FIN_OWN(OWN_BLOSSOM);
+    }
+    if (plays_entry(owner)) return FEATURE(I_ISM_DISPLAY) ? FIN_OWN(OWN_SAND) : ROW_GREEN;
+    if (!anthology_select_available()) return FIN_NONE;
+    AnthologyChoice ch = choice_of(owner);
+    int side = owner == FIGHTER0 ? 0 : 1;
+    if (ch.version == V_ALPHA || ch.version == V_ALPHA2 || ch.version == V_ALPHA2G) {
+        *combo = ch.version != V_ALPHA && anthology_combo_running(side);
+        if (*combo) return rt_alpha_presentation ? FIN_OWN(OWN_BLUE) : ROW_PURPLE;
+        return rt_alpha_presentation ? FIN_OWN(OWN_YELLOW) : ROW_GREEN;
+    }
+    switch (ch.sism) {
+    case SISM_A: return rt_sism_presentation ? ROW_RED : ROW_GREEN;
+    case SISM_B: return rt_sism_presentation ? FIN_OWN(OWN_BLUE) : ROW_GREEN;
+    case SISM_C: return ROW_GREEN;
+    case SISM_D: return rt_sism_presentation ? FIN_OWN(OWN_BLOSSOM) : ROW_GREEN;
+    }
+    return FIN_NONE;
+}
+int anthology_finish_start(Cpu *c, uint32_t obj, int after) {
+    static uint32_t o;
+    if (!after) { o = obj; return 0; }
+    if (finish_n < 0) { finish_read(); finish_test = getenv("A3MX_FINISH_TEST"); }
+    if (o == finish_obj) finish_obj = 0;               /* (another object starting meanwhile leaves ours running) */
+    if ((int8_t)RB(0x092E1228u + 36) == 0 || (int8_t)RB(o + 135) == 0) return 0;
+    int combo, pick = finish_choice(o, &combo);
+    /* a custom combo's finish starts again with each of its later hits: it keeps the combo's colours */
+    static uint32_t combo_at; static uint32_t combo_owner; static int combo_pick;
+    uint32_t now = (uint32_t)rt_vblank_count();
+    if (!combo && combo_at && now - combo_at < 180 && RW(o + 92) == combo_owner) { pick = combo_pick; combo = 1; }
+    if (combo) { combo_at = now; combo_owner = RW(o + 92); combo_pick = pick; }
+    if (pick == FIN_NONE) return 0;
+    if (pick & 0x1000) {
+        int k = pick & 0xFF;
+        if (finish_n < FINISH_CYCLE * (k + 1)) return 0;
+        finish_obj = o; finish_at = 0; finish_base = FINISH_CYCLE * k;
+        finish_load(c);
+        return 0;
+    }
+    /* a game cycle: started at its row, run by the game (forwards) */
+    WH(o + 132, (uint16_t)pick); WB(o + 135, 1);
+    line_3f(c, RW(0x092D9E00u + 4u * 17u) + ((uint32_t)pick << 5));
+    return 0;
+}
+/* 0x0880B74C, the palettes sent each frame: while one of our cycles runs, line 0x3F is ours, whatever the
+   frame did to it (a super's freeze puts the game's own back) */
+#define PALETTE_RAM 0x092DF980u
+#define PALETTES_DIRTY 0x092E0980u
+int anthology_finish_upload(Cpu *c, uint32_t a0, int after) {
+    (void)c; (void)a0;
+    if (after || !finish_obj) return 0;
+    if ((int8_t)RB(0x092E1228u + 36) == 0) { finish_obj = 0; return 0; }
+    memcpy(HOST(PALETTE_RAM + 0x3Fu * 32u), HOST(finish_rows + 32u * (uint32_t)(finish_base + finish_at)), 32);
+    WW(PALETTES_DIRTY, 1);
+    return 0;
+}
+int anthology_finish_cycle(Cpu *c, uint32_t obj, int after) {
+    static uint32_t o;
+    if (!after) { o = obj; return 0; }
+    /* any object stepping line 0x3F during the finish (an earlier start of it, or the stage's own) is
+       overwritten with ours; the finish's own object moves ours on */
+    if (!finish_obj || RB(o + 134) != 2) return 0;
+    if ((int8_t)RB(0x092E1228u + 36) == 0) { finish_obj = 0; return 0; }
+    if (o == finish_obj) finish_at = (finish_at + (int8_t)RB(o + 135) + FINISH_CYCLE) % FINISH_CYCLE;
+    finish_load(c);
+    return 0;
+}
 
 /* 0x08865540 (fighter): the round's abilities. Afterwards the version's are added. */
 int anthology_abilities(Cpu *c, uint32_t f, int after) {
@@ -319,23 +470,13 @@ int anthology_fall_frame(Cpu *c, uint32_t f, int after) {
 }
 /* ---------------------------------------------------------------- S-ISM C's Alpha counter */
 
-/* forward, down, then down-forward, in that order, within DP_FRAMES */
-static int dragon_motion(int k) {
-    uint32_t d = down_at[k], df = down_forward_at[k];
-    uint32_t f = forward_at[k] < d ? forward_at[k] : forward_before[k];   /* (down-forward presses forward again) */
-    return f && d && df && f < d && d <= df && frames[k] - f <= DP_FRAMES;
-}
 
-/* 0x0886A264 (fighter): the Alpha counter's input (a punch and the kick of its strength). Afterwards
-   S-ISM C also takes the dragon motion with two punches or two kicks while blocking. */
+/* 0x0886A264 (fighter): the Alpha counter's input (forward, a punch and the kick of its strength, while
+   blocking). S-ISM C: only with its one bar full (meter_gain then empties it; the maintainer, 2026-12-01:
+   A-ISM's input only, no other) */
 int anthology_counter_input(Cpu *c, uint32_t f, int after) {
-    if (!after || c->r[2] != 0 || sism_of(f) != SISM_C) return 0;
-    int k = slot_of_fighter(f);
-    if (k < 0 || RB(f + 4) != 1 || RB(f + 5) != 1 || RB(f + F_HIT_KIND) != 0xFF) return 0;
-    uint32_t p = RH(f + F_PRESSED), punches = p & 0x70, kicks = p & 0x380;
-    if (!((punches & (punches - 1)) || (kicks & (kicks - 1))) || !dragon_motion(k)) return 0;
-    c->r[2] = 1;
-    rt_log("anthology: fighter %#x S-ISM C guard cancel input", f);
+    if (!after || c->r[2] == 0 || sism_of(f) != SISM_C) return 0;
+    if ((int16_t)RH(f + 366) < 144) c->r[2] = 0;
     return 0;
 }
 

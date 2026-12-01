@@ -129,6 +129,7 @@ def main():
     alpha_gauge(a.out, pen)
     alpha2_gauge(a.out, pen)
     alpha2_gauge(a.out, pen, ALPHA2G_SETS, 'alpha2g_gauge.png')
+    super_finish_colours(a.out, zero9)
 
 
 # ---------------------------------------------------------------- the ALPHA versions' gauge
@@ -269,6 +270,53 @@ def disc_colours(zero9):
 def alpha2_gauge(out, pen, sets=ALPHA2_SETS, name='alpha2_gauge.png'):
     """alpha2_gauge.png (and Gold's alpha2g_gauge.png): ALPHA2's (write_atlas: ALPHA2_ROWS rows a set)"""
     write_atlas(out, name, pen, ALPHA2_TILES, sets, ALPHA2_ROWS, ALPHA2_MAX_LETTERS, ALPHA2_AUTO_TILES, ALPHA2_FLASH)
+
+
+# The super finish's backdrop colours for the ALPHA versions: Hyper adds its own cycles to the stage colours
+# table (zero9: records of a u16 number and 15 colours, 0RGB), among them a yellow, white and orange one of
+# 28 rows (records 0x11B - 0x136), the one its ALPHA, ALPHA2 and ALPHA2G finishes show (the maintainer's
+# footage, 2026-12-01), then a blue one (records 0x137 - 0x152; not seen in the footage: used here for the
+# ALPHA2 / ALPHA2G custom combos' finishes, the maintainer's footage). The game cycles a finish's backdrop through 28 rows of its own stage colours, a row
+# every 2 frames: the same steps. super_finish.bin: "A3MXSFC1", u16 rows (the yellow cycle's 28, then the
+# blue's), then 16 PSP colours (5551) a row.
+SUPER_FINISH_FIRST, SUPER_FINISH_ROWS = 0x11B, 56
+SUPER_FINISH_AT = 0x695626               # record 0x11B in zero9 (0x137 follows 0x136)
+
+
+# Our own cycles after Hyper's (the maintainer, 2026-12-01), each a ring of 28 colours that a row shows 15 of,
+# one further along each step, as Hyper's are made: an I-ISM sandstorm (gold and yellow to white) and an
+# S-ISM D cherry blossom (pink to white).
+SAND_RING = [0xFFF, 0xFFF, 0xFFE, 0xFFC, 0xFFA, 0xFF8, 0xFF6, 0xFF4, 0xFE2, 0xFE1, 0xFD1, 0xEC0, 0xEB0, 0xDA0,
+             0xEB0, 0xEC0, 0xFD1, 0xFE1, 0xFE2, 0xFF4, 0xFF6, 0xFF8, 0xFFA, 0xFFC, 0xFFE, 0xFFF, 0xFFF, 0xFFF]
+# (the sandstorm's yellows from the I-ISM wipe's: #F3E40C down to its gold #DEB006, no browns)
+BLOSSOM_RING = [0xFFF, 0xFEF, 0xFDF, 0xFCE, 0xFBD, 0xFAC, 0xF9B, 0xE8A, 0xD79, 0xC68, 0xD79, 0xE8A, 0xF9B, 0xFAC,
+                0xFBD, 0xFCE, 0xFDF, 0xFEF, 0xFFF, 0xFFF, 0xFEF, 0xFDF, 0xFCE, 0xFDF, 0xFEF, 0xFFF, 0xFFF, 0xFFF]
+
+
+def psp_colour(c):
+    r, g, b = c >> 8 & 15, c >> 4 & 15, c & 15
+    five = lambda v: (v << 1) | (v >> 3)
+    return 0x8000 | five(r) | five(g) << 5 | five(b) << 10
+
+
+def ring_rows(ring):
+    return b''.join(struct.pack('<16H', 0, *[psp_colour(ring[(i - k) % 28]) for i in range(15)]) for k in range(28))
+
+
+def super_finish_colours(out, zero9):
+    rows = b''
+    for k in range(SUPER_FINISH_ROWS):
+        at = SUPER_FINISH_AT + 0x20 * k - ZERO9_LOAD
+        rec = struct.unpack_from('<16H', zero9, at)
+        if rec[0] != SUPER_FINISH_FIRST + k:
+            sys.exit(f"zero9's super finish colours are not where expected (record {rec[0]:#x}): a different disc?")
+        rows += struct.pack('<16H', 0, *[psp_colour(c) for c in rec[1:]])
+    rows += ring_rows(SAND_RING) + ring_rows(BLOSSOM_RING)
+    n = len(rows) // 32
+    with open(os.path.join(out, 'super_finish.bin'), 'wb') as f:
+        f.write(b'A3MXSFC1' + struct.pack('<H', n) + rows)
+    print(f"wrote {out}/super_finish.bin ({n} rows)")
+
 
 if __name__ == '__main__':
     main()
