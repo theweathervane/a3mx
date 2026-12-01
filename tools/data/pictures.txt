@@ -1,0 +1,40 @@
+# The game's text that is a picture, not a string, so tools/strings.py can't read it from the program:
+# what each picture says, as it appears (spacing included), for the English table assets/us/strings.txt.
+# Same format as a translation (docs/TRANSLATIONS.md). A translation that has a picture's lines gets
+# them drawn as text in the picture's place (src/extensions/translations_menu.c).
+#
+# The MODE MENU's descriptions: a picture per mode, two lines (the bar's words, pictures 0x18 + n of the
+# MODE MENU's sprite set; n by mode at 0x08A37790). The order is the pictures', 0 - 14; the names are
+# translations_menu.c's desc_name.
+
+[mode_menu]
+arcade_1        = "Experience all the action and"
+arcade_2        = "story of the arcade hit !"
+variable_1      = "Swap characters during the match"
+variable_2      = "in an exciting Variable Battle !"
+training_1      = "Practice special attacks"
+training_2      = "and devastating combos !"
+free_battle_1   = "Select your opponent and then"
+free_battle_2   = "take them on! Triumph or die!"
+option_1        = "Adjust game settings."
+option_2        = ""
+world_tour_1    = "Travel the globe and build"
+world_tour_2    = "up your character's power !"
+edit_1          = "Edit a character's status"
+edit_2          = "and style !"
+entry_1         = "Register an edited character"
+entry_2         = "to use in other game modes !"
+kumite_1        = "See how many characters out of"
+kumite_2        = "100 you can take down !"
+network_1       = "Take the fight through the air"
+network_2       = "with WLAN Ad-Hoc Network Play !"
+survival_1      = "How many fights can you survive ?"
+survival_2      = "Go for broke in Survival Mode !"
+dramatic_1      = "Team up to take on an enemy in"
+dramatic_2      = "this dramatic 2-on-1 battle !"
+r_dramatic_1    = "The tables are turned! Battle"
+r_dramatic_2    = "two enemies simultaneously !"
+final_battle_1  = "Challenge the final boss in"
+final_battle_2  = "a battle for supremacy !"
+score_ranking_1 = "View the Score Ranking"
+score_ranking_2 = "for each game mode."

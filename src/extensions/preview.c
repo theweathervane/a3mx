@@ -383,10 +383,14 @@ static void prompt(Cpu *c) {
         strcpy((char *)HOST(words), "PRESS"); strcpy((char *)HOST(words + 0x10), "TO JOIN");
     }
     if ((++blink / PROMPT_BLINK) & 1) return;               /* flashing: on, off, ... */
-    int w = 8 * 6 + SELECT_W + 8 * 7, x = 192 - w / 2;      /* "PRESS " + the symbol + "TO JOIN", centred */
+    /* "PRESS " + the symbol + "TO JOIN", centred: as long as the language's words are (translations.c
+       swaps them as they are drawn) */
+    const char *translations_text_of(const char *english);
+    int a = 8 * ((int)strlen(translations_text_of("PRESS")) + 1), b = 8 * (int)strlen(translations_text_of("TO JOIN"));
+    int w = a + SELECT_W + b, x = 192 - w / 2;
     text(c, words, 1, x, PROMPT_Y, 0xB);
-    select_symbol(c, x + 8 * 6, PROMPT_Y);
-    text(c, words + 0x10, 1, x + 8 * 6 + SELECT_W, PROMPT_Y, 0xB);
+    select_symbol(c, x + a, PROMPT_Y);
+    text(c, words + 0x10, 1, x + a + SELECT_W, PROMPT_Y, 0xB);
 }
 
 /* 2 - 4: each frame of the fight loop while the preview runs */

@@ -131,7 +131,7 @@ static const Feature FEATURES[FEAT_COUNT] = {
       "Experimental: off by default.", 0, -1, WHERE_EX_ANTHOLOGY, "anthology" },
     { "translations", "Translations",
       "The game's text in another language, from assets/translations/<language>.txt, matched to your\n"
-      "disc's English (assets/<region>/strings.txt) by each string's id. Chosen by a3mx.cfg's language=;\n"
+      "disc's English (assets/<region>/strings.txt) by each string's id. Chosen on EX. DISPLAY's LANGUAGE;\n"
       "with none (or ENGLISH) the game's own text is drawn and nothing is loaded. docs/TRANSLATIONS.md.", 1, -1, WHERE_BUILT_IN, 0 },
 };
 

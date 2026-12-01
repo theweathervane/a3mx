@@ -1,0 +1,98 @@
+# The game's own text in the program (US disc, BOOT.BIN), by screen: tools/strings.py reads every
+# string in each range from your disc and writes assets/us/strings.txt, one id per string
+# (section.name, the name made from the English: "PRESS START BUTTON" -> title.press_start_button).
+# docs/TRANSLATIONS.md.
+#
+# Each line: [section] then address ranges (lo-hi, hi not included) in the program as it runs. A string
+# is taken when it has two letters in a row and no lower case, '%', '/', '\' or '_' (file names, the
+# OS's names, format strings). Left out on purpose: the fighters' and stages' names (names stay as they
+# are; a translation that wants them can still add a range), the staff credits' names, and the title's
+# STREET FIGHTER ALPHA3 / MAX.
+#
+# The ranges come from the decompiled code (the strings it hands game_text, 0x0880A6CC) and from
+# A3MX_TEXT_LOG runs of the test scenarios (tools/strings.py --survey). Changing a range can rename
+# ids; add new sections rather than moving strings between them.
+
+[loading]
+089FD0F0-089FD100
+
+[modes]
+089FE080-089FE188
+
+[pause]
+089FE2A4-089FE3A8
+
+[kumite]
+089FE3A8-089FE410
+
+[start_menu]
+089FE590-089FE608
+
+[world_tour]
+089FE764-089FEA60
+
+[ism_data]
+089FEA60-089FEAD0
+
+[training]
+089FEAD0-089FEE00
+
+[results]
+089FEEE8-089FEFE0
+
+[title]
+089FEFE0-089FF02C
+
+[mode_names]
+089FF308-089FF424
+
+[battle_setup]
+089FF424-089FF580
+
+[option]
+089FF7F8-089FFA00
+
+[button_config]
+089FFA00-089FFD00
+
+[ranking]
+089FFDB8-089FFF50
+
+[records]
+08A00060-08A00200
+
+[credits]
+08A0021C-08A00234
+08A0024C-08A00270
+08A00534-08A00584
+08A01000-08A01028
+
+[network]
+08A01028-08A01630
+
+[ending]
+08A018A0-08A018E0
+08A01CB8-08A01D10
+
+[stage_select]
+089FF1A8-089FF1B0
+
+[pause_menu]
+
+08A3F320-08A3F340
+
+[network_screen]
+08A3E960-08A3E9B8
+
+# The project's own text (the menus we added: not on the disc, so read from our source files)
+[ex_setting]
+source src/extensions/exsetting.c
+source src/extensions/cheats_unlocks.c
+
+[screen_setting]
+source src/extensions/screensetting.c
+source src/extensions/filterscreen.c
+source src/extensions/pausefilter.c
+
+[preview]
+source src/extensions/preview.c

@@ -257,7 +257,7 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
  *                 and VIRTUAL PSPS
  *   EX. DISPLAY   MODE MENU ICONS, ISM PRESENTATION, WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), STAGE EXTENSIONS, HEALTH GRADIENT (a
  *                 setting, not an extension: rt_health_gradient, object/hud.c's hud_health_solid), and LANGUAGE
- *                 (ENGLISH, greyed: a placeholder until there are translations)
+ *                 (0.242.0: ENGLISH and each assets/translations/ file, translations.c; greyed without one)
  *   EX. ANTHOLOGY ANTHOLOGY DATA first, FOUND or NOT FOUND: whether the launcher has imported the Street
  *                 Fighter Alpha Anthology disc (read only; the maintainer, 2026-11-27). Then ANTHOLOGY (the
  *                 Hyper Street Fighter Alpha imports, anthology.c, as a whole: the launcher's checkbox
@@ -288,8 +288,13 @@ void cheats_unlocks_default_entries(void);
 static const char *const v_priority[] = { "COM", "PLAYER", NULL };
 static const char *const v_off_on[] = { "OFF", "ON", NULL };
 static int no_fighter;              /* 4P's rows: shown, not used */
-static int stub_value;              /* EXTRA MODES and LANGUAGE (0.198.2): shown greyed at their first value, not used yet */
-static const char *const v_language[] = { "ENGLISH", NULL };
+static int stub_value;              /* EXTRA MODES (0.198.2): shown greyed at its first value, not used yet */
+extern const char *translations_language_list[];   /* translations.c: ENGLISH and assets/translations/'s files */
+const char *const *translations_languages(void);
+int translations_index(void);
+void translations_choose(int k);
+static int language_index;          /* LANGUAGE: an index into translations_languages(), synced each frame */
+static int language_available(void) { return FEATURE(TRANSLATIONS) && translations_languages()[1] != NULL; }
 extern int rt_hawk_walkback;        /* anthology.c */
 int anthology_files_present(void);
 extern int rt_alpha_select, rt_sism_select, rt_sism_presentation, rt_alpha_presentation;     /* anthology_select.c */
@@ -385,7 +390,7 @@ static const Row page_display[] = {
     FEAT_ROW("WIDESCREEN ENDINGS", FEAT_SCALED_ENDINGS, "ENDINGS FILL THE WIDE SCREEN.", "WITH WIDE NATIVE."),
     FEAT_ROW("STAGE EXTENSIONS", FEAT_STAGE_EXT, "NEW ART FOR THE STAGE EDGES IN", "WIDE NATIVE. EXPERIMENTAL."),
     { "HEALTH GRADIENT", &rt_health_gradient, v_off_on, { "ON - THE PSP SHADED HEALTH BARS.", "OFF - SOLID YELLOW, AS ARCADE." }, 0 },
-    { "LANGUAGE", &stub_value, v_language, { "THE MENUS' LANGUAGE.", "MORE COMING SOON." }, 1 },
+    { "LANGUAGE", &language_index, translations_language_list, { "THE GAME'S TEXT. MORE LANGUAGES", "IN ASSETS/TRANSLATIONS." }, 0, language_available },
     R_DEFAULT_ROW("ICONS, ENDINGS, GRADIENT ON."), R_EXIT_ROW,
 };
 /* EX. GAME and EX. DISPLAY always; EX. ANTHOLOGY with its extension; the cheats' pages after them, with
@@ -674,6 +679,7 @@ static void ex_screen(Cpu *c) {
     uint32_t p = pressed();
     if (page < 0 || page >= N_PAGES || !page_shown(page)) page = first_page();
     anthology_data = anthology_files_present();             /* ANTHOLOGY DATA: FOUND / NOT FOUND (only looks for the files) */
+    language_index = translations_index();                  /* LANGUAGE: a3mx.cfg's language= */
     const Row *rows = pages[page].rows; int n = pages[page].n;
     const Row *r = &rows[row];
     int step = (p & 1) ? 1 : (p & 2) ? -1 : 0;                /* right / left */
@@ -688,6 +694,7 @@ static void ex_screen(Cpu *c) {
     else if ((p & B_CONFIRM) && row == n - 2) { page_defaults(page); sound(c, 0x39); }   /* DEFAULT: this page */
     else if ((p & B_CONFIRM) && row == n - 1) { ex_close(c, 0x39); return; }   /* EXIT chosen: a confirm */
     else if (p & B_BACK) { ex_close(c, 0x2F); return; }
+    translations_choose(language_index);                    /* LANGUAGE changed: the game's text from the next frame */
     rows = pages[page].rows; n = pages[page].n; r = &rows[row];
     WB(OPT + 7, (uint32_t)row); bar_y = menu_bar_y(row, n);
     menu_title(c, pages[page].title);                         /* the page's own banner (EX. GAME, EX. DISPLAY, ...) */

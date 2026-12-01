@@ -445,6 +445,11 @@ def main():
         run(cmd, env)
     else:
         say('\n==> Your disc: already extracted into work/ (--extract to do it again)')
+        # the English text for translations (0.245.0): written again when its lists have changed
+        table = os.path.join(ROOT, 'assets', 'us', 'strings.txt')
+        lists = [os.path.join(ROOT, 'tools', 'data', f) for f in ('strings.txt', 'pictures.txt')] + [os.path.join(ROOT, 'tools', 'strings.py')]
+        if os.path.exists(os.path.join(work, 'boot.elf')) and (not os.path.exists(table) or os.path.getmtime(table) < max(map(os.path.getmtime, lists))):
+            run([sys.executable, os.path.join(ROOT, 'tools', 'strings.py')], env)
 
     if a.anthology_iso: anthology_import(a.anthology_iso, env)
 

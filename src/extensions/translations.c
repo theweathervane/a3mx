@@ -1,8 +1,8 @@
 /* Translations: the game's text from per-language tables, keyed by a stable id (0.241.0).
  *
  * Two tables, in the same format (docs/TRANSLATIONS.md):
- *   assets/<region>/strings.txt          the game's own English, id = text, extracted from your disc by
- *                                        tools/extract_assets.py (never committed)
+ *   assets/<region>/strings.txt          the game's own English, id = text, written from your disc by
+ *                                        tools/strings.py (never committed)
  *   assets/translations/<language>.txt   a translation: the same ids, each with its text in that
  *                                        language (committed; anyone can add one)
  * No address is written anywhere: an id says which English string it replaces, and the English string
@@ -10,8 +10,9 @@
  * string lives (the program's data, an archive loaded anywhere), and the same translation fits any
  * region whose English is the same.
  *
- * The language is a3mx.cfg's language= ([ex setting], settings.c), or A3MX_LANGUAGE for one run. Empty
- * or ENGLISH: nothing is loaded and every hook hands the game its own string (parity identical).
+ * The language is EX. DISPLAY's LANGUAGE (exsetting.c; 0.242.0), kept as a3mx.cfg's language= ([ex
+ * setting], settings.c), or A3MX_LANGUAGE for one run. Empty or ENGLISH: nothing is loaded and every
+ * hook hands the game its own string (parity identical).
  *
  * The hooks are one line each in the decompiled code: a function that takes a string is declared
  * SFA_FUNC_WRAPPED with translations_text (or another translations_ wrapper), which swaps the string
@@ -23,6 +24,7 @@
  * the game's text pass can read them as it reads its own, until the language changes.
  */
 #include "rt.h"
+#include "ext_features.h"
 #include <ctype.h>
 #include <string.h>
 
@@ -129,7 +131,11 @@ static const Line *find_id(const Lines *l, const char *id) {
     return NULL;
 }
 
+static Lines kept;                         /* the translation's lines, by id (translations_id) */
+static int generation;                     /* counts the loads (translations_menu.c redraws on a change) */
+
 static void unload(void) {
+    lines_free(&kept);
     for (uint32_t i = 0; i < table_size; i++) free(table[i].english);
     free(table); table = NULL; table_size = 0;
     if (guest_block) rt_free(guest_block);
@@ -148,6 +154,7 @@ static int translations_folder(char *out, size_t n) {
 
 static void load(const char *lang) {
     unload();
+    generation++;
     snprintf(loaded, sizeof loaded, "%s", lang);
     if (is_english(lang)) return;
     char path[1200], folder[1100], low[32]; size_t i;
@@ -192,7 +199,8 @@ static void load(const char *lang) {
     }
     rt_log("translations: %s, %u of %u strings (%u ids not in strings.txt)", lang, (unsigned)n,
            (unsigned)english.n, (unsigned)unknown);
-    lines_free(&english); lines_free(&theirs);
+    lines_free(&english);
+    kept = theirs;
 }
 
 /* The string the game should draw in place of the one at guest address s: its translation, or s. */
@@ -215,10 +223,153 @@ uint32_t translations_string(uint32_t s) {
     return s;
 }
 
+/* An id's text in the language chosen, or NULL (ENGLISH, or the id isn't translated): for text the game
+   draws as pictures, where there is no English string to match (translations_menu.c). */
+const char *translations_id(const char *id) {
+    translations_string(0);                                /* the language as chosen now */
+    const Line *l = find_id(&kept, id);
+    if (l) return l->text;
+    /* not translated, or ENGLISH: the English (0.245.0, Dan: the pictures' text as text in English too,
+       the pictures only with the extensions off), read from strings.txt once */
+    static Lines english;
+    static int read;
+    if (!read) {
+        read = 1;
+        char path[1200]; snprintf(path, sizeof path, "%s/strings.txt", rt_assets_root);
+        if (rt_assets_root[0]) read_table(path, &english);
+    }
+    l = find_id(&english, id);
+    return l ? l->text : NULL;
+}
+/* Our own code's English (a menu of ours) as the language has it, or as it is: to lay out text by its
+   translated length (preview.c's PRESS (SELECT) TO JOIN). */
+const char *translations_text_of(const char *english) {
+    if (!FEATURE(TRANSLATIONS)) return english;
+    translations_string(0);
+    if (!table) return english;
+    size_t n = strnlen(english, MAX_TEXT);
+    uint32_t h = fnv((const uint8_t *)english, n), j = h & (table_size - 1);
+    for (; table[j].english; j = (j + 1) & (table_size - 1))
+        if (table[j].hash == h && !strcmp(table[j].english, english)) return (const char *)HOST(table[j].guest);
+    return english;
+}
+int translations_generation(void) { translations_string(0); return generation; }
+
+/* ---- EX. DISPLAY > LANGUAGE (exsetting.c) ---- */
+
+#define MAX_LANGUAGES 12
+static char language_names[MAX_LANGUAGES][32];
+const char *translations_language_list[MAX_LANGUAGES + 1];   /* ENGLISH, then each assets/translations/<name>.txt, upper case (exsetting.c) */
+
+static void add_language(const char *file) {
+    size_t n = strlen(file);
+    if (n < 5 || n - 4 >= sizeof language_names[0]) return;
+    char low[5]; for (int i = 0; i < 4; i++) low[i] = (char)tolower((unsigned char)file[n - 4 + i]); low[4] = 0;
+    if (strcmp(low, ".txt")) return;
+    int k = 0; while (translations_language_list[k]) k++;
+    if (k >= MAX_LANGUAGES) return;
+    for (size_t i = 0; i < n - 4; i++) language_names[k][i] = (char)toupper((unsigned char)file[i]);
+    language_names[k][n - 4] = 0;
+    if (is_english(language_names[k])) return;
+    translations_language_list[k] = language_names[k];
+}
+
+#ifdef _WIN32
+#include <windows.h>
+static void list_folder(const char *folder) {
+    char pattern[1200]; snprintf(pattern, sizeof pattern, "%s/*.txt", folder);
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(pattern, &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do { if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) add_language(fd.cFileName); } while (FindNextFileA(h, &fd));
+    FindClose(h);
+}
+#else
+#include <dirent.h>
+static void list_folder(const char *folder) {
+    DIR *d = opendir(folder);
+    if (!d) return;
+    for (struct dirent *e; (e = readdir(d)) != NULL; ) if (e->d_name[0] != '.') add_language(e->d_name);
+    closedir(d);
+}
+#endif
+
+/* The LANGUAGE row's values (NULL-terminated; read once): ENGLISH and the translations there are. */
+const char *const *translations_languages(void) {
+    static int listed;
+    if (!listed) {
+        listed = 1;
+        translations_language_list[0] = "ENGLISH";
+        char folder[1100];
+        if (rt_assets_root[0] && translations_folder(folder, sizeof folder)) list_folder(folder);
+    }
+    return translations_language_list;
+}
+
+/* The row's value: where a3mx.cfg's language= is in that list (0, ENGLISH, if it isn't there). */
+int translations_index(void) {
+    const char *const *l = translations_languages();
+    for (int k = 1; l[k]; k++) {
+        size_t i = 0;
+        while (l[k][i] && rt_language[i] && toupper((unsigned char)rt_language[i]) == l[k][i]) i++;
+        if (!l[k][i] && !rt_language[i]) return k;
+    }
+    return 0;
+}
+
+/* The row changed: the language from the next text on (ENGLISH: none, and nothing more is written). */
+void translations_choose(int k) {
+    const char *const *l = translations_languages();
+    int n = 0; while (l[n]) n++;
+    if (k == translations_index() || k < 0 || k >= n) return;
+    if (k == 0) rt_language[0] = 0;
+    else snprintf(rt_language, sizeof rt_language, "%s", l[k]);
+}
+
 /* ---- the hooks (SFA_FUNC_WRAPPED in the decompiled code; feature: translations) ---- */
+
+/* A3MX_TEXT_LOG=FILE: each string a hook sees, once per address and caller (tools/strings.py reads
+ * these to find the strings the game draws): hook, address, return address, font, x, then the text
+ * escaped. Once per address and caller, and once per text for our own strings (menu_str's ring). */
+static void text_log(const char *hook, uint32_t s, uint32_t ra, int font, int x) {
+    static FILE *f;
+    static int opened;
+    static uint64_t seen[8192];
+    static unsigned n_seen;
+    if (!opened) { opened = 1; const char *p = getenv("A3MX_TEXT_LOG"); if (p && *p) f = fopen(p, "a"); }
+    if (!f || s < 0x08800000u || s >= 0x0A000000u) return;
+    uint64_t key = (uint64_t)s << 32 | ra;
+    if (s >= 0x09F00000u) {                                /* (menu_str's ring: by the text) */
+        const uint8_t *t = (const uint8_t *)HOST(s); size_t n = 0;
+        while (n < MAX_TEXT && t[n]) n++;
+        key = (uint64_t)fnv(t, n) << 32 | 0xFFFFFFFFu;
+    }
+    for (unsigned i = 0; i < n_seen; i++) if (seen[i] == key) return;
+    if (n_seen < sizeof seen / sizeof *seen) seen[n_seen++] = key;
+    fprintf(f, "%s\t%08X\t%08X\t%d\t%d\t", hook, s, ra, font, x);
+    const uint8_t *p = (const uint8_t *)HOST(s);
+    for (int i = 0; i < MAX_TEXT && p[i]; i++) {
+        if (p[i] == '\\' || p[i] == '"') fprintf(f, "\\%c", p[i]);
+        else if (p[i] < 0x20 || p[i] >= 0x7F) fprintf(f, "\\x%02X", p[i]);
+        else fputc(p[i], f);
+    }
+    fputc('\n', f);
+    fflush(f);
+}
 
 /* game_text(string, font, x, y, colour), 0x0880A6CC (text/queue.c): the string is a0 */
 int translations_text(Cpu *c, uint32_t a0, int after) {
-    if (!after) c->r[4] = translations_string(a0);
+    if (after) return 0;
+    text_log("game_text", a0, c->r[31], (int)c->r[5], (int16_t)c->r[6]);
+    uint32_t t = translations_string(a0);
+    if (t == a0) return 0;
+    c->r[4] = t;
+    /* a heading (font 2, 16 wide a letter) centred on the screen (x 0xC0) by its English's length stays
+       centred with the translation's (Dan, 2026-12-01: "centre alignment of headings always") */
+    if (c->r[5] == 2) {
+        int en = (int)strnlen((const char *)HOST(a0), MAX_TEXT), tr = (int)strnlen((const char *)HOST(t), MAX_TEXT);
+        int mid = (int16_t)c->r[6] + 8 * en;
+        if (mid >= 0xC0 - 4 && mid <= 0xC0 + 4) c->r[6] = (uint32_t)(int32_t)(mid - 8 * tr);
+    }
     return 0;
 }

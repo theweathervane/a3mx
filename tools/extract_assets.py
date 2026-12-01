@@ -24,6 +24,7 @@ Writes (all git-ignored):
                                palettes, TXT text, in a subfolder per kind, and a manifest.json
                                (tools/pac.py packs it back; docs/PAC_FORMAT.md)
   assets/<region>/index.json   which folder holds which archive: what the game reads
+  assets/<region>/strings.txt  the game's English text by id, for translations (tools/strings.py)
   .../fighter/sprites/         with --sprites (or tools/art_pack.py): each fighter's pictures as indexed
                                PNGs, a contact sheet per colour and a metadata.json (docs/SPRITE_FORMAT.md,
                                tools/sprites.py); US only, a few minutes, nothing the game reads yet
@@ -339,6 +340,9 @@ def main():
     run(os.path.join(TOOLS, 'psp_imports.py'), elf, '--json', os.path.join(work, 'imports.json'))
     run(os.path.join(TOOLS, 'psp_analyze.py'), elf, os.path.join(work, 'analysis.json'))
     export_assets(a.region, os.path.join(work, 'iso'), unpack_pacs=not a.no_pac, sprites=a.sprites)
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import strings                          # the English text for translations (docs/TRANSLATIONS.md)
+    strings.write(a.region, work)
     json.dump({'region': a.region, 'serial': d['serial'], 'version': d['version'], 'title': d['title'],
                'iso': os.path.basename(iso), 'iso_sha1': iso_sha, 'boot_sha1': boot_sha,
                # tools/build.py: whether a given ISO is the one already extracted, without hashing it again

@@ -1,10 +1,20 @@
 # Translations
 
-Status: **the pattern is built (0.241.0); no strings yet.** The game can draw its text from a table in
-another language. The tables are plain text files, keyed by a stable id, with no address or offset in
-them. Nothing is loaded and nothing changes while the language is English (the default), so a normal
-run is the PSP game frame for frame. The English table is written from your own disc by the tools (to
-come: `tools/extract_assets.py`), and translations sit beside it as files anyone can add.
+Status: **the menus' text and the MODE MENU's descriptions (0.245.0); the pattern since 0.241.0.** The game can draw its text from a
+table in another language. The tables are plain text files, keyed by a stable id, with no address or
+offset in them. The English table is written from your own disc by the tools, and translations sit
+beside it as files anyone can add. The first one is **ITALIANO** (`assets/translations/italiano.txt`),
+for testing. In ENGLISH (the default) no translation is loaded and the game's strings are its own; the
+one change is the MODE MENU's descriptions, drawn as text instead of pictures (see "Text that is a
+picture"). With the extensions off (PSP original) everything is as on the PSP.
+
+What it covers today: the text the program itself holds (461 strings: the menus and their values,
+OPTION MODE, training, results, rankings, the network screens, the title's lines), the MODE MENU's
+descriptions, which are pictures on the PSP and are drawn as text (see "Text that is a picture"), and
+the project's own menus (EX. SETTING's pages, SCREEN SETTING's extra rows, PREVIEW; see "The project's
+own text"). Not yet: the story text (win quotes, bios, intros, endings), our rows put together from
+pieces (EX. FIGHTERS' 1P HEALTH), and the other pictures with words (the MODE MENU's tiles, OPTION
+MODE's buttons). See "Still to do".
 
 ## The files
 
@@ -13,49 +23,116 @@ assets/
   us/strings.txt                  the game's own English, from your disc (never committed)
   translations/                   committed: one file per language
     README.md
-    french.txt                    the same ids, each with its text in that language
+    italiano.txt                  the same ids, each with its text in that language
+tools/
+  strings.py                      writes us/strings.txt from your disc
+  data/strings.txt                where in the program each section's strings are
+  data/pictures.txt               what the pictures with words say (transcribed: no text on the disc)
 ```
 
-Both use the same format:
+Both tables use the same format:
 
 ```
 # A comment.
-[menu]                            # a section: the ids below are menu.<id>
-option_mode = "OPTION MODE"       # id = "text"
-screen_setting = "SCREEN SETTING"
-
-[ryu.win]
-1 = "One fight. One more step on the\x00\x08path to becoming a true warrior!"
+[title]                           # a section: the ids below are title.<name>
+press_start_button = "PRESS START BUTTON"
+all_rights_reserved = "ALL RIGHTS RESERVED."
 ```
 
-- **An id** is a section plus a name, `menu.option_mode`, and never changes once given out: the tools
-  make them from what a string is (its screen, its character, its number in its list), never from where
-  it is in memory or on the disc. A translation names the ids it translates and leaves out the rest,
-  which stay in English.
-- **The text** is in double quotes. Inside them, `\"` is a quote, `\\` a backslash, `\n` a new line and
-  `\xNN` any other byte, as the game's control bytes in the story text (`\x0B` is a position, see
-  [docs/PAC_FORMAT.md](PAC_FORMAT.md)). A string ends at its first `\x00` as far as the lookup goes;
-  a record of several lines is split by the tools into one id per line.
-- **The characters** are the game's fonts': upper and lower case A - Z, the digits and the usual
-  punctuation. Letters the fonts don't have (accents) are drawn as whatever glyph that byte is, until
-  the fonts are extended (see "Still to do").
+and in `italiano.txt`:
+
+```
+[title]
+press_start_button = "PREMI START"
+```
+
+- **An id** is a section plus a name, `title.press_start_button`. The section says which screen the
+  string belongs to, and the name is made from the English (lower case, words joined by `_`; a second
+  string with the same name in a section gets `_2`). Ids don't depend on where a string is in memory or
+  on the disc, so they stay the same as long as `tools/data/strings.txt`'s sections do.
+- **A translation** names the ids it translates and leaves out the rest, which stay in English. The
+  same English is the same string to the game: one line for `EXIT` translates every EXIT, wherever it is
+  drawn. So `italiano.txt` has one line per distinct English string, under the first id that has it.
+- **The text** is in double quotes. Inside them, `\"` is a quote, `\\` a backslash, `\n` a new line
+  and `\xNN` any other byte (the game's own symbols and control bytes). A string ends at its first
+  `\x00` as far as the lookup goes.
+- **Spaces count.** Several strings leave a gap for a button picture (`PRESS    BUTTON TO EXIT`: the
+  picture is drawn over the four spaces), and the modes' names are 18 wide, centred with spaces. Keep
+  the gap where the English has it (`PREMI    PER USCIRE`) and the width where it is padded.
+- **Room.** Labels with a value beside them (GAME OPTION's rows) have a fixed column for the value:
+  keep them about as long as the English, or they run into it.
+- **The characters** are the game's fonts': no accented letters. An accent is written as the
+  apostrophe Italian uses in capitals (`DIFFICOLTA'`), until the fonts are extended.
 - Files are UTF-8; a byte-order mark is allowed.
 
 ## Choosing a language
 
-`a3mx.cfg`, `[ex setting]`:
+**OPTION MODE > EX. SETTING > EX. DISPLAY > LANGUAGE**: ENGLISH and each file in
+`assets/translations/`, by its name in capitals (ITALIANO). It takes effect at once, and EXIT saves it
+in `a3mx.cfg`, `[ex setting]`:
 
 ```
-language=FRENCH                   # assets/translations/french.txt; empty or ENGLISH: the game's own
+language=ITALIANO                 # assets/translations/italiano.txt; none or ENGLISH: the game's own
 ```
 
-`A3MX_LANGUAGE=FRENCH` (an environment variable) does the same for one run without touching the file.
-The log says what was loaded (`translations: FRENCH, 120 of 140 strings`) and warns about an id the
-English table doesn't have. EX. DISPLAY's LANGUAGE row is still greyed at ENGLISH (0.198.2); it will
-list the files in `assets/translations/` once there are some.
+The row is greyed while there is no translation, or with the `translations` feature off.
+`A3MX_LANGUAGE=ITALIANO` (an environment variable) chooses one for one run without touching the file.
+The log says what was loaded (`translations: ITALIANO, 242 of 461 strings`) and warns about an id the
+English table doesn't have.
 
 The whole thing is one feature, `translations` (built in, on by default: `--features
 default,-translations` takes it out, and `--no-extensions` has none of it).
+
+## The English table
+
+`python tools/strings.py` writes `assets/us/strings.txt` from the program on your disc
+(`work/boot.elf`). `tools/extract_assets.py` runs it after extracting, and `tools/build.py` runs it
+again whenever `tools/data/strings.txt` is newer than the table. It reads every string in the ranges
+`tools/data/strings.txt` gives for each section: a zero-terminated string with two letters in a row and
+no lower case, `%`, `/`, `\` or `_` (those are file names, the OS's names and format strings).
+
+The ranges were found from the decompiled code (the strings it hands `game_text`) and by running the
+test scenarios with `A3MX_TEXT_LOG=FILE`, which makes the game write each string a translation hook
+sees, its address and its caller, once each. `python tools/strings.py --survey FILE...` then lists the
+program's strings that no range covers yet. Left out on purpose: the fighters' and stages' names, the
+staff credits' names, and the title's STREET FIGHTER ALPHA3 / MAX.
+
+These ranges are the one place addresses appear, and they are the tool's map of the US program (as
+`tools/asset_layout.py` is of the disc's archives). The game itself never uses them. The Japanese disc's
+program is another build, so it will need its own ranges.
+
+## The project's own text
+
+Our menus' words aren't on the disc either, but they are in our source: a `source FILE` line in a
+section of `tools/data/strings.txt` makes `tools/strings.py` read that C file's string literals (two
+capitals in a row, no lower case, `%`, backslash or `_`; not on log, file or setting-name lines) into
+the section, so EX. SETTING's rows and descriptions are `ex_setting.<name>` and so on. They are drawn
+through `game_text` like the game's (menulist.c's `menu_str`), so the same hook swaps them. A row whose
+text is put together at run time (`1` + `P HEALTH`) has no single string to match yet.
+
+Two layout rules follow the text's length: a heading (font 2, centred on x 0xC0 by its English, as
+OPTION MODE and our pages' titles are) is centred again by its translation's length, and code of ours
+that lays words out by their length asks for the translation's (`translations_text_of`, as PREVIEW's
+PRESS (SELECT) TO JOIN does).
+
+## Text that is a picture
+
+Some of the game's words are pictures, with no string to swap: the MODE MENU's two-line descriptions
+("Experience all the action and / story of the arcade hit !") are one picture per mode. Their English is
+transcribed in `tools/data/pictures.txt` (the only English typed into the repo, since the disc has it
+only as pixels) and copied into `strings.txt` under `[mode_menu]`, ids `mode_menu.<mode>_1` / `_2`.
+
+Text is the standard (Dan, 2026-12-01), in English too: the game's picture is moved out of sight and the
+description's lines are drawn in its place as text (`src/extensions/translations_menu.c`), in the
+language chosen, or in English from `strings.txt` (ENGLISH, or a line the language leaves out): font 1's
+letters (8 x 16, the text's own font sheet), white with a dark grey edge as the pictures' letters are,
+the two lines starting together and centred, as the 2X DRAMATIC BATTLE bar was first drawn, a pixel
+lower than the pictures' lines. Up to 32 letters a line. The game's own picture is shown only with the
+translations feature off (PSP original, `--no-extensions`) or without `strings.txt` (nothing extracted,
+`--no-assets`, which the parity tests use).
+
+`A3MX_DUMP_DESC=FOLDER` writes each description picture the MODE MENU shows as `FOLDER/desc_NN.pgm`,
+which is how they were matched to their modes.
 
 ## How it works
 
@@ -73,13 +150,14 @@ game's own code then draws it exactly as it draws its own.
    address, unchanged.
 
 So an id decides *which* English string a line translates, and the English is matched by its text.
-No address appears in a table or in the code: the same table works wherever the string lives (the
-program's data, an archive loaded anywhere in memory) and in any region whose English is the same.
-The cost is a hash of each string asked for, and only while a language other than English is chosen.
+No address appears in a table or in the game's code: the same table works wherever the string lives
+(the program's data, an archive loaded anywhere in memory, a menu of ours) and in any region whose
+English is the same. The cost is a hash of each string asked for, and only while a language other than
+English is chosen.
 
-Two different strings with the same English get the same translation (the first id's). If that's ever
-wrong for a language, the place drawing one of them can be hooked with its own wrapper that looks up
-by id instead (`translations_by_id`, to come when it's needed).
+Two different strings with the same English get the same translation. If that's ever wrong for a
+language, the place drawing one of them can be hooked with its own wrapper that looks up by id instead
+(`translations_by_id`, to come when it's needed).
 
 ## Hooking a place that draws text
 
@@ -96,7 +174,9 @@ SFA_FUNC_WRAPPED(0880A6CC, game_text, translations_text) {      /* was SFA_FUNC(
 
 /* src/extensions/translations.c */
 int translations_text(Cpu *c, uint32_t a0, int after) {
-    if (!after) c->r[4] = translations_string(a0);               /* the string is the first argument */
+    if (after) return 0;
+    text_log("game_text", a0, c->r[31]);                          /* A3MX_TEXT_LOG */
+    c->r[4] = translations_string(a0);                            /* the string is the first argument */
     return 0;
 }
 ```
@@ -105,10 +185,12 @@ To add a site:
 1. Find the function that receives the string (an argument or a record's field), and declare it
    `SFA_FUNC_WRAPPED(<address>, <name>, translations_<what>)`. Nothing else in the file changes. If the
    file is in the middle of the readable pass, wait for that batch to be merged.
-2. Write `translations_<what>` in `translations.c`: before the call, swap the string for
-   `translations_string(string)`. When the string is a field of a record, swap a copy of the record or
-   restore the field after the call (`after` = 1), so the game's memory stays as it was.
-3. List the site in the table below.
+2. Write `translations_<what>` in `translations.c`: before the call, log the string (`text_log`) and
+   swap it for `translations_string(string)`. When the string is a field of a record, swap a copy of
+   the record or restore the field after the call (`after` = 1), so the game's memory stays as it was.
+3. Give its strings ids: a range in `tools/data/strings.txt` for the program's, or (to come) a reader
+   in `tools/strings.py` for an archive's.
+4. List the site in the table below.
 
 Keep the hooks thin: look up and swap, nothing more. Where the text is laid out (centred, wrapped,
 boxed) the game's own code does it from the new string's length, so a longer translation moves as
@@ -118,17 +200,20 @@ the English would.
 
 | Function | What draws through it | Hooked |
 |---|---|---|
-| 0x0880A6CC `game_text` (`text/queue.c`) | every text a screen asks for in a frame: the menus, their descriptions, the HUD's words, the staff credits | 0.241.0 |
+| 0x0880A6CC `game_text` (`text/queue.c`) | every text a screen asks for in a frame: the menus, their values, the HUD's words, the staff credits, the bios' lines (`PERSONAL DATA`, from the bio archives) | 0.241.0 |
 | 0x088E40D8 `game_text_8` (`network/state.c`) | the network screens' own requests | not yet |
-| the story text (bios, win quotes, intros, endings: the archives' text entries, type 0x00010000) | drawn from the loaded record, not through `game_text` | not yet |
+| the MODE MENU's descriptions (pictures; the bar's words object, kind 0x82) | drawn as text over them, at the end of the text pass (`translations_menu.c`, called from `selectscreen.c`) | 0.245.0 |
+| the story text (win quotes, intros, endings: the archives' text entries, type 0x00010000, 128 bytes a line) | drawn by an object made for each line (`object/screen_steps.c`), not through `game_text` | not yet |
 
 ## Still to do
 
-- The English table from your disc (`tools/extract_assets.py` writing `assets/us/strings.txt`), with
-  the ids made from what each string is, and the sites above it needs.
-- The project's own text (EX. SETTING and the other new menus) as an English table of its own,
-  committed, since it isn't on the disc.
-- EX. DISPLAY's LANGUAGE row listing the files in `assets/translations/`.
+- The story text: a hook on the object that draws a line of it, and `tools/strings.py` reading the
+  archives' text entries (`assets/us/characters/*/win/text/` and the like) into sections per character.
+  The bios' lines already go through `game_text`, so for those only the reader is missing.
+- Our rows put together at run time (EX. FIGHTERS' `1` + `P HEALTH`, its descriptions): a whole string
+  per row, or a lookup of the pieces.
 - Letters the fonts don't have: new glyphs in the font sheets (assets/extensions/fonts/).
-- Text that is a picture (the MODE MENU's descriptions are sprites): drawn as text instead, so it can
-  be translated (Dan, 2026-11-30: "The boxes should always be text").
+- The other pictures with words (the MODE MENU's tiles, OPTION MODE's buttons): drawn as text in a
+  translation as the descriptions are (Dan, 2026-11-30: "The boxes should always be text").
+- The 2X DRAMATIC BATTLE description (EX. MODE MENU, on its own branch) as `mode_menu` lines too, once
+  that branch is merged.

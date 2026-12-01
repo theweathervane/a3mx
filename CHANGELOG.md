@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.245.0
+### For players
+- **ITALIANO:** the game's menus in Italian, the first translation (for testing; the maintainer reads it). Choose it on OPTION MODE > EX. SETTING > EX. DISPLAY > LANGUAGE, which now lists ENGLISH and every file in `assets/translations/`. It covers the text the game itself holds (the menus and their values, OPTION MODE, training, results, rankings, the network screens and the title) and the MODE MENU's descriptions. Not yet: the win quotes, bios, intros and endings, the project's own menus (only their EXIT, ON and OFF change), and the other pictures with words (the MODE MENU's tiles).
+- **The MODE MENU's descriptions are text now, in English too:** on the PSP they are pictures. They are drawn as text in their place, in the language chosen, in the game's own 8 x 16 letters, white with a dark edge (as the 2X DRAMATIC BATTLE bar was first drawn), a pixel lower than the pictures were. The pictures stay with the extensions off (PSP original).
+- **The game's English text** is now written from your disc into `assets/us/strings.txt` (by the build, or `python tools/strings.py`), one id per string, for translations to use. How to add a language: docs/TRANSLATIONS.md.
+- **Our own menus in the language too:** EX. SETTING's pages, their descriptions, SCREEN SETTING's extra rows and PREVIEW's PRESS (SELECT) TO JOIN (centred by its translated length). Not yet: the rows put together from pieces (EX. FIGHTERS' 1P HEALTH and the like).
+- **Headings stay centred** in a translation (OPZIONI and the other titles).
+
+### Technical
+- `tools/strings.py` (new): reads the US program (`work/boot.elf`) and writes `assets/us/strings.txt`, every string in the ranges of `tools/data/strings.txt` (22 sections, 461 strings), the project's own text from our menus' source files (`source` lines: `exsetting.c`, `cheats_unlocks.c`, `screensetting.c`, `filterscreen.c`, `pausefilter.c`, `preview.c`), ids made from the section and the English. `tools/extract_assets.py` runs it; `tools/build.py` runs it again when `tools/data/strings.txt` changes. `--survey` lists logged strings no range covers.
+- `translations.c`: `A3MX_TEXT_LOG=FILE` writes each string a hook sees (address, caller, text), which is how the ranges were found (15 scenarios plus the decompiled code's calls to 0x0880A6CC); the LANGUAGE row's list (`assets/translations/*.txt`) and its choice (`translations_choose`, kept as `language=`).
+- `translations.c`: a font-2 heading centred on x 0xC0 by its English is re-centred by its translation's length; `translations_text_of()` gives our code a string's translation to lay out by (`preview.c`).
+- `exsetting.c`: LANGUAGE is a live row (greyed without a translation or with the feature off).
+- `translations_menu.c` (new): the MODE MENU bar's words object (kind 0x82, picture 0x18 + n at +84) moved out of sight (+22) while `strings.txt` (or the language) has `mode_menu.<mode>_1` / `_2`, the lines drawn from font 1 on page 0x3C after the text pass (`selectscreen.c`); `A3MX_DUMP_DESC=FOLDER` writes the pictures (how the 15 were matched to their modes). `translations_id()` gives an id's translation for such text, or its English from `strings.txt`.
+- `tools/data/pictures.txt` (new): the descriptions' English, transcribed (the only English typed into the repo: the disc has it as pixels), copied into `strings.txt` by `tools/strings.py`; `build.py` rewrites `strings.txt` when either list or the tool changes.
+- `assets/translations/italiano.txt`: 415 lines, one per distinct English string (the game's menus and ours) and the 15 descriptions' 30 lines, written by the project from the English ids (no other translation used). No accented letters in the fonts: accents as apostrophes (DIFFICOLTA').
+- Checked: the title, OPTION MODE's heading, GAME OPTION, PLAYER CONFIG, EX. SETTING's pages, the MODE MENU and the pause in Italian (headless, software renderer); LANGUAGE switching both ways on EX. DISPLAY.
+
 ## 0.244.0
 ### For players
 - **More of the game's code sits with the thing it belongs to:** 2,545 short routine ends (the last steps of the characters', objects' and screens' longer routines) moved out of numbered files into the files for those characters, objects and screens. Nothing plays or looks different.
