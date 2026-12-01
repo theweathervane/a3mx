@@ -23,6 +23,8 @@ How Hyper lays the gauge out (player 1's; read from save states of the running g
   0x365E, 2 wide   CHARGE OK, at x 0, when full
   0x3659, 5 wide   SUPER, at x 65, y -1, when full
 
+Also alpha_gauge.png, alpha2_gauge.png and alpha2g_gauge.png: the ALPHA versions' gauges (alpha_gauge(), alpha2_gauge(), below).
+
 Output: sism_gauge.png (256 x 256, 8-bit RGBA) and sism_gauge.json. For each of red, green, blue a band
 of 72 rows: rows 0 - 23 the gauge empty (swoosh, emblem, the bar's ends, the bar with its fill in the
 outline's colour), 24 - 47 the bar's fill alone, 48 - 71 CHARGE OK and SUPER. In each, the gauge's
@@ -123,7 +125,150 @@ def main():
                    'bands': list(PALETTES), 'band_rows': BAND, 'layer_rows': LAYER, 'origin_row': TOP,
                    'layers': ['empty', 'fill', 'full 0-4'], 'column2': 'fill 0-4', 'bar_x': 32, 'bar_w': 144}, f, indent=1)
     print(f"wrote {a.out}/sism_gauge.png ({W} x {H})")
+    disc_colours(zero9)
+    alpha_gauge(a.out, pen)
+    alpha2_gauge(a.out, pen)
+    alpha2_gauge(a.out, pen, ALPHA2G_SETS, 'alpha2g_gauge.png')
 
+
+# ---------------------------------------------------------------- the ALPHA versions' gauge
+# Hyper's Alpha 1 gauge (its object list in save states of the running game, 2026-11-30): a big level digit,
+# the word LEVEL in two halves, a bar of 9 cells (3 for each of the gauge's 48-wide levels) with an end cap,
+# and MAX over it when it is full; player 1's at x 0x40 - 0xFF. Its colours (object palette 0x1B, MAX's
+# 0x17) change with the level: the sets below were taken from those states (CPS2 0RGB), and their pens
+# 7 - 14 are read again from the user's disc (disc_colours), where they turned out to be the same.
+ALPHA_TILES = ([0x4504, 0x4505, 0x4506, 0x4507, 0x4508, 0x4509, 0x452A, 0x452B, 0x452C, 0x452D, 0x452E, 0x452F,
+                0x4521, 0x4525]
+               + list(range(0x4510, 0x4520)) + [0x4520, 0x4522]
+               + list(range(0x45F0, 0x4600)) + [0x4600, 0x4523]
+               + list(range(0x4610, 0x4620)) + [0x4620, 0x4524]
+               + [d + k for d in (0x4668, 0x4688, 0x46A8, 0x46C8, 0x46E8) for k in (0, 1, 4, 5)]
+               # player 2's own: LEVEL's halves (not mirrored: their own tiles) and the digits' other columns
+               + [0x4500, 0x4501, 0x4502, 0x4503, 0x4526, 0x4527, 0x4528, 0x4529]
+               + [d + k for d in (0x4668, 0x4688, 0x46A8, 0x46C8, 0x46E8) for k in (2, 3, 6, 7)])
+ALPHA_MAX_LETTERS = list(range(0x4581, 0x458A))
+ALPHA_FIXED = [0x0A6, 0xF80, 0xF50, 0x070, 0x004, 0x346]
+ALPHA_SETS = {                       # pen 6 (it pulses in Hyper; one of its values), pens 7 - 14
+    'level0':      [0x645, 0x359, 0x59F, 0x3B5, 0xFD0, 0x96E, 0x87F, 0x78F, 0x69F],
+    'level0_auto': [0x835, 0xA46, 0x59F, 0x59F, 0x59F, 0x96E, 0x87F, 0x78F, 0x69F],
+    'level1':      [0xA34, 0x173, 0x4CF, 0x3D5, 0xFD0, 0x48F, 0x4AF, 0x3CF, 0x3EF],
+    'level2':      [0xE42, 0xC90, 0x3F5, 0x3F5, 0xFD0, 0x3BC, 0x3DA, 0x5F6, 0xAF7],
+    'max':         [0xFC0, 0xFB0, 0xFF3, 0xFF3, 0xFF3, 0xAE2, 0xEE3, 0xFF4, 0xFF9],
+}
+ALPHA_MAX_PALETTE = [0x404, 0xFFF, 0xFFC, 0xFDB, 0xFA9, 0xF86, 0xF64, 0xF33, 0xFFF, 0xFFC, 0xFF9, 0xFD6, 0xFB4, 0xE91, 0xC84]
+# AUTO and its count under the health bar (object palette 0x15): ALPHA's word, ALPHA2's, then 0 - 10, then
+# AUTO crossed out
+ALPHA_AUTO_TILES = ([0x45A3, 0x45A4, 0x45A1, 0x45A2, 0x197D] + [0x18C5 + 0x10 * n for n in range(1, 10)] + [0x197E]
+                    + [0x45A5, 0x45A6])   # then AUTO crossed out, once ALPHA's AUTO is used up
+ALPHA_AUTO_PALETTE = [0x511, 0xFFF, 0xFFB, 0xFE7, 0xFC3, 0xFA2, 0xF80, 0xE60, 0xFFF, 0xFFC, 0xFD8, 0xFB6, 0xF86, 0xF64, 0xF33]
+ALPHA_ROWS = 4                       # atlas rows of 32 tiles for each palette set
+
+
+def alpha_gauge(out, pen):
+    """alpha_gauge.png: ALPHA's (write_atlas: ALPHA_ROWS rows a set)"""
+    write_atlas(out, 'alpha_gauge.png', pen, ALPHA_TILES, ALPHA_SETS, ALPHA_ROWS, ALPHA_MAX_LETTERS, ALPHA_AUTO_TILES)
+
+
+# Pen 6, the gauge's outline (and the level digit's inside), pulses in Hyper: an 8-step cycle for each
+# level from zero9's table (0x08 a step: level 0, level 1, level 2, MAX, MAX again), each step two frames
+# (the maintainer's footage, 2026-11-30). The atlases leave pen 6 out of each colour set's tiles and
+# keep it as a white mask of each tile instead, drawn over them in the step's colour; the colours
+# themselves go in the atlas's last pixel row (x = 8 x cycle + step).
+PULSE = 0xB66504
+PULSES = 5
+pulse_colours = []
+
+
+def write_atlas(out, name, pen, tiles, sets, set_rows, max_letters, auto_tiles, flash_tiles=()):
+    """512 x 512: for each palette set (in the sets' order) set_rows rows of the tiles, 32 to a row, without
+    pen 6; then a row of MAX's letters in their own colours; then a row of the AUTO tiles; then set_rows
+    rows of the tiles' pen 6 in white (the pulse's mask); then a row of flash_tiles' fill (all but pen 5,
+    the outline) in white; the pulse colours in the last pixel row"""
+    w, h = 512, 512
+    rows = [bytearray(w * 4) for _ in range(h)]
+    rgb = lambda c: ((c >> 8 & 15) * 17, (c >> 4 & 15) * 17, (c & 15) * 17)
+
+    def put(t, x0, y0, colours, only=None, skip=None):
+        for y in range(16):
+            for x in range(16):
+                p = pen(t, x, y)
+                if p == TRANSPARENT or (only is not None and p != only) or (skip is not None and p == skip):
+                    continue
+                rows[y0 + y][4 * (x0 + x): 4 * (x0 + x) + 4] = bytes((*rgb(colours[p] if colours else 0xFFF), 255))
+
+    for k, lv in enumerate(sets.values()):
+        for i, t in enumerate(tiles):
+            put(t, 16 * (i % 32), 16 * (k * set_rows + i // 32), ALPHA_FIXED + lv, skip=6)
+    base = len(sets) * set_rows
+    for i, t in enumerate(max_letters):
+        put(t, 16 * i, 16 * base, ALPHA_MAX_PALETTE)
+    for i, t in enumerate(auto_tiles):
+        put(t, 16 * i, 16 * (base + 1), ALPHA_AUTO_PALETTE)
+    for i, t in enumerate(tiles):
+        put(t, 16 * (i % 32), 16 * (base + 2 + i // 32), None, only=6)
+    for i, t in enumerate(flash_tiles):
+        for y in range(16):
+            for x in range(16):
+                p = pen(t, x, y)
+                if p not in (TRANSPARENT, 5):
+                    rows[16 * (base + 2 + set_rows) + y][4 * (16 * i + x): 4 * (16 * i + x) + 4] = bytes((255, 255, 255, 255))
+    for k, c in enumerate(pulse_colours):
+        rows[h - 1][4 * k: 4 * k + 4] = bytes((*rgb(c), 255))
+    png_rgba(os.path.join(out, name), w, h, rows)
+    print(f"wrote {out}/{name} ({w} x {h})")
+
+# Hyper's Alpha 2 gauge (ALPHA2, ALPHA2 Gold and the Classical ones): a "flame" bar of 9 cells (3 a level)
+# between two caps, the level's digit, LEVEL and MAX; player 1's at x 0x46 - 0xFB. ALPHA2's palette sets are
+# Alpha 1's (pens 1 - 2, which differ, are not in these tiles); Gold has its own (alpha2g_gauge.png). Each cell has
+# its own tiles: empty (n = 0), n pixels filled from the middle (base + n), full; and a "done" tile once
+# its level is full. Hyper alternates two dither phases of the empty tiles (0x45x0 / 0x46x0): one is used.
+ALPHA2_TILES = ([0x4561, 0x4562, 0x45EF, 0x45E8] + list(range(0x45E9, 0x45EF)) + [0x454A, 0x454B]
+                + list(range(0x454C, 0x4550))
+                + [g + n for g in (0x4630, 0x4650, 0x4670, 0x4690, 0x46B0, 0x46D0) for n in range(16)]
+                + [0x4540, 0x4560, 0x4580, 0x45A0, 0x45C0, 0x45E0]
+                + list(range(0x43A6, 0x43AD)))   # ALPHA2G, the Classical versions' writing in place of a gauge
+ALPHA2_SETS = dict(ALPHA_SETS, spare=ALPHA_SETS['max'])
+# Gold's own colours by level (the maintainer's ALPHA2 Gold states, 2026-11-30); on AUTO as level 0
+ALPHA2G_SETS = {
+    'level0':      [0xA34, 0x636, 0xFD0, 0x530, 0x530, 0xF40, 0xF60, 0xF80, 0xF90],
+    'level0_auto': [0x835, 0xA46, 0x59F, 0x59F, 0x59F, 0x96E, 0x87F, 0x78F, 0x69F],   # AUTO's, as every version's (Hyper's state of ALPHA2 on AUTO)
+    'level1':      [0xA34, 0xA36, 0x0DF, 0xFD0, 0x530, 0xF70, 0xF90, 0xFA0, 0xFC0],
+    'level2':      [0x935, 0xC22, 0x0BF, 0x0DF, 0xFD0, 0xFA0, 0xFC0, 0xFD4, 0xFE5],
+    'max':         [0xFC0, 0xF20, 0x09F, 0x0BF, 0x0DF, 0xFC0, 0xFD3, 0xFE6, 0xFF9],
+    'spare':       [0xFC0, 0xF20, 0x09F, 0x0BF, 0x0DF, 0xFC0, 0xFD3, 0xFE6, 0xFF9],
+}
+ALPHA2_ROWS = 4
+# After a super, Hyper's ALPHA2 bar flashes full, white then cream (0xFFF / 0xFFC), 4 frames each, for 36
+# frames, 4 frames after the gauge empties (the maintainer's footage, 2026-11-30): the full cells' fill as a
+# white mask, drawn in those colours over the full cells
+ALPHA2_FLASH = [0x4540, 0x4560, 0x4580, 0x45A0, 0x45C0, 0x45E0]
+ALPHA2_AUTO_TILES = [0x45A1, 0x45A2]
+ALPHA2_MAX_LETTERS = list(range(0x4541, 0x454A))
+# The gauges' colours for each level are on the disc (zero9, 32 bytes a row, pen 5 first): the sets'
+# pens 7 - 14 are read from there (disc_colours). Pen 6, the outline, pulses while Hyper runs and has no
+# table: its value in the sets above is one seen in the maintainer's states.
+GAUGE_ROWS = {'level0': 0x692200, 'level0_auto': 0x6921A0, 'level1': 0x692220, 'level2': 0x692240, 'max': 0x692260}
+GOLD_ROWS = {'level0': 0x692280, 'level0_auto': 0x6921A0,   # (AUTO's one level: the same row for every version)
+             'level1': 0x6922A0, 'level2': 0x6922C0, 'max': 0x6922E0,
+             'spare': 0x6922E0}
+
+
+def disc_colours(zero9):
+    """the sets' pens 7 - 14 from zero9's tables; a warning where they differ from the values kept here"""
+    def row(at): return list(struct.unpack_from('<15H', zero9, at - ZERO9_LOAD))
+    for sets, where in ((ALPHA_SETS, GAUGE_ROWS), (ALPHA2G_SETS, GOLD_ROWS)):
+        for name, at in where.items():
+            pens = [c & 0xFFF for c in row(at)[2:10]]
+            if pens != sets[name][1:]:
+                print(f"note: {name} at {at:#x} on the disc differs from the kept colours: the disc's are used")
+            sets[name][1:] = pens
+    ALPHA2_SETS.update({k: list(v) for k, v in ALPHA_SETS.items()}, spare=list(ALPHA_SETS['max']))
+    pulse_colours[:] = [c & 0xFFF for c in struct.unpack_from('<%dH' % (8 * PULSES), zero9, PULSE - ZERO9_LOAD)]
+
+
+def alpha2_gauge(out, pen, sets=ALPHA2_SETS, name='alpha2_gauge.png'):
+    """alpha2_gauge.png (and Gold's alpha2g_gauge.png): ALPHA2's (write_atlas: ALPHA2_ROWS rows a set)"""
+    write_atlas(out, name, pen, ALPHA2_TILES, sets, ALPHA2_ROWS, ALPHA2_MAX_LETTERS, ALPHA2_AUTO_TILES, ALPHA2_FLASH)
 
 if __name__ == '__main__':
     main()

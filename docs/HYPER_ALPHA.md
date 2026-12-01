@@ -72,6 +72,7 @@ the fighter's flags at +792, set for the round by 0x08865540 (wrapped):
 | ALPHA | chain combos on the ground (S-ISM C's chains) | done |
 | ALPHA2, ALPHA2G | custom combos: ability 0x80, a punch and the kick of its strength with half a gauge, as V-ISM's | done |
 | ALPHA2GC | CLASSICAL (+431); it keeps A-ISM from GUARD SELECT for now | done, ISM to check |
+| Shin Akuma | (Akuma with SELECT held, as the game picks him; Hyper holds START) ALPHA SELECT offers ALPHA2, ALPHA2G and ALPHA3 only: Alpha 1 had no Shin Akuma. Hyper's versions 0x54 / 0x74, whose blocks sit with Akuma's (the maintainer, 2026-11-30) | done |
 | ALPHA2C | Zangief and Dhalsim only: Alpha 2's own Classical versions (Hyper's 0x55 / 0x56, which its own menu never reaches; the maintainer, 2026-11-29). In ALPHA SELECT between ALPHA2 and ALPHA2G, shown as ALPHA2 in blue there and on the VS screen. CLASSICAL, as ALPHA2GC | done |
 
 **Each version's move list.** A move a version doesn't have never has its command entered: the game's
@@ -80,7 +81,7 @@ move's own command slot (+0x350 on, 8 bytes a move) and the command's number, so
 slot name the move (`NO_MOVE` in `anthology_rules.c`). The supers Alpha 3 added are removed from every older version: Ryu's Metsu Shoryuken, Ken's Shippu
 Jinraikyaku and Guy's Bushin Musou Renge (checked against SuperCombo Wiki's Alpha, Alpha 2 and Alpha 3 move
 lists; 0.191.0's first pass also took Sagat's Tiger Raid and Dan's Hissho Buraiken from ALPHA, which Alpha 1
-had: put back). Alpha 3's new Steel Rain (Rolento, qcf qcf + K, slot 0x368) and Yagura Reverse (Sodom, reverse dragon + K, slot 0x390) too. Still to tie to its slot: Sagat's Angry Charge. Moves the older games have that Alpha 3 lacks are still to come.
+had: put back). Alpha 3's new Steel Rain (Rolento, qcf qcf + K, slot 0x368) and Yagura Reverse (Sodom, reverse dragon + K, slot 0x390) too. And Sagat's Angry Charge (qcf + the taunt button, slot 0x388). Moves the older games have that Alpha 3 lacks are still to come.
 
 **Each version's numbers.** Hyper keeps every version's attack records in Alpha 3's numbering: a record's
 number is the same attack in each version (the normals' and specials' animation lists point at the same
@@ -88,10 +89,48 @@ record numbers in Alpha 3, Alpha and Alpha 2), and a record is Alpha 3's 32 byte
 (this game's records are the arcade's 32, +20 halved). So `tools/anthology_numbers.py` (run by the
 launcher's Anthology import) writes, for each of the 58 versions, the records whose numbers differ from
 the character's Alpha 3 ones into `assets/us/anthology/versions/numbers.bin`: for now the damage level
-(+8, which the game turns into damage through its table at 0x08A1C0C8), 4,995 of them. A version's fighter
+(+8, which the game turns into damage through its table at 0x08A1C0C8) and the stun (+12, what a hit adds
+to the dizzy gauge, 0x08872080). A version's fighter
 gets its own copy of its ISM's attack records with those laid over (0x08862D88 wrapped, +224), so an Alpha 3
 fighter of the same character keeps the game's. Alpha Ryu's standing jab is level 4 where Alpha 3's is 6,
-for example. Still Alpha 3's: stun, hit stop, boxes and the moves' own frames.
+for example. Still Alpha 3's: hit stop, reactions, boxes and the moves' own frames.
+
+**Each version's gauge.** The older versions show Hyper's own gauges in place of this game's, read from
+the object list in save states of the running game (the maintainer's, 2026-11-30) and drawn from
+`assets/us/anthology/hud/alpha_gauge.png` and `alpha2_gauge.png`, which `tools/anthology_hud.py` (the
+Anthology import) makes from Hyper's HUD tiles on the user's disc. Hyper makes the gauges' colours while
+it runs, by the level, so those are kept in the tool, taken from the states.
+- ALPHA: Alpha 1's gauge, the big level digit, LEVEL and a 9-cell bar from the middle out (3 cells a level of
+  48), MAX over it when full. On AUTO: one level only (the meter stops at 48), the bar filling three times
+  as fast, and AUTO with the blocks left under the health bar.
+- ALPHA2, ALPHA2C, ALPHA2G, ALPHA2GC: Alpha 2's flame gauge, the same 0 - 144 in 9 cells, each cell its own
+  tiles (empty, filled by the pixel, full, and "done" once its level is full), the level's digit, LEVEL and
+  MAX. Gold has its own colours at every level (`alpha2g_gauge.png`; on AUTO, before it is full, its level
+  0's). On AUTO one level, as ALPHA's, and AUTO (no count) under the health bar. Hyper alternates two
+  dither phases of the empty cells; one is used.
+- The Classical versions (ALPHA2C, ALPHA2GC) have no super gauge: as in Hyper, the version is written in its
+  place instead, ALPHA2 or ALPHA2G in green (tiles 0x43A6 -, at Hyper's (0x50, 0xD8); player 2's at the right).
+- No version but ALPHA3 has a guard gauge (the older games had no guard crush): it is as EX. FIGHTERS >
+  GUARD OFF makes it (the maintainer, 2026-11-30): the guard damage kept at 0 after each hit, and the HUD's
+  plain bar in place of the gauge (anthology_guard_off, object/hud.c).
+- AUTO under the health bar comes in with the top of the HUD at the fight's start (element 0x234's y), and
+  once ALPHA's 10 blocks are used it is crossed out (Hyper's tiles 0x45A5 - 0x45A6, at x 0x88) with no count.
+- Both gauges pulse as Hyper's do: pen 6 (the outline, and the level digit's inside) steps through an
+  8-colour cycle for its level (zero9's table at 0xB66504: level 0 and 1, level 2, MAX), a step every two
+  frames (timed from the maintainer's footage, 2026-11-30). The atlases keep pen 6 as a white mask, drawn
+  over each tile in the step's colour; the cycles are in their last pixel row.
+- A custom combo (the gauge going down a little each frame) shows the ALPHA2 gauge empty, and from 4 frames
+  on its bar flashes full for 36 frames, white then cream, 4 frames each (the maintainer's footage and word,
+  2026-11-30; the atlas keeps the full cells' fill as a white mask, drawn in those colours).
+- A super (the gauge down by half a level or more at once) darkens our gauges and AUTO to about 60 % from 3
+  frames on, for 36 frames, as Hyper darkens its HUD (the maintainer's ALPHA super footage); the pause
+  halves them, as the game does its own HUD.
+- Free Battle (and so the PREVIEW fights, which are Free Battle) offers no ALPHA SELECT: its fighters
+  play ALPHA3 with the game's VS labels, whatever was last chosen in Arcade.
+- Memory: the gauge and select pictures are held past the PSP's 32 MB (`rt_alloc_ext`, 0x0A000000 -
+  0x0C000000), never in the game's own memory. The game has only about 300 KB free above its heap, and
+  needs 128 KB of it to start a task (a screen fade): with our 512 KB pictures there, the Arcade select
+  after a PREVIEW fight waited for a fade that could not start (a black screen with the music on).
 
 ## What Hyper is (from the footage, the maintainer and community documentation)
 

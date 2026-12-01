@@ -32,6 +32,7 @@ extern int rt_widescreen;   /* WIDE NATIVE: extensions/widescreen.c (extensions_
 extern int sprite_grid_clip_x;                     /* sprite_grid.c */
 int hud_health_solid(void);                         /* HEALTH GRADIENT OFF (above) */
 int hud_guard_off(int side);                        /* EX. FIGHTERS GUARD OFF (part_guard; extensions/cheats_unlocks.c) */
+int anthology_guard_off(int side);                  /* an older ALPHA version's side: as GUARD OFF (extensions/anthology_rules.c) */
 extern float sprite_grid_clip_lo, sprite_grid_clip_hi;
 
 #include "../guest_mem.h"
@@ -201,7 +202,7 @@ static void place_bar(gaddr bar, gaddr mark, uint16_t picture) {
     *B(bar + E_LIST) = *B(mark + E_LIST); *H(bar + E_PICTURE) = picture;
 }
 static void part_guard(Cpu *c, gaddr o) {
-    int any = 0, off1 = hud_guard_off(0), off2 = hud_guard_off(1);
+    int any = 0, off1 = hud_guard_off(0) || anthology_guard_off(0), off2 = hud_guard_off(1) || anthology_guard_off(1);
     int g1 = S16(BATTLE + 56) == 0 && can_guard(FIGHTER_1);
     int g2 = S16(BATTLE + 56) == 0 && can_guard(FIGHTER_2);
     if (g1 && off1) place_bar(o + 0x674, o + 0x634, 0x16C);

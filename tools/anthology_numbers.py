@@ -16,10 +16,11 @@ What it reads on the Anthology disc (SLUS-21317; docs/HYPER_ALPHA.md):
        to the version's block of lists; the block's first word points at five s16 offsets, the fifth
        (+8) the attack records: 40 bytes each.
 
-What is taken, for now: the damage level (+8: the game turns it into damage through its own table by
-character, 0x08A1D0C8), the one number whose meaning is certain and the one that differs most. Records
+What is taken, for now, the two numbers whose meaning is certain: the damage level (+8: the game turns
+it into damage through its table at 0x08A1C0C8) and the stun (+12: what a hit adds to the dizzy gauge,
+fighter_fill_gauge_700 0x08872080). Records
 that don't exist in the version or past this game's own (entry 10 of the character's 06_data in
-assets/us), and the records' other fields (stun, hit stop, boxes), are left as Alpha 3's.
+assets/us), and the records' other fields (hit stop, reaction, boxes), are left as Alpha 3's.
 
 Output: numbers.bin:
   "A3MXNUM1", u16 versions, then for each: u8 Hyper's version number, u8 the character (Alpha 3's
@@ -38,7 +39,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZERO9, ZERO9_LOAD = 544, 0x1F0000
 RECORDS_TABLE = 0x6A6BD4
 RECORD = 40
-FIELDS = (8,)                 # the damage level
+FIELDS = (8, 12)              # the damage level, the stun (fighter_fill_gauge_700 0x08872080: the dizzy gauge +700)
 MAX_RECORDS = 255
 
 # Hyper's version numbers and their characters (Alpha 3's numbering)
@@ -46,6 +47,8 @@ ALPHA = range(0x00, 0x0D)                                   # Alpha: 0x30 +
 ALPHA2 = range(0x00, 0x12)                                  # Alpha 2: 0x40 +, Gold: 0x60 +
 CLASSICAL = {0x75: 0x10, 0x76: 0x0F, 0x78: 0x0A, 0x79: 0x0B, 0x7A: 0x01, 0x7B: 0x00, 0x7C: 0x04,   # Gold's
              0x55: 0x10, 0x56: 0x0F}                                                               # Alpha 2's
+SHIN_AKUMA = {0x54: 0x24, 0x74: 0x24}   # Alpha 2's and Gold's Shin Akuma (Hyper: Akuma with START held; their
+                                        # blocks sit with Akuma's, between Alpha's 0x32 and Alpha 2's 0x42)
 
 
 def versions():
@@ -53,6 +56,7 @@ def versions():
     for ch in ALPHA2: yield 0x40 + ch, ch
     for ch in ALPHA2: yield 0x60 + ch, ch
     for v, ch in CLASSICAL.items(): yield v, ch
+    for v, ch in SHIN_AKUMA.items(): yield v, ch
 
 
 def main():

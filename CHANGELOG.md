@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.236.0
+### For players
+- **Hyper's own gauges for the ALPHA versions** (EX. ANTHOLOGY > ALPHA SELECT, needs the Anthology disc import): in place of Alpha 3's gauge, each older version shows the gauge Hyper Street Fighter Alpha gives it, taken from your disc:
+  - **ALPHA:** Alpha 1's gauge, its big level digit, LEVEL and MAX; on AUTO one level only, with "AUTO 10" counting the blocks left under the health bar, crossed out once they are used up.
+  - **ALPHA2, ALPHA2G:** Alpha 2's gauge, Gold in its own colours; on AUTO one level, in AUTO's colours, with AUTO under the health bar.
+  - **Classical (ALPHA2C, ALPHA2GC):** no gauge, the version written in its place, as Hyper does.
+  - The gauges pulse, dim during a super and in the pause, and Alpha 2's bar flashes during a custom combo, all timed from Hyper's own footage. Player 2's side is drawn as Hyper draws it, not just mirrored.
+- **The older versions have no guard gauge**, as GUARD OFF (no guard crush), and on AUTO their super meter stops at one level, as in Hyper.
+- **Shin Akuma** (SELECT held on Akuma): ALPHA SELECT now offers ALPHA2, ALPHA2G and ALPHA3 (Alpha 1 had no Shin Akuma), with each version's own numbers.
+- **Each version's stun** now comes from Hyper too (with its damage, since 0.198.0), and Sagat's Angry Charge (Alpha 3's) is gone from the older versions.
+- **Fixed:** PREVIEW and Free Battle fighters no longer take the version last chosen in Arcade (on the VS screen too).
+
+### Technical
+- `src/extensions/anthology_select.c`: the ALPHA gauges drawn from atlases (`AlphaAtlas`: `alpha_gauge.png`, `alpha2_gauge.png`, `alpha2g_gauge.png`, held past 32 MB with `rt_alloc_ext`), tile by tile as Hyper's object list places them (read from save states of the running game: x, tile, attributes; player 2's own tiles); pen 6 (outline) as a white mask drawn in the pulse's colour; dimming and flash by the gauge's change; the Classical writing; `anthology_fighter_choice` is ALPHA3 in Free Battle (mode 16).
+- `tools/anthology_hud.py`: the atlases from X_DATA 546's tiles with colours from zero9's own tables (levels 0x6921A0 - 0x6922E0, the pulse 0xB66504); `tools/anthology_numbers.py`: the stun (+12) and Shin Akuma's versions (0x54 / 0x74); `tools/build.py` redoes the Anthology import when it makes something new (a revision in its stamp).
+- `anthology_rules.c`: the guard as GUARD OFF (`anthology_guard_off` in object/hud.c's `part_guard`, guard damage kept at 0), AUTO's meter stops at 48, the version labels' fallback.
+- docs/HYPER_ALPHA.md: each version's gauge, the AUTO and guard rules, the pulse, flash and dimming, and what they were read from.
+- Checked headless (software renderer) against the maintainer's save states and videos; the black-screen route (Arcade, PREVIEW, Arcade) reaches the select.
+
 ## 0.235.0
 ### For players
 - **More of the code made readable:** the sound. That covers the routines that play the fighters' voices, the menus' cues and the announcer, the game's queue of sound requests, the sound's thread, and the sound engine's voices and sequences. Nothing sounds different.

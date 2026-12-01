@@ -370,8 +370,9 @@ def anthology_import(iso, env):
         say('\n==> Anthology disc: %s not found, nothing imported' % iso)
         return
     st = os.stat(iso)
-    want = '%s\n%d %d\n' % (os.path.abspath(iso), st.st_size, int(st.st_mtime))
-    if (os.path.isfile(os.path.join(out, 'walkback.json')) and os.path.isfile(os.path.join(hud, 'sism_gauge.png'))
+    ANTHOLOGY_IMPORT = 9   # raised when the import makes something new: an older import is then done again
+    want = '%s\n%d %d\nimport %d\n' % (os.path.abspath(iso), st.st_size, int(st.st_mtime), ANTHOLOGY_IMPORT)
+    if (os.path.isfile(os.path.join(out, 'walkback.json')) and os.path.isfile(os.path.join(hud, 'alpha2g_gauge.png'))
             and os.path.isfile(os.path.join(versions, 'numbers.bin')) and os.path.isfile(stamp) and open(stamp).read() == want):
         say('\n==> Anthology disc: extra content already imported')
         return

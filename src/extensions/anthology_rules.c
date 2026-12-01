@@ -96,10 +96,16 @@ int anthology_round_behaviour(Cpu *c, uint32_t g, int after) {
     return 0;
 }
 
-/* 0x0886CA2C (fighter, amount): S-ISM D's meter doesn't move. */
+/* 0x0886CA2C (fighter, amount): S-ISM D's meter doesn't move. An older version on AUTO guard has one
+   level only, as in Hyper (its save states: the gauge stops at 48, with MAX): afterwards its meter is
+   kept to 48. */
+#define AUTO_GAUGE_TOP 48
 int anthology_meter_gain(Cpu *c, uint32_t f, int after) {
     (void)c;
-    return !after && sism_of(f) == SISM_D;
+    if (!after) return sism_of(f) == SISM_D;
+    AnthologyChoice ch = choice_of(f);
+    if (ch.guard && ch.version != V_ALPHA3 && (int16_t)RH(f + 366) > AUTO_GAUGE_TOP) WH(f + 366, AUTO_GAUGE_TOP);
+    return 0;
 }
 
 /* 0x0886C6EC (fighter): enough gauge for a super? Not for S-ISM D. */
@@ -184,8 +190,13 @@ int anthology_input_edges(Cpu *c, uint32_t f, int after) {
    - ALPHA2, ALPHA2G: custom combos, flag 0x80 (0x0886A1E4: a punch and the kick of its strength with
      half a gauge, as V-ISM's).
    - ALPHA: chain combos on the ground (chains(), with S-ISM C's).
-   - ALPHA2GC: CLASSICAL (+431), as the Classical versions were. */
+   - ALPHA2GC: CLASSICAL (+431), as the Classical versions were.
+   - Every older version: no guard gauge (the older games had no guard crush): as EX. FIGHTERS > GUARD
+     OFF does it (cheats_unlocks.c): its guard damage (+0x22D) kept at 0 after each hit (so never a crush),
+     and the HUD's plain bar in place of the gauge's marks (anthology_guard_off, object/hud.c; the
+     maintainer, 2026-11-30). */
 #define F_ABILITIES 792
+#define F_GUARD_DAMAGE 0x22D
 #define AB_AUTO_GUARD   0x20u
 #define AB_CUSTOM_COMBO 0x80u
 #define AUTO_BLOCKS 10
@@ -206,6 +217,11 @@ int anthology_abilities(Cpu *c, uint32_t f, int after) {
     auto_blocks[k] = 0;
     rt_log("anthology: fighter %#x version %d%s: abilities %#x", f, ch.version, ch.guard ? " AUTO" : "", RW(f + F_ABILITIES));
     return 0;
+}
+
+/* object/hud.c: an older version's side shows the guard gauge as GUARD OFF does (its plain bar) */
+int anthology_guard_off(int side) {
+    return side >= 0 && side <= 1 && choice_of(FIGHTER0 + FIGHTER_SIZE * (uint32_t)side).version != V_ALPHA3;
 }
 
 /* after a hit landed: an ALPHA fighter's block made without holding back counts against its AUTO guard */
@@ -234,7 +250,7 @@ static void parry_show(Cpu *c, uint32_t d) {
 /* 0x08870A24 (attacker or its fireball, defender, hit): a hit landing. An S-ISM B defender parries it. */
 int anthology_hit_land(Cpu *c, uint32_t x, int after) {
     static uint32_t defender;
-    if (!after) defender = c->r[5]; else { auto_guard_count(defender); return 0; }
+    if (!after) defender = c->r[5]; else { auto_guard_count(defender); if (choice_of(defender).version != V_ALPHA3 && slot_of_fighter(defender) >= 0) WB(defender + F_GUARD_DAMAGE, 0); return 0; }
     uint32_t d = c->r[5], h = c->r[6];
     int k = slot_of_fighter(d);
     if (k < 0 || sism_of(d) != SISM_B) return 0;
@@ -358,13 +374,14 @@ typedef struct { int8_t character; uint16_t slot; uint8_t versions; } NoMove;   
 /* The supers Alpha 3 added, which none of the older games had (checked against SuperCombo Wiki's Alpha,
    Alpha 2 and Alpha 3 move lists, 2026-11-29). The slots come from each character's command list in the
    PSP program (the motion checked with each slot). Still to come: moves Alpha 3 added for others whose
-   slots aren't yet tied to a move for certain (Sagat's Angry Charge: qcf + the taunt button), specials, and the older games' own moves. */
+   slots aren't yet tied to a move for certain, specials, and the older games' own moves. */
 static const NoMove NO_MOVE[] = {
     { 0x00, 0x388, OLDER },          /* Ryu: Metsu Shoryuken (qcf, qcf + K) */
     { 0x01, 0x388, OLDER },          /* Ken: Shippu Jinraikyaku (qcb, qcb + K) */
     { 0x07, 0x350, OLDER },          /* Guy: Bushin Musou Renge */
     { 0x0E, 0x368, OLDER },          /* Rolento: Steel Rain (qcf, qcf + K) */
     { 0x06, 0x390, OLDER },          /* Sodom: Yagura Reverse (reverse dragon motion + K) */
+    { 0x0B, 0x388, OLDER },          /* Sagat: Angry Charge (qcf + the taunt button: command 0x22, checked by 0x08868640) */
     { -1, 0, 0 }
 };
 int anthology_command(Cpu *c, uint32_t f, int after) {
@@ -397,7 +414,7 @@ int anthology_command(Cpu *c, uint32_t f, int after) {
 
    Hyper keeps each version's attack records in Alpha 3's layout (a record's number is the same attack in
    every version), so its numbers go over this game's Alpha 3 records one by one. tools/anthology_numbers.py
-   writes the ones that differ (for now the damage level, +8) from the user's disc into
+   writes the ones that differ (for now the damage level, +8, and the stun, +12) from the user's disc into
    assets/us/anthology/versions/numbers.bin. The fighter's attack records come with its ISM's data
    (0x08862D88, wrapped: +224); a version's fighter gets its own copy of them, its numbers laid over, so
    the other fighter (the same character, Alpha 3) keeps the game's. */
@@ -440,8 +457,8 @@ static int hyper_version(int version, int character) {
     static const int8_t gold_classical[0x11] = { 0x7B, 0x7A, -1, -1, 0x7C, -1, -1, -1, -1, -1, 0x78, 0x79, -1, -1, -1, 0x76, 0x75 };
     switch (version) {
     case V_ALPHA:    return character <= 0x0C ? 0x30 + character : -1;
-    case V_ALPHA2:   return character <= 0x11 ? 0x40 + character : -1;
-    case V_ALPHA2G:  return character <= 0x11 ? 0x60 + character : -1;
+    case V_ALPHA2:   return character <= 0x11 ? 0x40 + character : character == 0x24 ? 0x54 : -1;   /* (0x24 Shin Akuma) */
+    case V_ALPHA2G:  return character <= 0x11 ? 0x60 + character : character == 0x24 ? 0x74 : -1;
     case V_ALPHA2GC: return character <= 0x10 && gold_classical[character] >= 0 ? (uint8_t)gold_classical[character] : -1;
     case V_ALPHA2C:  return character == 0x10 ? 0x55 : character == 0x0F ? 0x56 : -1;
     }
@@ -473,4 +490,20 @@ int anthology_ism_data(Cpu *c, uint32_t f, int after) {
     WW(f + F_ATTACKS, copies[k]);
     rt_log("anthology: fighter %#x Hyper version %#x: %d numbers over its attack records", f, v, e->n);
     return 0;
+}
+
+/* ---------------------------------------------------------------- the versions' HUD label
+
+   Until Hyper's own ALPHA gauges are drawn, a version's fighter keeps the game's A-ISM gauge with a small
+   label by it: the version, and ALPHA's AUTO blocks left (anthology_select.c draws it). 0 when the
+   fighter plays no older version. */
+int anthology_version_label(uint32_t f, const char **version, int *auto_left) {
+    static const char *const names[] = { NULL, "ALPHA", "ALPHA2", "ALPHA2G", "ALPHA2G", "ALPHA2" };
+    int k = slot_of_fighter(f);
+    if (k < 0) return 0;
+    AnthologyChoice ch = choice_of(f);
+    if (ch.version == V_ALPHA3 || ch.version < 0 || ch.version > V_ALPHA2C) return 0;
+    *version = names[ch.version];
+    *auto_left = !ch.guard ? -1 : ch.version == V_ALPHA ? AUTO_BLOCKS - auto_blocks[k] : -2;   /* -2: AUTO without a count */
+    return 1 + (ch.version == V_ALPHA2GC || ch.version == V_ALPHA2C);   /* 2: a Classical version (blue) */
 }

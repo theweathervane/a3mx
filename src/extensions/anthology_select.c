@@ -104,6 +104,7 @@ static const int8_t sism_ism[4] = { 0, -1, -1, 0 };      /* green A, blue X, pin
 static int base_character(int ch) { return ch == 0x12 ? 0x04 : ch == 0x13 ? 0x11 : ch == 0x14 ? 0x06 : ch; }   /* the X-ISM ones */
 static int has_version(int ch, int v) {
     int b = base_character(ch);
+    if (b == 0x24) return v == V_ALPHA3 || v == V_ALPHA2 || v == V_ALPHA2G;   /* Shin Akuma: Alpha 2's and Gold's (Hyper's 0x54 / 0x74), no Alpha 1 one */
     switch (v) {
     case V_ALPHA3: return 1;
     case V_ALPHA: return b >= 0 && b <= 0x0C;                         /* Hyper's 0x30 - 0x3C */
@@ -401,11 +402,11 @@ static Boxed *box_of(uint32_t me) {
 /* strings of ours the text queue can point at */
 static uint32_t pool;
 static uint32_t gtext(const char *s) {
-    static const char *key[16]; static uint32_t at[16]; static int n; static uint32_t used;
+    static const char *key[48]; static uint32_t at[48]; static int n; static uint32_t used;
     for (int i = 0; i < n; i++) if (key[i] == s) return at[i];
-    if (!pool && !(pool = rt_alloc(0x200, 1, 16, "anthology select text"))) return 0;
+    if (!pool && !(pool = rt_alloc(0x400, 1, 16, "anthology select text"))) return 0;
     size_t len = strlen(s) + 1;
-    if (n == 16 || used + len > 0x200) return 0;
+    if (n == 48 || used + len > 0x400) return 0;
     memcpy(HOST(pool + used), s, len); key[n] = s; at[n] = pool + used; n++; used += (uint32_t)((len + 3) & ~3u);
     return at[n - 1];
 }
@@ -513,6 +514,10 @@ static void box_text(Cpu *c, uint32_t s, int x, int y, int colour);
    ("ism_presentation_"): each part checks its own switch, and with neither it does nothing. */
 #define BOX_COLOURS 0x08A2BA78u
 #define TC_YELLOW   3                           /* the text colour nearest I-ISM's yellow */
+#define VLABEL_X0   64                          /* the versions' label over the gauge (text units) */
+#define VLABEL_X1   232
+#define VLABEL_Y    196
+#define VLABEL_AUTO_DX 56
 static uint32_t kept_ism_name, kept_ism_slot, kept_colour_at; static uint8_t kept_colour;
 int ism_presentation_bselect_box(Cpu *c, uint32_t me, int after) {
     if (after) {
@@ -1305,6 +1310,7 @@ static void palette_label(uint32_t pal, int lc) {
 /* the player's label: which (L_*, -1 none) and its colour (LC_*) */
 static int label_for(uint32_t fighter, int *lc) {
     if (fighter < FIGHTER(0) || (fighter - FIGHTER(0)) % 0x498u || (fighter - FIGHTER(0)) / 0x498u > 3) return -1;
+    if ((int8_t)RB(GAME + G_MODE) == 16) return -1;     /* Free Battle and the PREVIEW fights: nobody chose (anthology_fighter_choice) */
     int version = V_ALPHA3, sism = 0;
     Boxed *b = &bx[(fighter - FIGHTER(0)) / 0x498u];
     int slot = (int8_t)RB(fighter + F_SLOT);
@@ -1358,7 +1364,7 @@ static void labels_check(void) {
 /* ================================================================ The choices, for the fight
  * Each fighter's version, S-ISM and guard as its player chose them (the gameplay's rules read these):
  * in Survival and Training by the fighter's own box, elsewhere by its side's select. A fighter nobody
- * chose for (the computer, or with ALPHA SELECT off) is ALPHA3 with no S-ISM: the game as it is. */
+ * chose for (the computer, or with ALPHA SELECT off, or in Free Battle) is ALPHA3 with no S-ISM: the game as it is. */
 typedef struct { int version, sism, guard; } AnthologyChoice;     /* sism 0 none, 1 - 4 green, blue, pink, red */
 AnthologyChoice anthology_fighter_choice(uint32_t me) {
     AnthologyChoice r = { V_ALPHA3, 0, 0 };
@@ -1368,6 +1374,7 @@ AnthologyChoice anthology_fighter_choice(uint32_t me) {
         if (b && b->phase == P_DONE) { r.version = b->version; r.sism = b->sism; r.guard = b->guard; }
         return r;
     }
+    if (mode == 16) return r;   /* Free Battle (and the PREVIEW fights, which are Free Battle) offers no TYPE: not the last select's choice */
     if (me != FIGHTER(0) && me != FIGHTER(1)) return r;
     if (!((int8_t)RB(GAME + G_PRESENT) & (1 << slot_of(me)))) return r;   /* the computer's now (a versus match's loser): its own */
     const Player *p = &pl[slot_of(me)];
@@ -1506,6 +1513,7 @@ void f_08810B74(Cpu *c);   /* hud.c: an element drawn as a rectangle (a0, a1 alp
 #define G_W       192
 #define G_FOOT    232                            /* the 4:3 picture's foot, in the 2D library's rows */
 #define G_RAISE   7                              /* (measured: the gauge's foot as the game's own gauges')*/
+#define HUD_TOP_REST_Y 40                       /* player 1's health bar frame (element 0x234) once in place */
 #define G_REST_Y  224                            /* the game's gauge elements' y (0x474 / 0xAB4) once in place: at a
                                                     match's start they slide up from 272, 2 a frame; ours follow */
 #define HUD_DEPTHS 0x08AE03B8u
@@ -1543,14 +1551,35 @@ static int gauge_load(void) {
     return 1;
 }
 /* texels (u, v, w x h) at the 4:3 picture's (x, y), mirrored across for player 2 */
+static uint32_t g_colour = 0xFFFFFFFFu;           /* the quad's colour (0xAARRGGBB), the texture's multiplied by it */
+/* A super (a fighter's gauge down by half a level or more at once): Hyper darkens the whole HUD to about
+   60 % from 3 frames on, for 36 frames (the maintainer's ALPHA super footage, 2026-11-30: the same window as
+   the ALPHA2 bar's flash). super_seen() keeps each fighter's gauge from the frame before. */
+static uint32_t super_at; static int super_on;
+static void super_seen(void) {
+    static int last[2] = { -1, -1 };
+    for (int k = 0; k < 2; k++) {
+        int g = (int16_t)RH(FIGHTER(k) + 366);
+        if (last[k] >= 0 && g <= last[k] - 24) { super_on = 1; super_at = frame_now(); }
+        last[k] = g;
+    }
+}
+static int super_dim(void) {
+    uint32_t t = frame_now() - super_at;
+    if (super_on && t >= 3 + 36) super_on = 0;
+    return super_on && t >= 3;
+}
 static void g_quad(Cpu *c, int u, int v, int w, int h, int x, int y, int flip, float z) {
     float fx0 = (float)x * sx + ox, fy0 = (float)y * sy + oy, fx1 = (float)(x + w) * sx + ox, fy1 = (float)(y + h) * sy + oy;
     int x0 = (int)(fx0 + 0.5f), x1 = (int)(fx1 + 0.5f), y0 = (int)(fy0 + 0.5f), y1 = (int)(fy1 + 0.5f);
     int ua = flip ? u + w : u, ub = flip ? u : u + w;
     uint32_t xy = g_prim + 0x10, col = xy + 0x10, uv = col + 0x10;
     WH(xy + 0, x0); WH(xy + 2, y0); WH(xy + 4, x1); WH(xy + 6, y0); WH(xy + 8, x1); WH(xy + 0xA, y1); WH(xy + 0xC, x0); WH(xy + 0xE, y1);
-    /* paused (GAME + 0x59: the players who paused), the game halves the HUD's colours: so does Hyper's gauge */
-    uint32_t tint = RB(GAME + 0x59) ? 0xFF808080u : 0xFFFFFFFFu;
+    /* paused (GAME + 0x59), the game halves the HUD's colours: so do we. During a super Hyper darkens its
+       HUD to about 60 % (super_dim) */
+    uint32_t tint = g_colour;
+    if (RB(GAME + 0x59)) tint = 0xFF000000u | (tint >> 1 & 0x7F7F7F);
+    else if (super_dim()) tint = 0xFF000000u | (((tint >> 16 & 0xFF) * 3 / 5) << 16) | (((tint >> 8 & 0xFF) * 3 / 5) << 8) | ((tint & 0xFF) * 3 / 5);
     for (int k = 0; k < 4; k++) WW(col + 4u * (uint32_t)k, tint);
     WH(uv + 0, ua); WH(uv + 2, v); WH(uv + 4, ub); WH(uv + 6, v); WH(uv + 8, ub); WH(uv + 0xA, v + h); WH(uv + 0xC, ua); WH(uv + 0xE, v + h);
     WW(g_prim, xy); WW(g_prim + 4, col); WW(g_prim + 8, uv); WW(g_prim + 0xC, 4);
@@ -1580,23 +1609,309 @@ static void gauge_draw(Cpu *c, uint32_t f, int side, int sism, float z, int rise
     } else if (level > 0)                                                              /* the fill, from the bar's start */
         g_quad(c, G_BAR_X, v0 + G_LAYER, level, G_LAYER, flip ? 384 - G_BAR_X - level : G_BAR_X, top, flip, z);
 }
+/* ---------------------------------------------------------------- the ALPHA versions' gauge
+ * Hyper's Alpha 1 gauge, as its object list shows it (save states of the running game, 2026-11-30), from
+ * assets/us/anthology/hud/alpha_gauge.png (tools/anthology_hud.py: the pictures from the user's disc, and
+ * the colours Hyper makes while it runs): for each of five colour sets (level 0, level 0 on AUTO, level 1,
+ * level 2, MAX) three rows of 16 x 16 tiles in A_TILES' order; then MAX's letters; then AUTO and its
+ * count. Placed as Hyper places them (its x 0x40 - 0xFF for player 1, the 4:3 picture's left; player 2's
+ * mirrored), its y 0xE0 where the S-ISM gauge's top is.
+ * - The gauge 0 - 144, three levels of 48; on AUTO only one level, 48, drawn three times as wide.
+ * - The bar: 9 cells from the middle out, 3 for each level; a cell of a level already full shows that
+ *   level's "done" tile, the level being filled its tiles 0 - 15 pixels full or full, the rest empty.
+ * - The level's digit (AUTO's own MAX one), LEVEL in two halves, MAX over the bar when full, and on AUTO
+ *   the word and the blocks left under the health bar. */
+static const uint16_t A_TILES[] = {
+    0x4504, 0x4505, 0x4506, 0x4507, 0x4508, 0x4509, 0x452A, 0x452B, 0x452C, 0x452D, 0x452E, 0x452F,
+    0x4521, 0x4525,
+    0x4510, 0x4511, 0x4512, 0x4513, 0x4514, 0x4515, 0x4516, 0x4517, 0x4518, 0x4519, 0x451A, 0x451B, 0x451C, 0x451D, 0x451E, 0x451F, 0x4520, 0x4522,
+    0x45F0, 0x45F1, 0x45F2, 0x45F3, 0x45F4, 0x45F5, 0x45F6, 0x45F7, 0x45F8, 0x45F9, 0x45FA, 0x45FB, 0x45FC, 0x45FD, 0x45FE, 0x45FF, 0x4600, 0x4523,
+    0x4610, 0x4611, 0x4612, 0x4613, 0x4614, 0x4615, 0x4616, 0x4617, 0x4618, 0x4619, 0x461A, 0x461B, 0x461C, 0x461D, 0x461E, 0x461F, 0x4620, 0x4524,
+    0x4668, 0x4669, 0x466C, 0x466D, 0x4688, 0x4689, 0x468C, 0x468D, 0x46A8, 0x46A9, 0x46AC, 0x46AD,
+    0x46C8, 0x46C9, 0x46CC, 0x46CD, 0x46E8, 0x46E9, 0x46EC, 0x46ED,
+    /* player 2's own (Hyper draws its side with these, not mirrored): LEVEL's halves, the digits' other columns */
+    0x4500, 0x4501, 0x4502, 0x4503, 0x4526, 0x4527, 0x4528, 0x4529,
+    0x466A, 0x466B, 0x466E, 0x466F, 0x468A, 0x468B, 0x468E, 0x468F, 0x46AA, 0x46AB, 0x46AE, 0x46AF,
+    0x46CA, 0x46CB, 0x46CE, 0x46CF, 0x46EA, 0x46EB, 0x46EE, 0x46EF,
+};
+enum { A_SET_L0, A_SET_L0_AUTO, A_SET_L1, A_SET_L2, A_SET_MAX, A_SETS };
+#define A_ROWS        4                          /* atlas rows of 32 tiles a colour set */
+#define A_ROW_MAX     (A_SETS * A_ROWS)          /* MAX's letters */
+#define A_ROW_AUTO    (A_ROW_MAX + 1)            /* AUTO (ALPHA's, ALPHA2's), then 0, 1 - 9, 10 */
+#define A_TEX_W 512
+#define A_TEX_H 512
+/* Hyper's Alpha 2 gauge (ALPHA2, ALPHA2 Gold, the Classical ones), from alpha2_gauge.png: for each of six
+   colour sets (A_SET_*, then a spare) four rows of A2_TILES; then MAX's letters, then ALPHA2's AUTO; and
+   Gold's, alpha2g_gauge.png, the same in its own colours */
+#define A2_CELL(g) g, g + 1, g + 2, g + 3, g + 4, g + 5, g + 6, g + 7, g + 8, g + 9, g + 10, g + 11, g + 12, g + 13, g + 14, g + 15
+static const uint16_t A2_TILES[] = {
+    0x4561, 0x4562, 0x45EF, 0x45E8, 0x45E9, 0x45EA, 0x45EB, 0x45EC, 0x45ED, 0x45EE, 0x454A, 0x454B,
+    0x454C, 0x454D, 0x454E, 0x454F,
+    A2_CELL(0x4630), A2_CELL(0x4650), A2_CELL(0x4670), A2_CELL(0x4690), A2_CELL(0x46B0), A2_CELL(0x46D0),
+    0x4540, 0x4560, 0x4580, 0x45A0, 0x45C0, 0x45E0,
+    0x43A6, 0x43A7, 0x43A8, 0x43A9, 0x43AA, 0x43AB, 0x43AC,   /* ALPHA2G: the Classical versions' writing */
+};
+#undef A2_CELL
+#define A2_ROWS       4
+/* Pen 6, the outline and the level digit's inside, pulses in Hyper: an 8-step cycle for each level (zero9's
+   table; tools/anthology_hud.py), a step every two frames (the maintainer's footage, 2026-11-30). The
+   colour sets leave pen 6 out; a white mask of it (mask_row) is drawn over each tile in the step's colour. */
+#define A_PULSES      5
+#define A_PULSE_FRAMES 2
+#define A2_FLASH_AFTER  4                       /* the ALPHA2 bar's flash after a super (alpha2_draw) */
+#define A2_FLASH_FRAMES 36
+#define A2_ROW_MAX    ((A_SETS + 1) * A2_ROWS)
+#define A2_ROW_AUTO   (A2_ROW_MAX + 1)
+typedef struct {
+    const char *file, *name;
+    const uint16_t *tiles; int ntiles, rows;     /* a colour set's tiles, in its rows of 32 */
+    int mask_row;                                /* the tiles' pen 6 in white, in the same rows (the pulse's mask) */
+    uint32_t tex, desc, list; int state;         /* state 0 not tried, 1 loaded, -1 none */
+    uint32_t pulse[A_PULSES * 8];                /* the pulse's colours (0xAARRGGBB), from the atlas's last pixel row */
+} AlphaAtlas;
+static AlphaAtlas atlas1 = { "alpha_gauge.png", "ALPHA", A_TILES, (int)(sizeof A_TILES / sizeof A_TILES[0]), A_ROWS, A_ROW_AUTO + 1, 0, 0, 0, 0, { 0 } };
+static AlphaAtlas atlas2 = { "alpha2_gauge.png", "ALPHA2", A2_TILES, (int)(sizeof A2_TILES / sizeof A2_TILES[0]), A2_ROWS, A2_ROW_AUTO + 1, 0, 0, 0, 0, { 0 } };
+static AlphaAtlas atlas2g = { "alpha2g_gauge.png", "ALPHA2 Gold", A2_TILES, (int)(sizeof A2_TILES / sizeof A2_TILES[0]), A2_ROWS, A2_ROW_AUTO + 1, 0, 0, 0, 0, { 0 } };
+static const AlphaAtlas *a_at = &atlas1;         /* the one bound */
+static int atlas_load(AlphaAtlas *a) {
+    if (a->state) return a->state > 0;
+    a->state = -1;
+    if (!rt_assets_root[0]) return 0;
+    char path[1200], err[160]; PngImage img;
+    snprintf(path, sizeof path, "%s/anthology/hud/%s", rt_assets_root, a->file);
+    if (png_decode_file(path, &img, err, sizeof err) != 0) { rt_log("anthology: no %s gauge (%s): the game's own", a->name, err); return 0; }
+    if (img.w > A_TEX_W || img.h > A_TEX_H) { rt_log("anthology: %s is %d x %d: not used", path, img.w, img.h); png_free(&img); return 0; }
+    uint32_t m = rt_alloc_ext(A_TEX_W * A_TEX_H * 2 + 0x100, 256, a->name);
+    if (!m) { png_free(&img); return 0; }
+    for (int y = 0; y < A_TEX_H; y++) for (int x = 0; x < A_TEX_W; x++) {
+        uint16_t v = 0;
+        if (x < img.w && y < img.h) {
+            const uint8_t *q = img.rgba + 4 * (y * img.w + x);
+            if (q[3] >= 128) v = (uint16_t)(0x8000 | q[0] >> 3 | (q[1] >> 3) << 5 | (q[2] >> 3) << 10);
+        }
+        WH(m + (uint32_t)((y * A_TEX_W + x) * 2), v);
+    }
+    for (int k = 0; k < A_PULSES * 8; k++) {
+        const uint8_t *q = img.rgba + 4 * ((img.h - 1) * img.w + k);
+        a->pulse[k] = 0xFF000000u | (uint32_t)q[0] << 16 | (uint32_t)q[1] << 8 | q[2];   /* (the 2D library's colours: 0xAARRGGBB) */
+        if (!q[3]) a->pulse[k] = 0xFFFFFFFFu;               /* (an atlas made before the pulse: white) */
+    }
+    png_free(&img);
+    a->tex = m; a->desc = m + A_TEX_W * A_TEX_H * 2; a->list = a->desc + 0x48;
+    memcpy(HOST(a->desc), HOST(RW(PAGES + 0x14)), 0x44);
+    WW(a->desc, OUR_PAGE); WW(a->desc + 4, 0); WW(a->desc + 0x18, 0x01000000); WW(a->desc + 0x24, A_TEX_W); WW(a->desc + 0x28, A_TEX_H);
+    uint32_t d0 = RW(TEXT_TEXTURES);
+    WW(a->list + 8, RW(d0)); WW(a->list + 12, RW(d0 + 4)); WW(a->list + 16, OUR_PAGE);
+    WW(a->list, a->list + 8); WW(a->list + 4, 1);
+    if (!g_prim) g_prim = a->list + 0x18;
+    a->state = 1;
+    rt_log("anthology: Hyper's %s gauge loaded", a->name);
+    return 1;
+}
+static int alpha_load(void) { return atlas_load(&atlas1); }
+static int alpha2_load(void) { return atlas_load(&atlas2) && atlas_load(&atlas2g); }
+static int a_index(uint16_t t) {
+    for (int i = 0; i < a_at->ntiles; i++) if (a_at->tiles[i] == t) return i;
+    return -1;
+}
+/* Hyper's (X, Y) to the 4:3 picture's: X 0x40 its left; Y 0xE0 the S-ISM gauge's top. Player 2's mirrored:
+   tile k of a run of n at X lands where Hyper puts player 2's, read left to right unless `flip` (the bar's
+   pieces, drawn mirrored). */
+static int a_side, a_rise; static float a_z;
+static void a_tile(Cpu *c, int u, int v, int X, int Y, int n, int k, int flip) {
+    int x = X - 0x40 + 16 * k;
+    if (a_side) x = flip ? 384 - (X - 0x40) - 16 * (k + 1) : 384 - (X - 0x40) - 16 * n + 16 * k;
+    int y = G_FOOT - 16 - G_RAISE + a_rise + (Y - 0xE0);
+    g_quad(c, u, v, 16, 16, x, y, a_side && flip, a_z);
+}
+/* the tile in the set's colours, then its pen 6 in the pulse's colour now (the set's level's cycle) */
+static void a_tile_pulsed(Cpu *c, int set, int i, int X, int Y, int n, int k, int flip) {
+    a_tile(c, 16 * (i % 32), 16 * (set * a_at->rows + i / 32), X, Y, n, k, flip);
+    int cycle = set == A_SET_L0 || set == A_SET_L0_AUTO ? 0 : set == A_SET_L1 ? 1 : set == A_SET_L2 ? 2 : 3;
+    g_colour = a_at->pulse[cycle * 8 + (int)(frame_now() / A_PULSE_FRAMES % 8u)];
+    a_tile(c, 16 * (i % 32), 16 * (a_at->mask_row + i / 32), X, Y, n, k, flip);
+    g_colour = 0xFFFFFFFFu;
+}
+static void a_put(Cpu *c, int set, uint16_t t, int X, int Y) {
+    int i = a_index(t);
+    if (i >= 0) a_tile_pulsed(c, set, i, X, Y, 1, 0, 1);
+}
+static void a_run(Cpu *c, int set, uint16_t t, int n, int X, int Y) {
+    for (int k = 0; k < n; k++) {
+        int i = a_index((uint16_t)(t + k));
+        if (i >= 0) a_tile_pulsed(c, set, i, X, Y, n, k, 0);
+    }
+}
+/* ALPHA's AUTO word and its blocks left under the health bar (Hyper's x 0x80 / 0xA0, y 0x2C), moving with
+   the top of the HUD as it comes in (rise) */
+static void alpha_auto_count(Cpu *c, int side, int left, float z, int rise) {
+    a_side = side; a_z = z; a_rise = rise;
+    if (left <= 0) {                                   /* used up: AUTO crossed out, no count (Hyper, at x 0x88) */
+        for (int k = 0; k < 2; k++) a_tile(c, 16 * (15 + k), 16 * A_ROW_AUTO, 0x88, 0x2C, 2, k, 0);
+        return;
+    }
+    /* AUTO then its count, read left to right on both sides: player 2's at Hyper's 0x150 / 0x170 (the mirrored
+       places of 0x90 / 0x80 here) */
+    for (int k = 0; k < 2; k++) a_tile(c, 16 * k, 16 * A_ROW_AUTO, side ? 0x90 : 0x80, 0x2C, 2, k, 0);
+    a_tile(c, 16 * (4 + (left >= 10 ? 10 : left)), 16 * A_ROW_AUTO, side ? 0x80 : 0xA0, 0x2C, 1, 0, 0);
+}
+static void alpha_draw(Cpu *c, uint32_t f, int side, int auto_guard, float z, int rise) {
+    static const uint16_t base[3] = { 0x4510, 0x45F0, 0x4610 }, full[3] = { 0x4520, 0x4600, 0x4620 }, done[3] = { 0x4522, 0x4523, 0x4524 };
+    static const uint16_t digit[5] = { 0x4668, 0x4688, 0x46A8, 0x46C8, 0x46E8 };
+    int g = (int16_t)RH(f + 366);
+    if (g < 0) g = 0;
+    if (g > 144) g = 144;
+    int top = auto_guard ? 48 : 144, maxed = g >= top;
+    int level = auto_guard ? 0 : g / 48;
+    int px = auto_guard ? g * 3 : g;
+    int set = maxed ? A_SET_MAX : auto_guard ? A_SET_L0_AUTO : level == 0 ? A_SET_L0 : level == 1 ? A_SET_L1 : A_SET_L2;
+    a_side = side; a_z = z; a_rise = rise;
+    for (int k = 0; k < 9; k++) {                                   /* the bar, from the middle out */
+        int b = k / 3;
+        uint16_t t;
+        if (maxed || (!auto_guard && b < level)) t = done[b];
+        else {
+            int fill = px - 16 * k;
+            fill = fill < 0 ? 0 : fill > 16 ? 16 : fill;
+            t = fill == 16 ? full[b] : (uint16_t)(base[b] + fill);
+        }
+        a_put(c, set, t, 0xE0 - 16 * k, 0xD8);
+    }
+    a_put(c, set, maxed || level >= 1 ? 0x4525 : 0x4521, 0xF0, 0xD8);   /* its end, by the middle */
+    uint16_t d = auto_guard ? (maxed ? digit[4] : digit[0]) : digit[level > 3 ? 3 : level];
+    /* the digit and LEVEL: player 2's are its own tiles (the digit's other two columns; LEVEL's halves), at
+       the mirrored places, not flipped (the maintainer's states, 2026-11-30) */
+    if (side) d = (uint16_t)(d + 2);
+    a_run(c, set, d, 2, 0x40, 0xD8);
+    a_run(c, set, (uint16_t)(d + 4), 2, 0x40, 0xE8);
+    if (!side) {
+        a_run(c, set, maxed ? 0x452A : 0x4504, 3, 0x60, 0xE8);       /* LEVEL: the half by the digit, the other */
+        a_run(c, set, maxed || level >= 2 ? 0x452D : 0x4507, 3, 0x90, 0xE8);
+    } else {
+        a_run(c, set, maxed ? 0x4529 : 0x4503, 3, 0x60, 0xE8);
+        a_run(c, set, maxed || level >= 2 ? 0x4526 : 0x4500, 3, 0x90, 0xE8);
+    }
+    if (maxed) for (int k = 0; k < 9; k++) a_tile(c, 16 * k, 16 * A_ROW_MAX, 0x60, 0xD3, 9, k, 0);
+}
+/* Hyper's Alpha 2 gauge (save states of the running game, 2026-11-30): player 1's caps at x 0xEC (by the
+   middle) and 0x4C, the 9 cells between from the middle out (x 0xDC - 16k, y 0xE0), each with its own
+   tiles: empty (base), n pixels filled (base + n), full, and its "done" tile once its level is full; the
+   level's digit at (0x46, 0xDC) (on AUTO 0, or 1 when full), LEVEL at 0x56, MAX over the bar when full.
+   Gold (ALPHA2 Gold and its Classical) has its own colours, in its own picture. On AUTO one level, filled three times as
+   fast. Hyper alternates two dither phases of the empty tiles (0x45x0 / 0x46x0): one is used. */
+static void alpha2_draw(Cpu *c, uint32_t f, int side, int auto_guard, float z, int rise) {
+    static const uint16_t base[9] = { 0x4630, 0x4630, 0x4630, 0x4650, 0x4670, 0x4670, 0x4690, 0x46B0, 0x46D0 };
+    static const uint16_t full[9] = { 0x4540, 0x4540, 0x4540, 0x4560, 0x4580, 0x4580, 0x45A0, 0x45C0, 0x45E0 };
+    static const uint16_t done[9] = { 0x45EE, 0x45EE, 0x45EE, 0x45ED, 0x45EC, 0x45EC, 0x45EB, 0x45EA, 0x45E9 };
+    int g = (int16_t)RH(f + 366);
+    if (g < 0) g = 0;
+    if (g > 144) g = 144;
+    int top = auto_guard ? 48 : 144, maxed = g >= top;
+    int level = auto_guard ? 0 : g / 48;
+    int px = auto_guard ? g * 3 : g;
+    int set = maxed ? A_SET_MAX : auto_guard ? A_SET_L0_AUTO : level == 0 ? A_SET_L0 : level == 1 ? A_SET_L1 : A_SET_L2;
+    a_side = side; a_z = z; a_rise = rise;
+    /* A custom combo (the gauge going down a little each frame: a super takes it at once): Hyper shows the
+       gauge empty, and from 4 frames on the bar flashes full for 36 frames, white then cream, 4 frames each
+       (the maintainer's footage and word, 2026-11-30); empty again until the combo's gauge stops going down. */
+    static int last_g[2] = { -1, -1 }, combo[2]; static uint32_t combo_at[2], combo_seen[2];
+    int d = last_g[side] >= 0 ? last_g[side] - g : 0;
+    last_g[side] = g;
+    if (d > 0 && d < 24 && !combo[side]) { combo[side] = 1; combo_at[side] = frame_now(); }
+    if (d > 0) combo_seen[side] = frame_now();
+    if (combo[side] && frame_now() - combo_seen[side] > 10) combo[side] = 0;
+    uint32_t since = frame_now() - combo_at[side];
+    int flash = combo[side] && since >= A2_FLASH_AFTER && since < A2_FLASH_AFTER + A2_FLASH_FRAMES;
+    if (combo[side]) {                                               /* empty meanwhile (the flash over it) */
+        g = 0; maxed = 0; level = 0; px = 0;
+        set = auto_guard ? A_SET_L0_AUTO : A_SET_L0;
+    }
+    /* the bar and its caps behind; the digit, MAX and LEVEL over them (the maintainer, 2026-11-30: the
+       digit is in front in Hyper) */
+    a_put(c, set, maxed || level >= 1 ? 0x45EF : 0x4561, 0xEC, 0xE0);
+    for (int k = 0; k < 9; k++) {
+        uint16_t t;
+        if (maxed || (!auto_guard && k / 3 < level)) t = done[k];
+        else {
+            int fill = px - 16 * k;
+            fill = fill < 0 ? 0 : fill > 16 ? 16 : fill;
+            t = fill == 16 ? full[k] : (uint16_t)(base[k] + fill);
+        }
+        if (flash) {
+            static const uint8_t flash_of[9] = { 0, 0, 0, 1, 2, 2, 3, 4, 5 };   /* full[k]'s place in the flash row */
+            a_put(c, set, full[k], 0xDC - 16 * k, 0xE0);
+            g_colour = (since - A2_FLASH_AFTER) / 4u % 2u ? 0xFFFFFFCCu : 0xFFFFFFFFu;   /* 0xFFF, then 0xFFC */
+            a_tile(c, 16 * flash_of[k], 16 * (a_at->mask_row + a_at->rows), 0xDC - 16 * k, 0xE0, 1, 0, 1);
+            g_colour = 0xFFFFFFFFu;
+            continue;
+        }
+        a_put(c, set, t, 0xDC - 16 * k, 0xE0);
+    }
+    a_put(c, set, maxed ? 0x45E8 : 0x4562, 0x4C, 0xE0);
+    a_run(c, set, (uint16_t)(auto_guard ? (maxed ? 0x454D : 0x454C) : 0x454C + (level > 3 ? 3 : level)), 1, 0x46, 0xDC);   /* (not flipped for player 2) */
+    if (maxed) for (int k = 0; k < 9; k++) a_tile(c, 16 * k, 16 * A2_ROW_MAX, 0x5C, 0xD8, 9, k, 0);
+    a_run(c, set, 0x454A, 2, 0x56, 0xE0);
+}
+/* The Classical versions (ALPHA2C, ALPHA2GC) have no super gauge: Hyper writes the version there instead,
+   ALPHA2 or ALPHA2G in green, at (0x50, 0xD8), player 2's at the right (the maintainer's state, 2026-11-30) */
+static void classical_writing(Cpu *c, int side, int gold, float z, int rise) {
+    a_side = side; a_z = z; a_rise = rise;
+    a_run(c, A_SET_L0, 0x43A6, gold ? 7 : 6, 0x50, 0xD8);
+}
+/* ALPHA2's AUTO under the health bar (x 0x88, y 0x2C): no count, Alpha 2's AUTO has no limit */
+static void alpha2_auto_word(Cpu *c, int side, float z, int rise) {
+    a_side = side; a_z = z; a_rise = rise;
+    for (int k = 0; k < 2; k++) a_tile(c, 16 * k, 16 * A2_ROW_AUTO, 0x88, 0x2C, 2, k, 0);
+}
+static int is_alpha2(int v) { return v == V_ALPHA2 || v == V_ALPHA2G || v == V_ALPHA2GC || v == V_ALPHA2C; }
+static int is_gold(int v) { return v == V_ALPHA2G || v == V_ALPHA2GC; }
+static void a_bind(Cpu *c, const AlphaAtlas *a) {
+    uint32_t e = PAGES + 0x18u * OUR_PAGE;
+    WW(e, a->tex); WW(e + 4, a->tex); WW(e + 8, 0); WW(e + 0xC, 0); WW(e + 0x10, 0x80000000u); WW(e + 0x14, a->desc);
+    c->r[4] = a->list; c->r[31] = 0x0880DC88; f_089E0CF4(c);
+    a_at = a;
+}
 static void element(Cpu *c, uint32_t e) { call3(c, f_0880E038, e, 0, 0); }
 static void rect(Cpu *c, uint32_t e) { call3(c, f_08810B74, e, 0xFF, 0); }
+int anthology_version_label(uint32_t f, const char **version, int *auto_left);   /* anthology_rules.c */
+/* an older version's label over the game's gauge: the version, then AUTO and ALPHA's blocks left */
+static void version_labels(Cpu *c, uint32_t o) {
+    static const char *const left[] = { "AUTO 0", "AUTO 1", "AUTO 2", "AUTO 3", "AUTO 4", "AUTO 5", "AUTO 6", "AUTO 7", "AUTO 8", "AUTO 9", "AUTO 10" };
+    for (int side = 0; side < 2; side++) {
+        const char *v; int n;
+        uint32_t f = RW(o + 12 + 20u * (uint32_t)side);
+        int kind = anthology_version_label(f, &v, &n);
+        int ver = anthology_fighter_choice(f).version;
+        if (!kind || (ver == V_ALPHA && alpha_load()) || (is_alpha2(ver) && alpha2_load())) continue;   /* Hyper's own gauges */
+        int colour = kind == 2 ? TC_BLUE : TC_GREEN;
+        int x = side ? VLABEL_X1 : VLABEL_X0;
+        queue_text(c, v, 0, x, VLABEL_Y, colour);
+        const char *a = n == -2 ? "AUTO" : n >= 0 && n <= 10 ? left[n] : NULL;
+        if (a) queue_text(c, a, 0, x + VLABEL_AUTO_DX, VLABEL_Y, TC_YELLOW);
+    }
+}
 int anthology_hud_bottom(Cpu *c, uint32_t o, int after) {
     if (after || !anthology_select_available()) return 0;
-    int s0 = anthology_fighter_choice(RW(o + 12)).sism, s1 = anthology_fighter_choice(RW(o + 32)).sism;
-    if (!s0 && !s1) return 0;
-    if (!gauge_load()) return 0;
+    super_seen();
+    version_labels(c, o);
+    AnthologyChoice c0 = anthology_fighter_choice(RW(o + 12)), c1 = anthology_fighter_choice(RW(o + 32));
+    int s0 = c0.sism, s1 = c1.sism;
+    int a0 = !s0 && c0.version == V_ALPHA, a1 = !s1 && c1.version == V_ALPHA;   /* Hyper's gauges: 1 ALPHA's, 2 ALPHA2's */
+    if ((a0 || a1) && !alpha_load()) a0 = a1 = 0;
+    if (!s0 && is_alpha2(c0.version) && alpha2_load()) a0 = 2;
+    if (!s1 && is_alpha2(c1.version) && alpha2_load()) a1 = 2;
+    if ((s0 || s1) && !gauge_load()) s0 = s1 = 0;
+    if (!s0 && !s1 && !a0 && !a1) return 0;
     uint32_t ra = c->r[31];
     c->r[29] -= 0x40;
-    if (!s0) {                                                     /* player 1's side as hud.c's part_bottom */
+    if (!s0 && !a0) {                                                     /* player 1's side as hud.c's part_bottom */
         element(c, o + 0x434); element(c, o + 0x474); element(c, o + 0x5F4);
         if ((int8_t)RB(o + 16) == 0) rect(c, o + 0x3F4);
         if ((int8_t)RB(o + 16) == 1) { rect(c, o + 0x5B4); rect(c, o + 0x574); rect(c, o + 0x534); }
         else { element(c, o + 0x5B4); element(c, o + 0x574); element(c, o + 0x534); }
         element(c, o + 0x4B4); element(c, o + 0x4F4); element(c, o + 0x134); element(c, o + 0x174);
     }
-    if (!s1) {
+    if (!s1 && !a1) {
         element(c, o + 0xA74); element(c, o + 0xAB4); element(c, o + 0xC34);
         if ((int8_t)RB(o + 36) == 0) rect(c, o + 0xA34);
         if ((int8_t)RB(o + 36) == 1) { rect(c, o + 0xBF4); rect(c, o + 0xBB4); rect(c, o + 0xB74); }
@@ -1608,11 +1923,35 @@ int anthology_hud_bottom(Cpu *c, uint32_t o, int after) {
     memcpy(keep_tex, HOST(HUD_TEX_STATE), sizeof keep_tex);
     uint32_t e = PAGES + 0x18u * OUR_PAGE, keep_page[6];
     for (int i = 0; i < 6; i++) keep_page[i] = RW(e + 4u * (uint32_t)i);
-    WW(e, g_tex); WW(e + 4, g_tex); WW(e + 8, 0); WW(e + 0xC, 0); WW(e + 0x10, 0x80000000u); WW(e + 0x14, g_desc);
-    c->r[4] = g_list; c->r[31] = 0x0880DC88; f_089E0CF4(c);
     sx = ffrom(RW(0x08E759E8)); sy = ffrom(RW(0x08E759EC)); ox = ffrom(RW(0x08E75A04)); oy = ffrom(RW(0x08E75A0C));
-    if (s0) gauge_draw(c, RW(o + 12), 0, s0, (float)RH(HUD_DEPTHS + 2u * RB(o + 0x474 + 55)), (int16_t)RH(o + 0x474 + 10) - G_REST_Y);
-    if (s1) gauge_draw(c, RW(o + 32), 1, s1, (float)RH(HUD_DEPTHS + 2u * RB(o + 0xAB4 + 55)), (int16_t)RH(o + 0xAB4 + 10) - G_REST_Y);
+    float z0 = (float)RH(HUD_DEPTHS + 2u * RB(o + 0x474 + 55)), z1 = (float)RH(HUD_DEPTHS + 2u * RB(o + 0xAB4 + 55));
+    int r0 = (int16_t)RH(o + 0x474 + 10) - G_REST_Y, r1 = (int16_t)RH(o + 0xAB4 + 10) - G_REST_Y;
+    int top = (int16_t)RH(o + 0x234 + 10) - HUD_TOP_REST_Y;           /* the top of the HUD coming in: AUTO with it */
+    if (s0 || s1) {
+        WW(e, g_tex); WW(e + 4, g_tex); WW(e + 8, 0); WW(e + 0xC, 0); WW(e + 0x10, 0x80000000u); WW(e + 0x14, g_desc);
+        c->r[4] = g_list; c->r[31] = 0x0880DC88; f_089E0CF4(c);
+        if (s0) gauge_draw(c, RW(o + 12), 0, s0, z0, r0);
+        if (s1) gauge_draw(c, RW(o + 32), 1, s1, z1, r1);
+    }
+    if (a0 == 1 || a1 == 1) {
+        a_bind(c, &atlas1);
+        int left; const char *v;
+        if (a0 == 1) { alpha_draw(c, RW(o + 12), 0, c0.guard, z0, r0); if (c0.guard && anthology_version_label(RW(o + 12), &v, &left) && left >= 0) alpha_auto_count(c, 0, left, z0, top); }
+        if (a1 == 1) { alpha_draw(c, RW(o + 32), 1, c1.guard, z1, r1); if (c1.guard && anthology_version_label(RW(o + 32), &v, &left) && left >= 0) alpha_auto_count(c, 1, left, z1, top); }
+    }
+    for (int gold = 0; gold < 2; gold++) {                          /* ALPHA2's picture, then Gold's */
+        int d0 = a0 == 2 && is_gold(c0.version) == gold, d1 = a1 == 2 && is_gold(c1.version) == gold;
+        if (!d0 && !d1) continue;
+        a_bind(c, gold ? &atlas2g : &atlas2);
+        if (d0) {
+            if (CLASSICAL_VERSION(c0.version)) classical_writing(c, 0, gold, z0, r0); else alpha2_draw(c, RW(o + 12), 0, c0.guard, z0, r0);
+            if (c0.guard) alpha2_auto_word(c, 0, z0, top);
+        }
+        if (d1) {
+            if (CLASSICAL_VERSION(c1.version)) classical_writing(c, 1, gold, z1, r1); else alpha2_draw(c, RW(o + 32), 1, c1.guard, z1, r1);
+            if (c1.guard) alpha2_auto_word(c, 1, z1, top);
+        }
+    }
     for (int i = 0; i < 6; i++) WW(e + 4u * (uint32_t)i, keep_page[i]);
     memcpy(HOST(HUD_TEX_STATE), keep_tex, sizeof keep_tex);
     WB(HUD_PAL_SELECTED, keep_pal);
