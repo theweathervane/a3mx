@@ -111,10 +111,13 @@ that runs: `src/extensions/saves.c` makes the save or the load directly (the sam
 | 0x0881725C | the auto-save on the way back to the MODE MENU (`src/core/task/mode_menu.c`) | the system data written; the screen stays black for half a second |
 | 0x08817834 | the save task: World Tour, ENTRY and EDIT MODE, NETWORK, the continue screen, DELETE / IMPORT | a save (system data or World Tour), or a load of a save that is there, as the task leaves it when done |
 
-While it saves or loads, the bottom right corner says so: SAVING..., LOADING... or SAVE FAILED, in
-the game's font and the language chosen (`[saves]` in `assets/translations`), for at least half a
-second. (The Victory hand pulsing beside it is still to come: its picture in the disc's graphics has
-to be found first.)
+While it saves or loads, the bottom right corner shows the fight's V win mark, growing a little and
+back once a second, for at least half a second. The picture is the HUD's, from your disc
+(`screens/pit/textures/04_texture_10000100.png`, pit_u.pac's texture 4, the cell at 224, 176); if it
+can't be read, the corner says SAVING... or LOADING... instead, in the game's font and the language
+chosen (`[saves]` in `assets/translations`). A save that fails is only written to the log. On the
+first start the NOW LOADING... screen explains it for two seconds ("THE GAME IS LOADING OR SAVING WHEN
+YOU SEE THIS ICON"), once (`save_notice_seen` in `a3mx.cfg`; not with Boot to the MODE MENU).
 
 A load with nothing saved yet takes the game's defaults, as Enhanced saves always has: ENTRY MODE's
 WORLD TOUR DATA with no World Tour save just goes back to ENTRY MODE. Still the game's own, kept off

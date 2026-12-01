@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.267.0
+### For players
+- **The save corner is an icon now:** Alpha 3's own V win mark (the red V box from the fight's HUD) in the bottom right corner while the game saves or loads, growing a little and back once a second. The words SAVING... / LOADING... are gone (they show only if the picture can't be read). A failed save is no longer shown; it goes to the log.
+
+### Technical
+- `saves.c`: the icon is read from your disc's extracted graphics, `screens/pit/textures/04_texture_10000100.png` (pit_u.pac's texture 4), the 16 x 16 cell at 224, 176: the HUD draws the win mark from that shared texture page (texture 0 of the list at 0x08A04D40; picture 0xCE of list 9, cell 0xBE), found by logging the HUD's pictures in a won round and matching a row of its texels in the .pvr files. Drawn 24 pixels, growing by up to 15 %. SAVE FAILED and its ITALIANO line removed. docs/SAVES.md.
+- Checked: the first start's notice with the V pulsing in the corner.
+
 ## 0.266.0
 ### For players
 - **Leaving a mode or OPTION MODE goes straight back to the MODE MENU,** with SAVING... in its bottom right corner for half a second while it saves. The black screen in between is gone.

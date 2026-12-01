@@ -14,9 +14,9 @@
  * language, AUTO SAVE). No memory stick, no questions, no frames of their own. What the callers read
  * afterwards is set as a finished save or load would leave it.
  *
- * While a save or a load happens, the corner of the screen says so (saves_indicator_draw, called after
- * the text pass by selectscreen.c): the Victory hand pulsing and SAVING... / LOADING..., bottom right,
- * for at least half a second.
+ * While a save or a load happens, the bottom right corner says so (saves_indicator_draw, called after
+ * the text pass by selectscreen.c): the fight's V win mark, growing a little and back once a second,
+ * for at least half a second (the words SAVING... / LOADING... instead if the picture can't be read).
  *
  * Not here: the EDIT MODE file screens' own loops (0x08818094, 0x088186F8): they still run as the
  * game's, kept off screen by sysdata.c. PSP original (--no-extensions, or --features -saves) is the game's own flow throughout.
@@ -63,7 +63,7 @@ void sysdata_loaded(const char *file);                               /* sysdata.
 void f_08816FC4(Cpu *c);                                             /* the save task's job step */
 
 /* ---------------------------------------------------------------- the corner */
-enum { SHOW_NONE, SHOW_SAVING, SHOW_LOADING, SHOW_FAILED };
+enum { SHOW_NONE, SHOW_SAVING, SHOW_LOADING };
 #define SHOW_FRAMES 30                       /* half a second at least (Dan, 2026-12-01) */
 #define MENU_SETUP_FRAMES 25
 static int show_what;
@@ -93,7 +93,7 @@ static int save_kind(int kind) {
     int ok;
     if (kind == KIND_WORLD_TOUR) { build(wtr_pieces, 1); WB(SAVE_WRITTEN, 1); ok = store_save(WTR_FILE, SAVE_DATA, WTR_SIZE); }
     else { build(sys_pieces, sizeof sys_pieces / sizeof *sys_pieces); WB(SAVE_WRITTEN, 1); ok = store_save(SYS_FILE, SAVE_DATA, SYS_SIZE); }
-    show(ok ? SHOW_SAVING : SHOW_FAILED);
+    show(SHOW_SAVING);                       /* (a failure goes to the log only: Dan, a tiny file) */
     if (!ok) rt_warn("saves: the %s could not be written", kind == KIND_WORLD_TOUR ? "World Tour data" : "system data");
     return ok;
 }
@@ -190,18 +190,20 @@ int translations_generation(void);
 #define GRID_H     224
 #define PULSE      0.15f                     /* the icon grows and shrinks by this much, once a second */
 
-/* The Victory hand (the round's win mark) in the extracted game graphics: which archive, texture and
-   rectangle. To be confirmed from a running fight (the win mark's picture, table 0x08A26D1C); until
-   then ICON_STEM is NULL and the corner shows the words alone. */
-#define ICON_STEM  NULL
-#define ICON_FILE  ""
-#define ICON_X     0
-#define ICON_Y     0
-#define ICON_W     0
-#define ICON_H     0
+/* The icon: the fight's V win mark (Dan's choice), from the extracted game graphics. The HUD draws it
+   from its shared texture page (texture 0 of the list at 0x08A04D40, the cell 0xBE of picture 0xCE in
+   list 9: u 224, v 176), which the fight loads from pit_u.pac's texture 4 (16-bit, 32-byte header,
+   unswizzled): screens/pit/textures/04_texture_10000100.png. Without it the corner shows the words. */
+#define ICON_STEM  "pit_u"
+#define ICON_FILE  "04_texture_10000100.png"
+#define ICON_X     224
+#define ICON_Y     176
+#define ICON_W     16
+#define ICON_H     16
+#define ICON_SHOWN 24                        /* drawn this size (before the pulse) */
 
-static const char *const words[] = { "SAVING...", "LOADING...", "SAVE FAILED" };   /* by SHOW_ - 1, v = GLYPH_H * i */
-static int word_w[3];
+static const char *const words[] = { "SAVING...", "LOADING..." };   /* without the icon, by SHOW_ - 1, v = GLYPH_H * i */
+static int word_w[2];
 
 static uint16_t c5551(uint32_t rgb) { return (uint16_t)(0x8000 | ((rgb >> 19) & 31) | (((rgb >> 11) & 31) << 5) | (((rgb >> 3) & 31) << 10)); }
 static void texel(uint32_t m, int u, int v, uint16_t px) { if (u >= 0 && u < TEX_W && v >= 0 && v < TEX_H) WH(m + (uint32_t)((v * TEX_W + u) * 2), px); }
@@ -234,15 +236,15 @@ static int word(uint32_t m, const char *english, int v) {
 
 extern char rt_assets_root[1024];
 int asset_index_folder(const char *root, const char *stem, char *out, size_t outn);
-/* the Victory hand from the extracted graphics into the texture at ICON_U, 0: 1 when it is there */
+/* the V from the extracted graphics into the texture at ICON_U, 0: 1 when it is there */
 static int icon(uint32_t m) {
     const char *stem = ICON_STEM;
-    if (!stem || !rt_assets_root[0]) return 0;
+    if (!rt_assets_root[0]) return 0;
     char folder[1100], path[1300], err[128];
     if (asset_index_folder(rt_assets_root, stem, folder, sizeof folder) != 0) return 0;
     snprintf(path, sizeof path, "%s/textures/%s", folder, ICON_FILE);
     PngImage img;
-    if (png_decode_file(path, &img, err, sizeof err) != 0) { rt_log("saves: the Victory hand: %s: %s", path, err); return 0; }
+    if (png_decode_file(path, &img, err, sizeof err) != 0) { rt_log("saves: the V: %s: %s", path, err); return 0; }
     int ok = img.w >= ICON_X + ICON_W && img.h >= ICON_Y + ICON_H && ICON_W <= ICON && ICON_H <= ICON;
     for (int y = 0; ok && y < ICON_H; y++) for (int x = 0; x < ICON_W; x++) {
         const uint8_t *p = img.rgba + ((ICON_Y + y) * img.w + ICON_X + x) * 4;
@@ -260,7 +262,7 @@ static int make(void) {
         if (!m) return 0;
         memset(HOST(m), 0, TEX_W * TEX_H * 2);
         have_icon = icon(m);
-        if (!have_icon) rt_log("saves: no Victory hand for the corner: the words alone");
+        if (!have_icon) rt_log("saves: no V for the corner: the words instead");
         tex = m;
         desc = m + TEX_W * TEX_H * 2;
         list = desc + 0x48; prim = list + 0x18;
@@ -273,7 +275,7 @@ static int make(void) {
     int gen = FEATURE(TRANSLATIONS) ? translations_generation() : 0;
     if (gen != words_for) {
         int ok = 1;
-        for (int i = 0; i < 3; i++) ok &= (word_w[i] = word(tex, words[i], GLYPH_H * i)) > 0;
+        for (int i = 0; i < 2; i++) ok &= (word_w[i] = word(tex, words[i], GLYPH_H * i)) > 0;
         if (ok) words_for = gen;
     }
     return 1;
@@ -303,15 +305,15 @@ void saves_indicator_draw(Cpu *c) {
     c->r[4] = list; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
     int right = (int)((GRID_W - EDGE) * sx + ox + 0.5f), bottom = (int)((GRID_H - EDGE) * sy + oy + 0.5f);   /* the 2D library's 384 x 224, as padicons.c */
-    int i = show_what - 1, ww = word_w[i];
-    int wx = right - ww, wy = bottom - GLYPH_H;
-    quad(c, wx, wy, ww, GLYPH_H, 0, GLYPH_H * i, ww, GLYPH_H);
-    if (have_icon) {                         /* the hand left of the word, its middle on the word's, pulsing once a second */
+    if (have_icon) {                         /* the V alone (Dan), growing a little and back once a second */
         float t = (float)(rt_vblank_count() - show_from) / 60.0f;
-        float s = 1.0f + PULSE * sinf(t * 6.2831853f);
-        int dw = (int)(ICON_W * s + 0.5f), dh = (int)(ICON_H * s + 0.5f);
-        int cx = wx - 4 - ICON_W / 2, cy = wy + GLYPH_H / 2;
+        float s = 1.0f + PULSE * 0.5f * (1.0f - cosf(t * 6.2831853f));   /* from its own size, never smaller */
+        int dw = (int)(ICON_SHOWN * s + 0.5f), dh = (int)(ICON_SHOWN * s + 0.5f);
+        int cx = right - ICON_SHOWN * 2 / 3, cy = bottom - ICON_SHOWN * 2 / 3;   /* room for it to grow */
         quad(c, cx - dw / 2, cy - dh / 2, dw, dh, ICON_U, 0, ICON_W, ICON_H);
+    } else {
+        int i = show_what - 1, ww = word_w[i];
+        quad(c, right - ww, bottom - GLYPH_H, ww, GLYPH_H, 0, GLYPH_H * i, ww, GLYPH_H);
     }
     c->r[4] = TEXT_TEXTURES; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     for (int k = 0; k < 6; k++) WW(e + 4u * (uint32_t)k, keep_page[k]);
