@@ -554,6 +554,14 @@ overwrite_1                  = "Sovrascrivere?"
 network_1                    = "I PERSONAGGI negli slot 1-3"
 network_2                    = "valgono anche in NETWORK."
 
+# The ENTRY screen's tabs (pictures in English: translations_tabs.c, about 7 letters).
+[entry_tabs]
+load                         = "CARICA"
+data                         = "DATI"
+entry                        = "ISCRIVI"
+delete                       = "ELIMINA"
+exit                         = "ESCI"
+
 # The ENTRY DATA view's message when a character has no ISM-PLUS (a picture in English).
 [entry_data]
 no_ism_plus_1                = "Non possiedi"

@@ -107,3 +107,11 @@ survival_exit       = "EXIT"
 [world_tour_load]
 choose_1        = "Please choose the WORLD"
 choose_2        = "TOUR DATA to load."
+
+# The ENTRY screen's tabs: sprite set 18, pictures 0 - 4 (src/extensions/translations_tabs.c).
+[entry_tabs]
+load            = "LOAD"
+data            = "DATA"
+entry           = "ENTRY"
+delete          = "DELETE"
+exit            = "EXIT"

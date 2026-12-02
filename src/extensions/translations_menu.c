@@ -247,8 +247,34 @@ static void away(uint32_t y_at, int hide) {
     else if (!hide && y >= AWAY / 2) WH(y_at, (uint32_t)(uint16_t)(y - AWAY));
 }
 
+/* The MODE MENU's title is two pictures (MODE and MENU: kind-6 pieces of types 15 and 26, their letters
+   on page 0x30). In a language that translates MODE MENU it is drawn as NETWORK's own menu draws its
+   title, as text (the game's MODE MENU text, 0x08A01054, font 2, at 0x78, 4, look 9: our hook puts it in
+   the language), and the pictures are moved out of sight (0.273.0). */
+#define MODE_MENU_TEXT 0x08A01054u
+void f_0880A6CC(Cpu *c);                    /* (text, font, x, y, look): a text shown */
+const char *translations_text_of(const char *english);
+static void mode_menu_title(Cpu *c) {
+    uint32_t piece[2] = { 0, 0 };
+    for (uint32_t i = 0; i < 32; i++) {
+        uint32_t p = PIECES + 0x94u * i;
+        if (!RB(p + 90) || RB(p + 91) != 6) continue;
+        if (RB(p + 92) == 15) piece[0] = p;
+        if (RB(p + 92) == 26) piece[1] = p;
+    }
+    if (!piece[0] || !piece[1]) return;
+    const char *en = (const char *)HOST(MODE_MENU_TEXT);
+    int translated = translations_text_of(en) != en;
+    for (int k = 0; k < 2; k++) away(piece[k] + 10, translated);
+    if (!translated) return;
+    uint32_t keep[32]; memcpy(keep, c->r, sizeof keep);
+    c->r[4] = MODE_MENU_TEXT; c->r[5] = 2; c->r[6] = 0x78; c->r[7] = 4; c->r[8] = 9; f_0880A6CC(c);
+    memcpy(c->r, keep, sizeof keep);
+}
+
 /* selectscreen.c, at the end of the text pass */
 void translations_mode_menu_draw(Cpu *c) {
+    mode_menu_title(c);
     the_cpu = c;
     dump_sets(c);
     { void tiles_retitle_frame(void); void tiles_survival_level(void); tiles_retitle_frame(); tiles_survival_level(); }   /* tiles.c: the MODE MENU's tiles in the language */

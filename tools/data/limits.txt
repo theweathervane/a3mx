@@ -69,3 +69,7 @@
 ids mode_menu_tiles.survival_
 [tile_row] width 14 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./- "
 ids mode_menu_tiles.
+
+# the ENTRY screen's tabs (translations_tabs.c): about 7 letters fit between their neighbours
+[entry_tabs] width 7 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ. "
+ids entry_tabs.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.273.0
+### For players
+- **The ENTRY screen's tabs in a translation:** LOAD, DATA, ENTRY, DELETE and EXIT read CARICA, DATI, ISCRIVI, ELIMINA and ESCI in Italian, in the tabs' own kind of letter, and the chosen tab's purple highlight is as wide as its word.
+- **The MODE MENU's title in a translation:** MENU MODI in Italian, drawn as NETWORK's own menu draws its title. In English both stay the game's pictures.
+
+### Technical
+- `translations_tabs.c` (new): the tabs (sprite set 18, pictures 0 - 4) moved out of sight and their names (`entry_tabs.*`) drawn in a blocky letter of ours (A - Z, 5 rows in a 1-pixel outline, the game's white-to-blue fill); the highlight (third list, kind 0x12 type 1) widened about its middle to the name and 4 each side, never under 64. `limits.txt`: `[entry_tabs]`, 7 letters.
+- `translations_menu.c`: in a language that translates MODE MENU, the title's pictures (kind 6, types 15 and 26) moved out of sight and the game's MODE MENU text (0x08A01054) shown in font 2 at 0x78, 4, as NETWORK's menu does.
+- Checked on screen in Italian (every tab chosen in turn, the MODE MENU); parity identical: mode_menu.
+
 ## 0.272.0
 ### For players
 - **SURVIVAL in a translation:** the two-against-one square shows the game's own icons (two fighters and a cross) under R.DRAMMATICA, the name and icons centred together; the eight squares stand level (the game draws the outer ones 4 pixels off).
