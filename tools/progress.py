@@ -91,9 +91,14 @@ def progress_block(funcs, done, size):
     # tools/data/third_pass.txt; a routine counts once it reads without register code.
     third = os.path.join(ROOT, 'tools', 'data', 'third_pass.txt')
     if os.path.exists(third):
-        todo = {int(l.split()[0], 16) for l in open(third, encoding='utf-8') if l.strip() and not l.startswith('#')}
+        entries = [l.split() for l in open(third, encoding='utf-8') if l.strip() and not l.startswith('#')]
+        # a routine marked `keep` stays register-level by nature (soft-float steps, the library's frame ends): it
+        # leaves the count of what is left to rewrite
+        keep = {int(e[0], 16) for e in entries if len(e) > 3 and e[3] == 'keep'}
+        todo = {int(e[0], 16) for e in entries} - keep
         lines += ['', 'Third pass (functions):',
-                  row('  register-level routines rewritten', len(todo & readable), len(todo), '')]
+                  row('  register-level routines rewritten', len(todo & readable), len(todo), ''),
+                  '  (%d more stay register-level by nature)' % len(keep)]
     return '```\n' + '\n'.join(l.rstrip() for l in lines) + '\n```'
 
 

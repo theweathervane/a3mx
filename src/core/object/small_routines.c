@@ -211,11 +211,9 @@ SFA_FUNC(08833220, rec_bit_100) {
 
 /* 0x088B8E80 inside a 0x10 frame (the return address at +0). */
 SFA_FUNC(088485F8, call_b8e80) {
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = c->r[31];
+    frame_ra_in_at(c, 0x10, 0);
     call(c, f_088B8E80, 0x08848608u);
-    c->r[31] = *W(c->r[29]);
-    c->r[29] += 0x10;
+    frame_out_at(c, 0x10, 0);
 }
 
 /* Ends of routines with s0 kept (0x20 frame): s0's +75 = -1. Two copies. */
@@ -539,12 +537,10 @@ SFA_FUNC(088DF6B0, df690_of_dd2a8) {
 
 /* The byte at +2 of what 0x088DD370 answers (0x10 frame, the return address at +0). */
 SFA_FUNC(088E44EC, dd370_byte_2) {
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = c->r[31];
+    frame_ra_in_at(c, 0x10, 0);
     call(c, f_088DD370, 0x088E44FCu);
     c->r[2] = *B(RESULT + 2);
-    c->r[31] = *W(c->r[29]);
-    c->r[29] += 0x10;
+    frame_out_at(c, 0x10, 0);
 }
 
 /* (fighter): whether its +366 is at least 48 / 144 (a0 left holding the "below" test). */

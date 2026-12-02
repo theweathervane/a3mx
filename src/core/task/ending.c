@@ -4317,14 +4317,12 @@ void f_089DD5C8(Cpu *c);
  * 8 (then step 2), on odd counts 0x089DD5C8 and the +82 step on (mod 8); at the count the state (+4)
  * 2. */
 SFA_FUNC(089DCC70, step_blink_d5c8) {
-    c->r[29] -= 0x20;
+    frame_open(c, 0x20, 16, 2, 24);
+    uint32_t s0, s1;
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 24) = c->r[31];
     int run = ARG(1) != 0;
     ARG(1) = 2;
     if (!run) *B(ARG(0) + 4) = (uint8_t)ARG(1);
@@ -4337,33 +4335,30 @@ SFA_FUNC(089DCC70, step_blink_d5c8) {
             *B(ARG(0) + 5) = (uint8_t)ARG(1);
         } else {
             int one = ARG(1) == ARG(2);
-            c->r[17] = ARG(0) + 0x52;
+            s1 = set_s(c, 1, ARG(0) + 0x52);
             if (one) {
-                c->r[16] = c->r[17] + 1;
-                ARG(1) = (uint32_t)S8(c->r[16]) + 1;
+                s0 = set_s(c, 0, s1 + 1);
+                ARG(1) = (uint32_t)S8(s0) + 1;
                 ARG(2) = 8;
                 ARG(3) = ARG(1) << 24;
-                *B(c->r[16]) = (uint8_t)ARG(1);
+                *B(s0) = (uint8_t)ARG(1);
                 ARG(1) = (uint32_t)((int32_t)ARG(3) >> 24);
                 if (ARG(1) == ARG(2)) {
                     ARG(1) = *B(ARG(0) + 5) + 1;
                     *B(ARG(0) + 5) = (uint8_t)ARG(1);
                 } else {
-                    ARG(1) = *B(c->r[17] + 1) & 1;
+                    ARG(1) = *B(s1 + 1) & 1;
                     if (ARG(1) != 0) {
                         call(c, f_089DD5C8, 0x089DCD00u);
-                        ARG(0) = ((uint32_t)S8(c->r[17]) + 1) & 7;
-                        *B(c->r[17]) = (uint8_t)ARG(0);
-                        *B(c->r[16]) = 0;
+                        ARG(0) = ((uint32_t)S8(s1) + 1) & 7;
+                        *B(s1) = (uint8_t)ARG(0);
+                        *B(s0) = 0;
                     }
                 }
             }
         }
     }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[31] = *W(c->r[29] + 24);
-    c->r[29] += 0x20;
+    frame_close(c, 0x20, 16, 2, 24);
 }
 
 

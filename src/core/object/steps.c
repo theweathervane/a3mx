@@ -1214,17 +1214,17 @@ SFA_FUNC(088D4DE8, title_pieces_spawn) {
     *W(c->r[29] + 20) = c->r[31];
     for (int k = 0; k < 14; k++) {
         ARG(0) = 0x9B; ARG(1) = kinds[k];
-        c->r[31] = k < 13 ? 0x088D4E00u + 12 * (uint32_t)k : 0x088D4EA4u; f_08822EAC(c);
+        call(c, f_08822EAC, k < 13 ? 0x088D4E00u + 12 * (uint32_t)k : 0x088D4EA4u);
         if (k == 12) { ARG(0) = 3; *H(RESULT + 82) = 3; }
         if (k == 13) { ARG(0) = 4; *H(RESULT + 82) = 4; }
     }
     for (int pass = 0; pass < 2; pass++) {
         for (c->r[16] = 0; (int32_t)c->r[16] < 6; ) {
             ARG(0) = 0x9B; ARG(1) = pass == 0 ? 8 : 0xB;
-            c->r[31] = pass == 0 ? 0x088D4EBCu : 0x088D4EF0u; f_08822EAC(c);
+            call(c, f_08822EAC, pass == 0 ? 0x088D4EBCu : 0x088D4EF0u);
             *H(RESULT + 82) = (uint16_t)c->r[16];
             ARG(0) = 0x1B; ARG(1) = pass == 0 ? 2 : 3;
-            c->r[31] = pass == 0 ? 0x088D4ECCu : 0x088D4F00u; f_08823338(c);
+            call(c, f_08823338, pass == 0 ? 0x088D4ECCu : 0x088D4F00u);
             *H(RESULT + 98) = (uint16_t)c->r[16];
             c->r[16] += 1;
             ARG(0) = 0x9B;
@@ -2755,7 +2755,7 @@ SFA_FUNC(088308B0, result_screen_steps) {
         static const uint8_t rows[6] = { 0x10, 0x11, 0x12, 0x13, 0x14, 0x19 };
         for (int i = 0; i < 6; i++) {
             ARG(0) = 6;
-            ARG(1) = rows[i]; c->r[31] = 0x0883096Cu + 12 * i; f_08823338(c);
+            ARG(1) = rows[i]; call(c, f_08823338, 0x0883096Cu + 12 * i);
         }
     }
     ARG(0) = (uint32_t)S8(c->r[18] + 114);
@@ -2802,14 +2802,14 @@ SFA_FUNC(088308B0, result_screen_steps) {
         c->r[18] = 0;
         do {
             ARG(0) = 0x98;
-            ARG(1) = 2; c->r[31] = base; f_08822EAC(c);
+            ARG(1) = 2; call(c, f_08822EAC, base);
             *B(RESULT + 10) = (uint8_t)c->r[18];
             c->r[18] += 1;
             ARG(0) = (int32_t)c->r[18] < 3;
             *W(RESULT + 92) = who;
         } while (ARG(0) != 0);
         ARG(0) = 0x98;
-        ARG(1) = 6; c->r[31] = base + 0x20; f_08822EAC(c);
+        ARG(1) = 6; call(c, f_08822EAC, base + 0x20);
         *W(RESULT + 92) = who;
     }
 finish:
@@ -3314,7 +3314,7 @@ SFA_FUNC(088D4F60, options_five_entries) {
             if (ARG(0) != 0) {
                 *H(s + 8) = (uint16_t)nav[cur].to[k];
                 ARG(0) = 0; ARG(1) = 0x38; ARG(2) = 0xC0;
-                c->r[31] = nav[cur].ra[k]; f_0887C4CC(c);
+                call(c, f_0887C4CC, nav[cur].ra[k]);
                 moved = 1;
                 break;
             }

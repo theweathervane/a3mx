@@ -802,13 +802,13 @@ SFA_FUNC(0881B898, tile_map_draw_tail) {
                 int light = ARG(2) != 0;
                 ARG(1) = ARG(0);
                 ARG(0) = 1;
-                c->r[31] = light ? 0x0881BC48u : 0x0881BC78u; f_0880A3C4(c);
+                call(c, f_0880A3C4, light ? 0x0881BC48u : 0x0881BC78u);
                 c->f[12] = RESULT;
                 ARG(0) = c->r[20];
                 FSET(c, 12, (float)(int32_t)c->f[12]);
                 ARG(1) = 4;
                 ARG(2) = light ? c->r[30] : c->r[23];
-                c->r[31] = light ? 0x0881BC60u : 0x0881BC90u; f_089E1618(c);
+                call(c, f_089E1618, light ? 0x0881BC60u : 0x0881BC90u);
                 ARG(0) = *W(c->r[16] + 16);
                 ARG(2) = *W(c->r[16]);
                 ARG(1) = (uint32_t)S16(c->r[16] + 8);

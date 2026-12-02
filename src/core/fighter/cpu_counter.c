@@ -534,7 +534,7 @@ SFA_FUNC(08877928, script_wait_or_a10c) {
         }
     }
     ARG(0) = c->r[17];
-    ARG(1) = c->r[16]; c->r[31] = ra; f_0887A10C(c);
+    ARG(1) = c->r[16]; call(c, f_0887A10C, ra);
 done:
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.278.0
+### For players
+- **The third readability pass at 60%:** 2,553 of the 4,247 routines left to rewrite now read without register code (from 51.61% of 4,776). Readable code overall: 85.06%. Nothing plays or looks different.
+
+### Technical
+- From 0.277.0's undone batch, the two parts that are safe are back: a call whose return address is worked out at run time goes through call() (`call(c, fn, cond ? a : b)`), and a frame of any size keeping only ra is frame_ra_in_at / frame_out_at (170 routines). The third part, the temporaries t0 - t7 as C locals, stays out: it breaks parity even when no call follows, because the split pieces of a routine hand state to each other in those registers.
+- frames.h: frame_open / frame_close (a frame of any size keeping s0 .. s(n-1) in consecutive slots and ra) and set_s (s0 - s7 set and kept for the code the routine calls, the value returned): 52 more routines, each kept register a local that every write goes through set_s for.
+- tools/data/third_pass.txt and tools/progress.py: a routine marked `keep` stays register-level by nature and leaves the count of what is left: 62 soft-float, math and library frame-end routines, and 467 split pieces of routines (`keep tail`: the end of another routine, closing a frame it did not open; `keep head`: the start of one, opening a frame another piece closes). The README / ROADMAP bar now reads "rewritten" out of the 4,247 left, and says how many stay.
+- Every changed routine passed the strict snapshot test against the baseline (none matches the original less); parity identical in 38 scenarios.
+- The pass's tools are in C:\_Notes\readability-tools (decomp-tools is gone); the third pass's in its third-pass folder.
+
 ## 0.277.0
 ### For players
 - **The third readability pass is under way:** the README and ROADMAP have a new bar for it, "register-level routines rewritten". It started this morning at 0 of 4,776 and is at 2,465 (51.61%). Readable code overall went from 67.86% to 84.47%. Nothing plays or looks different.

@@ -3274,7 +3274,7 @@ SFA_FUNC(08966998, step_by_692_b754_163c) {
         ra = pos ? 0x08966A48u : 0x08966A28u;
     }
     ARG(1) = *H(ARG(0) - 2);
-    ARG(0) = c->r[16]; c->r[31] = ra; f_0886163C(c);
+    ARG(0) = c->r[16]; call(c, f_0886163C, ra);
     frame_s0_out(c);
 }
 
@@ -3524,7 +3524,7 @@ SFA_FUNC(08860758, drop_in_by_partner) {
     *B(c->r[16] + 788) = 1;
     ARG(1) = (uint32_t)S8(c->r[16] + 386) == c->r[18] ? 0x12 : 0x1B;
     ARG(0) = c->r[16];
-    c->r[31] = ARG(1) == 0x12 ? 0x08860840u : 0x08860854u; f_0886163C(c);
+    call(c, f_0886163C, ARG(1) == 0x12 ? 0x08860840u : 0x08860854u);
     if (S8(c->r[16] + 338) == 0x1C) {
         ARG(1) = *W(*W(*W(c->r[16] + 416) + 140));
         ARG(0) = c->r[16]; rt_call_indirect(c, ARG(1));

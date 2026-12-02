@@ -643,7 +643,7 @@ SFA_FUNC(089F7938, locale_set) {
             static const uint32_t more[4] = { 0x08A02D50u, 0x08A02D54u, 0x08A02D5Cu, 0x08A02D64u };
             static const uint32_t ra[4] = { 0x089F7A10u, 0x089F7A24u, 0x089F7A3Cu, 0x089F7A54u };
             for (int k = 0; k < 4 && !known; k++) {
-                ARG(0) = name; ARG(1) = more[k]; c->r[31] = ra[k]; f_089F34A4(c);
+                ARG(0) = name; ARG(1) = more[k]; call(c, f_089F34A4, ra[k]);
                 if (k < 3) c->r[21] = c->r[20];
                 known = RESULT == 0;
             }
@@ -733,9 +733,9 @@ SFA_FUNC(089F7C44, floor_d) {
 #undef INEXACT   /* the one above is the same steps written with ARG(n) */
 #define INEXACT(ra1, ra2) do { \
         ARG(3) = *W(huge + 4); ARG(2) = *W(huge); ARG(1) = c->r[3]; ARG(0) = RESULT; \
-        c->r[31] = ra1; f_089FB254(c); \
+        call(c, f_089FB254, ra1); \
         ARG(3) = *W(zero + 4); ARG(2) = *W(zero); ARG(1) = c->r[3]; ARG(0) = RESULT; \
-        c->r[31] = ra2; f_089FB8CC(c); \
+        call(c, f_089FB8CC, ra2); \
     } while (0)
     if (j0 < 20) {
         ARG(0) = 0x100000;

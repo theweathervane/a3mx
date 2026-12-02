@@ -210,7 +210,7 @@ SFA_FUNC(08812C74, release_screen_slots) {
     }
     *H(c->r[16] + 23636) = 0;
     static const uint8_t panels[7] = { 8, 7, 9, 0x11, 0x12, 0x13, 0x18 };
-    for (uint32_t i = 0; i < 7; i++) { ARG(0) = panels[i]; c->r[31] = 0x08812D5Cu + 8u * i; f_08812DDC(c); }
+    for (uint32_t i = 0; i < 7; i++) { ARG(0) = panels[i]; call(c, f_08812DDC, 0x08812D5Cu + 8u * i); }
     ARG(0) = 0x70; call(c, f_089E0C24, 0x08812D94u);
     ARG(0) = 0x71; call(c, f_089E0C24, 0x08812D9Cu);
     call(c, f_08814320, 0x08812DA4u);

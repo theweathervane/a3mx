@@ -1123,17 +1123,16 @@ void f_089B644C(Cpu *c);
  * of y's +194 and z's +19 not 2 grab through 0x089B644C (y) with the 0x09358410 +45 flag and y's
  * +270 set (1); else 0. */
 SFA_FUNC(08870F10, grab_check_644c) {
-    c->r[29] -= 0x20;
+    frame_open(c, 0x20, 16, 1, 20);
+    uint32_t s0;
     uint32_t x = ARG(0), y = ARG(1);
     ARG(3) = *B(y + 11);
     c->r[8] = (uint32_t)S8(y + 697);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
     int ok = 0;
     if (ARG(3) == c->r[8] && *B(x + 8) == 0) {
         ARG(3) = (uint32_t)S8(y + 194);
         ARG(0) = *B(x + 195);
-        c->r[16] = 1;
+        s0 = set_s(c, 0, 1);
         ARG(3) = 1u << (ARG(3) & 31);
         if (ARG(0) & ARG(3)) {
             ARG(0) = *B(ARG(2) + 19);
@@ -1145,26 +1144,23 @@ SFA_FUNC(08870F10, grab_check_644c) {
         ARG(0) = 1;
         ARG(2) = 0x09358410u;
         *B(0x09358410u + 45) = 1;
-        *B(y + 270) = (uint8_t)c->r[16];
+        *B(y + 270) = (uint8_t)s0;
         ARG(0) = y; call(c, f_089B644C, 0x08870F7Cu);
-        c->r[2] = c->r[16];
+        c->r[2] = s0;
     } else c->r[2] = 0;
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+    frame_close(c, 0x20, 16, 1, 20);
 }
 
 /* (x, y, z): y's other grab check: y facing +697, x's +8 and +195 set, z's +19 not 2 and x's
  * +255 0 or 1 grab through 0x089B616C (y, x) with the 0x09358410 +45 flag (1); else 0. */
 SFA_FUNC(08870FA4, grab_check_616c) {
-    c->r[29] -= 0x20;
+    frame_open(c, 0x20, 16, 1, 20);
+    uint32_t s0;
     uint32_t x = ARG(0), y = ARG(1);
     ARG(3) = y;
     c->r[8] = *B(y + 11);
     c->r[9] = (uint32_t)S8(y + 697);
     ARG(1) = x;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
     ARG(0) = y;
     int ok = 0;
     if (c->r[8] == c->r[9] && *B(x + 8) != 0 && *B(x + 195) != 0) {
@@ -1172,7 +1168,7 @@ SFA_FUNC(08870FA4, grab_check_616c) {
         ARG(3) = 2;
         if (ARG(2) != 2) {
             ARG(2) = (uint32_t)S8(x + 255);
-            c->r[16] = 1;
+            s0 = set_s(c, 0, 1);
             ok = ARG(2) == 0 || ARG(2) == 1;
         }
     }
@@ -1181,11 +1177,9 @@ SFA_FUNC(08870FA4, grab_check_616c) {
         ARG(2) = 1;
         *B(0x09358410u + 45) = 1;
         call(c, f_089B616C, 0x08871018u);
-        c->r[2] = c->r[16];
+        c->r[2] = s0;
     } else c->r[2] = 0;
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+    frame_close(c, 0x20, 16, 1, 20);
 }
 
 

@@ -703,8 +703,8 @@ SFA_FUNC(08939790, special_29_face_40) {
         b1 = 0x08939858u; b2 = 0x08939860u;
     }
     ARG(0) = c->r[16];
-    ARG(1) = 0x40; c->r[31] = b1; f_088616EC(c);
-    ARG(0) = c->r[16]; c->r[31] = b2; f_0886DEC8(c);
+    ARG(1) = 0x40; call(c, f_088616EC, b1);
+    ARG(0) = c->r[16]; call(c, f_0886DEC8, b2);
     frame_s0_out(c);
 }
 

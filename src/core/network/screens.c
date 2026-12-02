@@ -958,7 +958,7 @@ SFA_FUNC(08960654, special_55_56_turn_1d_1e) {
         *B(c->r[16] + 7) = 3;
         ARG(1) = 0x1E; ra = 0x08960750u;
     }
-    ARG(0) = c->r[16]; c->r[31] = ra; f_088616EC(c);
+    ARG(0) = c->r[16]; call(c, f_088616EC, ra);
     ARG(0) = c->r[16]; call(c, f_0886DEC8, 0x08960758u);
     frame_s0_out(c);
 }

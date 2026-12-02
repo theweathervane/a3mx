@@ -4385,22 +4385,20 @@ SFA_FUNC(08997AE8, launch_row_8a30) {
  * facing, +12, +13, +38, the place, +139 clear) linked both ways (+88, +228), +536 on and 0x089291EC
  * (fighter, child, 1). */
 SFA_FUNC(08927A44, spawn_child_on_77) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(0);
+    frame_open(c, 0x20, 16, 1, 20);
+    gaddr s0 = set_s(c, 0, ARG(0));
     call(c, f_08861848, 0x08927A58u);
-    ARG(0) = (uint32_t)S8(c->r[16] + 77);
+    ARG(0) = (uint32_t)S8(s0 + 77);
     ARG(1) = 2;
     if (ARG(0) == ARG(1)) {
-        *B(c->r[16] + 77) = 0;
-        *B(c->r[16] + 7) = (uint8_t)(*B(c->r[16] + 7) + 1);
-        ARG(0) = c->r[16]; ARG(1) = 0xB; ARG(2) = 0;
+        *B(s0 + 77) = 0;
+        *B(s0 + 7) = (uint8_t)(*B(s0 + 7) + 1);
+        ARG(0) = s0; ARG(1) = 0xB; ARG(2) = 0;
         call(c, f_08822D2C, 0x08927A88u);
         ARG(0) = RESULT;
         ARG(1) = ARG(0);
         if (ARG(0) != 0) {
-            uint32_t o = ARG(1), s = c->r[16];
+            uint32_t o = ARG(1), s = s0;
             *B(o + 122) = (uint8_t)S8(s + 122);
             *B(o + 121) = (uint8_t)S8(s + 121);
             *B(o + 81) = (uint8_t)S8(s + 81);
@@ -4425,7 +4423,7 @@ SFA_FUNC(08927A44, spawn_child_on_77) {
             call(c, f_089291EC, 0x08927B3Cu);
         }
     }
-    frame_s0_out(c);
+    frame_close(c, 0x20, 16, 1, 20);
 }
 
 

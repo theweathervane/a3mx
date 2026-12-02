@@ -455,7 +455,7 @@ SFA_FUNC(089E3890, object_set_memory_size) {
     static const uint32_t ra[4] = { 0x089E38F4u, 0x089E3920u, 0x089E394Cu, 0x089E3978u };
     for (int k = 0; k < 4; k++) {
         if (*W(o + part[k]) == 0 || *W(o + part[k] + 4) == 0) continue;
-        ARG(0) = *W(o + part[k] + 8); ARG(1) = 0x8000; c->r[31] = ra[k]; f_089E3868(c);
+        ARG(0) = *W(o + part[k] + 8); ARG(1) = 0x8000; call(c, f_089E3868, ra[k]);
         total += RESULT;
         count++;
     }

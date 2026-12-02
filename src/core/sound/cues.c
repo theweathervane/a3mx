@@ -1278,7 +1278,7 @@ SFA_FUNC(088D3DD8, part_anim_tick) {
         gaddr to; int hi;
         if (t == 0 && next_step(o, st, &to, &hi)) {
             *W(o + 28) = to;
-            ARG(0) = o; c->r[31] = hi ? 0x088D3E50u : 0x088D3E7Cu; f_088D3CD8(c);
+            ARG(0) = o; call(c, f_088D3CD8, hi ? 0x088D3E50u : 0x088D3E7Cu);
             *W(o + 152) = 1;
         }
     }

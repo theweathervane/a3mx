@@ -1187,22 +1187,19 @@ void f_08869C34(Cpu *c);
 
 /* (fighter): 1 when 0x08869BE0 or 0x08869C34 is set, else 0. */
 SFA_FUNC(08869F34, either_9be0_9c34) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(0);
+    frame_open(c, 0x20, 16, 1, 20);
+    uint32_t s0;
+    s0 = set_s(c, 0, ARG(0));
     call(c, f_08869BE0, 0x08869F48u);
-    ARG(0) = c->r[16];
+    ARG(0) = s0;
     if (RESULT != 0) c->r[2] = 1;
     else {
-        c->r[16] = 0;
+        s0 = set_s(c, 0, 0);
         call(c, f_08869C34, 0x08869F58u);
-        if (RESULT != 0) c->r[16] = 1;
-        c->r[2] = c->r[16];
+        if (RESULT != 0) s0 = set_s(c, 0, 1);
+        c->r[2] = s0;
     }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+    frame_close(c, 0x20, 16, 1, 20);
 }
 
 

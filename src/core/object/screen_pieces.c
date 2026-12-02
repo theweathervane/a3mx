@@ -5152,7 +5152,7 @@ SFA_FUNC(0888AED4, options_texts_pulse) {
     *W(c->r[29] + 36) = c->r[31];
     for (int k = 0; k < 5; k++) {
         ARG(0) = txt[k]; ARG(1) = 2; ARG(2) = x[k]; ARG(3) = y[k]; c->r[8] = col[k];
-        c->r[31] = ra[k]; f_0880A6CC(c);
+        call(c, f_0880A6CC, ra[k]);
     }
     ARG(0) = (uint32_t)S16(*H(0x08E75910u + 8) * 2 + 0x08A26B70u);
     ARG(1) = *B(c->r[16] + 131);
@@ -6684,7 +6684,7 @@ SFA_FUNC(08847670, record_card_draw) {
             ARG(0) = *B(c->r[22] + 5 + i);
             c->r[17] = 1;
             c->r[16] = 4;
-            ARG(0) += 1; c->r[31] = ra_n[i]; f_088212F4(c);
+            ARG(0) += 1; call(c, f_088212F4, ra_n[i]);
             c->r[9] = *W(c->r[29] + 36 + 4 * i);
             ARG(2) = RESULT;
             bcd_two_digits(c, c->r[9], 6, 7, 8, 7, 10, 16, 17);

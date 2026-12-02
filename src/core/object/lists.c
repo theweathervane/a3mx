@@ -756,7 +756,7 @@ void f_089E0C4C(Cpu *c);
  * +22800 on and +2 cleared, 0x089E0C4C (0) and the 0x089E0B64 fade to black; s0..s5 and ra
  * restored, the 0x30 frame popped. */
 SFA_FUNC(08805B1C, mode_end_release) {
-    for (uint32_t k = 1; k <= 4; k++) { ARG(0) = k; c->r[31] = 0x08805B24u + 8 * (k - 1); f_089E0C24(c); }
+    for (uint32_t k = 1; k <= 4; k++) { ARG(0) = k; call(c, f_089E0C24, 0x08805B24u + 8 * (k - 1)); }
     c->r[18] = 0x08AE0000u;
     c->r[19] = 0x08AD9220u;
     c->r[20] = 0x08AE0000u;
@@ -1659,7 +1659,7 @@ SFA_FUNC(08806204, logo_scene_start) {
             { 0x089FD168u, 0x08806458u, 28032, 21 },
         };
         for (int i = 0; i < 7; i++) {
-            ARG(0) = F[i].name; c->r[31] = F[i].back; f_089E0C94(c);
+            ARG(0) = F[i].name; call(c, f_089E0C94, F[i].back);
             c->r[F[i].reg] = 0x08AE0000u;
             *W(LK(F[i].slot)) = RESULT;
         }

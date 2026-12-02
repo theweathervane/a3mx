@@ -586,11 +586,9 @@ SFA_FUNC(088048F4, io_rename) { sys_call_then(c, hle_sceIoRename, 0x08804904u, f
 
 /* (): the C library's clock(). */
 SFA_FUNC(08804994, libc_clock) {
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = c->r[31];
+    frame_ra_in_at(c, 0x10, 0);
     call(c, hle_sceKernelLibcClock, 0x088049A4u);
-    c->r[31] = *W(c->r[29]);
-    c->r[29] += 0x10;
+    frame_out_at(c, 0x10, 0);
 }
 
 /* (t): the C library's time(), the frame closed by 0x088049C0. */

@@ -613,7 +613,7 @@ SFA_FUNC(0886A6D4, throw_check) {
         else if (a4 != 1 || a5 != 1) { c->r[2] = 0; goto out; }
         else if (*B(p + 116) == 6) back = 0x0886A87Cu;
         else { c->r[2] = 0; goto out; }
-        ARG(0) = o; ARG(1) = p; ARG(2) = n; c->r[31] = back; f_0886A9FC(c);
+        ARG(0) = o; ARG(1) = p; ARG(2) = n; call(c, f_0886A9FC, back);
     }
 out:
     c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;

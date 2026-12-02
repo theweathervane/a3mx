@@ -417,7 +417,7 @@ SFA_FUNC(088D0AE4, step_tail_by_index_cc78) {
             ARG(0) += ARG(1);
             ARG(1) = *W(ARG(0));
             ARG(0) = c->r[16];
-            c->r[31] = group == 1 ? 0x088D0B38u : 0x088D0B8Cu; f_0882196C(c);
+            call(c, f_0882196C, group == 1 ? 0x088D0B38u : 0x088D0B8Cu);
         }
     }
     *H(c->r[16] + 82) = 0;

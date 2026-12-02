@@ -243,7 +243,7 @@ SFA_FUNC(089F370C, lib_cvt_double) {
         else if (c->r[8] == 0) { text = 0x08A02940u; back = 0x089F37D0u; }
         else { text = 0x08A02938u; back = 0x089F37B8u; }
         ARG(0) = c->r[21]; ARG(1) = text;
-        c->r[31] = back; f_089F34D8(c);
+        call(c, f_089F34D8, back);
         goto out;
     }
     *W(sp + 56) = c->r[12];

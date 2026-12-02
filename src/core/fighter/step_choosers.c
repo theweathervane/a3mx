@@ -2584,7 +2584,7 @@ SFA_FUNC(0896B20C, warp_by_dd58_41_42) {
     *B(c->r[16] + 1) = 1;
     int fwd = (int32_t)ARG(1) >= 0;
     ARG(0) = c->r[16];
-    ARG(1) = fwd ? 0x41 : 0x42; c->r[31] = fwd ? 0x0896B2E4u : 0x0896B2D0u; f_0886163C(c);
+    ARG(1) = fwd ? 0x41 : 0x42; call(c, f_0886163C, fwd ? 0x0896B2E4u : 0x0896B2D0u);
     tail_s0_s1(c);
 }
 

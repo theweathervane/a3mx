@@ -539,7 +539,7 @@ SFA_FUNC(088EB960, tail_a6cc_by_46_b790) {
     ARG(1) = 2;
     ARG(2) = 0x90;
     ARG(3) = 0x60;
-    c->r[8] = k; c->r[31] = back; f_0880A6CC(c);
+    c->r[8] = k; call(c, f_0880A6CC, back);
     ARG(0) = 3; call(c, f_088EB790, 0x088EBA44u);
     int yes = RESULT != 0;
     ARG(0) = 1;
@@ -552,7 +552,7 @@ SFA_FUNC(088EB960, tail_a6cc_by_46_b790) {
 /* The byte at 0x08A3F7A2 = 0x34 + the byte at 0x09523A89; 0x0880A6CC (0x08A3F7A2, 1, 0xC0, the +9 of the
  * 11-byte entry for the byte at 0x095239AF in the table at 0x08A3EA34, 0xB) (0x30 frame). */
 SFA_FUNC(088ED0E0, text_by_39af_a6cc) {
-    c->r[29] -= 0x30;
+    frame_ra_in_at(c, 0x30, 32);
     ARG(0) = 0x09523980u;
     ARG(1) = (uint32_t)S8(ARG(0) + 47);
     ARG(2) = ARG(1) << 3;
@@ -569,10 +569,8 @@ SFA_FUNC(088ED0E0, text_by_39af_a6cc) {
     ARG(0) = 0x08A3F7A2u;
     ARG(1) = 1;
     ARG(2) = 0xC0;
-    *W(c->r[29] + 32) = c->r[31];
     c->r[8] = 0xB; call(c, f_0880A6CC, 0x088ED138u);
-    c->r[31] = *W(c->r[29] + 32);
-    c->r[29] += 0x30;
+    frame_out_at(c, 0x30, 32);
 }
 
 
@@ -692,7 +690,7 @@ void f_0880A6CC(Cpu *c);
 /* (): 0x0880A6CC (0x08A0161C, or 0x08A01620 when the byte at 0x08B03F8E is clear, 1, 0xC0, the first
  * byte of the 11-byte record for 0x095239AF at 0x08A3EA34, 0xB) (0x30 frame). */
 SFA_FUNC(088ECF24, draw_label_by_3f8e) {
-    c->r[29] -= 0x30;
+    frame_ra_in_at(c, 0x30, 32);
     ARG(0) = 0x09523980u;
     ARG(0) = (uint32_t)S8(ARG(0) + 47);
     ARG(1) = ARG(0) << 3;
@@ -703,7 +701,6 @@ SFA_FUNC(088ECF24, draw_label_by_3f8e) {
     ARG(0) += ARG(1);
     ARG(1) = 0x08B03F8Au;
     ARG(1) = *B(ARG(1) + 4);
-    *W(c->r[29] + 32) = c->r[31];
     ARG(0) = *B(ARG(0));
     ARG(3) = ARG(0);
     int clear = ARG(1) == 0;
@@ -711,9 +708,8 @@ SFA_FUNC(088ECF24, draw_label_by_3f8e) {
     ARG(2) = 0xC0;
     c->r[8] = 0xB;
     ARG(0) = clear ? 0x08A01620u : 0x08A0161Cu;
-    c->r[31] = clear ? 0x088ECFACu : 0x088ECF84u; f_0880A6CC(c);
-    c->r[31] = *W(c->r[29] + 32);
-    c->r[29] += 0x30;
+    call(c, f_0880A6CC, clear ? 0x088ECFACu : 0x088ECF84u);
+    frame_out_at(c, 0x30, 32);
 }
 
 
@@ -724,7 +720,7 @@ void f_0880AEA8(Cpu *c);
  * (0xC0, 0x64), +86 = 0x12, +148 = 3, +169 = 1, then 0x0880AEA8 (0, the word at 0x092D9E48, 0, 0, 1)
  * (0x30 frame). */
 SFA_FUNC(088ED63C, start_label_ed_aea8) {
-    c->r[29] -= 0x30;
+    frame_ra_in_at(c, 0x30, 32);
     ARG(1) = *B(ARG(0) + 4);
     *B(ARG(0) + 9) = 0;
     ARG(1) += 1;
@@ -755,10 +751,8 @@ SFA_FUNC(088ED63C, start_label_ed_aea8) {
     ARG(0) = 0;
     ARG(2) = 0;
     ARG(3) = 0;
-    *W(c->r[29] + 32) = c->r[31];
     c->r[8] = 1; call(c, f_0880AEA8, 0x088ED6C8u);
-    c->r[31] = *W(c->r[29] + 32);
-    c->r[29] += 0x30;
+    frame_out_at(c, 0x30, 32);
 }
 
 
@@ -877,33 +871,27 @@ void f_089F31AC(Cpu *c);
 /* The 0x08A3F798 message from the 0x08A015C0 text with 0x088DD124 + 1 (through 0x088E4988 when
  * 0x088D59F4 (0x09523980) is set), drawn at (1, 0x78, 4, 0xB). */
 SFA_FUNC(088EC9B8, draw_count_msg) {
-    c->r[29] -= 0x30;
+    frame_open(c, 0x30, 32, 2, 40);
     ARG(0) = 0x09520000u;
-    *W(c->r[29] + 32) = c->r[16];
-    *W(c->r[29] + 36) = c->r[17];
-    *W(c->r[29] + 40) = c->r[31];
     ARG(0) += 0x3980; call(c, f_088D59F4, 0x088EC9D4u);
-    c->r[17] = 0x08A3F798u;
-    c->r[16] = 0x08A015C0u;
+    gaddr s1 = set_s(c, 1, 0x08A3F798u);
+    gaddr s0 = set_s(c, 0, 0x08A015C0u);
     if (RESULT != 0) {
         call(c, f_088DD124, 0x088EC9F0u);
         ARG(0) = RESULT; call(c, f_088E4988, 0x088EC9F8u);
         ARG(2) = RESULT + 1;
-        ARG(0) = c->r[17];
-        ARG(1) = c->r[16]; call(c, f_089F31AC, 0x088ECA08u);
+        ARG(0) = s1;
+        ARG(1) = s0; call(c, f_089F31AC, 0x088ECA08u);
     } else {
         call(c, f_088DD124, 0x088ECA18u);
         ARG(2) = RESULT + 1;
-        ARG(0) = c->r[17];
-        ARG(1) = c->r[16]; call(c, f_089F31AC, 0x088ECA28u);
+        ARG(0) = s1;
+        ARG(1) = s0; call(c, f_089F31AC, 0x088ECA28u);
     }
-    ARG(0) = c->r[17];
+    ARG(0) = s1;
     ARG(1) = 1; ARG(2) = 0x78; ARG(3) = 4; c->r[8] = 0xB;
     call(c, f_0880A6CC, 0x088ECA40u);
-    c->r[16] = *W(c->r[29] + 32);
-    c->r[17] = *W(c->r[29] + 36);
-    c->r[31] = *W(c->r[29] + 40);
-    c->r[29] += 0x30;
+    frame_close(c, 0x30, 32, 2, 40);
 }
 
 

@@ -380,8 +380,7 @@ void f_089E49FC(Cpu *c);
 
 /* How far 0x089E49FC's answer is between the words at 0x08B23354 and 0x08B23358, out of 100 (0x10 frame). */
 SFA_FUNC(089E0AE8, percent_of_49fc) {
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = c->r[31];
+    frame_ra_in_at(c, 0x10, 0);
     call(c, f_089E49FC, 0x089E0AF8u);
     ARG(0) = *W(0x08B23354u) - RESULT;
     ARG(1) = 0x08B20000u;
@@ -393,8 +392,7 @@ SFA_FUNC(089E0AE8, percent_of_49fc) {
     ARG(1) -= RESULT;
     DIVU(c, ARG(0), ARG(1));
     c->r[2] = c->lo;
-    c->r[31] = *W(c->r[29]);
-    c->r[29] += 0x10;
+    frame_out_at(c, 0x10, 0);
 }
 
 

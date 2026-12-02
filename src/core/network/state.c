@@ -4597,17 +4597,13 @@ void f_088EA688(Cpu *c);
 
 /* (flag, rows): with flag clear and 0x088DD124 set, the rows filled by 0x088E50E4. */
 SFA_FUNC(088E4214, rows_fill_if) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(1);
+    frame_open(c, 0x20, 16, 1, 20);
+    gaddr s0 = set_s(c, 0, ARG(1));
     if (ARG(0) == 0) {
         call(c, f_088DD124, 0x088E4230u);
-        if (RESULT != 0) { ARG(0) = c->r[16]; call(c, f_088E50E4, 0x088E4240u); }
+        if (RESULT != 0) { ARG(0) = s0; call(c, f_088E50E4, 0x088E4240u); }
     }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+    frame_close(c, 0x20, 16, 1, 20);
 }
 
 /* (rec): reset to 8 / 0 (+0 / +2) when 0x088E4840 finds it unset. */
@@ -4688,19 +4684,17 @@ SFA_FUNC(088DEE78, link_thread_stop) {
 /* (): the link buffers (0x08B02EA0 = 0x09316A00) and their semaphore (sceKernelCreateSema
  * ("...", 0, 1, 1, 0) at 0x08B02EA4), then 0x088DC080. */
 SFA_FUNC(088DBF3C, link_buffers_init) {
-    c->r[29] -= 0x30;
+    frame_ra_in_at(c, 0x30, 32);
     ARG(0) = 0x09316A00u;
     c->r[9] = 0x08B00000u;
     *W(c->r[9] + 11936) = ARG(0);
     ARG(0) = 0x08A012B8u;
     ARG(1) = 0; ARG(2) = 1; ARG(3) = 1; c->r[8] = 0;
-    *W(c->r[29] + 32) = c->r[31];
     call(c, hle_sceKernelCreateSema, 0x088DBF70u);
     ARG(0) = 0x08B00000u;
     *W(ARG(0) + 11940) = RESULT;
     call(c, f_088DC080, 0x088DBF7Cu);
-    c->r[31] = *W(c->r[29] + 32);
-    c->r[29] += 0x30;
+    frame_out_at(c, 0x30, 32);
 }
 
 

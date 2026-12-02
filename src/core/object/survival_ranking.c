@@ -507,16 +507,14 @@ void f_08821F9C(Cpu *c);
 
 /* (obj, rec): the rec's +150 cleared; the obj's step 3 and +6..+22 cleared, then 0x08821F9C (0x10 frame). */
 SFA_FUNC(088CC55C, step_3_clear_then_1f9c) {
-    c->r[29] -= 0x10;
+    frame_ra_in_at(c, 0x10, 0);
     *B(ARG(1) + 150) = 0;
     ARG(1) = 3;
     *H(ARG(0) + 4) = 3;
     for (int o = 22; o >= 8; o -= 2) *H(ARG(0) + o) = 0;
-    *W(c->r[29]) = c->r[31];
     *H(ARG(0) + 6) = 0;
     call(c, f_08821F9C, 0x088CC598u);
-    c->r[31] = *W(c->r[29]);
-    c->r[29] += 0x10;
+    frame_out_at(c, 0x10, 0);
 }
 
 
@@ -887,38 +885,34 @@ void f_08814384(Cpu *c);
 /* (screen): without +93 0x08814384, the page (+4) on and 0x0880ABD4; with it the blink count (+20,
  * 1..7) on and the 0x08A00060 message drawn at (2, 0x18, 0x70, count). */
 SFA_FUNC(088CC4B0, blink_message) {
-    c->r[29] -= 0x30;
+    frame_open(c, 0x30, 32, 1, 36);
     ARG(1) = (uint32_t)S8(ARG(0) + 93);
-    *W(c->r[29] + 32) = c->r[16];
-    *W(c->r[29] + 36) = c->r[31];
-    c->r[16] = ARG(0);
+    gaddr s0 = set_s(c, 0, ARG(0));
     if (ARG(1) == 0) {
         call(c, f_08814384, 0x088CC4D0u);
-        ARG(0) = *H(c->r[16] + 4);
-        *H(c->r[16] + 6) = 0;
+        ARG(0) = *H(s0 + 4);
+        *H(s0 + 6) = 0;
         ARG(0) += 1;
-        *H(c->r[16] + 4) = (uint16_t)ARG(0);
+        *H(s0 + 4) = (uint16_t)ARG(0);
         call(c, f_0880ABD4, 0x088CC4E4u);
     } else {
-        ARG(0) = (uint32_t)S16(c->r[16] + 20) + 1;
+        ARG(0) = (uint32_t)S16(s0 + 20) + 1;
         ARG(1) = 8;
         ARG(2) = ARG(0) << 16;
-        *H(c->r[16] + 20) = (uint16_t)ARG(0);
+        *H(s0 + 20) = (uint16_t)ARG(0);
         ARG(0) = (uint32_t)((int32_t)ARG(2) >> 16);
         int wrap = ARG(0) == ARG(1);
         ARG(0) = 0x08A00000u;
         if (wrap) {
             ARG(0) = 1;
-            *H(c->r[16] + 20) = (uint16_t)ARG(0);
+            *H(s0 + 20) = (uint16_t)ARG(0);
             ARG(0) = 0x08A00000u;
         }
-        c->r[8] = (uint32_t)S16(c->r[16] + 20);
+        c->r[8] = (uint32_t)S16(s0 + 20);
         ARG(1) = 2; ARG(2) = 0x18; ARG(3) = 0x70;
         ARG(0) += 0x60; call(c, f_0880A6CC, 0x088CC530u);
     }
-    c->r[16] = *W(c->r[29] + 32);
-    c->r[31] = *W(c->r[29] + 36);
-    c->r[29] += 0x30;
+    frame_close(c, 0x30, 32, 1, 36);
 }
 
 

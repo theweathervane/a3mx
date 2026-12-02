@@ -212,15 +212,13 @@ void f_08855BD8(Cpu *c);
 /* (obj): its step (+8, a half-word) one up and +20 = 180, then 0x08855BD8 on it (0x10 frame, the
    return address at +0). */
 SFA_FUNC(08826B54, obj_next_step_b4_then_55bd8) {
-    c->r[29] -= 0x10;
+    frame_ra_in_at(c, 0x10, 0);
     ARG(1) = *H(ARG(0) + 8) + 1u;
     ARG(2) = 0xB4;
     *H(ARG(0) + 8) = (uint16_t)ARG(1);
-    *W(c->r[29]) = c->r[31];
     *H(ARG(0) + 20) = 0xB4;
     call(c, f_08855BD8, 0x08826B74u);
-    c->r[31] = *W(c->r[29]);
-    c->r[29] += 0x10;
+    frame_out_at(c, 0x10, 0);
 }
 
 
@@ -507,7 +505,7 @@ SFA_FUNC(08838A54, team_turn_setup) {
         int f2 = S8(round + 53) & 1;
         *B(side[f2 ? 1 : 0] + 815) = 1;
         ARG(0) = f2 ? front2 : front1; ARG(1) = *W(T + 924);
-        c->r[31] = f2 ? 0x08838B68u : 0x08838B84u; f_08838D48(c);
+        call(c, f_08838D48, f2 ? 0x08838B68u : 0x08838B84u);
         goto out;
     }
     c->r[17] = 1;
@@ -521,7 +519,7 @@ SFA_FUNC(08838A54, team_turn_setup) {
     if (*W(T + 924) != 0) {
         *B(side[2] + 815) = 1;
         ARG(0) = back1; ARG(1) = *W(T + 924);
-        c->r[31] = pair ? 0x08838BC0u : 0x08838C18u; f_08838D48(c);
+        call(c, f_08838D48, pair ? 0x08838BC0u : 0x08838C18u);
     }
     ARG(0) = *W(T + 928);
     if (ARG(0) == 0) goto out;
@@ -533,7 +531,7 @@ SFA_FUNC(08838A54, team_turn_setup) {
         int f2 = S8(round + 53) & 1;
         *B(side[f2 ? 1 : 0] + 815) = 1;
         ARG(0) = f2 ? front2 : front1; ARG(1) = *W(T + 928);
-        c->r[31] = f2 ? 0x08838C48u : 0x08838C60u; f_08838D48(c);
+        call(c, f_08838D48, f2 ? 0x08838C48u : 0x08838C60u);
     }
 out:
     c->r[16] = *W(sp + 32);

@@ -1100,9 +1100,8 @@ void f_08887AFC(Cpu *c);
  * page (+2) steps on with +4 / +6 cleared and 0x08821F9C; then the 0x089FE2BC message (0x88, 5),
  * the shared passes and the end of frame. */
 SFA_FUNC(08832F78, intro_page_step) {
-    c->r[29] -= 0x30;
+    frame_ra_in_at(c, 0x30, 32);
     ARG(1) = *H(ARG(0) + 6);
-    *W(c->r[29] + 32) = c->r[31];
     int started = ARG(1) != 0;
     ARG(1) += 1;
     if (!started) {
@@ -1125,8 +1124,7 @@ SFA_FUNC(08832F78, intro_page_step) {
     call(c, f_08837690, 0x08832FECu);
     call(c, f_08887AFC, 0x08832FF4u);
     call(c, f_0880B6CC, 0x08832FFCu);
-    c->r[31] = *W(c->r[29] + 32);
-    c->r[29] += 0x30;
+    frame_out_at(c, 0x30, 32);
 }
 
 

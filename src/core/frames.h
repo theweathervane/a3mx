@@ -62,6 +62,10 @@ static inline void wrap(Cpu *c, uint32_t size, uint32_t slot, uint32_t back, voi
 /* A 0x20 frame with ra at +16. Closed by frame_out(). */
 static inline void frame_ra_in(Cpu *c) { c->r[29] -= 0x20; *W(c->r[29] + 16) = c->r[31]; }
 
+/* A frame of `size` bytes with ra at +at. Closed by frame_out_at() with the same numbers. */
+static inline void frame_ra_in_at(Cpu *c, uint32_t size, uint32_t at) { c->r[29] -= size; *W(c->r[29] + at) = c->r[31]; }
+static inline void frame_out_at(Cpu *c, uint32_t size, uint32_t at) { c->r[31] = *W(c->r[29] + at); c->r[29] += size; }
+
 /* A 0x20 frame with ra at +16 (ra also kept in *ra). */
 static inline void frame_in(Cpu *c, uint32_t *ra) { *ra = c->r[31]; c->r[29] -= 0x20; *W(c->r[29] + 16) = *ra; }
 
@@ -104,6 +108,23 @@ static inline void frame_s0_s1_save(Cpu *c) {
 
 /* s1 = v (kept for the code the routine calls), v returned */
 static inline uint32_t set_s1(Cpu *c, uint32_t v) { c->r[17] = v; return v; }
+
+/* sN = v (s0 - s7; kept for the code the routine calls), v returned */
+static inline uint32_t set_s(Cpu *c, int n, uint32_t v) { c->r[16 + n] = v; return v; }
+
+/* A frame of `size` bytes keeping s0 .. s(n-1) at +at, +at+4, ... and ra at +ra_at. Closed by frame_close(). */
+static inline void frame_open(Cpu *c, uint32_t size, uint32_t at, int n, uint32_t ra_at) {
+    c->r[29] -= size;
+    for (int k = 0; k < n; k++) *W(c->r[29] + at + 4u * k) = c->r[16 + k];
+    *W(c->r[29] + ra_at) = c->r[31];
+}
+
+/* s0 .. s(n-1) and ra as frame_open() kept them, the frame closed. */
+static inline void frame_close(Cpu *c, uint32_t size, uint32_t at, int n, uint32_t ra_at) {
+    for (int k = 0; k < n; k++) c->r[16 + k] = *W(c->r[29] + at + 4u * k);
+    c->r[31] = *W(c->r[29] + ra_at);
+    c->r[29] += size;
+}
 
 /* A 0x20 frame keeping s0 (+16) and ra (+20), both also in sv; s0 = o. Closed by leave(). */
 static inline void enter(Cpu *c, uint32_t o, uint32_t sv[2]) {

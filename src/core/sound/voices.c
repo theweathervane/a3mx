@@ -608,7 +608,7 @@ SFA_FUNC(089F1808, voice_note_set) {
     } else {
         ARG(0) = MOVES[state].from_n; ARG(1) = MOVES[state].from_list;
         ARG(2) = MOVES[state].to_n; ARG(3) = MOVES[state].to_list;
-        c->r[31] = MOVES[state].back; f_089F2928(c);
+        call(c, f_089F2928, MOVES[state].back);
         *B(RESULT + 1) = MOVES[state].state;
         to = RESULT + 0x10;
     }

@@ -525,7 +525,7 @@ SFA_FUNC(088338C8, yes_no_menu_steps) {
                                                 { 6, 0x14 }, { 6, 0x19 }, { 0x18, 1 }, { 0x10, 6 } };
             for (int i = 0; i < 8; i++) {
                 ARG(0) = rows[i][0];
-                ARG(1) = rows[i][1]; c->r[31] = 0x088339ACu + 12 * i; f_08823338(c);
+                ARG(1) = rows[i][1]; call(c, f_08823338, 0x088339ACu + 12 * i);
             }
         }
         ARG(0) = 0x9A;
@@ -753,7 +753,7 @@ SFA_FUNC_WRAPPED(088335B8, network_entry, sysdata_network_entry) {
             };
             for (int i = 0; i < 6; i++) {
                 ARG(0) = CUES[i].a; ARG(1) = CUES[i].b;
-                c->r[31] = CUES[i].ra; f_08823338(c);
+                call(c, f_08823338, CUES[i].ra);
             }
         }
         c->r[16] = 1;

@@ -1287,7 +1287,7 @@ SFA_FUNC(08879328, by_owner_rising_a10c_or_9c8c) {
         back = 0x08879368u;
     }
     ARG(2) = ARG(0);
-    ARG(0) = ARG(1); ARG(1) = ARG(2); c->r[31] = back; f_08879C8C(c);
+    ARG(0) = ARG(1); ARG(1) = ARG(2); call(c, f_08879C8C, back);
     frame_out(c);
 }
 
@@ -1320,7 +1320,7 @@ SFA_FUNC(08879040, by_owner_78_a10c_or_9c8c) {
         back = 0x088790B8u;
     }
     ARG(2) = ARG(0);
-    ARG(0) = ARG(1); ARG(1) = ARG(2); c->r[31] = back; f_08879C8C(c);
+    ARG(0) = ARG(1); ARG(1) = ARG(2); call(c, f_08879C8C, back);
     frame_out(c);
 }
 
@@ -1466,7 +1466,7 @@ SFA_FUNC(088795E8, by_held_2198_a10c_or_9c8c) {
     }
     ARG(2) = ARG(0);
     ARG(0) = ARG(1);
-    ARG(1) = ARG(2); c->r[31] = ra; f_08879C8C(c);
+    ARG(1) = ARG(2); call(c, f_08879C8C, ra);
     frame_out(c);
 }
 
@@ -1520,7 +1520,7 @@ SFA_FUNC(08879508, by_held_2198_0_4_a10c_or_9c8c) {
         }
     }
     ARG(0) = ARG(1);
-    ARG(1) = ARG(2); c->r[31] = ra; f_0887A10C(c);
+    ARG(1) = ARG(2); call(c, f_0887A10C, ra);
     frame_out(c);
 }
 

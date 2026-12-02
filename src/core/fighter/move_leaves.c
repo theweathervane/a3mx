@@ -3571,8 +3571,8 @@ SFA_FUNC(0891093C, fall_land_shake_40) {
             }
         }
     }
-    ARG(0) = c->r[16]; c->r[31] = ra1; f_08861848(c);
-    ARG(0) = c->r[16]; c->r[31] = ra2; f_0886DDCC(c);
+    ARG(0) = c->r[16]; call(c, f_08861848, ra1);
+    ARG(0) = c->r[16]; call(c, f_0886DDCC, ra2);
     tail_s0_s1(c);
 }
 

@@ -417,39 +417,38 @@ void f_088D3EC0(Cpu *c);
  * it faces right (+11), +104 0, +100 0x40000, +108 -0x6000), else 0x0886DB2C; then 0x0886DDCC (s0 kept,
  * 0x20 frame). */
 SFA_FUNC(089BA8B4, d3ec0_by_76_leap_or_db2c_ddcc) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(0); call(c, f_088D3EC0, 0x089BA8C8u);
-    ARG(0) = (uint32_t)S8(c->r[16] + 77);
+    frame_open(c, 0x20, 16, 1, 20);
+    uint32_t s0;
+    s0 = set_s(c, 0, ARG(0)); call(c, f_088D3EC0, 0x089BA8C8u);
+    ARG(0) = (uint32_t)S8(s0 + 77);
     if (ARG(0) != 0) {
-        *B(c->r[16] + 77) = 0;
-        ARG(0) = c->r[16];
+        *B(s0 + 77) = 0;
+        ARG(0) = s0;
         ARG(1) = 0x53; call(c, f_0886B144, 0x089BA8E4u);
-        *B(c->r[16] + 262) = 0;
+        *B(s0 + 262) = 0;
     }
-    ARG(0) = (uint32_t)S8(c->r[16] + 76);
+    ARG(0) = (uint32_t)S8(s0 + 76);
     if (ARG(0) == 0) {
-        ARG(0) = c->r[16]; call(c, f_0886DB2C, 0x089BA944u);
+        ARG(0) = s0; call(c, f_0886DB2C, 0x089BA944u);
     } else {
-        ARG(0) = *B(c->r[16] + 7) + 1u;
+        ARG(0) = *B(s0 + 7) + 1u;
         ARG(1) = 1;
-        *B(c->r[16] + 7) = (uint8_t)ARG(0);
-        *B(c->r[16] + 73) = 1;
-        *W(c->r[16] + 96) = 0x30000;
-        *W(c->r[16] + 104) = 0;
+        *B(s0 + 7) = (uint8_t)ARG(0);
+        *B(s0 + 73) = 1;
+        *W(s0 + 96) = 0x30000;
+        *W(s0 + 104) = 0;
         ARG(0) = 0x40000;
-        *W(c->r[16] + 100) = 0x40000;
+        *W(s0 + 100) = 0x40000;
         ARG(1) = 0xFFFFA000u;
-        ARG(0) = *B(c->r[16] + 11);
-        *W(c->r[16] + 108) = 0xFFFFA000u;
+        ARG(0) = *B(s0 + 11);
+        *W(s0 + 108) = 0xFFFFA000u;
         if (ARG(0) != 0) {
-            ARG(0) = 0 - *W(c->r[16] + 96);
-            *W(c->r[16] + 96) = ARG(0);
+            ARG(0) = 0 - *W(s0 + 96);
+            *W(s0 + 96) = ARG(0);
         }
     }
-    ARG(0) = c->r[16]; call(c, f_0886DDCC, 0x089BA94Cu);
-    frame_s0_out(c);
+    ARG(0) = s0; call(c, f_0886DDCC, 0x089BA94Cu);
+    frame_close(c, 0x20, 16, 1, 20);
 }
 
 

@@ -1135,17 +1135,15 @@ void f_0882196C(Cpu *c);
 
 /* (n, x, y): 0x0880A6CC (the n-th half-word of the table at 0x08A03CDC, 6, x, y, 0) (0x30 frame). */
 SFA_FUNC(0880A838, a6cc_from_table) {
-    c->r[29] -= 0x30;
+    frame_ra_in_at(c, 0x30, 32);
     ARG(3) = ARG(2) << 16;
     ARG(2) = (uint32_t)((int32_t)(ARG(1) << 16) >> 16);
     ARG(0) = ((ARG(0) & 0xFF) << 1) + 0x08A03CDCu;
     ARG(3) = (uint32_t)((int32_t)ARG(3) >> 16);
     ARG(1) = 6;
-    *W(c->r[29] + 32) = c->r[31];
     c->r[8] = 0;
     call(c, f_0880A6CC, 0x0880A870u);
-    c->r[31] = *W(c->r[29] + 32);
-    c->r[29] += 0x30;
+    frame_out_at(c, 0x30, 32);
 }
 
 /* The end of a routine with the object in s0 (0x20 frame): when the record in a2 has its +1 clear, the
@@ -2568,72 +2566,68 @@ void f_08822EAC(Cpu *c);
  * +9 = 1, its +11, +120 (+116), +80 (+13), +118, +119, +12, +86 and +148 and the rest cleared; on +77
  * (cleared) +5 one up (s0 kept, 0x20 frame). */
 SFA_FUNC(089D8130, spawn_4b_held) {
-    c->r[29] -= 0x20;
+    frame_open(c, 0x20, 16, 1, 20);
     ARG(1) = (uint32_t)S8(ARG(0) + 76);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(0);
+    gaddr s0 = set_s(c, 0, ARG(0));
     if (ARG(1) != 0) {
-        *B(c->r[16] + 76) = 0;
+        *B(s0 + 76) = 0;
         ARG(0) = 0x4B;
         ARG(1) = 0; call(c, f_08822EAC, 0x089D8158u);
         uint32_t o = RESULT;
-        *B(o + 11) = *B(c->r[16] + 11);
+        *B(o + 11) = *B(s0 + 11);
         ARG(1) = 7;
-        *B(o + 116) = *B(c->r[16] + 120);
+        *B(o + 116) = *B(s0 + 120);
         ARG(2) = 1;
         *H(o + 24) = 7;
         *B(o + 9) = 1;
-        ARG(0) = (uint32_t)S8(c->r[16] + 80);
+        ARG(0) = (uint32_t)S8(s0 + 80);
         *B(o + 117) = 0;
         *B(o + 13) = (uint8_t)ARG(0);
-        *W(o + 16) = *W(c->r[16] + 16);
+        *W(o + 16) = *W(s0 + 16);
         *H(o + 112) = 0;
-        *W(o + 20) = *W(c->r[16] + 20);
+        *W(o + 20) = *W(s0 + 20);
         *H(o + 114) = 0;
         *W(o + 96) = 0;
         *W(o + 100) = 0;
         *W(o + 104) = 0;
         *W(o + 108) = 0;
-        *B(o + 118) = *B(c->r[16] + 118);
+        *B(o + 118) = *B(s0 + 118);
         *B(o + 120) = 0;
-        *B(o + 119) = *B(c->r[16] + 119);
+        *B(o + 119) = *B(s0 + 119);
         *B(o + 80) = 0;
         *B(o + 136) = 0;
         *B(o + 137) = 0;
         *B(o + 138) = 0;
         *B(o + 73) = 0;
-        *B(o + 12) = *B(c->r[16] + 12);
-        *H(o + 86) = *H(c->r[16] + 86);
-        ARG(0) = *W(c->r[16] + 148);
+        *B(o + 12) = *B(s0 + 12);
+        *H(o + 86) = *H(s0 + 86);
+        ARG(0) = *W(s0 + 148);
         *W(o + 88) = 0;
         *W(o + 148) = ARG(0);
-        *W(c->r[16] + 88) = o;
+        *W(s0 + 88) = o;
     }
-    ARG(0) = (uint32_t)S8(c->r[16] + 77);
+    ARG(0) = (uint32_t)S8(s0 + 77);
     if (ARG(0) != 0) {
-        ARG(0) = *B(c->r[16] + 5);
-        *B(c->r[16] + 77) = 0;
+        ARG(0) = *B(s0 + 5);
+        *B(s0 + 77) = 0;
         ARG(0) += 1;
-        *B(c->r[16] + 5) = (uint8_t)ARG(0);
+        *B(s0 + 5) = (uint8_t)ARG(0);
     }
-    frame_s0_out(c);
+    frame_close(c, 0x20, 16, 1, 20);
 }
 
 /* (object): with +76 the next step at +5 and a 0x4B object copied from it (facing, +116 + 2, look 7,
  * +9 set, +137 into +13, the place, no speeds, +118/+119, +73, +12, +86, +148 and +170 set) and kept at
  * +88, with +74 one less. */
 SFA_FUNC(089D78EC, spawn_4b_copy) {
-    c->r[29] -= 0x20;
+    frame_open(c, 0x20, 16, 1, 20);
     ARG(1) = (uint32_t)S8(ARG(0) + 76);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(0);
+    gaddr s0 = set_s(c, 0, ARG(0));
     if (ARG(1) != 0) {
-        *B(c->r[16] + 5) = (uint8_t)(*B(c->r[16] + 5) + 1);
+        *B(s0 + 5) = (uint8_t)(*B(s0 + 5) + 1);
         ARG(0) = 0x4B; ARG(1) = 0;
         call(c, f_08822EAC, 0x089D791Cu);
-        uint32_t o = RESULT, s = c->r[16];
+        uint32_t o = RESULT, s = s0;
         *B(o + 11) = *B(s + 11);
         *B(o + 116) = (uint8_t)(*B(s + 116) + 2);
         *H(o + 24) = 7;
@@ -2667,7 +2661,7 @@ SFA_FUNC(089D78EC, spawn_4b_copy) {
         *B(s + 74) = (uint8_t)ARG(0);
         ARG(1) = 1; ARG(2) = 1;
     }
-    frame_s0_out(c);
+    frame_close(c, 0x20, 16, 1, 20);
 }
 
 
@@ -3382,7 +3376,7 @@ SFA_FUNC(088CEEEC, record_list_line) {
     ARG(0) = ARG(1) + ARG(0);
     c->r[18] = 0x08A3C7C6u;
     ARG(1) = ARG(2) != 0 ? 0x08A3CA51u : 0x08A3CA44u;
-    ARG(0) = (uint32_t)S8(ARG(0) + ARG(1)); c->r[31] = ARG(2) != 0 ? 0x088CF068u : 0x088CF038u; f_088212F4(c);
+    ARG(0) = (uint32_t)S8(ARG(0) + ARG(1)); call(c, f_088212F4, ARG(2) != 0 ? 0x088CF068u : 0x088CF038u);
     ARG(1) = (uint32_t)S8(c->r[20] + 78);
     ARG(0) = RESULT;
     ARG(2) = ARG(1) + (ARG(1) << 4);

@@ -762,16 +762,13 @@ void f_089E30E8(Cpu *c);
 
 /* (on): 0x089E1F68 with the tag 0x4F4E4F4D when on, 0x4F525453 when off, then 0x089E30E8 (on). */
 SFA_FUNC(088098E8, power_hold) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    if (ARG(0) != 0) { c->r[16] = 1; ARG(0) = 0x4F4E4F4Du; }
-    else { c->r[16] = 0; ARG(0) = 0x4F525453u; }
+    frame_open(c, 0x20, 16, 1, 20);
+    uint32_t s0;
+    if (ARG(0) != 0) { s0 = set_s(c, 0, 1); ARG(0) = 0x4F4E4F4Du; }
+    else { s0 = set_s(c, 0, 0); ARG(0) = 0x4F525453u; }
     call(c, f_089E1F68, 0x0880991Cu);
-    ARG(0) = c->r[16]; call(c, f_089E30E8, 0x08809924u);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+    ARG(0) = s0; call(c, f_089E30E8, 0x08809924u);
+    frame_close(c, 0x20, 16, 1, 20);
 }
 
 

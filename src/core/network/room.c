@@ -1136,7 +1136,7 @@ SFA_FUNC(088E7BD4, team_ranking_draw) {
             ARG(1) = 2;
             ARG(3) = c->r[16];
             c->r[8] = 1;
-            ARG(0) = 0x08A00000u + head[i]; c->r[31] = 0x088E7CBCu + 0x1C * i; f_0880A6CC(c);
+            ARG(0) = 0x08A00000u + head[i]; call(c, f_0880A6CC, 0x088E7CBCu + 0x1C * i);
         }
     }
     ARG(0) = 0;
@@ -1297,7 +1297,7 @@ SFA_FUNC(088E7BD4, team_ranking_draw) {
             ARG(2) += c->r[16];
             ARG(1) = c->r[19];
             ARG(3) = c->r[23];
-            c->r[8] = c->r[17]; c->r[31] = 0x088E7FF4u + 0x24 * m; f_0880A6CC(c);
+            c->r[8] = c->r[17]; call(c, f_0880A6CC, 0x088E7FF4u + 0x24 * m);
         }
         ARG(0) = (uint32_t)S16(c->r[29] + 36);
         c->r[23] = *W(c->r[29] + 52);
@@ -2731,7 +2731,7 @@ name:
             ARG(3) = c->r[9];
             c->r[8] = c->r[10];
             c->r[9] = 0xE;
-            c->r[31] = ra; f_0880E788(c);
+            call(c, f_0880E788, ra);
         }
         c->r[16] = 0;
         call(c, f_088DD124, 0x088E6F5Cu);

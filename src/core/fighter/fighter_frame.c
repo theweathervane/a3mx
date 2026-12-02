@@ -1403,7 +1403,7 @@ SFA_FUNC(0884A674, round_intro_tail) {
         }
         if (*W(0x08E75C58u) & 8) {
             ARG(0) = 0x089FEDF8u; ARG(1) = 0; ARG(2) = 0x78; ARG(3) = 0x5A; c->r[8] = 9;
-            c->r[31] = ra; f_0880A6CC(c);
+            call(c, f_0880A6CC, ra);
         }
     }
     if (S8(c->r[18] + 40) < 2) {

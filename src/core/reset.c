@@ -731,7 +731,7 @@ SFA_FUNC(08839BE4, round_win_count) {
         ARG(0) = 0x09510000u;
         if (set) goto out;
     }
-    ARG(0) = 0x09517A78u; c->r[31] = ARG(1) == 0 ? 0x08839DFCu : 0x08839E1Cu; f_08839098(c);
+    ARG(0) = 0x09517A78u; call(c, f_08839098, ARG(1) == 0 ? 0x08839DFCu : 0x08839E1Cu);
 out:
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);

@@ -742,8 +742,8 @@ SFA_FUNC(0881A1F4, round_tail_sides_a8e0_ab28) {
             int off = ARG(1) == 0;
             ARG(1) = ARG(0);
             ARG(0) = c->r[16];
-            if (off) { c->r[31] = ra0[1]; f_0881AB28(c); }
-            else { c->r[31] = ra0[0]; f_0881A8E0(c); }
+            if (off) { call(c, f_0881AB28, ra0[1]); }
+            else { call(c, f_0881A8E0, ra0[0]); }
         }
     }
     for (int k = 0; k < 3; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);

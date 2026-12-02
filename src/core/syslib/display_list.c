@@ -3362,11 +3362,10 @@ SFA_FUNC(089EA7D8, pack_colour_step) {
 
 /* (a0): the list context's (0x08E69348) +92 set to a0, then 0x089E9890 with its +84 / +88. */
 SFA_FUNC(089E8404, list_set_92_call) {
-    c->r[29] -= 0x10;
+    frame_ra_in_at(c, 0x10, 0);
     c->r[3] = 0x08E70000u;
     uint32_t ctx = *W(0x08E69348u);
     ARG(2) = ctx;
-    *W(c->r[29]) = c->r[31];
     c->r[2] = ARG(0);
     ARG(3) = ARG(0);
     *W(ctx + 92) = RESULT;
@@ -3374,8 +3373,7 @@ SFA_FUNC(089E8404, list_set_92_call) {
     ARG(1) = *W(ctx + 84);
     ARG(2) = *W(ctx + 88);
     call(c, f_089E9890, 0x089E8430u);
-    c->r[31] = *W(c->r[29]);
-    c->r[29] += 0x10;
+    frame_out_at(c, 0x10, 0);
 }
 
 /* (a0, a1): 0x089E9934 on the list context. */
@@ -3428,11 +3426,10 @@ void f_089E9890(Cpu *c);
 
 /* (a, b): the list context's +84 / +88 set, then 0x089E9890 (ctx, a, b, +92). */
 SFA_FUNC(089E83C4, list_set_84_88_call) {
-    c->r[29] -= 0x10;
+    frame_ra_in_at(c, 0x10, 0);
     ARG(2) = 0x08E70000u;
     uint32_t ctx = *W(0x08E69348u);
     ARG(3) = ctx;
-    *W(c->r[29]) = c->r[31];
     c->r[2] = ARG(0);
     c->r[3] = ARG(1);
     ARG(0) = ctx;
@@ -3442,8 +3439,7 @@ SFA_FUNC(089E83C4, list_set_84_88_call) {
     *W(ctx + 88) = c->r[3];
     ARG(3) = *W(ctx + 92);
     call(c, f_089E9890, 0x089E83F8u);
-    c->r[31] = *W(c->r[29]);
-    c->r[29] += 0x10;
+    frame_out_at(c, 0x10, 0);
 }
 
 

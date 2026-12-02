@@ -3478,7 +3478,7 @@ void f_0882E0D0(Cpu *c);
 /* (obj): +5 one up, shown (+1 = 1), 0x0880AEA8 (0, the 32-byte record for the round's +102 at
  * 0x08A258E8, 0, 30, 1), an object 0x08823338 (4, 2), then 0x0882E0D0 (0x30 frame). */
 SFA_FUNC(088867A0, show_aea8_by_round_102) {
-    c->r[29] -= 0x30;
+    frame_ra_in_at(c, 0x30, 32);
     ARG(1) = *B(ARG(0) + 5) + 1u;
     ARG(2) = 1;
     *B(ARG(0) + 5) = (uint8_t)ARG(1);
@@ -3490,12 +3490,10 @@ SFA_FUNC(088867A0, show_aea8_by_round_102) {
     ARG(0) = 0;
     ARG(2) = 0;
     ARG(3) = 0x1E;
-    *W(c->r[29] + 32) = c->r[31];
     c->r[8] = 1; call(c, f_0880AEA8, 0x088867ECu);
     ARG(0) = 4; ARG(1) = 2; call(c, f_08823338, 0x088867F8u);
     call(c, f_0882E0D0, 0x08886800u);
-    c->r[31] = *W(c->r[29] + 32);
-    c->r[29] += 0x30;
+    frame_out_at(c, 0x30, 32);
 }
 
 

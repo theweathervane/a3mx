@@ -535,12 +535,12 @@ SFA_FUNC(0885BA48, idle_checks_3b40_1d5c) {
     }
     ARG(0) = (uint32_t)S8(c->r[16] + 75) & 0x80;
     if (ARG(0) != 0) {
-        ARG(0) = c->r[16]; c->r[31] = ra1; f_0886469C(c);
+        ARG(0) = c->r[16]; call(c, f_0886469C, ra1);
     } else {
         ARG(1) = (uint32_t)S8(c->r[16] + 697);
         ARG(0) = c->r[16];
         *B(c->r[16] + 11) = (uint8_t)ARG(1);
-        c->r[31] = ra2; f_08861848(c);
+        call(c, f_08861848, ra2);
     }
     frame_s0_out(c);
 }
@@ -584,12 +584,12 @@ SFA_FUNC(0885BD70, idle_air_checks_3b40_1d5c) {
     }
     ARG(0) = (uint32_t)S8(c->r[16] + 75) & 0x80;
     if (ARG(0) != 0) {
-        ARG(0) = c->r[16]; c->r[31] = ra1; f_08864740(c);
+        ARG(0) = c->r[16]; call(c, f_08864740, ra1);
     } else {
         ARG(1) = (uint32_t)S8(c->r[16] + 697);
         ARG(0) = c->r[16];
         *B(c->r[16] + 11) = (uint8_t)ARG(1);
-        c->r[31] = ra2; f_08861848(c);
+        call(c, f_08861848, ra2);
     }
     frame_s0_out(c);
 }
@@ -610,7 +610,7 @@ SFA_FUNC(08863C90, move_check_motion) {
         c->r[18] = 1;
         ARG(0) = (uint32_t)S8(x + 338) & 0xFF;
         ARG(1) = c->r[17] != 0 ? 0x08A17F74u : 0x08A17F6Eu;
-        c->r[31] = c->r[17] != 0 ? 0x08863CD4u : 0x08863CB8u; f_08863D24(c);
+        call(c, f_08863D24, c->r[17] != 0 ? 0x08863CD4u : 0x08863CB8u);
         ok = RESULT != 0;
     } else {
         c->r[18] = 0;

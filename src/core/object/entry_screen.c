@@ -256,7 +256,7 @@ void f_0880AEA8(Cpu *c);
 
 /* The same as 0x08844D18 with +86 = 0x12 and +84 from 0x08ACCC0C + 0x2B (0x30 frame). */
 SFA_FUNC(088CE66C, effect_palette_by_32_aea8_c) {
-    c->r[29] -= 0x30;
+    frame_ra_in_at(c, 0x30, 32);
     ARG(1) = *B(ARG(0) + 4) + 1u;
     ARG(2) = 1;
     *B(ARG(0) + 4) = (uint8_t)ARG(1);
@@ -285,10 +285,8 @@ SFA_FUNC(088CE66C, effect_palette_by_32_aea8_c) {
     ARG(1) = (ARG(1) << 5) + 0x08ACC480u;
     ARG(0) = 2;
     ARG(2) = 0;
-    *W(c->r[29] + 32) = c->r[31];
     c->r[8] = 1; call(c, f_0880AEA8, 0x088CE704u);
-    c->r[31] = *W(c->r[29] + 32);
-    c->r[29] += 0x30;
+    frame_out_at(c, 0x30, 32);
 }
 
 

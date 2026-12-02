@@ -3551,15 +3551,13 @@ SFA_FUNC(08975B08, hit_77_shake_or_b144) {
  * set +236 = 4, the opponent's (+92) +127 = 0x11, +573 = 0x15 and the move 6, else 6, 0x12, 0x16 and
  * the move 5; +777 = 1 and r2 = 1 (s0 kept, 0x20 frame). */
 SFA_FUNC(089102D0, restart_by_386_moves_6_5) {
-    c->r[29] -= 0x20;
+    frame_open(c, 0x20, 16, 1, 20);
     c->r[8] = *W(ARG(0) + 92);
     c->r[9] = (uint32_t)S8(ARG(0) + 386);
     ARG(3) = 1;
     ARG(2) = 7;
     ARG(1) = (uint32_t)S8(ARG(0) + 697);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = 1;
+    gaddr s0 = set_s(c, 0, 1);
     int set = c->r[9] != 0;
     *B(ARG(0) + 4) = 1;
     *B(ARG(0) + 5) = 0;
@@ -3576,9 +3574,9 @@ SFA_FUNC(089102D0, restart_by_386_moves_6_5) {
     *B(ARG(0) + 573) = (uint8_t)ARG(1);
     *B(ARG(0) + 777) = 1;
     ARG(1) = set ? 6 : 5;
-    c->r[31] = set ? 0x0891033Cu : 0x08910394u; f_088616EC(c);
-    c->r[2] = c->r[16];
-    frame_s0_out(c);
+    call(c, f_088616EC, set ? 0x0891033Cu : 0x08910394u);
+    c->r[2] = s0;
+    frame_close(c, 0x20, 16, 1, 20);
 }
 
 
@@ -3788,7 +3786,7 @@ SFA_FUNC(08974DB4, land_or_air_attack) {
         }
     }
     if (plain) {
-        ARG(0) = c->r[16]; c->r[31] = ra; f_08861848(c);
+        ARG(0) = c->r[16]; call(c, f_08861848, ra);
         tail_s0_s1(c);
         return;
     }
