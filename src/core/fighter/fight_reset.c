@@ -3,6 +3,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 void f_088BE4E0(Cpu *c);   /* (fighter, player, 0): a player's fighter reset */
@@ -224,7 +225,7 @@ SFA_FUNC(088BE178, random_fighters_and_stage) {
     if (a == b) { *B(first + 376) = 1; ARG(1) = 1; }
     ARG(0) = (uint32_t)b;
     f_0883021C(c);
-    *H(BATTLE) = (uint16_t)c->r[2];
+    *H(BATTLE) = (uint16_t)RESULT;
     int32_t stage = S16(BATTLE);
     if (stage == 10 || stage == 0x1E || stage == 0x1F) *H(BATTLE) = 0x1E;
 }
@@ -254,17 +255,14 @@ void f_0882235C(Cpu *c);
 void f_088224DC(Cpu *c);
 void f_088226E0(Cpu *c);
 
-static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
-
 /* The fighters' set-up: 0x0882222C, 0x088222C4, 0x0882235C, the list at 0x092E22E8 = the four fighter
  * records (0x092E3EA0, 0x092E4338, 0x092E47D0, 0x092E4C68), then 0x088226E0 (1) and 0x088224DC (1)
  * (0x20 frame). */
 SFA_FUNC(088221B8, set_up_fighter_list) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
-    f_0882222C(c);
-    f_088222C4(c);
-    f_0882235C(c);
+    frame_ra_in(c);
+    call(c, f_0882222C, 0x088221C8u);
+    call(c, f_088222C4, 0x088221D0u);
+    call(c, f_0882235C, 0x088221D8u);
     ARG(0) = 0x092E3EA0u;
     ARG(1) = 0x092E0000u;
     *W(0x092E22E8u) = ARG(0);
@@ -272,8 +270,8 @@ SFA_FUNC(088221B8, set_up_fighter_list) {
     ARG(1) = 0x092E4338u; *W(ARG(0) + 4) = ARG(1);
     ARG(1) = 0x092E47D0u; *W(ARG(0) + 8) = ARG(1);
     ARG(1) = 0x092E4C68u; *W(ARG(0) + 12) = ARG(1);
-    ARG(0) = 1; f_088226E0(c);
-    ARG(0) = 1; f_088224DC(c);
+    ARG(0) = 1; call(c, f_088226E0, 0x08822218u);
+    ARG(0) = 1; call(c, f_088224DC, 0x08822220u);
     frame_out(c);
 }
 
@@ -323,12 +321,10 @@ void f_0884A158(Cpu *c);
 
 /* (): both sides set (0x0884A158 for side 0 then side 1). */
 SFA_FUNC(0884A1EC, set_both_sides) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
-    ARG(0) = 0; f_0884A158(c);
-    ARG(0) = 1; f_0884A158(c);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    frame_ra_in(c);
+    ARG(0) = 0; call(c, f_0884A158, 0x0884A1FCu);
+    ARG(0) = 1; call(c, f_0884A158, 0x0884A204u);
+    frame_out(c);
 }
 
 
@@ -350,14 +346,14 @@ SFA_FUNC(088BE210, random_character_and_ism) {
     f_088BE334(c);
     gaddr last_ch = 0x09525DECu + (uint32_t)side, last_ism = 0x09525DEEu + (uint32_t)side;
     c->r[18] = last_ch; c->r[17] = last_ism;
-    uint32_t ch = c->r[2];
-    if ((uint32_t)(int32_t)S8(last_ch) == ch) { f_088BE334(c); ch = c->r[2]; }
+    uint32_t ch = RESULT;
+    if ((uint32_t)(int32_t)S8(last_ch) == ch) { f_088BE334(c); ch = RESULT; }
     *B(f + 338) = (uint8_t)ch;
     *B(last_ch) = (uint8_t)ch;
     int32_t k = S8(f + 338);
     if (k == 4 || k == 6) {
         f_08821368(c);
-        uint32_t v = c->r[2] & 1;
+        uint32_t v = RESULT & 1;
         *B(last_ism) = (uint8_t)v;
         *B(f + 386) = (uint8_t)v;
     } else if (k == 0x12 || k == 0x14) {
@@ -365,8 +361,8 @@ SFA_FUNC(088BE210, random_character_and_ism) {
         *B(f + 386) = 0xFF;
     } else {
         f_088BE36C(c);
-        uint32_t v = c->r[2];
-        if ((uint32_t)(int32_t)S8(last_ism) == v) { f_088BE36C(c); v = c->r[2]; }
+        uint32_t v = RESULT;
+        if ((uint32_t)(int32_t)S8(last_ism) == v) { f_088BE36C(c); v = RESULT; }
         *B(f + 386) = (uint8_t)v;
         *B(last_ism) = (uint8_t)v;
     }

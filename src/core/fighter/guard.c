@@ -299,14 +299,14 @@ SFA_FUNC(0885ECE8, fighter_guard_choice) {
     if (left == 0) {
         if (!cpu) return;
         ARG(0) = fighter; ARG(1) = GUARD_CHANCES; f_08877258(c);
-        if (c->r[2] != 0) guards(fighter);
+        if (RESULT != 0) guards(fighter);
         return;
     }
     if (cpu) return;
     if (S8(GAME_G + G_MODE_G) == 2 && left == 6 && (*B(MARKED_SIDES) & (1u << (S8(fighter + F_ID) & 31)))) {
         if (*B(MARKED_HOW) != 2) { guards(fighter); return; }
         f_08821368(c);
-        if ((c->r[2] & 1) == 0) guards(fighter);
+        if ((RESULT & 1) == 0) guards(fighter);
         return;
     }
     if ((*H(fighter + F_HELD) & 3) != 0 && one_of_guard_pairs(*H(fighter + F_PRESSED_G) & 0x3F0)) guards(fighter);
@@ -325,7 +325,7 @@ SFA_FUNC(08871ED0, guard_damage_cut) {
         uint32_t marks = *B(CUT_SIDES);
         if (marks & (1u << (S8(fighter + F_ID) & 31))) {
             if ((marks & 0x80) == 0) guard = 1;
-            else { f_08821368(c); if (c->r[2] & 0x80) guard = 1; }
+            else { f_08821368(c); if (RESULT & 0x80) guard = 1; }
         }
     }
     if (!guard && S8(fighter + F_IS_CPU) == 0 && *B(HIT_RECORD + 44) == 0
@@ -390,7 +390,7 @@ SFA_FUNC(0885EB74, fighter_round_part_reset) {
     if (S8(BATTLE + B_FIRST_HIT_G) == 0) {
         *B(BATTLE + B_FIRST_HIT_G) = 0xFF;
         ARG(0) = fighter; ARG(1) = 0xFFFFFFFFu; f_0886B4D4(c);
-        *B(c->r[2] + BATTLE_WORD_356) = 8;
+        *B(RESULT + BATTLE_WORD_356) = 8;
     }
     *H(fighter + F_GUARD_COUNT) = 8;
     ARG(0) = fighter; ARG(1) = 0xFFFFFFFFu; f_0885ECE8(c);
@@ -441,7 +441,7 @@ SFA_FUNC(0885CA48, block_lands) {
     int32_t less = ahead <= 0 ? 0 : (uint32_t)ahead >= 3u ? -4 : (uint32_t)ahead < 2u ? -1 : -2;
     ARG(0) = (uint32_t)score;
     f_08821368(c);
-    int32_t v = score + less + S8(BLOCK_CHANCES + (c->r[2] & 0x1F));
+    int32_t v = score + less + S8(BLOCK_CHANCES + (RESULT & 0x1F));
     int32_t cost; uint32_t time;
     if (v < 0 || v >= 8) { cost = 0x14; time = 0x54; }
     else if (v >= 7) { cost = 0x10; time = 0x4E; }
@@ -493,7 +493,7 @@ static void land_from_hit(Cpu *c, gaddr o, const uint32_t back[6]) {
     ARG(0) = o; f_0887C5CC(c);
     ARG(0) = o; f_088637CC(c);
     ARG(0) = o; f_0885E9A4(c);
-    if (c->r[2] != 0) { ARG(0) = o; f_0885EA78(c); }
+    if (RESULT != 0) { ARG(0) = o; f_0885EA78(c); }
     else { ARG(0) = o; ARG(1) = 0x14; f_08861724(c); }
     if (S8(o + 702) == 0) {
         ARG(0) = o; ARG(1) = 9; ARG(2) = 8; c->r[31] = back[5]; f_0886E3CC(c);
@@ -511,10 +511,10 @@ SFA_FUNC(0885DB78, hit_fall_land) {
     *W(c->r[29] + 20) = s1; *W(c->r[29] + 24) = ra;
     gaddr p = *W(o + 92); c->r[17] = p;
     ARG(0) = o; f_08866A84(c);
-    if (c->r[2] != 0) { ARG(0) = o; f_08866D4C(c); }
+    if (RESULT != 0) { ARG(0) = o; f_08866D4C(c); }
     else {
         ARG(0) = o; f_08862004(c);
-        if (c->r[2] == 0) {
+        if (RESULT == 0) {
             if (S8(p + 251) == 0 || (int32_t)*W(o + 100) < 0) { ARG(0) = o; f_08861848(c); }
         } else if ((int32_t)*W(o + 100) < 0) {
             static const uint32_t b[6] = { 0x0885DC64u, 0x0885DC6Cu, 0x0885DC74u, 0x0885DC84u, 0x0885DC94u, 0x0885DCACu };
@@ -534,7 +534,7 @@ SFA_FUNC(0885E6B0, hit_fall_land_b) {
     *W(c->r[29] + 20) = s1; *W(c->r[29] + 24) = ra;
     gaddr p = *W(o + 92); c->r[17] = p;
     ARG(0) = o; f_08862004(c);
-    if (c->r[2] == 0) {
+    if (RESULT == 0) {
         if (S8(p + 251) == 0 || (int32_t)*W(o + 100) < 0) { ARG(0) = o; f_08861848(c); }
     } else if ((int32_t)*W(o + 100) < 0) {
         static const uint32_t b[6] = { 0x0885E77Cu, 0x0885E784u, 0x0885E78Cu, 0x0885E79Cu, 0x0885E7ACu, 0x0885E7C4u };

@@ -87,6 +87,13 @@ def progress_block(funcs, done, size):
     lines += ['', 'Readable pass (functions):',
               row('  readable C (no register code)', len(readable & set(fs)), len(fs), ''),
               row('  in named files (not object/batch_*)', len(named & set(fs)), len(fs), '')]
+    # The third pass: the routines still register-level after the second pass (0.275.0), frozen in
+    # tools/data/third_pass.txt; a routine counts once it reads without register code.
+    third = os.path.join(ROOT, 'tools', 'data', 'third_pass.txt')
+    if os.path.exists(third):
+        todo = {int(l.split()[0], 16) for l in open(third, encoding='utf-8') if l.strip() and not l.startswith('#')}
+        lines += ['', 'Third pass (functions):',
+                  row('  register-level routines rewritten', len(todo & readable), len(todo), '')]
     return '```\n' + '\n'.join(l.rstrip() for l in lines) + '\n```'
 
 

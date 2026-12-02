@@ -95,9 +95,9 @@ static void draw_floor(Cpu *c, gaddr layer) {
         SET16(FLOOR_QUAD + 8, v);
         SET16(FLOOR_QUAD + 24, u);
         SET16(FLOOR_QUAD + 56, u);
-        c->r[4] = FLOOR_QUAD; c->r[5] = 4;
-        c->r[6] = *W(FLOOR_TEXTURES) + (uint32_t)(int32_t)(int8_t)*B(layer + 131);
-        c->r[7] = 0; c->r[8] = 0;
+        ARG(0) = FLOOR_QUAD; ARG(1) = 4;
+        ARG(2) = *W(FLOOR_TEXTURES) + (uint32_t)(int32_t)(int8_t)*B(layer + 131);
+        ARG(3) = 0; c->r[8] = 0;
         c->r[31] = 0x0881C7E0;
         f_089E1950(c);
     }
@@ -167,10 +167,10 @@ SFA_FUNC(088196DC, stage_floor_charlie) {
     SET16(CHARLIE_UV + 14, 0x30); SET16(CHARLIE_UV + 10, 0x30);
     int32_t depth = (int32_t)CALL2(f_0880A3C4, 1, *B(layer + 122));
     set_float_arg(c, (float)depth);
-    c->r[4] = CHARLIE_QUAD; c->r[5] = 4; c->r[6] = 0x80000060u;
+    ARG(0) = CHARLIE_QUAD; ARG(1) = 4; ARG(2) = 0x80000060u;
     c->r[31] = 0x088198C8;
     f_089E1618(c);
-    c->r[4] = layer; c->r[31] = 0x088198D0;
+    ARG(0) = layer; c->r[31] = 0x088198D0;
     f_0881C5A8(c);
     c->r[29] += 0x30;
 }
@@ -224,7 +224,7 @@ SFA_FUNC(0881C82C, stage_floor_bison) {
         SET16(BISON_UV + 14, S16(BISON_UV + 2) + 0x20); SET16(BISON_UV + 10, S16(BISON_UV + 2) + 0x20);
         int32_t depth = (int32_t)CALL2(f_0880A3C4, 1, *B(layer + 122));
         set_float_arg(c, (float)depth);
-        c->r[4] = BISON_QUAD; c->r[5] = 4; c->r[6] = 0x80000060u; c->r[31] = 0x0881CA20;
+        ARG(0) = BISON_QUAD; ARG(1) = 4; ARG(2) = 0x80000060u; c->r[31] = 0x0881CA20;
         f_089E1618(c);
     }
     const float nudge = 0x1.a36e2ep-14f;                          /* 0x38D1B717, about 0.0001 */
@@ -258,10 +258,10 @@ SFA_FUNC(0881C82C, stage_floor_bison) {
         SET16(v + 8, right); SET16(v + 4, right);
         int32_t depth = (int32_t)CALL2(f_0880A3C4, 1, *B(layer + 122));
         set_float_arg(c, (float)depth);
-        c->r[4] = BISON_QUAD; c->r[5] = 4; c->r[6] = 0x80000020u; c->r[31] = 0x0881CB80;
+        ARG(0) = BISON_QUAD; ARG(1) = 4; ARG(2) = 0x80000020u; c->r[31] = 0x0881CB80;
         f_089E1618(c);
     }
-    c->r[4] = layer; c->r[31] = 0x0881CB98;
+    ARG(0) = layer; c->r[31] = 0x0881CB98;
     f_0881C5A8(c);
     c->r[29] += 0x50;
 }

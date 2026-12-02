@@ -4,6 +4,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 void f_089E5A00(Cpu *c);   /* (word): entered in the second table */
@@ -239,20 +240,18 @@ void hle_sceKernelDeleteEventFlag(Cpu *c);
 
 /* (name): an event flag (attribute 0x200, clear) created. */
 SFA_FUNC(089E5AF0, event_flag_create) {
-    c->r[29] -= 0x20;
+    frame_ra_in(c);
     ARG(1) = 0x200; ARG(2) = 0;
-    *W(c->r[29] + 16) = c->r[31];
     ARG(3) = 0;
-    hle_sceKernelCreateEventFlag(c);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    call(c, hle_sceKernelCreateEventFlag, 0x089E5B08u);
+    frame_out(c);
 }
 
 /* (id): the event flag deleted; 0x089E5B24 finishes with the frame. */
 SFA_FUNC(089E5B14, event_flag_delete) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[31];
-    hle_sceKernelDeleteEventFlag(c);
+    call(c, hle_sceKernelDeleteEventFlag, 0x089E5B24u);
     f_089E5B24(c);
 }
 
@@ -277,32 +276,32 @@ SFA_FUNC(089E5918, sas_slots_update) {
     goto test2;
     for (;;) {
         ARG(0) = *W(c->r[18]);
-        c->r[5] = (int32_t)ARG(0) < 2;
-        if (c->r[5] == 0) {
+        ARG(1) = (int32_t)ARG(0) < 2;
+        if (ARG(1) == 0) {
             ARG(0) = (int32_t)ARG(0) < 3;
 test2:
             if (ARG(0) != 0) {
                 ARG(0) = *W(c->r[18] + 4);
-                f_089ECADC(c);
-                ARG(0) = c->r[18]; c->r[5] = 0; c->r[6] = 0x1C;
-                f_089F3470(c);
+                call(c, f_089ECADC, 0x089E592Cu);
+                ARG(0) = c->r[18]; ARG(1) = 0; ARG(2) = 0x1C;
+                call(c, f_089F3470, 0x089E593Cu);
             }
         } else if ((int32_t)ARG(0) > 0) {
             uint32_t s = c->r[18];
-            ARG(0) = *W(s + 4); f_089ECADC(c);
-            ARG(0) = *W(s + 4); c->r[5] = *W(s + 8); c->r[6] = *W(s + 12); c->r[7] = 1;
-            f_089ECCAC(c);
-            ARG(0) = *W(s + 4); c->r[5] = *W(s + 16); c->r[6] = *W(s + 20); c->r[7] = 0; c->r[8] = 0;
-            f_089ECBF8(c);
-            ARG(0) = *W(s + 4); c->r[5] = *W(s + 24);
-            f_089ECC5C(c);
-            ARG(0) = *W(s + 4); c->r[5] = 0xF; c->r[6] = 0; c->r[7] = 5; c->r[8] = 5; c->r[9] = 1;
-            f_089ECDC0(c);
-            ARG(0) = *W(s + 4); c->r[5] = 0xF; c->r[6] = c->r[17]; c->r[7] = c->r[16]; c->r[8] = c->r[16]; c->r[9] = c->r[17];
-            f_089ECD54(c);
-            ARG(0) = *W(s + 4); f_089ECAA0(c);
-            ARG(0) = s; c->r[5] = 0; c->r[6] = 0x1C;
-            f_089F3470(c);
+            ARG(0) = *W(s + 4); call(c, f_089ECADC, 0x089E5888u);
+            ARG(0) = *W(s + 4); ARG(1) = *W(s + 8); ARG(2) = *W(s + 12); ARG(3) = 1;
+            call(c, f_089ECCAC, 0x089E589Cu);
+            ARG(0) = *W(s + 4); ARG(1) = *W(s + 16); ARG(2) = *W(s + 20); ARG(3) = 0; c->r[8] = 0;
+            call(c, f_089ECBF8, 0x089E58B4u);
+            ARG(0) = *W(s + 4); ARG(1) = *W(s + 24);
+            call(c, f_089ECC5C, 0x089E58C0u);
+            ARG(0) = *W(s + 4); ARG(1) = 0xF; ARG(2) = 0; ARG(3) = 5; c->r[8] = 5; c->r[9] = 1;
+            call(c, f_089ECDC0, 0x089E58DCu);
+            ARG(0) = *W(s + 4); ARG(1) = 0xF; ARG(2) = c->r[17]; ARG(3) = c->r[16]; c->r[8] = c->r[16]; c->r[9] = c->r[17];
+            call(c, f_089ECD54, 0x089E58F8u);
+            ARG(0) = *W(s + 4); call(c, f_089ECAA0, 0x089E5900u);
+            ARG(0) = s; ARG(1) = 0; ARG(2) = 0x1C;
+            call(c, f_089F3470, 0x089E5910u);
         }
         c->r[19]++;
         ARG(0) = (int32_t)c->r[19] < 32;

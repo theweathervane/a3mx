@@ -219,18 +219,18 @@ static uint32_t power_bits(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb) {
 
 static int is_nan(Cpu *c, uint32_t bits, uint32_t back) {
     c->f[12] = bits; c->r[31] = back; f_089FACA0(c);
-    return c->r[2] != 0;
+    return RESULT != 0;
 }
 
 static int is_finite(Cpu *c, uint32_t bits, uint32_t back) {
     c->f[12] = bits; c->r[31] = back; f_089F9F64(c);
-    return c->r[2] != 0;
+    return RESULT != 0;
 }
 
 /* A float made a double, into two words. */
 static void widen(Cpu *c, uint32_t bits, uint32_t back, gaddr to) {
     c->f[12] = bits; c->r[31] = back; f_089FAEC0(c);
-    *W(to) = c->r[2];
+    *W(to) = RESULT;
     *W(to + 4) = c->r[3];
 }
 
@@ -252,7 +252,7 @@ static void record(Cpu *c, gaddr sp, uint32_t kind, uint32_t xb, uint32_t yb, ui
 static void errno_set(Cpu *c, uint32_t code, uint32_t back) {
     c->r[16] = code;
     c->r[31] = back; f_089FC348(c);
-    *W(c->r[2]) = code;
+    *W(RESULT) = code;
 }
 
 /* The error is reported: by errno alone, or through the program's hook and, if that says 0, by
@@ -262,7 +262,7 @@ static void report(Cpu *c, gaddr sp, int by_errno, uint32_t code, uint32_t back_
     if (by_errno) { errno_set(c, code, back_direct); return; }
     ARG(0) = sp + 0x10;
     c->r[31] = back_hook; f_089F9CB8(c);
-    if (c->r[2] == 0) errno_set(c, code, back_errno);
+    if (RESULT == 0) errno_set(c, code, back_errno);
 }
 
 /* The record's own error number, if any, goes to errno, and its answer is given as a float. */
@@ -270,7 +270,7 @@ static void answer_give(Cpu *c, gaddr sp, uint32_t back_errno, uint32_t back_nar
     if (*W(sp + 48) != 0) {
         *W(sp + 56) = *W(sp + 48);
         c->r[31] = back_errno; f_089FC348(c);
-        *W(c->r[2]) = *W(sp + 56);
+        *W(RESULT) = *W(sp + 56);
     }
     ARG(0) = *W(sp + 40); ARG(1) = *W(sp + 44);
     c->r[31] = back_narrow; f_089FBB50(c);
@@ -316,7 +316,7 @@ static int power_errors(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb, uint32_t zb)
         else {
             ARG(1) = *W(D_INFINITY + 4); ARG(0) = *W(D_INFINITY);
             f_089FBAD8(c);
-            *W(sp + 44) = c->r[3]; *W(sp + 40) = c->r[2];
+            *W(sp + 44) = c->r[3]; *W(sp + 40) = RESULT;
         }
         report(c, sp, version == 2, 0x21, 0x089F97E0u, 0x089F97F0u, 0x089F9800u);
         answer_give(c, sp, 0x089F9818u, 0x089F982Cu);
@@ -331,10 +331,10 @@ static int power_errors(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb, uint32_t zb)
         c->r[19] = 2;
         uint32_t xd[2], yd[2];
         c->f[12] = xb; f_089FAEC0(c);
-        xd[0] = c->r[2]; xd[1] = c->r[3];
+        xd[0] = RESULT; xd[1] = c->r[3];
         c->r[20] = xd[0]; c->r[21] = xd[1];
         c->f[12] = yb; f_089FAEC0(c);
-        yd[0] = c->r[2]; yd[1] = c->r[3];
+        yd[0] = RESULT; yd[1] = c->r[3];
         *W(sp + 16) = z_nan ? 1 : 3;
         *W(sp + 20) = 0x08A02DA8u;
         *W(sp + 48) = 0;
@@ -346,7 +346,7 @@ static int power_errors(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb, uint32_t zb)
             else {
                 ARG(0) = *W(D_ZERO); ARG(1) = *W(D_ZERO + 4); ARG(2) = *W(D_ZERO); ARG(3) = *W(D_ZERO + 4);
                 f_089FB6A8(c);
-                *W(sp + 44) = c->r[3]; *W(sp + 40) = c->r[2];
+                *W(sp + 44) = c->r[3]; *W(sp + 40) = RESULT;
             }
             report(c, sp, version == 2, 0x21, 0x089F9934u, 0x089F9944u, 0x089F9954u);
             answer_give(c, sp, 0x089F996Cu, 0x089F9980u);
@@ -356,26 +356,26 @@ static int power_errors(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb, uint32_t zb)
            power (told by whether half of y is whole). */
         ARG(0) = yd[0]; ARG(1) = yd[1]; ARG(2) = *W(D_HALF); ARG(3) = *W(D_HALF + 4);
         f_089FB330(c);
-        ARG(1) = c->r[3]; ARG(0) = c->r[2];
+        ARG(1) = c->r[3]; ARG(0) = RESULT;
         f_089FBB50(c);
         c->f[12] = c->f[0];
         answer_set(sp, version == 0 ? D_HUGE : D_INFINITY);
         if (FCMP(x, 0.0f, 12)) {
             c->r[31] = version == 0 ? 0x089F9A20u : 0x089F9A8Cu; f_089FAEC0(c);
-            c->r[21] = c->r[3]; c->r[20] = c->r[2];
+            c->r[21] = c->r[3]; c->r[20] = RESULT;
             ARG(1) = c->r[21]; ARG(0) = c->r[20];
             c->r[31] = version == 0 ? 0x089F9A34u : 0x089F9AA0u; f_089F9CC0(c);
             int was_zero = version == 0;
             version = (int32_t)*W(LIB_VERSION);
             c->r[17] = (uint32_t)version;
-            ARG(1) = c->r[3]; ARG(3) = c->r[21]; ARG(2) = c->r[20]; ARG(0) = c->r[2];
+            ARG(1) = c->r[3]; ARG(3) = c->r[21]; ARG(2) = c->r[20]; ARG(0) = RESULT;
             c->r[31] = was_zero ? 0x089F9A4Cu : 0x089F9AB8u; f_089FB8CC(c);
-            if (c->r[2] != 0) {
+            if (RESULT != 0) {
                 if (was_zero) answer_set(sp, D_NEG_HUGE);
                 else {
                     ARG(1) = *W(D_INFINITY + 4); ARG(0) = *W(D_INFINITY);
                     f_089FBAD8(c);
-                    *W(sp + 44) = c->r[3]; *W(sp + 40) = c->r[2];
+                    *W(sp + 44) = c->r[3]; *W(sp + 40) = RESULT;
                 }
             }
         }
@@ -495,7 +495,7 @@ SFA_FUNC(089FC348, errno_place) {
 
 /* (f12 magnitude, f13 sign): the first float with the second's sign, in f0. */
 SFA_FUNC(089FAE88, float_copy_sign) {
-    c->r[6] = c->f[13];
+    ARG(2) = c->f[13];
     ARG(1) = c->f[13] & 0x80000000u;
     ARG(0) = (c->f[12] & 0x7FFFFFFFu) | ARG(1);
     c->f[0] = ARG(0);

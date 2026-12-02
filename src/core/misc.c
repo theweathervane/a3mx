@@ -256,7 +256,7 @@ SFA_FUNC(08836AA8, growing_value_limit) {
         int32_t base = (round / 8) * 8;
         c->r[16] = GROWING; c->r[17] = (uint32_t)base;
         f_08821368(c);
-        int32_t r = (int32_t)c->r[2], pick = r >= 0 ? (r & 7) : -((-r) & 7);
+        int32_t r = (int32_t)RESULT, pick = r >= 0 ? (r & 7) : -((-r) & 7);
         *H(GROWING) = (uint16_t)((int32_t)(int8_t)*B(0x08A0FAC8u + (uint32_t)(base + pick)) << 3);
         c->r[16] = s16; c->r[17] = s17;
         return;

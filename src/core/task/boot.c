@@ -167,7 +167,7 @@ SFA_FUNC(08804A08, modules_load) {
     };
     for (int i = 0; i < 4; i++) { ARG(0) = modules[i].name; ARG(1) = modules[i].n; f_088082D0(c); }
     ARG(0) = 1; hle_sceUtilityLoadNetModule(c);
-    if ((int32_t)c->r[2] >= 0) { ARG(0) = 2; hle_sceUtilityLoadNetModule(c); }
+    if ((int32_t)RESULT >= 0) { ARG(0) = 2; hle_sceUtilityLoadNetModule(c); }
 }
 
 /* ---- a file loaded and waited for ---- */

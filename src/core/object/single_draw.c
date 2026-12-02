@@ -52,7 +52,7 @@ static void slot_picture(Cpu *c, gaddr ds, gaddr obj, gaddr slot) {
     *W(ds + DS_DEPTH) = 7;
     *B(ds + DS_EFFECT) = 0;
     *B(ds + DS_SCALED) = 0;
-    c->r[4] = ds; c->r[5] = 0; c->r[6] = picture; c->r[7] = list; c->r[8] = 1;
+    ARG(0) = ds; ARG(1) = 0; ARG(2) = picture; ARG(3) = list; c->r[8] = 1;
     f_0880E150(c);
 }
 
@@ -98,7 +98,7 @@ SFA_FUNC_WRAPPED(0880DA78, draw_fading_shape, ism_presentation_fading_shape) {
     *H(place) = (uint16_t)(S16(r + 2) - 64);
     *H(place + 2) = (uint16_t)(S16(r + 4) - 16);
     c->r[16] = r; c->r[17] = place;
-    c->r[4] = *W(0x08E75A18u + 28); c->r[5] = 0x08E70000u;
+    ARG(0) = *W(0x08E75A18u + 28); ARG(1) = 0x08E70000u;
     f_089E0CF4(c);
     uint32_t n = *H(*W(r + 12) + 4) & 0xFFF;
     DIV(c, n, 0x18);
@@ -106,11 +106,11 @@ SFA_FUNC_WRAPPED(0880DA78, draw_fading_shape, ism_presentation_fading_shape) {
     uint32_t alpha = rem & 7, shape = q * 3 + (uint32_t)((int32_t)rem >> 3);
     *W(place + 44) = 7;
     c->r[16] = alpha; c->r[17] = place; c->r[18] = shape; c->r[19] = r;
-    c->r[4] = place; c->r[5] = shape; c->r[6] = alpha; c->r[7] = q * 2;
+    ARG(0) = place; ARG(1) = shape; ARG(2) = alpha; ARG(3) = q * 2;
     f_0880E434(c);
     if (*B(r + 1) == 0) {
         *H(place + 2) = (uint16_t)(S16(place + 2) - 0x100);
-        c->r[4] = place; c->r[5] = shape; c->r[6] = alpha;
+        ARG(0) = place; ARG(1) = shape; ARG(2) = alpha;
         f_0880E434(c);
     }
     c->r[29] += 0x30;

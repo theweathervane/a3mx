@@ -10,6 +10,7 @@
  * which steps the same counter.
  */
 #include "select.h"
+#include "../frames.h"
 
 void rt_call_indirect(Cpu *c, uint32_t addr);
 
@@ -21,7 +22,7 @@ void rt_call_indirect(Cpu *c, uint32_t addr);
 static void run_task(Cpu *c, gaddr task, gaddr table) {
     gaddr fn = *W(table + *B(task + T_STATE) * 4u);
     gaddr player = *W(task + T_PLAYER);
-    c->r[4] = task; c->r[5] = player; c->r[6] = player; c->r[7] = fn;
+    ARG(0) = task; ARG(1) = player; ARG(2) = player; ARG(3) = fn;
     rt_call_indirect(c, fn);
 }
 
@@ -47,9 +48,6 @@ SFA_FUNC_WRAPPED(088A81FC, game_select_task_088A81FC, selectscreen_own_side) {  
 }
 
 #include "../guest_mem.h"
-
-/* ---------------------------------------------------------------- counters */
-static void inc8(gaddr a) { *B(a) = (uint8_t)(*B(a) + 1); }
 
 /* (object): +4 counted on (the next step). */
 SFA_FUNC(08899AB8, step_on_4_a) { inc8(ARG(0) + 4); }

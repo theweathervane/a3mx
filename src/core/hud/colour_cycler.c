@@ -7,6 +7,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 void f_0889E1EC(Cpu *c); void f_0889E318(Cpu *c);
@@ -153,35 +154,27 @@ SFA_FUNC(0889E240, cycler_await_flag) {
 void f_0889E318(Cpu *c);
 void f_0889E3F8(Cpu *c);
 
-static void frame_s0_out(Cpu *c) {
-    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
-}
-
 /* (obj): its count at +82 one down; at zero its step (+4) one up and bit 0 of the half-word at
  * 0x08E75924 set; then on even counts 0x0889E318 and 0x0889E3F8 (0x20 frame). */
 SFA_FUNC(0889E29C, count_82_mark_5924_even_calls) {
-    c->r[29] -= 0x20;
-    c->r[5] = (uint32_t)S16(ARG(0) + 82);
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[5] -= 1;
-    c->r[16] = ARG(0);
-    c->r[6] = c->r[5] << 16;
-    *H(ARG(0) + 82) = (uint16_t)c->r[5];
-    ARG(0) = (uint32_t)((int32_t)c->r[6] >> 16);
-    *W(c->r[29] + 20) = c->r[31];
+    gaddr o = frame_x_in(c);
+    ARG(1) = (uint32_t)S16(ARG(0) + 82);
+    ARG(1) -= 1;
+    ARG(2) = ARG(1) << 16;
+    *H(ARG(0) + 82) = (uint16_t)ARG(1);
+    ARG(0) = (uint32_t)((int32_t)ARG(2) >> 16);
     if (ARG(0) == 0) {
-        ARG(0) = *B(c->r[16] + 4) + 1u;
-        c->r[5] = 0x08E70000u;
-        *B(c->r[16] + 4) = (uint8_t)ARG(0);
-        ARG(0) = c->r[5] + 0x5910;
-        c->r[5] = (uint32_t)S16(ARG(0) + 20) | 1;
-        *H(ARG(0) + 20) = (uint16_t)c->r[5];
+        ARG(0) = *B(o + 4) + 1u;
+        ARG(1) = 0x08E70000u;
+        *B(o + 4) = (uint8_t)ARG(0);
+        ARG(0) = ARG(1) + 0x5910;
+        ARG(1) = (uint32_t)S16(ARG(0) + 20) | 1;
+        *H(ARG(0) + 20) = (uint16_t)ARG(1);
     }
-    ARG(0) = (uint32_t)S16(c->r[16] + 82) & 1;
+    ARG(0) = (uint32_t)S16(o + 82) & 1;
     if (ARG(0) == 0) {
-        ARG(0) = c->r[16]; f_0889E318(c);
-        ARG(0) = c->r[16]; f_0889E3F8(c);
+        ARG(0) = o; call(c, f_0889E318, 0x0889E300u);
+        ARG(0) = o; call(c, f_0889E3F8, 0x0889E308u);
     }
     frame_s0_out(c);
 }

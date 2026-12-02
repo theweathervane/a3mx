@@ -149,14 +149,14 @@ SFA_FUNC(0881E320, camera_follow_span) {
         int16_t m = (int16_t)((int16_t)(((hi + lo) >> 1) - x) - 0xC0);
         ARG(0) = l; ARG(1) = (uint32_t)(int32_t)m;
         if (m >= 0) f_0881E49C(c); else f_0881E4E4(c);
-        nx = (int32_t)c->r[2];
+        nx = (int32_t)RESULT;
     } else {
         int16_t d = (int16_t)(hi - x - 0x120);
-        if (d >= 0) { ARG(0) = l; ARG(1) = (uint32_t)(int32_t)d; f_0881E49C(c); nx = (int32_t)c->r[2]; }
+        if (d >= 0) { ARG(0) = l; ARG(1) = (uint32_t)(int32_t)d; f_0881E49C(c); nx = (int32_t)RESULT; }
         else {
             int16_t e = (int16_t)(lo - x - 0x60);
             if (e > 0) nx = x;
-            else { ARG(0) = l; ARG(1) = (uint32_t)(int32_t)e; f_0881E4E4(c); nx = (int32_t)c->r[2]; }
+            else { ARG(0) = l; ARG(1) = (uint32_t)(int32_t)e; f_0881E4E4(c); nx = (int32_t)RESULT; }
         }
     }
     int16_t y = (int16_t)(nx + *S(l + 82));

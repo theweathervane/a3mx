@@ -13,6 +13,7 @@
  * then a fade out, and once the fade is done the next screen (next_title_screen).
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../select/slot_tables.h"
 #include "task.h"
 
@@ -123,7 +124,7 @@ static void title_task(Cpu *c) {
         *B(g + G_FRAME) = (uint8_t)(*B(g + G_FRAME) + 1);
         *B(g + G_DRAW_FLAGS) = 0x1F;
         gaddr fn = W(TITLE_SCREENS)[screen];
-        c->r[4] = g; c->r[5] = STAGE_NUMBER;
+        ARG(0) = g; ARG(1) = STAGE_NUMBER;
         rt_call_indirect(c, fn);
         CALL2(f_0888B92C, g, STAGE_NUMBER);
         CALL0(f_08821368);
@@ -619,15 +620,15 @@ void f_0888BA08(Cpu *c);
 /* The end of a routine with the object in s0 (0x20 frame): 0x0888BA08 (s0, a0) unless its +93 is
    set; then, when its +53 is set, its +8 (a half-word) one up and 0x0880AA74. */
 SFA_FUNC(0888B990, tail_ba08_then_count_8) {
-    c->r[5] = (uint32_t)S8(c->r[16] + 93);
-    int skip = c->r[5] != 0;
-    c->r[5] = ARG(0);
-    if (!skip) { ARG(0) = c->r[16]; f_0888BA08(c); }
+    ARG(1) = (uint32_t)S8(c->r[16] + 93);
+    int skip = ARG(1) != 0;
+    ARG(1) = ARG(0);
+    if (!skip) { ARG(0) = c->r[16]; call(c, f_0888BA08, 0x0888B9A4u); }
     ARG(0) = (uint32_t)S8(c->r[16] + 53);
     if (ARG(0) != 0) {
         ARG(0) = *H(c->r[16] + 8) + 1u;
         *H(c->r[16] + 8) = (uint16_t)ARG(0);
-        f_0880AA74(c);
+        call(c, f_0880AA74, 0x0888B9C0u);
     }
     c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
@@ -636,11 +637,6 @@ SFA_FUNC(0888B990, tail_ba08_then_count_8) {
 
 
 void f_089E40B4(Cpu *c);
-
-static void frame_s0_out(Cpu *c) {
-    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
-}
 
 /* The end of a routine with the record in s0 (0x20 frame): for a1 below 2 and its +93 clear, step 7 at
  * +0, +8 = a1 + 1, the byte at 0x08E759CD cleared and 0x089E40B4 (the half-word at 0x08A058F8). */
@@ -651,14 +647,14 @@ SFA_FUNC(0888B97C, tail_step_7_40b4) {
         int set = ARG(0) != 0;
         ARG(0) = 7;
         if (!set) {
-            c->r[5] = ARG(1) + 1;
+            ARG(1) = ARG(1) + 1;
             *H(c->r[16]) = 7;
-            *H(c->r[16] + 8) = (uint16_t)c->r[5];
+            *H(c->r[16] + 8) = (uint16_t)ARG(1);
             ARG(0) = 0x08E75910u;
-            c->r[5] = 0x08A058A0u;
+            ARG(1) = 0x08A058A0u;
             *B(0x08E759CDu) = 0;
             ARG(0) = (uint32_t)S16(0x08A058F8u);
-            f_089E40B4(c);
+            call(c, f_089E40B4, 0x0888B9F8u);
         }
     }
     frame_s0_out(c);

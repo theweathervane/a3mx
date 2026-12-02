@@ -11,6 +11,7 @@
  * Written by reading the translations; checked by the parity scenarios (every one starts here).
  */
 #include "../object/step.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 #include "../select/slot_tables.h"
 
@@ -54,7 +55,7 @@ SFA_FUNC(08804000, module_start) {
     ARG(0) = MAIN_THREAD_NAME; ARG(1) = MAIN_THREAD_ENTRY; ARG(2) = 0x20; ARG(3) = 0x00040000u;
     c->r[8] = 0x80000000u; c->r[9] = 0; c->r[3] = 0;
     hle_sceKernelCreateThread(c);
-    ARG(0) = c->r[2]; ARG(1) = argc; ARG(2) = argp; hle_sceKernelStartThread(c);
+    ARG(0) = RESULT; ARG(1) = argc; ARG(2) = argp; hle_sceKernelStartThread(c);
     RETURN(0);
 }
 
@@ -76,7 +77,7 @@ SFA_FUNC(088040BC, main_thread) {
         for (;;) {
             ARG(0) = at; f_089F351C(c);
             count++;
-            at += c->r[2] + 1;
+            at += RESULT + 1;
             if ((int32_t)count >= 20 || (int32_t)(at - args) >= size) break;
             *W(sp + count * 4) = at;
         }
@@ -120,7 +121,7 @@ SFA_FUNC(0880416C, main_thread_ready) {
     *W(c->r[26] + 4) = c->r[21];
     ARG(0) = 0x089FAEB8u; ARG(1) = 0x08A00000u; f_089F3224(c);
     f_089FAEB0(c);
-    c->r[3] = 0; c->r[21] = 0; c->r[6] = 0;
+    c->r[3] = 0; c->r[21] = 0; ARG(2) = 0;
     ARG(0) = c->r[20];
     f_088041A4(c);
 }
@@ -131,7 +132,7 @@ SFA_FUNC(0880416C, main_thread_ready) {
 SFA_FUNC(088041A4, main_call) {
     for (;;) {
         ARG(1) = c->r[29]; f_08804AF8(c);
-        ARG(0) = c->r[2]; f_089F32C8(c);
+        ARG(0) = RESULT; f_089F32C8(c);
         f_089F3224(c);
         rt_call_indirect(c, 0);
         ARG(0) = c->r[20];
@@ -206,14 +207,14 @@ SFA_FUNC(089F32C8, lib_exit) {
    heap or it does not reach. The end of a 0x10 frame that kept s0 - s2. */
 SFA_FUNC(08804660, tail_heap_block) {
     gaddr sp = c->r[29], heap_start = c->r[16] - 28732;
-    ARG(0) = 2; ARG(1) = c->r[2] + 0xFFFFD070u; ARG(2) = 3; ARG(3) = c->r[17]; c->r[8] = 0x1000;
+    ARG(0) = 2; ARG(1) = RESULT + 0xFFFFD070u; ARG(2) = 3; ARG(3) = c->r[17]; c->r[8] = 0x1000;
     hle_sceKernelAllocPartitionMemory(c);
-    *W(HEAP_BLOCK) = c->r[2];
-    if ((int32_t)c->r[2] > 0) {
-        ARG(0) = c->r[2]; hle_sceKernelGetBlockHeadAddr(c);
-        *W(HEAP_END) = c->r[2] + c->r[17];
-        *W(HEAP_NEXT) = c->r[2];
-        *W(heap_start) = c->r[2];
+    *W(HEAP_BLOCK) = RESULT;
+    if ((int32_t)RESULT > 0) {
+        ARG(0) = RESULT; hle_sceKernelGetBlockHeadAddr(c);
+        *W(HEAP_END) = RESULT + c->r[17];
+        *W(HEAP_NEXT) = RESULT;
+        *W(heap_start) = RESULT;
     }
     c->r[3] = 0x08AE0000u;
     uint32_t start = *W(heap_start), next = *W(HEAP_NEXT), after = next + c->r[18];
@@ -231,9 +232,9 @@ SFA_FUNC(08807380, disc_wait_ready) {
     c->r[29] -= 0x20;
     for (;;) {
         hle_sceUmdCheckMedium(c);
-        if (c->r[2] == 0) { ARG(0) = 2; hle_sceUmdWaitDriveStat(c); }
+        if (RESULT == 0) { ARG(0) = 2; hle_sceUmdWaitDriveStat(c); }
         ARG(0) = 1; ARG(1) = DISC_CALLBACK; hle_sceUmdActivate(c);
-        if ((int32_t)c->r[2] >= 0) break;
+        if ((int32_t)RESULT >= 0) break;
         ARG(0) = 0x3E8; hle_sceKernelDelayThread(c);
     }
     ARG(0) = 0x20; hle_sceUmdWaitDriveStat(c);
@@ -280,7 +281,7 @@ SFA_FUNC(089F3224, lib_atexit) {
     uint32_t ra = c->r[31];
     c->r[29] -= 0x20;
     gaddr sp = c->r[29];
-    c->r[7] = 0x08AE0000u;
+    ARG(3) = 0x08AE0000u;
     gaddr state = *W(REENT);
     gaddr block = *W(state + 328);
     *W(sp + 20) = ra;
@@ -289,14 +290,14 @@ SFA_FUNC(089F3224, lib_atexit) {
         *W(state + 328) = block;
     }
     ARG(1) = block;
-    c->r[6] = block + 4;
+    ARG(2) = block + 4;
     if ((int32_t)*W(block + 4) >= 32) {
         *W(sp + 16) = routine;
         ARG(0) = 0x88; f_089F339C(c);
-        block = c->r[2];
+        block = RESULT;
         ARG(1) = block;
         ARG(0) = *W(sp + 16);
-        c->r[7] = 0x08AE0000u;
+        ARG(3) = 0x08AE0000u;
         if (block == 0) {
             c->r[2] = 0xFFFFFFFFu;
             c->r[31] = ra; c->r[29] += 0x20;
@@ -305,10 +306,10 @@ SFA_FUNC(089F3224, lib_atexit) {
         *W(block + 4) = 0;
         *W(block) = *W(*W(REENT) + 328);
         *W(*W(REENT) + 328) = block;
-        c->r[6] = block + 4;
+        ARG(2) = block + 4;
     }
     uint32_t n = *W(block + 4);
-    c->r[7] = n + 1;
+    ARG(3) = n + 1;
     c->r[8] = n << 2;
     *W(block + 4) = n + 1;
     ARG(1) = block + (n << 2);
@@ -340,10 +341,10 @@ void hle_sceIoLseek(Cpu *c);
 /* (tail, v0 the file, a2 / s2 the offset, s1 the whence): the file's seek (sceIoLseek, the offset's
  * high word from s2's sign) and the 0x10 frame's s0..s2 and ra restored. */
 SFA_FUNC(088044B0, io_lseek_tail) {
-    c->r[7] = (uint32_t)((int32_t)c->r[18] >> 31);
-    ARG(0) = c->r[2];
+    ARG(3) = (uint32_t)((int32_t)c->r[18] >> 31);
+    ARG(0) = RESULT;
     c->r[8] = c->r[17];
-    hle_sceIoLseek(c);
+    call(c, hle_sceIoLseek, 0x088044C0u);
     c->r[31] = *W(c->r[29] + 12);
     c->r[18] = *W(c->r[29] + 8);
     c->r[17] = *W(c->r[29] + 4);
@@ -359,10 +360,10 @@ void hle_sceIoRead(Cpu *c);
  * result returned, or -9 when it never opened (s0, s1 and ra restored from the 0x10 frame). */
 SFA_FUNC(08804748, io_read_tail) {
     c->r[3] = 0xFFFFFFF7u;
-    if ((int32_t)c->r[2] >= 0) {
-        ARG(0) = c->r[2]; c->r[5] = c->r[16]; c->r[6] = c->r[17];
-        hle_sceIoRead(c);
-        c->r[3] = c->r[2];
+    if ((int32_t)RESULT >= 0) {
+        ARG(0) = RESULT; ARG(1) = c->r[16]; ARG(2) = c->r[17];
+        call(c, hle_sceIoRead, 0x08804760u);
+        c->r[3] = RESULT;
     }
     c->r[31] = *W(c->r[29] + 8);
     c->r[17] = *W(c->r[29] + 4);
@@ -387,13 +388,13 @@ SFA_FUNC(088043D8, io_open_tail) {
     c->r[8] = c->r[14] | c->r[12];
     c->r[9] = c->r[13] & 0x800;
     c->r[2] = c->r[11] | c->r[8];
-    c->r[3] = c->r[9] | c->r[2];
+    c->r[3] = c->r[9] | RESULT;
     c->r[10] = c->r[13] & 0x4000;
-    c->r[7] = c->r[3] | 4;
-    if (c->r[10] != 0) c->r[3] = c->r[7];
-    c->r[6] = 0x1A4;
-    c->r[5] = c->r[3];
-    hle_sceIoOpen(c);
+    ARG(3) = c->r[3] | 4;
+    if (c->r[10] != 0) c->r[3] = ARG(3);
+    ARG(2) = 0x1A4;
+    ARG(1) = c->r[3];
+    call(c, hle_sceIoOpen, 0x08804414u);
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x30;
 }
@@ -417,7 +418,7 @@ void f_089F2F3C(Cpu *c);
 /* (): the word at 4, or the 0x08AD84DC one when it is clear (on through 0x089F2F3C). */
 SFA_FUNC(089F2F24, lib_state_or_default) {
     c->r[2] = *W(4);
-    if (c->r[2] != 0) { f_089F2F3C(c); return; }
+    if (RESULT != 0) { f_089F2F3C(c); return; }
     c->r[2] = *W(0x08AD84DCu);
 }
 
@@ -474,7 +475,7 @@ SFA_FUNC(089F313C, sprintf_r) {
     ARG(2) = ARG(0) + 0xC;
     *W(sp + 108) = c->r[31];
     ARG(0) = sp + 0x14;
-    f_089F3FF0(c);
+    call(c, f_089F3FF0, 0x089F3198u);
     ARG(0) = *W(c->r[29] + 20);
     *B(ARG(0)) = 0;
     c->r[31] = *W(c->r[29] + 108);
@@ -492,9 +493,9 @@ SFA_FUNC(08804530, boot_branch_a0) {
 }
 
 /* The boot code's result (v0) as the argument of 0x08804460. */
-SFA_FUNC(08804540, boot_result_on_a) { ARG(0) = c->r[2]; f_08804460(c); }
+SFA_FUNC(08804540, boot_result_on_a) { ARG(0) = RESULT; f_08804460(c); }
 
-SFA_FUNC(08804550, boot_result_on_b) { ARG(0) = c->r[2]; f_08804460(c); }
+SFA_FUNC(08804550, boot_result_on_b) { ARG(0) = RESULT; f_08804460(c); }
 
 
 
@@ -515,10 +516,10 @@ SFA_FUNC(08804460, boot_thread_count) {
         return;
     }
     int32_t n = (int32_t)c->r[16];
-    c->r[6] = 1;
+    ARG(2) = 1;
     c->r[17] = 1;
     if (n != 1) {
-        c->r[7] = n < 2;
+        ARG(3) = n < 2;
         c->r[8] = 2;
         c->r[17] = n < 2 ? 0 : 2;
         if (n != 0 && n != 2) c->r[17] = (uint32_t)n;
@@ -536,20 +537,20 @@ void hle_sceKernelStdin(Cpu *c);
 
 /* The boot code's standard handles: stderr's id on to 0x08804460 (a0). */
 SFA_FUNC(08804520, boot_stderr_on) {
-    hle_sceKernelStderr(c);
-    ARG(0) = c->r[2];
+    call(c, hle_sceKernelStderr, 0x08804528u);
+    ARG(0) = RESULT;
     f_08804460(c);
 }
 
 /* stdin's id, then 0x08804540 passes it on. */
 SFA_FUNC(08804538, boot_stdin_on) {
-    hle_sceKernelStdin(c);
+    call(c, hle_sceKernelStdin, 0x08804540u);
     f_08804540(c);
 }
 
 /* stderr's id for the print paths at 0x08804748 / 0x08804880. */
 SFA_FUNC(0880477C, print_stderr_a) {
-    hle_sceKernelStderr(c);
+    call(c, hle_sceKernelStderr, 0x08804784u);
     f_08804748(c);
 }
 
@@ -576,7 +577,7 @@ SFA_FUNC(08804428, boot_write_fd) {
     *W(sp) = c->r[16];
     *W(sp + 12) = c->r[31];
     *W(sp + 4) = c->r[17];
-    if (fd == 1) { hle_sceKernelStdout(c); f_08804550(c); return; }
+    if (fd == 1) { call(c, hle_sceKernelStdout, 0x08804550u); f_08804550(c); return; }
     c->r[3] = fd < 2;
     ARG(1) = 2;
     if (fd < 2) { f_08804530(c); return; }
@@ -590,13 +591,13 @@ SFA_FUNC(0880448C, boot_fd_handle) {
     int32_t fd = (int32_t)ARG(0);
     c->r[9] = 1;
     c->r[10] = fd < 2;
-    if (fd == 1) { hle_sceKernelStdout(c); }
+    if (fd == 1) { call(c, hle_sceKernelStdout, 0x08804508u); }
     else {
         c->r[11] = 2;
         if (fd < 2) {
             if (fd != 0) c->r[2] = (uint32_t)fd;
-            else { hle_sceKernelStdin(c); }
-        } else if (fd == 2) { hle_sceKernelStderr(c); }
+            else { call(c, hle_sceKernelStdin, 0x088044F8u); }
+        } else if (fd == 2) { call(c, hle_sceKernelStderr, 0x088044E0u); }
         else c->r[2] = (uint32_t)fd;
     }
     ARG(2) = c->r[18];
@@ -620,12 +621,12 @@ SFA_FUNC(08804710, read_fd_handle) {
     *W(sp + 4) = c->r[17];
     *W(sp) = c->r[16];
     *W(sp + 8) = c->r[31];
-    if (fd == 1) { hle_sceKernelStdout(c); f_08804748(c); return; }
+    if (fd == 1) { call(c, hle_sceKernelStdout, 0x088047ACu); f_08804748(c); return; }
     c->r[3] = fd < 2;
     ARG(1) = 2;
     if (fd < 2) {
         if (fd != 0) c->r[2] = (uint32_t)fd;
-        else { hle_sceKernelStdin(c); }
+        else { call(c, hle_sceKernelStdin, 0x0880479Cu); }
         f_08804748(c);
         return;
     }
@@ -651,18 +652,18 @@ void hle_sceIoLseek(Cpu *c);
 SFA_FUNC(08807490, file_read_whole) {
     uint32_t f = c->r[16];
     ARG(0) = *W(f);
-    c->r[5] = 0x08A00000u;
+    ARG(1) = 0x08A00000u;
     c->r[19] = *W(0x08A03794u);
     c->r[18] = *W(0x08A03790u);
     c->r[8] = 2;
-    c->r[7] = c->r[19];
-    c->r[6] = c->r[18];
-    hle_sceIoLseek(c);
-    ARG(0) = c->r[2];
-    c->r[5] = *W(f);
+    ARG(3) = c->r[19];
+    ARG(2) = c->r[18];
+    call(c, hle_sceIoLseek, 0x088074B0u);
+    ARG(0) = RESULT;
+    ARG(1) = *W(f);
     *W(f + 180) = ARG(0);
-    c->r[7] = c->r[19]; c->r[6] = c->r[18]; ARG(0) = c->r[5]; c->r[8] = 0;
-    hle_sceIoLseek(c);
+    ARG(3) = c->r[19]; ARG(2) = c->r[18]; ARG(0) = ARG(1); c->r[8] = 0;
+    call(c, hle_sceIoLseek, 0x088074D0u);
     ARG(0) = *W(f + 180);
     *W(f + 140) = c->r[17];
     *W(f + 144) = ARG(0);
@@ -682,38 +683,38 @@ SFA_FUNC(08807490, file_read_whole) {
         do {
             if ((int32_t)ARG(0) < 0x8000) {
                 ARG(0) = *W(f + 148);
-                c->r[5] = *W(f + 144);
+                ARG(1) = *W(f + 144);
                 *W(f + 164) = ARG(0);
-                *W(f + 152) = c->r[5];
+                *W(f + 152) = ARG(1);
             } else {
                 *W(f + 164) = 0x10;
                 *W(f + 152) = 0x8000;
             }
             ARG(0) = *W(f + 164) << 11;
             c->r[2] = *W(f);
-            c->r[6] = ARG(0);
-            ARG(0) = c->r[2];
-            c->r[5] = buf;
-            f_088080D8(c);
-            if (c->r[2] == 0) { f_08807574(c); return; }
-            ARG(0) = c->r[2]; f_08807EF8(c);
+            ARG(2) = ARG(0);
+            ARG(0) = RESULT;
+            ARG(1) = buf;
+            call(c, f_088080D8, 0x0880756Cu);
+            if (RESULT == 0) { f_08807574(c); return; }
+            ARG(0) = RESULT; call(c, f_08807EF8, 0x08807590u);
             *W(f + 136) = buf;
-            c->r[6] = *W(f + 152);
+            ARG(2) = *W(f + 152);
             ARG(0) = *W(f + 140);
-            c->r[5] = *W(f + 136);
-            *W(f + 156) = c->r[6];
-            f_089E0DC4(c);
+            ARG(1) = *W(f + 136);
+            *W(f + 156) = ARG(2);
+            call(c, f_089E0DC4, 0x088075A8u);
             ARG(0) = *W(f + 140);
-            c->r[5] = *W(f + 156);
-            c->r[6] = *W(f + 144);
-            ARG(0) += c->r[5];
-            c->r[5] = *W(f + 156);
+            ARG(1) = *W(f + 156);
+            ARG(2) = *W(f + 144);
+            ARG(0) += ARG(1);
+            ARG(1) = *W(f + 156);
             *W(f + 140) = ARG(0);
-            ARG(0) = c->r[6] - c->r[5];
+            ARG(0) = ARG(2) - ARG(1);
             *W(f + 144) = ARG(0);
         } while ((int32_t)ARG(0) > 0);
     }
-    ARG(0) = f; f_08808144(c);
+    ARG(0) = f; call(c, f_08808144, 0x088075D4u);
     c->r[16] = *W(f + 180);
     c->r[2] = c->r[16];
     uint32_t sp = c->r[29];
@@ -738,15 +739,15 @@ void f_08807F18(Cpu *c);
 SFA_FUNC(0880741C, file_load_whole) {
     c->r[29] -= 0x40;
     uint32_t sp = c->r[29];
-    c->r[6] = *H(0x08E76068u + 8);
+    ARG(2) = *H(0x08E76068u + 8);
     *W(sp + 32) = c->r[16];
     c->r[16] = 0xFFFFFFFFu;
     *W(sp + 36) = c->r[17];
     *W(sp + 40) = c->r[18];
     *W(sp + 44) = c->r[19];
     *W(sp + 48) = c->r[31];
-    c->r[17] = c->r[5];
-    if (c->r[6] != 0) {
+    c->r[17] = ARG(1);
+    if (ARG(2) != 0) {
         c->r[2] = c->r[16];
         c->r[16] = *W(sp + 32);
         c->r[17] = *W(sp + 36);
@@ -756,14 +757,14 @@ SFA_FUNC(0880741C, file_load_whole) {
         c->r[29] += 0x40;
         return;
     }
-    c->r[5] = ARG(0);
+    ARG(1) = ARG(0);
     uint32_t slot = *B(0x08E76084u);
-    c->r[6] = slot << 5;
-    c->r[16] = (((slot << 5) - slot) << 3) - c->r[6] + 0x08E76088u;   /* slot * 216 */
+    ARG(2) = slot << 5;
+    c->r[16] = (((slot << 5) - slot) << 3) - ARG(2) + 0x08E76088u;   /* slot * 216 */
     ARG(0) = c->r[16];
-    f_08807F18(c);
-    ARG(0) = c->r[2];
-    if (ARG(0) != 0) { f_08807EF8(c); }
+    call(c, f_08807F18, 0x0880747Cu);
+    ARG(0) = RESULT;
+    if (ARG(0) != 0) { call(c, f_08807EF8, 0x08807490u); }
     f_08807490(c);
 }
 
@@ -797,8 +798,8 @@ SFA_FUNC(089F30A0, libc_run_exit_handlers) {
         } while ((int32_t)c->r[18] >= 0);
     }
     ARG(0) = *W(st + 60);
-    c->r[5] = ARG(0);
-    if (ARG(0) != 0) { ARG(0) = st; rt_call_indirect(c, c->r[5]); }
+    ARG(1) = ARG(0);
+    if (ARG(0) != 0) { ARG(0) = st; rt_call_indirect(c, ARG(1)); }
     c->r[16] = *W(sp + 16);
     c->r[17] = *W(sp + 20);
     c->r[18] = *W(sp + 24);
@@ -823,44 +824,44 @@ SFA_FUNC(08807574, file_read_rest) {
     for (;;) {
         if ((int32_t)ARG(0) < (int32_t)c->r[17]) {
             ARG(0) = *W(f + 148);
-            c->r[5] = *W(f + 144);
+            ARG(1) = *W(f + 144);
             *W(f + 164) = ARG(0);
-            *W(f + 152) = c->r[5];
+            *W(f + 152) = ARG(1);
         } else {
             *W(f + 164) = c->r[18];
             *W(f + 152) = c->r[17];
         }
         ARG(0) = *W(f + 164) << 11;
         c->r[2] = *W(f);
-        c->r[6] = ARG(0);
-        ARG(0) = c->r[2];
-        c->r[5] = c->r[19];
-        f_088080D8(c);
-        if (c->r[2] != 0) { ARG(0) = c->r[2]; f_08807EF8(c); }
+        ARG(2) = ARG(0);
+        ARG(0) = RESULT;
+        ARG(1) = c->r[19];
+        call(c, f_088080D8, 0x0880756Cu);
+        if (RESULT != 0) { ARG(0) = RESULT; call(c, f_08807EF8, 0x08807590u); }
         else {
 direct:
             ARG(0) = *W(f + 148);
-            c->r[5] = *W(f + 164);
-            ARG(0) -= c->r[5];
+            ARG(1) = *W(f + 164);
+            ARG(0) -= ARG(1);
             *W(f + 148) = ARG(0);
         }
         *W(f + 136) = c->r[19];
-        c->r[6] = *W(f + 152);
+        ARG(2) = *W(f + 152);
         ARG(0) = *W(f + 140);
-        c->r[5] = *W(f + 136);
-        *W(f + 156) = c->r[6];
-        f_089E0DC4(c);
+        ARG(1) = *W(f + 136);
+        *W(f + 156) = ARG(2);
+        call(c, f_089E0DC4, 0x088075A8u);
         ARG(0) = *W(f + 140);
-        c->r[5] = *W(f + 156);
-        c->r[6] = *W(f + 144);
-        ARG(0) += c->r[5];
-        c->r[5] = *W(f + 156);
+        ARG(1) = *W(f + 156);
+        ARG(2) = *W(f + 144);
+        ARG(0) += ARG(1);
+        ARG(1) = *W(f + 156);
         *W(f + 140) = ARG(0);
-        ARG(0) = c->r[6] - c->r[5];
+        ARG(0) = ARG(2) - ARG(1);
         *W(f + 144) = ARG(0);
         if ((int32_t)ARG(0) <= 0) break;
     }
-    ARG(0) = f; f_08808144(c);
+    ARG(0) = f; call(c, f_08808144, 0x088075D4u);
     c->r[16] = *W(f + 180);
     c->r[2] = c->r[16];
     uint32_t sp = c->r[29];

@@ -7,6 +7,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 void f_08870874(Cpu *c); void f_08874C14(Cpu *c); void f_08874E6C(Cpu *c); void f_08873EA8(Cpu *c);
@@ -192,16 +193,6 @@ SFA_FUNC(08980964, projectile_fly) {
 
 void f_088765C0(Cpu *c);
 
-/* A call made inside a frame of its own: the frame (size bytes, ra kept at ra_at) opened, fn called
- * (returning to back) and the frame closed. */
-static void framed_call(Cpu *c, uint32_t size, uint32_t ra_at, void (*fn)(Cpu *), uint32_t back) {
-    c->r[29] -= size;
-    *W(c->r[29] + ra_at) = c->r[31];
-    c->r[31] = back; fn(c);
-    c->r[31] = *W(c->r[29] + ra_at);
-    c->r[29] += size;
-}
-
 /* (obj, mask): the count by mask (0x088765C0). */
 SFA_FUNC(08980A50, count_by_mask_d) { framed_call(c, 0x20, 16, f_088765C0, 0x08980A60u); }
 
@@ -210,16 +201,7 @@ SFA_FUNC(08980A50, count_by_mask_d) { framed_call(c, 0x20, 16, f_088765C0, 0x089
 void f_08876678(Cpu *c);
 void f_08876744(Cpu *c);
 
-/* A call to fn in a fresh frame of `size` bytes keeping ra at `at`. */
-static void framed_call_tails536(Cpu *c, uint32_t size, uint32_t at, void (*fn)(Cpu *), uint32_t back) {
-    c->r[29] -= size;
-    *W(c->r[29] + at) = c->r[31];
-    c->r[31] = back; fn(c);
-    c->r[31] = *W(c->r[29] + at);
-    c->r[29] += size;
-}
+SFA_FUNC(08980A6C, call_76678_d) { framed_call(c, 0x20, 16, f_08876678, 0x08980A7Cu); }
 
-SFA_FUNC(08980A6C, call_76678_d) { framed_call_tails536(c, 0x20, 16, f_08876678, 0x08980A7Cu); }
-
-SFA_FUNC(08980A88, call_76744_d) { framed_call_tails536(c, 0x20, 16, f_08876744, 0x08980A98u); }
+SFA_FUNC(08980A88, call_76744_d) { framed_call(c, 0x20, 16, f_08876744, 0x08980A98u); }
 

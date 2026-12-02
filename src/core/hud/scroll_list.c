@@ -229,7 +229,7 @@ SFA_FUNC(08885F2C, screen_blink) {
     *W(c->r[29] + 20) = s1; c->r[17] = 2;
     *W(c->r[29] + 24) = ra;
     ARG(0) = 0x08E75910u; ARG(1) = 0x092E1228u; f_0882B8EC(c);
-    int skip = c->r[2] != 0 && (*B(o + 10) == 0 || *B(0x08E70000u + 0x6068 + 4) != 0);
+    int skip = RESULT != 0 && (*B(o + 10) == 0 || *B(0x08E70000u + 0x6068 + 4) != 0);
     if (skip) { ARG(0) = o; f_08886590(c); }
     else {
         *B(o + 5) = (uint8_t)(*B(o + 5) + 1);

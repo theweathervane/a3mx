@@ -3,6 +3,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 void f_08876F44(Cpu *c);   /* (fighter, other, other): the check for an attack that is not in reach */
@@ -86,16 +87,16 @@ void f_08876EA0(Cpu *c);
 /* Whether one of the 12 objects from base (0x168 apart) is live (+0 1, +136 not negative), on the other
  * side (+121) and within 80 across. */
 static int near_foe_in(Cpu *c, uint32_t base) {
-    c->r[6] = base;
-    for (c->r[18] = 0; (int32_t)c->r[18] < 12; c->r[6] += 0x168) {
-        c->r[7] = *B(c->r[6]);
-        if (c->r[7] == c->r[17] && S8(c->r[6] + 136) >= 0 && (uint32_t)S8(c->r[6] + 121) != c->r[5]) {
-            c->r[7] = (((uint32_t)S16(c->r[6] + 18) - ARG(0) + 0x50) & 0xFFFF);
-            c->r[7] = (int32_t)c->r[7] < 160;
-            if (c->r[7] != 0) return 1;
+    ARG(2) = base;
+    for (c->r[18] = 0; (int32_t)c->r[18] < 12; ARG(2) += 0x168) {
+        ARG(3) = *B(ARG(2));
+        if (ARG(3) == c->r[17] && S8(ARG(2) + 136) >= 0 && (uint32_t)S8(ARG(2) + 121) != ARG(1)) {
+            ARG(3) = (((uint32_t)S16(ARG(2) + 18) - ARG(0) + 0x50) & 0xFFFF);
+            ARG(3) = (int32_t)ARG(3) < 160;
+            if (ARG(3) != 0) return 1;
         }
         c->r[18] += 1;
-        c->r[7] = (int32_t)c->r[18] < 12;
+        ARG(3) = (int32_t)c->r[18] < 12;
     }
     return 0;
 }
@@ -107,7 +108,7 @@ SFA_FUNC(08876D3C, foe_near_check) {
     c->r[29] -= 0x30;
     *W(c->r[29] + 16) = c->r[16];
     c->r[16] = ARG(0);
-    c->r[5] = (uint32_t)S8(c->r[16] + 121);
+    ARG(1) = (uint32_t)S8(c->r[16] + 121);
     *W(c->r[29] + 20) = c->r[17];
     *W(c->r[29] + 24) = c->r[18];
     c->r[18] = 0;
@@ -120,12 +121,12 @@ SFA_FUNC(08876D3C, foe_near_check) {
         c->r[19] = 0x08A17F88u;
         for (c->r[18] = 0; (int32_t)c->r[18] < 4; c->r[19] += 4) {
             ARG(0) = (uint32_t)S8(c->r[16] + 263);
-            c->r[5] = c->r[17] << (c->r[18] & 31);
-            ARG(0) &= c->r[5];
+            ARG(1) = c->r[17] << (c->r[18] & 31);
+            ARG(0) &= ARG(1);
             if (ARG(0) != 0) {
-                c->r[5] = *W(c->r[19]);
-                ARG(0) = c->r[16]; f_08876EA0(c);
-                if (c->r[2] != 0) { hit = 1; break; }
+                ARG(1) = *W(c->r[19]);
+                ARG(0) = c->r[16]; call(c, f_08876EA0, 0x08876E48u);
+                if (RESULT != 0) { hit = 1; break; }
             }
             c->r[18] += 1;
             ARG(0) = (int32_t)c->r[18] < 4;
@@ -144,14 +145,6 @@ SFA_FUNC(08876D3C, foe_near_check) {
 
 void f_0886163C(Cpu *c);
 
-static void call2(Cpu *c, gaddr o, uint32_t n, void (*fn)(Cpu *), uint32_t back) {
-    ARG(0) = o; ARG(1) = n; c->r[31] = back; fn(c);
-}
-
-static void frame_in(Cpu *c, uint32_t *ra) { *ra = c->r[31]; c->r[29] -= 0x20; *W(c->r[29] + 16) = *ra; }
-
-static void frame_out(Cpu *c, uint32_t ra) { c->r[31] = ra; c->r[29] += 0x20; }
-
 /* (fighter): blocking: step 1 / 0 / 6 / 0; crouching (+696, step 2, move 0x18) when the opponent is in
    the fight and crouched (+310 / +696), else move 0x15; the block flags +480 / +481 = 1, +482 = 6, +483
    cleared. */
@@ -167,5 +160,5 @@ SFA_FUNC(0887709C, move_block_start) {
     *B(o + 696) = (uint8_t)crouch;
     *B(o + 481) = 1; *B(o + 480) = 1; *B(o + 482) = 6; *B(o + 483) = 0;
     call2(c, o, n, f_0886163C, 0x08877120u);
-    frame_out(c, ra);
+    frame_out_ra(c, ra);
 }

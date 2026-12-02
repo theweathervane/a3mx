@@ -9,6 +9,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 #include "../select/slot_tables.h"
 
@@ -175,8 +176,6 @@ SFA_FUNC(0886CC70, fighter_112_grow) {
 
 void f_0887C408(Cpu *c);
 
-static void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
-
 /* The end of a routine in a 0x20 frame (a0 a fighter, a1 a rec, a2 a kind): unless kind 4 or 5 with bit
  * 1 of +337 clear and the rec's +20 set, when its +0 is set and its +313 clear, +366 up by 2 to at most
  * 0x90; on reaching 0x90 exactly, 0x0887C408 (fighter, +337, 0x31). */
@@ -206,7 +205,7 @@ SFA_FUNC(0882594C, tail_366_up_to_90_c408_31) {
     ARG(1) = 0x90;
     if (ARG(2) != ARG(1)) { *H(ARG(0) + 366) = 0x90; frame_out(c); return; }
     ARG(1) = (uint32_t)S8(ARG(0) + 337);
-    ARG(2) = 0x31; f_0887C408(c);
+    ARG(2) = 0x31; call(c, f_0887C408, 0x088259D0u);
     frame_out(c);
 }
 

@@ -2,6 +2,7 @@
  * sprite lists' reset.
  */
 #include "../decomp.h"
+#include "../frames.h"
 
 #define SPRITE_SLOTS   0x092E8000u     /* u32[0x200]: chains of sprites shown for a while (+0 next, +14, +15 frames left) */
 #define TEXT_EXTRA     0x092E22E0u     /* u32: a further text layer to draw (0x0880F160) */
@@ -46,12 +47,12 @@ static void text_pass(Cpu *c) {
         { f_088D7E90, NONE },
     };
     for (size_t i = 0; i < sizeof before / sizeof before[0]; i++) {
-        if (before[i].arg != NONE) c->r[4] = before[i].arg;
+        if (before[i].arg != NONE) ARG(0) = before[i].arg;
         before[i].fn(c);
     }
     if (*W(TEXT_EXTRA) != 0) f_0880F160(c);
     for (size_t i = 0; i < sizeof after / sizeof after[0]; i++) {
-        if (after[i].arg != NONE) c->r[4] = after[i].arg;
+        if (after[i].arg != NONE) ARG(0) = after[i].arg;
         after[i].fn(c);
     }
 }
@@ -219,7 +220,7 @@ SFA_FUNC(08821424, object_draw_if_on_screen) {
     else {
         ARG(0) = o;
         f_08821330(c);
-        gaddr camera = c->r[2];
+        gaddr camera = RESULT;
         *W(LAST_CAMERA) = camera;
         x = (int16_t)(S16(o + 18) - S16(camera + 18) + left);
         if (*B(o + 14) == 2) {
@@ -247,7 +248,7 @@ SFA_FUNC(088214E8, object_draw_if_on_screen_margin) {
     else {
         ARG(0) = o;
         f_08821330(c);
-        gaddr camera = c->r[2];
+        gaddr camera = RESULT;
         *W(LAST_CAMERA) = camera;
         x = (int16_t)(S16(o + 18) - S16(camera + 18) + margin);
         if (*B(o + 14) == 2) {
@@ -312,7 +313,7 @@ SFA_FUNC(0880EC54, copy_pairs_to_column) {
     c->r[18] = ARG(0);
     ARG(0) = c->r[29] + 0x10; ARG(1) = 0x08A04BA0u; ARG(2) = 0x40;
     *W(c->r[29] + 92) = c->r[31];
-    f_089F3430(c);
+    call(c, f_089F3430, 0x0880EC88u);
     ARG(0) = (((c->r[17] - c->r[18]) >> 7) & 0xFF) << 2;
     ARG(0) = *W(c->r[29] + ARG(0) + 16);
     ARG(3) = *W(c->r[16] + 4);

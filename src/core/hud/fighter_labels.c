@@ -44,7 +44,7 @@ void f_0889CFE8(Cpu *c);   /* (record, layer): set up */
 void f_08823338(Cpu *c);   /* (kind, type): a piece made */
 void f_088980F4(Cpu *c);   /* show_fighter_label */
 
-static uint32_t display_side(Cpu *c, gaddr fighter) { ARG(0) = fighter; f_088988FC(c); return c->r[2]; }
+static uint32_t display_side(Cpu *c, gaddr fighter) { ARG(0) = fighter; f_088988FC(c); return RESULT; }
 
 /* (): the four fighters drawn, the fourth first. */
 SFA_FUNC(0880BA48, draw_four_fighters) {
@@ -123,7 +123,7 @@ SFA_FUNC(08897F34, fighter_label_setup) {
     *B(label + 4) = (uint8_t)(*B(label + 4) + 1);
     if (now) { ARG(0) = label; f_088980F4(c); return; }
     ARG(0) = 5; ARG(1) = 0xC; f_08823338(c);
-    gaddr made = c->r[2];
+    gaddr made = RESULT;
     if (made != 0) *W(made + 124) = label;
     *W(label + L_MADE) = made;
     *H(label + L_WAIT) = 0x12;
@@ -290,8 +290,8 @@ SFA_FUNC(0888722C, show_count_426) {
         *B(shown + 1) = (uint8_t)(c->hi + 0x30);
     }
     ARG(0) = shown; ARG(1) = 1; ARG(3) = 0; c->r[8] = 5; f_0880A6CC(c);
-    *B(c->r[2] + 3) = 7;
-    *B(c->r[2] + 12) = 1;
+    *B(RESULT + 3) = 7;
+    *B(RESULT + 12) = 1;
 }
 
 /* ---- the fight's name plates ---- */
@@ -358,14 +358,14 @@ SFA_FUNC(0889783C, fight_name_plates) {
             int32_t type = S8(p);
             if (type < 0 && (int32_t)set < 3) continue;
             ARG(0) = 0xE; ARG(1) = (uint32_t)type & 0x7F; f_08822EAC(c);
-            gaddr o = c->r[2];
+            gaddr o = RESULT;
             *B(o + 10) = (uint8_t)colour;
             *B(o + L_FIGHT_KIND) = (uint8_t)set;
             *W(o + L_FIGHTER) = *W(three + (uint32_t)(int32_t)S8(p + 1) * 4);
         }
         if ((set == 1 || set == 2) && (S8(*W(three) + F_HAS_4TH) & 0x20)) {
             ARG(0) = 0xE; ARG(1) = 0; f_08822EAC(c);
-            gaddr o = c->r[2];
+            gaddr o = RESULT;
             if (o != 0) {
                 *B(o) = 1; *B(o + 10) = (uint8_t)colour;
                 *W(o + L_FIGHTER) = f3;
@@ -406,7 +406,7 @@ SFA_FUNC(08898C6C, name_plate_start) {
         *H(o + 86) = 8;
         ARG(0) = o; ARG(1) = 0; f_0889CFE8(c);
         ARG(0) = fighter; f_088988FC(c);
-        uint32_t side = c->r[2];
+        uint32_t side = RESULT;
         *B(o + 12) = side != 0 ? 0xFF : 0;
         *B(o + 11) = (uint8_t)side;
         *B(o + 13) = (uint8_t)side;
@@ -467,11 +467,11 @@ SFA_FUNC(0880BA94, object_draw_with_parts) {
     c->r[29] -= 0x20;
     c->r[16] = o; c->r[17] = DRAW;
     gaddr p;
-    if ((p = *W(o + 52)) != 0) { c->r[4] = p; f_0880C308(c); }
-    if ((p = *W(o + 48)) != 0) { c->r[4] = p; f_0880C308(c); }
+    if ((p = *W(o + 52)) != 0) { ARG(0) = p; f_0880C308(c); }
+    if ((p = *W(o + 48)) != 0) { ARG(0) = p; f_0880C308(c); }
     *H(DRAW + 80) = (uint16_t)S16(o + 18);
     *H(DRAW + 82) = (uint16_t)(0xF0 - S16(o + 22));
-    c->r[4] = DRAW; c->r[5] = o;
+    ARG(0) = DRAW; ARG(1) = o;
     f_0880E6E8(c);
     *H(DRAW) = (uint16_t)(S16(DRAW + 80) + S16(o + 268));
     *H(DRAW + 2) = (uint16_t)S16(DRAW + 82);
@@ -480,15 +480,15 @@ SFA_FUNC(0880BA94, object_draw_with_parts) {
     *W(DRAW + 48) = ((uint32_t)*B(o + 160) << 24) | ((uint32_t)*B(o + 161) << 16) | ((uint32_t)*B(o + 162) << 8) | *B(o + 163);
     *B(DRAW + 85) = (uint8_t)S8(o + 168);
     *W(DRAW + 44) = *H(o + 24);
-    c->r[4] = DRAW; c->r[5] = o;
+    ARG(0) = DRAW; ARG(1) = o;
     f_0880C4C8(c);
     gaddr after = *W(o + 56);
     c->r[17] = after;
-    if (after != 0) { c->r[4] = after; f_0880C308(c); }
-    if ((p = *W(o + 44)) != 0) { c->r[4] = p; f_0880C308(c); }
+    if (after != 0) { ARG(0) = after; f_0880C308(c); }
+    if ((p = *W(o + 44)) != 0) { ARG(0) = p; f_0880C308(c); }
     gaddr last = *W(o + 40);
     c->r[16] = last;
-    if (last != 0) { c->r[4] = last; f_0880C308(c); }
+    if (last != 0) { ARG(0) = last; f_0880C308(c); }
     c->r[29] += 0x20;
     c->r[16] = s16; c->r[17] = s17;
 }

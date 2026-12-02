@@ -6,6 +6,7 @@
  * from it into TEX_CUR.
  */
 #include "../decomp.h"
+#include "../frames.h"
 
 #define TEX_LIST   0x08B23334u   /* {descriptors, count}: the list in use */
 #define TEX_CUR    0x08B2333Cu   /* the descriptor picked (12 bytes) */
@@ -170,7 +171,7 @@ SFA_FUNC(089E0BA8, fade_alpha_set_wide) {
     *W(c->r[29] + 16) = ra;
     f_089FAEC0(c);
     ARG(1) = c->r[3];
-    ARG(0) = c->r[2];
+    ARG(0) = RESULT;
     f_089E4978(c);
     c->r[31] = ra; c->r[29] += 0x20;
 }
@@ -220,33 +221,33 @@ SFA_FUNC(089E12F0, path_segments) {
     ARG(0) = c->r[29] + 0x28;
     *W(c->r[29] + 16) = c->r[18];
     *W(c->r[29] + 20) = ARG(0);
-    c->r[7] = 2;
+    ARG(3) = 2;
     *W(c->r[29] + 24) = 0;
     *W(c->r[29] + 28) = 2;
     *W(c->r[29] + 48) = c->f[20];
     c->f[20] = c->f[12];
-    c->r[7] = c->r[6] & 1;
+    ARG(3) = ARG(2) & 1;
     *W(c->r[29] + 56) = c->r[17];
     *W(c->r[29] + 64) = c->r[19];
     *W(c->r[29] + 68) = c->r[20];
     *W(c->r[29] + 72) = c->r[21];
     *W(c->r[29] + 76) = c->r[22];
     *W(c->r[29] + 80) = c->r[31];
-    c->r[17] = c->r[6];
-    if (c->r[7] == 0) {
+    c->r[17] = ARG(2);
+    if (ARG(3) == 0) {
         ARG(0) = c->r[16];
         c->f[12] = c->f[20];
-        c->r[6] = c->r[17];
-        f_089E1618(c);
+        ARG(2) = c->r[17];
+        call(c, f_089E1618, 0x089E13F0u);
     } else {
-        c->r[5] = *W(c->r[16]);
-        c->r[6] = (uint32_t)S16(c->r[5]);
-        c->r[5] = (uint32_t)S16(c->r[5] + 2);
-        *H(c->r[18]) = (uint16_t)c->r[6];
-        *H(c->r[18] + 2) = (uint16_t)c->r[5];
-        c->r[5] = *W(*W(c->r[16] + 4));
+        ARG(1) = *W(c->r[16]);
+        ARG(2) = (uint32_t)S16(ARG(1));
+        ARG(1) = (uint32_t)S16(ARG(1) + 2);
+        *H(c->r[18]) = (uint16_t)ARG(2);
+        *H(c->r[18] + 2) = (uint16_t)ARG(1);
+        ARG(1) = *W(*W(c->r[16] + 4));
         c->r[18] = 1;
-        *W(ARG(0)) = c->r[5];
+        *W(ARG(0)) = ARG(1);
         c->r[19] = c->r[29] + 0x24;
         if (c->r[18] < *W(c->r[16] + 12)) {
             c->r[21] = c->r[29] + 0x2C;
@@ -255,15 +256,15 @@ SFA_FUNC(089E12F0, path_segments) {
             do {
                 ARG(0) = *W(c->r[16]) + c->r[20];
                 c->f[12] = c->f[20];
-                c->r[5] = (uint32_t)S16(ARG(0));
+                ARG(1) = (uint32_t)S16(ARG(0));
                 ARG(0) = (uint32_t)S16(ARG(0) + 2);
-                *H(c->r[19]) = (uint16_t)c->r[5];
+                *H(c->r[19]) = (uint16_t)ARG(1);
                 *H(c->r[19] + 2) = (uint16_t)ARG(0);
-                c->r[5] = *W(c->r[16] + 4) + c->r[20];
-                c->r[6] = *W(c->r[5]);
-                *W(c->r[21]) = c->r[6];
-                ARG(0) = c->r[22]; c->r[5] = 2; c->r[6] = c->r[17];
-                f_089E1618(c);
+                ARG(1) = *W(c->r[16] + 4) + c->r[20];
+                ARG(2) = *W(ARG(1));
+                *W(c->r[21]) = ARG(2);
+                ARG(0) = c->r[22]; ARG(1) = 2; ARG(2) = c->r[17];
+                call(c, f_089E1618, 0x089E13C4u);
                 c->r[18] += 1;
                 c->r[20] += 4;
             } while (c->r[18] < *W(c->r[16] + 12));
@@ -296,77 +297,77 @@ SFA_FUNC(089E0F0C, polygon_queue) {
     c->r[16] = ARG(0);
     *W(c->r[29] + 92) = c->r[18];
     c->r[18] = *W(c->r[16] + 12);
-    c->r[5] = 0;
+    ARG(1) = 0;
     *W(c->r[29] + 80) = c->f[20];
     c->f[20] = c->f[12];
-    c->r[7] = c->r[5] < c->r[18];
+    ARG(3) = ARG(1) < c->r[18];
     ARG(0) = *W(c->r[16]);
     *W(c->r[29] + 88) = c->r[17];
     *W(c->r[29] + 96) = c->r[31];
-    c->r[17] = c->r[6];
-    if (c->r[7] != 0) {
-        c->r[6] = 0;
-        c->r[7] = c->r[29] + 0x10;
+    c->r[17] = ARG(2);
+    if (ARG(3) != 0) {
+        ARG(2) = 0;
+        ARG(3) = c->r[29] + 0x10;
         c->r[8] = c->r[29] + 0x30;
         do {
-            ARG(0) += c->r[6];
+            ARG(0) += ARG(2);
             c->r[9] = (uint32_t)S16(ARG(0));
             ARG(0) = (uint32_t)S16(ARG(0) + 2);
-            *H(c->r[7]) = (uint16_t)c->r[9];
-            *H(c->r[7] + 2) = (uint16_t)ARG(0);
-            ARG(0) = *W(*W(c->r[16] + 4) + c->r[6]);
-            c->r[5] += 1;
-            c->r[6] += 4;
+            *H(ARG(3)) = (uint16_t)c->r[9];
+            *H(ARG(3) + 2) = (uint16_t)ARG(0);
+            ARG(0) = *W(*W(c->r[16] + 4) + ARG(2));
+            ARG(1) += 1;
+            ARG(2) += 4;
             *W(c->r[8]) = ARG(0);
             c->r[18] = *W(c->r[16] + 12);
-            c->r[7] += 4;
+            ARG(3) += 4;
             c->r[8] += 4;
-            c->r[9] = c->r[5] < c->r[18];
+            c->r[9] = ARG(1) < c->r[18];
             ARG(0) = *W(c->r[16]);
         } while (c->r[9] != 0);
     }
-    c->r[5] = c->r[29] + (c->r[18] << 2) + 0x10;
-    c->r[6] = (uint32_t)S16(ARG(0));
+    ARG(1) = c->r[29] + (c->r[18] << 2) + 0x10;
+    ARG(2) = (uint32_t)S16(ARG(0));
     ARG(0) = (uint32_t)S16(ARG(0) + 2);
-    *H(c->r[5]) = (uint16_t)c->r[6];
-    *H(c->r[5] + 2) = (uint16_t)ARG(0);
+    *H(ARG(1)) = (uint16_t)ARG(2);
+    *H(ARG(1) + 2) = (uint16_t)ARG(0);
     ARG(0) = *W(c->r[16] + 12) << 2;
-    c->r[5] = *W(*W(c->r[16] + 4));
-    c->r[6] = c->r[29] + ARG(0) + 0x30;
+    ARG(1) = *W(*W(c->r[16] + 4));
+    ARG(2) = c->r[29] + ARG(0) + 0x30;
     ARG(0) = 0x1C;
-    *W(c->r[6]) = c->r[5];
-    c->r[31] = 0x089E0FD4u; f_089E40C0(c);
+    *W(ARG(2)) = ARG(1);
+    call(c, f_089E40C0, 0x089E0FD4u);
     ARG(0) = (*W(c->r[16] + 12) << 4) + 0x10;
-    c->r[18] = c->r[2];
-    c->r[31] = 0x089E0FE8u; f_089E40C0(c);
-    *W(c->r[18]) = c->r[2];
-    c->r[6] = *W(c->r[16] + 12) + 1;
+    c->r[18] = RESULT;
+    call(c, f_089E40C0, 0x089E0FE8u);
+    *W(c->r[18]) = RESULT;
+    ARG(2) = *W(c->r[16] + 12) + 1;
     ARG(0) = 0;
-    c->r[6] = ARG(0) < c->r[6];
-    c->r[5] = c->r[2];
-    if (c->r[6] != 0) {
-        c->r[6] = c->r[29];
-        c->r[7] = 0xFF0000;
+    ARG(2) = ARG(0) < ARG(2);
+    ARG(1) = RESULT;
+    if (ARG(2) != 0) {
+        ARG(2) = c->r[29];
+        ARG(3) = 0xFF0000;
         c->r[8] = 0xFF000000u;
         do {
-            *H(c->r[5] + 8) = (uint16_t)((uint32_t)S16(c->r[6] + 16) + 0x30);
-            *H(c->r[5] + 10) = (uint16_t)((uint32_t)S16(c->r[6] + 18) - 8);
-            c->r[9] = *W(c->r[6] + 48);
+            *H(ARG(1) + 8) = (uint16_t)((uint32_t)S16(ARG(2) + 16) + 0x30);
+            *H(ARG(1) + 10) = (uint16_t)((uint32_t)S16(ARG(2) + 18) - 8);
+            c->r[9] = *W(ARG(2) + 48);
             c->r[10] = (c->r[9] & 0xFF) << 16;
             c->r[11] = c->r[9] & 0xFF00;
-            c->r[2] = c->r[9] & c->r[7];
+            c->r[2] = c->r[9] & ARG(3);
             c->r[10] |= c->r[11];
-            c->r[11] = c->r[2] >> 16;
+            c->r[11] = RESULT >> 16;
             c->r[9] &= c->r[8];
             c->r[9] = c->r[10] | c->r[11] | c->r[9];
-            *W(c->r[5] + 4) = c->r[9];
-            *H(c->r[5]) = 0;
-            *H(c->r[5] + 2) = 0;
+            *W(ARG(1) + 4) = c->r[9];
+            *H(ARG(1)) = 0;
+            *H(ARG(1) + 2) = 0;
             c->r[9] = *W(c->r[16] + 12) + 1;
             ARG(0) += 1;
-            c->r[5] += 0x10;
+            ARG(1) += 0x10;
             c->r[9] = ARG(0) < c->r[9];
-            c->r[6] += 4;
+            ARG(2) += 4;
         } while (c->r[9] != 0);
     }
     *W(c->r[18] + 4) = 0;
@@ -375,15 +376,15 @@ SFA_FUNC(089E0F0C, polygon_queue) {
     *W(c->r[18] + 12) = c->r[17];
     ARG(0) = *W(c->r[16] + 12);
     *H(c->r[18] + 20) = 0;
-    c->r[5] = c->f[12];
+    ARG(1) = c->f[12];
     *W(c->r[18] + 16) = ARG(0) + 1;
     *H(c->r[18] + 22) = 0;
     *B(c->r[18] + 24) = 0;
     *B(c->r[18] + 25) = 0;
-    ARG(0) = c->r[5] & 0xFF;
+    ARG(0) = ARG(1) & 0xFF;
     *B(c->r[18] + 26) = 0;
-    c->r[5] = c->r[18]; c->r[6] = 2;
-    c->r[31] = 0x089E10BCu; f_089E44EC(c);
+    ARG(1) = c->r[18]; ARG(2) = 2;
+    call(c, f_089E44EC, 0x089E10BCu);
     c->f[20] = *W(c->r[29] + 80);
     c->r[16] = *W(c->r[29] + 84);
     c->r[17] = *W(c->r[29] + 88);
@@ -400,7 +401,7 @@ SFA_FUNC(089E0B80, set_08B2334C) { *H(0x08B23348u + 4) = (uint16_t)ARG(0); }
 /* (x): x truncated to a whole number, as a float (f0); f12 and a0 keep the whole number's bits. */
 SFA_FUNC(089E0EF8, float_trunc) {
     int32_t n = CVT_TRUNC(c, FS(c, 12));
-    c->f[12] = (uint32_t)n; c->r[4] = (uint32_t)n;
+    c->f[12] = (uint32_t)n; ARG(0) = (uint32_t)n;
     float x = (float)n;
     FSET(c, 0, x);
 }

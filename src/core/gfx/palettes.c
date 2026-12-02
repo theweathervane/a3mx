@@ -3,6 +3,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 void f_089E11C8(Cpu *c);   /* (to, from, bytes): memcpy of colours */
@@ -212,14 +213,14 @@ SFA_FUNC(0880AF14, entry_list_release) {
             uint32_t ob = *W(e + 8);
             c->r[20] = ob;
             int take = 0;
-            if ((c->r[5] = ob & 3) == 0 && (c->r[5] = *W(ob + 16)) == 2 && (c->r[5] = *H(ob + 64)) == 1
-                && (c->r[5] = *W(ob + 8)) != 0 && (c->r[5] = *W(ob + 12)) != 0) {
-                c->r[6] = *W(ob);
-                c->r[5] = e;
+            if ((ARG(1) = ob & 3) == 0 && (ARG(1) = *W(ob + 16)) == 2 && (ARG(1) = *H(ob + 64)) == 1
+                && (ARG(1) = *W(ob + 8)) != 0 && (ARG(1) = *W(ob + 12)) != 0) {
+                ARG(2) = *W(ob);
+                ARG(1) = e;
                 ARG(0) = ob;
-                *W(e + 8) = c->r[6];
-                f_089E11E4(c);
-                take = (int32_t)c->r[2] >= 0;
+                *W(e + 8) = ARG(2);
+                call(c, f_089E11E4, 0x0880B004u);
+                take = (int32_t)RESULT >= 0;
             }
             if (take) {
                 *W(0x092E0984u) -= 1;
@@ -314,17 +315,17 @@ static void text_pass_run(Cpu *c, int entry)
     *W(ARG(0) + 4) = c->r[23];
     c->r[20] = 0x08AD92D4u;
     *W(c->r[29] + 44) = ARG(0);
-    c->r[5] = 4;
+    ARG(1) = 4;
     *W(ARG(0) + 8) = c->r[20];
-    *W(ARG(0) + 12) = c->r[5];
+    *W(ARG(0) + 12) = ARG(1);
     *W(c->r[29] + 48) = 0;
     *W(c->r[29] + 32) = 0x08A03CF0u;
     *W(c->r[29] + 28) = 0x08A03D04u;
     *W(c->r[29] + 56) = 0x08A03CE6u;
-    c->r[5] = 0x08A03CFAu;
+    ARG(1) = 0x08A03CFAu;
     c->r[22] = 0x092E0000u;
     ARG(0) = 0x3F000000u;
-    *W(c->r[29] + 52) = c->r[5];
+    *W(c->r[29] + 52) = ARG(1);
     c->f[22] = ARG(0);                            /* 0.5 */
     c->r[22] = 0x092DF240u;
     c->r[17] = 0x08E70000u;
@@ -333,47 +334,47 @@ slot:
     if (ARG(0) == 0) { ARG(0) = *W(c->r[29] + 48); goto slot_done; }
     /* the slot's place on screen, its width and the font's advance */
     ARG(0) = (uint32_t)S16(c->r[22] + 4);
-    c->r[5] = (uint32_t)S16(c->r[22] + 6);
+    ARG(1) = (uint32_t)S16(c->r[22] + 6);
     c->f[12] = ARG(0);
     ARG(0) = *B(c->r[22] + 1);
-    c->f[14] = c->r[5];
+    c->f[14] = ARG(1);
     c->f[13] = *W(c->r[17] + 23016);
     FSET(c, 12, (float)(int32_t)c->f[12]);
-    c->r[5] = *W(c->r[29] + 56);
+    ARG(1) = *W(c->r[29] + 56);
     FSET(c, 14, (float)(int32_t)c->f[14]);
-    c->r[6] = ARG(0) << 1;
-    c->r[5] = c->r[6] + c->r[5];
-    c->r[6] = 0x08E70000u;
+    ARG(2) = ARG(0) << 1;
+    ARG(1) = ARG(2) + ARG(1);
+    ARG(2) = 0x08E70000u;
     FSET(c, 20, FS(c, 12) * FS(c, 13));
-    c->f[15] = *W(c->r[6] + 23020);
-    c->r[6] = (uint32_t)S8(c->r[5]);
-    c->r[7] = 0x08E70000u;
+    c->f[15] = *W(ARG(2) + 23020);
+    ARG(2) = (uint32_t)S8(ARG(1));
+    ARG(3) = 0x08E70000u;
     FSET(c, 26, FS(c, 14) * FS(c, 15));
-    c->f[12] = *W(c->r[7] + 23044);
-    c->f[24] = c->r[6];
+    c->f[12] = *W(ARG(3) + 23044);
+    c->f[24] = ARG(2);
     FSET(c, 20, FS(c, 12) + FS(c, 20));
-    c->f[14] = *W(c->r[7] + 23052);
+    c->f[14] = *W(ARG(3) + 23052);
     FSET(c, 24, (float)(int32_t)c->f[24]);
-    c->r[5] = (uint32_t)S8(c->r[5] + 1);
-    c->r[7] = *W(c->r[29] + 52);
+    ARG(1) = (uint32_t)S8(ARG(1) + 1);
+    ARG(3) = *W(c->r[29] + 52);
     FSET(c, 26, FS(c, 14) + FS(c, 26));
     ARG(0) = ARG(0) + ARG(0);
-    c->r[30] = c->r[5] << 24;
+    c->r[30] = ARG(1) << 24;
     FSET(c, 12, FS(c, 24) * FS(c, 13));
-    *W(c->r[29] + 20) = c->r[6];
-    ARG(0) = ARG(0) + c->r[7];
-    c->r[5] = *B(c->r[22] + 3);
+    *W(c->r[29] + 20) = ARG(2);
+    ARG(0) = ARG(0) + ARG(3);
+    ARG(1) = *B(c->r[22] + 3);
     ARG(0) = (uint32_t)S16(ARG(0));
-    c->r[5] = c->r[5] << 24;
+    ARG(1) = ARG(1) << 24;
     *W(c->r[29] + 40) = c->f[12];
-    c->r[5] = (uint32_t)((int32_t)c->r[5] >> 24);
+    ARG(1) = (uint32_t)((int32_t)ARG(1) >> 24);
     *H(c->r[29] + 24) = (uint16_t)ARG(0);
     c->r[30] = (uint32_t)((int32_t)c->r[30] >> 24);
     /* the layer's depth */
-    c->r[5] += 0x10;
+    ARG(1) += 0x10;
     ARG(0) = 0;
     f_0880A3C4(c);
-    c->f[12] = c->r[2];
+    c->f[12] = RESULT;
     ARG(0) = *W(c->r[22] + 8);
     FSET(c, 12, (float)(int32_t)c->f[12]);
     c->r[16] = *B(ARG(0));
@@ -388,47 +389,47 @@ glyph:
     ARG(0) = (int32_t)c->r[16] < 33;
     if (ARG(0) != 0) { ARG(0) = *W(c->r[29] + 16); goto advance; }
     ARG(0) = *B(c->r[22] + 1);
-    c->r[5] = 3;
+    ARG(1) = 3;
     c->r[16] -= 33;
-    if (ARG(0) != c->r[5]) goto other_font;
+    if (ARG(0) != ARG(1)) goto other_font;
     /* font 3: a row's colours, 21 glyphs a row of the 252-wide sheet */
     ARG(0) = 7;
     f_089E0EA4(c);
     ARG(0) = (uint32_t)((int32_t)((c->r[16] * 3) << 2 << 16) >> 16);
-    c->r[5] = 0xFC;
-    DIV(c, ARG(0), c->r[5]);
-    c->r[6] = *B(c->r[22] + 1);
-    c->r[7] = *B(c->r[22] + 2);
+    ARG(1) = 0xFC;
+    DIV(c, ARG(0), ARG(1));
+    ARG(2) = *B(c->r[22] + 1);
+    ARG(3) = *B(c->r[22] + 2);
     c->r[8] = *W(c->r[29] + 32);
-    c->r[7] &= 0x7F;
-    c->r[6] = c->r[6] + c->r[6];
+    ARG(3) &= 0x7F;
+    ARG(2) = ARG(2) + ARG(2);
     c->r[9] = *W(c->r[29] + 28);
-    c->r[7] = c->r[7] << 1 << 2;
-    c->r[6] += c->r[8];
-    c->r[6] = (uint32_t)S16(c->r[6]);
-    c->r[7] += c->r[9];
-    c->r[7] = *W(c->r[7]);
+    ARG(3) = ARG(3) << 1 << 2;
+    ARG(2) += c->r[8];
+    ARG(2) = (uint32_t)S16(ARG(2));
+    ARG(3) += c->r[9];
+    ARG(3) = *W(ARG(3));
     c->r[8] = 0x08AE0000u;
-    *W(c->r[23] + 4) = c->r[7];
-    *W(0x08AD92C4u) = c->r[7];
-    c->r[7] = *B(c->r[22] + 2);
+    *W(c->r[23] + 4) = ARG(3);
+    *W(0x08AD92C4u) = ARG(3);
+    ARG(3) = *B(c->r[22] + 2);
     c->r[8] = 0x08E70000u;
-    c->r[7] = (c->r[7] & 0x7F) << 1 << 2;
+    ARG(3) = (ARG(3) & 0x7F) << 1 << 2;
     c->f[12] = *W(c->r[8] + 23016);
-    c->r[7] += c->r[9];
-    c->r[7] = *W(c->r[7] + 4);
+    ARG(3) += c->r[9];
+    ARG(3) = *W(ARG(3) + 4);
     FSET(c, 12, FS(c, 24) * FS(c, 12));
     c->r[19] = *W(c->r[29] + 20);
-    *W(c->r[23] + 12) = c->r[7];
-    *W(c->r[23] + 8) = c->r[7];
+    *W(c->r[23] + 12) = ARG(3);
+    *W(c->r[23] + 8) = ARG(3);
     FSET(c, 12, FS(c, 20) + FS(c, 12));
     FSET(c, 12, FS(c, 12) + FS(c, 22));
-    c->r[7] = c->lo;
+    ARG(3) = c->lo;
 font3_cell:
     /* (0x0880B30C) the glyph's cell: column and row of the sheet */
-    DIV(c, ARG(0), c->r[5]);
-    ARG(0) = c->r[7] * 3 << 2;
-    ARG(0) += c->r[6];
+    DIV(c, ARG(0), ARG(1));
+    ARG(0) = ARG(3) * 3 << 2;
+    ARG(0) += ARG(2);
     c->r[16] = (uint32_t)(int32_t)(int16_t)ARG(0);
     c->r[17] = c->r[16] + c->r[30];
     ARG(0) = c->hi;
@@ -440,19 +441,19 @@ other_font:
     /* the other fonts: 16 glyphs a row */
     ARG(0) = (uint32_t)S16(c->r[29] + 24);
     DIV(c, c->r[16], ARG(0));
-    c->r[5] = 0xFFFFFFFFu;
-    *W(c->r[23] + 12) = c->r[5];
-    *W(c->r[23] + 8) = c->r[5];
-    *W(c->r[23] + 4) = c->r[5];
+    ARG(1) = 0xFFFFFFFFu;
+    *W(c->r[23] + 12) = ARG(1);
+    *W(c->r[23] + 8) = ARG(1);
+    *W(c->r[23] + 4) = ARG(1);
     c->r[19] = *W(c->r[29] + 20);
-    c->r[6] = 0x08AE0000u;
-    *W(0x08AD92C4u) = c->r[5];
-    c->r[5] = *B(c->r[22] + 1);
-    c->r[6] = *W(c->r[29] + 32);
-    c->r[7] = c->r[5] + c->r[5];
-    c->r[6] = c->r[7] + c->r[6];
-    c->r[6] = (uint32_t)S16(c->r[6]);
-    c->r[7] = 4;
+    ARG(2) = 0x08AE0000u;
+    *W(0x08AD92C4u) = ARG(1);
+    ARG(1) = *B(c->r[22] + 1);
+    ARG(2) = *W(c->r[29] + 32);
+    ARG(3) = ARG(1) + ARG(1);
+    ARG(2) = ARG(3) + ARG(2);
+    ARG(2) = (uint32_t)S16(ARG(2));
+    ARG(3) = 4;
     c->r[8] = c->hi;
     /* (0x0880B388 / 0x0880B398, split off by the translator: the row and column scaled) */
     DIV(c, c->r[16], ARG(0));
@@ -470,9 +471,9 @@ cell_scaled:
     }
     c->r[18] = (uint32_t)(int32_t)(int16_t)c->r[8];
     c->r[19] = c->r[18] + c->r[19];
-    ARG(0) = c->lo + c->r[6];
+    ARG(0) = c->lo + ARG(2);
     c->r[16] = (uint32_t)(int32_t)(int16_t)ARG(0);
-    if (c->r[5] == c->r[7]) {
+    if (ARG(1) == ARG(3)) {
         /* font 4: white */
         ARG(0) = 7;
         f_089E0EA4(c);
@@ -486,8 +487,8 @@ cell_scaled:
     }
     /* any colour: the colour row's block of the sheet (0x90 a row), the texture page its high byte */
     ARG(0) = *B(c->r[22] + 2) & 0x7F;
-    c->r[5] = ARG(0) << 7;
-    ARG(0) = c->r[5] + (ARG(0) << 4);
+    ARG(1) = ARG(0) << 7;
+    ARG(0) = ARG(1) + (ARG(0) << 4);
     ARG(0) = c->r[16] + ARG(0);
     c->r[16] = (uint32_t)(int32_t)(int16_t)ARG(0);
     ARG(0) = (uint32_t)((int32_t)c->r[16] >> 8);
@@ -505,9 +506,9 @@ draw:
        height), texture u (s0 / s1) and v (s3 / s2) */
     c->f[13] = (uint32_t)CVT_TRUNC(c, FS(c, 20));
     ARG(0) = 0x08AE0000u;
-    c->r[5] = c->f[13];
-    *H(c->r[21] + 12) = (uint16_t)c->r[5];
-    *H(0x08AD92B4u) = (uint16_t)c->r[5];
+    ARG(1) = c->f[13];
+    *H(c->r[21] + 12) = (uint16_t)ARG(1);
+    *H(0x08AD92B4u) = (uint16_t)ARG(1);
     f_089E0EF8(c);
     c->f[14] = (uint32_t)CVT_TRUNC(c, FS(c, 0));
     c->f[12] = c->f[30];
@@ -538,10 +539,10 @@ draw:
     *H(c->r[20] + 2) = (uint16_t)c->r[16];
     ARG(0) = *W(c->r[29] + 44);
     *H(c->r[20] + 14) = (uint16_t)c->r[17];
-    c->r[6] = 0x80000060u;
+    ARG(2) = 0x80000060u;
     *H(c->r[20] + 10) = (uint16_t)c->r[17];
     c->f[12] = *W(c->r[29] + 36);
-    c->r[5] = 4;
+    ARG(1) = 4;
     f_089E1618(c);
     ARG(0) = *W(c->r[29] + 16);
 advance:

@@ -29,9 +29,9 @@ SFA_FUNC(0880F2FC, strips_draw) {
         ARG(4) = *B(strip + 20);
         f_089E4F94(c);
         f_088E3550(c);
-        if (c->r[2] != 0) continue;
+        if (RESULT != 0) continue;
         f_088D7E80(c);
-        if (c->r[2] != 0) continue;
+        if (RESULT != 0) continue;
         *B(strip) = 0;
         f_088E3FE0(c);
     }
@@ -51,9 +51,9 @@ SFA_FUNC(0880F278, text_lines_draw) {
         if (*B(line) == 0 || *B(line + 1) == 0) continue;
         ARG(0) = line; f_08812284(c);
         f_088E3550(c);
-        if (c->r[2] != 0) continue;
+        if (RESULT != 0) continue;
         f_088D7E80(c);
-        if (c->r[2] != 0) continue;
+        if (RESULT != 0) continue;
         *B(line) = 0;
         f_088E3FE0(c);
     }

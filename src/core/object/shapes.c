@@ -59,7 +59,7 @@ static void wide_side(Cpu *c, const int16_t x[4], const int16_t y[4], int right,
     const int16_t rx[4] = { l, r, r, l }, ry[4] = { y0, y0, y1, y1 };
     for (int i = 0; i < 4; i++) { *H(QUAD_XY + i * 4) = (uint16_t)rx[i]; *H(QUAD_XY + i * 4 + 2) = (uint16_t)ry[i]; }
     memcpy(&c->f[12], &z, 4);
-    c->r[4] = QUAD; c->r[5] = 4; c->r[6] = flags;
+    ARG(0) = QUAD; ARG(1) = 4; ARG(2) = flags;
     f_089E1618(c);
 }
 
@@ -81,7 +81,7 @@ void shapes_draw(Cpu *c, gaddr place, const uint16_t *q, uint32_t rgb, uint32_t 
         float z = (float)(int32_t)*H(DEPTHS + *W(place + 44) * 2u);
         uint32_t flags = alpha != NO_BLEND ? 0x60 : 0x20;
         memcpy(&c->f[12], &z, 4);
-        c->r[4] = QUAD; c->r[5] = 4; c->r[6] = flags;
+        ARG(0) = QUAD; ARG(1) = 4; ARG(2) = flags;
         f_089E1618(c);
         if (rt_widescreen) { wide_side(c, qx, qy, 0, flags, z); wide_side(c, qx, qy, 1, flags, z); }
     }

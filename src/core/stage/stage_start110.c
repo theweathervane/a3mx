@@ -3,6 +3,7 @@
    numbers until something shows what they are.
  */
 #include "../object/step.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 #include "../select/slot_tables.h"
 
@@ -49,10 +50,10 @@ SFA_FUNC(089DF21C, stage_start) {
     c->r[19] = 0x092DF980u;
     *W(sp + 32) = sv[4]; *W(sp + 36) = sv[5]; *W(sp + 40) = ra;
     ARG(0) = 0x092DF980u + 0x400; ARG(1) = 0x08AB76F0u; ARG(2) = 0x60;
-    c->r[31] = 0x089DF2FCu; f_089E11C8(c);
+    call(c, f_089E11C8, 0x089DF2FCu);
     c->r[20] = 1; c->r[21] = 0x092E0000u;
     *W(0x092E0980u) = 1;
-    c->r[31] = 0x089DF30Cu; f_08821F9C(c);
+    call(c, f_08821F9C, 0x089DF30Cu);
     *B(b + 6) = 1;
     *H(a + 2) = (uint16_t)(*H(a + 2) + 1);
     *B(a + 89) = 0;
@@ -81,7 +82,7 @@ SFA_FUNC(089DF21C, stage_start) {
     *W(st + 296) = *W(e + 12);
     *W(st + 300) = *W(e + 16);
     ARG(0) = *W(e + 20);
-    c->r[31] = 0x089DF448u; f_088199CC(c);
+    call(c, f_088199CC, 0x089DF448u);
     const gaddr q = 0x08A0584Cu;
     *W(st + 60) = *W(q);
     *W(st + 284) = *W(list_palettes_at(25));
@@ -105,17 +106,17 @@ SFA_FUNC(089DF21C, stage_start) {
     *H(st + 134) = 0xA;
     if (S8(0x08AB7558u + (uint32_t)S16(st)) == 0) {
         *W(st + 308) = 0;
-        ARG(0) = st; c->r[31] = 0x089DF5BCu; f_089DE9F0(c);
+        ARG(0) = st; call(c, f_089DE9F0, 0x089DF5BCu);
     }
     gaddr p = *W(st + 292);
     if (p != 0 && *H(p) != 0) {
         ARG(0) = 0x092DF980u + 0x7E0; ARG(1) = *W(p); ARG(2) = 0x10;
-        c->r[31] = 0x089DF5E4u; f_089E11C8(c);
+        call(c, f_089E11C8, 0x089DF5E4u);
         *W(0x092E0980u) = 1;
     }
-    c->r[31] = 0x089DF5F0u; f_0882E0D0(c);
+    call(c, f_0882E0D0, 0x089DF5F0u);
     ARG(0) = a; ARG(1) = b; ARG(2) = st;
-    c->r[31] = 0x089DF600u; f_089DE2C0(c);
+    call(c, f_089DE2C0, 0x089DF600u);
     for (int i = 0; i < 6; i++) c->r[16 + i] = sv[i];
     c->r[31] = ra;
     c->r[29] += 0x30;

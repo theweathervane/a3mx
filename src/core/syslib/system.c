@@ -4,6 +4,7 @@
  * Written by reading the translations; checked against them by the snapshot test.
  */
 #include "../object/step.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 #define SAVE_DIALOG    0x08D5C7C0u   /* the save dialog's parameters: +48 its mode */
@@ -33,7 +34,7 @@ SFA_FUNC(089E5B68, event_flag_poll) {
     c->r[29] -= 0x20;
     ARG(2) = 1; ARG(3) = c->r[29] + 0x10; hle_sceKernelPollEventFlag(c);
     c->r[29] += 0x20;
-    RETURN(c->r[2] == 0 ? 1 : 0);
+    RETURN(RESULT == 0 ? 1 : 0);
 }
 
 /* (-, -, -, fn): fn runs when there is one. Gives 0. */
@@ -98,22 +99,22 @@ SFA_FUNC(089E3F00, callbacks_make) {
     *W(sp + 36) = s0; *W(sp + 40) = s1; *W(sp + 44) = ra;
     ARG(0) = 0x08A01DD4u; ARG(1) = 0x089E3EB4u; ARG(2) = 0; hle_sceKernelCreateCallback(c);
     c->r[17] = 0x08D60000u;
-    c->r[16] = c->r[2];
-    *W(0x08D64DD4u) = c->r[2];
-    if ((int32_t)c->r[2] >= 0) {
-        *W(sp + 32) = c->r[2];
+    c->r[16] = RESULT;
+    *W(0x08D64DD4u) = RESULT;
+    if ((int32_t)RESULT >= 0) {
+        *W(sp + 32) = RESULT;
         ARG(3) = 4; c->r[8] = 0; c->r[9] = 0;
         ARG(0) = 0x08A01DC0u; ARG(1) = 0x02415821u; ARG(2) = sp + 0x20; hle_sceIoDevctl(c);
         c->r[16] = 0x08D60000u;
-        if ((int32_t)c->r[2] < 0) { ARG(0) = *W(0x08D64DD4u); hle_sceKernelDeleteCallback(c); }
+        if ((int32_t)RESULT < 0) { ARG(0) = *W(0x08D64DD4u); hle_sceKernelDeleteCallback(c); }
         ARG(0) = 0x08A01DDCu; ARG(1) = 0x089E3EE4u; ARG(2) = 0; hle_sceKernelCreateCallback(c);
-        uint32_t cb = c->r[2];
+        uint32_t cb = RESULT;
         *W(0x08D64DD8u) = cb;
         if ((int32_t)cb >= 0) {
             ARG(1) = cb;
             ARG(0) = 0xFFFFFFFFu; hle_scePowerRegisterCallback(c);
-            *W(0x08AD7CD8u) = c->r[2];
-            if ((int32_t)c->r[2] < 0) { ARG(0) = *W(0x08D64DD8u); hle_sceKernelDeleteCallback(c); }
+            *W(0x08AD7CD8u) = RESULT;
+            if ((int32_t)RESULT < 0) { ARG(0) = *W(0x08D64DD8u); hle_sceKernelDeleteCallback(c); }
         }
     }
     c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x30;
@@ -182,16 +183,16 @@ SFA_FUNC(088082D0, module_load_start) {
     for (;;) {
         ARG(0) = 0x3E8; hle_sceKernelDelayThread(c);
         hle_sceUmdGetDriveStat(c);
-        if ((c->r[2] & 0x20) == 0) continue;
+        if ((RESULT & 0x20) == 0) continue;
         ARG(0) = c->r[19]; ARG(1) = c->r[18]; ARG(2) = 0;
         hle_sceIoOpen(c);
-        c->r[22] = c->r[2];
+        c->r[22] = RESULT;
         if ((int32_t)c->r[22] < 0) continue;
         *W(0x08A03788u) = 1;
         ARG(0) = c->r[22]; ARG(1) = 0; ARG(2) = c->r[21];
         hle_sceKernelLoadModuleByID(c);
-        c->r[16] = c->r[2];
-        c->r[7] = sp + 0xA0;
+        c->r[16] = RESULT;
+        ARG(3) = sp + 0xA0;
         if ((int32_t)c->r[16] >= 0) break;
         ARG(0) = c->r[22]; hle_sceIoClose(c);
         *W(0x08A03788u) = 0;
@@ -265,21 +266,21 @@ SFA_FUNC(089E5D04, file_read_blocking) {
         if (*B(0x08AD80C2u) != 0) { answer = c->r[18]; break; }
         ARG(0) = 0x3E8; hle_sceKernelDelayThread(c);
         hle_sceUmdGetDriveStat(c);
-        if ((c->r[2] & 0x20) == 0) continue;
+        if ((RESULT & 0x20) == 0) continue;
         ARG(2) = 0;
         ARG(0) = *W(sp + 24); ARG(1) = c->r[19]; hle_sceIoOpen(c);
-        c->r[16] = c->r[2];
+        c->r[16] = RESULT;
         if ((int32_t)c->r[16] < 0) continue;
         ARG(0) = 1; f_08808418(c);
         ARG(2) = c->r[23];
         ARG(0) = c->r[16]; ARG(1) = c->r[30]; hle_sceIoReadAsync(c);
-        if (c->r[2] != 0) { ARG(0) = c->r[16]; hle_sceIoClose(c); continue; }
+        if (RESULT != 0) { ARG(0) = c->r[16]; hle_sceIoClose(c); continue; }
         for (;;) {
             ARG(0) = c->r[16]; ARG(1) = c->r[17]; hle_sceIoPollAsync(c);
-            if (c->r[2] != c->r[18]) break;
+            if (RESULT != c->r[18]) break;
             ARG(0) = 0x3E8; hle_sceKernelDelayThread(c);
         }
-        if (c->r[2] != 0) { ARG(0) = c->r[16]; hle_sceIoClose(c); continue; }
+        if (RESULT != 0) { ARG(0) = c->r[16]; hle_sceIoClose(c); continue; }
         uint32_t hi = *W(sp + 20), lo = *W(sp + 16);
         if ((hi == c->r[21] && lo < c->r[20]) || (int32_t)hi < (int32_t)c->r[21]) {
             ARG(0) = c->r[16]; hle_sceIoClose(c);
@@ -331,12 +332,12 @@ SFA_FUNC(089E4C0C, font_open) {
     c->r[17] = err;
     ARG(0) = 0x08AD7ED0u; ARG(1) = err; hle_sceFontNewLib(c);
     c->r[16] = 0x08E60000u;
-    *W(FONT_LIB) = c->r[2];
+    *W(FONT_LIB) = RESULT;
     do {
         if (*W(err) != 0) break;
         ARG(0) = *W(FONT_LIB); ARG(1) = err; hle_sceFontGetNumFontList(c);
         if (*W(err) != 0) break;
-        ARG(0) = *W(FONT_LIB); ARG(1) = 0x08E65C70u; ARG(2) = c->r[2]; hle_sceFontGetFontList(c);
+        ARG(0) = *W(FONT_LIB); ARG(1) = 0x08E65C70u; ARG(2) = RESULT; hle_sceFontGetFontList(c);
         c->r[18] = style;
         if (*W(err) != 0) break;
         ARG(0) = style; ARG(1) = 0; ARG(2) = 0xA8; f_089F3470(c);
@@ -346,23 +347,23 @@ SFA_FUNC(089E4C0C, font_open) {
         c->f[12] = 0x41200000u;
         *W(sp + 20) = 0x41200000u;
         ARG(0) = *W(FONT_LIB); ARG(1) = style; ARG(2) = err; hle_sceFontFindOptimumFont(c);
-        uint32_t index = c->r[2];
+        uint32_t index = RESULT;
         c->r[19] = index;
         if (*W(err) != 0) break;
         ARG(3) = err;
         ARG(0) = *W(FONT_LIB); ARG(1) = index; ARG(2) = 0; hle_sceFontOpen(c);
         c->r[18] = 0x08E60000u;
-        *W(FONT) = c->r[2];
+        *W(FONT) = RESULT;
         if (*W(err) != 0) {
             *H(sp + 46) = 2;
             ARG(3) = err;
             ARG(0) = *W(FONT_LIB); ARG(1) = index; ARG(2) = 0; hle_sceFontOpen(c);
-            *W(FONT) = c->r[2];
+            *W(FONT) = RESULT;
             if (*W(err) != 0) break;
         }
         ARG(0) = *W(FONT); ARG(1) = 0x08E67020u; hle_sceFontGetFontInfo(c);
-        *W(err) = c->r[2];
-        if (c->r[2] != 0) break;
+        *W(err) = RESULT;
+        if (RESULT != 0) break;
         *W(0x08AD7EFCu) = 1;
     } while (0);
     c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; c->r[29] += 0xD0;
@@ -416,11 +417,11 @@ void f_089F3430(Cpu *c);
 SFA_FUNC(089E3A78, read_blocks) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = c->r[5];
-    c->r[5] = *W(c->r[16] + 88);
+    c->r[16] = ARG(1);
+    ARG(1) = *W(c->r[16] + 88);
     *W(c->r[29] + 20) = c->r[31];
-    c->r[6] = *W(c->r[16] + 92);
-    f_089F3430(c);
+    ARG(2) = *W(c->r[16] + 92);
+    call(c, f_089F3430, 0x089E3A94u);
     ARG(0) = *W(c->r[16] + 92);
     c->r[2] = (ARG(0) + 0x1FF) >> 9;
     c->r[16] = *W(c->r[29] + 16);
@@ -445,17 +446,17 @@ SFA_FUNC(089E3890, object_set_memory_size) {
     *W(sp + 28) = c->r[19];
     *W(sp + 32) = c->r[31];
     uint32_t o = ARG(0);
-    ARG(0) = *W(o + 124); ARG(1) = 0x8000; f_089E3868(c);
-    uint32_t total = c->r[2];
-    ARG(0) = 0x1330; ARG(1) = 0x8000; f_089E3868(c);
-    total += c->r[2];
+    ARG(0) = *W(o + 124); ARG(1) = 0x8000; call(c, f_089E3868, 0x089E38BCu);
+    uint32_t total = RESULT;
+    ARG(0) = 0x1330; ARG(1) = 0x8000; call(c, f_089E3868, 0x089E38CCu);
+    total += RESULT;
     uint32_t count = 3;
     static const uint32_t part[4] = { 1412, 1428, 1444, 1460 };
     static const uint32_t ra[4] = { 0x089E38F4u, 0x089E3920u, 0x089E394Cu, 0x089E3978u };
     for (int k = 0; k < 4; k++) {
         if (*W(o + part[k]) == 0 || *W(o + part[k] + 4) == 0) continue;
         ARG(0) = *W(o + part[k] + 8); ARG(1) = 0x8000; c->r[31] = ra[k]; f_089E3868(c);
-        total += c->r[2];
+        total += RESULT;
         count++;
     }
     DIVU(c, count, 0x400u);
@@ -475,19 +476,17 @@ void hle_sceKernelWaitEventFlag(Cpu *c);
 /* Closes the font (0x08E65C6C) and its library (0x08E65C68) when the font system is up
  * (0x08AD7EFC). */
 SFA_FUNC(089E4D54, font_shutdown) {
-    c->r[29] -= 0x20;
+    frame_ra_in(c);
     ARG(0) = *W(0x08AD7EFCu);
-    *W(c->r[29] + 16) = c->r[31];
     int up = ARG(0) != 0;
     ARG(0) = 0x08E60000u;
     if (up) {
         ARG(0) = *W(0x08E65C6Cu);
-        hle_sceFontClose(c);
+        call(c, hle_sceFontClose, 0x089E4D74u);
         ARG(0) = *W(0x08E65C68u);
-        hle_sceFontDoneLib(c);
+        call(c, hle_sceFontDoneLib, 0x089E4D80u);
     }
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    frame_out(c);
 }
 
 /* (id, bits): waits for the bits (mode 1, the result on the stack, no timeout). */
@@ -497,7 +496,7 @@ SFA_FUNC(089E5BA0, event_flag_wait) {
     ARG(2) = 1;
     *W(c->r[29] + 36) = c->r[31];
     c->r[8] = 0;
-    hle_sceKernelWaitEventFlag(c);
+    call(c, hle_sceKernelWaitEventFlag, 0x089E5BB8u);
     c->r[31] = *W(c->r[29] + 36);
     c->r[29] += 0x30;
 }
@@ -517,14 +516,14 @@ SFA_FUNC(089E3FC8, system_callbacks_remove) {
     *W(sp + 36) = c->r[16];
     *W(sp + 40) = c->r[31];
     ARG(0) = *W(0x08AD7CD8u);
-    hle_scePowerUnregisterCallback(c);
+    call(c, hle_scePowerUnregisterCallback, 0x089E3FE0u);
     ARG(0) = *W(0x08D64DD8u);
-    hle_sceKernelDeleteCallback(c);
+    call(c, hle_sceKernelDeleteCallback, 0x089E3FECu);
     *W(sp + 32) = *W(0x08D64DD4u);
     ARG(0) = 0x08A01DC0u; ARG(1) = 0x02415822u; ARG(2) = sp + 0x20; ARG(3) = 4; c->r[8] = 0; c->r[9] = 0;
-    hle_sceIoDevctl(c);
+    call(c, hle_sceIoDevctl, 0x089E401Cu);
     ARG(0) = *W(0x08D64DD4u);
-    hle_sceKernelDeleteCallback(c);
+    call(c, hle_sceKernelDeleteCallback, 0x089E4024u);
     c->r[31] = *W(sp + 40);
     c->r[29] += 0x30;
 }
@@ -583,12 +582,12 @@ SFA_FUNC(089E4D8C, words_draw) {
             } else {
                 c->r[16] = text; c->r[17] = x; c->r[18] = line;
                 ARG(0) = *W(0x08E65C6Cu); ARG(1) = ch; ARG(2) = sp + 0x38; hle_sceFontGetCharInfo(c);
-                if (c->r[2] != 0) { failed = 1; break; }
+                if (RESULT != 0) { failed = 1; break; }
                 *W(sp + 36) = x + (*W(sp + 64) << 6);
                 *W(sp + 40) = line - (*W(sp + 68) << 6);
                 ARG(3) = 0; c->r[8] = 0; c->r[9] = w - 2; c->r[10] = h - 2;
                 ARG(0) = *W(0x08E65C6Cu); ARG(1) = *H(text); ARG(2) = sp + 0x20; hle_sceFontGetCharGlyphImage_Clip(c);
-                if (c->r[2] != 0) { failed = 1; break; }
+                if (RESULT != 0) { failed = 1; break; }
                 text += 2;
                 x += *W(sp + 104);
             }
@@ -655,13 +654,13 @@ SFA_FUNC(089E39B8, save_room_needed) {
     c->r[17] = unit; c->r[16] = 0x2AFD;
     *W(sp + 24) = s2; *W(sp + 28) = ra;
     ARG(1) = unit; f_089E3868(c);
-    c->r[18] = c->r[2];
+    c->r[18] = RESULT;
     ARG(0) = 0x1330; ARG(1) = unit; f_089E3868(c);
-    c->r[18] += c->r[2];
+    c->r[18] += RESULT;
     ARG(0) = 0x2AFD; ARG(1) = unit; f_089E3868(c);
     ARG(1) = (uint32_t)((int32_t)unit >> 5);
     DIVU(c, 4, ARG(1));
-    c->r[2] = c->r[18] + c->r[2];
+    c->r[2] = c->r[18] + RESULT;
     int64_t m = (int64_t)(int32_t)(c->lo + 1) * (int32_t)unit;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
     c->r[2] += c->lo;
@@ -683,11 +682,11 @@ SFA_FUNC(089E3AB0, save_start) {
     c->r[18] = SAVE;
     ARG(0) = a; ARG(1) = 0x08D60000u; f_089E3158(c);
     ARG(3) = n << 9; ARG(2) = d;
-    ARG(0) = SAVE; ARG(1) = c->r[2]; f_089E3620(c);
+    ARG(0) = SAVE; ARG(1) = RESULT; f_089E3620(c);
     *B(0x08AD7CCDu) = 1;
     ARG(0) = 0; hle_sceKernelPowerLock(c);
     ARG(0) = SAVE; hle_sceUtilitySavedataInitStart(c);
-    if (c->r[2] & 0x80000000u) {
+    if (RESULT & 0x80000000u) {
         f_089E3618(c);
         c->r[2] = 0xFFFFFFFFu;
     } else {

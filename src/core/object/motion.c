@@ -12,6 +12,7 @@
  * GAME + 16 / + 20 / + 22 are words the screen's fade and scroll leave for objects to wait on.
  */
 #include "../decomp.h"
+#include "../frames.h"
 
 #define GAME 0x08E75910u
 #define BATTLE 0x092E1228u
@@ -289,7 +290,7 @@ SFA_FUNC(08881E2C, object_start_falling) {
     *H(o + O_YI) = (uint16_t)(S16(o + O_YI) + 8);
     *W(o + O_AX) = 0; *W(o + O_AY) = 0; *W(o + O_VY) = 0;
     f_08821368(c);
-    *W(o + O_AY) = c->r[2] & 0x30;
+    *W(o + O_AY) = RESULT & 0x30;
     *H(o + O_TIMER) = 0;
     *H(o + 86) = 5;
     ARG(0) = o; ARG(1) = (uint32_t)S8(o + 78) & 0xFFFF;
@@ -399,7 +400,7 @@ static void count_139_and_draw(Cpu *c, gaddr o) {
     *B(o + 139) = (uint8_t)left;
     if (left < 0) *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
     c->r[29] -= 0x20;
-    c->r[4] = o;
+    ARG(0) = o;
     f_088215C4(c);
     c->r[29] += 0x20;
 }
@@ -449,8 +450,8 @@ SFA_FUNC(0887E14C, effect_offset_e5e4) {
     ARG(1) = 0;
     ARG(2) = 2;
     *W(c->r[29] + 28) = c->r[31];
-    ARG(3) = 0x12; f_0887E5E4(c);
-    ARG(0) = c->r[2];
+    ARG(3) = 0x12; call(c, f_0887E5E4, 0x0887E1A4u);
+    ARG(0) = RESULT;
     if (ARG(0) != 0) {
         ARG(1) = (uint32_t)S16(ARG(0) + 22) + c->r[17];
         *H(ARG(0) + 22) = (uint16_t)ARG(1);
@@ -463,14 +464,14 @@ SFA_FUNC(0887E14C, effect_offset_e5e4) {
     }
     ARG(0) = c->r[16];
     ARG(1) = c->r[18];
-    ARG(2) = c->r[17]; f_0887DEE4(c);
+    ARG(2) = c->r[17]; call(c, f_0887DEE4, 0x0887E1ECu);
     ARG(1) = (uint32_t)S8(c->r[16] + 337);
     ARG(0) = c->r[16];
-    ARG(2) = 0x36; f_0887C408(c);
+    ARG(2) = 0x36; call(c, f_0887C408, 0x0887E1FCu);
     ARG(0) = *W(c->r[16] + 92);
     ARG(1) = (uint32_t)S8(ARG(0) + 127) << 24;
     ARG(2) = (uint32_t)((int32_t)ARG(1) >> 24) & 0xFFFF;
-    ARG(1) = 9; f_0886E3CC(c);
+    ARG(1) = 9; call(c, f_0886E3CC, 0x0887E218u);
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
     c->r[18] = *W(c->r[29] + 24);
@@ -485,7 +486,7 @@ void f_08822EAC(Cpu *c);
 /* A call through a table of steps indexed by a byte: a0 the object, a1 the step, a2 the table. */
 static void table_step(Cpu *c, gaddr o, gaddr table, uint32_t i) {
     gaddr fn = *W(table + i * 4);
-    c->r[4] = o; c->r[5] = fn; c->r[6] = table;
+    ARG(0) = o; ARG(1) = fn; ARG(2) = table;
     rt_call_indirect(c, fn);
 }
 
@@ -510,7 +511,7 @@ SFA_FUNC(088BBDFC, rise_then_make_71) {
         if (S8(o + 78) == 4) {
             ARG(0) = 0x71; ARG(1) = 5;
             f_08822EAC(c);
-            gaddr n = c->r[2];
+            gaddr n = RESULT;
             *B(n + 78) = 0;
             *B(n + 10) = *B(o + 10);
         }
@@ -524,19 +525,6 @@ SFA_FUNC(088BBDFC, rise_then_make_71) {
 
 void f_088219B0(Cpu *c);
 void f_08823278(Cpu *c);
-
-/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
-   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
-   it came in, and `back` as its return address. */
-static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= frame;
-    *W(c->r[29] + slot) = ra;
-    c->r[31] = back;
-    fn(c);
-    c->r[31] = ra;
-    c->r[29] += frame;
-}
 
 SFA_FUNC(088B1488, animate_d) { WRAP20(0x088B1498u, f_088219B0); }
 

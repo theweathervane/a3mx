@@ -10,6 +10,7 @@
  * 0x0880509C), so this function stays the PSP's single-pad read.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../psp_os.h"
 #include "buttons.h"
 
@@ -23,9 +24,9 @@ GUEST_STRUCT_SIZE(SceCtrlData, 16);
 void f_088E3660(Cpu *c);             /* buttons -> buttons (not decompiled yet) */
 
 static uint32_t filter_buttons(Cpu *c, uint32_t buttons) {
-    c->r[4] = buttons;
+    ARG(0) = buttons;
     f_088E3660(c);
-    return c->r[2];
+    return RESULT;
 }
 
 static uint32_t read_pad(Cpu *c) {
@@ -159,40 +160,40 @@ SFA_FUNC_WRAPPED(0880509C, input_records, hooks_input_records) {
     *W(sp + 24) = c->r[18];
     *W(sp + 28) = c->r[19];
     *W(sp + 32) = c->r[31];
-    f_088D7F18(c);
+    call(c, f_088D7F18, 0x088050BCu);
     c->r[19] = 0x08E70000u;
-    if (c->r[2] == 0) {
-        f_088E3550(c);
-        if (c->r[2] != 0) goto out;
+    if (RESULT == 0) {
+        call(c, f_088E3550, 0x088050CCu);
+        if (RESULT != 0) goto out;
         c->r[19] = 0x08E70000u;
     }
     c->r[19] = 0x08E75C28u;
-    c->r[5] = c->r[19];
+    ARG(1) = c->r[19];
     c->r[18] = 1;
-    *H(c->r[5]) = 0;
-    *H(c->r[5] + 2) = 1;
+    *H(ARG(1)) = 0;
+    *H(ARG(1) + 2) = 1;
     c->r[17] = 0x08AE0000u;
-    c->r[6] = *B(0x08AD8FE4u);
+    ARG(2) = *B(0x08AD8FE4u);
     ARG(0) = 0;
     c->r[16] = 0x08E75BA0u;
-    if (c->r[6] == 0) ARG(0) = *W(0x08AD8FE0u);
-    *W(c->r[5] + 4) = ARG(0);
-    ARG(0) = c->r[16]; f_08804F50(c);
-    c->r[5] = c->r[19] + 8;
-    *H(c->r[5]) = 1;
-    *H(c->r[5] + 2) = 1;
-    c->r[6] = *B(0x08AD8FE4u);
-    c->r[7] = 1;
+    if (ARG(2) == 0) ARG(0) = *W(0x08AD8FE0u);
+    *W(ARG(1) + 4) = ARG(0);
+    ARG(0) = c->r[16]; call(c, f_08804F50, 0x08805118u);
+    ARG(1) = c->r[19] + 8;
+    *H(ARG(1)) = 1;
+    *H(ARG(1) + 2) = 1;
+    ARG(2) = *B(0x08AD8FE4u);
+    ARG(3) = 1;
     ARG(0) = 0;
-    if (c->r[6] == c->r[7]) ARG(0) = *W(0x08AD8FE0u);
-    *W(c->r[5] + 4) = ARG(0);
-    ARG(0) = c->r[16] + 0x2C; f_08804F50(c);
-    c->r[5] = c->r[19] + 0x10;
+    if (ARG(2) == ARG(3)) ARG(0) = *W(0x08AD8FE0u);
+    *W(ARG(1) + 4) = ARG(0);
+    ARG(0) = c->r[16] + 0x2C; call(c, f_08804F50, 0x08805148u);
+    ARG(1) = c->r[19] + 0x10;
     ARG(0) = 2;
-    *H(c->r[5]) = 2;
-    *H(c->r[5] + 2) = 1;
-    *W(c->r[5] + 4) = 0;
-    ARG(0) = c->r[16] + 0x58; f_08804F50(c);
+    *H(ARG(1)) = 2;
+    *H(ARG(1) + 2) = 1;
+    *W(ARG(1) + 4) = 0;
+    ARG(0) = c->r[16] + 0x58; call(c, f_08804F50, 0x08805164u);
 out:
     c->r[16] = *W(sp + 16);
     c->r[17] = *W(sp + 20);

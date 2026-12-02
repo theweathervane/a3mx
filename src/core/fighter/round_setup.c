@@ -8,6 +8,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 void f_08823F50(Cpu *c);
@@ -233,7 +234,7 @@ SFA_FUNC(0887E884, round_object_start) {
     gaddr owner = ARG(0);
     if (S8(0x092E1228u + B_ROUND_OBJECT) != 0) { RETURN(0); return; }
     ARG(0) = 6; ARG(1) = (uint32_t)S8(0x092E1228u + B_43) & 0xFF; f_08822EAC(c);
-    gaddr object = c->r[2];
+    gaddr object = RESULT;
     if (object == 0) { RETURN(0); return; }
     *B(object + 3) = (uint8_t)S8(0x092E1228u + B_43);
     *B(object + 73) = (uint8_t)S8(0x092E1228u + B_68);
@@ -332,12 +333,12 @@ void f_08828378(Cpu *c);
 SFA_FUNC(08828378, win_marks_fill) {
     gaddr fighter = ARG(0);
     int32_t n = (int32_t)ARG(1);
-    c->r[6] = 4;
+    ARG(2) = 4;
     *B(fighter + F_WINS) = (uint8_t)n;
     gaddr mark = fighter + F_WIN_MARKS;
     for (int32_t i = n - 1; i >= 0; i--, mark++) {
-        c->r[7] = (uint32_t)S8(mark);
-        if (c->r[7] == 0) *B(mark) = 4;
+        ARG(3) = (uint32_t)S8(mark);
+        if (ARG(3) == 0) *B(mark) = 4;
     }
     ARG(1) = mark; ARG(0) = 0xFFFFFFFFu;
 }
@@ -575,7 +576,7 @@ SFA_FUNC(0882FB0C, random_three) {
     do { random_opponent(c, PARTY_2, 2); tries = (tries - 1) & 0xFF; }
     while (tries != 0 && (S8(PARTY_2 + 5) == S8(PARTY_2 + 3) || S8(PARTY_2 + 5) == S8(PARTY_2 + 4)));
     ARG(0) = (uint32_t)(int32_t)S8(PARTY_2 + 3); f_0883021C(c);
-    *H(0x092E1228u + B_STAGE_100) = (uint16_t)c->r[2];
+    *H(0x092E1228u + B_STAGE_100) = (uint16_t)RESULT;
 }
 
 /* (fighter, set): a fighter's stored entry at a round's start. In the edit mode, for a side not
@@ -595,7 +596,7 @@ SFA_FUNC(08831924, stored_block_round_start) {
             if (character == 0xA) *B(fighter + 439) = 1;
         }
         ARG(0) = 1; f_088D5E44(c);
-        if (c->r[2] != 0) { ARG(0) = fighter; ARG(1) = (uint32_t)which; f_08838C88(c); }
+        if (RESULT != 0) { ARG(0) = fighter; ARG(1) = (uint32_t)which; f_08838C88(c); }
     }
     gaddr record = ENTRY_RECORDS + (uint32_t)(S8(fighter + F_ID) * RECORD_BYTES);
     int32_t pick = S8(set + (uint32_t)which + 18);
@@ -632,22 +633,22 @@ void f_08831A78(Cpu *c);   /* (battle, character): the fight set up */
 void f_08830384(Cpu *c);   /* (character, fighter): held back */
 void f_089F3430(Cpu *c);   /* (to, from, n): copied */
 
-static uint32_t random_byte(Cpu *c) { f_08821368(c); return c->r[2]; }
+static uint32_t random_byte(Cpu *c) { f_08821368(c); return RESULT; }
 
 /* A random choice: -1, 0 or 1. */
-static uint8_t random_choice(Cpu *c) { random_byte(c); DIV(c, c->r[2], 3); return (uint8_t)(c->hi - 1); }
+static uint8_t random_choice(Cpu *c) { random_byte(c); DIV(c, RESULT, 3); return (uint8_t)(c->hi - 1); }
 
 /* A random character the place's rules allow, made right for the choice. */
 static uint32_t random_for_place(Cpu *c, uint32_t place, gaddr rules, gaddr choice_at) {
     uint32_t character;
     do {
         random_byte(c);
-        DIV(c, c->r[2], CHARACTERS_N);
+        DIV(c, RESULT, CHARACTERS_N);
         character = c->hi & 0xFF;
         ARG(0) = character; ARG(1) = place; ARG(2) = rules; f_0882F024(c);
-    } while (c->r[2] == 0);
+    } while (RESULT == 0);
     ARG(0) = character; ARG(1) = *B(choice_at); f_0882EB74(c);
-    return c->r[2];
+    return RESULT;
 }
 
 /* At a run's start (no fights yet): its start, and the battle's three random bytes. */
@@ -712,7 +713,7 @@ SFA_FUNC(0882E790, list_first_fight) {
         character = *B(OPPONENTS + (uint32_t)at);
         if (S16(battle + B_72) < at) break;
         ARG(0) = (uint32_t)(int32_t)(int16_t)character; ARG(1) = us; f_08830384(c);
-        if (c->r[2] == 0) break;
+        if (RESULT == 0) break;
         at = (int16_t)(at + 1);
     }
     *H(battle + B_LIST_AT) = (uint16_t)at;
@@ -738,9 +739,9 @@ SFA_FUNC(0882E920, list_of_pairs) {
         *B(OPPONENT_CHOICES + (uint32_t)i) = (uint8_t)choice;
         gaddr entry = LIST_ENTRIES + ((uint32_t)i << 2);
         ARG(0) = first; ARG(1) = (uint32_t)choice & 0xFF; f_0882EB74(c);
-        *B(entry + 2) = (uint8_t)c->r[2];
+        *B(entry + 2) = (uint8_t)RESULT;
         ARG(0) = second; ARG(1) = (uint32_t)choice & 0xFF; f_0882EB74(c);
-        *B(entry + 3) = (uint8_t)c->r[2];
+        *B(entry + 3) = (uint8_t)RESULT;
     }
     gaddr mine = (S8(game + G_SIDES) & 1) ? fighter_at(0) : fighter_at(1);
     uint32_t place = (uint32_t)(int32_t)S16(battle + B_LIST_AT);
@@ -811,85 +812,85 @@ SFA_FUNC(08831318, round_sides_pick) {
     *W(c->r[29] + 16) = c->r[16];
     c->r[16] = ARG(0);
     *W(c->r[29] + 20) = c->r[17];
-    c->r[17] = c->r[5];
+    c->r[17] = ARG(1);
     ARG(0) = 0x092E3EA0u;
     c->r[9] = (uint32_t)S8(c->r[16] + 57);
     *W(c->r[29] + 24) = c->r[18];
     *W(c->r[29] + 32) = c->r[20];
     c->r[18] = ARG(0);
-    c->r[6] = 3;
+    ARG(2) = 3;
     c->r[8] = (uint32_t)S8(c->r[16] + 114);
-    c->r[7] = 8;
-    c->r[5] = 0x092E4338u;
+    ARG(3) = 8;
+    ARG(1) = 0x092E4338u;
     *W(c->r[29] + 28) = c->r[19];
     *W(c->r[29] + 36) = c->r[21];
     *W(c->r[29] + 40) = c->r[31];
     c->r[20] = 0x09517988u;
-    if (c->r[9] == c->r[6]) {
-        c->r[9] = c->r[6];
-        c->r[6] = (uint32_t)S8(c->r[16] + 41);
-        int other = c->r[6] != c->r[9];
-        c->r[6] &= 0x1;
+    if (c->r[9] == ARG(2)) {
+        c->r[9] = ARG(2);
+        ARG(2) = (uint32_t)S8(c->r[16] + 41);
+        int other = ARG(2) != c->r[9];
+        ARG(2) &= 0x1;
         int swap;
         if (!other) {
-            c->r[6] = (uint32_t)S8(c->r[17] + 49);
-            swap = c->r[6] == 0;
+            ARG(2) = (uint32_t)S8(c->r[17] + 49);
+            swap = ARG(2) == 0;
         } else {
-            swap = c->r[6] != 0;
+            swap = ARG(2) != 0;
         }
-        if (swap) { c->r[18] = c->r[5]; c->r[5] = ARG(0); }
+        if (swap) { c->r[18] = ARG(1); ARG(1) = ARG(0); }
     }
-    if (c->r[8] == c->r[7]) {
+    if (c->r[8] == ARG(3)) {
         ARG(0) = (uint32_t)S8(c->r[18] + 386);
-        *B(c->r[5] + 386) = (uint8_t)ARG(0);
+        *B(ARG(1) + 386) = (uint8_t)ARG(0);
         ARG(0) = (uint32_t)S8(c->r[18] + 450);
-        *B(c->r[5] + 450) = (uint8_t)ARG(0);
-        c->r[6] = (uint32_t)S8(c->r[18] + 386);
+        *B(ARG(1) + 450) = (uint8_t)ARG(0);
+        ARG(2) = (uint32_t)S8(c->r[18] + 386);
         {
-            int fwd = (int32_t)c->r[6] >= 0;
+            int fwd = (int32_t)ARG(2) >= 0;
             ARG(0) = (uint32_t)S8(c->r[18] + 338);
             c->r[8] = fwd ? 0x12 : 4;
-            c->r[6] = fwd ? 0x14 : 6;
+            ARG(2) = fwd ? 0x14 : 6;
             if (ARG(0) == c->r[8]) {
                 ARG(0) = fwd ? 4 : 0x12;
                 *B(c->r[18] + 338) = (uint8_t)ARG(0);
                 ARG(0) = (uint32_t)S8(c->r[18] + 338);
             }
-            int eq = ARG(0) == c->r[6];
+            int eq = ARG(0) == ARG(2);
             ARG(0) = fwd ? 6 : 0x14;
             if (eq) *B(c->r[18] + 338) = (uint8_t)ARG(0);
         }
-        ARG(0) = (uint32_t)S8(c->r[5] + 386);
+        ARG(0) = (uint32_t)S8(ARG(1) + 386);
         {
             int fwd = (int32_t)ARG(0) >= 0;
-            c->r[6] = (uint32_t)S8(c->r[5] + 338);
+            ARG(2) = (uint32_t)S8(ARG(1) + 338);
             c->r[8] = fwd ? 0x12 : 4;
             ARG(0) = fwd ? 0x14 : 6;
-            if (c->r[6] == c->r[8]) {
-                c->r[6] = fwd ? 4 : 0x12;
-                *B(c->r[5] + 338) = (uint8_t)c->r[6];
-                c->r[6] = (uint32_t)S8(c->r[5] + 338);
+            if (ARG(2) == c->r[8]) {
+                ARG(2) = fwd ? 4 : 0x12;
+                *B(ARG(1) + 338) = (uint8_t)ARG(2);
+                ARG(2) = (uint32_t)S8(ARG(1) + 338);
             }
-            int eq = c->r[6] == ARG(0);
+            int eq = ARG(2) == ARG(0);
             ARG(0) = fwd ? 6 : 0x14;
-            if (eq) *B(c->r[5] + 338) = (uint8_t)ARG(0);
+            if (eq) *B(ARG(1) + 338) = (uint8_t)ARG(0);
         }
     }
     ARG(0) = *W(c->r[18] + 400);
-    c->r[6] = *W(c->r[5] + 400);
-    ARG(0) |= c->r[6];
-    *W(c->r[5] + 400) = ARG(0);
+    ARG(2) = *W(ARG(1) + 400);
+    ARG(0) |= ARG(2);
+    *W(ARG(1) + 400) = ARG(0);
     *W(c->r[18] + 400) = ARG(0);
     ARG(0) = (uint32_t)S16(c->r[18] + 404);
-    c->r[6] = (uint32_t)S16(c->r[5] + 404);
-    ARG(0) |= c->r[6];
-    *H(c->r[5] + 404) = (uint16_t)ARG(0);
+    ARG(2) = (uint32_t)S16(ARG(1) + 404);
+    ARG(0) |= ARG(2);
+    *H(ARG(1) + 404) = (uint16_t)ARG(0);
     *H(c->r[18] + 404) = (uint16_t)ARG(0);
-    c->r[5] = (uint32_t)S8(c->r[16] + 114);
+    ARG(1) = (uint32_t)S8(c->r[16] + 114);
     ARG(0) = c->r[16];
-    if (c->r[5] == c->r[7] || (ARG(0) = 0xF, c->r[5] == ARG(0))) {
+    if (ARG(1) == ARG(3) || (ARG(0) = 0xF, ARG(1) == ARG(0))) {
         ARG(0) = c->r[16];
-        c->r[5] = c->r[17]; f_0882F354(c);
+        ARG(1) = c->r[17]; call(c, f_0882F354, 0x088314BCu);
     }
     ARG(0) = (uint32_t)S16(c->r[17] + 72);
     c->r[19] = 0;
@@ -900,8 +901,8 @@ SFA_FUNC(08831318, round_sides_pick) {
     } else {
         for (;;) {
             ARG(0) = *B(c->r[21]);
-            c->r[5] = c->r[18]; f_08830384(c);
-            if (c->r[2] == 0) { *H(c->r[17] + 20) = (uint16_t)c->r[19]; break; }
+            ARG(1) = c->r[18]; call(c, f_08830384, 0x088314DCu);
+            if (RESULT == 0) { *H(c->r[17] + 20) = (uint16_t)c->r[19]; break; }
             ARG(0) = (uint32_t)S16(c->r[17] + 72);
             c->r[19] += 1;
             ARG(0) = (int32_t)ARG(0) < (int32_t)c->r[19];
@@ -910,14 +911,14 @@ SFA_FUNC(08831318, round_sides_pick) {
         }
     }
     ARG(0) = *B(c->r[21]);
-    c->r[5] = 0x092E47D0u;
-    *B(c->r[5] + 338) = (uint8_t)ARG(0);
+    ARG(1) = 0x092E47D0u;
+    *B(ARG(1) + 338) = (uint8_t)ARG(0);
     ARG(0) = *B(c->r[19] + 0x095179B0u);
-    c->r[7] = (uint32_t)S8(c->r[5] + 338);
-    *B(c->r[5] + 386) = (uint8_t)ARG(0);
+    ARG(3) = (uint32_t)S8(ARG(1) + 338);
+    *B(ARG(1) + 386) = (uint8_t)ARG(0);
     ARG(0) = c->r[16];
-    c->r[5] = c->r[17];
-    c->r[6] = c->r[18]; f_0882FC2C(c);
+    ARG(1) = c->r[17];
+    ARG(2) = c->r[18]; call(c, f_0882FC2C, 0x08831534u);
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
     c->r[18] = *W(c->r[29] + 24);

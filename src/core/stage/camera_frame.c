@@ -13,6 +13,7 @@
  * +88 / +90 offsets, +124 / +125 / +131 a stage's frames, +132 a speed, +155 the 16-pixel drawer.
  */
 #include "../decomp.h"
+#include "../frames.h"
 
 void f_0881E058(Cpu *c);   /* layer_follow_x (camera.c): (layer, rate) */
 void f_0881E148(Cpu *c);   /* layer_follow_y (camera.c): (layer, rate) */
@@ -47,12 +48,12 @@ static inline void      SET16(gaddr a, int32_t v) { *H(a) = (uint16_t)v; }
 
 static int anim_stopped(void) { return (S8(BATTLE + 37) | S8(BATTLE + 52)) != 0; }
 
-static void call(Cpu *c, GuestFunc f, uint32_t a0, uint32_t back) { c->r[4] = a0; c->r[31] = back; f(c); }
-static void call2(Cpu *c, GuestFunc f, uint32_t a0, uint32_t a1, uint32_t back) {
-    c->r[4] = a0; c->r[5] = a1; c->r[31] = back; f(c);
+static void call_a0(Cpu *c, GuestFunc f, uint32_t a0, uint32_t back) { ARG(0) = a0; c->r[31] = back; f(c); }
+static void call_f2(Cpu *c, GuestFunc f, uint32_t a0, uint32_t a1, uint32_t back) {
+    ARG(0) = a0; ARG(1) = a1; c->r[31] = back; f(c);
 }
 static void call3(Cpu *c, GuestFunc f, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t back) {
-    c->r[4] = a0; c->r[5] = a1; c->r[6] = a2; c->r[31] = back; f(c);
+    ARG(0) = a0; ARG(1) = a1; ARG(2) = a2; c->r[31] = back; f(c);
 }
 
 /* The vertical drawn place from the layer's y: -(y - the shake's height + offset), in pixels. */
@@ -99,8 +100,8 @@ SFA_FUNC(0881E1B4, camera_fighters_follow) {
     gaddr l = ARG(0);
     c->r[29] -= 0x20;
     if (*B(l) != 0 && (*H(GAME) != 1 || (int32_t)*H(GAME + 2) < 3)) {
-        call(c, f_0881E320, l, 0x0881E1F8);
-        call(c, f_0881E538, l, 0x0881E200);
+        call_a0(c, f_0881E320, l, 0x0881E1F8);
+        call_a0(c, f_0881E538, l, 0x0881E200);
     }
     SET16(l + 18, S16(l + 34)); SET16(l + 22, S16(l + 38));
     *W(LAYER_1 + 16) = (uint32_t)(S16(l + 34) + S16(l + 88)) << 16;
@@ -132,12 +133,12 @@ SFA_FUNC(0881D244, camera_fighters_layer) {
         if (*B(l + 1) != 0) {
             *B(l + 1) = 0;
             *B(l + 4) = (uint8_t)(*B(l + 4) + 1);
-            call(c, f_0881D488, l, 0x0881D2CC);
+            call_a0(c, f_0881D488, l, 0x0881D2CC);
         }
     } else {
         if ((stage == 0x0A || stage == 0x1E) && !anim_stopped())   /* BISON: the sky's ripple */
             *W(l + 60) = (*W(l + 60) + 0x4000) & 0xFFFFFFu;
-        call(c, f_0881E1B4, l, 0x0881D320);
+        call_a0(c, f_0881E1B4, l, 0x0881D320);
     }
     SET16(l + 42, S16(l + 34));
     SET16(l + 46, S16(l + 38));
@@ -219,18 +220,18 @@ SFA_FUNC(0881D960, camera_layer_0) {
     }
     if (stage == 0x0E) {                                           /* ROLENTO: the sky drifts */
         if (!anim_stopped()) *W(l + 80) = (*W(l + 80) - 0x20000) & 0x1FF0000u;
-    } else if (stage == 0x11) call(c, f_0881D4D8, l, 0x0881DB2C);   /* GEN */
-    else if (stage == 0x1C) call(c, f_0881D588, l, 0x0881DB44);     /* VEGA */
-    else if (stage == 0x20) call(c, f_0881D5F4, l, 0x0881DB5C);     /* GUILE */
+    } else if (stage == 0x11) call_a0(c, f_0881D4D8, l, 0x0881DB2C);   /* GEN */
+    else if (stage == 0x1C) call_a0(c, f_0881D588, l, 0x0881DB44);     /* VEGA */
+    else if (stage == 0x20) call_a0(c, f_0881D5F4, l, 0x0881DB5C);     /* GUILE */
     else if (stage >= 37 && stage < 41) {                           /* BATTLE1 - 4 */
         if (!anim_stopped()) *W(l + 80) += 0xFFFFA000u;
     }
     stage = S16(BATTLE);
     gaddr e = RATES + (uint32_t)stage * 8u;
     int32_t rate_y = S16(e + 2);
-    if (stage == 0x1C) call2(c, f_0881E0D8, l, 7, 0x0881DBD0);
-    else call2(c, f_0881E058, l, (uint32_t)S16(e), 0x0881DBE4);
-    call2(c, f_0881E148, l, (uint32_t)rate_y, 0x0881DBF0);
+    if (stage == 0x1C) call_f2(c, f_0881E0D8, l, 7, 0x0881DBD0);
+    else call_f2(c, f_0881E058, l, (uint32_t)S16(e), 0x0881DBE4);
+    call_f2(c, f_0881E148, l, (uint32_t)rate_y, 0x0881DBF0);
     layer_drawn(l, LAYER_0);
     *W(l + 40) = *W(l + 32); *W(l + 44) = *W(l + 36);
     c->r[29] += 0x20;
@@ -272,14 +273,14 @@ SFA_FUNC(0881DC6C, camera_layer_2) {
         }
     }
     stage = S16(BATTLE);
-    if (stage == 4) call2(c, f_0881E0D8, l, (uint32_t)rate_x, 0x0881DE10);   /* CHUN-LI */
+    if (stage == 4) call_f2(c, f_0881E0D8, l, (uint32_t)rate_x, 0x0881DE10);   /* CHUN-LI */
     else {
-        if (stage == 0x1D) call(c, f_0881D8A8, l, 0x0881DE2C);                /* KARIN 1 */
+        if (stage == 0x1D) call_a0(c, f_0881D8A8, l, 0x0881DE2C);                /* KARIN 1 */
         else if (stage == 0x20 && !anim_stopped())                              /* GUILE: the clouds */
             *W(l + 80) = (*W(l + 80) + 0x30000) & 0x1FF0000u;
-        call2(c, f_0881E058, l, (uint32_t)rate_x, 0x0881DE7C);
+        call_f2(c, f_0881E058, l, (uint32_t)rate_x, 0x0881DE7C);
     }
-    call2(c, f_0881E148, l, (uint32_t)rate_y, 0x0881DE88);
+    call_f2(c, f_0881E148, l, (uint32_t)rate_y, 0x0881DE88);
     layer_drawn(l, LAYER_2);
     *W(l + 40) = *W(l + 32); *W(l + 44) = *W(l + 36);
     c->r[29] += 0x30;
@@ -295,8 +296,8 @@ SFA_FUNC(0881D4D8, camera_gen_layer_0) {
         if (n == 0) {
             *B(l + 124) = (uint8_t)(S8(l + 124) + 2);
             *B(l + 124) = (uint8_t)(S8(l + 124) & 0xF);
-            c->r[31] = 0x0881D53C; f_08821368(c);
-            uint32_t r = c->r[2];
+            call(c, f_08821368, 0x0881D53C);
+            uint32_t r = RESULT;
             gaddr t = GEN_FRAMES + (uint32_t)(S8(l + 124) * 2);
             SET16(l + 86, S16(t));
             SET16(l + 62, S16(t + 2) + (int32_t)((r + *B(GAME + 32)) & 0xF));
@@ -341,7 +342,7 @@ SFA_FUNC(0881D5F4, camera_guile_layer_0) {
                 *B(l + 124) = 0; *B(l + 125) = 0;
             }
         } else {
-            call(c, f_0881D6EC, l, 0x0881D6C0);
+            call_a0(c, f_0881D6EC, l, 0x0881D6C0);
             v = *W(l + 80);
             if (*B(l + 5) != 0) *B(l + 5) = 0;
         }
@@ -354,7 +355,7 @@ SFA_FUNC(0881D5F4, camera_guile_layer_0) {
 SFA_FUNC(0881D6EC, camera_guile_train_step) {
     gaddr l = ARG(0);
     c->r[29] -= 0x20;
-    c->r[4] = l; c->r[31] = 0x0881D71C;
+    ARG(0) = l; c->r[31] = 0x0881D71C;
     rt_call_indirect(c, *W(GUILE_STEPS + (uint32_t)*B(l + 6) * 4u));
     uint32_t n = *H(l + 60);
     if (n != 0) SET16(l + 60, (int32_t)n - 1);
@@ -392,14 +393,14 @@ SFA_FUNC(0881D8A8, camera_karin_layer_2) {
 SFA_FUNC(0881D1A8, camera_frame) {
     c->r[29] -= 0x20;
     if ((S8(GAME + 89) | S8(BATTLE + 15) | S8(GAME + 145)) == 0) {
-        call(c, f_0881D244, LAYER_1, 0x0881D200);
-        c->r[31] = 0x0881D208; f_0881D348(c);
-        call(c, f_0881D960, LAYER_0, 0x0881D210);
-        call(c, f_0881DC6C, LAYER_2, 0x0881D218);
-        c->r[31] = 0x0881D220; f_0881EE84(c);
-        c->r[31] = 0x0881D228; f_08819BBC(c);
+        call_a0(c, f_0881D244, LAYER_1, 0x0881D200);
+        call(c, f_0881D348, 0x0881D208);
+        call_a0(c, f_0881D960, LAYER_0, 0x0881D210);
+        call_a0(c, f_0881DC6C, LAYER_2, 0x0881D218);
+        call(c, f_0881EE84, 0x0881D220);
+        call(c, f_08819BBC, 0x0881D228);
     }
-    c->r[31] = 0x0881D230; f_08819CFC(c);
+    call(c, f_08819CFC, 0x0881D230);
     c->r[29] += 0x20;
 }
 
@@ -453,9 +454,9 @@ SFA_FUNC(0881DE34, stage_scroll_tail_8940) {
             ARG(0) = c->r[16];
         }
     }
-    ARG(1) = c->r[19]; f_0881E058(c);
+    ARG(1) = c->r[19]; call(c, f_0881E058, 0x0881DE7Cu);
     ARG(0) = c->r[16];
-    ARG(1) = c->r[18]; f_0881E148(c);
+    ARG(1) = c->r[18]; call(c, f_0881E148, 0x0881DE88u);
     ARG(0) = *W(c->r[16] + 32);
     ARG(1) = *W(c->r[16] + 36);
     ARG(2) = (uint32_t)S16(c->r[16] + 34);
@@ -538,7 +539,7 @@ SFA_FUNC(0881DE18, stage_scroll_tail_1d) {
     int st1d = ARG(0) == ARG(1);
     ARG(1) = 0x20;
     if (st1d) {
-        ARG(0) = c->r[16]; f_0881D8A8(c);
+        ARG(0) = c->r[16]; call(c, f_0881D8A8, 0x0881DE2Cu);
         ARG(0) = c->r[16];
     } else {
         int st = ARG(0) == ARG(1);
@@ -559,9 +560,9 @@ SFA_FUNC(0881DE18, stage_scroll_tail_1d) {
             }
         }
     }
-    ARG(1) = c->r[19]; f_0881E058(c);
+    ARG(1) = c->r[19]; call(c, f_0881E058, 0x0881DE7Cu);
     ARG(0) = c->r[16];
-    ARG(1) = c->r[18]; f_0881E148(c);
+    ARG(1) = c->r[18]; call(c, f_0881E148, 0x0881DE88u);
     ARG(0) = *W(c->r[16] + 32);
     ARG(1) = *W(c->r[16] + 36);
     ARG(2) = (uint32_t)S16(c->r[16] + 34);
@@ -598,17 +599,17 @@ SFA_FUNC(0881D79C, scroll_rows_93bc) {
     ARG(0) = c->r[29] + 0x10;
     ARG(2) = 0x3C;
     *W(c->r[29] + 80) = c->r[31];
-    ARG(1) = 0x08A093BCu; f_089F3430(c);
+    ARG(1) = 0x08A093BCu; call(c, f_089F3430, 0x0881D7C0u);
     ARG(0) = (uint32_t)S16(c->r[16] + 62);
     int wait = ARG(0) != 0;
     ARG(0) -= 1;
     if (wait) {
         *H(c->r[16] + 62) = (uint16_t)ARG(0);
     } else {
-        f_08821368(c);
+        call(c, f_08821368, 0x0881D7D4u);
         ARG(0) = *B(0x08E75910u + 32);
         ARG(1) = (uint32_t)S8(c->r[16] + 124);
-        ARG(0) = c->r[2] + ARG(0);
+        ARG(0) = RESULT + ARG(0);
         ARG(2) = c->r[29] + ARG(1) * 2;
         ARG(3) = (uint32_t)S8(ARG(2) + 16);
         ARG(2) = (uint32_t)S8(ARG(2) + 17);
@@ -631,8 +632,8 @@ SFA_FUNC(0881D79C, scroll_rows_93bc) {
             if (ARG(0) == 0) {
                 ARG(0) = *B(c->r[16] + 6) + 1;
                 *B(c->r[16] + 6) = (uint8_t)ARG(0);
-                f_08821368(c);
-                ARG(0) = (c->r[2] & 0xF) + 0x28;
+                call(c, f_08821368, 0x0881D858u);
+                ARG(0) = (RESULT & 0xF) + 0x28;
                 *H(c->r[16] + 62) = (uint16_t)ARG(0);
                 *W(c->r[16] + 132) = 0x10000;
             }

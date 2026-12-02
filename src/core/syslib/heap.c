@@ -29,7 +29,7 @@ SFA_FUNC(08804618, heap_grow) {
         c->r[3] = 0x08A00000u;
         ARG(0) = HEAP_KB;
         c->r[2] = *W(HEAP_KB);
-        c->r[17] = c->r[2] != 0 ? c->r[2] << 10 : 0x10000;
+        c->r[17] = RESULT != 0 ? RESULT << 10 : 0x10000;
         if (c->r[17] != 0) {
             c->r[2] = 0x08A00000u;
             f_08804660(c);   /* it finishes this call: the frame above is its */
@@ -39,7 +39,7 @@ SFA_FUNC(08804618, heap_grow) {
     uint32_t start = *W(HEAP_START);
     c->r[2] = 0xFFFFFFFFu;
     if (start != 0) {
-        c->r[6] = 0x08AE0000u;
+        ARG(2) = 0x08AE0000u;
         uint32_t next = *W(HEAP_NEXT), after = next + n;
         ARG(1) = next; ARG(0) = after;
         c->r[8] = after < start;

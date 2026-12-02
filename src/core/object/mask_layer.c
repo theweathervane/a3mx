@@ -19,6 +19,7 @@
  * mask layer changes; the fighters' state is the same with WIDE NATIVE on and off.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../select/slot_tables.h"
 
 extern int rt_widescreen;   /* WIDE NATIVE: extensions/widescreen.c (extensions_off.c: 0) */
@@ -172,7 +173,7 @@ SFA_FUNC(08812C74, release_screen_slots) {
         c->r[19] = 0x08E75A18u;
         c->r[20] = 0;
         do {
-            ARG(0) = c->r[20] + 0xA0; f_089E0C24(c);
+            ARG(0) = c->r[20] + 0xA0; call(c, f_089E0C24, 0x08812CC8u);
             c->r[20] += 1;
             ARG(0) = (int32_t)c->r[20] < 36;
         } while (ARG(0) != 0);
@@ -180,7 +181,7 @@ SFA_FUNC(08812C74, release_screen_slots) {
         c->r[20] = 0;
         if (ARG(0) != 0) {
             do {
-                ARG(0) = c->r[20] + 0x90; f_089E0C24(c);
+                ARG(0) = c->r[20] + 0x90; call(c, f_089E0C24, 0x08812CECu);
                 c->r[20] += 1;
                 ARG(0) = (int32_t)c->r[20] < 4;
             } while (ARG(0) != 0);
@@ -192,7 +193,7 @@ SFA_FUNC(08812C74, release_screen_slots) {
     if (ARG(0) != c->r[21]) {
         c->r[20] = 0;
         do {
-            ARG(0) = c->r[20] + 0xD0; f_089E0C24(c);
+            ARG(0) = c->r[20] + 0xD0; call(c, f_089E0C24, 0x08812D18u);
             c->r[20] += 1;
             ARG(0) = (int32_t)c->r[20] < 11;
         } while (ARG(0) != 0);
@@ -202,7 +203,7 @@ SFA_FUNC(08812C74, release_screen_slots) {
     if (ARG(0) != 0) {
         c->r[20] = 0;
         do {
-            ARG(0) = c->r[20] + 0xE0; f_089E0C24(c);
+            ARG(0) = c->r[20] + 0xE0; call(c, f_089E0C24, 0x08812D40u);
             c->r[20] += 1;
             ARG(0) = (int32_t)c->r[20] < 6;
         } while (ARG(0) != 0);
@@ -210,11 +211,11 @@ SFA_FUNC(08812C74, release_screen_slots) {
     *H(c->r[16] + 23636) = 0;
     static const uint8_t panels[7] = { 8, 7, 9, 0x11, 0x12, 0x13, 0x18 };
     for (uint32_t i = 0; i < 7; i++) { ARG(0) = panels[i]; c->r[31] = 0x08812D5Cu + 8u * i; f_08812DDC(c); }
-    ARG(0) = 0x70; f_089E0C24(c);
-    ARG(0) = 0x71; f_089E0C24(c);
-    f_08814320(c);
-    f_08814574(c);
-    f_0881369C(c);
+    ARG(0) = 0x70; call(c, f_089E0C24, 0x08812D94u);
+    ARG(0) = 0x71; call(c, f_089E0C24, 0x08812D9Cu);
+    call(c, f_08814320, 0x08812DA4u);
+    call(c, f_08814574, 0x08812DACu);
+    call(c, f_0881369C, 0x08812DB4u);
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
     c->r[18] = *W(c->r[29] + 24);
@@ -271,7 +272,7 @@ SFA_FUNC_WRAPPED(08812520, text_pass_layer, textpass_after) {
     *W(sp + 236) = c->r[30];
     *W(sp + 240) = c->r[31];
     ARG(0) = 0x08A05080u;
-    f_089E0CF4(c);
+    call(c, f_089E0CF4, 0x08812570u);
     *W(c->r[21] + 68) = 0;
     *W(sp + 152) = 0x092DF240u;
     *W(sp + 160) = 0x08A04C90u;
@@ -280,146 +281,146 @@ SFA_FUNC_WRAPPED(08812520, text_pass_layer, textpass_after) {
     *W(sp + 172) = 0x08AE03B8u;
     ARG(0) = 0x08A04C80u;
     *W(sp + 184) = ARG(0);
-    c->r[5] = 0x08A04CA0u;
+    ARG(1) = 0x08A04CA0u;
     c->r[19] = *W(sp + 152);
     c->r[23] = 0xFFFFFFFFu;
     c->r[8] = 4;
-    *W(sp + 180) = c->r[5];
+    *W(sp + 180) = ARG(1);
 slot:
     ARG(0) = *B(c->r[19]);
     if (ARG(0) == 0) { ARG(0) = *W(c->r[21] + 68); goto next_slot; }
     ARG(0) = *B(c->r[19] + 12);
-    c->r[5] = *W(sp + 188);
-    if (ARG(0) != c->r[5]) { ARG(0) = *W(c->r[21] + 68); goto next_slot; }
+    ARG(1) = *W(sp + 188);
+    if (ARG(0) != ARG(1)) { ARG(0) = *W(c->r[21] + 68); goto next_slot; }
     /* the pen at the slot's place, scaled and offset */
     ARG(0) = (uint32_t)S16(c->r[19] + 4);
-    c->r[5] = 0x08E70000u;
+    ARG(1) = 0x08E70000u;
     c->f[12] = ARG(0);
     c->f[13] = *W(0x08E759E8u);
     FSET(c, 12, (float)(int32_t)c->f[12]);
     ARG(0) = 0x08E70000u;
     FSET(c, 12, FS(c, 12) * FS(c, 13));
     c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 12));
-    c->r[6] = c->f[12];
-    *H(c->r[21]) = (uint16_t)c->r[6];
-    c->r[6] = (uint32_t)S16(c->r[19] + 6);
+    ARG(2) = c->f[12];
+    *H(c->r[21]) = (uint16_t)ARG(2);
+    ARG(2) = (uint32_t)S16(c->r[19] + 6);
     c->f[14] = *W(0x08E759ECu);
-    c->f[15] = c->r[6];
+    c->f[15] = ARG(2);
     FSET(c, 15, (float)(int32_t)c->f[15]);
     ARG(0) = (uint32_t)S16(c->r[21]);
-    c->r[6] = 0x08E70000u;
+    ARG(2) = 0x08E70000u;
     c->f[12] = ARG(0);
     FSET(c, 13, FS(c, 15) * FS(c, 14));
     FSET(c, 12, (float)(int32_t)c->f[12]);
     c->f[13] = (uint32_t)CVT_TRUNC(c, FS(c, 13));
-    c->r[7] = c->f[13];
-    *H(c->r[21] + 2) = (uint16_t)c->r[7];
+    ARG(3) = c->f[13];
+    *H(c->r[21] + 2) = (uint16_t)ARG(3);
     c->f[16] = *W(0x08E75A04u);
-    c->r[6] = (uint32_t)S16(c->r[21] + 2);
+    ARG(2) = (uint32_t)S16(c->r[21] + 2);
     FSET(c, 12, FS(c, 12) + FS(c, 16));
-    c->f[14] = c->r[6];
+    c->f[14] = ARG(2);
     FSET(c, 14, (float)(int32_t)c->f[14]);
     c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 12));
-    c->r[6] = c->f[12];
-    *H(c->r[21]) = (uint16_t)c->r[6];
+    ARG(2) = c->f[12];
+    *H(c->r[21]) = (uint16_t)ARG(2);
     c->f[13] = *W(0x08E75A0Cu);
     FSET(c, 13, FS(c, 14) + FS(c, 13));
     ARG(0) = *W(sp + 184);
     c->f[13] = (uint32_t)CVT_TRUNC(c, FS(c, 13));
-    c->r[6] = c->f[13];
-    *H(c->r[21] + 2) = (uint16_t)c->r[6];
+    ARG(2) = c->f[13];
+    *H(c->r[21] + 2) = (uint16_t)ARG(2);
     /* the font's cell (fp wide, s6 high) and advance */
-    c->r[6] = (uint32_t)*B(c->r[19] + 1) << 1;
-    ARG(0) = c->r[6] + ARG(0);
-    c->r[6] = (uint32_t)S8(ARG(0));
-    c->f[13] = *W(c->r[5] + 23016);
-    c->r[30] = c->r[6];
+    ARG(2) = (uint32_t)*B(c->r[19] + 1) << 1;
+    ARG(0) = ARG(2) + ARG(0);
+    ARG(2) = (uint32_t)S8(ARG(0));
+    c->f[13] = *W(ARG(1) + 23016);
+    c->r[30] = ARG(2);
     c->f[12] = c->r[30];
     FSET(c, 12, (float)(int32_t)c->f[12]);
     ARG(0) = (uint32_t)S8(ARG(0) + 1);
-    c->r[5] = *W(sp + 180);
+    ARG(1) = *W(sp + 180);
     c->r[22] = ARG(0);
     FSET(c, 12, FS(c, 12) * FS(c, 13));
     c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 12));
     ARG(0) = c->f[12];
     *H(c->r[21] + 24) = (uint16_t)ARG(0);
     ARG(0) = *B(c->r[19] + 1);
-    c->r[6] = *W(c->r[19] + 8);
-    ARG(0) = ARG(0) + ARG(0) + c->r[5];
-    c->r[5] = (uint32_t)S16(ARG(0));
-    ARG(0) = *B(c->r[6]);
-    *H(sp + 164) = (uint16_t)c->r[5];
-    *W(sp + 156) = c->r[6];
+    ARG(2) = *W(c->r[19] + 8);
+    ARG(0) = ARG(0) + ARG(0) + ARG(1);
+    ARG(1) = (uint32_t)S16(ARG(0));
+    ARG(0) = *B(ARG(2));
+    *H(sp + 164) = (uint16_t)ARG(1);
+    *W(sp + 156) = ARG(2);
     if (ARG(0) == 0) goto slot_end;
 glyph:
-    c->r[5] = (int32_t)ARG(0) < 33;
+    ARG(1) = (int32_t)ARG(0) < 33;
     *W(sp + 152) = c->r[19];
-    if (c->r[5] != 0) goto advance;              /* spaces and below: the advance only */
+    if (ARG(1) != 0) goto advance;              /* spaces and below: the advance only */
     c->r[16] = ARG(0) - 33;
     ARG(0) = *B(c->r[19] + 1);
-    c->r[5] = 3;
+    ARG(1) = 3;
     c->r[18] = 0;
-    if (ARG(0) == c->r[5]) {
+    if (ARG(0) == ARG(1)) {
         /* font 3: 21 glyphs a row of the 252-wide sheet, the colour row's four colours */
         ARG(0) = 7;
-        f_089E0EA4(c);
-        c->r[5] = 0xFC;
-        c->r[6] = (uint32_t)((int32_t)((c->r[16] * 3) << 2 << 16) >> 16);
-        DIV(c, c->r[6], c->r[5]);
+        call(c, f_089E0EA4, 0x08812720u);
+        ARG(1) = 0xFC;
+        ARG(2) = (uint32_t)((int32_t)((c->r[16] * 3) << 2 << 16) >> 16);
+        DIV(c, ARG(2), ARG(1));
         ARG(0) = *W(sp + 152);
-        c->r[7] = *W(sp + 168);
+        ARG(3) = *W(sp + 168);
         c->r[8] = *B(ARG(0) + 1);
         c->r[9] = ((uint32_t)*B(ARG(0) + 2) & 0x7F) << 1 << 2;
         c->r[10] = *W(sp + 160);
         c->r[8] = c->r[8] + c->r[8];
-        c->r[9] += c->r[7];
+        c->r[9] += ARG(3);
         c->r[8] += c->r[10];
         c->r[9] = *W(c->r[9]);
         c->r[8] = (uint32_t)S16(c->r[8]);
         *W(sp + 76) = c->r[9];
         *W(sp + 44) = c->r[9];
-        ARG(0) = (((uint32_t)*B(ARG(0) + 2) & 0x7F) << 1 << 2) + c->r[7];
+        ARG(0) = (((uint32_t)*B(ARG(0) + 2) & 0x7F) << 1 << 2) + ARG(3);
         ARG(0) = *W(ARG(0) + 4);
         c->f[20] = c->r[22];
         *W(sp + 92) = ARG(0);
         *W(sp + 60) = ARG(0);
-        c->r[7] = (uint32_t)S16(c->r[21] + 2);
+        ARG(3) = (uint32_t)S16(c->r[21] + 2);
         FSET(c, 20, (float)(int32_t)c->f[20]);
-        c->r[19] = c->r[7];
+        c->r[19] = ARG(3);
         ARG(0) = (uint32_t)S16(c->r[21]);
-        c->r[7] = c->lo;
-        DIV(c, c->r[6], c->r[5]);
-        c->r[5] = c->r[7] * 3 << 2;
-        c->r[5] += c->r[8];
-        c->r[16] = (uint32_t)(int32_t)(int16_t)c->r[5];
+        ARG(3) = c->lo;
+        DIV(c, ARG(2), ARG(1));
+        ARG(1) = ARG(3) * 3 << 2;
+        ARG(1) += c->r[8];
+        c->r[16] = (uint32_t)(int32_t)(int16_t)ARG(1);
         c->r[18] = c->r[16] + c->r[22];
-        c->r[5] = c->hi;
-        c->r[17] = (uint32_t)(int32_t)(int16_t)c->r[5];
+        ARG(1) = c->hi;
+        c->r[17] = (uint32_t)(int32_t)(int16_t)ARG(1);
         c->r[20] = c->r[17] + c->r[30];
         goto draw;
     }
     {
-        c->r[5] = 5;
-        int five = ARG(0) == c->r[5];
-        c->r[5] = 6;
+        ARG(1) = 5;
+        int five = ARG(0) == ARG(1);
+        ARG(1) = 6;
         if (five) {
             /* font 5: 16 glyphs a row in 16-pixel cells, any colour */
             ARG(0) = 6;
-            f_089E0EA4(c);
+            call(c, f_089E0EA4, 0x08812804u);
             ARG(0) = (uint32_t)(int32_t)(int16_t)(c->r[16] << 4);
-            c->r[6] = *B(c->r[19] + 1);
-            c->r[5] = (uint32_t)((int32_t)ARG(0) >> 8);
-            c->r[7] = *W(sp + 160);
+            ARG(2) = *B(c->r[19] + 1);
+            ARG(1) = (uint32_t)((int32_t)ARG(0) >> 8);
+            ARG(3) = *W(sp + 160);
             c->f[20] = c->r[22];
-            c->r[5] = c->r[5] >> 24;
-            c->r[6] = c->r[6] + c->r[6];
+            ARG(1) = ARG(1) >> 24;
+            ARG(2) = ARG(2) + ARG(2);
             FSET(c, 20, (float)(int32_t)c->f[20]);
-            c->r[5] = ARG(0) + c->r[5];
-            c->r[6] += c->r[7];
-            c->r[5] = (uint32_t)((int32_t)c->r[5] >> 8);
-            c->r[6] = (uint32_t)S16(c->r[6]);
-            c->r[5] = (c->r[5] << 4) + c->r[6];
-            c->r[16] = (uint32_t)(int32_t)(int16_t)c->r[5];
+            ARG(1) = ARG(0) + ARG(1);
+            ARG(2) += ARG(3);
+            ARG(1) = (uint32_t)((int32_t)ARG(1) >> 8);
+            ARG(2) = (uint32_t)S16(ARG(2));
+            ARG(1) = (ARG(1) << 4) + ARG(2);
+            c->r[16] = (uint32_t)(int32_t)(int16_t)ARG(1);
             c->r[18] = c->r[16] + c->r[22];
             if ((int32_t)ARG(0) >= 0) ARG(0) = ARG(0) & 0xFF;
             else ARG(0) = 0u - ((0u - ARG(0)) & 0xFF);
@@ -429,132 +430,132 @@ glyph:
             *W(sp + 60) = c->r[23];
             *W(sp + 76) = c->r[23];
             *W(sp + 44) = c->r[23];
-            c->r[5] = (uint32_t)S16(c->r[21] + 2);
+            ARG(1) = (uint32_t)S16(c->r[21] + 2);
             c->r[17] = ARG(0);
-            c->r[19] = c->r[5];
+            c->r[19] = ARG(1);
             ARG(0) = (uint32_t)S16(c->r[21]);
             c->r[20] = c->r[17] + c->r[30];
             goto draw;
         }
     }
     *W(sp + 152) = c->r[19];
-    if (ARG(0) == c->r[5]) {
+    if (ARG(0) == ARG(1)) {
         /* font 6: each glyph its own box (u, v, width, height, x / y offset of the pen) */
-        c->r[5] = *W(sp + 176);
+        ARG(1) = *W(sp + 176);
         ARG(0) = sp + 0x60;
-        c->r[6] = 0x36;
-        f_089F3430(c);
+        ARG(2) = 0x36;
+        call(c, f_089F3430, 0x088128C4u);
         ARG(0) = 7;
-        f_089E0EA4(c);
+        call(c, f_089E0EA4, 0x088128CCu);
         ARG(0) = sp + c->r[16] * 6;
-        c->r[5] = *B(ARG(0) + 96);
-        c->r[6] = *B(ARG(0) + 97);
-        c->r[7] = *B(ARG(0) + 98);
-        c->r[5] &= 0xFF;
+        ARG(1) = *B(ARG(0) + 96);
+        ARG(2) = *B(ARG(0) + 97);
+        ARG(3) = *B(ARG(0) + 98);
+        ARG(1) &= 0xFF;
         c->r[8] = *B(ARG(0) + 99);
         c->r[9] = (uint32_t)S16(c->r[21]);
-        c->r[17] = c->r[5] << 16;
-        c->r[5] = *B(ARG(0) + 100);
-        c->r[6] &= 0xFF;
-        c->r[16] = c->r[6] << 16;
-        c->r[5] = c->r[9] + c->r[5];
-        c->r[6] = c->r[7] & 0xFF;
-        *H(c->r[21]) = (uint16_t)c->r[5];
-        c->r[30] = c->r[6] << 16;
-        c->r[6] = (uint32_t)S16(c->r[21] + 2);
+        c->r[17] = ARG(1) << 16;
+        ARG(1) = *B(ARG(0) + 100);
+        ARG(2) &= 0xFF;
+        c->r[16] = ARG(2) << 16;
+        ARG(1) = c->r[9] + ARG(1);
+        ARG(2) = ARG(3) & 0xFF;
+        *H(c->r[21]) = (uint16_t)ARG(1);
+        c->r[30] = ARG(2) << 16;
+        ARG(2) = (uint32_t)S16(c->r[21] + 2);
         ARG(0) = *B(ARG(0) + 101);
-        c->r[5] = c->r[8] & 0xFF;
-        ARG(0) = c->r[6] + ARG(0);
+        ARG(1) = c->r[8] & 0xFF;
+        ARG(0) = ARG(2) + ARG(0);
         *H(c->r[21] + 2) = (uint16_t)ARG(0);
         *W(sp + 92) = c->r[23];
         *W(sp + 60) = c->r[23];
         *W(sp + 76) = c->r[23];
-        c->r[22] = c->r[5] << 16;
+        c->r[22] = ARG(1) << 16;
         *W(sp + 44) = c->r[23];
-        c->r[5] = (uint32_t)S16(c->r[21] + 2);
+        ARG(1) = (uint32_t)S16(c->r[21] + 2);
         c->r[22] = (uint32_t)((int32_t)c->r[22] >> 16);
         c->r[17] = (uint32_t)((int32_t)c->r[17] >> 16);
         c->f[20] = c->r[22];
         c->r[16] = (uint32_t)((int32_t)c->r[16] >> 16);
         FSET(c, 20, (float)(int32_t)c->f[20]);
         c->r[30] = (uint32_t)((int32_t)c->r[30] >> 16);
-        c->r[19] = c->r[5];
+        c->r[19] = ARG(1);
         ARG(0) = (uint32_t)S16(c->r[21]);
         c->r[20] = c->r[17] + c->r[30];
         c->r[18] = c->r[16] + c->r[22];
         goto draw;
     }
     c->f[20] = c->r[22];
-    c->r[5] = 7;
+    ARG(1) = 7;
     FSET(c, 20, (float)(int32_t)c->f[20]);
-    if (ARG(0) == c->r[5]) {
+    if (ARG(0) == ARG(1)) {
         /* font 7: three marks drawn from font 1's cells, moved */
-        c->r[7] = 0x3E;
-        int arrow = c->r[16] == c->r[7];
+        ARG(3) = 0x3E;
+        int arrow = c->r[16] == ARG(3);
         ARG(0) = 1;
         if (arrow) { c->r[18] = c->r[8]; c->r[16] = 0xC; }
         else {
-            c->r[5] = 0x1F;
-            int mark = c->r[16] == c->r[5];
-            c->r[5] = 0x84;
-            if (mark) { c->r[18] = 0; c->r[16] = c->r[7]; }
-            else if (c->r[16] == c->r[5]) { c->r[18] = 0xFFFFFFFCu; c->r[16] = 0xD; }
+            ARG(1) = 0x1F;
+            int mark = c->r[16] == ARG(1);
+            ARG(1) = 0x84;
+            if (mark) { c->r[18] = 0; c->r[16] = ARG(3); }
+            else if (c->r[16] == ARG(1)) { c->r[18] = 0xFFFFFFFCu; c->r[16] = 0xD; }
         }
     }
     /* by the font's glyphs a row: column and row */
-    c->r[5] = (uint32_t)S16(sp + 164);
-    DIV(c, c->r[16], c->r[5]);
+    ARG(1) = (uint32_t)S16(sp + 164);
+    DIV(c, c->r[16], ARG(1));
     *W(sp + 152) = c->r[19];
     *W(sp + 92) = c->r[23];
     *W(sp + 76) = c->r[23];
-    c->r[6] = *W(sp + 160);
-    c->r[7] = ARG(0) + ARG(0);
-    c->r[6] = c->r[7] + c->r[6];
+    ARG(2) = *W(sp + 160);
+    ARG(3) = ARG(0) + ARG(0);
+    ARG(2) = ARG(3) + ARG(2);
     *W(sp + 60) = c->r[23];
     *W(sp + 44) = c->r[23];
-    c->r[6] = (uint32_t)S16(c->r[6]);
-    c->r[7] = c->hi;
-    DIV(c, c->r[16], c->r[5]);
-    c->r[5] = c->lo;
+    ARG(2) = (uint32_t)S16(ARG(2));
+    ARG(3) = c->hi;
+    DIV(c, c->r[16], ARG(1));
+    ARG(1) = c->lo;
     {
-        int64_t m = (int64_t)(int32_t)c->r[7] * (int32_t)c->r[30];
+        int64_t m = (int64_t)(int32_t)ARG(3) * (int32_t)c->r[30];
         c->lo = (uint32_t)m; c->hi = (uint32_t)((uint64_t)m >> 32);
     }
-    c->r[7] = c->lo;
+    ARG(3) = c->lo;
     {
-        int64_t m = (int64_t)(int32_t)c->r[5] * (int32_t)c->r[22];
+        int64_t m = (int64_t)(int32_t)ARG(1) * (int32_t)c->r[22];
         c->lo = (uint32_t)m; c->hi = (uint32_t)((uint64_t)m >> 32);
     }
-    c->r[17] = (uint32_t)(int32_t)(int16_t)c->r[7];
+    c->r[17] = (uint32_t)(int32_t)(int16_t)ARG(3);
     c->r[20] = c->r[17] + c->r[30];
-    c->r[5] = c->lo + c->r[6];
-    c->r[16] = (uint32_t)(int32_t)(int16_t)c->r[5];
+    ARG(1) = c->lo + ARG(2);
+    c->r[16] = (uint32_t)(int32_t)(int16_t)ARG(1);
     if (ARG(0) == c->r[8]) {
         /* font 4: white */
         ARG(0) = 7;
-        f_089E0EA4(c);
-        c->r[5] = (uint32_t)S16(c->r[21] + 2);
+        call(c, f_089E0EA4, 0x08812A44u);
+        ARG(1) = (uint32_t)S16(c->r[21] + 2);
         ARG(0) = (uint32_t)S16(c->r[21]);
-        c->r[5] = c->r[18] + c->r[5];
-        c->r[19] = (uint32_t)(int32_t)(int16_t)c->r[5];
+        ARG(1) = c->r[18] + ARG(1);
+        c->r[19] = (uint32_t)(int32_t)(int16_t)ARG(1);
         c->r[18] = c->r[16] + c->r[22];
         goto draw;
     }
     /* the colour row's block of the sheet (0x90 a row), its texture page the high byte */
     ARG(0) = *B(*W(sp + 152) + 2) & 0x7F;
-    c->r[5] = ARG(0) << 7;
-    ARG(0) = c->r[5] + (ARG(0) << 4);
+    ARG(1) = ARG(0) << 7;
+    ARG(0) = ARG(1) + (ARG(0) << 4);
     ARG(0) = c->r[16] + ARG(0);
     c->r[16] = (uint32_t)(int32_t)(int16_t)ARG(0);
     ARG(0) = (uint32_t)((int32_t)c->r[16] >> 8);
-    f_089E0EA4(c);
-    c->r[5] = (uint32_t)S16(c->r[21] + 2);
+    call(c, f_089E0EA4, 0x08812A8Cu);
+    ARG(1) = (uint32_t)S16(c->r[21] + 2);
     ARG(0) = (uint32_t)S16(c->r[21]);
-    c->r[5] = c->r[18] + c->r[5];
-    c->r[19] = (uint32_t)(int32_t)(int16_t)c->r[5];
-    if ((int32_t)c->r[16] >= 0) c->r[5] = c->r[16] & 0xFF;
-    else c->r[5] = 0u - ((0u - c->r[16]) & 0xFF);
-    c->r[16] = (uint32_t)(int32_t)(int16_t)c->r[5];
+    ARG(1) = c->r[18] + ARG(1);
+    c->r[19] = (uint32_t)(int32_t)(int16_t)ARG(1);
+    if ((int32_t)c->r[16] >= 0) ARG(1) = c->r[16] & 0xFF;
+    else ARG(1) = 0u - ((0u - c->r[16]) & 0xFF);
+    c->r[16] = (uint32_t)(int32_t)(int16_t)ARG(1);
     c->r[18] = c->r[16] + c->r[22];
 draw:
     /* the four corners on the frame (+32 + 16 each: x, y, u, v, colour), rounded by 0x089E0EF8:
@@ -563,7 +564,7 @@ draw:
     c->f[12] = ARG(0);
     FSET(c, 22, (float)(int32_t)c->f[12]);
     c->f[12] = c->f[22];
-    f_089E0EF8(c);
+    call(c, f_089E0EF8, 0x08812AE4u);
     c->f[13] = c->r[30];
     ARG(0) = 0x08E70000u;
     FSET(c, 13, (float)(int32_t)c->f[13]);
@@ -574,7 +575,7 @@ draw:
     *H(sp + 48) = (uint16_t)ARG(0);
     *H(sp + 32) = (uint16_t)ARG(0);
     FSET(c, 12, FS(c, 22) + FS(c, 12));
-    f_089E0EF8(c);
+    call(c, f_089E0EF8, 0x08812B10u);
     c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 0));
     c->f[16] = c->r[19];
     FSET(c, 24, (float)(int32_t)c->f[16]);
@@ -582,7 +583,7 @@ draw:
     *H(sp + 80) = (uint16_t)ARG(0);
     *H(sp + 64) = (uint16_t)ARG(0);
     c->f[12] = c->f[24];
-    f_089E0EF8(c);
+    call(c, f_089E0EF8, 0x08812B30u);
     ARG(0) = 0x08E70000u;
     c->f[13] = (uint32_t)CVT_TRUNC(c, FS(c, 0));
     c->f[14] = *W(0x08E759ECu);
@@ -591,15 +592,15 @@ draw:
     *H(sp + 66) = (uint16_t)ARG(0);
     *H(sp + 34) = (uint16_t)ARG(0);
     FSET(c, 12, FS(c, 24) + FS(c, 12));
-    f_089E0EF8(c);
+    call(c, f_089E0EF8, 0x08812B54u);
     c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 0));
     ARG(0) = *W(sp + 152);
-    c->r[5] = *W(sp + 172);
-    c->r[6] = c->f[12];
-    *H(sp + 82) = (uint16_t)c->r[6];
-    *H(sp + 50) = (uint16_t)c->r[6];
+    ARG(1) = *W(sp + 172);
+    ARG(2) = c->f[12];
+    *H(sp + 82) = (uint16_t)ARG(2);
+    *H(sp + 50) = (uint16_t)ARG(2);
     ARG(0) = *B(ARG(0) + 3);
-    ARG(0) = *H(ARG(0) + ARG(0) + c->r[5]);       /* the colour set's entry */
+    ARG(0) = *H(ARG(0) + ARG(0) + ARG(1));       /* the colour set's entry */
     *H(sp + 54) = (uint16_t)c->r[17];
     *H(sp + 84) = (uint16_t)ARG(0);
     *H(sp + 68) = (uint16_t)ARG(0);
@@ -612,33 +613,33 @@ draw:
     *H(sp + 40) = (uint16_t)c->r[16];
     *H(sp + 88) = (uint16_t)c->r[18];
     *H(sp + 56) = (uint16_t)c->r[18];
-    f_089E1438(c);
+    call(c, f_089E1438, 0x08812BB0u);
     ARG(0) = sp + 0x20;
-    c->r[5] = 4;
-    c->r[6] = c->r[2];
-    c->r[7] = 1;
+    ARG(1) = 4;
+    ARG(2) = RESULT;
+    ARG(3) = 1;
     c->r[8] = 0;
-    f_089E1950(c);
+    call(c, f_089E1950, 0x08812BC8u);
     c->r[8] = 4;
 advance:
     ARG(0) = (uint32_t)S16(c->r[21]);
-    c->r[5] = (uint32_t)S16(c->r[21] + 24);
-    c->r[6] = *W(sp + 156);
-    ARG(0) += c->r[5];
+    ARG(1) = (uint32_t)S16(c->r[21] + 24);
+    ARG(2) = *W(sp + 156);
+    ARG(0) += ARG(1);
     *H(c->r[21]) = (uint16_t)ARG(0);
-    c->r[5] = c->r[6] + 1;
-    ARG(0) = *B(c->r[5]);
+    ARG(1) = ARG(2) + 1;
+    ARG(0) = *B(ARG(1));
     c->r[19] = *W(sp + 152);
-    *W(sp + 156) = c->r[5];
+    *W(sp + 156) = ARG(1);
     if (ARG(0) != 0) goto glyph;
 slot_end:
     /* the slot is freed unless it is kept */
-    f_088E3550(c);
-    if (c->r[2] != 0) { ARG(0) = *W(c->r[21] + 68); goto next_slot; }
-    f_088D7E80(c);
-    if (c->r[2] != 0) { ARG(0) = *W(c->r[21] + 68); goto next_slot; }
+    call(c, f_088E3550, 0x08812BFCu);
+    if (RESULT != 0) { ARG(0) = *W(c->r[21] + 68); goto next_slot; }
+    call(c, f_088D7E80, 0x08812C0Cu);
+    if (RESULT != 0) { ARG(0) = *W(c->r[21] + 68); goto next_slot; }
     *B(c->r[19]) = 0;
-    f_088E3FE0(c);
+    call(c, f_088E3FE0, 0x08812C1Cu);
     ARG(0) = *W(c->r[21] + 68);
 next_slot:
     c->r[19] += 0x10;

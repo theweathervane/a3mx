@@ -7,6 +7,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../select/slot_tables.h"
 #include "../guest_mem.h"
 
@@ -362,8 +363,8 @@ SFA_FUNC(089E08E4, entries_give_back) {
     for (gaddr e = SLOTS; e < SLOTS + 1024 * 0x18; e += 0x18)
         if (*W(e + S_FLAGS) & 1) { *W(e) = *W(e + S_WAS); *W(e + S_WAS) = 0; *W(e + S_FLAGS) = 0; }
     f_089E49FC(c);
-    *W(POOL_BOUNDS) = c->r[2];
-    *W(POOL_BOUNDS + 4) = c->r[2] + 0x133400u;
+    *W(POOL_BOUNDS) = RESULT;
+    *W(POOL_BOUNDS + 4) = RESULT + 0x133400u;
 }
 
 /* (list, first): the slots given back when `first` is set; then each of the list's textures (+4 of
@@ -381,16 +382,16 @@ void f_089E49FC(Cpu *c);
 SFA_FUNC(089E0AE8, percent_of_49fc) {
     c->r[29] -= 0x10;
     *W(c->r[29]) = c->r[31];
-    f_089E49FC(c);
-    ARG(0) = *W(0x08B23354u) - c->r[2];
-    c->r[5] = 0x08B20000u;
-    c->r[6] = ARG(0) << 5;
-    ARG(0) += c->r[6];
-    c->r[5] = *W(0x08B23358u);
+    call(c, f_089E49FC, 0x089E0AF8u);
+    ARG(0) = *W(0x08B23354u) - RESULT;
+    ARG(1) = 0x08B20000u;
+    ARG(2) = ARG(0) << 5;
+    ARG(0) += ARG(2);
+    ARG(1) = *W(0x08B23358u);
     ARG(0) <<= 2;
-    ARG(0) -= c->r[6];
-    c->r[5] -= c->r[2];
-    DIVU(c, ARG(0), c->r[5]);
+    ARG(0) -= ARG(2);
+    ARG(1) -= RESULT;
+    DIVU(c, ARG(0), ARG(1));
     c->r[2] = c->lo;
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x10;
@@ -412,19 +413,17 @@ static void ra20_call(Cpu *c, void (*fn)(Cpu *), uint32_t back) {
 
 /* (a, n): 0x089E04EC (n, or 1 for 0). */
 SFA_FUNC(089E4BC4, e04ec_at_least_1) {
-    if (c->r[5] == 0) c->r[5] = 1;
-    ARG(0) = c->r[5];
+    if (ARG(1) == 0) ARG(1) = 1;
+    ARG(0) = ARG(1);
     ra20_call(c, f_089E04EC, 0x089E4BDCu);
 }
 
 /* (a, p): 0x089E0540 (p) for a nonzero p. */
 SFA_FUNC(089E4BE8, e0540_if_set) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
+    frame_ra_in(c);
     ARG(0) = ARG(1);
-    if (ARG(1) != 0) { f_089E0540(c); }
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    if (ARG(1) != 0) { call(c, f_089E0540, 0x089E4C00u); }
+    frame_out(c);
 }
 
 
@@ -471,7 +470,7 @@ SFA_FUNC(089E4A18, utf8_next) {
     c->r[16] = ch;
     c->r[17] = 0xFF1F;
     ARG(0) = ch; f_089E4A08(c);
-    if (c->r[2] != 0) c->r[17] = ch & 0xFFFF;
+    if (RESULT != 0) c->r[17] = ch & 0xFFFF;
     c->r[2] = c->r[17];
     c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
 }
@@ -497,8 +496,8 @@ SFA_FUNC(089E4AE4, name_to_words) {
         c->r[19] = sp + 0x10; c->r[18] = 9;
         while (n != 9) {
             ARG(0) = sp + 0x10; f_089E4A18(c);
-            if ((c->r[2] & 0xFFFF) == 0) break;
-            *H(to) = (uint16_t)c->r[2];
+            if ((RESULT & 0xFFFF) == 0) break;
+            *H(to) = (uint16_t)RESULT;
             n++; to += 2;
             c->r[17] = n; c->r[16] = to;
         }
@@ -519,19 +518,6 @@ SFA_FUNC(089E4AE4, name_to_words) {
 #define WRAP20(back, fn) wrap(c, 0x20, 16, back, fn)
 
 void f_089F3430(Cpu *c);
-
-/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
-   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
-   it came in, and `back` as its return address. */
-static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= frame;
-    *W(c->r[29] + slot) = ra;
-    c->r[31] = back;
-    fn(c);
-    c->r[31] = ra;
-    c->r[29] += frame;
-}
 
 SFA_FUNC(089E0DC4, call_089F3430) { WRAP20(0x089E0DD4u, f_089F3430); }
 

@@ -2,6 +2,7 @@
  * and handed to a drawer chosen by its kind.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include <string.h>
 
 void rt_call_indirect(Cpu *c, uint32_t addr);
@@ -199,7 +200,7 @@ static void draw_sprite(Cpu *c, gaddr sp) {
     if (*H(sp + SP_STATE) == 5) *W(sp + SP_DONE) = 1;
 
     switch_ge_mode(c, sp, 1);
-    c->r[4] = ds; c->r[5] = sp;
+    ARG(0) = ds; ARG(1) = sp;
     rt_call_indirect(c, *W(DRAWERS + *W(sp + SP_DRAWER) * 4u));
     switch_ge_mode(c, sp, 0);
 
@@ -312,7 +313,7 @@ SFA_FUNC(0880E898, draw_scaled_line) {
     ARG(0) = c->r[29] + 0x10;
     *H(c->r[29] + 38) = (uint16_t)ARG(2);
     *W(c->r[29] + 48) = c->r[31];
-    ARG(2) = 0x40; f_089E12F0(c);
+    ARG(2) = 0x40; call(c, f_089E12F0, 0x0880E98Cu);
     c->r[31] = *W(c->r[29] + 48);
     c->r[29] += 0x40;
 }

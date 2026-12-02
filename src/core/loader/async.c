@@ -21,6 +21,7 @@
  * The return value of a step goes to 0x08E7606F (the loader's "busy" byte).
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../psp_os.h"
 #include "loader.h"
 
@@ -344,9 +345,9 @@ static void loader_step(Cpu *c) {
         if (W(REQUEST_NAMES + 36u * i)[0] == 0) continue;
         *U8(CURRENT_SLOT) = (uint8_t)i;
         gaddr request = loader_request_addr(i);
-        c->r[4] = request;
+        ARG(0) = request;
         rt_call_indirect(c, W(STATE_TABLE)[loader_request(i)->status]);
-        U8(LOADER_STATE)[7] = (uint8_t)c->r[2];
+        U8(LOADER_STATE)[7] = (uint8_t)RESULT;
         return;
     }
 }
@@ -395,55 +396,55 @@ void hle_sceIoReadAsync(Cpu *c);
  * 8 (failed). Returns 0. */
 SFA_FUNC(088092DC, archive_open_read) {
     uint32_t f = c->r[16], fl = c->r[17];
-    c->r[5] = fl & 0x80;
+    ARG(1) = fl & 0x80;
     ARG(0) = *W(f + 144);
-    if (c->r[5] != 0) {
-        c->r[6] = ARG(0);
-        c->r[5] = (uint32_t)(int32_t)(int8_t)((fl >> 8) & 0xFF);
+    if (ARG(1) != 0) {
+        ARG(2) = ARG(0);
+        ARG(1) = (uint32_t)(int32_t)(int8_t)((fl >> 8) & 0xFF);
         ARG(0) = (uint32_t)(int32_t)(int8_t)(fl & 0x7F);
-        f_089E2AA0(c);
+        call(c, f_089E2AA0, 0x0880930Cu);
     } else {
-        c->r[6] = ARG(0);
-        c->r[7] = (fl >> 15) & 1;
-        c->r[5] = (uint32_t)(int32_t)(int8_t)(fl & 0xFF);
+        ARG(2) = ARG(0);
+        ARG(3) = (fl >> 15) & 1;
+        ARG(1) = (uint32_t)(int32_t)(int8_t)(fl & 0xFF);
         ARG(0) = 0x42504D53u;
-        f_089E2E28(c);
+        call(c, f_089E2E28, 0x08809340u);
     }
-    *W(f + 140) = c->r[2];
+    *W(f + 140) = RESULT;
     uint32_t size = *W(f + 144);
     *W(f + 152) = 0;
     *W(f + 148) = (uint32_t)((int32_t)(size + 0x7FF) >> 11);
-    c->r[5] = 0x8000;
+    ARG(1) = 0x8000;
     *W(f + 156) = 0;
-    c->r[6] = (int32_t)size < 0x8000;
+    ARG(2) = (int32_t)size < 0x8000;
     *W(f + 164) = 0;
-    c->r[5] = 0;
-    if (c->r[6] != 0) {
-        c->r[6] = *W(f + 148);
-        c->r[5] = size;
-        *W(f + 164) = c->r[6];
+    ARG(1) = 0;
+    if (ARG(2) != 0) {
+        ARG(2) = *W(f + 148);
+        ARG(1) = size;
+        *W(f + 164) = ARG(2);
         *W(f + 156) = size;
         *W(f + 152) = size;
     } else {
-        c->r[6] = 0x8000;
+        ARG(2) = 0x8000;
         *W(f + 164) = 0x10;
         *W(f + 156) = 0x8000;
         *W(f + 152) = 0x8000;
     }
     ARG(0) = *W(f);
-    c->r[5] = *W(f + 164);
-    c->r[6] = c->r[5] << 11;
-    c->r[5] = 0x08E76E20u;
-    hle_sceIoReadAsync(c);
-    c->r[5] = 0x80020329u;
-    ARG(0) = c->r[2];
-    if (c->r[2] == c->r[5]) *W(f + 172) = 9;
+    ARG(1) = *W(f + 164);
+    ARG(2) = ARG(1) << 11;
+    ARG(1) = 0x08E76E20u;
+    call(c, hle_sceIoReadAsync, 0x08809428u);
+    ARG(1) = 0x80020329u;
+    ARG(0) = RESULT;
+    if (RESULT == ARG(1)) *W(f + 172) = 9;
     else {
         ARG(0) = 8;
-        if (c->r[2] != 0) *W(f + 172) = 8;
+        if (RESULT != 0) *W(f + 172) = 8;
         else { ARG(0) = 3; *W(f + 172) = 3; }
     }
-    if (c->r[2] == c->r[5]) ARG(0) = 9;
+    if (RESULT == ARG(1)) ARG(0) = 9;
     c->r[2] = 0;
     uint32_t sp = c->r[29];
     c->r[16] = *W(sp + 32);

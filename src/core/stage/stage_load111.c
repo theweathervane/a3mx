@@ -3,6 +3,7 @@
    faded in. Offsets stay numbers until something shows what they are.
  */
 #include "../object/step.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 #include "../select/slot_tables.h"
 
@@ -12,7 +13,7 @@ void f_088054F0(Cpu *c); void f_08808424(Cpu *c); void f_08812F90(Cpu *c); void 
 void f_089E0C24(Cpu *c); void f_089E1234(Cpu *c); void f_089F3430(Cpu *c);
 
 static void call_on(Cpu *c, gaddr o, uint32_t back, void (*fn)(Cpu *)) { ARG(0) = o; c->r[31] = back; fn(c); }
-static void call2(Cpu *c, uint32_t a, uint32_t b, uint32_t back, void (*fn)(Cpu *)) { ARG(0) = a; ARG(1) = b; c->r[31] = back; fn(c); }
+static void call2_back_first(Cpu *c, uint32_t a, uint32_t b, uint32_t back, void (*fn)(Cpu *)) { ARG(0) = a; ARG(1) = b; c->r[31] = back; fn(c); }
 
 static void sound_slot_clear(void) {
     gaddr e = 216u * *B(0x08E76084u) + 0x08E76088u;
@@ -40,7 +41,7 @@ SFA_FUNC(088162FC, stage_load) {
     for (int i = 0; i < 6; i++) *W(sp + 28 + 4 * i) = sv[i];
     *W(sp + 60) = sv[8]; *W(sp + 64) = ra;
     ARG(0) = sp + 0x10; ARG(1) = 0x089FE020u; ARG(2) = 0xA;
-    c->r[31] = 0x08816344u; f_089F3430(c);
+    call(c, f_089F3430, 0x08816344u);
     const gaddr stage = 0x09358BE0u;
     c->r[17] = stage; c->r[18] = BATTLE; c->r[30] = 1;
     call_on(c, 1, 0x08816360u, f_088D7EA0);
@@ -112,7 +113,7 @@ SFA_FUNC(088162FC, stage_load) {
         0xAC, 0xAD, 0xAE, 0xAF, 0xB0, 0xB1, 0xB2, 0xB3, 0xB4, 0xB5, 0xB6 };
     static const uint8_t fade[23] = { 0x20, 0x21, 0x21, 0x22, 0x23, 0x24, 0x25, 0x25, 0x25, 0x25, 0x25, 0x25,
         0x25, 0x25, 0x25, 0x25, 0x25, 0x25, 0x25, 0x25, 0x25, 0x25, 0x25 };
-    for (int i = 0; i < 23; i++) call2(c, line[i], fade[i], 0x08816674u + 12 * (uint32_t)i, f_089E1234);
+    for (int i = 0; i < 23; i++) call2_back_first(c, line[i], fade[i], 0x08816674u + 12 * (uint32_t)i, f_089E1234);
     *H(slot_character_live_at(2)) = 0xFFFF;
     *H(slot_character_live_at(1)) = 0xFFFF;
     *H(slot_character_live_at(0)) = 0xFFFF;

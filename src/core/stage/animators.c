@@ -11,6 +11,7 @@
  * 0x092E0980 set so they are sent to the GE.
  */
 #include "../decomp.h"
+#include "../frames.h"
 
 void f_089E11C8(Cpu *c);   /* copies (dst, src, halfwords) */
 void f_089E1234(Cpu *c);   /* sets palette slot a0 from palette a1 */
@@ -32,10 +33,10 @@ void f_0881F48C(Cpu *c); void f_0881F5D4(Cpu *c);
 static int anim_stopped(void) { return (S8(BATTLE + 37) | S8(BATTLE + 52)) != 0; }
 
 static void copy_palettes(Cpu *c, uint32_t dst, uint32_t src, uint32_t n, uint32_t back) {
-    c->r[4] = dst; c->r[5] = src; c->r[6] = n; c->r[31] = back;
+    ARG(0) = dst; ARG(1) = src; ARG(2) = n; c->r[31] = back;
     f_089E11C8(c);
 }
-static void call(Cpu *c, GuestFunc f, uint32_t a0, uint32_t back) { c->r[4] = a0; c->r[31] = back; f(c); }
+static void call_a0(Cpu *c, GuestFunc f, uint32_t a0, uint32_t back) { ARG(0) = a0; c->r[31] = back; f(c); }
 
 /* Copies a palette list: {slot, source | 0x80 on the last} pairs, 16 colours each. */
 static void palette_list(Cpu *c, gaddr list, gaddr source, uint32_t back) {
@@ -76,7 +77,7 @@ SFA_FUNC(08819C2C, stage_map_cycle) {
     *B(a + 2) = n;
     if (n == 0) {
         *W(a + 12) += (uint32_t)(S8(a + 3) * 12);
-        call(c, f_08819A68, a, 0x08819C68);
+        call_a0(c, f_08819A68, a, 0x08819C68);
     }
 }
 
@@ -90,7 +91,7 @@ SFA_FUNC(08819C74, stage_map_watch) {
     int32_t want = d < 48 ? -1 : 1;
     if (want != step) {
         *W(a + 12) += (uint32_t)(step * 12);
-        call(c, f_08819A68, a, 0x08819CF0);
+        call_a0(c, f_08819A68, a, 0x08819CF0);
     }
     c->r[29] += 0x20;
 }
@@ -122,7 +123,7 @@ static int script_tick(gaddr a) {
 SFA_FUNC(0881EEF4, stage_palette_cycle) {
     gaddr a = ARG(0);
     c->r[29] -= 0x20;
-    if (script_tick(a)) call(c, f_0881F1FC, a, 0x0881EF2C);
+    if (script_tick(a)) call_a0(c, f_0881F1FC, a, 0x0881EF2C);
     c->r[29] += 0x20;
 }
 
@@ -131,9 +132,9 @@ SFA_FUNC(0881EF38, stage_palette_cycle_random) {
     gaddr a = ARG(0);
     c->r[29] -= 0x20;
     if (S8(a + 3) != 0) {
-        c->r[31] = 0x0881EF58; f_08821368(c);
-        if ((c->r[2] & 0x7F) == 0) *B(a + 3) = 0;
-    } else if (script_tick(a)) call(c, f_0881F1FC, a, 0x0881EFA4);
+        call(c, f_08821368, 0x0881EF58);
+        if ((RESULT & 0x7F) == 0) *B(a + 3) = 0;
+    } else if (script_tick(a)) call_a0(c, f_0881F1FC, a, 0x0881EFA4);
     c->r[29] += 0x20;
 }
 
@@ -148,7 +149,7 @@ SFA_FUNC(0881EFB4, stage_palette_slots_cycle) {
         *B(a + 2) = (uint8_t)S8(e);
         *B(a + 4) = *B(e + 2);
         *B(a + 5) = (uint8_t)S8(e + 3);
-        ARG(0) = (uint32_t)S8(a + 4); c->r[31] = 0x0881F010; f_0881F5D4(c);
+        ARG(0) = (uint32_t)S8(a + 4); call(c, f_0881F5D4, 0x0881F010);
     }
 }
 
@@ -156,7 +157,7 @@ SFA_FUNC(0881EFB4, stage_palette_slots_cycle) {
 SFA_FUNC(0881F01C, stage_palette_cycle_wait) {
     gaddr a = ARG(0);
     c->r[29] -= 0x20;
-    if (script_tick(a)) call(c, f_0881F48C, a, 0x0881F054);
+    if (script_tick(a)) call_a0(c, f_0881F48C, a, 0x0881F054);
     c->r[29] += 0x20;
 }
 
@@ -164,7 +165,7 @@ SFA_FUNC(0881F01C, stage_palette_cycle_wait) {
 SFA_FUNC(0881F060, stage_palette_cycle_frame) {
     gaddr a = ARG(0);
     if (S8(a + 3) == 0) {
-        if (script_tick(a)) call(c, f_0881F1FC, a, 0x0881F0B0);
+        if (script_tick(a)) call_a0(c, f_0881F1FC, a, 0x0881F0B0);
         *B(LAYER_1 + 131) = *B(a + 4);
     }
 }
@@ -173,7 +174,7 @@ SFA_FUNC(0881F060, stage_palette_cycle_frame) {
 SFA_FUNC(0881F0D0, stage_palette_follow_layer) {
     gaddr a = ARG(0);
     c->r[29] -= 0x20;
-    if (S8(a + 6) != S8(a + 7)) call(c, f_0881F308, a, 0x0881F0F4);
+    if (S8(a + 6) != S8(a + 7)) call_a0(c, f_0881F308, a, 0x0881F0F4);
     *B(a + 6) = (uint8_t)S8(LAYER_2 + 124);
     c->r[29] += 0x20;
 }
@@ -183,7 +184,7 @@ SFA_FUNC(0881F114, stage_palette_pairs_cycle) {
     gaddr a = ARG(0);
     int8_t n = (int8_t)(S8(a + 2) - 1);
     *B(a + 2) = (uint8_t)n;
-    if (n == 0) { c->r[31] = 0x0881F13C; f_0881F3E4(c); }
+    if (n == 0) { call(c, f_0881F3E4, 0x0881F13C); }
 }
 
 /* ---- 0x0881F148: HONDA's: starts (+6) once the round has begun (BATTLE + 7) and the clock isn't
@@ -193,10 +194,10 @@ SFA_FUNC(0881F148, stage_palette_after_start) {
     if (S8(a + 6) == 0) {
         if (S8(BATTLE + 7) != 0 && S8(BATTLE + 28) == 0) *B(a + 6) = 1;
     } else if (!anim_stopped() && script_tick(a)) {
-        call(c, f_0881F1FC, a, 0x0881F1D4);
+        call_a0(c, f_0881F1FC, a, 0x0881F1D4);
         if (S8(a + 3) != 0) {
             *B(a + 3) = 0;
-            call(c, f_08819A68, 0x095177C8u, 0x0881F1EC);
+            call_a0(c, f_08819A68, 0x095177C8u, 0x0881F1EC);
         }
     }
 }
@@ -249,8 +250,8 @@ SFA_FUNC(0881F48C, stage_palette_entry_wait) {
     *B(a + 4) = *B(e + 2);
     *B(a + 5) = (uint8_t)S8(e + 3);
     if (S8(a + 3) != 0) {
-        c->r[31] = 0x0881F4D8; f_08821368(c);
-        *B(a + 2) = (uint8_t)(c->r[2] + (uint32_t)S8(a + 3) + 0xFF);
+        call(c, f_08821368, 0x0881F4D8);
+        *B(a + 2) = (uint8_t)(RESULT + (uint32_t)S8(a + 3) + 0xFF);
     } else {
         *B(a + 2) = (uint8_t)S8(e);
     }
@@ -265,11 +266,11 @@ SFA_FUNC(0881F5D4, stage_palette_slots) {
     c->r[29] -= 0x30;
     uint32_t j = 0;
     for (int32_t k = n; k < 26; k++, j++) {
-        c->r[4] = (uint32_t)(k + 0xA3); c->r[5] = (uint32_t)(S8(0x08A09480u + j) + 0x20); c->r[31] = 0x0881F620;
+        ARG(0) = (uint32_t)(k + 0xA3); ARG(1) = (uint32_t)(S8(0x08A09480u + j) + 0x20); c->r[31] = 0x0881F620;
         f_089E1234(c);
     }
     for (int32_t k = 0; k < n; k++, j++) {
-        c->r[4] = (uint32_t)(k + 0xA3); c->r[5] = (uint32_t)(S8(0x08A09480u + j) + 0x20); c->r[31] = 0x0881F658;
+        ARG(0) = (uint32_t)(k + 0xA3); ARG(1) = (uint32_t)(S8(0x08A09480u + j) + 0x20); c->r[31] = 0x0881F658;
         f_089E1234(c);
     }
     c->r[29] += 0x30;
@@ -285,19 +286,6 @@ SFA_FUNC(0881EBA8, stage_object_y) {
 #define WRAP10(back, fn) wrap(c, 0x10, 0, back, fn)
 
 void f_0881F6A0(Cpu *c);
-
-/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
-   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
-   it came in, and `back` as its return address. */
-static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= frame;
-    *W(c->r[29] + slot) = ra;
-    c->r[31] = back;
-    fn(c);
-    c->r[31] = ra;
-    c->r[29] += frame;
-}
 
 SFA_FUNC(0881F684, call_0881F6A0) { WRAP10(0x0881F694u, f_0881F6A0); }
 

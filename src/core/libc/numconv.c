@@ -2,6 +2,7 @@
  * (0x089F370C formats floats with them).
  */
 #include "../decomp.h"
+#include "../frames.h"
 
 #define DIGIT_CHARS 0x08AD84E0u   /* "0123456789abcdef..." in .data */
 
@@ -83,7 +84,7 @@ SFA_FUNC(089F3E94, buffered_write) {
     *W(sp + 20) = c->r[17];
     *W(sp + 24) = c->r[18];
     c->r[8] = 1;
-    uint32_t fd = ARG(0), src = c->r[5], n = c->r[6];
+    uint32_t fd = ARG(0), src = ARG(1), n = ARG(2);
     c->r[18] = fd; c->r[17] = src;
     *W(sp + 16) = c->r[16];
     *W(sp + 28) = c->r[19];
@@ -93,11 +94,11 @@ SFA_FUNC(089F3E94, buffered_write) {
     *W(sp + 44) = c->r[31];
     c->r[16] = n;
     const uint32_t buf = 0x08E757D8u, count = 0x08AD8530u, pos = 0x08AD8534u;
-    if (c->r[7] == 1) {
+    if (ARG(3) == 1) {
         c->r[16] = 0x08AE0000u;
         c->r[17] = buf;
-        ARG(0) = fd; c->r[5] = buf; c->r[6] = *W(count);
-        f_088047B4(c);
+        ARG(0) = fd; ARG(1) = buf; ARG(2) = *W(count);
+        call(c, f_088047B4, 0x089F3F08u);
         *W(count) = 0;
         ARG(0) = 0x08AE0000u;
         *W(pos) = buf;
@@ -112,14 +113,14 @@ SFA_FUNC(089F3E94, buffered_write) {
                 *W(pos) += 1;
                 uint32_t k = *W(count) + 1;
                 ARG(0) = k;
-                c->r[5] = (int32_t)k < 128;
+                ARG(1) = (int32_t)k < 128;
                 *W(count) = k;
-                if (c->r[5] == 0) {
-                    ARG(0) = fd; c->r[5] = buf; c->r[6] = k;
-                    f_088047B4(c);
+                if (ARG(1) == 0) {
+                    ARG(0) = fd; ARG(1) = buf; ARG(2) = k;
+                    call(c, f_088047B4, 0x089F3F7Cu);
                     *W(pos) = buf;
                     *W(count) = 0;
-                    if (c->r[2] == 0) { c->r[2] = 0; goto out; }
+                    if (RESULT == 0) { c->r[2] = 0; goto out; }
                 }
                 c->r[19]++;
                 ARG(0) = src + c->r[19];
@@ -144,13 +145,11 @@ void f_089F3E94(Cpu *c);
 
 /* (h): flushes nothing: the buffered write of handle h's +14 with no bytes (mode 2). */
 SFA_FUNC(089F3E6C, buffered_write_none) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
+    frame_ra_in(c);
     ARG(0) = (uint32_t)S16(ARG(0) + 14);
     ARG(1) = 0; ARG(2) = 0; ARG(3) = 2;
-    f_089F3E94(c);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    call(c, f_089F3E94, 0x089F3E88u);
+    frame_out(c);
 }
 
 
@@ -185,7 +184,7 @@ void f_089FBAD8(Cpu *c);
 /* A soft-float call on two word-pair doubles (a0:a1, a2:a3), the result in v0:v1. */
 static void fcall(Cpu *c, void (*fn)(Cpu *), uint32_t back, uint32_t alo, uint32_t ahi,
                   uint32_t blo, uint32_t bhi) {
-    ARG(0) = alo; c->r[5] = ahi; c->r[6] = blo; c->r[7] = bhi;
+    ARG(0) = alo; ARG(1) = ahi; ARG(2) = blo; ARG(3) = bhi;
     c->r[31] = back; fn(c);
 }
 
@@ -205,27 +204,27 @@ static void fcall_k(Cpu *c, void (*fn)(Cpu *), uint32_t back, uint32_t alo, uint
 SFA_FUNC(089F370C, lib_cvt_double) {
     c->r[29] -= 0x80;
     uint32_t sp = c->r[29];
-    *W(sp + 20) = c->r[5];
+    *W(sp + 20) = ARG(1);
     *W(sp + 104) = c->r[22];
     *W(sp + 16) = ARG(0);
-    c->r[22] = (uint32_t)(int32_t)(int8_t)c->r[7];   /* the format */
+    c->r[22] = (uint32_t)(int32_t)(int8_t)ARG(3);   /* the format */
     c->r[10] = c->r[8];
-    c->r[7] = *W(sp + 20);
+    ARG(3) = *W(sp + 20);
     c->r[8] = 0x000FFFFFu;
-    c->r[11] = c->r[7] >> 20;
-    c->r[7] &= c->r[8];
+    c->r[11] = ARG(3) >> 20;
+    ARG(3) &= c->r[8];
     *W(sp + 80) = c->r[16];
-    c->r[12] = c->r[6];
+    c->r[12] = ARG(2);
     c->r[8] = c->r[11] & 0x800;
     c->r[16] = 0x08E70000u;
     *W(sp + 84) = c->r[17];
     *W(sp + 88) = c->r[18];
     *W(sp + 92) = c->r[19];
     *W(sp + 100) = c->r[21];
-    c->r[6] = *W(sp + 16);
+    ARG(2) = *W(sp + 16);
     c->r[11] &= 0x7FF;
     c->r[2] = 0x7FF;
-    c->r[19] = c->r[5];
+    c->r[19] = ARG(1);
     c->r[17] = c->r[9];
     c->r[18] = ARG(0);
     c->r[21] = CVT_BUF;
@@ -234,16 +233,16 @@ SFA_FUNC(089F370C, lib_cvt_double) {
     *W(sp + 112) = c->r[30];
     *W(sp + 116) = c->r[31];
     *W(sp + 60) = c->r[10];
-    if (c->r[11] == c->r[2]) {
+    if (c->r[11] == RESULT) {
         /* inf or NaN */
-        ARG(0) = c->r[7] | c->r[6];
-        c->r[5] = 0x08A00000u;
+        ARG(0) = ARG(3) | ARG(2);
+        ARG(1) = 0x08A00000u;
         *W(sp + 48) = c->r[21];
         uint32_t text, back;
         if (ARG(0) != 0) { text = 0x08A02944u; back = 0x089F37E8u; }
         else if (c->r[8] == 0) { text = 0x08A02940u; back = 0x089F37D0u; }
         else { text = 0x08A02938u; back = 0x089F37B8u; }
-        ARG(0) = c->r[21]; c->r[5] = text;
+        ARG(0) = c->r[21]; ARG(1) = text;
         c->r[31] = back; f_089F34D8(c);
         goto out;
     }
@@ -252,80 +251,80 @@ SFA_FUNC(089F370C, lib_cvt_double) {
     c->r[23] = 0;
     fcall_k(c, FCMP, 0x089F3814u, c->r[18], c->r[19], C_ZERO);
     *W(sp + 48) = c->r[21];
-    if ((int32_t)c->r[2] >= 0) {
+    if ((int32_t)RESULT >= 0) {
         *W(sp + 36) = c->r[21];
     } else {
         /* negative: the sign, then |x| */
         ARG(0) = 0x2D;
         if (c->r[17] == 0) {
-            c->r[5] = c->r[21] + 1;
+            ARG(1) = c->r[21] + 1;
             *B(c->r[16] + 22324) = '-';
-            *W(sp + 36) = c->r[5];
+            *W(sp + 36) = ARG(1);
         } else {
             *B(c->r[17]) = '-';
             *W(sp + 36) = c->r[21];
         }
         *W(sp + 48) = c->r[21];
-        ARG(0) = c->r[18]; c->r[5] = c->r[19];
-        f_089FBAD8(c);
+        ARG(0) = c->r[18]; ARG(1) = c->r[19];
+        call(c, f_089FBAD8, 0x089F384Cu);
         c->r[19] = c->r[3];
-        c->r[18] = c->r[2];
+        c->r[18] = RESULT;
     }
     fcall_k(c, FCMP, 0x089F3874u, c->r[18], c->r[19], C_ONE);
-    if ((int32_t)c->r[2] >= 0) {
+    if ((int32_t)RESULT >= 0) {
         /* the integer part's digits, last first */
-        ARG(0) = c->r[18]; c->r[5] = c->r[19];
-        f_089F7C44(c);
+        ARG(0) = c->r[18]; ARG(1) = c->r[19];
+        call(c, f_089F7C44, 0x089F3888u);
         c->r[17] = c->r[3];
-        c->r[16] = c->r[2];
+        c->r[16] = RESULT;
         fcall(c, FSUB, 0x089F38A4u, c->r[18], c->r[19], c->r[16], c->r[17]);
         c->r[19] = c->r[3];
-        c->r[18] = c->r[2];
+        c->r[18] = RESULT;
         c->r[21] = *W(sp + 36);
         for (;;) {
             ARG(0) = (int32_t)c->r[23] < 163;
-            c->r[5] = c->r[23] - 1;
+            ARG(1) = c->r[23] - 1;
             if (ARG(0) == 0) break;
             *W(sp + 68) = c->r[19];
             *W(sp + 64) = c->r[18];
             c->r[19] = *W(CK(C_TEN) + 4);
             c->r[18] = *W(CK(C_TEN));
             fcall(c, f_089F7E9C, 0x089F38E4u, c->r[16], c->r[17], c->r[18], c->r[19]);
-            ARG(0) = c->r[2]; c->r[5] = c->r[3];
-            FTOI(c);
-            ARG(0) = c->r[2] + 0x30;
-            c->r[5] = c->r[21] + c->r[23];
-            *B(c->r[5]) = (uint8_t)ARG(0);
+            ARG(0) = RESULT; ARG(1) = c->r[3];
+            c->r[31] = 0x089F38F0u; FTOI(c);
+            ARG(0) = RESULT + 0x30;
+            ARG(1) = c->r[21] + c->r[23];
+            *B(ARG(1)) = (uint8_t)ARG(0);
             c->r[23]++;
-            ARG(0) = c->r[2]; ITOF(c);
-            fcall(c, FSUB, 0x089F391Cu, c->r[16], c->r[17], c->r[2], c->r[3]);
-            fcall(c, FDIV, 0x089F3930u, c->r[2], c->r[3], c->r[18], c->r[19]);
+            ARG(0) = RESULT; c->r[31] = 0x089F3908u; ITOF(c);
+            fcall(c, FSUB, 0x089F391Cu, c->r[16], c->r[17], RESULT, c->r[3]);
+            fcall(c, FDIV, 0x089F3930u, RESULT, c->r[3], c->r[18], c->r[19]);
             c->r[17] = c->r[3];
-            c->r[16] = c->r[2];
+            c->r[16] = RESULT;
             fcall_k(c, FCMP, 0x089F3950u, c->r[16], c->r[17], C_ONE);
             c->r[19] = *W(sp + 68);
             c->r[18] = *W(sp + 64);
-            if ((int32_t)c->r[2] < 0) { c->r[5] = c->r[23] - 1; break; }
+            if ((int32_t)RESULT < 0) { ARG(1) = c->r[23] - 1; break; }
         }
         /* reversed into place */
-        c->r[6] = 0;
-        ARG(0) = c->r[5];
-        c->r[7] = (int32_t)c->r[6] < (int32_t)ARG(0);
-        if (c->r[7] != 0) {
-            c->r[7] = *W(sp + 36);
+        ARG(2) = 0;
+        ARG(0) = ARG(1);
+        ARG(3) = (int32_t)ARG(2) < (int32_t)ARG(0);
+        if (ARG(3) != 0) {
+            ARG(3) = *W(sp + 36);
             do {
-                c->r[8] = c->r[6] + c->r[7];
-                c->r[7] = c->r[5] + c->r[7];
+                c->r[8] = ARG(2) + ARG(3);
+                ARG(3) = ARG(1) + ARG(3);
                 c->r[9] = (uint32_t)S8(c->r[8]);
-                c->r[10] = (uint32_t)S8(c->r[7]);
-                c->r[5] = ARG(0) - 1;
+                c->r[10] = (uint32_t)S8(ARG(3));
+                ARG(1) = ARG(0) - 1;
                 *B(c->r[8]) = (uint8_t)c->r[10];
-                c->r[6]++;
-                *B(c->r[7]) = (uint8_t)c->r[9];
-                ARG(0) = c->r[5];
-                c->r[7] = (int32_t)c->r[6] < (int32_t)ARG(0);
-                if (c->r[7] == 0) break;
-                c->r[7] = *W(sp + 36);
+                ARG(2)++;
+                *B(ARG(3)) = (uint8_t)c->r[9];
+                ARG(0) = ARG(1);
+                ARG(3) = (int32_t)ARG(2) < (int32_t)ARG(0);
+                if (ARG(3) == 0) break;
+                ARG(3) = *W(sp + 36);
             } while (1);
         }
     }
@@ -335,25 +334,25 @@ SFA_FUNC(089F370C, lib_cvt_double) {
         ARG(0) = 0x66;
         if (c->r[22] == ARG(0)) {
             ARG(0) = *W(sp + 36) + c->r[23];
-            c->r[5] = 0x30;
+            ARG(1) = 0x30;
             c->r[23]++;
             *B(ARG(0)) = '0';
         } else {
             fcall_k(c, FCMP, 0x089F39D0u, c->r[18], c->r[19], C_ZERO);
-            if (c->r[2] != 0) {
+            if (RESULT != 0) {
                 /* a fraction: its exponent, scaled by ten while under one */
                 c->r[17] = *W(CK(C_TEN) + 4);
                 c->r[16] = *W(CK(C_TEN));
                 fcall(c, FMUL, 0x089F39F8u, c->r[18], c->r[19], c->r[16], c->r[17]);
-                c->r[5] = c->r[3];
-                ARG(0) = c->r[2];
+                ARG(1) = c->r[3];
+                ARG(0) = RESULT;
                 c->r[21] = *W(sp + 40);
                 for (;;) {
-                    c->r[19] = c->r[5];
+                    c->r[19] = ARG(1);
                     c->r[18] = ARG(0);
-                    fcall_k(c, FCMP, 0x089F3A1Cu, ARG(0), c->r[5], C_ONE);
+                    fcall_k(c, FCMP, 0x089F3A1Cu, ARG(0), ARG(1), C_ONE);
                     {
-                        int done = (int32_t)c->r[2] >= 0;
+                        int done = (int32_t)RESULT >= 0;
                         ARG(0) = c->r[21] - 1;
                         if (done) break;
                     }
@@ -365,17 +364,17 @@ SFA_FUNC(089F370C, lib_cvt_double) {
                     }
                     c->r[21] -= 1;
                     fcall(c, FMUL, 0x089F3A48u, c->r[18], c->r[19], c->r[16], c->r[17]);
-                    c->r[5] = c->r[3];
-                    ARG(0) = c->r[2];
+                    ARG(1) = c->r[3];
+                    ARG(0) = RESULT;
                 }
                 *W(sp + 40) = ARG(0);
             }
             fcall_k(c, FCMP, 0x089F3A70u, c->r[18], c->r[19], C_ONE);
-            if ((int32_t)c->r[2] >= 0) {
+            if ((int32_t)RESULT >= 0) {
                 c->r[20] += 1;
                 fcall_k(c, FDIV, 0x089F3A90u, c->r[18], c->r[19], C_TEN);
                 c->r[19] = c->r[3];
-                c->r[18] = c->r[2];
+                c->r[18] = RESULT;
             }
         }
     }
@@ -385,11 +384,11 @@ SFA_FUNC(089F370C, lib_cvt_double) {
     fcall_k(c, FMUL, 0x089F3AD0u, c->r[18], c->r[19], C_TEN);
     ARG(0) = *W(sp + 40);
     *W(sp + 28) = c->r[3];
-    *W(sp + 24) = c->r[2];
+    *W(sp + 24) = RESULT;
     if ((int32_t)ARG(0) >= 0) {
-        c->r[5] = 0x66;
+        ARG(1) = 0x66;
         *B(sp + 52) = (uint8_t)c->r[22];
-        if (c->r[22] != c->r[5]) c->r[30] = c->r[20] + 1;
+        if (c->r[22] != ARG(1)) c->r[30] = c->r[20] + 1;
         else {
             c->r[30] = 1;
             if ((int32_t)ARG(0) > 0) c->r[30] = ARG(0);
@@ -397,11 +396,11 @@ SFA_FUNC(089F370C, lib_cvt_double) {
         }
     }
     *W(sp + 32) = c->r[30];
-    c->r[6] = 0x08AE0000u;
+    ARG(2) = 0x08AE0000u;
     fcall(c, FMUL, 0x089F3B24u, *W(CK(C_K5)), *W(CK(C_K5) + 4), *W(CK(C_TEN)), *W(CK(C_TEN) + 4));
     ARG(0) = c->r[30] + 1;
     c->r[17] = c->r[3];
-    c->r[16] = c->r[2];
+    c->r[16] = RESULT;
     c->r[18] = (int32_t)c->r[23] < (int32_t)c->r[30];
     *W(sp + 44) = ARG(0);
     for (;;) {
@@ -409,37 +408,37 @@ SFA_FUNC(089F370C, lib_cvt_double) {
         c->r[21] = *W(sp + 28);
         c->r[20] = *W(sp + 24);
         *W(sp + 76) = c->r[18];
-        ARG(0) = c->r[20]; c->r[5] = c->r[21];
-        FTOI(c);
-        c->r[22] = c->r[2];
-        ARG(0) = c->r[22]; ITOF(c);
-        fcall(c, FSUB, 0x089F3B74u, c->r[20], c->r[21], c->r[2], c->r[3]);
+        ARG(0) = c->r[20]; ARG(1) = c->r[21];
+        c->r[31] = 0x089F3B54u; FTOI(c);
+        c->r[22] = RESULT;
+        ARG(0) = c->r[22]; c->r[31] = 0x089F3B60u; ITOF(c);
+        fcall(c, FSUB, 0x089F3B74u, c->r[20], c->r[21], RESULT, c->r[3]);
         c->r[23] = *W(sp + 72);
         ARG(0) = *W(sp + 76);
         c->r[19] = c->r[3];
         c->r[21] = c->r[17];
-        c->r[18] = c->r[2];
+        c->r[18] = RESULT;
         c->r[20] = c->r[16];
         if (ARG(0) == 0) { ARG(0) = 0x08AE0000u; break; }
         fcall(c, FCMP, 0x089F3BA4u, c->r[16], c->r[17], c->r[18], c->r[19]);
         ARG(0) = 0x08AE0000u;
-        if ((int32_t)c->r[2] > 0) break;                 /* within the error of 0 */
+        if ((int32_t)RESULT > 0) break;                 /* within the error of 0 */
         fcall(c, FSUB, 0x089F3BC4u, *W(CK(C_ONE)), *W(CK(C_ONE) + 4), c->r[16], c->r[17]);
-        fcall(c, FCMP, 0x089F3BD8u, c->r[18], c->r[19], c->r[2], c->r[3]);
+        fcall(c, FCMP, 0x089F3BD8u, c->r[18], c->r[19], RESULT, c->r[3]);
         ARG(0) = 0x08AE0000u;
-        if ((int32_t)c->r[2] > 0) break;                 /* within the error of 1 */
+        if ((int32_t)RESULT > 0) break;                 /* within the error of 1 */
         ARG(0) = *W(sp + 36) + c->r[23];
-        c->r[5] = c->r[22] + 0x30;
-        *B(ARG(0)) = (uint8_t)c->r[5];
+        ARG(1) = c->r[22] + 0x30;
+        *B(ARG(0)) = (uint8_t)ARG(1);
         c->r[17] = *W(CK(C_TEN) + 4);
         c->r[16] = *W(CK(C_TEN));
         c->r[23]++;
         fcall(c, FMUL, 0x089F3C14u, c->r[18], c->r[19], c->r[16], c->r[17]);
         *W(sp + 28) = c->r[3];
-        *W(sp + 24) = c->r[2];
+        *W(sp + 24) = RESULT;
         fcall(c, FMUL, 0x089F3C30u, c->r[20], c->r[21], c->r[16], c->r[17]);
         c->r[17] = c->r[3];
-        c->r[16] = c->r[2];
+        c->r[16] = RESULT;
         c->r[18] = (int32_t)c->r[23] < (int32_t)c->r[30];
     }
     /* the last digit rounded, then zeroes to the precision */
@@ -448,36 +447,36 @@ SFA_FUNC(089F370C, lib_cvt_double) {
     c->r[17] = *W(sp + 40);
     c->r[20] = (uint32_t)S8(sp + 52);
     c->r[21] = 0x66;
-    if ((int32_t)c->r[2] >= 0) c->r[22] += 1;
+    if ((int32_t)RESULT >= 0) c->r[22] += 1;
     ARG(0) = *W(sp + 36) + c->r[23];
-    c->r[5] = c->r[22] + 0x30;
+    ARG(1) = c->r[22] + 0x30;
     c->r[22] = c->r[23] + 1;
     c->r[23] = c->r[22];
-    *B(ARG(0)) = (uint8_t)c->r[5];
+    *B(ARG(0)) = (uint8_t)ARG(1);
     ARG(0) = (int32_t)c->r[30] < (int32_t)c->r[23];
     {
         int full = ARG(0) != 0;
         ARG(0) = 0x30;
         if (!full) {
-            c->r[5] = *W(sp + 36);
-            c->r[6] = c->r[5] + c->r[22];
+            ARG(1) = *W(sp + 36);
+            ARG(2) = ARG(1) + c->r[22];
             do {
                 c->r[22] = c->r[23] + 1;
                 c->r[23] = c->r[22];
-                *B(c->r[6]) = '0';
-                c->r[6] = (int32_t)c->r[30] < (int32_t)c->r[23];
-                int more = c->r[6] == 0;
-                c->r[6] = c->r[5] + c->r[22];
+                *B(ARG(2)) = '0';
+                ARG(2) = (int32_t)c->r[30] < (int32_t)c->r[23];
+                int more = ARG(2) == 0;
+                ARG(2) = ARG(1) + c->r[22];
                 if (!more) break;
             } while (1);
         }
     }
     c->r[18] = *W(sp + 44);
-    ARG(0) = *W(sp + 36); c->r[5] = c->r[18];
-    f_089F35A0(c);               /* round; 0 for a carry out */
-    if (c->r[2] == 0) {
+    ARG(0) = *W(sp + 36); ARG(1) = c->r[18];
+    call(c, f_089F35A0, 0x089F3CC4u);               /* round; 0 for a carry out */
+    if (RESULT == 0) {
         ARG(0) = *W(sp + 36);
-        c->r[5] = 0x31;
+        ARG(1) = 0x31;
         *B(ARG(0)) = '1';
         c->r[16] = c->r[18];
         c->r[17] += 1;
@@ -486,95 +485,95 @@ SFA_FUNC(089F370C, lib_cvt_double) {
     if (ARG(0) == 0) c->r[16] -= 1;
     else {
         /* the point, after the integer digits (one for an exponent format) */
-        c->r[5] = 1;
-        if (c->r[20] == c->r[21] && (int32_t)c->r[17] > 0) c->r[5] = c->r[17];
+        ARG(1) = 1;
+        if (c->r[20] == c->r[21] && (int32_t)c->r[17] > 0) ARG(1) = c->r[17];
         ARG(0) = c->r[16];
-        c->r[7] = (int32_t)c->r[5] < (int32_t)ARG(0);
-        c->r[6] = *W(sp + 36);
-        if (c->r[7] != 0) {
-            c->r[7] = ARG(0) + c->r[6];
+        ARG(3) = (int32_t)ARG(1) < (int32_t)ARG(0);
+        ARG(2) = *W(sp + 36);
+        if (ARG(3) != 0) {
+            ARG(3) = ARG(0) + ARG(2);
             do {
-                c->r[8] = (uint32_t)S8(c->r[7] - 1);
+                c->r[8] = (uint32_t)S8(ARG(3) - 1);
                 ARG(0) -= 1;
-                *B(c->r[7]) = (uint8_t)c->r[8];
-                c->r[7] = (int32_t)c->r[5] < (int32_t)ARG(0);
-                int more = c->r[7] != 0;
-                c->r[7] = ARG(0) + c->r[6];
+                *B(ARG(3)) = (uint8_t)c->r[8];
+                ARG(3) = (int32_t)ARG(1) < (int32_t)ARG(0);
+                int more = ARG(3) != 0;
+                ARG(3) = ARG(0) + ARG(2);
                 if (!more) break;
             } while (1);
         }
-        ARG(0) = c->r[6] + c->r[5];
-        c->r[5] = 0x2E;
+        ARG(0) = ARG(2) + ARG(1);
+        ARG(1) = 0x2E;
         *B(ARG(0)) = '.';
     }
     ARG(0) = *W(sp + 60);
     *W(sp + 32) = c->r[16];
     if (ARG(0) != 0) {
         /* trailing zeroes off, and a point left last */
-        c->r[7] = *W(sp + 32);
+        ARG(3) = *W(sp + 32);
         c->r[8] = *W(sp + 36);
         ARG(0) = 0x30;
-        c->r[6] = (uint32_t)S8(c->r[8] + c->r[7]);
-        c->r[5] = 0x2E;
-        while (c->r[7] != 0 && c->r[6] == ARG(0)) {
-            c->r[7] -= 1;
-            c->r[6] = (uint32_t)S8(c->r[8] + c->r[7]);
+        ARG(2) = (uint32_t)S8(c->r[8] + ARG(3));
+        ARG(1) = 0x2E;
+        while (ARG(3) != 0 && ARG(2) == ARG(0)) {
+            ARG(3) -= 1;
+            ARG(2) = (uint32_t)S8(c->r[8] + ARG(3));
         }
-        *W(sp + 32) = c->r[7];
-        if (c->r[6] == c->r[5]) {
+        *W(sp + 32) = ARG(3);
+        if (ARG(2) == ARG(1)) {
             ARG(0) = *W(sp + 32) - 1;
             *W(sp + 32) = ARG(0);
         }
     }
     c->r[16] = *W(sp + 32);
-    c->r[5] = *W(sp + 36);
+    ARG(1) = *W(sp + 36);
     if (c->r[20] == c->r[21]) {
-        ARG(0) = c->r[5] + c->r[16];
+        ARG(0) = ARG(1) + c->r[16];
         *B(ARG(0) + 1) = 0;
         goto out;
     }
     /* the exponent: its letter, sign and at least two digits */
     ARG(0) = c->r[16] + 1;
-    c->r[6] = c->r[5] + ARG(0);
-    *B(c->r[6]) = (uint8_t)c->r[20];
+    ARG(2) = ARG(1) + ARG(0);
+    *B(ARG(2)) = (uint8_t)c->r[20];
     {
         int neg = (int32_t)c->r[17] < 0;
         ARG(0) += 1;
         if (!neg) {
-            c->r[6] = 0x2B;
-            c->r[7] = c->r[5] + ARG(0);
-            *B(c->r[7]) = '+';
+            ARG(2) = 0x2B;
+            ARG(3) = ARG(1) + ARG(0);
+            *B(ARG(3)) = '+';
             ARG(0) += 1;
             if (c->r[17] != 0) c->r[17] -= 1;
-            c->r[6] = (int32_t)c->r[17] < 10;
-            int one_digit = c->r[6] != 0;
-            c->r[6] = 0x30;
+            ARG(2) = (int32_t)c->r[17] < 10;
+            int one_digit = ARG(2) != 0;
+            ARG(2) = 0x30;
             if (one_digit) {
-                c->r[7] = c->r[5] + ARG(0);
-                *B(c->r[7]) = '0';
+                ARG(3) = ARG(1) + ARG(0);
+                *B(ARG(3)) = '0';
                 ARG(0) += 1;
             }
         } else {
-            c->r[6] = 0x2D;
+            ARG(2) = 0x2D;
             if ((int32_t)c->r[17] < 0) {
-                c->r[7] = c->r[5] + ARG(0);
-                *B(c->r[7]) = '-';
-                c->r[6] = (int32_t)c->r[17] < -9;
-                int two = c->r[6] != 0;
+                ARG(3) = ARG(1) + ARG(0);
+                *B(ARG(3)) = '-';
+                ARG(2) = (int32_t)c->r[17] < -9;
+                int two = ARG(2) != 0;
                 ARG(0) += 1;
                 if (!two) {
-                    c->r[6] = 0x30;
-                    c->r[7] = c->r[5] + ARG(0);
-                    *B(c->r[7]) = '0';
+                    ARG(2) = 0x30;
+                    ARG(3) = ARG(1) + ARG(0);
+                    *B(ARG(3)) = '0';
                     ARG(0) += 1;
                 }
                 c->r[17] = 0 - c->r[17];
             }
         }
     }
-    c->r[5] += ARG(0);
-    ARG(0) = c->r[17]; c->r[6] = 10;
-    f_089F3670(c);
+    ARG(1) += ARG(0);
+    ARG(0) = c->r[17]; ARG(2) = 10;
+    call(c, f_089F3670, 0x089F3E28u);
 out:
     c->r[2] = *W(sp + 48);
     c->r[16] = *W(sp + 80);

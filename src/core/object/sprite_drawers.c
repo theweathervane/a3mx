@@ -72,7 +72,7 @@ static void draw_picture(Cpu *c, gaddr ds, gaddr sp, gaddr pic, gaddr list, int 
                            : (wide & EDGES_LEFT_ONLY) ? 3 : 1;   /* 4 with sprite_grid_wide_strip 0: the side cells mirrored out */
     for (;;) {
         int more = S16(pic + 10) != 0;
-        c->r[4] = ds; c->r[5] = sp; c->r[6] = pic; c->r[7] = list; c->r[8] = 0;
+        ARG(0) = ds; ARG(1) = sp; ARG(2) = pic; ARG(3) = list; c->r[8] = 0;
         f_0880E150(c);
         if (!more) break;
         pic += 12;

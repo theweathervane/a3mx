@@ -4,6 +4,7 @@
  * (s16 x at +512, y at +768) and the facing (u8 at +1024).
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 #define F_FACING    11
@@ -42,7 +43,7 @@ static void trail_step(Cpu *c, int n, gaddr place, gaddr trail) {
     }
     uint16_t *frame = guest_ptr(place);
     *frame = (uint16_t)((*frame + 1) & 0x7F);
-    c->r[4] = f; c->r[5] = trail; c->r[6] = *frame; c->r[7] = *frame;
+    ARG(0) = f; ARG(1) = trail; ARG(2) = *frame; ARG(3) = *frame;
     f_0882D95C(c);
 }
 SFA_FUNC(0882D6FC, fighter_1_trail_step) { c->r[29] -= 0x20; trail_step(c, 0, TRAIL_FRAME_1, ARG(0)); c->r[29] += 0x20; }
@@ -116,9 +117,9 @@ SFA_FUNC(0887CF24, three_trails) {
     uint32_t w = ARG(1);
     if (S8(owner + F_OFF_80) != 0) return;
     ARG(0) = (uint32_t)(int32_t)S8(owner + 337); f_0887CAD0(c);
-    uint32_t side_value = c->r[2];
+    uint32_t side_value = RESULT;
     f_0887CB3C(c);
-    if (c->r[2] == 0) return;
+    if (RESULT == 0) return;
     for (uint32_t i = 0; i < 3; i++) {
         gaddr p = *W(*W(TRAIL_OBJECTS + i * 4));
         ARG(0) = owner; ARG(1) = p; ARG(2) = 2; f_0887CC00(c);
@@ -146,11 +147,11 @@ SFA_FUNC(0882D684, lists_3ca8_reset) {
     c->r[16] = 0x09523CA8u;
     *W(c->r[29] + 20) = c->r[31];
     ARG(0) = c->r[16];
-    f_0882D794(c);
+    call(c, f_0882D794, 0x0882D6A0u);
     ARG(0) = c->r[16] + 0x480;
-    f_0882D82C(c);
+    call(c, f_0882D82C, 0x0882D6A8u);
     ARG(0) = c->r[16] + 0x900;
-    f_0882D8C4(c);
+    call(c, f_0882D8C4, 0x0882D6B0u);
     c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }

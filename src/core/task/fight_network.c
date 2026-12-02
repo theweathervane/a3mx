@@ -54,15 +54,15 @@ static int handle_packets(Cpu *c, gaddr frame) {
     int all = 1;
     gaddr cursor = frame + 16;
     f_088DD3DC(c);
-    *W(cursor) = c->r[2];
+    *W(cursor) = RESULT;
     for (;;) {
-        c->r[4] = cursor; f_088DD418(c);
-        gaddr packet = c->r[2];
+        ARG(0) = cursor; f_088DD418(c);
+        gaddr packet = RESULT;
         if (packet == 0) break;
         gaddr fn = *W(PACKET_HANDLERS + *H(packet + 212) * 4u);
-        c->r[4] = NET; c->r[5] = packet; c->r[6] = fn;
+        ARG(0) = NET; ARG(1) = packet; ARG(2) = fn;
         rt_call_indirect(c, fn);
-        all &= (int)c->r[2];
+        all &= (int)RESULT;
     }
     return all;
 }
@@ -130,7 +130,7 @@ static void text_steps(Cpu *c, gaddr g) {
         if (S8(g + G_BUSY) != 0) break;
         if (!FCMP(F(TEXT_FADE), 0.0f, 2)) {
             *B(t + TX_BUSY) = 1;
-            c->r[4] = 1;   /* as the original leaves it */
+            ARG(0) = 1;   /* as the original leaves it */
             f_0880ABD4(c);
         }
         CALL0(f_088099D4);
@@ -287,7 +287,7 @@ SFA_FUNC(088E938C, link_fighter_again) {
     *B(fighter + 341) = 0;
     if (flag != 0 && S8(fighter + 775) == 2) *B(fighter + 373) = 1;
     f_088D7DB8(c);
-    if (c->r[2] != 0 && S16(0x08E75910u + 22) == 1) {
+    if (RESULT != 0 && S16(0x08E75910u + 22) == 1) {
         *B(fighter + 451) = 0;
         *H(fighter + 426) = 0;
         *B(fighter + 374) = 0;

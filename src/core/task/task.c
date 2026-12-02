@@ -4,6 +4,7 @@
  * the PSP.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../psp_os.h"
 #include "task.h"
 
@@ -217,7 +218,7 @@ static void screens_task(Cpu *c) {
     *B(SCREENS_ON) = 1;
     for (;;) {
         gaddr fn = W(SCREEN_TABLE)[*H(SCREEN)];
-        c->r[4] = fn;
+        ARG(0) = fn;
         rt_call_indirect(c, fn);
         if (*H(SCREEN) < 5) {
             CALL5(f_0880A6CC, LOADING_TEXT, 2, 0x50, 0x68, 4);
@@ -291,7 +292,7 @@ SFA_FUNC(088055BC, workers_stop) {
         if (ARG(0) != 0) {
             ARG(0) = *W(c->r[16] + 8);
             *H(c->r[16]) = 0;
-            hle_sceKernelTerminateDeleteThread(c);
+            call(c, hle_sceKernelTerminateDeleteThread, 0x088055F0u);
         }
         c->r[17] += 1;
         ARG(0) = c->r[17] < 8u;
@@ -316,26 +317,24 @@ void hle_sceKernelExitGame(Cpu *c);
 /* The game's exit: waits (10 ms steps) while 0x089E3E9C is busy or 0x08808408 holds, then
  * 0x088D7EDC, 0x089E3FC8, the font shutdown, 0x08A02DE8 1 and sceKernelExitGame. */
 SFA_FUNC(08804A88, game_exit) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
+    frame_ra_in(c);
     for (;;) {
-        f_089E3E9C(c);
-        if (c->r[2] == 0) {
-            f_08808408(c);
-            if (c->r[2] == 0) break;
+        call(c, f_089E3E9C, 0x08804A98u);
+        if (RESULT == 0) {
+            call(c, f_08808408, 0x08804AA8u);
+            if (RESULT == 0) break;
         }
-        ARG(0) = 0x2710; hle_sceKernelDelayThreadCB(c);
+        ARG(0) = 0x2710; call(c, hle_sceKernelDelayThreadCB, 0x08804AB8u);
     }
-    f_088D7EDC(c);
-    f_089E3FC8(c);
-    f_089E4D54(c);
+    call(c, f_088D7EDC, 0x08804AC8u);
+    call(c, f_089E3FC8, 0x08804AD0u);
+    call(c, f_089E4D54, 0x08804AD8u);
     ARG(0) = 1;
     ARG(1) = 0x08A00000u;
     *W(0x08A02DE8u) = 1;
-    hle_sceKernelExitGame(c);
+    call(c, hle_sceKernelExitGame, 0x08804AE8u);
     c->r[2] = 0;
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    frame_out(c);
 }
 
 
@@ -354,60 +353,60 @@ void hle_sceKernelWakeupThread(Cpu *c);
  * The loop ends at the table end. */
 SFA_FUNC(08805450, boot_task_loop) {
     uint32_t cur = c->r[22] + 23616;
-    ARG(0) = *H(c->r[5] + 2);
+    ARG(0) = *H(ARG(1) + 2);
     goto countdown;
     for (;;) {
-        ARG(0) = *H(c->r[5]);
-        c->r[6] = (int32_t)ARG(0) < 3;
-        if (c->r[6] == 0) {
-            if (ARG(0) == c->r[21]) { *H(c->r[5]) = (uint16_t)c->r[20]; goto wake; }
-            ARG(0) = c->r[5] + 0xC;
+        ARG(0) = *H(ARG(1));
+        ARG(2) = (int32_t)ARG(0) < 3;
+        if (ARG(2) == 0) {
+            if (ARG(0) == c->r[21]) { *H(ARG(1)) = (uint16_t)c->r[20]; goto wake; }
+            ARG(0) = ARG(1) + 0xC;
             goto advance;
         }
         {
             int32_t st = (int32_t)ARG(0);
             ARG(0) = st < 2;
             if (st <= 0) goto next;
-            if (ARG(0) == 0) { ARG(0) = *H(c->r[5] + 2); goto countdown; }
+            if (ARG(0) == 0) { ARG(0) = *H(ARG(1) + 2); goto countdown; }
         }
         /* a new task: its thread created and started */
-        *H(c->r[5]) = (uint16_t)c->r[20];
-        c->r[5] = *W(*W(cur) + 4);
-        ARG(0) = c->r[19]; c->r[6] = 0x6B; c->r[7] = c->r[18]; c->r[8] = c->r[17]; c->r[9] = 0;
-        hle_sceKernelCreateThread(c);
+        *H(ARG(1)) = (uint16_t)c->r[20];
+        ARG(1) = *W(*W(cur) + 4);
+        ARG(0) = c->r[19]; ARG(2) = 0x6B; ARG(3) = c->r[18]; c->r[8] = c->r[17]; c->r[9] = 0;
+        call(c, hle_sceKernelCreateThread, 0x0880540Cu);
         ARG(0) = *W(cur);
-        c->r[5] = 0;
-        *W(ARG(0) + 8) = c->r[2];
+        ARG(1) = 0;
+        *W(ARG(0) + 8) = RESULT;
         ARG(0) = *W(*W(cur) + 8);
-        c->r[6] = 0;
-        hle_sceKernelStartThread(c);
-        hle_sceKernelSleepThread(c);
-        ARG(0) = 0; hle_sceKernelCancelWakeupThread(c);
-        c->r[5] = *W(cur);
+        ARG(2) = 0;
+        call(c, hle_sceKernelStartThread, 0x08805428u);
+        call(c, hle_sceKernelSleepThread, 0x08805430u);
+        ARG(0) = 0; call(c, hle_sceKernelCancelWakeupThread, 0x08805438u);
+        ARG(1) = *W(cur);
         goto next;
 countdown:
         ARG(0) -= 1;
-        *H(c->r[5] + 2) = (uint16_t)ARG(0);
+        *H(ARG(1) + 2) = (uint16_t)ARG(0);
         ARG(0) &= 0xFFFF;
         {
             int still = ARG(0) != 0;
-            c->r[5] = *W(cur);
+            ARG(1) = *W(cur);
             if (still) goto next;
         }
-        *H(c->r[5]) = (uint16_t)c->r[20];
+        *H(ARG(1)) = (uint16_t)c->r[20];
 wake:
         ARG(0) = *W(*W(cur) + 8);
-        hle_sceKernelWakeupThread(c);
-        hle_sceKernelSleepThread(c);
-        ARG(0) = 0; hle_sceKernelCancelWakeupThread(c);
-        c->r[5] = *W(cur);
+        call(c, hle_sceKernelWakeupThread, 0x08805478u);
+        call(c, hle_sceKernelSleepThread, 0x08805480u);
+        ARG(0) = 0; call(c, hle_sceKernelCancelWakeupThread, 0x08805488u);
+        ARG(1) = *W(cur);
 next:
-        ARG(0) = c->r[5] + 0xC;
+        ARG(0) = ARG(1) + 0xC;
 advance:
         *W(cur) = ARG(0);
         ARG(0) = ARG(0) < c->r[16];
         if (ARG(0) == 0) break;
-        c->r[5] = *W(cur);
+        ARG(1) = *W(cur);
     }
     uint32_t sp = c->r[29];
     c->r[16] = *W(sp + 32);

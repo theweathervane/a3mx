@@ -188,7 +188,7 @@ static void network_text(Cpu *c) {
 static void network_step(Cpu *c, gaddr battle) {
     if (*W(NET_STEP) == 0 || S8(battle + B_SKIP) != 0) return;
     gaddr fn = W(NET_STEPS)[*B(NET_STEP + 22)];
-    c->r[4] = NET_STEP; c->r[5] = NET_STEP;
+    ARG(0) = NET_STEP; ARG(1) = NET_STEP;
     rt_call_indirect(c, fn);
 }
 
@@ -196,7 +196,7 @@ static void network_step(Cpu *c, gaddr battle) {
 static void stage_effect(Cpu *c) {
     if (*B(STAGE_FX) == 0) return;
     gaddr fn = W(STAGE_FX_STEPS)[*B(STAGE_FX + 2)];
-    c->r[4] = STAGE_FX; c->r[5] = fn;
+    ARG(0) = STAGE_FX; ARG(1) = fn;
     rt_call_indirect(c, fn);
 }
 
@@ -396,7 +396,7 @@ static void fight_setup(Cpu *c, gaddr g, gaddr battle) {
 /* The fight's screens after 0, from their table. */
 static void fight_screen(Cpu *c, gaddr g, gaddr battle) {
     gaddr fn = W(SCREEN_STEPS)[*H(g + 2)];
-    c->r[4] = g; c->r[5] = battle; c->r[6] = fn;
+    ARG(0) = g; ARG(1) = battle; ARG(2) = fn;
     rt_call_indirect(c, fn);
 }
 
@@ -407,18 +407,18 @@ static void fight_screen(Cpu *c, gaddr g, gaddr battle) {
    caller left them; so calls here set exactly what the original sets and leave the rest. */
 static void call_keep(Cpu *c, GuestFunc f) { f(c); }
 #define CALL_KEEP_RESULT(c, f) ((f)(c), (c)->r[2])
-static void call_gb(Cpu *c, GuestFunc f, gaddr g, gaddr battle) { c->r[4] = g; c->r[5] = battle; f(c); }
+static void call_gb(Cpu *c, GuestFunc f, gaddr g, gaddr battle) { ARG(0) = g; ARG(1) = battle; f(c); }
 static void call_table(Cpu *c, gaddr table, uint32_t index, gaddr g, gaddr battle) {
     gaddr fn = W(table)[index];
-    c->r[4] = g; c->r[5] = battle; c->r[6] = fn;
+    ARG(0) = g; ARG(1) = battle; ARG(2) = fn;
     rt_call_indirect(c, fn);
 }
 
 /* 0: by mode: Survival (7) one routine, mode 16 another, the rest a third. */
 static void screen_0(Cpu *c, gaddr g, gaddr battle) {
     int8_t mode = S8(g + G_MODE);
-    c->r[6] = battle;
-    c->r[7] = mode < 8 ? battle : 0x10;
+    ARG(2) = battle;
+    ARG(3) = mode < 8 ? battle : 0x10;
     if (mode == MODE_SURVIVAL) call_gb(c, f_0882BEA0, g, battle);
     else if (mode == MODE_FREE_BATTLE) call_gb(c, f_0883087C, g, battle);
     else call_gb(c, f_08823970, g, battle);
@@ -427,20 +427,20 @@ static void screen_0(Cpu *c, gaddr g, gaddr battle) {
 /* 2, 9: the screen's own steps, from a table. */
 static void screen_2(Cpu *c, gaddr g, gaddr battle) {
     gaddr fn = W(SCREEN_2_STEPS)[*H(g + 4)];
-    c->r[6] = fn;
+    ARG(2) = fn;
     (void)battle;
     rt_call_indirect(c, fn);
 }
 static void screen_9(Cpu *c, gaddr g) {
     gaddr fn = W(SCREEN_9_STEPS)[*H(g + 6)];
-    c->r[6] = fn;
+    ARG(2) = fn;
     rt_call_indirect(c, fn);
 }
 
 /* 3: by mode: 16, 18, a network battle, Survival and mode 6, the rest. */
 static void screen_3(Cpu *c, gaddr g, gaddr battle) {
     int8_t mode = S8(g + G_MODE);
-    c->r[6] = 0x10;
+    ARG(2) = 0x10;
     if (mode == MODE_FREE_BATTLE) { call_gb(c, f_0882CD50, g, battle); return; }
     if (mode == MODE_18) { call_gb(c, f_0882D254, g, battle); return; }
     if (CALL_KEEP_RESULT(c, f_088D5E44)) { call_gb(c, f_088E9DD8, g, battle); return; }
@@ -661,7 +661,7 @@ static void round_behaviour(Cpu *c, gaddr g, gaddr battle, gaddr f) {
 /* The round's own step, by its kind (BATTLE + 59). */
 static void round_kind_step(Cpu *c, gaddr battle) {
     gaddr fn = W(ROUND_KINDS)[S8(battle + 59)];
-    c->r[6] = fn;
+    ARG(2) = fn;
     rt_call_indirect(c, fn);
 }
 
@@ -685,7 +685,7 @@ static void fight_start(Cpu *c, gaddr g, gaddr battle) {
     *B(g + 125) = 0;
     *B(battle + 15) = 0;
     *B(FIGHTER_4 + 1) = 0; *B(FIGHTER_3 + 1) = 0; *B(FIGHTER_2 + 1) = 0; *B(FIGHTER_1 + 1) = 0;
-    c->r[4] = FIGHTER_1; c->r[5] = 1;
+    ARG(0) = FIGHTER_1; ARG(1) = 1;
     call_keep(c, f_08821F9C);
     if (CALL_KEEP_RESULT(c, f_088D7C1C) != 0) {
         call_keep(c, f_088E2304);
@@ -705,10 +705,10 @@ static void screen_1(Cpu *c) {
     int table = mode == 0 || mode == MODE_DRAMATIC || mode == MODE_FINAL_BATTLE || mode == MODE_VARIABLE ||
                 mode == MODE_17 || mode == MODE_18;
     if (!table) {
-        c->r[5] = 0x12;
+        ARG(1) = 0x12;
         if (CALL_KEEP_RESULT(c, f_088D7C1C) != 0) {
             mode = S8(g + G_MODE);
-            c->r[4] = (uint32_t)(int32_t)mode; c->r[5] = 1;
+            ARG(0) = (uint32_t)(int32_t)mode; ARG(1) = 1;
             table = mode == 1;
         }
     }
@@ -727,19 +727,19 @@ static void draw_after(Cpu *c, int skip) {
 }
 static void screen_3_steps(Cpu *c, gaddr g) {
     gaddr fn = W(SCREEN_3_STEPS)[*H(g + 4)];
-    c->r[6] = fn;
+    ARG(2) = fn;
     rt_call_indirect(c, fn);
     draw_after(c, 0);
 }
 static void screen_4_steps(Cpu *c, gaddr g, gaddr battle) {
     gaddr fn = W(SCREEN_4_STEPS)[*H(g + 4)];
-    c->r[5] = battle; c->r[6] = fn;
+    ARG(1) = battle; ARG(2) = fn;
     rt_call_indirect(c, fn);
     call_keep(c, f_08837690);
     call_keep(c, f_088379B8);
     call_keep(c, f_08887AFC);
     int8_t kind = S8(battle + 4);
-    c->r[4] = (uint32_t)(int32_t)kind; c->r[5] = 2;
+    ARG(0) = (uint32_t)(int32_t)kind; ARG(1) = 2;
     if (kind != 2) call_keep(c, f_0881DF10);
     call_keep(c, f_0880B6CC);
 }
@@ -756,7 +756,7 @@ static void screen_8(Cpu *c, gaddr g, gaddr battle) {
             return;
         }
         uint16_t sub = *H(g + 6);
-        c->r[6] = sub; c->r[7] = (uint32_t)(int32_t)mode;
+        ARG(2) = sub; ARG(3) = (uint32_t)(int32_t)mode;
         call_gb(c, sub != 0 ? f_08895BD4 : f_0889562C, g, battle);
         return;
     }
@@ -1040,7 +1040,7 @@ static int win_waits(gaddr g, gaddr battle, gaddr *winner) {
 static void win_screen(Cpu *c, gaddr g, gaddr battle) {
     if (*H(g + 8) != 0) {
         gaddr fn = W(WIN_STEPS)[*H(g + 10)];
-        c->r[4] = g; c->r[5] = battle; c->r[6] = fn;
+        ARG(0) = g; ARG(1) = battle; ARG(2) = fn;
         rt_call_indirect(c, fn);
         call_keep(c, f_08837690);
         call_keep(c, f_08887AFC);
@@ -1051,9 +1051,9 @@ static void win_screen(Cpu *c, gaddr g, gaddr battle) {
     }
     gaddr winner = 0;
     if (win_waits(g, battle, &winner)) {
-        c->r[4] = g;
+        ARG(0) = g;
         f_08895B6C(c);
-        c->r[4] = (uint32_t)(int32_t)(int16_t)*H(battle + 102); c->r[5] = 1;
+        ARG(0) = (uint32_t)(int32_t)(int16_t)*H(battle + 102); ARG(1) = 1;
         f_0881CE4C(c);
         call_keep(c, f_0880B6CC);
         call_keep(c, f_08819144);
@@ -1066,12 +1066,12 @@ static void win_screen(Cpu *c, gaddr g, gaddr battle) {
     *H(g + 10) = 0;
     *H(g + 20) = 0;
     *B(g + 43) = 1;
-    c->r[4] = 0x1E; f_08809BE4(c);
+    ARG(0) = 0x1E; f_08809BE4(c);
     call_keep(c, f_08821FC8);
-    c->r[4] = (uint32_t)(int32_t)S8(winner + 338); f_0882E110(c);
-    c->r[4] = (uint32_t)(int32_t)(int16_t)*H(battle + 102); c->r[5] = 1; f_0881CE4C(c);
-    c->r[4] = (uint32_t)(int32_t)S8(winner + 338); c->r[5] = (uint32_t)(int32_t)S8(winner + 376); f_08813AC4(c);
-    c->r[4] = 0x109; f_0887C6E4(c);
+    ARG(0) = (uint32_t)(int32_t)S8(winner + 338); f_0882E110(c);
+    ARG(0) = (uint32_t)(int32_t)(int16_t)*H(battle + 102); ARG(1) = 1; f_0881CE4C(c);
+    ARG(0) = (uint32_t)(int32_t)S8(winner + 338); ARG(1) = (uint32_t)(int32_t)S8(winner + 376); f_08813AC4(c);
+    ARG(0) = 0x109; f_0887C6E4(c);
     call_keep(c, f_0880B6CC);
     call_keep(c, f_08819144);
 }
@@ -1093,7 +1093,7 @@ static void win_screen_sub(Cpu *c, gaddr g, gaddr battle) {
         int16_t left = (int16_t)*H(g + 130);
         if (left != 0) *H(g + 130) = (uint16_t)(left - 1);
         gaddr fn = W(WIN_STEPS_SUB)[*H(g + 10)];
-        c->r[4] = g; c->r[5] = fn;     /* as the original: a1 is the routine, not BATTLE */
+        ARG(0) = g; ARG(1) = fn;     /* as the original: a1 is the routine, not BATTLE */
         rt_call_indirect(c, fn);
         call_keep(c, f_08837690);
         call_keep(c, f_08887AFC);
@@ -1105,11 +1105,11 @@ static void win_screen_sub(Cpu *c, gaddr g, gaddr battle) {
     int waits = S8(battle + 79) != 0 || S8(battle + 61) != 0 || (S8(battle + 17) | S8(battle + 159)) != 0 ||
                 mode == MODE_TRAINING || mode == MODE_17 || mode == MODE_18 || S8(g + 146) != 0;
     if (waits) {
-        c->r[4] = g; f_08896190(c);
+        ARG(0) = g; f_08896190(c);
         call_keep(c, f_0880B6CC);
         camera_hold();
         call_keep(c, f_088967C4);
-        c->r[4] = (uint32_t)(int32_t)(int16_t)*H(battle + 102); c->r[5] = 1; f_0881CEF4(c);
+        ARG(0) = (uint32_t)(int32_t)(int16_t)*H(battle + 102); ARG(1) = 1; f_0881CEF4(c);
         call_keep(c, f_08819144);
         return;
     }
@@ -1124,9 +1124,9 @@ static void win_screen_sub(Cpu *c, gaddr g, gaddr battle) {
     *W(CAMERA + 136) = 0xFFE1E1E2u;
     *W(CAMERA + 144) = 0x0001E1E1u;
     camera_hold();
-    c->r[4] = ((uint32_t)(int32_t)(int16_t)*H(BATTLE + 102) << 3) + 0xD9; c->r[5] = 10; c->r[6] = 8;
+    ARG(0) = ((uint32_t)(int32_t)(int16_t)*H(BATTLE + 102) << 3) + 0xD9; ARG(1) = 10; ARG(2) = 8;
     f_088969BC(c);
-    c->r[4] = (uint32_t)(int32_t)(int16_t)*H(battle + 102); c->r[5] = 0; f_0881CEF4(c);
+    ARG(0) = (uint32_t)(int32_t)(int16_t)*H(battle + 102); ARG(1) = 0; f_0881CEF4(c);
     call_keep(c, f_08837690);
     call_keep(c, f_08887AFC);
     call_keep(c, f_0880B6CC);
@@ -1272,7 +1272,7 @@ static void screen_11(Cpu *c, gaddr g, gaddr battle) {
         int16_t left = (int16_t)*H(g + 130);
         if (left != 0) *H(g + 130) = (uint16_t)(left - 1);
         gaddr fn = W(SCREEN_11_STEPS)[*H(g + 6)];
-        c->r[4] = g; c->r[5] = battle; c->r[6] = battle; c->r[7] = fn;
+        ARG(0) = g; ARG(1) = battle; ARG(2) = battle; ARG(3) = fn;
         rt_call_indirect(c, fn);
         call_keep(c, f_08837690);
         call_keep(c, f_088379B8);
@@ -1335,7 +1335,7 @@ static void cpu_fighter(Cpu *c, gaddr g, gaddr battle, gaddr f) {
     if (S8(g + G_MODE) == MODE_FINAL_BATTLE && ((uint32_t)(int32_t)S8(g + G_CHOSEN_BY) & (1u << (S8(f + F_SLOT) & 31))) == 0) return;
     if (S8(f + F_HUMAN) != 0) return;
     gaddr fn = W(CPU_ROUTINES)[S8(f + F_CPU_ROUTINE)];
-    c->r[4] = g; c->r[5] = battle; c->r[6] = f;
+    ARG(0) = g; ARG(1) = battle; ARG(2) = f;
     rt_call_indirect(c, fn);
 }
 
@@ -1793,13 +1793,13 @@ wait:
 again:
         f_088E3550(c);
         ARG(0) = (uint32_t)S8(g + 89);
-        if (c->r[2] != 0) {
+        if (RESULT != 0) {
             int held = ARG(0) != 0 || (ARG(0) = (uint32_t)S8(g + 138)) != 0 || (ARG(0) = (uint32_t)S8(g + 145)) != 0;
             ARG(0) = g;
             if (!held) {
-                c->r[5] = (uint32_t)*B(g + 32) + 1;
-                *B(g + 32) = (uint8_t)c->r[5];
-                c->r[5] = in; f_088235C0(c);
+                ARG(1) = (uint32_t)*B(g + 32) + 1;
+                *B(g + 32) = (uint8_t)ARG(1);
+                ARG(1) = in; f_088235C0(c);
                 f_08820C94(c);
                 ARG(0) = g;
             }
@@ -1813,19 +1813,19 @@ paused_test:
                 *B(g + 32) = (uint8_t)ARG(0);
             }
             ARG(0) = g;
-            c->r[5] = in; f_088235C0(c);
+            ARG(1) = in; f_088235C0(c);
             f_08820C94(c);
             ARG(0) = g;
         }
 work:
-        c->r[5] = in; f_088D7FF4(c);
-        ARG(0) = g; c->r[5] = in; f_088DBC7C(c);
+        ARG(1) = in; f_088D7FF4(c);
+        ARG(0) = g; ARG(1) = in; f_088DBC7C(c);
         ARG(0) = in; f_088E3FF0(c);
         f_088859C8(c);
-        ARG(0) = g; c->r[5] = in; f_08823674(c);
+        ARG(0) = g; ARG(1) = in; f_08823674(c);
         f_088D80D8(c);
         f_088E3550(c);
-        if (c->r[2] != 0) {
+        if (RESULT != 0) {
             if ((ARG(0) = (uint32_t)S8(g + 89)) != 0 || (ARG(0) = (uint32_t)S8(g + 138)) != 0
                 || (ARG(0) = (uint32_t)S8(g + 145)) != 0) goto wait;
             ARG(0) = (uint32_t)S8(g + 36);
@@ -1856,7 +1856,7 @@ SFA_FUNC(088237DC, set_72_from_159) {
     c->r[16] = o; c->r[17] = f;
     f_088D7C4C(c);
     int32_t v;
-    if (c->r[2] != 0 && (v = S8(f + 159)) != 0) *H(o + 72) = (uint16_t)v;
+    if (RESULT != 0 && (v = S8(f + 159)) != 0) *H(o + 72) = (uint16_t)v;
     else *H(o + 72) = 9;
     c->r[16] = s16; c->r[17] = s17;
 }
@@ -1876,7 +1876,7 @@ SFA_FUNC(088BDFBC, reset_and_effects) {
     *H(r + 22) = 0; *H(r + 20) = 0; *H(r + 18) = 0;
     *H(r + 10) = 0; *H(r + 8) = 0; *H(r + 6) = 0;
     c->r[29] -= 0x10;
-    c->r[5] = n; c->r[6] = 0x4B0;
+    ARG(1) = n; ARG(2) = 0x4B0;
     f_0881DF10(c);
     f_088379B8(c);
     *B(0x092E88A0u + 123) = 15;

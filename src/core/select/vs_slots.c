@@ -76,10 +76,10 @@ static void three_sides_setup(Cpu *c, uint32_t a, uint32_t b, uint32_t cc, uint3
     c->r[18] = b;
     c->r[17] = cc;
     ARG(0) = c->r[19];
-    c->r[5] = c->r[18];
+    ARG(1) = c->r[18];
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 32) = c->r[31];
-    c->r[6] = c->r[17]; c->r[31] = base + 0x40; f_088131E0(c);
+    ARG(2) = c->r[17]; c->r[31] = base + 0x40; f_088131E0(c);
     c->r[16] = 0x08E76068u;
     ARG(0) = *B(c->r[16] + 4);
     if (ARG(0) == 0) {
@@ -89,19 +89,19 @@ static void three_sides_setup(Cpu *c, uint32_t a, uint32_t b, uint32_t cc, uint3
         } while (ARG(0) == 0);
     }
     ARG(0) = 0x092F0000u;
-    c->r[5] = (uint32_t)S16(ARG(0) - 30244);
-    c->r[6] = ARG(0) + 0xFFFF89DCu;
+    ARG(1) = (uint32_t)S16(ARG(0) - 30244);
+    ARG(2) = ARG(0) + 0xFFFF89DCu;
     ARG(0) = 0x08E70000u;
-    c->r[7] = (uint32_t)S16(c->r[6] + 2);
-    *H(ARG(0) + 23624) = (uint16_t)c->r[5];
+    ARG(3) = (uint32_t)S16(ARG(2) + 2);
+    *H(ARG(0) + 23624) = (uint16_t)ARG(1);
     ARG(0) += 0x5C48;
-    c->r[5] = (uint32_t)S16(c->r[6] + 4);
-    *H(ARG(0) + 2) = (uint16_t)c->r[7];
-    *H(ARG(0) + 4) = (uint16_t)c->r[5];
+    ARG(1) = (uint32_t)S16(ARG(2) + 4);
+    *H(ARG(0) + 2) = (uint16_t)ARG(3);
+    *H(ARG(0) + 4) = (uint16_t)ARG(1);
     c->r[31] = base + 0x94; f_088158A4(c);
     ARG(0) = c->r[19];
-    c->r[5] = c->r[18];
-    c->r[6] = c->r[17]; c->r[31] = base + 0xA4; f_0881304C(c);
+    ARG(1) = c->r[18];
+    ARG(2) = c->r[17]; c->r[31] = base + 0xA4; f_0881304C(c);
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
     c->r[18] = *W(c->r[29] + 24);

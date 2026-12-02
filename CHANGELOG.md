@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.277.0
+### For players
+- **The third readability pass is under way:** the README and ROADMAP have a new bar for it, "register-level routines rewritten". It started this morning at 0 of 4,776 and is at 2,465 (51.61%). Readable code overall went from 67.86% to 84.47%. Nothing plays or looks different.
+- **Return addresses put back:** the readability moves of 0.244.0 - 0.252.0 had dropped the return address the original sets before a call from 3,557 routines that no scenario reaches; a routine called from them that saves it then left a different value on the stack. They have it back.
+
+### Technical
+- tools/data/third_pass.txt: the 4,776 routines still register-level after the second pass; tools/progress.py counts how many of them now read without register code ("Third pass (functions)" in README / ROADMAP). The batch plan is in C:\_Notes\readability-third-pass-batches.md.
+- snaptest.c: a strict mode (A3MX_SNAP_STRICT=1) in which the stack a routine leaves below sp must match too. Baseline over all 14,881 routines (50 cases each): 8,075 matched in strict mode (C:\_Notes\third-pass-baseline.txt). Every change below was tested against it: a routine that matched still matches. The default test is unchanged.
+- src/core/frames.h: the shared frame and call steps, one definition each (call, call1, call2, ra20_pick, framed_call, wrap, frame_ra_in, frame_in, frame_x_in, frame_s0_s1_in, enter, frame_out, frame_out_ra, frame_s0_out, tail_s0_s1, leave, inc8). 2,084 copies in 75 files that were word for word one of the known variants were replaced by them. Local helpers of other shapes renamed where a name met frames.h: enter_s0_s1 / leave_s0_s1 (screen_steps.c), call_f2 (background.c, camera_frame.c), call_a0 (animators.c, camera_frame.c), call2_back_first (stage_load111.c).
+- The return addresses: each call in a tails-batch routine gets the c->r[31] = 0x...u its pre-tidy text had, matched in order by callee (3,557 routines). Strict test: 2,380 more routines now match the original exactly, none matches less. Two (0x08824DA8, 0x08826F88) crash with it in the snapshot test and keep the call as it was.
+- Rewrites, each shape matched exactly (no early exit that skips closing the frame, the saved registers written nowhere else), each routine strict-tested against the baseline: the s0 frame (frame_x_in / frame_s0_out with a local `o`, 462 routines), the ra frame (frame_ra_in / frame_out, 617), both with early returns that close the frame first (265), the s0 / s1 frame (frame_s0_s1_in / tail_s0_s1 with locals `o` / `p`, 10); then the s0 frame completed after s0 is set or closed over three lines (554), the s0 / s1 frame with s1 set later (frame_s0_s1_keep, set_s1), early returns on their own line and more ra frames (297), and 0x20 frames with s0 / s1 as C locals (frame_s0_save, frame_s0_s1_save; 112 kept: of 241 tried, the 129 that matched less, whose callees save those registers on the stack, and 13 whose s0 / s1 is set only for the code they call kept their text). None matches the original less.
+- The same code written more plainly everywhere: a call with the return address the original sets is call(c, fn, back) (10,941 calls); the argument registers are ARG(n) (c->r[4] - c->r[7]); a read of v0 is RESULT (decomp.h).
+- Readable pass: 12,570 functions without register code (84.47%), 14,881 in named files. Third pass: 2,465 of 4,776 (51.61%).
+- Checked on top of 0.276.0 (feature/ex-mode-menu): parity identical in 38 scenarios.
+
 ## 0.276.0
 ### For players
 - **EX. MODE MENU (new, off by default):** OPTION MODE > EX. SETTING > EX. GAME > **EXTRA MODES** turns it on. L or R on the MODE MENU (purple arrows at both sides) turns to a second page for the project's own modes, and back; Circle there also goes back. Its first tile, **2X DRAMATIC BATTLE** (2X DRAMMATICA in Italian), is greyed and can't be chosen yet, as NETWORK is with VIRTUAL PSPS off; its description sits in the bottom box like the MODE MENU's, in the language chosen. In a translation the title reads EX. and the language's MODE MENU.

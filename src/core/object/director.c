@@ -3,6 +3,7 @@
  * 0x08B027E0 and 0x08B02810, two records holding scroll positions.
  */
 #include "step.h"
+#include "../frames.h"
 
 #define GAME     0x08E75910u
 #define DIRECTOR 0x08B0274Cu
@@ -15,7 +16,7 @@ SFA_FUNC(088A9328, director_clear) { for (uint32_t i = 0; i < 0x64u; i++) *B(DIR
 
 /* The director's handlers, each called with the director. */
 static void run_director(Cpu *c, uint32_t step, gaddr table, uint32_t back) {
-    c->r[4] = DIRECTOR;
+    ARG(0) = DIRECTOR;
     run_step(c, step, table, 5, back);
 }
 SFA_FUNC(088A996C, director_run_2)   { run_director(c, *H(DIRECTOR + 2), 0x08A2C5A4u, 0x088A999Cu); }
@@ -29,7 +30,7 @@ SFA_FUNC(088AB794, director_run_16)  { run_director(c, *B(DIRECTOR + 16), 0x08A2
    table in a1; a 0x10-byte frame): by +4, and by the high bytes of +16 and +22. */
 static void run_by_game(Cpu *c, uint32_t step, gaddr table) {
     gaddr fn = *W(table + step * 4u);
-    c->r[4] = fn; c->r[5] = table;
+    ARG(0) = fn; ARG(1) = table;
     c->r[29] -= 0x10;
     rt_call_indirect(c, fn);
     c->r[29] += 0x10;
@@ -158,7 +159,7 @@ SFA_FUNC(088A9AD8, director_make_row) {
         c->r[16] = (uint32_t)left; c->r[18] = e; c->r[19] = (uint32_t)(int32_t)number;
         ARG(0) = kind; ARG(1) = type;
         f_08822EAC(c);
-        gaddr o = c->r[2];
+        gaddr o = RESULT;
         *B(o) = 1;
         left--;
         *B(o + 78) = (uint8_t)number;
@@ -214,7 +215,7 @@ SFA_FUNC(088A9D58, director_make_every_8th) {
     if (*B(o + 12) == 0) {
         ARG(0) = 0x31; ARG(1) = 1;
         f_08822EAC(c);
-        gaddr made = c->r[2];
+        gaddr made = RESULT;
         if (made != 0) {
             *B(made) = 1;
             uint8_t number = *B(o + 13);
@@ -243,7 +244,7 @@ SFA_FUNC(088AB948, director_make_pair_then_run) {
                 ARG(0) = 7; ARG(1) = k & 0xFF;
                 f_08823338(c);
                 c->r[17] = k + 1;
-                if (c->r[2] == 0) goto done;
+                if (RESULT == 0) goto done;
             }
             *B(o + 92) = 1;
         }
@@ -363,15 +364,12 @@ SFA_FUNC(088AC420, aea8_blank_record) {
     ARG(1) = c->r[29] + 0x20;
     ARG(0) = 1;
     ARG(3) = 0x1E;
-    c->r[8] = 1; f_0880AEA8(c);
+    c->r[8] = 1; call(c, f_0880AEA8, 0x088AC47Cu);
     c->r[31] = *W(c->r[29] + 64);
     c->r[29] += 0x50;
 }
 
 
-
-/* ---------------------------------------------------------------- counters */
-static void inc8(gaddr a) { *B(a) = (uint8_t)(*B(a) + 1); }
 
 /* ---------------------------------------------------------------- fields set */
 static void zero4(gaddr a) { *B(a + 3) = 0; *B(a + 2) = 0; *B(a + 1) = 0; *B(a) = 0; }

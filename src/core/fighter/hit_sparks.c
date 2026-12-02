@@ -4,6 +4,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 void f_0887C65C(Cpu *c);   /* (fighter, x, y): the hit's cue */
@@ -19,7 +20,7 @@ void f_08822EAC(Cpu *c);   /* (list, kind): an object made */
 #define SPARK_LIST     7
 #define SPARK_PLACES   0x08A24798u   /* (dx, dy) s16 pairs by character */
 
-static gaddr spark_made(Cpu *c, uint32_t kind) { ARG(0) = SPARK_LIST; ARG(1) = kind; f_08822EAC(c); return c->r[2]; }
+static gaddr spark_made(Cpu *c, uint32_t kind) { ARG(0) = SPARK_LIST; ARG(1) = kind; f_08822EAC(c); return RESULT; }
 
 /* A spark tied to its fighter, drawn with its picture. */
 static void spark_from(gaddr spark, gaddr fighter, uint8_t shown) {
@@ -33,7 +34,7 @@ static void spark_from(gaddr spark, gaddr fighter, uint8_t shown) {
    On the ground (+73 cleared) the PSP code leaves a0 the last spark and a1 the fighter's picture,
    which callers read; in the air (+73 = -1) the strength-0 sparks are drawn above. */
 static void sparks_by_level(Cpu *c, gaddr fighter, int32_t dx, int32_t dy, uint8_t layer, int ground) {
-    if (ground) { c->r[4] = SPARK_LIST; c->r[5] = 0xFFFFFFFFu; }
+    if (ground) { ARG(0) = SPARK_LIST; ARG(1) = 0xFFFFFFFFu; }
     for (int32_t level = S8(fighter + F_STRENGTH); level >= 0; level--) {
         gaddr spark = spark_made(c, (uint32_t)S8(fighter + F_STRENGTH) & 0xFF);
         if (spark != 0) {
@@ -42,9 +43,9 @@ static void sparks_by_level(Cpu *c, gaddr fighter, int32_t dx, int32_t dy, uint8
             spark_from(spark, fighter, 1);
             *H(spark + 112) = (uint16_t)dx; *H(spark + 114) = (uint16_t)dy;
             if (!ground && S8(fighter + F_STRENGTH) == 0) *B(spark + 4) = 2;
-            if (ground) c->r[5] = *H(fighter + F_PICTURE);
+            if (ground) ARG(1) = *H(fighter + F_PICTURE);
         }
-        if (ground) c->r[4] = spark;
+        if (ground) ARG(0) = spark;
     }
 }
 
@@ -69,7 +70,7 @@ SFA_FUNC(0887FD2C, cue_effects) {
     int32_t dx = S16(SPARK_PLACES + (uint32_t)(who * 4)), dy = S16(SPARK_PLACES + (uint32_t)(who * 4) + 2);
     *H(spark + F_X) = (uint16_t)(facing == 0 ? S16(fighter + F_X) + dx : S16(fighter + F_X) - dx);
     *H(spark + F_Y) = (uint16_t)(S16(fighter + F_Y) + dy);
-    c->r[4] = (uint32_t)dy; c->r[5] = SPARK_PLACES; c->r[6] = (uint32_t)dx; c->r[7] = 1; c->r[9] = facing;
+    ARG(0) = (uint32_t)dy; ARG(1) = SPARK_PLACES; ARG(2) = (uint32_t)dx; ARG(3) = 1; c->r[9] = facing;
     RETURN(1);
 }
 
@@ -132,9 +133,9 @@ SFA_FUNC(08875DBC, fighter_hit_spark) {
         type = *B(pair); count = *B(pair + 1);
     }
     ARG(0) = other; ARG(1) = count; f_08873448(c);
-    count = c->r[2];
+    count = RESULT;
     ARG(0) = EFFECT_LIST; ARG(1) = type; f_08822EAC(c);
-    gaddr spark = c->r[2];
+    gaddr spark = RESULT;
     if (spark == 0) return;
     *B(spark + 119) = (uint8_t)count;
     *W(spark + 88) = fighter;
@@ -161,8 +162,8 @@ SFA_FUNC(0887FF58, spawn_three_7_targets) {
     c->r[29] -= 0x30;
     *W(c->r[29] + 28) = c->r[19];
     *W(c->r[29] + 32) = c->r[20];
-    c->r[20] = (uint32_t)(int32_t)(int16_t)c->r[5];
-    c->r[19] = (uint32_t)(int32_t)(int16_t)c->r[6];
+    c->r[20] = (uint32_t)(int32_t)(int16_t)ARG(1);
+    c->r[19] = (uint32_t)(int32_t)(int16_t)ARG(2);
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 20) = c->r[17];
     *W(c->r[29] + 24) = c->r[18];
@@ -173,20 +174,20 @@ SFA_FUNC(0887FF58, spawn_three_7_targets) {
     c->r[2] = 1;
     do {
         ARG(0) = 7;
-        c->r[5] = 2; f_08822EAC(c);
-        ARG(0) = c->r[2];
+        ARG(1) = 2; call(c, f_08822EAC, 0x0887FF9Cu);
+        ARG(0) = RESULT;
         if (ARG(0) == 0) { c->r[2] = 0; break; }
         *B(ARG(0) + 9) = 0;
         *B(ARG(0) + 12) = *B(c->r[16] + 12);
-        c->r[5] = *B(c->r[16] + 13);
+        ARG(1) = *B(c->r[16] + 13);
         *B(ARG(0) + 73) = 0;
-        *B(ARG(0) + 13) = (uint8_t)c->r[5];
+        *B(ARG(0) + 13) = (uint8_t)ARG(1);
         *B(ARG(0) + 78) = (uint8_t)c->r[18];
         *B(ARG(0) + 14) = *B(c->r[16] + 14);
         c->r[18] -= 1;
-        c->r[5] = *H(c->r[16] + 24);
+        ARG(1) = *H(c->r[16] + 24);
         *H(ARG(0) + 86) = (uint16_t)c->r[17];
-        *H(ARG(0) + 24) = (uint16_t)c->r[5];
+        *H(ARG(0) + 24) = (uint16_t)ARG(1);
         *W(ARG(0) + 88) = c->r[16];
         *H(ARG(0) + 112) = (uint16_t)c->r[20];
         *H(ARG(0) + 114) = (uint16_t)c->r[19];

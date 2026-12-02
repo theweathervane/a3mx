@@ -17,6 +17,7 @@
  * 19 flags at 0x09525DD0 (copied from 0x08A26C77, all on); the cursor skips modes that are off.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../select/slot_tables.h"
 #include "task.h"
 #include "unlocks.h"   /* the Cheats and Unlocks extension's rows (0 without it) */
@@ -142,7 +143,7 @@ static void mode_menu_task(Cpu *c) {
     CALL0(f_0880A39C);
     for (;;) {
         gaddr fn = W(MENU_SCREENS)[*H(g + G_SCREEN)];
-        c->r[4] = g; c->r[5] = STAGE_NUMBER;
+        ARG(0) = g; ARG(1) = STAGE_NUMBER;
         rt_call_indirect(c, fn);
         CALL1(f_088054F0, 1);
     }
@@ -201,7 +202,7 @@ static void screen_press_start(Cpu *c, gaddr g, gaddr stage) {
 /* 2: the menu, by its own step. */
 static void screen_menu(Cpu *c, gaddr g, gaddr stage) {
     gaddr fn = W(MENU_STEPS)[*H(g + G_STEP)];
-    c->r[4] = g; c->r[5] = stage;
+    ARG(0) = g; ARG(1) = stage;
     rt_call_indirect(c, fn);
 }
 
@@ -713,19 +714,19 @@ void f_08813744(Cpu *c); void f_088AC618(Cpu *c);
 SFA_FUNC(08893E40, main_menu_frame) {
     gaddr menu = ARG(0);
     f_088E358C(c);
-    if (c->r[2] != 0) {
+    if (RESULT != 0) {
         uint32_t part = *H(menu + 8);
         if (part == 0) {
             if (S8(GAME + 93) == 0) { ARG(0) = 0; f_088E36B8(c); *H(menu + 8) = (uint16_t)(*H(menu + 8) + 1); }
         } else if (part == 1) {
             ARG(0) = 1; f_088E36EC(c);
-            if (c->r[2] != 0) {
+            if (RESULT != 0) {
                 *H(menu + 8) = 0;
                 uint32_t n4 = *H(menu + 4) + 2u;
                 *H(menu + 4) = (uint16_t)n4;
                 *H(menu + 6) = 0;
                 ARG(0) = n4; f_088D5E44(c);
-                if (c->r[2] != 0) {
+                if (RESULT != 0) {
                     f_088E2304(c);
                     *B(menu + 157) = 1;
                     *B(menu + 33) = 0; *B(menu + 32) = 0; *B(menu + 59) = 0;
@@ -1000,29 +1001,29 @@ void f_088E36EC(Cpu *c);
 SFA_FUNC(08893E78, menu_page_tail_b) {
     ARG(0) = (int32_t)ARG(0) < 2;
     if (ARG(0) != 0) {
-        f_088E36EC(c);
-        if (c->r[2] != 0) {
+        call(c, f_088E36EC, 0x08893EBCu);
+        if (RESULT != 0) {
             ARG(0) = *H(c->r[16] + 4);
             *H(c->r[16] + 8) = 0;
             ARG(0) += 2;
             *H(c->r[16] + 4) = (uint16_t)ARG(0);
             *H(c->r[16] + 6) = 0;
-            f_088D5E44(c);
-            if (c->r[2] != 0) {
-                f_088E2304(c);
+            call(c, f_088D5E44, 0x08893EDCu);
+            if (RESULT != 0) {
+                call(c, f_088E2304, 0x08893EECu);
                 ARG(0) = 1;
                 *B(c->r[16] + 157) = (uint8_t)ARG(0);
                 *B(c->r[16] + 33) = 0;
                 *B(c->r[16] + 32) = 0;
                 *B(c->r[16] + 59) = 0;
             }
-            f_08822600(c);
-            f_0889682C(c);
+            call(c, f_08822600, 0x08893F08u);
+            call(c, f_0889682C, 0x08893F10u);
         }
     }
-    f_08837690(c);
-    f_0883771C(c);
-    f_0880B6CC(c);
+    call(c, f_08837690, 0x08893F18u);
+    call(c, f_0883771C, 0x08893F20u);
+    call(c, f_0880B6CC, 0x08893F28u);
     c->r[16] = *W(c->r[29]);
     c->r[31] = *W(c->r[29] + 4);
     c->r[29] += 0x10;
@@ -1044,28 +1045,28 @@ static void wait_load(Cpu *c, uint32_t ra_wait, uint32_t ra_poll) {
     do {
         ARG(0) = 1; c->r[31] = ra_wait; f_088054F0(c);
         c->r[31] = ra_poll; f_089E32CC(c);
-    } while (c->r[2] == c->r[17]);
+    } while (RESULT == c->r[17]);
 }
 
 /* Tail of a load step in its parent's 0x20 frame (s0 the scene): with a0 1 the loader runs and
  * is waited for, then 0x09523C69 -1, the scene's +4 3 and 0x09525880 0xF; the screen draws
  * (0x08837690, 0x08887AFC, 0x0880B6CC). */
 SFA_FUNC(0888D530, load_then_scene) {
-    c->r[5] = 1;
-    if (ARG(0) == c->r[5]) {
-        f_089E3E00(c);
+    ARG(1) = 1;
+    if (ARG(0) == ARG(1)) {
+        call(c, f_089E3E00, 0x0888D544u);
         wait_load(c, 0x0888D550u, 0x0888D558u);
-        c->r[5] = 0x09523C60u;
+        ARG(1) = 0x09523C60u;
         ARG(0) = 0xFFFFFFFFu;
         *B(0x09523C60u + 9) = 0xFF;
         *H(c->r[16] + 4) = 3;
         ARG(0) = 0xF;
-        c->r[5] = 0x09520000u;
+        ARG(1) = 0x09520000u;
         *B(0x09525880u) = 0xF;
     }
-    f_08837690(c);
-    f_08887AFC(c);
-    f_0880B6CC(c);
+    call(c, f_08837690, 0x0888D58Cu);
+    call(c, f_08887AFC, 0x0888D594u);
+    call(c, f_0880B6CC, 0x0888D59Cu);
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
     c->r[31] = *W(c->r[29] + 24);

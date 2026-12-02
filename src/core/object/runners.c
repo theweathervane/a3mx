@@ -85,7 +85,7 @@ void f_0882D794(Cpu *c);   /* fighter_2_trail_step */
 /* The stage's own routine (0x08A0893C by stage), if it has one. */
 SFA_FUNC(088192C0, stage_routine) {
     gaddr fn = *W(0x08A0893Cu + (uint32_t)S16(BATTLE + BT_STAGE) * 4u);
-    c->r[5] = fn; c->r[6] = 0x08A0893Cu;
+    ARG(1) = fn; ARG(2) = 0x08A0893Cu;
     if (fn == 0) return;
     c->r[29] -= 0x20;
     rt_call_indirect(c, fn);

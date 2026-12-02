@@ -293,6 +293,6 @@ loading:
 SFA_FUNC(08808424, game_pac_load) { RETURN(pac_load(c, ARG(0), c->r[19], c->r[23], PAC_START)); }
 /* Never reached: a1 = s3 & 0x80, then on in the sound kind's case (see the top). */
 SFA_FUNC(08808910, game_pac_load_sound) {
-    c->r[5] = c->r[19] & 0x80;
+    ARG(1) = c->r[19] & 0x80;
     RETURN(pac_load(c, 0, 0, 0, PAC_RESUME_SOUND));
 }

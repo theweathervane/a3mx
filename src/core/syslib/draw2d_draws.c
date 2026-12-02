@@ -11,6 +11,7 @@
  * +24 the pixel kind's group (below), +25, +26 the caller's effect.
  */
 #include "../decomp.h"
+#include "../frames.h"
 
 #include "../guest_mem.h"
 
@@ -179,9 +180,9 @@ SFA_FUNC(089E4F94, strip_256x32_draw) {
     uint32_t depth = ARG(0), x = ARG(1), y = ARG(2), tex = ARG(3), kind = c->r[8];
     if (tex == 0) return;
     ARG(0) = 0x1C; f_089E40C0(c);
-    gaddr rec = c->r[2];
+    gaddr rec = RESULT;
     ARG(0) = 0x40; f_089E40C0(c);
-    gaddr v = c->r[2];
+    gaddr v = RESULT;
     *W(rec) = v;
     for (uint32_t i = 0; i < 4; i++, v += 0x10) {
         *H(v + 8) = (uint16_t)(x + ((i & 1) ? 0x130 : 0x30));
@@ -417,35 +418,35 @@ void f_089E44EC(Cpu *c);
  * (s0..s7, fp and ra kept at +24, 0x40 frame). */
 SFA_FUNC(089E1B34, textured_polygon_queue) {
     c->r[29] -= 0x40;
-    c->r[6] <<= 3;
-    c->r[10] = c->r[6] + c->r[6];
+    ARG(2) <<= 3;
+    c->r[10] = ARG(2) + ARG(2);
     *W(c->r[29] + 48) = c->r[22];
-    c->r[22] = c->r[6] + c->r[10] + 0x08B0C334u;
+    c->r[22] = ARG(2) + c->r[10] + 0x08B0C334u;
     *W(c->r[29] + 44) = c->r[21];
     c->r[21] = *W(c->r[22] + 20);
     *W(c->r[29] + 36) = c->r[19];
-    c->r[19] = c->r[5];
-    c->r[5] = *W(c->r[21] + 24);
+    c->r[19] = ARG(1);
+    ARG(1) = *W(c->r[21] + 24);
     *W(c->r[29] + 32) = c->r[18];
     *W(c->r[29] + 52) = c->r[23];
     c->r[23] = ARG(0);
     c->r[18] = 0xFF000000u;
     *W(c->r[29] + 28) = c->r[17];
-    ARG(0) = (c->r[5] & c->r[18]) >> 24;
+    ARG(0) = (ARG(1) & c->r[18]) >> 24;
     c->r[17] = 0xFF0000;
-    c->r[5] &= c->r[17];
+    ARG(1) &= c->r[17];
     *W(c->r[29] + 56) = c->r[30];
     c->r[30] = (c->r[9] << 4) & 0xFFFF;
     ARG(0) &= 0xFF;
-    c->r[5] = (c->r[5] >> 16) & 0xFF;
+    ARG(1) = (ARG(1) >> 16) & 0xFF;
     *W(c->r[29] + 16) = c->r[8];
-    c->r[6] = (int32_t)ARG(0) < 7;
+    ARG(2) = (int32_t)ARG(0) < 7;
     *W(c->r[29] + 24) = c->r[16];
     *W(c->r[29] + 40) = c->r[20];
     *W(c->r[29] + 60) = c->r[31];
-    *W(c->r[29] + 20) = c->r[7];
+    *W(c->r[29] + 20) = ARG(3);
     int check = 0;
-    if (c->r[6] != 0) {
+    if (ARG(2) != 0) {
         ARG(0) = (int32_t)ARG(0) < 5;
         c->r[20] = 2;
         if (ARG(0) != 0) check = 1; else c->r[20] = 0;
@@ -455,61 +456,61 @@ SFA_FUNC(089E1B34, textured_polygon_queue) {
         if (ARG(0) == 0) check = 1; else c->r[20] = 1;
     }
     if (check) {
-        ARG(0) = c->r[5] & 1;
+        ARG(0) = ARG(1) & 1;
         if (ARG(0) != 0) c->r[20] = 3;
     }
     ARG(0) = 0x1C;
-    f_089E40C0(c);
-    c->r[16] = c->r[2];
+    call(c, f_089E40C0, 0x089E1BFCu);
+    c->r[16] = RESULT;
     ARG(0) = c->r[19] << 4;
-    f_089E40C0(c);
-    c->r[5] = 0;
-    *W(c->r[16]) = c->r[2];
-    c->r[6] = c->r[5] < c->r[19];
-    ARG(0) = c->r[2];
-    if (c->r[6] != 0) {
-        c->r[6] = c->r[23];
+    call(c, f_089E40C0, 0x089E1C08u);
+    ARG(1) = 0;
+    *W(c->r[16]) = RESULT;
+    ARG(2) = ARG(1) < c->r[19];
+    ARG(0) = RESULT;
+    if (ARG(2) != 0) {
+        ARG(2) = c->r[23];
         do {
-            *H(ARG(0) + 8) = (uint16_t)((uint32_t)S16(c->r[6]) + 0x30);
-            *H(ARG(0) + 10) = (uint16_t)((uint32_t)S16(c->r[6] + 2) - 8);
-            c->r[7] = *W(c->r[6] + 12);
-            c->r[8] = (c->r[7] & 0xFF) << 16;
-            c->r[9] = c->r[7] & 0xFF00;
-            c->r[10] = c->r[7] & c->r[17];
+            *H(ARG(0) + 8) = (uint16_t)((uint32_t)S16(ARG(2)) + 0x30);
+            *H(ARG(0) + 10) = (uint16_t)((uint32_t)S16(ARG(2) + 2) - 8);
+            ARG(3) = *W(ARG(2) + 12);
+            c->r[8] = (ARG(3) & 0xFF) << 16;
+            c->r[9] = ARG(3) & 0xFF00;
+            c->r[10] = ARG(3) & c->r[17];
             c->r[8] |= c->r[9];
             c->r[9] = c->r[10] >> 16;
-            c->r[7] &= c->r[18];
-            c->r[7] = c->r[8] | c->r[9] | c->r[7];
-            *W(ARG(0) + 4) = c->r[7];
-            c->r[7] = *H(c->r[6] + 6);
-            c->r[5] += 1;
-            *H(ARG(0)) = (uint16_t)c->r[7];
-            c->r[7] = *H(c->r[6] + 8);
-            c->r[6] += 0x10;
-            *H(ARG(0) + 2) = (uint16_t)c->r[7];
-            c->r[7] = c->r[5] < c->r[19];
+            ARG(3) &= c->r[18];
+            ARG(3) = c->r[8] | c->r[9] | ARG(3);
+            *W(ARG(0) + 4) = ARG(3);
+            ARG(3) = *H(ARG(2) + 6);
+            ARG(1) += 1;
+            *H(ARG(0)) = (uint16_t)ARG(3);
+            ARG(3) = *H(ARG(2) + 8);
+            ARG(2) += 0x10;
+            *H(ARG(0) + 2) = (uint16_t)ARG(3);
+            ARG(3) = ARG(1) < c->r[19];
             ARG(0) += 0x10;
-        } while (c->r[7] != 0);
+        } while (ARG(3) != 0);
     }
     ARG(0) = *W(c->r[21] + 36);
-    c->r[5] = c->r[30] + c->r[30];
+    ARG(1) = c->r[30] + c->r[30];
     *H(c->r[16] + 20) = (uint16_t)ARG(0);
     ARG(0) = *W(c->r[21] + 40);
     *H(c->r[16] + 22) = (uint16_t)ARG(0);
-    ARG(0) = *W(0x09520000u + 24072) + c->r[5];
+    ARG(0) = *W(0x09520000u + 24072) + ARG(1);
     *W(c->r[16] + 4) = ARG(0);
     ARG(0) = *W(c->r[29] + 20);
-    c->r[5] = *W(c->r[22]);
+    ARG(1) = *W(c->r[22]);
     *W(c->r[16] + 12) = ARG(0);
-    *W(c->r[16] + 8) = c->r[5];
+    *W(c->r[16] + 8) = ARG(1);
     *W(c->r[16] + 16) = c->r[19];
     ARG(0) = *W(c->r[29] + 16);
     *B(c->r[16] + 24) = (uint8_t)c->r[20];
     *B(c->r[16] + 25) = 0;
     *B(c->r[16] + 26) = (uint8_t)ARG(0);
     ARG(0) = *H(c->r[23] + 4) & 0xFF;
-    c->r[5] = c->r[16]; c->r[6] = 1;
-    f_089E44EC(c);
+    ARG(1) = c->r[16]; ARG(2) = 1;
+    call(c, f_089E44EC, 0x089E1CE4u);
     c->r[16] = *W(c->r[29] + 24);
     c->r[17] = *W(c->r[29] + 28);
     for (int k = 2; k < 8; k++) c->r[16 + k] = *W(c->r[29] + 24 + 4 * k);
@@ -526,18 +527,16 @@ void f_089E1F78(Cpu *c);
 
 /* (holder): the held texture freed (0x089E06BC) and 0 returned. */
 SFA_FUNC(089E11E4, free_held_texture) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
+    frame_ra_in(c);
     ARG(0) = *W(ARG(0));
-    f_089E06BC(c);
+    call(c, f_089E06BC, 0x089E11F4u);
     c->r[2] = 0;
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    frame_out(c);
 }
 
 /* (tail): the records entered (0x089E1F78), then the shared end 0x089E1D2C. */
 SFA_FUNC(089E1D24, enter_records_tail) {
-    f_089E1F78(c);
+    call(c, f_089E1F78, 0x089E1D2Cu);
     f_089E1D2C(c);
 }
 
@@ -562,9 +561,9 @@ static void record_texture_bind(Cpu *c, uint32_t rec, uint32_t format, uint32_t 
     *W(TEX_LAST) = tex;
     *B(TEX_LAST_FORMAT) = *B(rec + 24);
     ARG(0) = *W(0x08AD7EB8u + ((uint32_t)*B(rec + 25) << 2));
-    c->r[5] = 0; c->r[6] = 0xFF; c->r[7] = 0;
+    ARG(1) = 0; ARG(2) = 0xFF; ARG(3) = 0;
     c->r[31] = ra; f_089E89EC(c);
-    ARG(0) = mode; c->r[5] = *W(rec + 4);
+    ARG(0) = mode; ARG(1) = *W(rec + 4);
     c->r[31] = ra + 0xC; f_089E8A28(c);
 }
 
@@ -575,9 +574,9 @@ static void textured_end(Cpu *c) {
     ARG(0) = 4;
     if (*W(rec + 12) != 0) { f_089E7E34(c); }
     else { f_089E7E8C(c); }
-    c->r[6] = *W(rec + 16);
+    ARG(2) = *W(rec + 16);
     c->r[16] = *W(rec);
-    ARG(0) = 4; c->r[5] = 0x0080011Eu; c->r[7] = 0; c->r[8] = c->r[16];
+    ARG(0) = 4; ARG(1) = 0x0080011Eu; ARG(3) = 0; c->r[8] = c->r[16];
     f_089E8010(c);
     c->r[16] = *W(c->r[29] + 32);
     c->r[31] = *W(c->r[29] + 36);
@@ -593,9 +592,9 @@ static void flagged_end(Cpu *c) {
     if (*W(rec + 12) & 0x40) { f_089E7E34(c); }
     else { f_089E7E8C(c); }
     uint32_t strip = *W(rec + 12) & 0x20;
-    c->r[6] = *W(rec + 16);
+    ARG(2) = *W(rec + 16);
     c->r[16] = *W(rec);
-    ARG(0) = strip ? 5 : 2; c->r[5] = c->r[17]; c->r[7] = 0; c->r[8] = c->r[16];
+    ARG(0) = strip ? 5 : 2; ARG(1) = c->r[17]; ARG(3) = 0; c->r[8] = c->r[16];
     c->r[31] = strip ? 0x089E5510u : 0x089E552Cu; f_089E8010(c);
     c->r[16] = *W(c->r[29] + 32);
     c->r[17] = *W(c->r[29] + 36);
@@ -642,7 +641,7 @@ SFA_FUNC(089E5438, flagged_draw_tail_format1) {
 SFA_FUNC(089E1D14, polygon_queue_flush_then_on) {
     c->r[29] -= 0x10;
     *W(c->r[29]) = c->r[31];
-    f_089E2004(c);
+    call(c, f_089E2004, 0x089E1D24u);
     f_089E1D24(c);
 }
 
@@ -688,7 +687,7 @@ SFA_FUNC(089E47C4, frame_draw) {
     ARG(0) = 2; f_089E7E8C(c);
     f_089E4668(c);
     f_089E7894(c);
-    ARG(0) = (c->r[2] << 8) - (c->r[2] << 4);
+    ARG(0) = (RESULT << 8) - (RESULT << 4);
     ARG(1) = 0x18000;
     DIVU(c, ARG(0), ARG(1));
 
@@ -701,19 +700,6 @@ SFA_FUNC(089E47C4, frame_draw) {
 #define WRAP20(back, fn) wrap(c, 0x20, 16, back, fn)
 
 void f_089F3430(Cpu *c);
-
-/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
-   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
-   it came in, and `back` as its return address. */
-static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= frame;
-    *W(c->r[29] + slot) = ra;
-    c->r[31] = back;
-    fn(c);
-    c->r[31] = ra;
-    c->r[29] += frame;
-}
 
 /* (dst, src, n): 0x089F3430 (the game's memcpy) with n half-words. */
 SFA_FUNC(089E11C8, copy_halfwords) { ARG(2) += ARG(2); WRAP20(0x089E11D8u, f_089F3430); }

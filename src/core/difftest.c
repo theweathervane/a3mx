@@ -38,37 +38,37 @@ typedef void (*Gen)(Rng *r, Cpu *c, gaddr scratch, uint8_t *mem);
 static void gen_memcpy(Rng *r, Cpu *c, gaddr s, uint8_t *m) {
     (void)m;
     uint32_t n = below(r, 200), a = below(r, 1000), b = below(r, 1000);   /* overlaps included */
-    c->r[4] = s + 0x400 + a; c->r[5] = s + 0x400 + b; c->r[6] = n;
+    ARG(0) = s + 0x400 + a; ARG(1) = s + 0x400 + b; ARG(2) = n;
 }
 static void gen_memset(Rng *r, Cpu *c, gaddr s, uint8_t *m) {
-    (void)m; c->r[4] = s + below(r, 2000); c->r[5] = rnd(r); c->r[6] = below(r, 300);
+    (void)m; ARG(0) = s + below(r, 2000); ARG(1) = rnd(r); ARG(2) = below(r, 300);
 }
 static void gen_two_strings(Rng *r, Cpu *c, gaddr s, uint8_t *m) {
     uint32_t la = below(r, 40), lb = below(r, 40);
     put_string(r, m + 0x100, la);
     if (below(r, 2)) { memcpy(m + 0x300, m + 0x100, la + 1); if (lb < la && below(r, 2)) m[0x300 + lb] = 0; }
     else put_string(r, m + 0x300, lb);
-    c->r[4] = s + 0x100; c->r[5] = s + 0x300; c->r[6] = below(r, 50);
+    ARG(0) = s + 0x100; ARG(1) = s + 0x300; ARG(2) = below(r, 50);
 }
 static void gen_copy_string(Rng *r, Cpu *c, gaddr s, uint8_t *m) {
     put_string(r, m + 0x300, below(r, 60));
-    c->r[4] = s + 0x100; c->r[5] = s + 0x300; c->r[6] = below(r, 80);
+    ARG(0) = s + 0x100; ARG(1) = s + 0x300; ARG(2) = below(r, 80);
 }
 static void gen_one_string(Rng *r, Cpu *c, gaddr s, uint8_t *m) {
-    put_string(r, m + 0x100, below(r, 80)); c->r[4] = s + 0x100;
+    put_string(r, m + 0x100, below(r, 80)); ARG(0) = s + 0x100;
 }
 static void gen_itoa(Rng *r, Cpu *c, gaddr s, uint8_t *m) {
     (void)m;
     static const int32_t edge[] = { 0, 1, -1, 9, 10, -10, 0x7FFFFFFF, (int32_t)0x80000000, 255, -256 };
     static const uint32_t bases[] = { 10, 10, 16, 2, 8, 3, 7, 36 };
-    c->r[4] = below(r, 4) == 0 ? (uint32_t)edge[below(r, 10)] : rnd(r) >> below(r, 32);
-    if (below(r, 2)) c->r[4] = (uint32_t)-(int32_t)c->r[4];
-    c->r[5] = s + 0x200; c->r[6] = bases[below(r, 8)];
+    ARG(0) = below(r, 4) == 0 ? (uint32_t)edge[below(r, 10)] : rnd(r) >> below(r, 32);
+    if (below(r, 2)) ARG(0) = (uint32_t)-(int32_t)ARG(0);
+    ARG(1) = s + 0x200; ARG(2) = bases[below(r, 8)];
 }
 static void gen_round_digits(Rng *r, Cpu *c, gaddr s, uint8_t *m) {
     uint32_t len = below(r, 14);
     for (uint32_t i = 0; i < 20; i++) m[0x200 + i] = (uint8_t)(below(r, 3) ? '9' : '0' + below(r, 10));
-    c->r[4] = s + 0x201; c->r[5] = below(r, 8) == 0 ? (uint32_t)-(int32_t)below(r, 3) : len;
+    ARG(0) = s + 0x201; ARG(1) = below(r, 8) == 0 ? (uint32_t)-(int32_t)below(r, 3) : len;
 }
 
 /* a float worth trying: any bits, a special value, a small whole number, or something near 1 */
@@ -90,8 +90,8 @@ static uint32_t some_float(Rng *r) {
 static void gen_floats(Rng *r, Cpu *c, gaddr s, uint8_t *m) {
     (void)s; (void)m;
     c->f[12] = some_float(r); c->f[13] = some_float(r);
-    c->r[4] = below(r, 4) == 0 ? rnd(r) : (uint32_t)((int32_t)below(r, 601) - 300);
-    if (below(r, 16) == 0) c->r[4] = (uint32_t)((int32_t)below(r, 120001) - 60000);
+    ARG(0) = below(r, 4) == 0 ? rnd(r) : (uint32_t)((int32_t)below(r, 601) - 300);
+    if (below(r, 16) == 0) ARG(0) = (uint32_t)((int32_t)below(r, 120001) - 60000);
 }
 /* powf with the library's way of reporting errors (a word of its own, -1 in the game: none) set to
    each of its four values, so the reporting is compared too */
@@ -123,9 +123,9 @@ static void some_double(Rng *r, uint32_t *lo, uint32_t *hi) {
 }
 static void gen_doubles(Rng *r, Cpu *c, gaddr s, uint8_t *m) {
     (void)s; (void)m;
-    some_double(r, &c->r[4], &c->r[5]);
-    some_double(r, &c->r[6], &c->r[7]);
-    if (below(r, 12) == 0) { c->r[6] = c->r[4]; c->r[7] = c->r[5] ^ (below(r, 2) << 31); }
+    some_double(r, &ARG(0), &ARG(1));
+    some_double(r, &ARG(2), &ARG(3));
+    if (below(r, 12) == 0) { ARG(2) = ARG(0); ARG(3) = ARG(1) ^ (below(r, 2) << 31); }
 }
 
 /* what a case compares besides memory: the result in v0, in v1 too (a double), or in f0 (a float) */

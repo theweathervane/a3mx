@@ -2,6 +2,7 @@
  * whether its entries are given back first). Each screen's set is named by its lists' addresses.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 #include "../select/slot_tables.h"
 
@@ -63,7 +64,7 @@ SFA_FUNC(088158A4, fighters_by_character_list) {
         int32_t want = S16(list + heap * 2);
         for (int32_t i = 0; i < n; i++) {
             ARG(0) = fighters[i]; f_08812FD4(c);
-            if ((uint32_t)want != c->r[2]) continue;
+            if ((uint32_t)want != RESULT) continue;
             uint32_t bit = 1u << i;
             if (taken & bit) continue;
             uint32_t side = (uint32_t)(int32_t)S8(fighters[i] + 337);
@@ -83,11 +84,9 @@ void f_089E0A74(Cpu *c);
 
 /* The library routine 0x089E0A74 on the record at 0x08A054C8, with 1. */
 SFA_FUNC(0881584C, record_54c8_on) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
+    frame_ra_in(c);
     ARG(0) = 0x08A054C8u; ARG(1) = 1;
-    f_089E0A74(c);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    call(c, f_089E0A74, 0x08815864u);
+    frame_out(c);
 }
 

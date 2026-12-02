@@ -30,9 +30,9 @@ static const uint8_t SHADES[12] = { 51, 50, 49, 48, 45, 44, 43, 42, 39, 38, 37, 
 /* A piece's s16 at `at` divided by PIECE_SCALE through the soft-float routines, put back. */
 static void scaled(Cpu *c, gaddr o, uint32_t at) {
     ARG(0) = (uint32_t)S16(o + at); f_089FB928(c);
-    ARG(0) = c->r[2]; ARG(1) = c->r[3]; ARG(2) = *W(PIECE_SCALE); ARG(3) = *W(PIECE_SCALE + 4); f_089FB6A8(c);
-    ARG(0) = c->r[2]; ARG(1) = c->r[3]; f_089FBA04(c);
-    *H(o + at) = (uint16_t)c->r[2];
+    ARG(0) = RESULT; ARG(1) = c->r[3]; ARG(2) = *W(PIECE_SCALE); ARG(3) = *W(PIECE_SCALE + 4); f_089FB6A8(c);
+    ARG(0) = RESULT; ARG(1) = c->r[3]; f_089FBA04(c);
+    *H(o + at) = (uint16_t)RESULT;
 }
 
 /* (piece): a choice's look by whether it is the chosen one: full bright, a little larger and in state

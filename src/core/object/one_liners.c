@@ -19,18 +19,18 @@ static void call_framed(Cpu *c, GuestFn f, uint32_t back) {
 }
 
 /* The byte (half-word) at a0 + off one up; the new value is left in a1, not cut to the field. */
-static void byte_up(Cpu *c, uint32_t off) { c->r[5] = *B(ARG(0) + off) + 1u; *B(ARG(0) + off) = (uint8_t)c->r[5]; }
-static void half_up(Cpu *c, uint32_t off) { c->r[5] = *H(ARG(0) + off) + 1u; *H(ARG(0) + off) = (uint16_t)c->r[5]; }
+static void byte_up(Cpu *c, uint32_t off) { ARG(1) = *B(ARG(0) + off) + 1u; *B(ARG(0) + off) = (uint8_t)ARG(1); }
+static void half_up(Cpu *c, uint32_t off) { ARG(1) = *H(ARG(0) + off) + 1u; *H(ARG(0) + off) = (uint16_t)ARG(1); }
 
 /* 1 when the signed byte at a0 + flag is clear and the signed half-word at a0 + value is at least
    `least`, else 0. */
 static void clear_and_at_least(Cpu *c, uint32_t flag, uint32_t value, int32_t least) {
     gaddr obj = ARG(0);
-    c->r[5] = (uint32_t)S8(obj + flag);
+    ARG(1) = (uint32_t)S8(obj + flag);
     c->r[2] = 0;
-    if (c->r[5] != 0) return;
-    c->r[4] = (int32_t)S16(obj + value) < least;
-    if (c->r[4] != 0) return;
+    if (ARG(1) != 0) return;
+    ARG(0) = (int32_t)S16(obj + value) < least;
+    if (ARG(0) != 0) return;
     c->r[2] = 1;
 }
 
@@ -38,13 +38,13 @@ static void clear_and_at_least(Cpu *c, uint32_t flag, uint32_t value, int32_t le
    below zero, `pos` otherwise; by_bit: `set` when the byte, sign-extended, has `bit`. The byte (or
    its bit) is left in a1. */
 static void by_sign(Cpu *c, uint32_t off, GuestFn neg, uint32_t back_neg, GuestFn pos, uint32_t back_pos) {
-    c->r[5] = (uint32_t)S8(ARG(0) + off);
-    if ((int32_t)c->r[5] < 0) call_framed(c, neg, back_neg);
+    ARG(1) = (uint32_t)S8(ARG(0) + off);
+    if ((int32_t)ARG(1) < 0) call_framed(c, neg, back_neg);
     else call_framed(c, pos, back_pos);
 }
 static void by_bit(Cpu *c, uint32_t off, uint32_t bit, GuestFn set, uint32_t back_set, GuestFn clear, uint32_t back_clear) {
-    c->r[5] = (uint32_t)S8(ARG(0) + off) & bit;
-    if (c->r[5] != 0) call_framed(c, set, back_set);
+    ARG(1) = (uint32_t)S8(ARG(0) + off) & bit;
+    if (ARG(1) != 0) call_framed(c, set, back_set);
     else call_framed(c, clear, back_clear);
 }
 
@@ -53,22 +53,22 @@ static void by_bit(Cpu *c, uint32_t off, uint32_t bit, GuestFn set, uint32_t bac
 static void clear_words(Cpu *c, uint32_t off, int32_t count) {
     gaddr p = ARG(0) + off;
     for (int32_t i = 0; i < count; i++, p += 4) *W(p) = 0;
-    c->r[4] = (uint32_t)count; c->r[5] = p; c->r[6] = 0; c->r[7] = 0;
+    ARG(0) = (uint32_t)count; ARG(1) = p; ARG(2) = 0; ARG(3) = 0;
 }
 
 /* The byte at a0 + off one up (the new value in a2, not cut), then f with a1 = arg. */
 static void up_then_call(Cpu *c, uint32_t off, uint32_t arg, GuestFn f, uint32_t back) {
-    c->r[6] = *B(ARG(0) + off) + 1u;
-    *B(ARG(0) + off) = (uint8_t)c->r[6];
-    c->r[5] = arg;
+    ARG(2) = *B(ARG(0) + off) + 1u;
+    *B(ARG(0) + off) = (uint8_t)ARG(2);
+    ARG(1) = arg;
     call_framed(c, f, back);
 }
 
 /* The byte at a0 + off set to `value` (left in a1 too), then f with a1 = arg. */
 static void set_then_call(Cpu *c, uint32_t off, uint32_t value, uint32_t arg, GuestFn f, uint32_t back) {
-    c->r[5] = value;
+    ARG(1) = value;
     *B(ARG(0) + off) = (uint8_t)value;
-    c->r[5] = arg;
+    ARG(1) = arg;
     call_framed(c, f, back);
 }
 
@@ -90,11 +90,11 @@ static void two_calls(Cpu *c, GuestFn first, GuestFn second, uint32_t back) {
    returning 8 after `back_neg`), otherwise `pos`; the object kept in s0 as in two_calls. */
 static void by_sign_two(Cpu *c, uint32_t off, GuestFn neg_a, GuestFn neg_b, uint32_t back_neg, GuestFn pos, uint32_t back_pos) {
     c->r[29] -= 0x20;
-    c->r[5] = (uint32_t)S8(ARG(0) + off);
+    ARG(1) = (uint32_t)S8(ARG(0) + off);
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 20) = c->r[31];
     c->r[16] = ARG(0);
-    if ((int32_t)c->r[5] < 0) {
+    if ((int32_t)ARG(1) < 0) {
         c->r[31] = back_neg; neg_a(c);
         ARG(0) = c->r[16]; c->r[31] = back_neg + 8; neg_b(c);
     } else {
@@ -108,11 +108,11 @@ static void by_sign_two(Cpu *c, uint32_t off, GuestFn neg_a, GuestFn neg_b, uint
 /* The byte at a0 + off one up (left in a1, not cut), the signed byte at a0 + src copied to
    a0 + dst (left in a2), then f with a1 = 0. */
 static void up_copy_call(Cpu *c, uint32_t off, uint32_t src, uint32_t dst, GuestFn f, uint32_t back) {
-    c->r[5] = *B(ARG(0) + off) + 1u;
-    c->r[6] = (uint32_t)S8(ARG(0) + src);
-    *B(ARG(0) + off) = (uint8_t)c->r[5];
-    *B(ARG(0) + dst) = (uint8_t)c->r[6];
-    c->r[5] = 0;
+    ARG(1) = *B(ARG(0) + off) + 1u;
+    ARG(2) = (uint32_t)S8(ARG(0) + src);
+    *B(ARG(0) + off) = (uint8_t)ARG(1);
+    *B(ARG(0) + dst) = (uint8_t)ARG(2);
+    ARG(1) = 0;
     call_framed(c, f, back);
 }
 
@@ -124,16 +124,16 @@ static void step_while_below(Cpu *c, uint32_t lim, uint32_t val, uint32_t st, ga
                              GuestFn f, uint32_t fld, uint32_t to) {
     gaddr obj = ARG(0), other = ARG(1);
     c->r[29] -= 0x20;
-    c->r[6] = *B(obj + lim);
-    c->r[7] = (uint32_t)S16(other + val);
+    ARG(2) = *B(obj + lim);
+    ARG(3) = (uint32_t)S16(other + val);
     *W(c->r[29] + 16) = c->r[16];
     c->r[16] = obj;
-    c->r[6] = (int32_t)c->r[7] < (int32_t)c->r[6];
+    ARG(2) = (int32_t)ARG(3) < (int32_t)ARG(2);
     *W(c->r[29] + 20) = c->r[31];
-    if (c->r[6] != 0) {
+    if (ARG(2) != 0) {
         ARG(1) = other;
         gaddr handler = *W(table + *B(obj + st) * 4u);
-        c->r[6] = handler;
+        ARG(2) = handler;
         ARG(0) = obj; c->r[31] = back; rt_call_indirect(c, handler);
         ARG(0) = c->r[16]; c->r[31] = back + 8; f(c);
     } else {
@@ -979,7 +979,7 @@ SFA_FUNC(089D2CEC, two_calls_089D2CEC) { two_calls(c, f_08821AA8, f_088215C4, 0x
 /* 1 when the fighter's meter (+366) is at least `least` (48 a stock); the meter is left in a0. */
 static void meter_at_least(Cpu *c, int32_t least) {
     int32_t meter = S16(ARG(0) + 366);
-    c->r[4] = (uint32_t)meter;
+    ARG(0) = (uint32_t)meter;
     RETURN(meter >= least);
 }
 

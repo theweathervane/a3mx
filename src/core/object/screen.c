@@ -116,10 +116,10 @@ static void pillarbox(Cpu *c, gaddr frame) {
     gaddr v = frame + 32;
     quad(v, -48, 8, 0, 0xE8, 0x15, 0x30, 0xE0);
     f_089E1438(c);
-    CALL5(f_089E1950, v, 4, c->r[2], 0, 0);
+    CALL5(f_089E1950, v, 4, RESULT, 0, 0);
     quad(v, 0x180, 8, 0x1B0, 0xE8, 0x15, 0x30, 0xE0);
     f_089E1438(c);
-    CALL5(f_089E1950, v, 4, c->r[2], 0, 0);
+    CALL5(f_089E1950, v, 4, RESULT, 0, 0);
 }
 
 SFA_FUNC(0880B928, game_screen_setup) { screen_setup(); }

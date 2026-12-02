@@ -1,5 +1,6 @@
 /* Draw depths: how far forward each layer of a screen is drawn (a larger depth is in front). */
 #include "../decomp.h"
+#include "../frames.h"
 
 #define DEPTHS 0x08A03B10u    /* u16 pairs: [column][row] */
 
@@ -66,17 +67,17 @@ SFA_FUNC(0880A3E4, text_to_grid_ca40) {
             c->r[11] = *B(ARG(3));
         }
         if (c->r[11] == c->r[8]) {
-            *H(c->r[2] + 2) = (uint16_t)ARG(1);
+            *H(RESULT + 2) = (uint16_t)ARG(1);
             ARG(3) += 1;
             c->r[2] += 4;
             c->r[11] = *B(ARG(3));
         }
         if (c->r[11] == c->r[9] || c->r[11] == c->r[8] || c->r[11] == 0 || c->r[11] == c->r[10]) continue;
         c->r[11] = *B(ARG(3));
-        *B(c->r[2]) = (uint8_t)ARG(0);
-        *B(c->r[2] + 1) = (uint8_t)ARG(2);
+        *B(RESULT) = (uint8_t)ARG(0);
+        *B(RESULT + 1) = (uint8_t)ARG(2);
         ARG(3) += 1;
-        *H(c->r[2] + 2) = (uint16_t)c->r[11];
+        *H(RESULT + 2) = (uint16_t)c->r[11];
         c->r[2] += 4;
         c->r[11] = *B(ARG(3));
     }
@@ -92,37 +93,37 @@ void f_089F351C(Cpu *c);
  * buffer. */
 SFA_FUNC(0880A5CC, hex_text) {
     c->r[29] -= 0x20;
-    c->r[6] = ARG(0) & 0xFF;
+    ARG(2) = ARG(0) & 0xFF;
     *W(c->r[29] + 20) = c->r[17];
     c->r[17] = 0x08AD92E4u;
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 24) = c->r[31];
     uint32_t width;
-    if (c->r[6] == 2) { width = 4; c->r[7] = 2; }
-    else { c->r[7] = 4; width = c->r[6] == 4 ? 8 : 2; }
+    if (ARG(2) == 2) { width = 4; ARG(3) = 2; }
+    else { ARG(3) = 4; width = ARG(2) == 4 ? 8 : 2; }
     ARG(0) = width;
-    uint32_t buf = c->r[17], n = 0, v = c->r[5];
+    uint32_t buf = c->r[17], n = 0, v = ARG(1);
     do {
         uint32_t d = v & 0xF;
         *B(buf + n) = (uint8_t)(d + ((int32_t)d < 10 ? 0x30 : 0x37));
         n += 1;
         v >>= 4;
     } while (v != 0);
-    c->r[5] = v;
+    ARG(1) = v;
     c->r[8] = n;
-    c->r[7] = n + buf;
+    ARG(3) = n + buf;
     if ((int32_t)n < (int32_t)width) {
         do {
-            *B(c->r[7]) = 0x30;
+            *B(ARG(3)) = 0x30;
             c->r[8] += 1;
-            c->r[7] = c->r[8] + buf;
+            ARG(3) = c->r[8] + buf;
         } while ((int32_t)c->r[8] < (int32_t)width);
     }
-    *B(c->r[7]) = 0;
+    *B(ARG(3)) = 0;
     c->r[16] = 0;
-    ARG(0) = buf; f_089F351C(c);
-    c->r[7] = c->r[2] - 1;
-    if ((int32_t)c->r[16] < (int32_t)c->r[7]) { f_0880A68C(c); return; }
+    ARG(0) = buf; call(c, f_089F351C, 0x0880A67Cu);
+    ARG(3) = RESULT - 1;
+    if ((int32_t)c->r[16] < (int32_t)ARG(3)) { f_0880A68C(c); return; }
     c->r[2] = c->r[17];
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
@@ -163,19 +164,19 @@ e_0880A524:
 e_0880A534:
     if (c->r[11] == c->r[9]) {
 e_0880A53C:
-        c->r[7]++;                         /* newline: the next row */
+        ARG(3)++;                         /* newline: the next row */
         c->r[2] += 0x100;
-        c->r[11] = *B(c->r[7]);
+        c->r[11] = *B(ARG(3));
     }
     if (c->r[11] == c->r[8]) {
 e_0880A550:
-        *B(c->r[2]) = (uint8_t)c->r[6];    /* space: a blank cell */
-        *H(c->r[2] + 2) = (uint16_t)ARG(0);
-        *B(c->r[2] + 320) = (uint8_t)c->r[6];
-        *H(c->r[2] + 322) = (uint16_t)ARG(0);
-        c->r[7]++;
+        *B(RESULT) = (uint8_t)ARG(2);    /* space: a blank cell */
+        *H(RESULT + 2) = (uint16_t)ARG(0);
+        *B(RESULT + 320) = (uint8_t)ARG(2);
+        *H(RESULT + 322) = (uint16_t)ARG(0);
+        ARG(3)++;
         c->r[2] += 4;
-        c->r[11] = *B(c->r[7]);
+        c->r[11] = *B(ARG(3));
     }
     if (c->r[11] == c->r[9]) goto e_0880A524;
 e_0880A574:
@@ -185,17 +186,17 @@ e_0880A57C:
 e_0880A584:
     if (c->r[11] == c->r[10]) goto e_0880A524;
 e_0880A58C:
-    c->r[11] = *B(c->r[7]);                /* a glyph, its lower half 0x20 on */
-    c->r[11] = (uint32_t)S16((c->r[11] << 1) + c->r[5] - 64);
-    *B(c->r[2]) = (uint8_t)c->r[6];
-    *B(c->r[2] + 1) = 0;
-    *H(c->r[2] + 2) = (uint16_t)c->r[11];
+    c->r[11] = *B(ARG(3));                /* a glyph, its lower half 0x20 on */
+    c->r[11] = (uint32_t)S16((c->r[11] << 1) + ARG(1) - 64);
+    *B(RESULT) = (uint8_t)ARG(2);
+    *B(RESULT + 1) = 0;
+    *H(RESULT + 2) = (uint16_t)c->r[11];
     c->r[11] += 0x20;
-    *B(c->r[2] + 320) = (uint8_t)c->r[6];
-    c->r[7]++;
-    *H(c->r[2] + 322) = (uint16_t)c->r[11];
+    *B(RESULT + 320) = (uint8_t)ARG(2);
+    ARG(3)++;
+    *H(RESULT + 322) = (uint16_t)c->r[11];
     c->r[2] += 4;
-    c->r[11] = *B(c->r[7]);
+    c->r[11] = *B(ARG(3));
     goto e_0880A524;
 }
 

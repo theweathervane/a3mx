@@ -8,6 +8,7 @@
  * Load requests are queued in a ring of 16 (0x088075F8); the loading thread works through them.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../psp_os.h"
 #include "loader.h"
 
@@ -152,7 +153,7 @@ SFA_FUNC(088076C4, flush_voice_slots) {
         ARG(0) = *W(c->r[17]);
         if (ARG(0) != 0) {
             *W(c->r[16] + 188) = 0;
-            ARG(0) = c->r[16]; f_08807A80(c);
+            ARG(0) = c->r[16]; call(c, f_08807A80, 0x0880770Cu);
         }
         *W(c->r[17]) = 0;
         c->r[18] += 1;
@@ -161,8 +162,8 @@ SFA_FUNC(088076C4, flush_voice_slots) {
         c->r[16] += 0xD8;
     } while (ARG(0) != 0);
     ARG(0) = *B(0x08E76084u);
-    c->r[5] = 0x08E80000u;
-    *B(c->r[5] + 28768) = (uint8_t)ARG(0);
+    ARG(1) = 0x08E80000u;
+    *B(ARG(1) + 28768) = (uint8_t)ARG(0);
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
     c->r[18] = *W(c->r[29] + 24);

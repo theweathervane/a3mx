@@ -33,7 +33,7 @@ enum { DS_X = 0, DS_Y = 2, DS_DEPTH = 44, DS_COLOUR = 48, DS_FLIP_X = 56, DS_FLI
 static void draw_pictures(Cpu *c, gaddr ds, gaddr pic, gaddr list) {
     for (;;) {
         int more = (int16_t)*H(pic + 10) != 0;
-        c->r[4] = ds; c->r[5] = pic; c->r[6] = list;
+        ARG(0) = ds; ARG(1) = pic; ARG(2) = list;
         f_08811BCC(c);
         if (!more) break;
         pic += 12;

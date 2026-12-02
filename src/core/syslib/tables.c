@@ -9,6 +9,7 @@
  * Taking a record when all are in use answers 0x07000101 with no record.
  */
 #include "../decomp.h"
+#include "../frames.h"
 
 #define TABLE_A 0x08ACCE10u
 #define TABLE_B 0x08AD3AF8u
@@ -147,7 +148,7 @@ SFA_FUNC(089E2480, entry_takes_record) {
         if (*W(seq + 20) != 0) {
             ARG(0) = *W(e + 16); f_089EE594(c);
             int take = 1;
-            if (c->r[2] == 1 && priority != 0) {
+            if (RESULT == 1 && priority != 0) {
                 int32_t held = (int32_t)*W(e + 20);
                 if (held == 0 || priority < held) take = 0;
             }
@@ -204,7 +205,7 @@ SFA_FUNC(089E203C, entry_report) {
     c->r[18] = i;
     if (i != 16) {
         f_089ECECC(c);
-        if (((~c->r[2]) >> (i & 31)) & 1) *W(out + 24) = 1;
+        if (((~RESULT) >> (i & 31)) & 1) *W(out + 24) = 1;
     }
     c->r[2] = 0;
     c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
@@ -312,7 +313,7 @@ SFA_FUNC(089E1DB4, record_sequence_load) {
     if (data != 0) {
         ARG(0) = rec + 0x1C; ARG(1) = data; ARG(2) = *W(first + 8);
         f_089EDAC0(c);
-        *W(rec + 24) = c->r[2];
+        *W(rec + 24) = RESULT;
     }
     c->r[2] = 0;
     c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x20;
@@ -428,7 +429,7 @@ SFA_FUNC(089E20DC, slot_check_ee594) {
     ARG(0) = c->r[16];
     ARG(1) = 0;
     *W(c->r[29] + 24) = c->r[31];
-    ARG(2) = 0x1C; f_089F3470(c);
+    ARG(2) = 0x1C; call(c, f_089F3470, 0x089E2104u);
     ARG(2) = 0x08AD3C38u;
     ARG(0) = 0;
     ARG(1) = 0;
@@ -444,9 +445,9 @@ SFA_FUNC(089E20DC, slot_check_ee594) {
         if (!more) { ARG(2) = 8; break; }
     }
     if (ARG(1) != ARG(2)) {
-        ARG(0) = *W(ARG(0) + 16); f_089EE594(c);
+        ARG(0) = *W(ARG(0) + 16); call(c, f_089EE594, 0x089E2144u);
         ARG(0) = 1;
-        if (c->r[2] == ARG(0)) *W(c->r[16] + 24) = 1;
+        if (RESULT == ARG(0)) *W(c->r[16] + 24) = 1;
     }
     c->r[2] = 0;
     c->r[16] = *W(c->r[29] + 16);
@@ -465,8 +466,8 @@ void hle_sceIoRead(Cpu *c);
  * returned; s0..s7, fp and ra restored. */
 SFA_FUNC(089E29F4, load_index_tail) {
     ARG(0) = c->r[16];
-    ARG(2) = c->r[17]; hle_sceIoRead(c);
-    ARG(0) = c->r[16]; hle_sceIoClose(c);
+    ARG(2) = c->r[17]; call(c, hle_sceIoRead, 0x089E2A00u);
+    ARG(0) = c->r[16]; call(c, hle_sceIoClose, 0x089E2A08u);
     c->r[8] = *W(c->r[29] + 164);
     ARG(0) = *W(c->r[23] + 24);
     ARG(3) = *W(c->r[29] + 160);
@@ -549,10 +550,10 @@ SFA_FUNC(089E27E0, sound_bank_load) {
     *W(sp + 192) = c->r[22];
     *W(sp + 196) = c->r[23];
     *W(sp + 204) = c->r[31];
-    f_089F31AC(c);
-    ARG(0) = path; f_089F351C(c);
+    call(c, f_089F31AC, 0x089E2830u);
+    ARG(0) = path; call(c, f_089F351C, 0x089E2838u);
     ARG(0) = 0x42534F53u;
-    c->r[22] = c->r[2];
+    c->r[22] = RESULT;
     if (magic != 0x42534F53u) goto out;
     uint32_t off = (uint32_t)slot * 4612;
     ARG(0) = off;
@@ -566,47 +567,47 @@ SFA_FUNC(089E27E0, sound_bank_load) {
     if (ARG(0) == 0) goto out;
     c->r[22] = sp + c->r[22] + 0x20;            /* the name's end */
     ARG(0) = c->r[22]; ARG(1) = 0x08A01DB0u;
-    f_089F31AC(c);
+    call(c, f_089F31AC, 0x089E2898u);
     c->r[21] = 0x020F0001u;
     ARG(0) = path; ARG(1) = c->r[21]; ARG(2) = 0;
-    hle_sceIoOpen(c);
-    c->r[16] = c->r[2];
+    call(c, hle_sceIoOpen, 0x089E28B0u);
+    c->r[16] = RESULT;
     ARG(0) = 0x08AD0000u;
     if ((int32_t)c->r[16] < 0) { f_089E29C0(c); return; }
     c->r[19] = *W(0x08AD3D24u);
     c->r[18] = *W(0x08AD3D20u);
     ARG(0) = c->r[16]; ARG(3) = c->r[19]; ARG(2) = c->r[18]; c->r[8] = 2;
-    hle_sceIoLseek(c);
-    c->r[17] = c->r[2];
+    call(c, hle_sceIoLseek, 0x089E28D8u);
+    c->r[17] = RESULT;
     ARG(3) = c->r[19]; ARG(2) = c->r[18]; ARG(0) = c->r[16]; c->r[8] = 0;
-    hle_sceIoLseek(c);
+    call(c, hle_sceIoLseek, 0x089E28F0u);
     ARG(0) = (int32_t)c->r[17] < 4096;
     int fits = ARG(0) != 0;
     ARG(0) = c->r[16];
     if (fits) {
         ARG(1) = c->r[23]; ARG(2) = c->r[17];
-        hle_sceIoRead(c);
+        call(c, hle_sceIoRead, 0x089E2908u);
     }
-    ARG(0) = c->r[16]; hle_sceIoClose(c);
+    ARG(0) = c->r[16]; call(c, hle_sceIoClose, 0x089E2910u);
     ARG(1) = 0x08A01DB8u;
     ARG(0) = c->r[22];
-    f_089F31AC(c);
+    call(c, f_089F31AC, 0x089E2920u);
     ARG(0) = path; ARG(1) = c->r[21]; ARG(2) = 0;
-    hle_sceIoOpen(c);
-    c->r[16] = c->r[2];
+    call(c, hle_sceIoOpen, 0x089E2930u);
+    c->r[16] = RESULT;
     ARG(3) = c->r[19];
     if ((int32_t)c->r[16] < 0) { f_089E298C(c); return; }
     ARG(0) = c->r[16]; ARG(2) = c->r[18]; c->r[8] = 2;
-    hle_sceIoLseek(c);
-    c->r[17] = c->r[2];
+    call(c, hle_sceIoLseek, 0x089E294Cu);
+    c->r[17] = RESULT;
     ARG(3) = c->r[19]; ARG(0) = c->r[16]; ARG(2) = c->r[18]; c->r[8] = 0;
-    hle_sceIoLseek(c);
+    call(c, hle_sceIoLseek, 0x089E2964u);
     ARG(0) = 0x08ACCEB0u;
     c->r[30] = ((uint32_t)slot << 3) + 0x08ACCEB0u;
     ARG(0) = *W(c->r[30] + 4);
     ARG(0) = (int32_t)c->r[17] < (int32_t)ARG(0);
     if (ARG(0) != 0) { ARG(1) = *W(c->r[30]); f_089E29F4(c); return; }
-    ARG(0) = c->r[16]; hle_sceIoClose(c);
+    ARG(0) = c->r[16]; call(c, hle_sceIoClose, 0x089E2A08u);
     c->r[8] = *W(sp + 164);
     ARG(0) = *W(c->r[23] + 24);
     ARG(3) = *W(sp + 160);

@@ -3,6 +3,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 void f_0887C4CC(Cpu *c);   /* (0, n, 0xC0): a voice */
@@ -63,7 +64,7 @@ SFA_FUNC(088552C0, banner_fall_start) {
     *W(banner + 96) = 0xFFF00000u;
     *H(banner + B_TIMER) = 0x12C;
     ARG(0) = 0xFFF00000u; ARG(1) = 0x12C; f_088D5E44(c);
-    if (c->r[2] != 0 && (int32_t)CALL1(f_088E9EB0, BATTLE) < 0) *B(banner + 79) = 4;
+    if (RESULT != 0 && (int32_t)CALL1(f_088E9EB0, BATTLE) < 0) *B(banner + 79) = 4;
     CALL2(f_0882196C, banner, *W(BANNER_ANIMS + 92));
     CALL1(f_088215C4, banner);
 }
@@ -112,8 +113,8 @@ SFA_FUNC(088558C0, move_until_battle_6) {
     *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
     *H(o + 18) = 0xC0;
     ARG(0) = 5; ARG(1) = 0xB; f_08823338(c);
-    if (c->r[2] != 0) *W(c->r[2] + 124) = o;
-    ARG(0) = c->r[2];
+    if (RESULT != 0) *W(RESULT + 124) = o;
+    ARG(0) = RESULT;
 }
 
 /* (object): its wait counts down; at 0 the next part, the battle's state 2, and the wait 60 again (120,
@@ -149,8 +150,8 @@ SFA_FUNC(08855470, count_82_battle_6) {
     *B(o + 5) = (uint8_t)(*B(o + 5) + 1);
     *B(BATTLE + B_STATE) = 6;
     ARG(0) = 5; ARG(1) = 1; f_08823338(c);
-    if (c->r[2] != 0) *W(c->r[2] + 124) = o;
-    ARG(0) = c->r[2];
+    if (RESULT != 0) *W(RESULT + 124) = o;
+    ARG(0) = RESULT;
 }
 
 /* (object): placed, the next step and it starts moving in: a wait of 16, +112, both speeds, its draw
@@ -198,7 +199,7 @@ void f_08855D44(Cpu *c);   /* (owner, type, 1): an intro piece owned by it */
    BATTLE + 83); none while BATTLE + 76. */
 SFA_FUNC(08855CB0, intro_owner_and_parts) {
     ARG(0) = 0; ARG(1) = 3; f_08822E74(c);
-    gaddr owner = c->r[2];
+    gaddr owner = RESULT;
     if (owner == 0) return;
     *B(owner) = 1;
     if (S8(BATTLE + B_76_RB) != 0) return;
@@ -233,7 +234,7 @@ SFA_FUNC(088569F0, at_battle_6_make_parts) {
     *W(o + 96) = 0x100000;
     for (uint32_t i = 0; (int32_t)i < S8(o + 73); i = (i + 1) & 0xFF) {
         ARG(0) = 5; ARG(1) = (i + 2) & 0xFF; f_08823338(c);
-        if (c->r[2] != 0) *W(c->r[2] + 124) = o;
+        if (RESULT != 0) *W(RESULT + 124) = o;
     }
 }
 
@@ -245,7 +246,7 @@ SFA_FUNC(088569F0, at_battle_6_make_parts) {
 #define B_159_RB       159
 SFA_FUNC(08855BD8, intro_owner_by_stage) {
     ARG(0) = 0; ARG(1) = 2; f_08822E74(c);
-    gaddr owner = c->r[2];
+    gaddr owner = RESULT;
     if (owner == 0) return;
     *B(owner) = 1;
     int32_t mode = S8(GAME + 114);
@@ -266,7 +267,7 @@ SFA_FUNC(08855BD8, intro_owner_by_stage) {
 void f_08823338(Cpu *c);   /* (kind, type): a list-3 object */
 void f_088233BC(Cpu *c);   /* (object): a list-3 object freed */
 
-static gaddr banner_make(Cpu *c, uint32_t type) { ARG(0) = 0xD; ARG(1) = type; f_08823338(c); return c->r[2]; }
+static gaddr banner_make(Cpu *c, uint32_t type) { ARG(0) = 0xD; ARG(1) = type; f_08823338(c); return RESULT; }
 
 /* (kind): the banner shown before freed and the kind kept; by the kind's way: no banner (GAME +93 / +94
    cleared), a banner of type kind + 0x10, the same behind one of type 0x17, the banner and +93 / +94
@@ -426,7 +427,7 @@ SFA_FUNC(088555BC, intro_banner_2) {
         else {
             *B(o + 5) = 0; *B(o + 7) = 0xF; *B(o + 9) = 7; *H(o + 82) = 0x12; *B(o + 79) = 2;
             ARG(0) = 5; ARG(1) = 0xA; f_08823338(c);
-            if (c->r[2] != 0) *W(c->r[2] + 124) = o;
+            if (RESULT != 0) *W(RESULT + 124) = o;
             return;
         }
     }
@@ -466,17 +467,6 @@ void f_088215C4(Cpu *c);
 void f_088219B0(Cpu *c);
 void f_08855DBC(Cpu *c);
 
-static void call1(Cpu *c, gaddr o, void (*fn)(Cpu *), uint32_t back) { ARG(0) = o; c->r[31] = back; fn(c); }
-
-static void enter(Cpu *c, gaddr o, uint32_t sv[2]) {
-    sv[0] = c->r[16]; sv[1] = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1];
-    c->r[16] = o;
-}
-
-static void leave(Cpu *c, const uint32_t sv[2]) { c->r[16] = sv[0]; c->r[31] = sv[1]; c->r[29] += 0x20; }
-
 /* The step `tab` [index] with ARG0 = o (ARG1 holds the step's address, as the original leaves it). */
 static void table_step(Cpu *c, gaddr o, gaddr tab, uint32_t index, uint32_t back) {
     uint32_t fn = *W(tab + (index << 2));
@@ -504,12 +494,12 @@ SFA_FUNC(08855874, count_82_then_move) {
     gaddr o = ARG(0);
     int16_t t = S16(o + 82);
     *H(o + 82) = (uint16_t)(t - 1);
-    c->r[7] = (uint32_t)(int32_t)t - 1;
-    if (t != 0) { c->r[5] = o + 82; c->r[6] = (uint32_t)(int32_t)t; }
+    ARG(3) = (uint32_t)(int32_t)t - 1;
+    if (t != 0) { ARG(1) = o + 82; ARG(2) = (uint32_t)(int32_t)t; }
     else {
         *B(o + 6) = (uint8_t)(*B(o + 6) + 1);
         *B(BATTLE + 44) = 4;
-        c->r[5] = BATTLE; c->r[6] = 4;
+        ARG(1) = BATTLE; ARG(2) = 4;
     }
     c->r[29] -= 0x20;
     f_08855934(c);
@@ -517,9 +507,6 @@ SFA_FUNC(08855874, count_82_then_move) {
 }
 
 
-
-/* ---------------------------------------------------------------- counters */
-static void inc8(gaddr a) { *B(a) = (uint8_t)(*B(a) + 1); }
 
 /* (object): +4 on, +5 = 0 ... and the like: a step's first moves. */
 SFA_FUNC(088554F0, step_on_5_speed) { gaddr o = ARG(0); inc8(o + 5); *W(o + 96) = 0xFFF00000u; }

@@ -7,6 +7,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 void rt_call_indirect(Cpu *c, uint32_t addr);
@@ -128,25 +129,25 @@ void f_089E044C(Cpu *c);
  * (s0); +106 cleared; then each pending request answered and cleared: +107 by 0x089DEB18, +100 by
  * 0x089E0254 (+150), +98 by 0x089E0324 (+110), and +109 cleared. */
 SFA_FUNC(089DF790, tail_requests_106_109) {
-    c->r[5] = 4;
+    ARG(1) = 4;
     if (ARG(0) == 4) {
-        f_08821F9C(c);
-        ARG(0) = c->r[16]; f_089E044C(c);
+        call(c, f_08821F9C, 0x089DF7BCu);
+        ARG(0) = c->r[16]; call(c, f_089E044C, 0x089DF7C4u);
     }
     *B(c->r[16] + 106) = 0;
     ARG(0) = (uint32_t)S8(c->r[16] + 107);
     if (ARG(0) != 0) {
         *B(c->r[16] + 107) = 0;
-        ARG(0) = c->r[16]; f_089DEB18(c);
+        ARG(0) = c->r[16]; call(c, f_089DEB18, 0x089DF7E0u);
     }
     ARG(0) = (uint32_t)S8(c->r[16] + 100);
     if (ARG(0) != 0) {
         ARG(0) = (uint32_t)S16(c->r[16] + 150);
-        *B(c->r[16] + 100) = 0; f_089E0254(c);
+        *B(c->r[16] + 100) = 0; call(c, f_089E0254, 0x089DF7F8u);
     }
     ARG(0) = (uint32_t)S8(c->r[16] + 98);
     if (ARG(0) != 0) {
-        ARG(0) = (uint32_t)S16(c->r[16] + 110); f_089E0324(c);
+        ARG(0) = (uint32_t)S16(c->r[16] + 110); call(c, f_089E0324, 0x089DF80Cu);
         *B(c->r[16] + 98) = 0;
     }
     ARG(0) = (uint32_t)S8(c->r[16] + 109);

@@ -88,3 +88,4 @@ const unsigned char *feature_flag(const char *ext_name);
 /* MIPS o32 argument and result registers, for adapters only */
 #define ARG(n)      (c->r[4 + (n)])
 #define RETURN(v)   (c->r[2] = (uint32_t)(v))
+#define RESULT      (c->r[2])          /* what the last call returned in v0 (or what this routine returns) */

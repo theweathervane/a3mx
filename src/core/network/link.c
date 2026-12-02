@@ -7,6 +7,7 @@
  * Written by reading the translations; checked against them by the snapshot test.
  */
 #include "../object/step.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 #define LINK           0x095236C0u
@@ -47,7 +48,7 @@ static void lock_give(Cpu *c, gaddr at) {
 SFA_FUNC(088DF6D4, link_socket_close) {
     gaddr s = ARG(0);
     f_088DF690(c);
-    if (c->r[2] != 0) {
+    if (RESULT != 0) {
         int32_t kind = (int32_t)*W(s + 8);
         if (kind == 1) { ARG(0) = *W(s); ARG(1) = 0; hle_sceNetAdhocPtpClose(c); }
         else if (kind == 2) { ARG(0) = *W(s); ARG(1) = 0; hle_sceNetAdhocPdpDelete(c); }
@@ -61,11 +62,11 @@ SFA_FUNC(088DFB68, link_socket_flush) {
     gaddr s = ARG(0);
     f_088DF690(c);
     uint32_t r;
-    if (c->r[2] == 0) { r = SOCKET_CLOSED; *W(s + 4) = r; }
+    if (RESULT == 0) { r = SOCKET_CLOSED; *W(s + 4) = r; }
     else if (*W(s + 8) != 1) r = 0;
     else {
         ARG(0) = *W(s); ARG(1) = 0; ARG(2) = 1; hle_sceNetAdhocPtpFlush(c);
-        r = c->r[2];
+        r = RESULT;
         if (r == WOULD_BLOCK) r = 0;
         else if ((int32_t)r >= 0) r = 1;
         else *W(s + 4) = r;
@@ -76,7 +77,7 @@ SFA_FUNC(088DFB68, link_socket_flush) {
 /* Every socket id from the last (0x088DD114) down to 0 closed (0x088DF754). */
 SFA_FUNC(088DF778, link_sockets_close_all) {
     f_088DD114(c);
-    for (int32_t i = (int32_t)c->r[2]; i >= 0; i--) { ARG(0) = (uint32_t)i; f_088DF754(c); }
+    for (int32_t i = (int32_t)RESULT; i >= 0; i--) { ARG(0) = (uint32_t)i; f_088DF754(c); }
 }
 
 /* ---- peers and the session ---- */
@@ -88,7 +89,7 @@ SFA_FUNC(088E0EF4, link_peer_state) {
     gaddr peer = ARG(1);
     if (*W(LINK) != 0) { RETURN(*W(LINK)); return; }
     f_088DD124(c);
-    if (c->r[2] == id) { RETURN(*W(LINK)); return; }
+    if (RESULT == id) { RETURN(*W(LINK)); return; }
     *B(peer + 6) = 1;
     lock_take(c, NET_LOCK);
     uint32_t r = *W(peer + 24);
@@ -123,15 +124,15 @@ SFA_FUNC(088DC328, link_peers_empty) {
 SFA_FUNC(088E0B9C, link_peers_reset) {
     gaddr o = ARG(0);
     f_088DD114(c);
-    for (int32_t i = (int32_t)c->r[2] - 1; i >= 0; i--) {
+    for (int32_t i = (int32_t)RESULT - 1; i >= 0; i--) {
         ARG(0) = (uint32_t)i; f_088DD1AC(c);
-        if (c->r[2] != 0) { ARG(0) = c->r[2] + 0xAC; f_088E0B04(c); }
+        if (RESULT != 0) { ARG(0) = RESULT + 0xAC; f_088E0B04(c); }
     }
     lock_take(c, NET_LOCK);
     ARG(0) = o + 0x14; f_088E06D0(c);
     lock_give(c, NET_LOCK);
     f_088DD304(c);
-    ARG(0) = c->r[2]; f_088E0B04(c);
+    ARG(0) = RESULT; f_088E0B04(c);
     *W(o) = 0;
 }
 
@@ -175,7 +176,7 @@ SFA_FUNC(088E2D78, link_handshake_wait) {
     uint32_t r = 0;
     for (;;) {
         ARG(0) = queue; ARG(1) = got; f_088E1074(c);
-        if (c->r[2] == 0) {
+        if (RESULT == 0) {
             *H(counts + 8) = (uint16_t)(S16(counts + 8) + 1);
             if (S16(counts + 8) >= 241) *H(counts + 2) = 0;
             break;
@@ -207,13 +208,13 @@ SFA_FUNC(088E1518, link_send_queue) {
         if (pk == 0) { *W(LINK_QUEUE + 8) = 0; break; }
         uint32_t len = *W(PACKET_LENGTHS + ((*B(pk + 9) & 0xF) << 2)) + 4;
         f_088DD124(c);
-        ARG(0) = c->r[2]; ARG(1) = pk + 8; ARG(2) = len; ARG(3) = *W(pk + 4); f_088DF910(c);
-        int32_t sent = (int32_t)c->r[2];
+        ARG(0) = RESULT; ARG(1) = pk + 8; ARG(2) = len; ARG(3) = *W(pk + 4); f_088DF910(c);
+        int32_t sent = (int32_t)RESULT;
         if (sent <= 0) { if (sent < 0) *W(LINK) = (uint32_t)sent; break; }
         if ((uint32_t)sent != len) continue;
         lock_take(c, NET_LOCK);
         ARG(0) = LINK_QUEUE; f_088E0698(c);
-        gaddr done = c->r[2];
+        gaddr done = RESULT;
         lock_give(c, NET_LOCK);
         if (done != 0) { ARG(0) = done; f_088DC2C4(c); }
     }
@@ -250,7 +251,7 @@ void f_088E0B9C(Cpu *c); void f_088E13AC(Cpu *c);
 void hle_sceKernelGetThreadId(Cpu *c); void hle_sceNetFreeThreadinfo(Cpu *c); void hle_sceKernelWakeupThread(Cpu *c);
 void hle_sceKernelTerminateThread(Cpu *c); void hle_sceKernelDeleteThread(Cpu *c); void hle_sceKernelWaitThreadEnd(Cpu *c);
 
-static uint32_t this_thread(Cpu *c) { hle_sceKernelGetThreadId(c); return c->r[2]; }
+static uint32_t this_thread(Cpu *c) { hle_sceKernelGetThreadId(c); return RESULT; }
 
 /* (link): with its worker (+4) running (+16), and neither the caller nor busy (+13 / +14): the worker
    told to stop (+16 cleared under the network lock), its thread info freed and woken to finish, then
@@ -276,7 +277,7 @@ SFA_FUNC(088E1D88, link_worker_stop) {
             lock_give(c, NET_LOCK);
             ARG(0) = t; hle_sceNetFreeThreadinfo(c);
             ARG(0) = t; hle_sceKernelWakeupThread(c);
-            if ((int32_t)c->r[2] >= 0) { ARG(0) = t; ARG(1) = timeout; hle_sceKernelWaitThreadEnd(c); }
+            if ((int32_t)RESULT >= 0) { ARG(0) = t; ARG(1) = timeout; hle_sceKernelWaitThreadEnd(c); }
             else {
                 ARG(0) = t; hle_sceKernelTerminateThread(c);
                 ARG(0) = t; hle_sceKernelDeleteThread(c);
@@ -315,8 +316,8 @@ SFA_FUNC(088E1938, link_broadcast_resend) {
     if (S16(q + 32) != 0) { *H(q + 32) = (uint16_t)(S16(q + 32) - 1); return; }
     uint32_t len = *W(PACKET_LENGTHS + ((*B(pk + 9) & 0xF) << 2)) + 4;
     f_088DD124(c);
-    ARG(0) = c->r[2]; ARG(1) = pk + 8; ARG(2) = len; ARG(3) = 0xFFFFFFFFu; f_088DF910(c);
-    int32_t sent = (int32_t)c->r[2];
+    ARG(0) = RESULT; ARG(1) = pk + 8; ARG(2) = len; ARG(3) = 0xFFFFFFFFu; f_088DF910(c);
+    int32_t sent = (int32_t)RESULT;
     if (sent < 0) *W(LINK) = (uint32_t)sent;
     else if (sent > 0 && (uint32_t)sent == len) {
         uint32_t k = *H(q + 36);
@@ -346,7 +347,7 @@ void hle_sceNetAdhocPtpListen(Cpu *c); void hle_sceNetAdhocPtpAccept(Cpu *c); vo
 static int worker_try(Cpu *c, gaddr o, uint32_t *result) {
     if (*W(NET_LOCK) == 0) {
         ARG(0) = NET_LOCK_NAME; ARG(1) = 0; ARG(2) = 1; ARG(3) = 1; c->r[8] = 0; hle_sceKernelCreateSema(c);
-        *result = c->r[2];
+        *result = RESULT;
         if ((int32_t)*result < 0) return 1;
         *W(NET_LOCK) = *result;
     }
@@ -354,13 +355,13 @@ static int worker_try(Cpu *c, gaddr o, uint32_t *result) {
     if (t == 0) {
         ARG(0) = WORKER_NAME; ARG(1) = WORKER_ENTRY; ARG(2) = WORKER_PRIORITY; ARG(3) = 0x2000; c->r[8] = 0; c->r[9] = 0;
         hle_sceKernelCreateThread(c);
-        *result = c->r[2];
+        *result = RESULT;
         if ((int32_t)*result < 0) return 1;
         *W(o + 4) = t = *result;
     }
     if (t != 0) {
         ARG(0) = t; ARG(1) = 0; ARG(2) = 0; hle_sceKernelStartThread(c);
-        *result = c->r[2];
+        *result = RESULT;
         if ((int32_t)*result < 0) return 1;
         *B(o + 16) = 1;
     }
@@ -411,7 +412,7 @@ SFA_FUNC(088DFEF4, link_ptp_server_step) {
     c->r[29] -= 0xE0;
     gaddr sp = c->r[29], addr = sp + 0x20, port = sp + 0x26, word = sp + 0xB4, length = sp + 0xB8;
     ARG(0) = id; f_088DD2A8(c);
-    gaddr s = c->r[2];
+    gaddr s = RESULT;
     uint32_t r = 0;
     enum { DONE, FAIL, RETRY } how = DONE;
     if (s == 0) { r = SOCKET_CLOSED; *W(s + 4) = r; how = FAIL; }
@@ -424,11 +425,11 @@ SFA_FUNC(088DFEF4, link_ptp_server_step) {
         /* fall through */
     case 1: {
         f_088DD22C(c);
-        gaddr p = c->r[2];
+        gaddr p = RESULT;
         *H(p + 6) = SERVER_PORT;
         ARG(0) = p; ARG(1) = *H(p + 6); ARG(2) = 0x1000; ARG(3) = 0x30D40u; c->r[8] = 0x32; c->r[9] = 1; c->r[10] = 0;
         hle_sceNetAdhocPtpListen(c);
-        r = c->r[2];
+        r = RESULT;
         if ((int32_t)r < 0) { how = RETRY; break; }
         *W(s) = r;
         *B(s + 16) = (uint8_t)(*B(s + 16) + 1);
@@ -436,7 +437,7 @@ SFA_FUNC(088DFEF4, link_ptp_server_step) {
     case 2:
         ARG(0) = addr; ARG(1) = 0; ARG(2) = 0x94; f_089F3470(c);
         ARG(0) = *W(s); ARG(1) = addr; ARG(2) = port; ARG(3) = 0; c->r[8] = 1; hle_sceNetAdhocPtpAccept(c);
-        r = c->r[2];
+        r = RESULT;
         if (r == WOULD_BLOCK) {
             r = 0;
             *H(s + 12) = (uint16_t)(*H(s + 12) - 1);
@@ -448,7 +449,7 @@ SFA_FUNC(088DFEF4, link_ptp_server_step) {
         } else if ((int32_t)r < 0) how = RETRY;
         else {
             ARG(0) = addr; f_088DCE0C(c);
-            if (id != *W(c->r[2] + 228)) { ARG(0) = r; ARG(1) = 0; hle_sceNetAdhocPtpClose(c); }
+            if (id != *W(RESULT + 228)) { ARG(0) = r; ARG(1) = 0; hle_sceNetAdhocPtpClose(c); }
             else {
                 if (*W(s) != r) { ARG(0) = s; f_088DF6D4(c); }
                 *W(s) = r;
@@ -466,7 +467,7 @@ SFA_FUNC(088DFEF4, link_ptp_server_step) {
         *W(word) = SERVER_WORD;
         *W(length) = 4 - (uint32_t)*H(s + 12);
         ARG(0) = *W(s); ARG(1) = word; ARG(2) = length; ARG(3) = 0; c->r[8] = 1; hle_sceNetAdhocPtpSend(c);
-        r = c->r[2];
+        r = RESULT;
         if (r == WOULD_BLOCK) r = 0;
         else if ((int32_t)r < 0) how = RETRY;
         else {
@@ -477,7 +478,7 @@ SFA_FUNC(088DFEF4, link_ptp_server_step) {
         break;
     case 5:
         ARG(0) = *W(s); ARG(1) = 0; ARG(2) = 1; hle_sceNetAdhocPtpFlush(c);
-        r = c->r[2];
+        r = RESULT;
         if (r == WOULD_BLOCK) r = 0;
         else if ((int32_t)r < 0) how = RETRY;
         else { *B(s + 16) = (uint8_t)(*B(s + 16) + 1); r = 0; }
@@ -534,7 +535,7 @@ SFA_FUNC(088DD370, place_9523900) { RETURN(LINK_OWN); }
 SFA_FUNC(088DF208, match_cancel_target) {
     gaddr t = ARG(0);
     ARG(0) = *W(MATCHING + 8); ARG(1) = t; hle_sceNetAdhocMatchingCancelTarget(c);
-    uint32_t r = c->r[2];
+    uint32_t r = RESULT;
     if (r == CANCEL_GONE) { r = 0; *W(t + 140) = 4; }
     else if ((int32_t)r >= 0) *W(t + 140) = 4;
     else if (*W(MATCHING + 4) == 0) *W(MATCHING + 4) = r;
@@ -548,9 +549,9 @@ SFA_FUNC(088DF208, match_cancel_target) {
 SFA_FUNC(088DF828, port_open) {
     gaddr x = ARG(0);
     f_088DD22C(c);
-    gaddr addr = c->r[2];
+    gaddr addr = RESULT;
     ARG(0) = x; f_088DD2A8(c);
-    gaddr s = c->r[2];
+    gaddr s = RESULT;
     uint32_t r;
     int failed = 0;
     if (s == 0) { r = SOCKET_CLOSED; *B(s + 16) = 0; failed = 1; }
@@ -559,7 +560,7 @@ SFA_FUNC(088DF828, port_open) {
         *W(s + 8) = 2;
         *H(addr + 6) = DATA_PORT;
         ARG(0) = addr; ARG(1) = *H(addr + 6); ARG(2) = 0x1000; ARG(3) = 0; hle_sceNetAdhocPdpCreate(c);
-        r = c->r[2];
+        r = RESULT;
         if ((int32_t)r >= 0) { *W(s) = r; *B(s + 16) = 0; }
         else {
             uint32_t tries = *B(s + 16);
@@ -586,7 +587,7 @@ SFA_FUNC(088E1468, link_hand_over) {
     if (*W(LINK) != 0) { ARG(0) = x; f_088DC2C4(c); RETURN(LINK_STOPPED); return; }
     lock_take(c, NET_LOCK);
     ARG(0) = LINK_QUEUE; ARG(1) = x; f_088E066C(c);
-    uint32_t r = c->r[2];
+    uint32_t r = RESULT;
     lock_give(c, NET_LOCK);
     RETURN(r);
 }
@@ -646,24 +647,24 @@ SFA_FUNC(088DF910, link_send) {
     gaddr length = c->r[29] + 0x20;
     *W(length) = len;
     ARG(0) = id; f_088DD2A8(c);
-    gaddr s = c->r[2];
+    gaddr s = RESULT;
     ARG(0) = s; f_088DF690(c);
     uint32_t r = 0;
     int failed = 0;
-    if (c->r[2] == 0) { r = SOCKET_CLOSED; failed = 1; }
+    if (RESULT == 0) { r = SOCKET_CLOSED; failed = 1; }
     else {
         int32_t kind = (int32_t)*W(s + 8);
         if (kind == 1) {
             ARG(0) = *W(s); ARG(1) = data; ARG(2) = length; ARG(3) = 0; c->r[8] = 1; hle_sceNetAdhocPtpSend(c);
-            r = c->r[2];
+            r = RESULT;
         } else if (kind == 2) {
             gaddr mac = EVERYONE;
-            if ((int32_t)peer >= 0) { ARG(0) = peer; f_088DD23C(c); mac = c->r[2]; }
+            if ((int32_t)peer >= 0) { ARG(0) = peer; f_088DD23C(c); mac = RESULT; }
             if (mac == 0) { r = NO_PEER; failed = 1; }
             else {
                 ARG(0) = *W(s); ARG(1) = mac; ARG(2) = *H(mac + 6); ARG(3) = data; c->r[8] = *W(length); c->r[9] = 0; c->r[10] = 1;
                 hle_sceNetAdhocPdpSend(c);
-                r = c->r[2];
+                r = RESULT;
             }
         }
         if (!failed) {
@@ -696,12 +697,12 @@ SFA_FUNC(088E233C, link_input_exchange) {
     c->r[29] -= 0x50;
     gaddr words = c->r[29] + 0x10;
     ARG(0) = o; f_088DD3DC(c);
-    int32_t last = (int32_t)c->r[2];
+    int32_t last = (int32_t)RESULT;
     ARG(0) = words; ARG(1) = 0; ARG(2) = 0xC; f_089F3470(c);
     f_088D5E7C(c);
-    if (c->r[2] != 0) {
+    if (RESULT != 0) {
         f_088DD124(c);
-        int32_t me = (int32_t)c->r[2], other = (int32_t)*W(LINK_STATE + 12);
+        int32_t me = (int32_t)RESULT, other = (int32_t)*W(LINK_STATE + 12);
         int32_t first = me < other ? other : me, second = me < other ? me : other;
         ARG(0) = (uint32_t)first; ARG(1) = words + 4; ARG(2) = 0; f_088E1280(c);
         ARG(0) = (uint32_t)second; ARG(1) = words; ARG(2) = 0; f_088E1280(c);
@@ -710,7 +711,7 @@ SFA_FUNC(088E233C, link_input_exchange) {
     if (S8(o + 43) == 0 && S8(o + 47) != 0) {
         f_088DD3DC(c);
         uint32_t frame = *W(words) & 0xFF000000u;
-        for (int32_t j = (int32_t)c->r[2]; j > 0; j--)
+        for (int32_t j = (int32_t)RESULT; j > 0; j--)
             if ((*W(words + 4 * (uint32_t)j) & 0xFF000000u) != frame) {
                 *B(o + 46) = 0;
                 if (*W(o + 16) == 0) *W(o + 16) = LINK_LOST;
@@ -746,7 +747,7 @@ SFA_FUNC(088E233C, link_input_exchange) {
 static int handshake_send(Cpu *c, gaddr l, gaddr at, uint32_t word) {
     *W(at) = word;
     ARG(0) = l + 0xAC; ARG(1) = at; ARG(2) = 0; ARG(3) = *W(l + 228); f_088E0CC8(c);
-    return (int32_t)c->r[2] > 0;
+    return (int32_t)RESULT > 0;
 }
 
 /* Words read from the link's queue into the frame until none is left; the expected one moves the step
@@ -754,7 +755,7 @@ static int handshake_send(Cpu *c, gaddr l, gaddr at, uint32_t word) {
 static void handshake_wait(Cpu *c, gaddr o, gaddr l, gaddr counts, gaddr at, uint32_t word, uint16_t next, int count) {
     for (;;) {
         ARG(0) = l + 0xAC; ARG(1) = at; ARG(2) = 0; f_088E11C0(c);
-        if ((int32_t)c->r[2] < 0) return;
+        if ((int32_t)RESULT < 0) return;
         int hit = *W(at) == word;
         *W(at + 4) = word;
         if (hit) { *H(counts + 4) = next; if (count) *B(o + 42) = (uint8_t)(*B(o + 42) + 1); }
@@ -796,12 +797,12 @@ SFA_FUNC(088E3798, link_handshake_step) {
         break;
     case 7:
         ARG(0) = *W(l + 228); f_088E0F98(c);
-        if (c->r[2] == 0) { *B(o + 42) = (uint8_t)(*B(o + 42) + 1); *H(counts + 4) = 8; }
+        if (RESULT == 0) { *B(o + 42) = (uint8_t)(*B(o + 42) + 1); *H(counts + 4) = 8; }
         break;
     case 8: {
         uint32_t counted = *B(o + 42);
         f_088DD3DC(c);
-        if (counted == c->r[2]) *H(counts + 4) = (uint16_t)(*H(counts + 4) + 1);
+        if (counted == RESULT) *H(counts + 4) = (uint16_t)(*H(counts + 4) + 1);
         break;
     }
     default:
@@ -844,7 +845,7 @@ SFA_FUNC(088E02C0, link_connect_step) {
     c->r[29] -= 0x40;
     gaddr sp = c->r[29], reply = sp + 0x20, length = sp + 0x24;
     ARG(0) = peer; f_088DD2A8(c);
-    gaddr n = c->r[2];
+    gaddr n = RESULT;
     uint32_t res = 0, sock;
     if (n == 0) { res = SOCKET_CLOSED; goto fail; }
     uint32_t step = *B(n + 16);
@@ -859,13 +860,13 @@ SFA_FUNC(088E02C0, link_connect_step) {
         /* fall through */
     case 1: {
         ARG(0) = peer; f_088DD23C(c);
-        gaddr to = c->r[2];
+        gaddr to = RESULT;
         *H(to + 6) = PEER_PORT;
         f_088DD22C(c);
-        ARG(0) = c->r[2]; ARG(1) = 0; ARG(2) = to; ARG(3) = *H(to + 6);
+        ARG(0) = RESULT; ARG(1) = 0; ARG(2) = to; ARG(3) = *H(to + 6);
         c->r[8] = 0x1000; c->r[9] = 0x30D40; c->r[10] = 0x32; c->r[11] = 0;
         hle_sceNetAdhocPtpOpen(c);
-        res = c->r[2];
+        res = RESULT;
         if ((int32_t)res < 0) goto retry;
         *W(n) = res;
         *B(n + 16) = (uint8_t)(*B(n + 16) + 1);
@@ -876,7 +877,7 @@ SFA_FUNC(088E02C0, link_connect_step) {
         sock = *W(n);
     connect:
         ARG(0) = sock; ARG(1) = 0; ARG(2) = 1; hle_sceNetAdhocPtpConnect(c);
-        res = c->r[2];
+        res = RESULT;
         if (res == WOULD_BLOCK) {
             res = 0;
             *H(n + 12) = (uint16_t)(*H(n + 12) - 1);
@@ -900,7 +901,7 @@ SFA_FUNC(088E02C0, link_connect_step) {
     case 4:
         *W(length) = 4;
         ARG(0) = *W(n); ARG(1) = reply; ARG(2) = length; ARG(3) = 0; c->r[8] = 1; hle_sceNetAdhocPtpRecv(c);
-        res = c->r[2];
+        res = RESULT;
         if (res == WOULD_BLOCK) res = 0;
         else if ((int32_t)res < 0) goto retry;
         else {
@@ -957,9 +958,9 @@ void f_088E12FC(Cpu *c);
  * 0x088E12FC, the session's +30 / +33 cleared, the counters' +2 on with +4 / +6 cleared, and its
  * +36 returned; s0..s5 and ra restored from the 0x40 frame. */
 SFA_FUNC(088E2E00, link_round_tail) {
-    ARG(0) = c->r[20]; c->r[5] = c->r[17];
-    c->r[6] = 0; f_088E11C0(c);
-    f_088E12FC(c);
+    ARG(0) = c->r[20]; ARG(1) = c->r[17];
+    ARG(2) = 0; call(c, f_088E11C0, 0x088E2E10u);
+    call(c, f_088E12FC, 0x088E2E18u);
     *H(c->r[16] + 30) = 0;
     *B(c->r[16] + 33) = 0;
     ARG(0) = *H(c->r[21] + 2);
@@ -992,12 +993,12 @@ SFA_FUNC(088DC84C, link_unlink_signal) {
         ARG(0) = *W(c->r[17]);
         if (ARG(0) == 0) { ARG(0) = *W(c->r[18] + 8); break; }
         if (ARG(0) != c->r[16]) { c->r[17] = ARG(0); continue; }
-        ARG(0) = c->r[18]; c->r[5] = c->r[16]; c->r[6] = c->r[17];
-        f_088DC48C(c);
+        ARG(0) = c->r[18]; ARG(1) = c->r[16]; ARG(2) = c->r[17];
+        call(c, f_088DC48C, 0x088DC844u);
         ARG(0) = *W(c->r[18] + 8);
         break;
     }
-    if (ARG(0) != 0) { c->r[5] = 1; hle_sceKernelSignalSema(c); }
+    if (ARG(0) != 0) { ARG(1) = 1; call(c, hle_sceKernelSignalSema, 0x088DC870u); }
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
     c->r[18] = *W(c->r[29] + 24);
@@ -1006,9 +1007,6 @@ SFA_FUNC(088DC84C, link_unlink_signal) {
 }
 
 
-
-/* ---------------------------------------------------------------- counters */
-static void inc8(gaddr a) { *B(a) = (uint8_t)(*B(a) + 1); }
 
 /* (object): +22 counted on. */
 SFA_FUNC(088E3B18, count_22) { inc8(ARG(0) + 22); }
@@ -1033,8 +1031,8 @@ SFA_FUNC(088E0C6C, net_state_12) {
     if (flag == 0) { ARG(0) = 1; *B(r + 12) = 1; }
     else {
         ARG(0) = 0x09523980u;
-        c->r[31] = 0x088E0C94u; f_088D59A0(c);
-        ARG(0) = c->r[2] ? 3 : 2;
+        call(c, f_088D59A0, 0x088E0C94u);
+        ARG(0) = RESULT ? 3 : 2;
         *B(r + 12) = (uint8_t)ARG(0);
     }
     END_S0();

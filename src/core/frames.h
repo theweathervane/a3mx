@@ -1,0 +1,140 @@
+/* The small frame and call steps that many of the game's routines share, one definition each.
+ *
+ * The PSP code repeats a few shapes all over: open a 0x20-byte stack frame and save s0 / ra in it,
+ * call another routine with the return address the original sets, put s0 / s1 / ra back and close the
+ * frame. During the decomp each batch file had its own copy of these steps (about two thousand copies,
+ * a few dozen shapes); the third readability pass puts each shape here once. They keep every effect the
+ * original has on s0 - s7, sp, ra and the stack, since the code around them reads those: a call sets the
+ * return address (c->r[31]) before it, as the callee may save it on the stack.
+ *
+ * These are our helpers, not game routines: they have no PSP address of their own. They are checked
+ * through the routines that use them (snaptest.c, A3MX_SNAP_STRICT=1, and the parity scenarios).
+ */
+#ifndef A3MX_FRAMES_H
+#define A3MX_FRAMES_H
+#include "decomp.h"
+#include "guest_mem.h"
+
+/* ---- calls: the arguments, the return address the original sets, then the routine ---- */
+
+/* fn, with the return address the original sets before it (the arguments as they are) */
+static inline void call(Cpu *c, void (*fn)(Cpu *), uint32_t back) { c->r[31] = back; fn(c); }
+
+/* fn (a0) */
+static inline void call1(Cpu *c, uint32_t a0, void (*fn)(Cpu *), uint32_t back) { ARG(0) = a0; c->r[31] = back; fn(c); }
+
+/* fn (a0, a1) */
+static inline void call2(Cpu *c, uint32_t a0, uint32_t a1, void (*fn)(Cpu *), uint32_t back) {
+    ARG(0) = a0; ARG(1) = a1; c->r[31] = back; fn(c);
+}
+
+/* One of two routines in a fresh 0x20 frame with ra at +16: `b` when take_b, else `a`. */
+static inline void ra20_pick(Cpu *c, int take_b, void (*a)(Cpu *), uint32_t ra_a, void (*b)(Cpu *), uint32_t ra_b) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[31];
+    if (take_b) { c->r[31] = ra_b; b(c); }
+    else { c->r[31] = ra_a; a(c); }
+    c->r[31] = *W(c->r[29] + 16);
+    c->r[29] += 0x20;
+}
+
+/* fn in a frame of `size` bytes with ra kept at +ra_at; ra back afterwards. */
+static inline void framed_call(Cpu *c, uint32_t size, uint32_t ra_at, void (*fn)(Cpu *), uint32_t back) {
+    c->r[29] -= size;
+    *W(c->r[29] + ra_at) = c->r[31];
+    c->r[31] = back; fn(c);
+    c->r[31] = *W(c->r[29] + ra_at);
+    c->r[29] += size;
+}
+
+/* fn in a frame of `size` bytes with ra kept at +slot (ra kept in C as well); ra back afterwards. */
+static inline void wrap(Cpu *c, uint32_t size, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= size;
+    *W(c->r[29] + slot) = ra;
+    c->r[31] = back; fn(c);
+    c->r[31] = ra;
+    c->r[29] += size;
+}
+
+/* ---- frames: opening ---- */
+
+/* A 0x20 frame with ra at +16. Closed by frame_out(). */
+static inline void frame_ra_in(Cpu *c) { c->r[29] -= 0x20; *W(c->r[29] + 16) = c->r[31]; }
+
+/* A 0x20 frame with ra at +16 (ra also kept in *ra). */
+static inline void frame_in(Cpu *c, uint32_t *ra) { *ra = c->r[31]; c->r[29] -= 0x20; *W(c->r[29] + 16) = *ra; }
+
+/* A 0x20 frame keeping s0 (+16) and ra (+20); s0 = a0, returned. */
+static inline uint32_t frame_x_in(Cpu *c) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16];
+    *W(c->r[29] + 20) = c->r[31];
+    c->r[16] = ARG(0);
+    return c->r[16];
+}
+
+/* A 0x20 frame keeping s0 (+16), s1 (+20) and ra (+24); s0 = a, s1 = b. Closed by tail_s0_s1(). */
+static inline void frame_s0_s1_in(Cpu *c, uint32_t a, uint32_t b) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16]; *W(c->r[29] + 20) = c->r[17]; *W(c->r[29] + 24) = c->r[31];
+    c->r[16] = a; c->r[17] = b;
+}
+
+/* A 0x20 frame keeping s0 (+16), s1 (+20) and ra (+24); s0 = a0, returned (s1 is set later with set_s1).
+   Closed by tail_s0_s1(). */
+static inline uint32_t frame_s0_s1_keep(Cpu *c) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16]; *W(c->r[29] + 20) = c->r[17]; *W(c->r[29] + 24) = c->r[31];
+    c->r[16] = ARG(0);
+    return c->r[16];
+}
+
+/* A 0x20 frame keeping s0 (+16) and ra (+20). Closed by frame_s0_out(). */
+static inline void frame_s0_save(Cpu *c) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16]; *W(c->r[29] + 20) = c->r[31];
+}
+
+/* A 0x20 frame keeping s0 (+16), s1 (+20) and ra (+24). Closed by tail_s0_s1(). */
+static inline void frame_s0_s1_save(Cpu *c) {
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = c->r[16]; *W(c->r[29] + 20) = c->r[17]; *W(c->r[29] + 24) = c->r[31];
+}
+
+/* s1 = v (kept for the code the routine calls), v returned */
+static inline uint32_t set_s1(Cpu *c, uint32_t v) { c->r[17] = v; return v; }
+
+/* A 0x20 frame keeping s0 (+16) and ra (+20), both also in sv; s0 = o. Closed by leave(). */
+static inline void enter(Cpu *c, uint32_t o, uint32_t sv[2]) {
+    sv[0] = c->r[16]; sv[1] = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1];
+    c->r[16] = o;
+}
+
+/* ---- frames: closing ---- */
+
+/* ra from +16, the 0x20 frame closed. */
+static inline void frame_out(Cpu *c) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+
+/* ra as kept by frame_in(), the 0x20 frame closed. */
+static inline void frame_out_ra(Cpu *c, uint32_t ra) { c->r[31] = ra; c->r[29] += 0x20; }
+
+/* s0 from +16, ra from +20, the 0x20 frame closed. */
+static inline void frame_s0_out(Cpu *c) { c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20); c->r[29] += 0x20; }
+
+/* s0 from +16, s1 from +20, ra from +24, the 0x20 frame closed. */
+static inline void tail_s0_s1(Cpu *c) {
+    c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24); c->r[29] += 0x20;
+}
+
+/* s0 and ra as enter() kept them, the 0x20 frame closed. */
+static inline void leave(Cpu *c, const uint32_t sv[2]) { c->r[16] = sv[0]; c->r[31] = sv[1]; c->r[29] += 0x20; }
+
+/* ---- small steps ---- */
+
+/* The byte at a, one up; the new value. */
+static inline uint8_t inc8(uint32_t a) { uint8_t v = (uint8_t)(*B(a) + 1); *B(a) = v; return v; }
+
+#endif

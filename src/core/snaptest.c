@@ -20,7 +20,10 @@
  * come back within 10 seconds ends the run with exit code 3 and a "snaptest HANG" line, so a
  * script can go on with the rest; one that crashes the program, with exit code 4 and "snaptest
  * CRASH". Differences in the stack below sp (the frames of the function and its callees: leftover
- * values, saved registers) are counted, not failed: parity does not see them either.
+ * values, saved registers) are counted, not failed: parity does not see them either. With
+ * A3MX_SNAP_STRICT=1 in the environment they fail too ("the stack below sp differs"): what a routine
+ * leaves there (a return address it set before a call, registers a callee saved) can be read later by
+ * the code around it, and the readability pass's third part checks every rewrite this way.
  *
  * What it cannot see: writes outside the areas, and paths no random start takes. It is a
  * check by sampling, next to reading the code against the original.
@@ -81,6 +84,8 @@ static void keep_orig(void) {
 }
 /* The first byte that differs from what the original left, as a game address, or 0; the stack
    below `sp` (the frames of the function and its callees) is left to `stack`, set when it differs. */
+static int strict;                              /* A3MX_SNAP_STRICT: the stack below sp must match too */
+static uint32_t stack_at; static uint8_t stack_want;   /* its first difference */
 static uint32_t areas_diff(uint32_t sp, int *stack, uint8_t *want_byte) {
     const uint32_t frames = sp - 0x10000u;
     *stack = 0;
@@ -91,7 +96,10 @@ static uint32_t areas_diff(uint32_t sp, int *stack, uint8_t *want_byte) {
             for (uint32_t j = 0; j < PAGE; j++) {
                 if (now[j] == want[j]) continue;
                 uint32_t addr = AREAS[k].lo + i * PAGE + j;
-                if (addr - frames < 0x10000u) { *stack = 1; continue; }
+                if (addr - frames < 0x10000u) {
+                    if (!*stack) { stack_at = addr; stack_want = want[j]; }
+                    *stack = 1; continue;
+                }
                 *want_byte = want[j];
                 return addr;
             }
@@ -186,6 +194,9 @@ static int run(GuestFn fn, const Cpu *start, Cpu *out) {
 }
 
 int decomp_snaptest(const char *snap, const char *list, int iterations) {
+    const char *st = getenv("A3MX_SNAP_STRICT");
+    strict = st && *st && *st != '0';
+    if (strict) rt_log("snaptest: strict (the stack below sp must match too)");
     FILE *f = fopen(snap, "rb");
     if (!f) { rt_log("snaptest: cannot read %s", snap); return 1; }
     size_t got = fread(HOST(USER_LO), 1, USER_HI - USER_LO, f);
@@ -257,7 +268,7 @@ int decomp_snaptest(const char *snap, const char *list, int iterations) {
                 for (size_t k = 0; reg < 0 && k < sizeof SAVED / sizeof SAVED[0]; k++) if (a.r[SAVED[k]] != b.r[SAVED[k]]) reg = SAVED[k];
                 for (int k = 20; reg < 0 && k < 32; k++) if (a.f[k] != b.f[k]) reg = 32 + k;
             }
-            if (stop_b || where || reg >= 0) {
+            if (stop_b || where || reg >= 0 || (strict && stack)) {
                 /* The original once more: a start whose run depends on more than these areas (the OS's
                    state, which the first run changed; writes past guest RAM) is not a fair test. */
                 {
@@ -270,7 +281,7 @@ int decomp_snaptest(const char *snap, const char *list, int iterations) {
                     int st = 0; uint8_t wb = 0;
                     uint32_t w2 = stop_a2 ? 1 : areas_diff(c0.r[29], &st, &wb);
                     restore(dirty_now);
-                    int same = !w2;
+                    int same = !w2 && !(strict && st);
                     for (size_t k = 0; same && k < sizeof SAVED / sizeof SAVED[0]; k++) same = a.r[SAVED[k]] == a2.r[SAVED[k]];
                     same = same && a.r[2] == a2.r[2] && a.r[3] == a2.r[3];
                     if (!same) { unsteady++; continue; }
@@ -281,6 +292,8 @@ int decomp_snaptest(const char *snap, const char *list, int iterations) {
                 else snprintf(why, sizeof why, "%s%d differs: %08X vs %08X", reg >= 32 ? "f" : "r", reg >= 32 ? reg - 32 : reg,
                               reg >= 32 ? a.f[reg - 32] : a.r[reg], reg >= 32 ? b.f[reg - 32] : b.r[reg]);
                 if (where) snprintf(why, sizeof why, "memory differs at %08X (%02X in the original), sp %08X", where, want, c0.r[29]);
+                else if (!stop_b && reg < 0) snprintf(why, sizeof why, "the stack below sp differs at %08X (%02X in the original), sp %08X",
+                                                      stack_at, stack_want, c0.r[29]);
                 rt_log("snaptest FAIL %08X %-28s case %d: args %08X %08X %08X %08X: %s", addr, name, i,
                        c0.r[4], c0.r[5], c0.r[6], c0.r[7], why);
                 bad = 1;

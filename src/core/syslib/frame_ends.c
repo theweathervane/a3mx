@@ -3,6 +3,7 @@
  * on the registers by nature), and a handful of one-line leaves.
  */
 #include "../object/step.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 void hle_sceUtilitySavedataGetStatus(Cpu *c); void hle_sceDisplayGetCurrentHcount(Cpu *c);
@@ -87,7 +88,7 @@ SFA_FUNC(089EDA4C, tail_eda4c) {
     gaddr sp = c->r[29];
     c->r[31] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = c->r[5];
+    c->r[2] = ARG(1);
     c->r[29] += 0x10;
 }
 
@@ -95,7 +96,7 @@ SFA_FUNC(089EDA4C, tail_eda4c) {
 SFA_FUNC(089EDE3C, tail_ede3c) {
     gaddr sp = c->r[29];
     c->r[31] = *W(sp);
-    c->r[2] = c->r[7];
+    c->r[2] = ARG(3);
     c->r[29] += 0x10;
 }
 
@@ -104,7 +105,7 @@ SFA_FUNC(089EEF3C, tail_eef3c) {
     gaddr sp = c->r[29];
     c->r[17] = *W(sp + 20);
     c->r[16] = *W(sp + 16);
-    c->r[2] = c->r[6];
+    c->r[2] = ARG(2);
     c->r[29] += 0x20;
 }
 
@@ -112,7 +113,7 @@ SFA_FUNC(089EEF3C, tail_eef3c) {
 SFA_FUNC(089EF08C, tail_ef08c) {
     gaddr sp = c->r[29];
     (void)sp;
-    c->r[2] = c->r[7];
+    c->r[2] = ARG(3);
     c->r[29] += 0x20;
 }
 
@@ -120,7 +121,7 @@ SFA_FUNC(089EF08C, tail_ef08c) {
 SFA_FUNC(089EF110, tail_ef110) {
     gaddr sp = c->r[29];
     (void)sp;
-    c->r[2] = c->r[7];
+    c->r[2] = ARG(3);
     c->r[29] += 0x20;
 }
 
@@ -128,7 +129,7 @@ SFA_FUNC(089EF110, tail_ef110) {
 SFA_FUNC(089EF194, tail_ef194) {
     gaddr sp = c->r[29];
     (void)sp;
-    c->r[2] = c->r[7];
+    c->r[2] = ARG(3);
     c->r[29] += 0x20;
 }
 
@@ -139,7 +140,7 @@ SFA_FUNC(089EF2B0, tail_ef2b0) {
     c->r[18] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = c->r[6];
+    c->r[2] = ARG(2);
     c->r[29] += 0x10;
 }
 
@@ -171,7 +172,7 @@ SFA_FUNC(089F1670, tail_f1670) {
     c->r[31] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = c->r[5];
+    c->r[2] = ARG(1);
     c->r[29] += 0x10;
 }
 
@@ -180,14 +181,14 @@ SFA_FUNC(089F1898, tail_f1898) {
     gaddr sp = c->r[29];
     c->r[31] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = c->r[6];
+    c->r[2] = ARG(2);
     c->r[29] += 0x10;
 }
 
 /* Returns 0 from a 0x10 frame. */
 SFA_FUNC(089F1CE0, tail_f1ce0) {
     gaddr sp = c->r[29];
-    c->r[5] = 0;
+    ARG(1) = 0;
     c->r[31] = *W(sp);
     c->r[2] = 0;
     c->r[29] += 0x10;
@@ -197,7 +198,7 @@ SFA_FUNC(089F1CE0, tail_f1ce0) {
 SFA_FUNC(089F1F48, tail_f1f48) {
     gaddr sp = c->r[29];
     c->r[31] = *W(sp);
-    c->r[2] = c->r[6];
+    c->r[2] = ARG(2);
     c->r[29] += 0x10;
 }
 
@@ -212,7 +213,7 @@ SFA_FUNC(089FB958, tail_fb958) {
 SFA_FUNC(089FBA78, tail_fba78) {
     gaddr sp = c->r[29];
     c->r[31] = *W(sp + 48);
-    c->r[2] = c->r[5];
+    c->r[2] = ARG(1);
     c->r[29] += 0x40;
 }
 
@@ -221,9 +222,9 @@ SFA_FUNC(089E3E78, save_status_fetch) {
     uint32_t ra = c->r[31];
     c->r[29] -= 0x10;
     *W(c->r[29]) = ra;
-    c->r[31] = 0x089E3E88u; hle_sceUtilitySavedataGetStatus(c);
+    call(c, hle_sceUtilitySavedataGetStatus, 0x089E3E88u);
     ARG(0) = 0x08AD0000u;
-    *W(0x08AD7CD0u) = c->r[2];
+    *W(0x08AD7CD0u) = RESULT;
     c->r[31] = ra; c->r[29] += 0x10;
 }
 
@@ -239,7 +240,7 @@ SFA_FUNC(089E403C, zero_e403c) {
 
 /* (v): the byte at 0x08E65C65. */
 SFA_FUNC(089E40B4, byte_8e65c65_set) {
-    c->r[5] = 0x08E60000u;
+    ARG(1) = 0x08E60000u;
     *B(0x08E65C65u) = (uint8_t)ARG(0);
 }
 
@@ -254,9 +255,9 @@ SFA_FUNC(089E48F8, hcount_fetch) {
     uint32_t ra = c->r[31];
     c->r[29] -= 0x10;
     *W(c->r[29]) = ra;
-    c->r[31] = 0x089E4908u; hle_sceDisplayGetCurrentHcount(c);
+    call(c, hle_sceDisplayGetCurrentHcount, 0x089E4908u);
     ARG(0) = 0x08E60000u;
-    *W(0x08E65C50u) = c->r[2];
+    *W(0x08E65C50u) = RESULT;
     c->r[31] = ra; c->r[29] += 0x10;
 }
 
@@ -265,47 +266,47 @@ SFA_FUNC(089E4924, vblank_wait) {
     uint32_t ra = c->r[31];
     c->r[29] -= 0x10;
     *W(c->r[29]) = ra;
-    c->r[31] = 0x089E4934u; hle_sceDisplayWaitVblank(c);
+    call(c, hle_sceDisplayWaitVblank, 0x089E4934u);
     c->r[31] = ra; c->r[29] += 0x10;
 }
 
 /* The end of a routine that held interrupts off: they come back on, and s1 is returned from a
    0x10 frame that kept s0, s1. */
 SFA_FUNC(089E7064, tail_intr_resume) {
-    c->r[31] = 0x089E706Cu; hle_sceKernelCpuResumeIntr(c);
+    call(c, hle_sceKernelCpuResumeIntr, 0x089E706Cu);
     gaddr sp = c->r[29];
-    c->r[5] = c->r[17];
+    ARG(1) = c->r[17];
     c->r[31] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = c->r[5];
+    c->r[2] = ARG(1);
     c->r[29] += 0x10;
 }
 
 /* (v): the low 24 bits of v go to +72 of the record the word at 0x08E69348 points at. */
 SFA_FUNC(089E8290, record_72_set_24) {
     c->r[2] = 0x08E70000u;
-    c->r[6] = *W(0x08E69348u);
-    c->r[7] = 0x00FF0000u;
-    c->r[5] = 0x00FFFFFFu;
+    ARG(2) = *W(0x08E69348u);
+    ARG(3) = 0x00FF0000u;
+    ARG(1) = 0x00FFFFFFu;
     c->r[3] = ARG(0) & 0x00FFFFFFu;
-    *W(c->r[6] + 72) = c->r[3];
+    *W(ARG(2) + 72) = c->r[3];
 }
 
 /* The end of a routine that adds a word to a list: r6 | r2 goes to the place in r3 and the
    list's +8 (r8) moves past it. */
 SFA_FUNC(089E9C2C, tail_list_word_or) {
-    c->r[9] = c->r[6] | c->r[2];
-    c->r[6] = c->r[3] + 4;
+    c->r[9] = ARG(2) | RESULT;
+    ARG(2) = c->r[3] + 4;
     *W(c->r[3]) = c->r[9];
-    *W(c->r[8] + 8) = c->r[6];
+    *W(c->r[8] + 8) = ARG(2);
 }
 
 /* The same with r3 at the place in r2 and the list in r4. */
 SFA_FUNC(089EA538, tail_list_word) {
-    *W(c->r[2]) = c->r[3];
-    c->r[3] = c->r[2] + 4;
-    *W(c->r[4] + 8) = c->r[3];
+    *W(RESULT) = c->r[3];
+    c->r[3] = RESULT + 4;
+    *W(ARG(0) + 8) = c->r[3];
 }
 
 /* The word at 0x08E69C38 is turned over: 1 when it was 0, else 0. */
@@ -335,14 +336,14 @@ SFA_FUNC(089EAB30, two_words_1c4c) {
 
 /* r7. */
 SFA_FUNC(089ED51C, tail_return_r7) {
-    c->r[2] = c->r[7];
+    c->r[2] = ARG(3);
 }
 
 /* (i, v): the i-th word of the table at 0x08E74084. */
 SFA_FUNC(089EDC04, table_4084_set) {
-    c->r[6] = ARG(0) << 2;
-    c->r[7] = 0x08E74084u;
-    c->r[3] = c->r[6] + c->r[7];
+    ARG(2) = ARG(0) << 2;
+    ARG(3) = 0x08E74084u;
+    c->r[3] = ARG(2) + ARG(3);
     *W(c->r[3]) = ARG(1);
 }
 
@@ -353,10 +354,10 @@ SFA_FUNC(089EECF8, tail_answer_16) {
 
 /* The end of a routine that stores its answer: r2 to the place in r5. */
 SFA_FUNC(089FBC3C, tail_store_at_r5) {
-    *W(c->r[5]) = c->r[2];
+    *W(ARG(1)) = RESULT;
 }
 
 /* The same to the place in r10. */
 SFA_FUNC(089FBFA0, tail_store_at_r10) {
-    *W(c->r[10]) = c->r[2];
+    *W(c->r[10]) = RESULT;
 }

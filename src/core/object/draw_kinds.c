@@ -7,6 +7,7 @@
  * PSP rounds each one.
  */
 #include "../decomp.h"
+#include "../frames.h"
 
 extern int rt_widescreen;   /* WIDE NATIVE: extensions/widescreen.c (extensions_off.c: 0) */
 
@@ -146,7 +147,7 @@ static void draw_textured(Cpu *c, gaddr ob, gaddr frame) {
     if ((int8_t)*B(ob + OB_GE_MODE) != 0) CALL1(f_089E0C4C, 1);
     uint32_t blend = *B(ob + OB_ALPHA_2) != 0 || *B(ob + OB_ALPHA) != 0xFF;
     f_089E1438(c);
-    uint32_t flags = c->r[2];
+    uint32_t flags = RESULT;
     CALL5(f_089E1950, v, 4, flags, blend, (uint32_t)(int32_t)(int8_t)*B(ob + OB_EFFECT));
     if ((int8_t)*B(ob + OB_GE_MODE) != 0) CALL1(f_089E0C4C, 0);
 }
@@ -334,7 +335,7 @@ SFA_FUNC(08810128, sprite_quad_draw) {
     c->f[12] = ARG(2);
     ARG(1) = 4;
     ARG(2) = 0x40;
-    FSET(c, 12, (float)(int32_t)c->f[12]); f_089E0F0C(c);
+    FSET(c, 12, (float)(int32_t)c->f[12]); call(c, f_089E0F0C, 0x08810320u);
     c->r[31] = *W(c->r[29] + 64);
     c->r[29] += 0x50;
 }
@@ -441,7 +442,7 @@ SFA_FUNC(0880F820, cursor_gem_draw) {
     *W(sp + 180) = c->r[16];
     layer_depth(c);
     ARG(0) = sp + 0x38; ARG(1) = 5; ARG(2) = 0;
-    f_089E0F0C(c);
+    call(c, f_089E0F0C, 0x0880FA08u);
 
     /* the hexagon fan: the centre, then (0, -50), (28, -15), (17, 40), (-17, 40), (-28, -15) */
     FSET(c, 22, (float)by);
@@ -466,7 +467,7 @@ SFA_FUNC(0880F820, cursor_gem_draw) {
     c->r[20] = *W(sp + 180);
     layer_depth(c);
     ARG(0) = sp + 0x70; ARG(2) = 1; ARG(1) = 6;
-    f_089E12F0(c);
+    call(c, f_089E12F0, 0x0880FBA0u);
 
     /* the four gradient triangles: the centre (colour 0) and two corners each */
     c->r[16] = *W(sp + 176);
@@ -489,33 +490,33 @@ SFA_FUNC(0880F820, cursor_gem_draw) {
     layer_depth(c);
     c->r[20] = sp + 0x10;
     ARG(0) = c->r[20]; ARG(1) = 3; ARG(2) = 0x60;
-    f_089E141C(c);
+    call(c, f_089E141C, 0x0880FD08u);
     put_point(c, sp + 36, bx + S16(x + 16), by + S16(x + 28));
     *W(sp + 48) = gem_colour(x, alpha, 2);
     *W(sp + 196) = c->r[30];
     c->r[30] = *W(sp + 180);
     layer_depth(c);
     ARG(0) = c->r[20]; ARG(2) = 0x60; ARG(1) = 3;
-    f_089E141C(c);
+    call(c, f_089E141C, 0x0880FDB8u);
     put_point(c, sp + 40, bx + S16(x + 18), by + S16(x + 30));
     *W(sp + 52) = gem_colour(x, alpha, 3);
     *W(sp + 200) = c->r[23];
     c->r[23] = *W(sp + 196);
     layer_depth(c);
     ARG(0) = c->r[20]; ARG(1) = 3; ARG(2) = 0x60;
-    f_089E141C(c);
+    call(c, f_089E141C, 0x0880FE68u);
     put_point(c, sp + 36, bx + S16(x + 20), by + S16(x + 32));
     c->r[22] = *W(sp + 200);
     *W(sp + 48) = gem_colour(x, c->r[22], 4);
     layer_depth(c);
     ARG(0) = c->r[20]; ARG(1) = 3; ARG(2) = 0x60;
-    f_089E141C(c);
+    call(c, f_089E141C, 0x0880FF14u);
     put_point(c, sp + 40, bx + S16(x + 12), by + S16(x + 24));
     c->r[17] = c->r[18] = 0x08E70000u;
     *W(sp + 52) = gem_colour(x, c->r[22], 0);
     layer_depth(c);
     ARG(0) = c->r[20]; ARG(1) = 3; ARG(2) = 0x60;
-    f_089E141C(c);
+    call(c, f_089E141C, 0x0880FFC0u);
 
     /* the white outline: the hexagon's rim as a pentagon */
     *W(sp + 56) = sp + 0x48;
@@ -538,7 +539,7 @@ SFA_FUNC(0880F820, cursor_gem_draw) {
     }
     layer_depth(c);
     ARG(2) = 0; ARG(0) = sp + 0x38; ARG(1) = 5;
-    f_089E0F0C(c);
+    call(c, f_089E0F0C, 0x088100E0u);
 
     c->f[20] = *W(sp + 204);
     c->f[22] = *W(sp + 208);

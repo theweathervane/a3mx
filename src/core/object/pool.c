@@ -91,7 +91,7 @@ SFA_FUNC(08822F54, object_make_42) { pool_make(c, &POOL_42); }
 /* (object): back to its pool. */
 static void pool_free(Cpu *c, const Pool *p) {
     c->r[29] -= 0x20;
-    c->r[5] = p->freed_kind;
+    ARG(1) = p->freed_kind;
     f_088232B0(c);
     *B(p->free_count) = (uint8_t)((int8_t)*B(p->free_count) + 1);
     c->r[29] += 0x20;

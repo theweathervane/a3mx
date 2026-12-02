@@ -131,15 +131,15 @@ SFA_FUNC(089F8E84, mbtowc_reent) {
         int plain = locale == 0;
         if (!plain) {
             f_089F351C(c);
-            ARG(0) = (int32_t)c->r[2] < 2;
+            ARG(0) = (int32_t)RESULT < 2;
             ARG(1) = 0x08A00000u;
-            plain = (int32_t)c->r[2] < 2;
+            plain = (int32_t)RESULT < 2;
         }
         if (!plain) {
             ARG(0) = *W(r + 52); ARG(1) = 0x08A02D70u;
             f_089F34A4(c);
             ARG(1) = 0x08A00000u;
-            if (c->r[2] == 0) {
+            if (RESULT == 0) {
                 if (s == 0) { answer = 0; break; }
                 int32_t ch = *B(s);
                 ARG(0) = (uint32_t)ch;
@@ -161,7 +161,7 @@ SFA_FUNC(089F8E84, mbtowc_reent) {
             ARG(0) = *W(r + 52); ARG(1) = 0x08A02D78u;
             f_089F34A4(c);
             ARG(1) = 0x08A00000u;
-            if (c->r[2] == 0) {
+            if (RESULT == 0) {
                 if (s == 0) { answer = 0; break; }
                 int32_t ch = *B(s);
                 ARG(0) = (uint32_t)ch;
@@ -182,7 +182,7 @@ SFA_FUNC(089F8E84, mbtowc_reent) {
         if (!plain) {
             ARG(0) = *W(r + 52); ARG(1) = 0x08A02D80u;
             f_089F34A4(c);
-            if (c->r[2] == 0) {
+            if (RESULT == 0) {
                 if (s == 0) { *W(state) = 0; answer = 1; break; }
                 uint32_t st = *W(state) == 0 ? 0 : 3;
                 uint32_t i = 0;

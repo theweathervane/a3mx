@@ -9,6 +9,7 @@
  * Written by reading the translations; checked against them by the snapshot test.
  */
 #include "../object/step.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 #define LIST           0x08E69348u   /* u32: the list being written */
@@ -89,17 +90,17 @@ SFA_FUNC(089EA524, list_cmd_50) {
 /* The end of a routine that puts three commands past the place in r5 on the list in r8: 0xD5 with
    r4, 0x15, and 0x16 with r4. */
 SFA_FUNC(089E9C8C, tail_list_d5_15_16) {
-    gaddr at = c->r[5] + 4;
+    gaddr at = ARG(1) + 4;
     *W(c->r[8] + 8) = at + 0xC;
-    *W(at) = c->r[4] | 0xD5000000u;
+    *W(at) = ARG(0) | 0xD5000000u;
     *W(at + 4) = 0x15000000u;
-    *W(at + 8) = c->r[4] | 0x16000000u;
+    *W(at + 8) = ARG(0) | 0x16000000u;
 }
 
 /* The video memory's address kept, and the buffer turn cleared. */
 SFA_FUNC(089EAAD4, edram_address_fetch) {
     hle_sceGeEdramGetAddr(c);
-    *W(VRAM_ADDR) = c->r[2];
+    *W(VRAM_ADDR) = RESULT;
     *W(BUFFER_TURN) = 0;
 }
 
@@ -233,11 +234,11 @@ SFA_FUNC(089EA70C, list_stall_update) {
     *W(c->r[29]) = c->r[31];
     c->r[2] = *W(GE + 12);
     c->r[3] = 0;
-    if (c->r[2] == 0) {
+    if (RESULT == 0) {
         gaddr list = *W(GE + 72);
         if (*W(list + 116) == 0) {
             ARG(0) = *W(GE + 24); ARG(1) = *W(list + 8); hle_sceGeListUpdateStallAddr(c);
-            c->r[3] = (int32_t)c->r[2] >= 0 ? 0 : c->r[2];
+            c->r[3] = (int32_t)RESULT >= 0 ? 0 : RESULT;
         }
     }
     c->r[31] = *W(c->r[29]);
@@ -406,9 +407,9 @@ SFA_FUNC(089E7008, tail_list_finish) {
     hle_sceKernelCpuSuspendIntr(c);
     c->r[12] = *W(st + 12);
     c->r[10] = 0xFFFFFFFFu;
-    ARG(0) = c->r[2];
-    c->r[7] = c->r[12] << 6;
-    c->r[11] = c->r[7] - c->r[12];
+    ARG(0) = RESULT;
+    ARG(3) = c->r[12] << 6;
+    c->r[11] = ARG(3) - c->r[12];
     c->r[3] = c->r[11] << 2;
     c->r[9] = c->r[3] + st;
     ARG(1) = *W(c->r[9] + 324);
@@ -417,8 +418,8 @@ SFA_FUNC(089E7008, tail_list_finish) {
     if ((int32_t)ARG(1) < 0) *W(st + 72) = 0;
     else {
         c->r[8] = ARG(1) << 6;
-        c->r[6] = c->r[8] - ARG(1);
-        c->r[24] = c->r[6] << 2;
+        ARG(2) = c->r[8] - ARG(1);
+        c->r[24] = ARG(2) << 2;
         c->r[25] = st + 0x4C;
         c->r[15] = c->r[24] + c->r[25];
         *W(st + 72) = c->r[15];
@@ -503,37 +504,37 @@ SFA_FUNC(089E6BB8, draw_hardware_start) {
     *W(sp + 16) = c->r[16];
     if (ARG(0) == 0) {
         hle_sceGeEdramGetAddr(c);
-        *W(GE + 20) = c->r[2];
+        *W(GE + 20) = RESULT;
         f_089EA600(c);
         f_089EAAD4(c);
         ARG(1) = 0x200; ARG(2) = 1; ARG(3) = 0;
         ARG(0) = 0x08A02470u; hle_sceKernelCreateEventFlag(c);
         c->r[17] = own;
-        c->r[3] = c->r[2];
-        if ((int32_t)c->r[2] >= 0) {
+        c->r[3] = RESULT;
+        if ((int32_t)RESULT >= 0) {
             *W(sp + 8) = 0x089EA5D0u;
-            *W(own + 44) = c->r[2];
+            *W(own + 44) = RESULT;
             *W(sp) = 0x089EA550u;
             *W(sp + 4) = own;
             *W(sp + 12) = own;
             ARG(0) = sp; hle_sceGeSetCallback(c);
-            c->r[16] = c->r[2];
-            if ((int32_t)c->r[2] < 0) {
+            c->r[16] = RESULT;
+            if ((int32_t)RESULT < 0) {
                 ARG(0) = *W(own + 44); hle_sceKernelDeleteEventFlag(c);
                 c->r[3] = c->r[16];
             } else {
-                *W(GE + 32) = c->r[2];
+                *W(GE + 32) = RESULT;
                 ARG(1) = 0; ARG(2) = 0xFFFFFFFFu; ARG(3) = 0;
                 ARG(0) = 0x08A020E8u; hle_sceGeListEnQueue(c);
-                c->r[16] = c->r[2];
-                if ((int32_t)c->r[2] < 0) {
+                c->r[16] = RESULT;
+                if ((int32_t)RESULT < 0) {
                     ARG(0) = *W(own + 44); hle_sceKernelDeleteEventFlag(c);
                     ARG(0) = *W(GE + 32); hle_sceGeUnsetCallback(c);
                     c->r[3] = c->r[16];
                 } else {
-                    *W(GE + 24) = c->r[2];
+                    *W(GE + 24) = RESULT;
                     ARG(1) = 0;
-                    ARG(0) = c->r[2]; hle_sceGeListSync(c);
+                    ARG(0) = RESULT; hle_sceGeListSync(c);
                     ARG(0) = 0; hle_sceGeDrawSync(c);
                     *W(GE) = 1;
                     c->r[3] = 0;
@@ -617,7 +618,7 @@ SFA_FUNC(089EA600, draw_state_reset) {
     ARG(1) = e; ARG(2) = e + 0xF8;
     c->r[3] = 0xFFFFFFFFu;
     c->r[14] = GE;
-    c->r[8] = 0x08E70000u; c->r[7] = 0x08E692D0u;
+    c->r[8] = 0x08E70000u; ARG(3) = 0x08E692D0u;
     *W(0x08E692D0u) = 0;
     *W(0x08E692D4u) = 0;
 }
@@ -684,7 +685,7 @@ SFA_FUNC(089E73F0, draw_buffer_set) {
             *W(GE + 52) = addr + (c->lo << 2);
         }
     }
-    c->r[7] = GE;
+    ARG(3) = GE;
     c->r[9] = *W(GE + 56);
     if (c->r[9] == 0) *W(GE + 56) = width;
     c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x10;
@@ -713,7 +714,7 @@ static void list_two_floats(Cpu *c, uint32_t a, uint32_t b) {
     c->r[8] = c->r[3] | b;
     c->r[2] = ARG(3) + 4;
     *W(c->r[10]) = ARG(0);
-    *W(c->r[9] + 8) = c->r[2];
+    *W(c->r[9] + 8) = RESULT;
     *W(ARG(3)) = c->r[8];
 }
 
@@ -742,7 +743,7 @@ SFA_FUNC(089E77C8, list_cmd_5b_float) {
     ARG(0) = ARG(3) | 0x5B000000u;
     c->r[2] = ARG(1) + 4;
     *W(ARG(1)) = ARG(0);
-    *W(ARG(2) + 8) = c->r[2];
+    *W(ARG(2) + 8) = RESULT;
 }
 
 /* (f12, f13): the drawing list's commands 0x48 and 0x49. */
@@ -770,7 +771,7 @@ SFA_FUNC(089E97F0, tail_viewport) {
     c->f[0] = c->r[14];
     c->f[3] = ARG(1);
     c->f[8] = ARG(2);
-    c->f[2] = c->r[2];
+    c->f[2] = RESULT;
     FSET(c, 7, (float)(int32_t)c->f[0]);
     FSET(c, 5, (float)(int32_t)c->f[3]);
     FSET(c, 6, (float)(int32_t)c->f[2]);
@@ -789,7 +790,7 @@ SFA_FUNC(089E97F0, tail_viewport) {
     c->r[10] = c->r[13] | 0x46000000u;
     c->r[2] = c->r[9] + 0xC;
     *W(c->r[15]) = c->r[25];
-    *W(list + 8) = c->r[2];
+    *W(list + 8) = RESULT;
     *W(c->r[9]) = c->r[12];
     *W(c->r[9] + 4) = c->r[11];
     *W(c->r[9] + 8) = c->r[10];
@@ -817,7 +818,7 @@ SFA_FUNC(089E99E0, list_cmd_c8_float) {
     ARG(1) = ARG(2) | 0xC8000000u;
     c->r[2] = c->r[9] + 4;
     *W(c->r[9]) = ARG(1);
-    *W(list + 8) = c->r[2];
+    *W(list + 8) = RESULT;
 }
 
 #include "../guest_mem.h"
@@ -870,7 +871,7 @@ SFA_FUNC(089E732C, display_mode_set) {
     ARG(0) = 0; ARG(1) = *W(GE + 60); ARG(2) = *W(GE + 64); hle_sceDisplaySetMode(c);
     c->r[2] = *W(GE + 8);
     ARG(0) = 1; ARG(1) = width; ARG(2) = format; ARG(3) = 1;
-    if (c->r[2] == 1) {
+    if (RESULT == 1) {
         c->r[9] = *W(GE + 48);
         c->r[8] = *W(GE + 20);
         ARG(0) = c->r[8] + c->r[9]; hle_sceDisplaySetFrameBuf(c);
@@ -890,7 +891,7 @@ SFA_FUNC(089EA1E8, list_colour) {
     c->r[3] = colour >> 24;
     c->r[10] = low | 0x57000000u;
     c->r[11] = which & 4;
-    c->r[7] = low | 0x55000000u;
+    ARG(3) = low | 0x55000000u;
     ARG(1) = which & 2;
     c->r[8] = low | 0x56000000u;
     ARG(2) = (colour >> 24) | 0x58000000u;
@@ -899,7 +900,7 @@ SFA_FUNC(089EA1E8, list_colour) {
         c->r[3] = *W(list + 8);
         c->r[12] = c->r[3] + 4;
         c->r[25] = c->r[12] + 4;
-        *W(c->r[3]) = c->r[7];
+        *W(c->r[3]) = ARG(3);
         *W(list + 8) = c->r[25];
         *W(c->r[12]) = ARG(2);
     }
@@ -1005,9 +1006,9 @@ SFA_FUNC(089E6D94, tail_list_enqueue) {
         ARG(3) = 0x08A02460u;
         *W(0x08E692F8u) = 0;
         hle_sceGeListEnQueue(c);
-        c->r[3] = c->r[2];
-        if ((int32_t)c->r[2] < 0) { f_089E6E40(c); return; }
-        *W(st + 24) = c->r[2];
+        c->r[3] = RESULT;
+        if ((int32_t)RESULT < 0) { f_089E6E40(c); return; }
+        *W(st + 24) = RESULT;
     }
     f_089E6D9C(c);
 }
@@ -1028,10 +1029,10 @@ SFA_FUNC(089E7AE4, draw_sync) {
     c->r[3] = mode < 5;
     *W(c->r[29]) = c->r[31];
     if (mode >= 5) { c->r[2] = 0; f_089E7B18(c); return; }
-    c->r[7] = 0x08A00000u;
-    c->r[6] = mode << 2;
+    ARG(3) = 0x08A00000u;
+    ARG(2) = mode << 2;
     c->r[2] = 0x08A024D4u;
-    ARG(0) = c->r[6] + c->r[2];
+    ARG(0) = ARG(2) + RESULT;
     c->r[3] = *W(ARG(0));
     switch (mode) {
     case 0:
@@ -1084,7 +1085,7 @@ SFA_FUNC(089E6F70, list_finish) {
     *W(sp) = c->r[16];
     c->r[16] = 0x08E70000u;
     *W(sp + 8) = c->r[31];
-    c->r[7] = arg;
+    ARG(3) = arg;
     *W(sp + 4) = c->r[17];
     gaddr list = *W(GE + 72);
     uint32_t error = 0;
@@ -1109,7 +1110,7 @@ SFA_FUNC(089E6F70, list_finish) {
         *W(p + 4) = 0x0C000000u;
         if (kind == 0) {
             f_089EA70C(c);
-            if ((int32_t)c->r[2] < 0) error = c->r[2];
+            if ((int32_t)RESULT < 0) error = RESULT;
         }
     }
     if (error != 0) {
@@ -1196,7 +1197,7 @@ SFA_FUNC(089E9BFC, list_state_switch) {
             ARG(1) = *W(list + 8);
             c->r[11] = *W(list + 28);
             c->r[3] = 0xD4000000u;
-            c->r[10] = c->r[2] - 1;
+            c->r[10] = RESULT - 1;
             *W(list + 36) = 0;
             c->r[9] = c->r[11] - 1;
             ARG(2) = c->r[10] << 10;
@@ -1211,7 +1212,7 @@ SFA_FUNC(089E9BFC, list_state_switch) {
         c->r[15] = *W(list + 96);
         c->r[12] = *W(list + 100);
         ARG(2) = *W(list + 8);
-        c->r[14] = c->r[2] << 8;
+        c->r[14] = RESULT << 8;
         c->r[13] = c->r[15] << 16;
         c->r[11] = c->r[13] | c->r[14];
         c->r[9] = c->r[11] | c->r[12];
@@ -1255,14 +1256,14 @@ static void text_draw(Cpu *c, int from) {
     if (from == 1) { sp = c->r[29]; goto row_begin; }
     if (from == 2) { sp = c->r[29]; goto dot_done; }
     c->r[9] = 0x08E70000u;
-    c->r[7] = *W(TEXT_SET);
+    ARG(3) = *W(TEXT_SET);
     c->r[29] -= 0x50;
     sp = c->r[29];
     *W(sp + 64) = c->r[30]; *W(sp + 60) = c->r[23]; *W(sp + 56) = c->r[22]; *W(sp + 52) = c->r[21];
     *W(sp + 48) = c->r[20]; *W(sp + 44) = c->r[19]; *W(sp + 40) = c->r[18]; *W(sp + 36) = c->r[17];
     *W(sp + 32) = c->r[16];
-    c->r[18] = *W(TEXT_N + (c->r[7] << 2));
-    c->r[25] = TEXT + (c->r[7] << 14);
+    c->r[18] = *W(TEXT_N + (ARG(3) << 2));
+    c->r[25] = TEXT + (ARG(3) << 14);
     if (c->r[18] == 0) goto done;
     c->r[19] = *W(0x08E71C54u);
     c->r[16] = *W(0x08E71C48u);
@@ -1270,7 +1271,7 @@ static void text_draw(Cpu *c, int from) {
     c->r[12] = *W(0x08E71C44u);
     c->r[22] = *W(0x08E71C58u);
     *W(sp + 16) = c->r[19];
-    c->r[7] = 0;
+    ARG(3) = 0;
     *W(sp) = c->r[16];
     *W(sp + 4) = c->r[14];
     *W(sp + 8) = c->r[12];
@@ -1299,7 +1300,7 @@ static void text_draw(Cpu *c, int from) {
             else if (c->r[13] == c->r[23]) c->r[10] = *W(c->r[21] + 4);
             else { c->r[8] = c->r[15] + c->r[13]; goto row_place; }
 row_begin:
-            c->r[7] = 1;
+            ARG(3) = 1;
             c->r[8] = c->r[15] + c->r[13];
 row_place:
             {
@@ -1314,9 +1315,9 @@ row_place:
             c->r[2] = (ARG(0) << 1) + c->r[17] + c->r[16];
             c->r[3] = (ARG(0) << 2) + c->r[17] + c->r[16];
             c->r[30] = (ARG(0) << 2) + c->r[17];
-            c->r[6] = 7;
+            ARG(2) = 7;
             for (;;) {
-                ARG(1) = c->r[10] & c->r[7];
+                ARG(1) = c->r[10] & ARG(3);
                 if (c->r[8] == 3) {
                     gaddr dot = 0x40000000u | (c->r[3] & 0x1FFFFFFFu);
                     if (ARG(1) != 0) {
@@ -1324,15 +1325,15 @@ row_place:
                         *H(dot) = (uint16_t)c->r[9];
                     }
                 } else {
-                    gaddr dot = 0x40000000u | (c->r[2] & 0x1FFFFFFFu);
+                    gaddr dot = 0x40000000u | (RESULT & 0x1FFFFFFFu);
                     if (ARG(1) != 0) *H(dot) = (uint16_t)c->r[9];
                 }
 dot_done:
-                c->r[6]--;
-                c->r[7] <<= 1;
+                ARG(2)--;
+                ARG(3) <<= 1;
                 c->r[3] += 4;
                 c->r[2] += 2;
-                if ((int32_t)c->r[6] < 0) break;
+                if ((int32_t)ARG(2) < 0) break;
             }
             c->r[13]++;
             c->r[11] = (int32_t)c->r[13] < 8;
@@ -1345,7 +1346,7 @@ letter_done:
     }
     c->r[10] = 0x08E70000u;
     c->r[25] = *W(TEXT_SET);
-    c->r[7] = 0x08E70000u;
+    ARG(3) = 0x08E70000u;
     c->r[24] = TEXT_N;
     c->r[22] = c->r[25] << 2;
     c->r[18] = c->r[22] + TEXT_N;
@@ -1378,14 +1379,14 @@ SFA_FUNC(089E7C4C, screens_swap) {
     c->r[3] = *W(GE + 48);
     ARG(1) = *W(GE + 8);
     ARG(0) = 1;
-    c->r[7] = 0;
+    ARG(3) = 0;
     *W(GE + 44) = c->r[3];
     *W(GE + 48) = c->r[8];
     if (ARG(1) == 1) {
         c->r[2] = *W(GE + 20);
         ARG(1) = *W(GE + 40);
         ARG(2) = *W(GE + 36);
-        ARG(0) = c->r[2] + c->r[8];
+        ARG(0) = RESULT + c->r[8];
         hle_sceDisplaySetFrameBuf(c);
     }
     f_089E7C88(c);
@@ -1399,7 +1400,7 @@ SFA_FUNC(089E48B4, frame_draw_end) {
     *W(c->r[29]) = ra;
     f_089E7C4C(c);
     ARG(0) = 0x08E60000u;
-    *W(0x08E65C4Cu) = c->r[2];
+    *W(0x08E65C4Cu) = RESULT;
     c->r[31] = ra; c->r[29] += 0x10;
 }
 
@@ -1485,9 +1486,9 @@ SFA_FUNC(089E6CEC, list_begin) {
     uint32_t off = kind * 252;
     ARG(1) = off;
     gaddr rec = GE + off;
-    c->r[6] = rec;
+    ARG(2) = rec;
     c->r[3] = *W(rec + 324);
-    ARG(0) = c->r[2];
+    ARG(0) = RESULT;
     if ((int32_t)c->r[3] >= 0) {
         hle_sceKernelCpuResumeIntr(c);
         ARG(0) = 0x80000000u;
@@ -1503,9 +1504,9 @@ SFA_FUNC(089E6CEC, list_begin) {
     *W(GE + 12) = kind;
     hle_sceKernelCpuResumeIntr(c);
     c->r[8] = kind - 3;
-    c->r[7] = c->r[8] < 2;
+    ARG(3) = c->r[8] < 2;
     gaddr list = c->r[18];
-    if (c->r[7] != 0) {
+    if (ARG(3) != 0) {
         gaddr in_use = *W(GE + 72);
         c->r[12] = in_use;
         c->r[13] = list & 0x1FFFFFFFu;
@@ -1523,12 +1524,12 @@ SFA_FUNC(089E6CEC, list_begin) {
         *W(in_use + 4) = ARG(0);
         if (c->r[14] == 0) {
             hle_sceKernelCpuSuspendIntr(c);
-            ARG(0) = c->r[2];
+            ARG(0) = RESULT;
             in_use = *W(GE + 72);
             gaddr p = *W(in_use + 8);
             ARG(1) = p;
             c->r[17] = p & 0x3F;
-            c->r[6] = in_use;
+            ARG(2) = in_use;
             c->r[3] = in_use;
             if (c->r[17] != 0) {
                 *W(p) = 0;
@@ -1566,7 +1567,7 @@ SFA_FUNC(089E4110, display_setup) {
     *W(sp + 32) = f20;
     *W(sp + 36) = s0; *W(sp + 40) = ra;
     hle_sceGeEdramGetAddr(c);
-    uint32_t base = c->r[2];
+    uint32_t base = RESULT;
     *W(0x08D65C00u) = base;
     *W(0x08D65C04u) = base + 0x44000;
     *W(0x08D65C08u) = base + 0x88000;
@@ -1786,12 +1787,12 @@ SFA_FUNC(089E8C30, list_logic_op) {
 }
 
 /* Tail: the write position +8 of context a0 set to v0. */
-SFA_FUNC(089E9ED0, list_position_from_v0) { *W(ARG(0) + 8) = c->r[2]; }
+SFA_FUNC(089E9ED0, list_position_from_v0) { *W(ARG(0) + 8) = RESULT; }
 
 /* Tail of the colour list: the word v1 at v0, then a0's position past it. */
 SFA_FUNC(089EA288, list_colour_put) {
-    *W(c->r[2]) = c->r[3];
-    c->r[3] = c->r[2] + 4;
+    *W(RESULT) = c->r[3];
+    c->r[3] = RESULT + 4;
     *W(ARG(0) + 8) = c->r[3];
 }
 
@@ -1801,7 +1802,7 @@ SFA_FUNC(089EA37C, list_colour_cmd) {
     c->r[14] = *W(c->r[8] + 8);
     c->r[25] = c->r[3] | 0xFFFF;
     c->r[24] = ARG(3) & c->r[25];
-    c->r[15] = c->r[2] << 24;
+    c->r[15] = RESULT << 24;
     ARG(3) = c->r[15] | c->r[24];
     ARG(1) = c->r[14] + 4;
     *W(c->r[14]) = ARG(3);
@@ -1995,15 +1996,15 @@ SFA_FUNC(089EA17C, list_material) {
 void f_089E8EE8(Cpu *c);
 
 static void t_call2(Cpu *c, uint32_t a, uint32_t b, void (*fn)(Cpu *), uint32_t back) {
-    ARG(0) = a; c->r[5] = b; c->r[31] = back; fn(c);
+    ARG(0) = a; ARG(1) = b; c->r[31] = back; fn(c);
 }
 
 /* Tail of the primitive list: 0x089E8EE8 (t8, 6, 0x12800102, 2, 0, t7), then its 0x10 frame
  * popped. */
 SFA_FUNC(089E9340, list_primitive_tail) {
-    c->r[6] = 0x12800102u;
+    ARG(2) = 0x12800102u;
     c->r[9] = c->r[15];
-    c->r[7] = 2;
+    ARG(3) = 2;
     c->r[8] = 0;
     t_call2(c, c->r[24], 6, f_089E8EE8, 0x089E9360u);
     c->r[31] = *W(c->r[29]);
@@ -2013,15 +2014,6 @@ SFA_FUNC(089E9340, list_primitive_tail) {
 
 
 void f_089EA70C(Cpu *c);
-
-/* A call to fn in a fresh frame of `size` bytes keeping ra at `at`. */
-static void framed_call(Cpu *c, uint32_t size, uint32_t at, void (*fn)(Cpu *), uint32_t back) {
-    c->r[29] -= size;
-    *W(c->r[29] + at) = c->r[31];
-    c->r[31] = back; fn(c);
-    c->r[31] = *W(c->r[29] + at);
-    c->r[29] += size;
-}
 
 SFA_FUNC(089E7B50, call_ea70c) { framed_call(c, 0x10, 0, f_089EA70C, 0x089E7B60u); }
 
@@ -2041,9 +2033,9 @@ static void ra10_call(Cpu *c, void (*fn)(Cpu *), uint32_t back) {
 /* Tail: a result v0 not negative is kept at a0's +28 and 0 returned, else returned; s0 and ra
  * restored, the 0x20 frame popped. */
 SFA_FUNC(089E72F8, result_to_28) {
-    c->r[3] = c->r[2];
-    if ((int32_t)c->r[2] >= 0) {
-        *W(ARG(0) + 28) = c->r[2];
+    c->r[3] = RESULT;
+    if ((int32_t)RESULT >= 0) {
+        *W(ARG(0) + 28) = RESULT;
         c->r[3] = 0;
     }
     c->r[31] = *W(c->r[29] + 20);
@@ -2068,10 +2060,10 @@ SFA_FUNC(089E7F74, list_state_bit) {
 /* (a, b): 0x089EA1E8 (the list context, a, b). */
 SFA_FUNC(089E84E4, list_colour_call) {
     c->r[2] = 0x08E70000u;
-    c->r[7] = ARG(0);
+    ARG(3) = ARG(0);
     ARG(0) = *W(0x08E69348u);
-    c->r[6] = c->r[5];
-    c->r[5] = c->r[7];
+    ARG(2) = ARG(1);
+    ARG(1) = ARG(3);
     ra10_call(c, f_089EA1E8, 0x089E8504u);
 }
 
@@ -2083,13 +2075,13 @@ SFA_FUNC(089E798C, list_room_left) {
     ARG(2) = ARG(0);
     if (ARG(0) != 0) {
         c->r[2] = 0x08E69300u;
-        ARG(1) = *W(c->r[2] + 72);
+        ARG(1) = *W(RESULT + 72);
         c->r[3] = *W(ARG(1) + 4);
         c->r[9] = *W(ARG(1) + 8);
         c->r[8] = *W(ARG(1) + 12);
         ARG(0) = c->r[9] - c->r[3];
         c->r[2] = c->r[8] - ARG(0);
-        *W(ARG(2)) = c->r[2];
+        *W(ARG(2)) = RESULT;
     }
     c->r[10] = 0x08E69300u;
     ARG(2) = *W(c->r[10] + 72);
@@ -2104,12 +2096,12 @@ void f_089E8EE8(Cpu *c);
  * t2 << 9 | t5 << 8 | 1), 0x089E8EE8 (the context, 6, 0x1280011C, a3, 0, t1), then a closing
  * 0xD3000000; s0 and ra restored, the 0x10 frame popped. */
 SFA_FUNC(089E9588, list_primitive_d3_tail) {
-    uint32_t ctx = c->r[16], p = c->r[6];
+    uint32_t ctx = c->r[16], p = ARG(2);
     *W(p) = (c->r[11] << 10 | c->r[10] << 9 | c->r[13] << 8) | 0xD3000001u;
     c->r[13] = p + 4;
     *W(ctx + 8) = p + 4;
-    ARG(0) = ctx; c->r[5] = 6; c->r[6] = 0x1280011Cu; c->r[8] = 0;
-    f_089E8EE8(c);
+    ARG(0) = ctx; ARG(1) = 6; ARG(2) = 0x1280011Cu; c->r[8] = 0;
+    call(c, f_089E8EE8, 0x089E95CCu);
     c->r[10] = *W(ctx + 8);
     c->r[31] = *W(c->r[29] + 4);
     c->r[11] = 0xD3000000u;
@@ -2146,7 +2138,7 @@ SFA_FUNC(089E7A40, word_swap_92d0) {
  * cleared, then the end 0x089E7F38. */
 SFA_FUNC(089E7F50, draw_state_bit_clear) {
     ARG(0) = *W(c->r[18] + 72);
-    f_089E9BFC(c);
+    call(c, f_089E9BFC, 0x089E7F58u);
     c->r[9] = *W(c->r[18] + 68);
     c->r[12] = 1;
     c->r[11] = 1u << (c->r[16] & 31);
@@ -2161,15 +2153,15 @@ SFA_FUNC(089E8580, list_material_call) {
     c->r[8] = 0x08E70000u;
     c->r[3] = ARG(0);
     ARG(0) = *W(0x08E69348u);
-    c->r[2] = c->r[5];
-    c->r[10] = c->r[6];
+    c->r[2] = ARG(1);
+    c->r[10] = ARG(2);
     c->r[29] -= 0x10;
-    c->r[8] = c->r[7];
-    c->r[5] = c->r[3];
-    c->r[6] = c->r[2];
+    c->r[8] = ARG(3);
+    ARG(1) = c->r[3];
+    ARG(2) = RESULT;
     *W(c->r[29]) = c->r[31];
-    c->r[7] = c->r[10];
-    f_089EA17C(c);
+    ARG(3) = c->r[10];
+    call(c, f_089EA17C, 0x089E85B0u);
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x10;
 }
@@ -2212,21 +2204,21 @@ SFA_FUNC(089E7EE8, draw_state_set) {
     c->r[3] = 0x08E70000u;
     *W(c->r[29] + 8) = c->r[18];
     c->r[18] = 0x08E69300u;
-    c->r[3] = c->r[5];
+    c->r[3] = ARG(1);
     *W(c->r[29]) = c->r[16];
-    c->r[6] = 0;
+    ARG(2) = 0;
     c->r[16] = ARG(0);
     *W(c->r[29] + 12) = c->r[31];
-    c->r[5] = ARG(0);
+    ARG(1) = ARG(0);
     *W(c->r[29] + 4) = c->r[17];
     if (c->r[3] == 0) { f_089E7F50(c); return; }
     ARG(0) = *W(c->r[18] + 72);
-    c->r[6] = 1;
-    f_089E9BFC(c);
-    c->r[5] = *W(c->r[18] + 68);
-    c->r[7] = 1;
-    c->r[6] = 1u << (c->r[16] & 31);
-    ARG(0) = c->r[5] | c->r[6];
+    ARG(2) = 1;
+    call(c, f_089E9BFC, 0x089E7F24u);
+    ARG(1) = *W(c->r[18] + 68);
+    ARG(3) = 1;
+    ARG(2) = 1u << (c->r[16] & 31);
+    ARG(0) = ARG(1) | ARG(2);
     *W(c->r[18] + 68) = ARG(0);
     f_089E7F38(c);
 }
@@ -2234,11 +2226,11 @@ SFA_FUNC(089E7EE8, draw_state_set) {
 /* (on): 0x089EA278 (the list context, on) in a 0x10 frame, popped by 0x089E85D8. */
 SFA_FUNC(089E85BC, list_cmd_9b_call) {
     c->r[3] = 0x08E70000u;
-    c->r[5] = ARG(0);
+    ARG(1) = ARG(0);
     ARG(0) = *W(0x08E69348u);
     c->r[29] -= 0x10;
     *W(c->r[29]) = c->r[31];
-    f_089EA278(c);
+    call(c, f_089EA278, 0x089E85D8u);
     f_089E85D8(c);
 }
 
@@ -2264,11 +2256,11 @@ void f_089EA10C(Cpu *c);
 /* (mode): 0x089EA10C (the list context, mode). */
 SFA_FUNC(089E8478, list_cmd_37_call) {
     c->r[3] = 0x08E70000u;
-    c->r[5] = ARG(0);
+    ARG(1) = ARG(0);
     ARG(0) = *W(0x08E69348u);
     c->r[29] -= 0x10;
     *W(c->r[29]) = c->r[31];
-    f_089EA10C(c);
+    call(c, f_089EA10C, 0x089E8494u);
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x10;
 }
@@ -2284,24 +2276,24 @@ SFA_FUNC(089E7CD0, draw_buffer_keep) {
     c->r[29] -= 0x10;
     *W(c->r[29] + 12) = c->r[31];
     *W(c->r[29] + 8) = c->r[18];
-    c->r[18] = c->r[6];
+    c->r[18] = ARG(2);
     *W(c->r[29] + 4) = c->r[17];
     c->r[17] = ARG(0);
     *W(c->r[29]) = c->r[16];
-    c->r[16] = c->r[5];
-    f_089EAB30(c);
+    c->r[16] = ARG(1);
+    call(c, f_089EAB30, 0x089E7CF4u);
     ARG(0) = 0x08E69300u;
     c->r[10] = *W(ARG(0) + 72);
-    c->r[6] = c->r[16] >> 24;
-    c->r[8] = c->r[6] & 0xF;
-    c->r[7] = *W(c->r[10] + 8);
+    ARG(2) = c->r[16] >> 24;
+    c->r[8] = ARG(2) & 0xF;
+    ARG(3) = *W(c->r[10] + 8);
     c->r[25] = 0xFF0000u;
     c->r[15] = c->r[8] << 16;
     c->r[9] = 0xD2000000u;
     c->r[14] = 0xFFFFFFu;
     c->r[13] = *W(ARG(0) + 64);
     c->r[24] = *W(ARG(0) + 60);
-    c->r[5] = c->r[17] | 0xD2000000u;
+    ARG(1) = c->r[17] | 0xD2000000u;
     *W(c->r[10] + 24) = c->r[17];
     c->r[3] = c->r[16] & 0xFFFFFF;
     c->r[11] = c->r[15] | c->r[18];
@@ -2312,13 +2304,13 @@ SFA_FUNC(089E7CD0, draw_buffer_keep) {
     c->r[16] = *W(c->r[29]);
     c->r[9] = c->r[3] | 0x9C000000u;
     c->r[2] = 0x9D000000u;
-    c->r[3] = c->r[7] + 4;
+    c->r[3] = ARG(3) + 4;
     c->r[8] = c->r[11] | 0x9D000000u;
-    c->r[6] = c->r[3] + 8;
+    ARG(2) = c->r[3] + 8;
     *W(c->r[10] + 28) = c->r[24];
     *W(c->r[10] + 32) = c->r[13];
-    *W(c->r[10] + 8) = c->r[6];
-    *W(c->r[7]) = c->r[5];
+    *W(c->r[10] + 8) = ARG(2);
+    *W(ARG(3)) = ARG(1);
     *W(c->r[3]) = c->r[9];
     *W(c->r[3] + 4) = c->r[8];
     c->r[29] += 0x10;
@@ -2327,44 +2319,44 @@ SFA_FUNC(089E7CD0, draw_buffer_keep) {
 /* (ctx, n, kind, type, pos): light n: its type command 0x5F + n (kind << 8 | 2 for type 8, 1 for
  * 6, else 0) after the three position words 0x63 + 3n .. 0x65 + 3n (the vector's floats >> 8). */
 SFA_FUNC(089EA2A4, list_light) {
-    c->r[3] = c->r[5] << 1;
-    c->r[12] = c->r[5] + 0x5F;
-    c->r[14] = c->r[3] + c->r[5];
-    c->r[2] = c->r[6] << 8;
+    c->r[3] = ARG(1) << 1;
+    c->r[12] = ARG(1) + 0x5F;
+    c->r[14] = c->r[3] + ARG(1);
+    c->r[2] = ARG(2) << 8;
     c->r[9] = ARG(0);
     ARG(0) = c->r[12] << 24;
     c->r[10] = c->r[14] + 0x63;
     c->r[15] = c->r[14] + 0x64;
     c->r[13] = c->r[14] + 0x65;
-    c->r[5] = ARG(0) | c->r[2];
+    ARG(1) = ARG(0) | RESULT;
     ARG(0) = 8;
     c->r[3] = c->r[10] << 24;
-    c->r[11] = c->r[7] ^ 6;
+    c->r[11] = ARG(3) ^ 6;
     c->r[10] = c->r[15] << 24;
     c->r[12] = c->r[13] << 24;
-    c->r[6] = 2;
-    if (c->r[7] != 8) c->r[6] = c->r[11] < 1;
+    ARG(2) = 2;
+    if (ARG(3) != 8) ARG(2) = c->r[11] < 1;
     c->r[25] = *W(c->r[8]);
     c->r[24] = *W(c->r[9] + 8);
-    c->r[11] = c->r[5] | c->r[6];
-    c->r[7] = c->r[25] >> 8;
-    ARG(0) = c->r[3] | c->r[7];
-    c->r[7] = c->r[24] + 4;
+    c->r[11] = ARG(1) | ARG(2);
+    ARG(3) = c->r[25] >> 8;
+    ARG(0) = c->r[3] | ARG(3);
+    ARG(3) = c->r[24] + 4;
     *W(c->r[24]) = ARG(0);
-    c->r[2] = c->r[7] + 4;
-    c->r[25] = c->r[7] + 0xC;
-    *W(c->r[9] + 8) = c->r[7];
+    c->r[2] = ARG(3) + 4;
+    c->r[25] = ARG(3) + 0xC;
+    *W(c->r[9] + 8) = ARG(3);
     c->r[15] = *W(c->r[8] + 4);
-    *W(c->r[9] + 8) = c->r[2];
+    *W(c->r[9] + 8) = RESULT;
     c->r[14] = c->r[15] >> 8;
     c->r[13] = c->r[10] | c->r[14];
-    *W(c->r[7]) = c->r[13];
+    *W(ARG(3)) = c->r[13];
     c->r[24] = *W(c->r[8] + 8);
     *W(c->r[9] + 8) = c->r[25];
     c->r[8] = c->r[24] >> 8;
-    c->r[5] = c->r[12] | c->r[8];
-    *W(c->r[7] + 4) = c->r[5];
-    *W(c->r[7] + 8) = c->r[11];
+    ARG(1) = c->r[12] | c->r[8];
+    *W(ARG(3) + 4) = ARG(1);
+    *W(ARG(3) + 8) = c->r[11];
 }
 
 
@@ -2375,15 +2367,15 @@ SFA_FUNC(089E860C, list_light_call) {
     c->r[8] = 0x08E70000u;
     c->r[3] = ARG(0);
     ARG(0) = *W(0x08E69348u);
-    c->r[2] = c->r[5];
-    c->r[10] = c->r[6];
+    c->r[2] = ARG(1);
+    c->r[10] = ARG(2);
     c->r[29] -= 0x10;
-    c->r[8] = c->r[7];
-    c->r[5] = c->r[3];
-    c->r[6] = c->r[2];
+    c->r[8] = ARG(3);
+    ARG(1) = c->r[3];
+    ARG(2) = RESULT;
     *W(c->r[29]) = c->r[31];
-    c->r[7] = c->r[10];
-    f_089EA2A4(c);
+    ARG(3) = c->r[10];
+    call(c, f_089EA2A4, 0x089E863Cu);
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x10;
 }
@@ -2430,16 +2422,16 @@ void f_089EA70C(Cpu *c);
 /* (mode, v): the 0x0E command 0x089E9B40 (the list context, mode, v) and 0x089EA70C in a 0x10
  * frame, popped by 0x089E7A04. */
 SFA_FUNC(089E79D8, list_cmd_0e_call) {
-    c->r[3] = c->r[5];
-    c->r[5] = 0x08E70000u;
-    c->r[7] = ARG(0);
+    c->r[3] = ARG(1);
+    ARG(1) = 0x08E70000u;
+    ARG(3) = ARG(0);
     ARG(0) = *W(0x08E69348u);
     c->r[29] -= 0x10;
-    c->r[6] = c->r[3] & 0xFFFF;
+    ARG(2) = c->r[3] & 0xFFFF;
     *W(c->r[29]) = c->r[31];
-    c->r[5] = c->r[7];
-    f_089E9B40(c);
-    f_089EA70C(c);
+    ARG(1) = ARG(3);
+    call(c, f_089E9B40, 0x089E79FCu);
+    call(c, f_089EA70C, 0x089E7A04u);
     f_089E7A04(c);
 }
 
@@ -2461,7 +2453,7 @@ SFA_FUNC(089E90AC, list_bezier) {
     c->r[11] = 0x10000000u;
     c->r[24] = 0xFFFFFFu;
     c->r[10] = c->r[12] << 16;
-    c->r[14] = c->r[2] | 0x12000000u;
+    c->r[14] = RESULT | 0x12000000u;
     c->r[25] = 0x2000000u;
     c->r[15] = c->r[8] & 0xFFFFFF;
     c->r[13] = c->r[3] & 0xF;
@@ -2473,7 +2465,7 @@ SFA_FUNC(089E90AC, list_bezier) {
     c->r[15] = 0x1000000u;
     c->r[13] = c->r[25] | 0x10000000u;
     c->r[11] = c->r[3] | 0x1000000u;
-    c->r[3] = c->r[2] | ARG(2);
+    c->r[3] = RESULT | ARG(2);
     ARG(2) = 0x5000000u;
     ARG(3) = c->r[3] | 0x5000000u;
     if (ARG(1) != 0) {
@@ -2514,20 +2506,20 @@ void f_089EA70C(Cpu *c);
 SFA_FUNC(089E80B8, list_bezier_call) {
     c->r[3] = 0x08E70000u;
     c->r[10] = *W(0x08E69348u);
-    c->r[11] = c->r[5];
-    c->r[12] = c->r[6];
-    c->r[13] = c->r[7];
+    c->r[11] = ARG(1);
+    c->r[12] = ARG(2);
+    c->r[13] = ARG(3);
     c->r[2] = ARG(0);
     c->r[29] -= 0x10;
     c->r[9] = c->r[8];
     ARG(0) = c->r[10];
-    c->r[5] = c->r[2];
-    c->r[6] = c->r[11];
-    c->r[7] = c->r[12];
+    ARG(1) = RESULT;
+    ARG(2) = c->r[11];
+    ARG(3) = c->r[12];
     *W(c->r[29]) = c->r[31];
     c->r[8] = c->r[13];
-    f_089E90AC(c);
-    f_089EA70C(c);
+    call(c, f_089E90AC, 0x089E80F4u);
+    call(c, f_089EA70C, 0x089E80FCu);
     f_089E80FC(c);
 }
 
@@ -2545,7 +2537,7 @@ SFA_FUNC(089E917C, list_spline) {
     c->r[12] = 0xFFFFFFu;
     c->r[25] = 0xFFFFFFu;
     c->r[13] = 0x10000000u;
-    c->r[24] = c->r[2] | 0x12000000u;
+    c->r[24] = RESULT | 0x12000000u;
     c->r[15] = c->r[14] << 16;
     c->r[14] = c->r[15] | 0x10000000u;
     c->r[3] = 0x2000000u;
@@ -2560,10 +2552,10 @@ SFA_FUNC(089E917C, list_spline) {
     c->r[3] = c->r[11] & 0xFFFFFF;
     c->r[25] = 0x1000000u;
     c->r[13] = c->r[3] | 0x1000000u;
-    c->r[3] = c->r[2] | c->r[8];
+    c->r[3] = RESULT | c->r[8];
     c->r[25] = ARG(3) << 8;
     c->r[2] = c->r[3] | c->r[25];
-    c->r[3] = c->r[2] | ARG(2);
+    c->r[3] = RESULT | ARG(2);
     ARG(2) = 0x6000000u;
     c->r[9] = c->r[3] | 0x6000000u;
     if (ARG(1) != 0) {
@@ -2605,9 +2597,9 @@ SFA_FUNC(089E8108, list_spline_call) {
     c->r[3] = 0x08E70000u;
     c->r[12] = *W(0x08E69348u);
     c->r[29] -= 0x10;
-    c->r[13] = c->r[5];
-    c->r[14] = c->r[6];
-    c->r[15] = c->r[7];
+    c->r[13] = ARG(1);
+    c->r[14] = ARG(2);
+    c->r[15] = ARG(3);
     c->r[24] = c->r[9];
     c->r[2] = ARG(0);
     *W(c->r[29]) = c->r[16];
@@ -2615,14 +2607,14 @@ SFA_FUNC(089E8108, list_spline_call) {
     c->r[11] = c->r[10];
     c->r[9] = c->r[16];
     ARG(0) = c->r[12];
-    c->r[5] = c->r[2];
-    c->r[6] = c->r[13];
-    c->r[7] = c->r[14];
+    ARG(1) = RESULT;
+    ARG(2) = c->r[13];
+    ARG(3) = c->r[14];
     c->r[8] = c->r[15];
     *W(c->r[29] + 4) = c->r[31];
     c->r[10] = c->r[24];
-    f_089E917C(c);
-    f_089EA70C(c);
+    call(c, f_089E917C, 0x089E8158u);
+    call(c, f_089EA70C, 0x089E8160u);
     f_089E8160(c);
 }
 
@@ -2642,7 +2634,7 @@ SFA_FUNC(089E8DF0, list_object_begin) {
     c->r[24] = 0xFFFFFFu;
     c->r[15] = 0xFFFFFFu;
     c->r[25] = c->r[8] >> 24;
-    c->r[13] = c->r[2] | 0x12000000u;
+    c->r[13] = RESULT | 0x12000000u;
     c->r[11] = ARG(0);
     ARG(0) = c->r[10] & 0xF;
     c->r[3] = ARG(3) & 0xFFFFFF;
@@ -2690,7 +2682,7 @@ SFA_FUNC(089E8DF0, list_object_begin) {
     c->r[25] = *W(ctx + 116);
     *W(ctx + 8) = ARG(3);
     c->r[2] = c->r[25] << 2;
-    c->r[13] = c->r[2] + ctx;
+    c->r[13] = RESULT + ctx;
     c->r[15] = c->r[25] + 1;
     *W(ctx + 116) = c->r[15];
     *W(c->r[13] + 120) = ARG(2);
@@ -2713,7 +2705,7 @@ SFA_FUNC(089E8FBC, list_draw_array_n) {
         ARG(0) = c->r[13] | 0x12000000u;
         c->r[2] = ARG(1) + 4;
         *W(ARG(1)) = ARG(0);
-        *W(ctx + 8) = c->r[2];
+        *W(ctx + 8) = RESULT;
     }
     c->r[24] = c->r[9] >> 24;
     if (c->r[9] != 0) {
@@ -2730,7 +2722,7 @@ SFA_FUNC(089E8FBC, list_draw_array_n) {
         c->r[2] = c->r[9] + 4;
         c->r[15] = c->r[24] | 0x2000000u;
         *W(c->r[13]) = ARG(2);
-        *W(ctx + 8) = c->r[2];
+        *W(ctx + 8) = RESULT;
         *W(c->r[9]) = c->r[15];
     }
     c->r[25] = c->r[10] >> 24;
@@ -2760,7 +2752,7 @@ SFA_FUNC(089E8FBC, list_draw_array_n) {
         c->r[2] = c->r[12] | 0x4000000u;
         do {
             c->r[8] -= 1;
-            *W(ARG(0)) = c->r[2];
+            *W(ARG(0)) = RESULT;
             ARG(0) += 4;
         } while (c->r[8] != 0);
         *W(ctx + 8) = ARG(0);
@@ -2781,7 +2773,7 @@ SFA_FUNC(089E93B4, list_copy_image) {
     c->r[2] = c->r[17] >> 24;
     c->r[16] = 0xFFFFFFu;
     c->r[24] = c->r[11] & 0xFFFFFF;
-    c->r[12] = c->r[2] & 0xF;
+    c->r[12] = RESULT & 0xF;
     c->r[2] = 0xB2000000u;
     c->r[25] = c->r[24] | 0xB2000000u;
     c->r[3] = c->r[15] & 0xF;
@@ -2790,11 +2782,11 @@ SFA_FUNC(089E93B4, list_copy_image) {
     c->r[12] = *W(c->r[29] + 20);
     *W(c->r[13]) = c->r[25];
     c->r[25] = c->r[24] | c->r[10];
-    c->r[2] = c->r[7] << 10;
+    c->r[2] = ARG(3) << 10;
     c->r[10] = *W(c->r[29] + 24);
-    c->r[24] = c->r[2] | c->r[6];
+    c->r[24] = RESULT | ARG(2);
     c->r[9] -= 1;
-    c->r[6] = *W(c->r[29] + 16);
+    ARG(2) = *W(c->r[29] + 16);
     c->r[11] = c->r[3] | c->r[10];
     c->r[8] -= 1;
     c->r[3] = 0xB3000000u;
@@ -2807,29 +2799,29 @@ SFA_FUNC(089E93B4, list_copy_image) {
     c->r[12] <<= 10;
     c->r[16] = 0xB4000000u;
     c->r[2] = 0xB5000000u;
-    c->r[10] = c->r[12] | c->r[6];
+    c->r[10] = c->r[12] | ARG(2);
     c->r[24] = c->r[8] | 0xB4000000u;
-    c->r[6] = c->r[13] + 4;
+    ARG(2) = c->r[13] + 4;
     c->r[16] = c->r[11] | 0xB5000000u;
     c->r[3] = 0xEC000000u;
-    *W(c->r[6] + 12) = c->r[16];
-    c->r[5] ^= 3;
+    *W(ARG(2) + 12) = c->r[16];
+    ARG(1) ^= 3;
     c->r[11] = c->r[10] | 0xEC000000u;
     c->r[17] = *W(c->r[29] + 4);
     c->r[16] = *W(c->r[29]);
-    c->r[5] = c->r[5] < 1;
+    ARG(1) = ARG(1) < 1;
     c->r[8] = 0xEE000000u;
     c->r[3] = 0xEA000000u;
     c->r[10] = c->r[9] | 0xEE000000u;
-    c->r[2] = c->r[6] + 0x1C;
-    c->r[8] = c->r[5] | 0xEA000000u;
-    *W(ARG(0) + 8) = c->r[2];
-    *W(c->r[6]) = c->r[14];
-    *W(c->r[6] + 4) = c->r[25];
-    *W(c->r[6] + 8) = c->r[24];
-    *W(c->r[6] + 16) = c->r[11];
-    *W(c->r[6] + 20) = c->r[10];
-    *W(c->r[6] + 24) = c->r[8];
+    c->r[2] = ARG(2) + 0x1C;
+    c->r[8] = ARG(1) | 0xEA000000u;
+    *W(ARG(0) + 8) = RESULT;
+    *W(ARG(2)) = c->r[14];
+    *W(ARG(2) + 4) = c->r[25];
+    *W(ARG(2) + 8) = c->r[24];
+    *W(ARG(2) + 16) = c->r[11];
+    *W(ARG(2) + 20) = c->r[10];
+    *W(ARG(2) + 24) = c->r[8];
     c->r[29] += 0x10;
 }
 
@@ -2842,19 +2834,19 @@ SFA_FUNC(089E96EC, sprite_draw_tail) {
     c->r[12] = 0xD3000000u;
     c->r[15] = 0xD3000001u;
     c->r[12] = c->r[10] + 0x20;
-    c->r[6] = *W(c->r[29] + 44);
+    ARG(2) = *W(c->r[29] + 44);
     c->r[9] = *W(c->r[29] + 40);
     c->r[2] = c->r[12] >> 24;
     c->r[16] = *W(c->r[29] + 36);
-    c->r[3] = c->r[2] & 0xF;
+    c->r[3] = RESULT & 0xF;
     c->r[17] = 0xFF0000u;
     c->r[2] = c->r[3] << 16;
     c->r[3] = 0x10000000u;
     c->r[13] = c->r[9] << 9;
     c->r[2] |= 0x10000000u;
-    c->r[11] = c->r[6] << 10;
+    c->r[11] = ARG(2) << 10;
     c->r[9] = 0xFFFFFFu;
-    *W(c->r[10]) = c->r[2];
+    *W(c->r[10]) = RESULT;
     c->r[11] |= c->r[13];
     c->r[9] = c->r[12] & 0xFFFFFF;
     c->r[14] = c->r[16] << 8;
@@ -2865,17 +2857,17 @@ SFA_FUNC(089E96EC, sprite_draw_tail) {
     *W(c->r[3]) = c->r[13];
     c->r[16] = c->r[25] + c->r[8];
     c->r[13] = c->r[3] + 4;
-    c->r[14] = c->r[2] | c->r[15];
+    c->r[14] = RESULT | c->r[15];
     c->r[17] = c->r[19] + ARG(0);
     c->r[15] = c->r[12] + 4;
     *W(c->r[13] + 12) = c->r[24];
-    c->r[7] = 0x12800000u;
+    ARG(3) = 0x12800000u;
     ARG(0) = c->r[18];
     *H(c->r[13] + 16) = (uint16_t)c->r[16];
-    c->r[6] = 0x1280011Cu;
-    c->r[5] = 6;
+    ARG(2) = 0x1280011Cu;
+    ARG(1) = 6;
     *H(c->r[13] + 18) = (uint16_t)c->r[17];
-    c->r[7] = 2;
+    ARG(3) = 2;
     c->r[8] = 0;
     *H(c->r[13] + 20) = (uint16_t)c->r[20];
     c->r[9] = c->r[13];
@@ -2885,18 +2877,18 @@ SFA_FUNC(089E96EC, sprite_draw_tail) {
     *H(c->r[13] + 8) = (uint16_t)c->r[20];
     *W(c->r[12]) = c->r[14];
     *H(c->r[13] + 4) = (uint16_t)c->r[25];
-    f_089E8EE8(c);
-    c->r[5] = *W(c->r[18] + 8);
+    call(c, f_089E8EE8, 0x089E97ACu);
+    ARG(1) = *W(c->r[18] + 8);
     c->r[31] = *W(c->r[29] + 20);
     c->r[20] = *W(c->r[29] + 16);
-    ARG(0) = c->r[5] + 4;
+    ARG(0) = ARG(1) + 4;
     *W(c->r[18] + 8) = ARG(0);
     c->r[2] = 0xD3000000u;
     c->r[19] = *W(c->r[29] + 12);
     c->r[18] = *W(c->r[29] + 8);
     c->r[17] = *W(c->r[29] + 4);
     c->r[16] = *W(c->r[29]);
-    *W(c->r[5]) = 0xD3000000u;
+    *W(ARG(1)) = 0xD3000000u;
     c->r[29] += 0x20;
 }
 
@@ -2913,16 +2905,16 @@ SFA_FUNC(089E7FD0, list_object_begin_call) {
     c->r[3] = 0x08E70000u;
     c->r[9] = *W(0x08E69348u);
     c->r[2] = ARG(0);
-    c->r[10] = c->r[5];
-    c->r[11] = c->r[6];
+    c->r[10] = ARG(1);
+    c->r[11] = ARG(2);
     c->r[29] -= 0x10;
-    c->r[8] = c->r[7];
+    c->r[8] = ARG(3);
     ARG(0) = c->r[9];
-    c->r[5] = c->r[2];
-    c->r[6] = c->r[10];
+    ARG(1) = RESULT;
+    ARG(2) = c->r[10];
     *W(c->r[29]) = c->r[31];
-    c->r[7] = c->r[11];
-    f_089E8DF0(c);
+    ARG(3) = c->r[11];
+    call(c, f_089E8DF0, 0x089E8004u);
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x10;
 }
@@ -2932,22 +2924,22 @@ SFA_FUNC(089E7FD0, list_object_begin_call) {
 SFA_FUNC(089E8060, list_draw_array_n_call) {
     c->r[3] = 0x08E70000u;
     c->r[11] = *W(0x08E69348u);
-    c->r[12] = c->r[5];
-    c->r[13] = c->r[6];
-    c->r[14] = c->r[7];
+    c->r[12] = ARG(1);
+    c->r[13] = ARG(2);
+    c->r[14] = ARG(3);
     c->r[15] = c->r[8];
     c->r[2] = ARG(0);
     c->r[29] -= 0x10;
     c->r[10] = c->r[9];
     ARG(0) = c->r[11];
-    c->r[5] = c->r[2];
-    c->r[6] = c->r[12];
-    c->r[7] = c->r[13];
+    ARG(1) = RESULT;
+    ARG(2) = c->r[12];
+    ARG(3) = c->r[13];
     c->r[8] = c->r[14];
     *W(c->r[29]) = c->r[31];
     c->r[9] = c->r[15];
-    f_089E8FBC(c);
-    f_089EA70C(c);
+    call(c, f_089E8FBC, 0x089E80A4u);
+    call(c, f_089EA70C, 0x089E80ACu);
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x10;
 }
@@ -2963,10 +2955,10 @@ SFA_FUNC(089E81FC, list_copy_image_call) {
     c->r[2] = *W(sp + 36);
     c->r[25] = ARG(0);
     *W(sp + 4) = c->r[3];
-    c->r[13] = c->r[5];
-    c->r[14] = c->r[6];
+    c->r[13] = ARG(1);
+    c->r[14] = ARG(2);
     c->r[3] = *W(sp + 40);
-    c->r[15] = c->r[7];
+    c->r[15] = ARG(3);
     *W(sp + 24) = c->r[18];
     c->r[18] = c->r[10];
     c->r[24] = c->r[11];
@@ -2978,15 +2970,15 @@ SFA_FUNC(089E81FC, list_copy_image_call) {
     c->r[9] = c->r[16];
     c->r[11] = c->r[18];
     ARG(0) = c->r[12];
-    c->r[5] = c->r[25];
-    c->r[6] = c->r[13];
-    c->r[7] = c->r[14];
+    ARG(1) = c->r[25];
+    ARG(2) = c->r[13];
+    ARG(3) = c->r[14];
     c->r[8] = c->r[15];
     *W(sp + 28) = c->r[31];
     *W(sp) = c->r[24];
-    *W(sp + 8) = c->r[2];
+    *W(sp + 8) = RESULT;
     *W(sp + 12) = c->r[3];
-    f_089E93B4(c);
+    call(c, f_089E93B4, 0x089E8278u);
     c->r[31] = *W(c->r[29] + 28);
     c->r[18] = *W(c->r[29] + 24);
     c->r[17] = *W(c->r[29] + 20);
@@ -2998,13 +2990,13 @@ SFA_FUNC(089E81FC, list_copy_image_call) {
  * t2), then the common draw 0x089E96EC. A 0x20 frame keeping s0..s4. */
 SFA_FUNC(089E9694, sprite_draw_by_kind) {
     c->r[29] -= 0x20;
-    c->r[25] = c->r[6];
-    c->r[6] = 3;
+    c->r[25] = ARG(2);
+    ARG(2) = 3;
     *W(c->r[29] + 16) = c->r[20];
     c->r[24] = c->r[10];
     c->r[3] = c->r[11] << 24;
     *W(c->r[29] + 12) = c->r[19];
-    c->r[19] = c->r[7];
+    c->r[19] = ARG(3);
     *W(c->r[29] + 8) = c->r[18];
     c->r[18] = ARG(0);
     ARG(0) = c->r[9];
@@ -3012,13 +3004,13 @@ SFA_FUNC(089E9694, sprite_draw_by_kind) {
     *W(c->r[29] + 4) = c->r[17];
     *W(c->r[29]) = c->r[16];
     c->r[20] = *W(c->r[29] + 32);
-    if (c->r[5] == 3) { c->r[24] |= c->r[3]; f_089E96EC(c); return; }
-    c->r[6] = 1;
+    if (ARG(1) == 3) { c->r[24] |= c->r[3]; f_089E96EC(c); return; }
+    ARG(2) = 1;
     c->r[3] = c->r[11] << 31;
-    if (c->r[5] == 1) { c->r[24] |= c->r[3]; f_089E96EC(c); return; }
+    if (ARG(1) == 1) { c->r[24] |= c->r[3]; f_089E96EC(c); return; }
     c->r[3] = 2;
     c->r[11] <<= 28;
-    if (c->r[5] == 2) { c->r[24] = c->r[10] | c->r[11]; f_089E96EC(c); return; }
+    if (ARG(1) == 2) { c->r[24] = c->r[10] | c->r[11]; f_089E96EC(c); return; }
     f_089E96EC(c);
 }
 
@@ -3041,7 +3033,7 @@ SFA_FUNC(089E832C, sprite_draw_tail_b) {
     c->r[15] = *W(o + 52);
     *W(sp) = c->r[10];
     ARG(0) = o;
-    c->r[11] = c->r[2] - c->r[8];
+    c->r[11] = RESULT - c->r[8];
     *W(sp + 4) = c->r[12];
     ARG(3) = c->r[15] - c->r[9];
     c->r[8] = c->r[11] + 1;
@@ -3053,7 +3045,7 @@ SFA_FUNC(089E832C, sprite_draw_tail_b) {
     ARG(3) = *W(o + 44);
     c->r[10] = *W(o + 72);
     c->r[11] = *W(o + 76);
-    f_089E9694(c);
+    call(c, f_089E9694, 0x089E837Cu);
     c->r[31] = *W(c->r[29] + 16);
     f_089E8324(c);
 }
@@ -3137,7 +3129,7 @@ SFA_FUNC(089E925C, list_sprite_inline) {
     ARG(1) = *W(sp + 24);
     *H(v + 12) = (uint16_t)ARG(0);
     *H(v + 14) = (uint16_t)c->r[8];
-    *H(v + 16) = (uint16_t)c->r[2];
+    *H(v + 16) = (uint16_t)RESULT;
     *H(v + 18) = (uint16_t)z;
     *W(ctx + 8) = end;
     *H(v) = (uint16_t)u0;
@@ -3166,7 +3158,7 @@ SFA_FUNC(089E925C, list_sprite_inline) {
     }
     if (c->r[9] != 0) {
         ARG(0) = ctx; ARG(1) = 6; ARG(2) = 0x12800102u; ARG(3) = 2; c->r[8] = 0; c->r[9] = v;
-        f_089E8EE8(c);
+        call(c, f_089E8EE8, 0x089E9360u);
         c->r[31] = *W(c->r[29]);
         c->r[29] += 0x10;
         return;
@@ -3178,7 +3170,7 @@ SFA_FUNC(089E925C, list_sprite_inline) {
         c->r[8] = (uint32_t)S16(v + 6);
         c->r[14] = *H(v + 14);
         c->r[25] = *H(v + 16);
-        *H(v + 14) = (uint16_t)c->r[2];
+        *H(v + 14) = (uint16_t)RESULT;
         *H(v + 4) = (uint16_t)c->r[14];
         *H(v + 6) = (uint16_t)c->r[25];
         *H(v + 16) = (uint16_t)c->r[8];
@@ -3201,15 +3193,15 @@ SFA_FUNC(089E94A8, list_strip_by_kind) {
     c->r[13] = c->r[9];
     c->r[16] = ARG(0);
     *W(c->r[29] + 4) = c->r[31];
-    c->r[12] = c->r[6];
-    c->r[2] = c->r[7] << 24;
-    if (c->r[5] == 3) { c->r[12] |= c->r[2]; f_089E94E4(c); return; }
+    c->r[12] = ARG(2);
+    c->r[2] = ARG(3) << 24;
+    if (ARG(1) == 3) { c->r[12] |= RESULT; f_089E94E4(c); return; }
     c->r[3] = 1;
-    c->r[2] = c->r[7] << 31;
-    if (c->r[5] == 1) { c->r[12] |= c->r[2]; f_089E94E4(c); return; }
+    c->r[2] = ARG(3) << 31;
+    if (ARG(1) == 1) { c->r[12] |= RESULT; f_089E94E4(c); return; }
     ARG(0) = 2;
-    c->r[2] = c->r[7] << 28;
-    if (c->r[5] == 2) c->r[12] |= c->r[2];
+    c->r[2] = ARG(3) << 28;
+    if (ARG(1) == 2) c->r[12] |= RESULT;
     f_089E94E4(c);
 }
 
@@ -3247,7 +3239,7 @@ SFA_FUNC(089E82CC, sprite_draw_flags) {
     ARG(2) = *W(o + 72);
     c->r[8] = *W(o + 80);
     ARG(3) = *W(o + 76);
-    f_089E94A8(c);
+    call(c, f_089E94A8, 0x089E8320u);
     c->r[31] = *W(c->r[29] + 16);
     f_089E8324(c);
 }
@@ -3269,7 +3261,7 @@ SFA_FUNC(089E818C, sprite_draw_rect) {
     uint32_t o = *W(0x08E69348u);
     c->r[14] = o;
     *W(sp) = ARG(3);
-    ARG(1) = c->r[2];
+    ARG(1) = RESULT;
     ARG(3) = ARG(2);
     *W(sp + 8) = c->r[12];
     ARG(0) = o;
@@ -3281,8 +3273,8 @@ SFA_FUNC(089E818C, sprite_draw_rect) {
     c->r[9] = *W(o + 60);
     c->r[10] = *W(o + 64);
     c->r[11] = *W(o + 68);
-    f_089E925C(c);
-    f_089EA70C(c);
+    call(c, f_089E925C, 0x089E81E8u);
+    call(c, f_089EA70C, 0x089E81F0u);
     f_089E81F0(c);
 }
 
@@ -3342,13 +3334,13 @@ void f_089E9E08(Cpu *c);
 /* (kind, m): a matrix upload (0x089E9E08) on the list context 0x08E69348. */
 SFA_FUNC(089E7FA4, list_matrix_call) {
     c->r[2] = 0x08E70000u;
-    c->r[7] = ARG(0);
+    ARG(3) = ARG(0);
     ARG(0) = *W(0x08E69348u);
     c->r[29] -= 0x10;
-    c->r[6] = c->r[5];
+    ARG(2) = ARG(1);
     *W(c->r[29]) = c->r[31];
-    c->r[5] = c->r[7];
-    f_089E9E08(c);
+    ARG(1) = ARG(3);
+    call(c, f_089E9E08, 0x089E7FC4u);
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x10;
 }
@@ -3373,15 +3365,15 @@ SFA_FUNC(089E8404, list_set_92_call) {
     c->r[29] -= 0x10;
     c->r[3] = 0x08E70000u;
     uint32_t ctx = *W(0x08E69348u);
-    c->r[6] = ctx;
+    ARG(2) = ctx;
     *W(c->r[29]) = c->r[31];
     c->r[2] = ARG(0);
-    c->r[7] = ARG(0);
-    *W(ctx + 92) = c->r[2];
+    ARG(3) = ARG(0);
+    *W(ctx + 92) = RESULT;
     ARG(0) = ctx;
-    c->r[5] = *W(ctx + 84);
-    c->r[6] = *W(ctx + 88);
-    f_089E9890(c);
+    ARG(1) = *W(ctx + 84);
+    ARG(2) = *W(ctx + 88);
+    call(c, f_089E9890, 0x089E8430u);
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x10;
 }
@@ -3389,30 +3381,30 @@ SFA_FUNC(089E8404, list_set_92_call) {
 /* (a0, a1): 0x089E9934 on the list context. */
 SFA_FUNC(089E86DC, list_call_9934) {
     c->r[3] = 0x08E70000u;
-    c->r[7] = *W(0x08E69348u);
+    ARG(3) = *W(0x08E69348u);
     c->r[2] = ARG(0);
     c->r[29] -= 0x10;
-    c->r[6] = c->r[5];
-    ARG(0) = c->r[7];
+    ARG(2) = ARG(1);
+    ARG(0) = ARG(3);
     *W(c->r[29]) = c->r[31];
-    c->r[5] = c->r[2];
-    f_089E9934(c);
+    ARG(1) = RESULT;
+    call(c, f_089E9934, 0x089E8700u);
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x10;
 }
 
 /* (a0, a1, a2): 0x089EA344 on the list context. */
 SFA_FUNC(089E870C, list_call_a344) {
-    c->r[7] = 0x08E70000u;
+    ARG(3) = 0x08E70000u;
     c->r[3] = ARG(0);
     ARG(0) = *W(0x08E69348u);
-    c->r[2] = c->r[5];
+    c->r[2] = ARG(1);
     c->r[29] -= 0x10;
-    c->r[7] = c->r[6];
-    c->r[5] = c->r[3];
+    ARG(3) = ARG(2);
+    ARG(1) = c->r[3];
     *W(c->r[29]) = c->r[31];
-    c->r[6] = c->r[2];
-    f_089EA344(c);
+    ARG(2) = RESULT;
+    call(c, f_089EA344, 0x089E8734u);
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x10;
 }
@@ -3420,12 +3412,12 @@ SFA_FUNC(089E870C, list_call_a344) {
 /* (a0): 0x089E9AB4 on the list context. */
 SFA_FUNC(089E8A80, list_call_9ab4) {
     c->r[3] = 0x08E70000u;
-    c->r[6] = *W(0x08E69348u);
+    ARG(2) = *W(0x08E69348u);
     c->r[29] -= 0x10;
-    c->r[5] = ARG(0);
+    ARG(1) = ARG(0);
     *W(c->r[29]) = c->r[31];
-    ARG(0) = c->r[6];
-    f_089E9AB4(c);
+    ARG(0) = ARG(2);
+    call(c, f_089E9AB4, 0x089E8A9Cu);
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x10;
 }
@@ -3437,19 +3429,19 @@ void f_089E9890(Cpu *c);
 /* (a, b): the list context's +84 / +88 set, then 0x089E9890 (ctx, a, b, +92). */
 SFA_FUNC(089E83C4, list_set_84_88_call) {
     c->r[29] -= 0x10;
-    c->r[6] = 0x08E70000u;
+    ARG(2) = 0x08E70000u;
     uint32_t ctx = *W(0x08E69348u);
-    c->r[7] = ctx;
+    ARG(3) = ctx;
     *W(c->r[29]) = c->r[31];
     c->r[2] = ARG(0);
-    c->r[3] = c->r[5];
+    c->r[3] = ARG(1);
     ARG(0) = ctx;
-    *W(ctx + 84) = c->r[2];
-    c->r[5] = c->r[2];
-    c->r[6] = c->r[3];
+    *W(ctx + 84) = RESULT;
+    ARG(1) = RESULT;
+    ARG(2) = c->r[3];
     *W(ctx + 88) = c->r[3];
-    c->r[7] = *W(ctx + 92);
-    f_089E9890(c);
+    ARG(3) = *W(ctx + 92);
+    call(c, f_089E9890, 0x089E83F8u);
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x10;
 }
@@ -3478,7 +3470,7 @@ SFA_FUNC(089EA550, ring_push_notify) {
     ARG(1) = c->r[11] << 4;
     ARG(0) = (uint32_t)n - ARG(1);              /* n % 16 */
     c->r[2] = ARG(0) << 1;
-    c->r[8] = c->r[2] + ring;
+    c->r[8] = RESULT + ring;
     ARG(3) = (uint32_t)n + 1;
     ARG(0) = c->r[9];
     *H(c->r[8] + 8) = (uint16_t)c->r[9];
@@ -3515,23 +3507,23 @@ SFA_FUNC(089E74F8, light_mask_first) {
     c->r[16] = 0;
     ARG(0) = c->r[18];
     c->r[3] = ARG(0) & 1;
-    c->r[5] = 0;
-    c->r[6] = 1;
+    ARG(1) = 0;
+    ARG(2) = 1;
     if (c->r[3] != 0) {
         ARG(0) = *W(st + 72);
-        f_089E9BFC(c);
-        c->r[6] = *W(st + 68);
+        call(c, f_089E9BFC, 0x089E7540u);
+        ARG(2) = *W(st + 68);
         c->r[2] = 1;
-        c->r[5] = c->r[6] | c->r[2];
-        *W(st + 68) = c->r[5];
+        ARG(1) = ARG(2) | RESULT;
+        *W(st + 68) = ARG(1);
     } else {
-        ARG(0) = *W(st + 72); c->r[5] = 0; c->r[6] = 0;
-        f_089E9BFC(c);
+        ARG(0) = *W(st + 72); ARG(1) = 0; ARG(2) = 0;
+        call(c, f_089E9BFC, 0x089E758Cu);
         c->r[8] = *W(st + 68);
         c->r[10] = 1;
         c->r[9] = ~c->r[10];
-        c->r[7] = c->r[8] & c->r[9];
-        *W(st + 68) = c->r[7];
+        ARG(3) = c->r[8] & c->r[9];
+        *W(st + 68) = ARG(3);
     }
     f_089E7550(c);
 }
@@ -3546,7 +3538,7 @@ SFA_FUNC(089EA764, debug_print_begin) {
     c->r[10] = buf;
     c->r[15] = 0x08E70000u;
     c->r[2] = 0x08E71C3Cu;
-    c->r[3] = (buf << 2) + c->r[2];
+    c->r[3] = (buf << 2) + RESULT;
     uint32_t n = *W(c->r[3]);
     c->r[11] = n;
     c->r[9] = 0x08E70000u;
@@ -3580,10 +3572,10 @@ SFA_FUNC(089EA764, debug_print_begin) {
  * line start; a glyph (char - 0x20) goes in with its pen and colour, the pen 8 on. The next
  * glyph is 0x089EA82C; a full buffer ends it. */
 SFA_FUNC(089EA7E4, debug_print_glyph) {
-    ARG(2) = c->r[2] | c->r[12];
+    ARG(2) = RESULT | c->r[12];
     c->r[2] = (uint32_t)S8(ARG(3));
-    if (c->r[2] != 0) {
-        c->r[3] = c->r[2];
+    if (RESULT != 0) {
+        c->r[3] = RESULT;
         c->r[10] = 0xA;
         ARG(0) = c->r[3] - 0x20;
         if (c->r[3] == c->r[10]) {
@@ -3626,7 +3618,7 @@ SFA_FUNC(089E71C8, list_call_list) {
     *W(c->r[29]) = c->r[31];
     uint32_t a = ARG(0);
     const uint32_t st = 0x08E69300u;
-    c->r[7] = 0x00FFFFFFu;
+    ARG(3) = 0x00FFFFFFu;
     c->r[9] = st;
     c->r[10] = a >> 24;
     c->r[11] = *W(st + 16);
@@ -3638,21 +3630,21 @@ SFA_FUNC(089E71C8, list_call_list) {
     c->r[14] = (c->r[10] & 0xF) << 16;
     c->r[12] = a & 0xFFFF;
     c->r[13] = 0x0C000000u;
-    c->r[6] = c->r[2] | c->r[3];
+    ARG(2) = RESULT | c->r[3];
     c->r[2] = 1;
     c->r[8] = c->r[14] | 0x10000000u;
     c->r[10] = c->r[24] | c->r[15];
-    c->r[5] = c->r[12] | c->r[13];
-    if (c->r[11] == c->r[2]) { f_089E7258(c); return; }
+    ARG(1) = c->r[12] | c->r[13];
+    if (c->r[11] == RESULT) { f_089E7258(c); return; }
     uint32_t ctx = *W(st + 72);
     c->r[13] = ctx;
     uint32_t p = *W(ctx + 8);
-    c->r[5] = p;
+    ARG(1) = p;
     c->r[12] = p + 4;
     c->r[2] = c->r[12] + 4;
     *W(p) = c->r[8];
-    *W(ctx + 8) = c->r[2];
-    *W(c->r[12]) = c->r[6];
+    *W(ctx + 8) = RESULT;
+    *W(c->r[12]) = ARG(2);
     c->r[3] = 0;
     c->r[31] = *W(c->r[29]);
     f_089E724C(c);
@@ -3671,28 +3663,28 @@ SFA_FUNC(089E76D0, list_return) {
     ARG(0) = ctx;
     c->r[2] = 0x80000000u;
     c->r[3] = *W(ctx + 116);
-    c->r[6] = 0x00FFFFFFu;
-    c->r[5] = 0x80000025u;
+    ARG(2) = 0x00FFFFFFu;
+    ARG(1) = 0x80000025u;
     c->r[2] = c->r[3] - 1;
-    c->r[7] = c->r[2] << 2;
-    c->r[3] = c->r[7] + ctx;
-    if ((int32_t)c->r[2] >= 0) {
-        c->r[5] = *W(ctx + 8);
+    ARG(3) = RESULT << 2;
+    c->r[3] = ARG(3) + ctx;
+    if ((int32_t)RESULT >= 0) {
+        ARG(1) = *W(ctx + 8);
         c->r[9] = *W(c->r[3] + 120);
         c->r[14] = 0x10000000u;
-        c->r[24] = c->r[5] >> 24;
+        c->r[24] = ARG(1) >> 24;
         c->r[15] = c->r[24] & 0xF;
-        c->r[11] = c->r[5] & c->r[6];
+        c->r[11] = ARG(1) & ARG(2);
         c->r[13] = c->r[15] << 16;
         c->r[12] = 0x09000000u;
-        c->r[7] = c->r[13] | c->r[14];
+        ARG(3) = c->r[13] | c->r[14];
         c->r[10] = c->r[11] | c->r[12];
-        *W(ctx + 116) = c->r[2];
+        *W(ctx + 116) = RESULT;
         *W(c->r[9] + 4) = c->r[10];
-        *W(c->r[9]) = c->r[7];
-        c->r[6] = *W(st + 12);
-        if (c->r[6] == 0) { f_089E775C(c); return; }
-        c->r[5] = 0;
+        *W(c->r[9]) = ARG(3);
+        ARG(2) = *W(st + 12);
+        if (ARG(2) == 0) { f_089E775C(c); return; }
+        ARG(1) = 0;
     }
     c->r[31] = *W(c->r[29]);
     f_089E7750(c);
@@ -3715,23 +3707,23 @@ SFA_FUNC(089E7550, light_mask_loop) {
         if (c->r[11] == 0) break;
         ARG(0) = c->r[18] >> (c->r[16] & 31);
         c->r[3] = ARG(0) & 1;
-        c->r[5] = c->r[16];
-        c->r[6] = 1;
+        ARG(1) = c->r[16];
+        ARG(2) = 1;
         if (c->r[3] != 0) {
             ARG(0) = *W(c->r[17] + 72);
-            f_089E9BFC(c);
-            c->r[6] = *W(c->r[17] + 68);
+            call(c, f_089E9BFC, 0x089E7540u);
+            ARG(2) = *W(c->r[17] + 68);
             c->r[2] = c->r[19] << (c->r[16] & 31);
-            c->r[5] = c->r[6] | c->r[2];
-            *W(c->r[17] + 68) = c->r[5];
+            ARG(1) = ARG(2) | RESULT;
+            *W(c->r[17] + 68) = ARG(1);
         } else {
-            ARG(0) = *W(c->r[17] + 72); c->r[5] = c->r[16]; c->r[6] = 0;
-            f_089E9BFC(c);
+            ARG(0) = *W(c->r[17] + 72); ARG(1) = c->r[16]; ARG(2) = 0;
+            call(c, f_089E9BFC, 0x089E758Cu);
             c->r[8] = *W(c->r[17] + 68);
             c->r[10] = c->r[19] << (c->r[16] & 31);
             c->r[9] = ~c->r[10];
-            c->r[7] = c->r[8] & c->r[9];
-            *W(c->r[17] + 68) = c->r[7];
+            ARG(3) = c->r[8] & c->r[9];
+            *W(c->r[17] + 68) = ARG(3);
         }
     }
     uint32_t sp = c->r[29];
@@ -3788,9 +3780,9 @@ SFA_FUNC(089E7258, list_call_queued) {
     *W(p) = c->r[10];
     *W(ctx + 8) = ARG(0);
     *W(ARG(2)) = ARG(1);
-    f_089EA70C(c);
-    c->r[3] = c->r[2];
-    if ((int32_t)c->r[2] >= 0) c->r[3] = 0;
+    call(c, f_089EA70C, 0x089E7278u);
+    c->r[3] = RESULT;
+    if ((int32_t)RESULT >= 0) c->r[3] = 0;
     c->r[31] = *W(c->r[29]);
     f_089E724C(c);
 }
@@ -3799,9 +3791,9 @@ SFA_FUNC(089E7258, list_call_queued) {
  * sceGeListUpdateStallAddr; a1 its answer, 0 when it holds. On at 0x089E7750 with ra back. */
 SFA_FUNC(089E775C, list_return_stall) {
     ARG(0) = *W(c->r[8] + 24);
-    hle_sceGeListUpdateStallAddr(c);
-    ARG(1) = c->r[2];
-    if ((int32_t)c->r[2] >= 0) ARG(1) = 0;
+    call(c, hle_sceGeListUpdateStallAddr, 0x089E7764u);
+    ARG(1) = RESULT;
+    if ((int32_t)RESULT >= 0) ARG(1) = 0;
     c->r[31] = *W(c->r[29]);
     f_089E7750(c);
 }
@@ -3819,14 +3811,14 @@ void hle_sceKernelSetEventFlag(Cpu *c);
 /* Waits for the next vertical blank. */
 SFA_FUNC(089E4940, wait_vblank) {
     *W(c->r[29]) = c->r[31];
-    hle_sceDisplayWaitVblankStart(c);
+    call(c, hle_sceDisplayWaitVblankStart, 0x089E4950u);
     c->r[31] = *W(c->r[29]);
 }
 
 /* The event flag's bit 1 set (a0 the id) in the caller's 0x10 frame (s0, ra), which pops. */
 SFA_FUNC(089EA5A8, event_flag_set_1) {
-    c->r[5] = 1;
-    hle_sceKernelSetEventFlag(c);
+    ARG(1) = 1;
+    call(c, hle_sceKernelSetEventFlag, 0x089EA5B0u);
     c->r[31] = *W(c->r[29] + 4);
     c->r[16] = *W(c->r[29]);
     c->r[29] += 0x10;
@@ -3836,7 +3828,7 @@ SFA_FUNC(089EA5A8, event_flag_set_1) {
  * 0x08E69300 (s0 the base). */
 SFA_FUNC(089E731C, list_enqueue_head) {
     ARG(2) = *W(c->r[11] + 32);
-    hle_sceGeListEnQueueHead(c);
+    call(c, hle_sceGeListEnQueueHead, 0x089E7324u);
     ARG(0) = c->r[16] - 0x6D00;
     f_089E72F8(c);
 }
@@ -3846,8 +3838,8 @@ SFA_FUNC(089E7A4C, ge_break) {
     c->r[2] = 0x08E70000u;
     c->r[29] -= 0x10;
     *W(c->r[29]) = c->r[31];
-    c->r[5] = 0x08E692C0u;
-    hle_sceGeBreak(c);
+    ARG(1) = 0x08E692C0u;
+    call(c, hle_sceGeBreak, 0x089E7A60u);
     c->r[31] = *W(c->r[29]);
     c->r[29] += 0x10;
 }
@@ -3856,7 +3848,7 @@ SFA_FUNC(089E7A4C, ge_break) {
 SFA_FUNC(089E7A6C, ge_continue) {
     c->r[29] -= 0x10;
     *W(c->r[29]) = c->r[31];
-    hle_sceGeContinue(c);
+    call(c, hle_sceGeContinue, 0x089E7A7Cu);
     f_089E7A7C(c);
 }
 
@@ -3880,9 +3872,9 @@ SFA_FUNC(089E7838, list_system_shutdown) {
     if (ARG(0) != 0) {
         c->r[3] = 0x08E70000u;
         ARG(0) = *W(0x08E692FCu);
-        hle_sceKernelDeleteEventFlag(c);
+        call(c, hle_sceKernelDeleteEventFlag, 0x089E786Cu);
         ARG(0) = *W(st + 32);
-        hle_sceGeUnsetCallback(c);
+        call(c, hle_sceGeUnsetCallback, 0x089E7874u);
         *W(st) = 0;
         c->r[3] = 0;
     }
@@ -3928,12 +3920,12 @@ SFA_FUNC(089E7114, list_wait_done) {
             ARG(2) = (int32_t)ARG(0) < (int32_t)ARG(3);
         }
         ARG(0) = *W(q + 44); ARG(2) = 0; ARG(1) = 1; ARG(3) = 0; c->r[8] = 0;
-        hle_sceKernelWaitEventFlag(c);
-        ARG(2) = c->r[2];
-        if ((int32_t)c->r[2] < 0) goto out;
+        call(c, hle_sceKernelWaitEventFlag, 0x089E7188u);
+        ARG(2) = RESULT;
+        if ((int32_t)RESULT < 0) goto out;
         ARG(0) = *W(q + 44); ARG(1) = 0xFFFFFFFEu;
-        hle_sceKernelClearEventFlag(c);
-        if ((int32_t)c->r[2] < 0) { ARG(2) = c->r[2]; goto out; }
+        call(c, hle_sceKernelClearEventFlag, 0x089E719Cu);
+        if ((int32_t)RESULT < 0) { ARG(2) = RESULT; goto out; }
         ARG(3) = *W(q + 40);
     }
 out:
@@ -3971,7 +3963,7 @@ SFA_FUNC(089E7288, list_enqueue) {
     c->r[8] = 0x08E69300u;
     ARG(2) = *W(c->r[8] + 32);
     ARG(0) = c->r[10]; ARG(1) = 0; ARG(3) = sp;
-    hle_sceGeListEnQueue(c);
+    call(c, hle_sceGeListEnQueue, 0x089E72F4u);
     ARG(0) = 0x08E69300u;
     f_089E72F8(c);
 }
@@ -3988,7 +3980,7 @@ SFA_FUNC(089E89C0, list_cmd_d0_float) {
     ARG(0) = ARG(3) | c->r[8];
     c->r[2] = p + 4;
     *W(p) = ARG(0);
-    *W(ctx + 8) = c->r[2];
+    *W(ctx + 8) = RESULT;
 }
 
 /* (light, f12): a light's GE command 0x2C + light with the float (after a 0xFF000000 word). */
@@ -4003,7 +3995,7 @@ SFA_FUNC(089E8DB4, list_light_float) {
     ARG(2) = ARG(1) >> 8;
     ARG(3) = p + 4;
     c->r[11] = 0xFF000000u;
-    c->r[8] = c->r[2] | ARG(2);
+    c->r[8] = RESULT | ARG(2);
     c->r[3] = ARG(3) + 4;
     *W(p) = c->r[11];
     *W(ctx + 8) = c->r[3];
@@ -4023,7 +4015,7 @@ SFA_FUNC(089E8670, list_light_vector) {
     c->r[14] = p;
     ARG(1) = c->f[13];
     ARG(3) = c->f[14];
-    c->r[25] = c->r[2] + n;                      /* 3 * light */
+    c->r[25] = RESULT + n;                      /* 3 * light */
     ARG(0) = c->r[25] + 0x7B;
     c->r[9] = c->r[25] + 0x7D;
     c->r[15] = c->r[25] + 0x7C;
@@ -4037,7 +4029,7 @@ SFA_FUNC(089E8670, list_light_vector) {
     c->r[24] = ARG(2) | c->r[10];
     ARG(0) = c->r[9] + 8;
     c->r[10] = c->r[12] | c->r[13];
-    ARG(2) = c->r[2] | c->r[8];
+    ARG(2) = RESULT | c->r[8];
     *W(p) = c->r[24];
     *W(ctx + 8) = ARG(0);
     *W(c->r[9]) = c->r[10];
@@ -4050,7 +4042,7 @@ void f_089EA37C(Cpu *c);
 
 /* Two light colour words (GE base + 3 * light, base + 1) with the colour's low 24 bits. */
 static void light_colour_pair(Cpu *c, uint32_t base) {
-    uint32_t ctx = c->r[8], n = c->r[5];
+    uint32_t ctx = c->r[8], n = ARG(1);
     uint32_t p = *W(ctx + 8);
     c->r[13] = p;
     ARG(0) = n << 1;
@@ -4058,17 +4050,17 @@ static void light_colour_pair(Cpu *c, uint32_t base) {
     c->r[3] = 0xFF0000;
     c->r[24] = c->r[15] + base;
     c->r[25] = 0x00FFFFFFu;
-    c->r[5] = c->r[15] + base + 1;
-    c->r[12] = c->r[7] & c->r[25];
+    ARG(1) = c->r[15] + base + 1;
+    c->r[12] = ARG(3) & c->r[25];
     c->r[9] = p + 4;
-    c->r[7] = c->r[24] << 24;
-    c->r[11] = c->r[5] << 24;
-    c->r[14] = c->r[7] | c->r[12];
-    c->r[6] = c->r[11] | c->r[12];
+    ARG(3) = c->r[24] << 24;
+    c->r[11] = ARG(1) << 24;
+    c->r[14] = ARG(3) | c->r[12];
+    ARG(2) = c->r[11] | c->r[12];
     c->r[10] = c->r[9] + 4;
     *W(p) = c->r[14];
     *W(ctx + 8) = c->r[10];
-    *W(c->r[9]) = c->r[6];
+    *W(c->r[9]) = ARG(2);
 }
 
 /* (ctx, x0, x1, y): the screen offset and scissor x range for a centre: GE 0x44 the half
@@ -4079,7 +4071,7 @@ SFA_FUNC(089E9890, list_viewport_x) {
     int32_t x0 = (int32_t)ARG(1), x1 = (int32_t)ARG(2);
     c->r[11] = (uint32_t)(x0 + x1);
     c->r[2] = c->r[11] >> 31;
-    c->r[10] = c->r[11] + c->r[2];
+    c->r[10] = c->r[11] + RESULT;
     c->r[9] = (uint32_t)((int32_t)c->r[10] >> 1);
     c->f[6] = (uint32_t)x0;
     c->f[4] = c->r[9];
@@ -4121,19 +4113,19 @@ SFA_FUNC(089E9890, list_viewport_x) {
 /* (ctx, light, vec; f12, f13): a light's GE words: 0x87 + light and 0x8B + light from the
  * floats, then 0x6F / 0x70 / 0x71 + 3 * light from the vector's three floats. */
 SFA_FUNC(089E9934, list_light_params) {
-    uint32_t ctx = ARG(0), n = c->r[5], v = c->r[6];
+    uint32_t ctx = ARG(0), n = ARG(1), v = ARG(2);
     uint32_t p = *W(ctx + 8);
     c->r[12] = p;
     c->r[14] = c->f[12];
     c->r[9] = c->f[13];
     c->r[15] = n + 0x87;
     c->r[10] = n + 0x8B;
-    c->r[7] = c->r[15] << 24;
+    ARG(3) = c->r[15] << 24;
     c->r[13] = c->r[14] >> 8;
     c->r[25] = c->r[10] << 24;
     c->r[11] = c->r[9] >> 8;
     c->r[10] = p + 4;
-    c->r[8] = c->r[7] | c->r[13];
+    c->r[8] = ARG(3) | c->r[13];
     c->r[3] = c->r[25] | c->r[11];
     c->r[24] = c->r[10] + 4;
     *W(p) = c->r[8];
@@ -4141,12 +4133,12 @@ SFA_FUNC(089E9934, list_light_params) {
     c->r[25] = c->r[15] + n;                    /* 3 * light */
     *W(ctx + 8) = c->r[24];
     c->r[2] = c->r[25] + 0x6F;
-    c->r[12] = c->r[2] << 24;
+    c->r[12] = RESULT << 24;
     *W(c->r[10]) = c->r[3];
-    c->r[7] = c->r[10] + 8;
+    ARG(3) = c->r[10] + 8;
     c->r[8] = c->r[25] + 0x70;
     c->r[14] = *W(v);
-    *W(ctx + 8) = c->r[7];
+    *W(ctx + 8) = ARG(3);
     c->r[24] = c->r[10] + 0xC;
     c->r[13] = c->r[14] >> 8;
     c->r[11] = c->r[12] | c->r[13];
@@ -4160,10 +4152,10 @@ SFA_FUNC(089E9934, list_light_params) {
     c->r[11] = c->r[12] | c->r[13];
     *W(c->r[10] + 8) = c->r[11];
     c->r[2] = c->r[10] + 0x10;
-    c->r[7] = *W(v + 8);
-    *W(ctx + 8) = c->r[2];
-    c->r[5] = c->r[7] >> 8;
-    ARG(0) = c->r[8] | c->r[5];
+    ARG(3) = *W(v + 8);
+    *W(ctx + 8) = RESULT;
+    ARG(1) = ARG(3) >> 8;
+    ARG(0) = c->r[8] | ARG(1);
     *W(c->r[10] + 12) = ARG(0);
 }
 
@@ -4197,7 +4189,7 @@ SFA_FUNC(089E9AB4, list_fog) {
     c->r[2] = 0xCE000000u;
     ARG(1) = c->r[15] | c->r[24];
     c->r[10] = c->r[12] | c->r[13];
-    c->r[9] = c->r[11] | c->r[2];
+    c->r[9] = c->r[11] | RESULT;
     c->r[3] = c->r[8] + 8;
     *W(p) = ARG(1);
     *W(ctx + 8) = c->r[3];
@@ -4216,7 +4208,7 @@ SFA_FUNC(089EA344, list_light_colour) {
     c->r[9] = kind << 2;
     ARG(2) = 0x08A00000u;
     c->r[2] = 0x08A02540u;
-    ARG(0) = c->r[9] + c->r[2];
+    ARG(0) = c->r[9] + RESULT;
     c->r[3] = *W(ARG(0));
     uint32_t n = ARG(1);
     switch (c->r[3]) {
@@ -4258,7 +4250,7 @@ SFA_FUNC(089EA864, debug_print_format) {
         c->r[2] = (uint32_t)((int32_t)ARG(0) >> 3);
         ARG(2) = (uint32_t)((int32_t)c->r[13] >> 7);
         c->r[10] = ARG(2) << 15;
-        c->r[13] = c->r[2] << 10;
+        c->r[13] = RESULT << 10;
         c->r[3] = (uint32_t)((int32_t)c->r[3] >> 3);
         c->r[2] = c->r[10] | c->r[13];
         f_089EA7D8(c);
@@ -4270,7 +4262,7 @@ SFA_FUNC(089EA864, debug_print_format) {
         c->r[25] = ARG(2) << 12;
         c->r[2] = c->r[10] << 8;
         ARG(2) = (uint32_t)((int32_t)c->r[3] >> 4);
-        c->r[10] = c->r[25] | c->r[2];
+        c->r[10] = c->r[25] | RESULT;
         c->r[13] = ARG(2) << 4;
         c->r[2] = c->r[10] | c->r[13];
         c->r[12] = (uint32_t)((int32_t)c->r[12] >> 4);
@@ -4278,8 +4270,8 @@ SFA_FUNC(089EA864, debug_print_format) {
         return;
     }
     c->r[2] = (uint32_t)S8(ARG(3));
-    if (c->r[2] != 0) {
-        c->r[3] = c->r[2];
+    if (RESULT != 0) {
+        c->r[3] = RESULT;
         c->r[10] = 0xA;
         ARG(0) = c->r[3] - 0x20;
         if (c->r[3] == c->r[10]) {

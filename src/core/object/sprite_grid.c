@@ -547,7 +547,7 @@ static void draw_paletted(Cpu *c, gaddr ds, gaddr pic, gaddr base, gaddr frame) 
                               S16(ds + DS_U), S16(ds + DS_V), 16);
                     uint32_t blend = (flags_byte & CELL_BLEND) != 0 || *W(ds + DS_ALPHA) != ALPHA_OPAQUE;
                     f_089E1438(c);
-                    uint32_t flags = c->r[2];
+                    uint32_t flags = RESULT;
                     emit_cell(c, ds, v, *B(pic + PIC_COLS), flags, blend, *B(ds + DS_EFFECT));
                     if (sprite_grid_wide_edges)
                         wide_edge_cells(c, ds, v, cx, row_y, S16(ds + DS_W16), S16(ds + DS_H16), flags_byte,
@@ -597,7 +597,7 @@ static void draw_paletted32(Cpu *c, gaddr ds, gaddr pic, gaddr base, gaddr frame
                               S16(ds + DS_U), S16(ds + DS_V), 32);
                     uint32_t blend = (flags_byte & CELL_BLEND) != 0 || *W(ds + DS_ALPHA) != ALPHA_OPAQUE;
                     f_089E1438(c);
-                    uint32_t flags = c->r[2];
+                    uint32_t flags = RESULT;
                     emit_cell(c, ds, v, *B(pic + PIC_COLS), flags, blend, *B(ds + DS_EFFECT));
                     if (sprite_grid_wide_edges)
                         wide_edge_cells(c, ds, v, cx, S16(ds + DS_ROW_Y), S16(ds + DS_W32), S16(ds + DS_H32),

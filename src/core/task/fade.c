@@ -9,6 +9,7 @@
  * FADE_TASK is set while a fade task holds slot 3, so a second request is ignored.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "task.h"
 #include <string.h>
 
@@ -139,10 +140,10 @@ void f_088054C8(Cpu *c);
 static void start_task_3_once(Cpu *c, gaddr routine, uint32_t back) {
     c->r[29] -= 0x20;
     ARG(0) = 0x08E75910u;
-    c->r[5] = (uint32_t)S8(0x08E75910u + 93);
+    ARG(1) = (uint32_t)S8(0x08E75910u + 93);
     *W(c->r[29] + 16) = c->r[31];
-    int busy = c->r[5] != 0;
-    c->r[5] = 0xFFFFFFFFu;
+    int busy = ARG(1) != 0;
+    ARG(1) = 0xFFFFFFFFu;
     if (!busy) {
         *B(0x08E75910u + 93) = 0xFF;
         ARG(0) = 3; ARG(1) = routine;
@@ -163,19 +164,17 @@ void f_089E0BD8(Cpu *c);
 /* (): the screen fade reset: brightness 1.0 (0x08E75B9C), the fade colour black (0x089E0BD8),
  * 0x08E75B9A set and 0x088054F0 (1). */
 SFA_FUNC(0880AAC4, fade_reset) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
+    frame_ra_in(c);
     ARG(0) = 0x3F800000u;
     c->f[12] = ARG(0);
     ARG(0) = 0x08E70000u;
     *W(ARG(0) + 23452) = c->f[12];
-    ARG(0) = 0xFF000000u; f_089E0BD8(c);
+    ARG(0) = 0xFF000000u; call(c, f_089E0BD8, 0x0880AAE4u);
     ARG(0) = 1;
-    c->r[5] = 0x08E70000u;
-    *H(c->r[5] + 23450) = (uint16_t)ARG(0);
-    ARG(0) = 1; f_088054F0(c);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    ARG(1) = 0x08E70000u;
+    *H(ARG(1) + 23450) = (uint16_t)ARG(0);
+    ARG(0) = 1; call(c, f_088054F0, 0x0880AAF8u);
+    frame_out(c);
 }
 
 
@@ -198,7 +197,7 @@ SFA_FUNC(0880ADF0, fade_out_wait) {
     ARG(0) = (uint32_t)S8(c->r[17] + 92);
     *W(c->r[29] + 24) = c->r[31];
     while (ARG(0) != 0) {
-        ARG(0) = 1; f_088054F0(c);
+        ARG(0) = 1; call(c, f_088054F0, 0x0880AE30u);
         ARG(0) = (uint32_t)S16(c->r[16] + 23620) - 15;
         *H(c->r[16] + 23620) = (uint16_t)ARG(0);
         ARG(0) = (uint32_t)S16(c->r[16] + 23620);
@@ -209,7 +208,7 @@ SFA_FUNC(0880ADF0, fade_out_wait) {
         ARG(0) = (uint32_t)S8(c->r[17] + 92);
     }
     *B(c->r[17] + 93) = 0;
-    f_08805530(c);
+    call(c, f_08805530, 0x0880AE64u);
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
     c->r[31] = *W(c->r[29] + 24);
@@ -237,7 +236,7 @@ SFA_FUNC(0880AD60, fade_in_wait) {
     *W(c->r[29] + 28) = c->r[31];
     c->r[16] = 0xFF;
     while (ARG(0) != 0) {
-        ARG(0) = 1; f_088054F0(c);
+        ARG(0) = 1; call(c, f_088054F0, 0x0880ADA0u);
         ARG(0) = (uint32_t)S16(c->r[17] + 23620) + 15;
         *H(c->r[17] + 23620) = (uint16_t)ARG(0);
         ARG(0) = (uint32_t)S16(c->r[17] + 23620);
@@ -249,7 +248,7 @@ SFA_FUNC(0880AD60, fade_in_wait) {
         ARG(0) = (uint32_t)S8(c->r[18] + 92);
     }
     *B(c->r[18] + 93) = 0;
-    f_08805530(c);
+    call(c, f_08805530, 0x0880ADD8u);
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
     c->r[18] = *W(c->r[29] + 24);

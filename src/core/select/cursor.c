@@ -630,7 +630,7 @@ void f_088D7C4C(Cpu *c);   /* (): a network battle with +35 */
 void f_088939AC(Cpu *c);   /* (): the mode is not a team mode */
 
 static void done_add(gaddr me, uint16_t bits) { *H(me + F_DONE) = (uint16_t)(S16(me + F_DONE) | bits); }
-static uint32_t barred(Cpu *c, uint32_t ch) { ARG(0) = ch; f_0889472C(c); return c->r[2]; }
+static uint32_t barred(Cpu *c, uint32_t ch) { ARG(0) = ch; f_0889472C(c); return RESULT; }
 
 /* (cursor): its state and flags cleared (the parts done keep their low three bits, the speed done
    without a speed to choose); the style done when only NORMAL is offered or styles are off, copied to
@@ -646,7 +646,7 @@ SFA_FUNC(08896DE8, select_cursor_reset) {
     *B(me + F_RANDOM_HIGH) = 0;
     if (S8(GAME + G_SPEED_BASE) == 0) done_add(me, DONE_SPEED);
     ARG(0) = me; f_088A4F1C(c);
-    if (((c->r[2] & ~0x10u) & 0xFF) == 1) done_add(me, DONE_STYLE);
+    if (((RESULT & ~0x10u) & 0xFF) == 1) done_add(me, DONE_STYLE);
     int32_t ch = S8(me + F_CHARACTER);
     if (S8(GAME + G_STYLES_ON) == 0) done_add(me, DONE_STYLE);
     *B(me + F_CHOSEN) = (uint8_t)S16(me + F_DONE);
@@ -655,7 +655,7 @@ SFA_FUNC(08896DE8, select_cursor_reset) {
         for (uint32_t k = 0; k < CHARACTERS; k++)
             if (barred(c, k) == 0) { *B(me + F_CHARACTER) = (uint8_t)k; break; }
     f_088D5ECC(c);
-    if (c->r[2] == 0) {
+    if (RESULT == 0) {
         int8_t mode = S8(GAME + G_MODE);
         if (mode == 1 || mode == 6 || S8(GAME + G_NET) != 0) {
             *B(me + F_ISM_FIXED) = 0; *B(me + F_STYLE_1_ON) = 0; *B(me + F_STYLE_2_ON) = 0; *B(me + F_STYLE_4_ON) = 0;
@@ -680,7 +680,7 @@ SFA_FUNC(08896DE8, select_cursor_reset) {
         }
     }
     f_088D7C4C(c);
-    if (c->r[2] != 0) done_add(me, DONE_STYLE);
+    if (RESULT != 0) done_add(me, DONE_STYLE);
 }
 
 /* Keeps a picture's bit 15 and sets the rest. */
@@ -692,7 +692,7 @@ static void picture_set(gaddr at, uint16_t picture) { *H(at) = (uint16_t)((*H(at
    cleared instead. */
 SFA_FUNC(088939DC, select_entries_into_grid) {
     f_088939AC(c);
-    if (c->r[2] == 0) {
+    if (RESULT == 0) {
         for (uint32_t i = 0; i < 2 * ENTRY_SIZE; i++) *B(ENTRIES + i) = 0;
         return;
     }
@@ -748,7 +748,7 @@ SFA_FUNC(08896B8C, select_grid_cells) {
         uint16_t pic = *H(GRID_PICTURES + i * 2);
         gaddr e = GRID_SHOWN + (uint32_t)(int32_t)S8(BOX_DRAWN_AT + i) * 6;
         uint16_t first = pic, second = BOX_BLANK;
-        if (c->r[2] != 0) {
+        if (RESULT != 0) {
             *B(GRID + (uint32_t)(int32_t)S8(BOX_GRID_AT + i)) = 0xFF;
             first = BOX_BLANK; second = pic;
         }
