@@ -261,13 +261,17 @@ def read_table(path):
 
 
 def read_limits(path=LIMITS):
-    """[(name, width, letters, set of English)]"""
+    """[(name, width, letters, set of English, [id prefixes])]: a place's lines by their English, or by
+    their ids (a line `ids PREFIX`: every id that starts with it, for text whose English is drawn elsewhere
+    too, as the menus' tiles' names are)"""
     out = []
     for n, line in enumerate(open(path, encoding='utf-8'), 1):
         s = line.split('#', 1)[0].strip() if not line.lstrip().startswith('"') else line.strip()
         if not s: continue
         m = re.fullmatch(r'\[(\w+)\]\s+width\s+(\d+)\s+letters\s+"([^"]*)"', s)
-        if m: out.append((m.group(1), int(m.group(2)), set(m.group(3)), set())); continue
+        if m: out.append((m.group(1), int(m.group(2)), set(m.group(3)), set(), [])); continue
+        m = re.fullmatch(r'ids\s+(\S+)', s)
+        if m and out: out[-1][4].append(m.group(1)); continue
         m = re.fullmatch(r'"([^"]*)"', s)
         if not m or not out: raise SystemExit('%s:%d: expected [name] width N letters "..." or "ENGLISH"' % (path, n))
         out[-1][3].add(m.group(1))
@@ -285,17 +289,18 @@ def check(language, region='us'):
         en = english.get(k)
         if en is None:
             print('%s: %s is not in strings.txt' % (language, k)); problems += 1; continue
-        placed = [l for l in limits if en in l[3]]           # a place's own width replaces the 32
+        placed = [l for l in limits if en in l[3] or any(k.startswith(p) for p in l[4])]   # a place's own width replaces the 32
         most = PROFILE_LETTERS if k.startswith('profile.') else MAX_LETTERS   # (each line of a story record)
         if not placed and any(len(line) > most for line in t.split('\n')):
             print('%s: %s has a line over %d letters: "%s"' % (language, k, most, t)); problems += 1
         if k.startswith('story.') and t.count('\n') > 1:
             print('%s: %s has more than two lines: "%s"' % (language, k, t)); problems += 1
-        for name, width, letters, which in limits:
-            if en not in which: continue
-            if len(t) > width:
-                print('%s: %s is drawn in the %s box, %d letters at most: "%s" has %d' % (language, k, name, width, t, len(t))); problems += 1
-            bad = [] if '*' in letters else sorted(set(c for c in t if c not in letters))
+        for name, width, letters, which, prefixes in limits:
+            if en not in which and not any(k.startswith(p) for p in prefixes): continue
+            longest = max(len(line) for line in t.split('\n'))   # (each line: a tile's name can have two)
+            if longest > width:
+                print('%s: %s is drawn in the %s box, %d letters a line at most: "%s" has %d' % (language, k, name, width, t, longest)); problems += 1
+            bad = [] if '*' in letters else sorted(set(c for c in t if c not in letters and c != '\n'))
             if bad:
                 print('%s: %s is drawn in the %s font, which has no %s: "%s"' % (language, k, name, ' '.join(repr(c) for c in bad), t)); problems += 1
     print('%s: %d line(s), %d problem(s)' % (language, len(theirs), problems))

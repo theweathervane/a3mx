@@ -206,6 +206,9 @@ stay (`translations_menu.c`'s captions, looked up by id with `translations_id_ow
   own letters (A-Z, 0-9, `.`, `/`, `-`, lifted from the tiles), centred, in the tile's fill colour: closed
   up to fit a 176-wide tile, squeezed across on a 56-wide square (a new line, `\n`, gives two lines). The
   game's tile is kept and put back for ENGLISH; a page loaded afresh is lettered again.
+- Any new tile of this kind: `tiles_make` (gradient from / to, text, `TILE_ROW` or `TILE_SQUARE`, icons),
+  with its letters per line in `limits.txt` (`[tile_row]` 14, `[tile_square]` 7, by id); a line too long is
+  cut short with a full stop.
 - The MODE MENU's FRAME TIMING badge (`padicons.c`): FRAME TIMING's words in the language, by their English
   (`translations_text_of`).
 - NETWORK's menu bar: a MODE MENU box is made in place of its picture, so it has the same extra row.

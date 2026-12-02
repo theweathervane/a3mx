@@ -251,7 +251,7 @@ static void away(uint32_t y_at, int hide) {
 void translations_mode_menu_draw(Cpu *c) {
     the_cpu = c;
     dump_sets(c);
-    { void tiles_retitle_frame(void); tiles_retitle_frame(); }   /* tiles.c: the MODE MENU's tiles in the language */
+    { void tiles_retitle_frame(void); void tiles_survival_level(void); tiles_retitle_frame(); tiles_survival_level(); }   /* tiles.c: the MODE MENU's tiles in the language */
     uint32_t o = 0;
     for (uint32_t i = 0; i < 32 && !o; i++) {
         uint32_t s = SPRITES + 0xC0u * i;

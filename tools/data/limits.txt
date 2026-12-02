@@ -61,3 +61,11 @@
 "OK to overwrite?"
 "The ENTRY CHARACTER DATA in slots"
 "1-3 can be used in Network Mode."
+
+# the menus' tiles' names (src/extensions/tiles.c, tiles_make), in the tiles' own letters: a MODE MENU tile
+# (176 wide) closed up holds about 14; a SURVIVAL square (56 wide) about 7 a line, a new line for a
+# second. By id: their English is drawn elsewhere too. Longer is cut short with a full stop.
+[tile_square] width 7 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./- "
+ids mode_menu_tiles.survival_
+[tile_row] width 14 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./- "
+ids mode_menu_tiles.

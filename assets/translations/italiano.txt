@@ -588,7 +588,7 @@ survival_original            = "ORIGI-\nNALE"
 survival_dramatic            = "DRAM-\nMATICA"
 survival_variable            = "VARIA-\nBILE"
 survival_r_dramatic          = "R.DRAM-\nMATICA"
-survival_r_dramatic_ox       = "R.DRAM-\nMATICA\nO/X"
+survival_r_dramatic_ox       = "R.DRAM-\nMATICA"
 survival_exit                = "ESCI"
 
 # the corner while the game saves or loads (the saves rework)

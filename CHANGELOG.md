@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.272.0
+### For players
+- **SURVIVAL in a translation:** the two-against-one square shows the game's own icons (two fighters and a cross) under R.DRAMMATICA, the name and icons centred together; the eight squares stand level (the game draws the outer ones 4 pixels off).
+
+### Technical
+- `tiles.c`: `tiles_make(out, w, h, from, to, text, fill, style, icons, icons_h)`, the one helper for a menu tile: a gradient from / to inside the tile's frame and the text in the tiles' own letters, `TILE_ROW` (one line, closed up: MODE MENU) or `TILE_SQUARE` (up to three lines, squeezed: SURVIVAL), optional icons centred with the text; a line that still won't fit is cut short with a full stop. `icons_of` lifts a tile's icons (what its purple outline rings); `tiles_survival_level` levels SURVIVAL's squares while they are lettered.
+- `tools/strings.py` / `tools/data/limits.txt`: a place can be given by id (`ids PREFIX`), widths are per line; `[tile_row]` (14 letters) and `[tile_square]` (7 a line) for `mode_menu_tiles.*`.
+
 ## 0.270.0
 ### For players
 - **Faces back on WORLD TOUR's LOAD DATA:** each saved game's row shows its character's face again (it had been an empty blue bar since 0.261.0).

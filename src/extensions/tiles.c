@@ -290,7 +290,7 @@ int translations_generation(void);
 
 #define RT_W 176                                    /* the largest tile kept */
 #define RT_H 56
-static const struct { int page, x0, y0, w, h; const char *name; } retitles[] = {
+static const struct { int page, x0, y0, w, h; const char *name; int icons; } retitles[] = {
     { 0x30, 0, 0, TW, 32, "arcade" }, { 0x30, 0, 32, TW, 32, "vs" }, { 0x30, 0, 64, TW, 32, "team_battle" },
     { 0x30, 0, 96, TW, 32, "variable" }, { 0x30, 0, 128, TW, 32, "option" }, { 0x30, 0, 160, TW, 32, "entry" },
     { 0x30, 0, 192, TW, 32, "network" }, { 0x30, 0, 224, TW, 32, "survival" },
@@ -299,12 +299,12 @@ static const struct { int page, x0, y0, w, h; const char *name; } retitles[] = {
     { 0x33, 0, 0, TW, 32, "arcade" }, { 0x33, 0, 32, TW, 32, "r_dramatic" }, { 0x33, 0, 64, TW, 32, "survival" },
     { 0x33, 0, 96, TW, 32, "kumite" }, { 0x33, 0, 160, TW, 32, "free_battle" }, { 0x33, 0, 192, TW, 32, "kumite" },
     /* SURVIVAL's squares (page 0x32: two rows of four from y 130, every 56; the fourth of the second is
-       R.DRAMATIC with its two fighters against one: R.DRAMMATICA O/X in Italian, Dan 2-12-01) and its
-       EXIT */
+       R.DRAMATIC with its two fighters against one: the name in its top 28 rows and the game's own icons
+       for it, two fighters and a cross, kept below on the gradient, Dan 2026-12-01) and its EXIT */
     { 0x32, 0, 130, 56, 56, "survival_arcade" }, { 0x32, 56, 130, 56, 56, "survival_original" },
     { 0x32, 112, 130, 56, 56, "survival_boss" }, { 0x32, 168, 130, 56, 56, "survival_dramatic" },
     { 0x32, 0, 186, 56, 56, "survival_variable" }, { 0x32, 112, 186, 56, 56, "survival_r_dramatic" },
-    { 0x32, 168, 186, 56, 56, "survival_r_dramatic_ox" }, { 0x32, 191, 95, 65, 17, "survival_exit" },
+    { 0x32, 168, 186, 56, 56, "survival_r_dramatic_ox", 28 }, { 0x32, 191, 95, 65, 17, "survival_exit" },
 };
 #define N_RETITLES (int)(sizeof retitles / sizeof *retitles)
 static uint16_t game_tile[N_RETITLES][RT_H][RT_W], our_tile[N_RETITLES][RT_H][RT_W];
@@ -347,57 +347,74 @@ static uint16_t tile_fill(uint16_t t[RT_H][RT_W], int w, int h) {
     return n ? seen[best] : YELLOW;
 }
 
-/* A tile's background for our letters (Dan, 2026-12-01: the picture's art, wiped and stretched, looked
-   bad): a diagonal gradient from a light tone of the game's tile at the top left to a mid tone at the
-   bottom right (its pixels that aren't letters, by brightness: the middle one and the one 85% up), inside
-   the tile's own frame (a row each at the top and bottom and BX columns each side kept; the MODE MENU
-   tiles' rounded corners too). */
-static int lum(uint16_t p) { return r5(p) * 77 + g5(p) * 150 + b5(p) * 29; }
-static uint16_t tone(uint16_t *px, int n, int at) {          /* the average of the pixels around px[at] */
-    int r = 0, g = 0, b = 0, k = 0;
-    for (int j = at - n / 20; j <= at + n / 20; j++) if (j >= 0 && j < n) { r += r5(px[j]); g += g5(px[j]); b += b5(px[j]); k++; }
-    return k ? (uint16_t)(0x8000 | (r / k) | (g / k) << 5 | (b / k) << 10) : 0x8000;
+/* ---- making a tile (0.272.0; Dan, 2026-12-02: "a helper for creating these: gradient from, to, text to
+ * render, style square or rectangle") ----
+ * tiles_make draws a menu tile into out (w x h, up to RT_W x RT_H): inside its one-pixel frame (the
+ * frame's pixels, and the rounded corners', are left as out has them) a diagonal gradient from `from` at
+ * the top left to `to` at the bottom right, and on it the text in the MODE MENU tiles' own letters, in
+ * fill with their edge and purple outline:
+ *   TILE_ROW     one line, centred, closed up to fit (the MODE MENU's 176 x 32 tiles);
+ *   TILE_SQUARE  up to three lines (split at a new line), each squeezed across to fit and, when they are
+ *                taller than the tile allows, squeezed down too (SURVIVAL's 56 x 56 squares; a tile under
+ *                24 high, EXIT's, gets letters 9 high).
+ * icons (or NULL): pictures to put under the text, icons_h rows of RT_W with MARK where there is
+ * nothing; the text and the icons are centred on the tile together, 3 rows apart.
+ * A line that won't fit even closed up (a row) or squeezed to half (a square) is cut short and ends in
+ * a full stop (Dan, 2026-12-01: "replace with . if truncating"); tools/data/limits.txt's [tile_row] and
+ * [tile_square] give the letters a translation should keep to, so it never comes to that. */
+#define MARK 0x0001                                  /* (not a colour the letters use: transparent) */
+enum { TILE_ROW, TILE_SQUARE };
+
+/* the width in pixels of text in the tiles' letters, gap between letters, space a space */
+static int text_px(const char *text, int gap, int space) {
+    int w = 0;
+    for (const char *p = text; *p; p++) w += *p == ' ' ? space : font[(int)(unsigned char)*p].w + gap;
+    return w > 0 ? w - gap : 0;
 }
-static int by_lum(const void *a, const void *b) { return lum(*(const uint16_t *)a) - lum(*(const uint16_t *)b); }
-/* (bx 0: no frame kept, the gradient edge to edge) */
-static void gradient(uint16_t out[RT_H][RT_W], uint16_t t[RT_H][RT_W], int w, int h, int bx, int corners) {
-    static uint16_t px[RT_H * RT_W]; int n = 0;
-    for (int y = 1; y < h - 1; y++) for (int x = bx; x < w - bx; x++)
-        if ((t[y][x] >> 15) && !is_letter_colour(t[y][x])) px[n++] = t[y][x];
-    qsort(px, (size_t)n, sizeof *px, by_lum);
-    uint16_t mid = tone(px, n, n / 2), light = tone(px, n, n * 85 / 100);
-    int span = (w - 2 * bx) + 4 * (h - 2);                   /* (top left 0, bottom right span) */
-    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-        if (bx && (y < 1 || y > h - 2 || x < bx || x > w - 1 - bx || (corners && (y < 2 || y > h - 3) && (x < 2 || x > w - 3)))) {
-            out[y][x] = t[y][x]; continue;
-        }
-        int d = (x - bx) + 4 * (y - 1);
-        if (d < 0) d = 0;
-        if (d > span) d = span;
-        int r = (r5(light) * (span - d) + r5(mid) * d) / span, g = (g5(light) * (span - d) + g5(mid) * d) / span,
-            b = (b5(light) * (span - d) + b5(mid) * d) / span;
+/* text into t (64 bytes), cut short with a full stop until it is at most most pixels wide */
+static void fit_text(char t[64], const char *text, int most, int gap, int space) {
+    snprintf(t, 64, "%s", text);
+    int n = (int)strlen(t);
+    if (text_px(t, gap, space) <= most) return;
+    while (n > 1) {
+        t[--n] = 0;
+        if (n > 0 && t[n - 1] == ' ') continue;
+        char s[64]; snprintf(s, sizeof s, "%s.", t);
+        if (text_px(s, gap, space) <= most) { snprintf(t, 64, "%s", s); return; }
+    }
+}
+
+static void tile_gradient(uint16_t out[RT_H][RT_W], int w, int h, uint16_t from, uint16_t to) {
+    int span = (w - 2) + 4 * (h - 2);                        /* (top left 0, bottom right span) */
+    for (int y = 1; y < h - 1; y++) for (int x = 1; x < w - 1; x++) {
+        if ((y < 2 || y > h - 3) && (x < 2 || x > w - 3)) continue;   /* (the rounded corners) */
+        int d = (x - 1) + 4 * (y - 1);
+        int r = (r5(from) * (span - d) + r5(to) * d) / span, g = (g5(from) * (span - d) + g5(to) * d) / span,
+            b = (b5(from) * (span - d) + b5(to) * d) / span;
         out[y][x] = (uint16_t)(0x8000 | r | g << 5 | b << 10);
     }
 }
 
-/* the name onto a square tile (w wide, h high): each line (split at a new line, three at most) lettered
-   whole, then squeezed across to fit w less 6 and, when the lines are taller than the tile allows (h less
-   4, or for a tile only 17 high, EXIT's, letters 9 high), squeezed down too; the lines together in the
-   middle */
-#define MARK 0x0001                                  /* (not a colour the letters use: transparent) */
-static void letter_square(uint16_t out[RT_H][RT_W], int w, int h, const char *name, uint16_t fill) {
-    char line[3][40]; int lines = 0;
-    for (const char *p = name; *p && lines < 3; ) {
+/* the lines' height on a square tile h high, and the lines (split at a new line) */
+static int square_lines(const char *text, char line[3][40], int h, int *total, int *th) {
+    int lines = 0;
+    for (const char *p = text; *p && lines < 3; ) {
         int n = 0;
         while (*p && *p != '\n' && n < 39) line[lines][n++] = *p++;
         line[lines++][n] = 0;
         if (*p == '\n') p++;
     }
-    int lh = CAP + 2, gap = 2, total = lines * lh + (lines - 1) * gap;   /* (a line with its outline) */
-    int room_h = h < 24 ? 11 : h - 4;
-    int th = total < room_h ? total : room_h;                /* the lines' height on the tile */
-    int top = (h - th) / 2;
+    *total = lines * (CAP + 2) + (lines - 1) * 2;            /* (a line with its outline, 2 between) */
+    int room = h < 24 ? 11 : h - 4;
+    *th = *total < room ? *total : room;
+    return lines;
+}
+
+/* square_lines' lines from row top, each squeezed across to fit w less 6 (and down, th of total) */
+static void letter_square(uint16_t out[RT_H][RT_W], int w, int h, int top, char line[3][40], int lines,
+                          int total, int th, uint16_t fill) {
     static uint16_t buf[OH][OW];
+    int lh = CAP + 2, gap = 2;
     for (int k = 0; k < lines; k++) {
         for (int y = 0; y < OH; y++) for (int x = 0; x < OW; x++) buf[y][x] = MARK;
         letter_in(buf, line[k], fill, EDGE, OUTLINE);
@@ -415,10 +432,97 @@ static void letter_square(uint16_t out[RT_H][RT_W], int w, int h, const char *na
     }
 }
 
+void tiles_make(uint16_t out[RT_H][RT_W], int w, int h, uint16_t from, uint16_t to, const char *text,
+                uint16_t fill, int style, uint16_t icons[RT_H][RT_W], int icons_h) {
+    tile_gradient(out, w, h, from, to);
+    if (style == TILE_ROW) {
+        static uint16_t row[OH][OW];
+        for (int y = 0; y < OH; y++) for (int x = 0; x < OW; x++) row[y][x] = y < h && x < w ? out[y][x] : 0;
+        char t[64]; fit_text(t, text, w - 8, 0, 3);       /* (letter_in closes up to gap 0, space 3 at most) */
+        mode_menu_width = w;
+        letter_in(row, t, fill, EDGE, OUTLINE);
+        mode_menu_width = 0;
+        for (int y = 0; y < h && y < OH; y++) for (int x = 0; x < w; x++) out[y][x] = row[y][x];
+        return;
+    }
+    char line[3][40]; int total, th;
+    int lines = square_lines(text, line, icons ? h - icons_h - 3 : h, &total, &th);
+    for (int k = 0; k < lines; k++) {                        /* (squeezed to half at most) */
+        char t[64]; fit_text(t, line[k], 2 * (w - 6) - 6, 2, 6);
+        snprintf(line[k], 40, "%s", t);
+    }
+    int group = th + (icons ? 3 + icons_h : 0), top = (h - group) / 2;
+    letter_square(out, w, h, top, line, lines, total, th, fill);
+    if (icons)
+        for (int y = 0; y < icons_h; y++) for (int x = 1; x < w - 1; x++)
+            if (icons[y][x] != MARK && top + th + 3 + y < h - 1) out[top + th + 3 + y][x] = icons[y][x];
+}
+
+/* the light and mid tones of the game's tile t (its pixels that aren't letters, inside its frame, by
+   brightness: the one 85% up and the middle one) */
+static int lum(uint16_t p) { return r5(p) * 77 + g5(p) * 150 + b5(p) * 29; }
+static uint16_t tone(uint16_t *px, int n, int at) {          /* the average of the pixels around px[at] */
+    int r = 0, g = 0, b = 0, k = 0;
+    for (int j = at - n / 20; j <= at + n / 20; j++) if (j >= 0 && j < n) { r += r5(px[j]); g += g5(px[j]); b += b5(px[j]); k++; }
+    return k ? (uint16_t)(0x8000 | (r / k) | (g / k) << 5 | (b / k) << 10) : 0x8000;
+}
+static int by_lum(const void *a, const void *b) { return lum(*(const uint16_t *)a) - lum(*(const uint16_t *)b); }
+static void tile_tones(uint16_t t[RT_H][RT_W], int w, int h, uint16_t *light, uint16_t *mid) {
+    static uint16_t px[RT_H * RT_W]; int n = 0;
+    for (int y = 1; y < h - 1; y++) for (int x = 1; x < w - 1; x++)
+        if ((t[y][x] >> 15) && !is_letter_colour(t[y][x])) px[n++] = t[y][x];
+    qsort(px, (size_t)n, sizeof *px, by_lum);
+    *mid = tone(px, n, n / 2); *light = tone(px, n, n * 85 / 100);
+}
+
+/* The game's icons below row y0 of tile t into icons (from its row 0), MARK elsewhere: each is ringed by
+   the tiles' purple outline, so what can't be reached from the area's edge without crossing that outline
+   is an icon (the outline too); the art around them is not taken. Gives the rows they take. */
+static int is_outline(uint16_t p) { return (p >> 15) && r5(p) >= 10 && r5(p) <= 15 && g5(p) <= 2 && b5(p) >= 24; }
+static int icons_of(uint16_t t[RT_H][RT_W], int w, int h, int y0, uint16_t icons[RT_H][RT_W]) {
+    static uint8_t seen[RT_H][RT_W]; static int stack[RT_H * RT_W];
+    memset(seen, 0, sizeof seen);
+    int sp = 0;
+    for (int y = y0; y < h; y++) for (int x = 0; x < w; x++)
+        if ((y == y0 || y == h - 1 || x == 0 || x == w - 1) && !is_outline(t[y][x])) { seen[y][x] = 1; stack[sp++] = y * RT_W + x; }
+    while (sp) {
+        int v = stack[--sp], y = v / RT_W, x = v % RT_W;
+        static const int d[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+        for (int k = 0; k < 4; k++) {
+            int ny = y + d[k][1], nx = x + d[k][0];
+            if (ny < y0 || ny >= h || nx < 0 || nx >= w || seen[ny][nx] || is_outline(t[ny][nx])) continue;
+            seen[ny][nx] = 1; stack[sp++] = ny * RT_W + nx;
+        }
+    }
+    int first = -1, last = -1;
+    for (int y = y0; y < h - 1; y++) for (int x = 1; x < w - 1; x++) if (!seen[y][x]) { if (first < 0) first = y; last = y; }
+    for (int y = 0; y < RT_H; y++) for (int x = 0; x < RT_W; x++) icons[y][x] = MARK;
+    if (first < 0) return 0;
+    for (int y = first; y <= last; y++) for (int x = 1; x < w - 1; x++) if (!seen[y][x]) icons[y - first][x] = t[y][x];
+    return last - first + 1;
+}
+
+/* SURVIVAL's squares stand level (Dan, 2026-12-02): the game draws the first and fourth of each row 4
+   higher (top row) or lower (bottom row) than the middle two; while they are lettered, they are put in
+   line with the middle ones (kind-14 pieces of the third list, +10 their y in half pixels: 96 / 104 and
+   240 / 232; a chosen one is 8 higher and taller). */
+static int survival_lettered;
+void tiles_survival_level(void) {
+    if (!survival_lettered) return;
+    for (uint32_t i = 0; i < 32; i++) {
+        uint32_t p = 0x092E2B88u + 0x94u * i;
+        if (!RB(p + 90) || RB(p + 91) != 14 || RB(p + 92) < 1 || RB(p + 92) > 8) continue;
+        int chosen = (int16_t)RH(p + 26) == 120, y = (int16_t)RH(p + 10) + (chosen ? 8 : 0);
+        if (y == 96) WH(p + 10, (uint32_t)(104 - (chosen ? 8 : 0)));
+        else if (y == 240) WH(p + 10, (uint32_t)(232 - (chosen ? 8 : 0)));
+    }
+}
+
 /* each frame (translations_menu.c): the tiles in the language as chosen */
 void tiles_retitle_frame(void) {
     static int checked_generation = -1;
     int gen = translations_generation();
+    survival_lettered = 0;
     for (int i = 0; i < N_RETITLES; i++) {
         uint32_t pc = RW(PAGE(retitles[i].page) + 4);
         if (!pc) { lettered_at[i] = 0; continue; }
@@ -430,25 +534,20 @@ void tiles_retitle_frame(void) {
             if (lettered_at[i]) { put(i, pc, game_tile[i]); lettered_at[i] = 0; }
             continue;
         }
+        if (retitles[i].page == 0x32) survival_lettered = 1;
         if (lettered_at[i] && gen == checked_generation) continue;
         if (!font_ready && !build_font()) return;            /* (from the game's letters: none lettered yet, or kept) */
         if (!lettered_at[i])
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
                 game_tile[i][y][x] = (uint16_t)RH(pc + (uint32_t)(((y0 + y) * 256 + x0 + x) * 2));
         lettered_at[i] = pc;                                 /* (background reads the game's tile from here on) */
-        uint16_t fill = tile_fill(game_tile[i], w, h);
-        if (w == TW) {                                       /* a MODE MENU tile: one line, closed up to fit */
-            static uint16_t out[OH][OW];
-            gradient(our_tile[i], game_tile[i], w, h, 1, 1);
-            for (int y = 0; y < OH; y++) for (int x = 0; x < OW; x++) out[y][x] = y < h && x < w ? our_tile[i][y][x] : 0;
-            mode_menu_width = TW;
-            letter_in(out, name, fill, EDGE, OUTLINE);
-            mode_menu_width = 0;
-            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) our_tile[i][y][x] = out[y][x];
-        } else {                                             /* a SURVIVAL square (or its top half) */
-            gradient(our_tile[i], game_tile[i], w, h, 1, 1);   /* (to the white line round it) */
-            letter_square(our_tile[i], w, h, name, fill);
-        }
+        uint16_t light, mid;
+        tile_tones(game_tile[i], w, h, &light, &mid);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) our_tile[i][y][x] = game_tile[i][y][x];   /* (its frame) */
+        static uint16_t icons[RT_H][RT_W];
+        int ih = retitles[i].icons ? icons_of(game_tile[i], w, h, retitles[i].icons, icons) : 0;
+        tiles_make(our_tile[i], w, h, light, mid, name, tile_fill(game_tile[i], w, h),
+                   w == TW ? TILE_ROW : TILE_SQUARE, ih ? icons : NULL, ih);
         put(i, pc, our_tile[i]);
     }
     checked_generation = gen;
