@@ -174,7 +174,7 @@ static void dump_sets(Cpu *c) {
         if (!RB(s) || set >= 64 || done[set]) continue;
         done[set] = 1;
         int n = 0;
-        for (int pic = 0; pic < 128; pic++) {
+        for (int pic = 0; pic < 256; pic++) {
             char path[1200]; snprintf(path, sizeof path, "%s/set_%02u_%03d.pgm", folder, set, pic);
             n += dump_picture(c, set, pic, path);
         }
@@ -324,10 +324,10 @@ void translations_mode_menu_draw(Cpu *c) {
 const char *translations_id_own(const char *id);     /* translations.c: an id's line in the language, or NULL */
 
 #define CAP_TEX_W     512
-#define CAP_TEX_H     32
+#define CAP_TEX_H     64                    /* (a slot: three lines of 16, a power of two) */
 #define CAP_SLOTS     4
 enum { ON_GRID, ON_SCREEN };
-static const struct { uint8_t kind, set, pic, place; const char *section, *name; int8_t dx; } captions[] = {
+static const struct { uint8_t kind, set, pic, place; const char *section, *name; int8_t dx; uint8_t scale; int8_t dy; } captions[] = {
     { 0x85, 18, 9, ON_GRID, "entry_mode", "load", 0 }, { 0x85, 18, 10, ON_GRID, "entry_mode", "entry", 0 },
     { 0x85, 18, 11, ON_GRID, "entry_mode", "view", 0 }, { 0x85, 18, 12, ON_GRID, "entry_mode", "delete", 0 },
     { 0x85, 18, 13, ON_GRID, "entry_mode", "exit", 0 }, { 0x85, 18, 14, ON_GRID, "entry_mode", "data", 0 },
@@ -338,6 +338,32 @@ static const struct { uint8_t kind, set, pic, place; const char *section, *name;
        picture at +84; the lines are left-aligned in the picture, so ours are centred 8 left of its middle,
        on the purple box */
     { 0x8C, 33, 87, ON_GRID, "world_tour_load", "choose", -8 },
+    /* EDIT MODE's ISM PLUS descriptions (kind-0x9B objects, the picture at +84): three lines, small */
+    { 0x9B, 29, 66, ON_SCREEN, "ism_plus", "desc_66", 0, 58, -12 },
+    { 0x9B, 29, 67, ON_SCREEN, "ism_plus", "desc_67", 0, 58, -12 },
+    { 0x9B, 29, 68, ON_SCREEN, "ism_plus", "desc_68", 0, 58, -12 },
+    { 0x9B, 29, 69, ON_SCREEN, "ism_plus", "desc_69", 0, 58, -12 },
+    { 0x9B, 29, 70, ON_SCREEN, "ism_plus", "desc_70", 0, 58, -12 },
+    { 0x9B, 29, 71, ON_SCREEN, "ism_plus", "desc_71", 0, 58, -12 },
+    { 0x9B, 29, 72, ON_SCREEN, "ism_plus", "desc_72", 0, 58, -12 },
+    { 0x9B, 29, 73, ON_SCREEN, "ism_plus", "desc_73", 0, 58, -12 },
+    { 0x9B, 29, 74, ON_SCREEN, "ism_plus", "desc_74", 0, 58, -12 },
+    { 0x9B, 29, 75, ON_SCREEN, "ism_plus", "desc_75", 0, 58, -12 },
+    { 0x9B, 29, 76, ON_SCREEN, "ism_plus", "desc_76", 0, 58, -12 },
+    { 0x9B, 29, 77, ON_SCREEN, "ism_plus", "desc_77", 0, 58, -12 },
+    { 0x9B, 29, 78, ON_SCREEN, "ism_plus", "desc_78", 0, 58, -12 },
+    { 0x9B, 29, 79, ON_SCREEN, "ism_plus", "desc_79", 0, 58, -12 },
+    { 0x9B, 29, 80, ON_SCREEN, "ism_plus", "desc_80", 0, 58, -12 },
+    { 0x9B, 29, 81, ON_SCREEN, "ism_plus", "desc_81", 0, 58, -12 },
+    { 0x9B, 29, 82, ON_SCREEN, "ism_plus", "desc_82", 0, 58, -12 },
+    { 0x9B, 29, 83, ON_SCREEN, "ism_plus", "desc_83", 0, 58, -12 },
+    { 0x9B, 29, 84, ON_SCREEN, "ism_plus", "desc_84", 0, 58, -12 },
+    { 0x9B, 29, 85, ON_SCREEN, "ism_plus", "desc_85", 0, 58, -12 },
+    { 0x9B, 29, 86, ON_SCREEN, "ism_plus", "desc_86", 0, 58, -12 },
+    { 0x9B, 29, 87, ON_SCREEN, "ism_plus", "desc_87", 0, 58, -12 },
+    { 0x9B, 29, 88, ON_SCREEN, "ism_plus", "desc_88", 0, 58, -12 },
+    { 0x9B, 29, 89, ON_SCREEN, "ism_plus", "desc_89", 0, 58, -12 },
+    { 0x9B, 29, 90, ON_SCREEN, "ism_plus", "desc_90", 0, 58, -12 },
 };
 #define N_CAPTIONS (int)(sizeof captions / sizeof *captions)
 #define SCREEN_SCALE  0.8f                  /* (ON_SCREEN: the picture's letters are smaller than font 1's) */
@@ -372,15 +398,16 @@ static uint16_t cap_fill(int k, int y) {
 /* caption k's lines in the language into slot s; 0 if the language hasn't its first */
 static int cap_make(int s, int k) {
     char id[64];
-    const char *line[2] = { 0, 0 };
-    for (int j = 0; j < 2; j++) {
+    const char *line[3] = { 0, 0, 0 };
+    for (int j = 0; j < 3; j++) {
         snprintf(id, sizeof id, "%s.%s_%d", captions[k].section, captions[k].name, j + 1);
         line[j] = translations_id_own(id);
     }
     if (!line[0]) return 0;
     uint32_t base = cap_tex + (uint32_t)(s * CAP_TEX_W * CAP_TEX_H * 2);
     memset(HOST(base), 0, CAP_TEX_W * CAP_TEX_H * 2);
-    slot[s].width = 0; slot[s].lines = line[1] && line[1][0] ? 2 : 1;
+    slot[s].width = 0; slot[s].lines = 1;
+    while (slot[s].lines < 3 && line[slot[s].lines] && line[slot[s].lines][0]) slot[s].lines++;
     for (int j = 0; j < slot[s].lines; j++) {                /* the longest line: each centred on it */
         int len = (int)strlen(line[j]);
         if (len > CAP_TEX_W / GLYPH_W) len = CAP_TEX_W / GLYPH_W;
@@ -469,8 +496,8 @@ void translations_captions_draw(Cpu *c) {
         if (captions[k].place == ON_GRID) cap_quad(c, j, (float)(x - ax + cols * 8 + captions[k].dx), (float)(240 - y - ay + rows * 8), 1.0f);
         else {
             float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
-            float px = (float)(x - ax - 5 + cols * 8), py = (float)(y - ay - 50 + rows * 8);   /* (where its letters sit) */
-            cap_quad(c, j, (px - ox) / sx, (py - oy) / sy, SCREEN_SCALE);
+            float px = (float)(x - ax - 5 + cols * 8), py = (float)(y - ay - 50 + rows * 8 + captions[k].dy);   /* (where its letters sit) */
+            cap_quad(c, j, (px - ox) / sx, (py - oy) / sy, captions[k].scale ? captions[k].scale / 100.0f : SCREEN_SCALE);
         }
     }
     if (!drawn) return;

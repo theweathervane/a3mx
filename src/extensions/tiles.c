@@ -285,7 +285,8 @@ void tiles_forget(void) { font_ready = 0; }   /* the pages may have been loaded 
  * put back for ENGLISH (no ids: the pictures as they are). A page loaded afresh (the menu entered again)
  * is lettered again. Read by lift_tile and background through page_pixel, so the font is always lifted
  * from the game's letters. */
-const char *translations_id_own(const char *id);   /* translations.c: an id's line in the language, or NULL */
+const char *translations_id(const char *id);       /* translations.c: an id's line in the language, or its English */
+extern int rt_original_tiles;                       /* settings.c: EX. DISPLAY's ORIGINAL TILES */
 int translations_generation(void);
 
 #define RT_W 176                                    /* the largest tile kept */
@@ -353,13 +354,14 @@ static uint16_t tile_fill(uint16_t t[RT_H][RT_W], int w, int h) {
  * frame's pixels, and the rounded corners', are left as out has them) a diagonal gradient from `from` at
  * the top left to `to` at the bottom right, and on it the text in the MODE MENU tiles' own letters, in
  * fill with their edge and purple outline:
- *   TILE_ROW     one line, centred, closed up to fit (the MODE MENU's 176 x 32 tiles);
+ *   TILE_ROW     one line, centred, closed up to fit (the MODE MENU's 176 x 32 tiles), or squeezed across
+ *                as a square's lines are when closing up isn't enough;
  *   TILE_SQUARE  up to three lines (split at a new line), each squeezed across to fit and, when they are
  *                taller than the tile allows, squeezed down too (SURVIVAL's 56 x 56 squares; a tile under
  *                24 high, EXIT's, gets letters 9 high).
  * icons (or NULL): pictures to put under the text, icons_h rows of RT_W with MARK where there is
  * nothing; the text and the icons are centred on the tile together, 3 rows apart.
- * A line that won't fit even closed up (a row) or squeezed to half (a square) is cut short and ends in
+ * A line that won't fit even closed up (a row) or squeezed to 5/13 (a square) is cut short and ends in
  * a full stop (Dan, 2026-12-01: "replace with . if truncating"); tools/data/limits.txt's [tile_row] and
  * [tile_square] give the letters a translation should keep to, so it never comes to that. */
 #define MARK 0x0001                                  /* (not a colour the letters use: transparent) */
@@ -435,20 +437,19 @@ static void letter_square(uint16_t out[RT_H][RT_W], int w, int h, int top, char 
 void tiles_make(uint16_t out[RT_H][RT_W], int w, int h, uint16_t from, uint16_t to, const char *text,
                 uint16_t fill, int style, uint16_t icons[RT_H][RT_W], int icons_h) {
     tile_gradient(out, w, h, from, to);
-    if (style == TILE_ROW) {
+    if (style == TILE_ROW && text_px(text, 0, 3) <= w - 14) {   /* (fits closed up; else squeezed, below) */
         static uint16_t row[OH][OW];
         for (int y = 0; y < OH; y++) for (int x = 0; x < OW; x++) row[y][x] = y < h && x < w ? out[y][x] : 0;
-        char t[64]; fit_text(t, text, w - 8, 0, 3);       /* (letter_in closes up to gap 0, space 3 at most) */
         mode_menu_width = w;
-        letter_in(row, t, fill, EDGE, OUTLINE);
+        letter_in(row, text, fill, EDGE, OUTLINE);
         mode_menu_width = 0;
         for (int y = 0; y < h && y < OH; y++) for (int x = 0; x < w; x++) out[y][x] = row[y][x];
         return;
     }
     char line[3][40]; int total, th;
     int lines = square_lines(text, line, icons ? h - icons_h - 3 : h, &total, &th);
-    for (int k = 0; k < lines; k++) {                        /* (squeezed to half at most) */
-        char t[64]; fit_text(t, line[k], 2 * (w - 6) - 6, 2, 6);
+    for (int k = 0; k < lines; k++) {                        /* (squeezed to 5/13 at most: a whole English word fits, R.DRAMATIC too) */
+        char t[64]; fit_text(t, line[k], 13 * (w - 6) / 5, 2, 6);
         snprintf(line[k], 40, "%s", t);
     }
     int group = th + (icons ? 3 + icons_h : 0), top = (h - group) / 2;
@@ -527,7 +528,7 @@ void tiles_retitle_frame(void) {
         uint32_t pc = RW(PAGE(retitles[i].page) + 4);
         if (!pc) { lettered_at[i] = 0; continue; }
         char id[64]; snprintf(id, sizeof id, "mode_menu_tiles.%s", retitles[i].name);
-        const char *name = translations_id_own(id);
+        const char *name = rt_original_tiles ? NULL : translations_id(id);   /* (the language's, or the English: ours in every language) */
         int x0 = retitles[i].x0, y0 = retitles[i].y0, w = retitles[i].w, h = retitles[i].h;
         if (lettered_at[i] && (lettered_at[i] != pc || !same_as(pc, i, our_tile[i]))) lettered_at[i] = 0;   /* loaded afresh */
         if (!name) {

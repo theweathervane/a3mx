@@ -32,6 +32,7 @@ int rt_filter = 0;                            /* [screen setting] filter: filter
 static char filter_kept[1100];                /* a filter= not offered this run (its catalogue or folder gone): written back as it was while FILTER stays OFF */
 int rt_hud_edges = 1;                         /* [screen setting] hud_messages: WIDE NATIVE's fight messages and Survival timer at the 16:9 edges (EDGES: 1) or on the 4:3 picture (4:3: 0); EDGES when missing */
 int rt_frame_timing = 2;                     /* [screen setting] frame_timing: 2 AUTO (pacing.c picks), 1 SMOOTH (60.00 Hz), 0 ORIGINAL (59.94 Hz); AUTO when missing */
+int rt_original_tiles = 1;                    /* [ex setting] original_tiles: EX. DISPLAY's ORIGINAL TILES (ON: the game's menu tiles; OFF: ours, tiles.c, in the language) */
 int rt_health_gradient = 1;                   /* [ex setting] health_gradient: EX. DISPLAY's HEALTH GRADIENT (ON: the PSP's shading; OFF: solid, hud_health_solid) */
 int rt_join_in[3] = { 0, 0, 0 }, rt_virtual_psps = 1;   /* EX. SETTING: 1P / 2P / 3P PRIORITY, PLAYER (1) or COM (0): docs/PLAYERS.md */
 extern int rt_hawk_walkback;              /* anthology.c: EX. SETTING > T.HAWK WALKBACK */
@@ -238,6 +239,7 @@ void settings_load(void) {
             if (!strcmp(key, "sism_presentation")) { rt_sism_presentation = is_on(val); continue; }
             if (!strcmp(key, "alpha_presentation")) { rt_alpha_presentation = is_on(val); continue; }
             if (!strcmp(key, "health_gradient")) { rt_health_gradient = is_on(val); continue; }
+            if (!strcmp(key, "original_tiles")) { rt_original_tiles = is_on(val); continue; }
             { int done_feat = 0;                          /* EX. GAME / EX. DISPLAY: the extensions (ext_features.h) */
               for (int k = 0; k < FEAT_COUNT; k++) if (FEATURES[k].key && !strcmp(key, FEATURES[k].key)) { rt_feature_setting[k] = is_on(val); done_feat = 1; }
               if (done_feat) continue; }
@@ -346,6 +348,7 @@ static void cfg_body(FILE *f) {
     fprintf(f, "\n[ex setting]\n");
     for (int k = 0; k < 3; k++) { char l[48]; snprintf(l, sizeof l, "p%d_priority=%s", k + 1, v_human[!!rt_join_in[k]]); fprintf(f, "%-24s # PLAYER: pad %d plays a fighter nobody started with; COM: the computer does\n", l, k + 1); }
     { char l[48]; snprintf(l, sizeof l, "virtual_psps=%s", off_on[!!rt_virtual_psps]); fprintf(f, "%-24s # ON: NETWORK finds pads 2 and 3 (or the computer) as other PSPs, on this PC; OFF: no other PSPs\n", l); }
+    { char l[48]; snprintf(l, sizeof l, "original_tiles=%s", off_on[!!rt_original_tiles]); fprintf(f, "%-24s # EX. DISPLAY: Original tiles. ON: the game's MODE MENU, NETWORK and SURVIVAL tiles; OFF: ours, a gradient with the names in the language\n", l); }
     { char l[48]; snprintf(l, sizeof l, "health_gradient=%s", off_on[!!rt_health_gradient]); fprintf(f, "%-24s # EX. DISPLAY: Health gradient. ON: the PSP's green-to-yellow health bars; OFF: solid yellow, as the arcade\n", l); }
     { extern char rt_language[32];              /* translations.c: written only once a language is chosen */
       if (rt_language[0]) { char l[48]; snprintf(l, sizeof l, "language=%s", rt_language); fprintf(f, "%-24s # the game's text from assets/translations/<language>.txt (docs/TRANSLATIONS.md); ENGLISH: the game's own\n", l); } }

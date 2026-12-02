@@ -3401,7 +3401,7 @@ SFA_FUNC(088D5A74, flags_by_438) {
 
 /* (obj): +6 and +10 the two half-words for the player record's (0x09525DA0) +43 at 0x08A3F424; +93 =
  * 1 when the half-word at 0x08E75916 is set and the one at 0x08E75918 clear, else cleared. */
-SFA_FUNC(088EA718, place_by_player_43) {
+SFA_FUNC_WRAPPED(088EA718, place_by_player_43, editmode_row) {
     ARG(1) = 0x09525DA0u;
     ARG(2) = (uint32_t)S8(ARG(1) + 43);
     ARG(3) = 0x08A3F424u;
@@ -3981,7 +3981,7 @@ SFA_FUNC(088E553C, roll_three_picks) {
 /* (window): +93 shown; off its row (+98 against +8 of 0x08E75910) dark (+88 0, +136 0x80, colours 0);
  * on it lit (+88 4, +136 0xFF) and, while the game runs (+6), its colour +112 bounced between 8 and 248 by
  * the step +116, else 0xF8. */
-SFA_FUNC(088EA9B8, row_highlight_pulse) {
+SFA_FUNC_WRAPPED(088EA9B8, row_highlight_pulse, editmode_window) {
     ARG(1) = 0x08E75910u;
     ARG(2) = *H(ARG(0) + 98);
     ARG(3) = *H(ARG(1) + 8);
@@ -4369,7 +4369,7 @@ SFA_FUNC(088E52A4, name_rows_fill) {
 
 /* (chart): the five-point stat chart (as 0x08842A1C, batch 476) of the stats at +20..+28 of 0x09525DA0
  * with the double pair at 0x08A3F378 (s0..s3 and ra kept at the 0x20 frame). */
-SFA_FUNC(088EA498, stat_chart_points_b) {
+SFA_FUNC_WRAPPED(088EA498, stat_chart_points_b, editmode_chart) {
     c->r[29] -= 0x20;
     c->r[6] = 0xBE1D036Au;
     c->r[5] = 0x09525DA0u;
@@ -5510,7 +5510,7 @@ static void glow_set(Cpu *c, int lit, const uint8_t v[4]) {
 /* (a): the cell k = 3 row + column of 0x09525DA0 (+45/+46); 0x088EA688 (a, 0x1A, k); the glow
  * (0xFF/0x80/0x40/0x60 when a's +98 is k % 6, else 0x80/0x40/0x20/0x30 for the half row) lit
  * when the 0x08A3E850 bit is set in 0x09525DA0's +12. */
-SFA_FUNC(088EAAD4, cell_glow_set) {
+SFA_FUNC_WRAPPED(088EAAD4, cell_glow_set, editmode_cell) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 20) = c->r[17];
     c->r[17] = 0x09525DA0u;

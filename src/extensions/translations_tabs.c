@@ -28,7 +28,8 @@ int translations_generation(void);
 #define AWAY          0x4000
 #define TEX_W         128
 #define ROW_H         8                     /* a name: 5 rows of letter in a 1-pixel outline, a row spare */
-#define TABS          5
+#define TABS          7                     /* the five tabs, then EDIT MODE's SAVE and EXIT */
+#define ENTRY_TABS    5
 #define TEX_H         64                    /* (eight rows of names: a power of two) */
 
 /* the letters: 5 rows, '#' fill (the outline is added round it) */
@@ -68,8 +69,12 @@ static int glyph(char ch) {
 }
 
 /* the tabs: picture, the name's id */
-static const char *const tab_name[TABS] = { "load", "data", "entry", "delete", "exit" };
+static const char *const tab_name[TABS] = {
+    "entry_tabs.load", "entry_tabs.data", "entry_tabs.entry", "entry_tabs.delete", "entry_tabs.exit",
+    "edit_buttons.save", "edit_buttons.exit",          /* (EDIT MODE's buttons: the same letter, 0.274.0) */
+};
 #define TAB_SET   18
+#define EDIT_SET  29                        /* EDIT MODE's: kind-0x9B objects, the picture at +84: 111 SAVE, 112 EXIT */
 
 static uint16_t rgb(int r, int g, int b) { return (uint16_t)(0x8000 | (r >> 3) | (g >> 3) << 5 | (b >> 3) << 10); }
 static uint32_t tex, desc, list, prim;
@@ -90,8 +95,7 @@ static int build(void) {
 
 /* tab k's name in the language into its row of the texture (0 if the language hasn't it) */
 static int make(int k) {
-    char id[48]; snprintf(id, sizeof id, "entry_tabs.%s", tab_name[k]);
-    const char *name = translations_id_own(id);
+    const char *name = translations_id_own(tab_name[k]);
     uint32_t row = tex + (uint32_t)(k * ROW_H * TEX_W * 2);
     memset(HOST(row), 0, ROW_H * TEX_W * 2);
     if (!name) return 0;
@@ -161,7 +165,13 @@ void translations_tabs_draw(Cpu *c) {
         uint32_t o = SPRITES + 0xC0u * i;
         if (!RB(o) || RB(o + 2) != 0x85 || RH(o + 86) != TAB_SET) continue;
         int pic = shown_picture(o);
-        if (pic >= 0 && pic < TABS && RB(o + 3) == pic) tab[pic] = o;   /* (types 0 - 4 show pictures 0 - 4) */
+        if (pic >= 0 && pic < ENTRY_TABS && RB(o + 3) == pic) tab[pic] = o;   /* (types 0 - 4 show pictures 0 - 4) */
+    }
+    for (uint32_t i = 0; i < 32; i++) {
+        uint32_t o = SPRITES + 0xC0u * i;
+        if (!RB(o) || RB(o + 2) != 0x9B || RH(o + 86) != EDIT_SET) continue;
+        if (RH(o + 84) == 111) tab[5] = o;
+        if (RH(o + 84) == 112) tab[6] = o;
     }
     int any = 0;
     for (int k = 0; k < TABS; k++) any |= tab[k] != 0;
@@ -198,7 +208,7 @@ void translations_tabs_draw(Cpu *c) {
         uint32_t p = PIECES + 0x94u * i;
         if (!RB(p + 90) || RB(p + 91) != 0x12 || RB(p + 92) != 1) continue;
         int w = (int16_t)RH(p + 14), mid = (int16_t)RH(p + 6) + w / 2, best = -1, bd = 1 << 30;
-        for (int k = 0; k < TABS; k++) if (tab[k]) {
+        for (int k = 0; k < ENTRY_TABS; k++) if (tab[k]) {
             int d = (int16_t)RH(tab[k] + 18) - mid; if (d < 0) d = -d;
             if (d < bd) { bd = d; best = k; }
         }

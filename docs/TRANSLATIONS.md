@@ -1,22 +1,15 @@
 # Translations
 
-Status: **the menus, the MODE MENU's descriptions (0.245.0) and the story text (0.257.0); the pattern since 0.241.0.** The game can draw its text from a
-table in another language. The tables are plain text files, keyed by a stable id, with no address or
-offset in them. The English table is written from your own disc by the tools, and translations sit
-beside it as files anyone can add. The first one is **ITALIANO** (`assets/translations/italiano.txt`),
-for testing. In ENGLISH (the default) no translation is loaded and the game's strings are its own; the
-one change is the MODE MENU's descriptions, drawn as text instead of pictures (see "Text that is a
-picture"). With the extensions off (PSP original) everything is as on the PSP.
+Status: **the whole game in ITALIANO, except what stays English on purpose (0.274.0); the pattern since
+0.241.0.** The game can draw its text from a table in another language. The tables are plain text files,
+keyed by a stable id, with no address or offset in them. The English table is written from your own disc
+by the tools, and translations sit beside it as files anyone can add. The first one is **ITALIANO**
+(`assets/translations/italiano.txt`), the reference translation. In ENGLISH (the default) no translation
+is loaded and the game's strings are its own; the one change is the MODE MENU's descriptions, drawn as
+text instead of pictures (see "Text that is a picture"). With the extensions off (PSP original)
+everything is as on the PSP.
 
-What it covers today: the text the program itself holds (461 strings: the menus and their values,
-OPTION MODE, training, results, rankings, the network screens, the title's lines), the MODE MENU's
-descriptions, which are pictures on the PSP and are drawn as text (see "Text that is a picture"), and
-the project's own menus (EX. SETTING's pages, SCREEN SETTING's extra rows, PREVIEW, and the
-descriptions under GAME OPTION's, SCREEN SETTING's and SAVE LOAD's rows, OPTION MODE's tiles; see "The
-project's own text"), and the story text (see "The story text"). ITALIANO has all of the story text: the win
-quotes, intros, profiles, pre-fight dialogue, endings and the network's messages, and the pictures
-that hold words (the MODE MENU's and NETWORK's menu's tiles and descriptions, the ENTRY MODE's help
-lines, the ENTRY DATA view's ISM-PLUS message: see "Text that is a picture"). See "Still to do".
+See "What is translated" for every area, how each is done, and what is left in English on purpose.
 
 ## The files
 
@@ -199,9 +192,17 @@ stay (`translations_menu.c`'s captions, looked up by id with `translations_id_ow
   the menus' sprite set (18), shown by kind-0x85 objects. Up to 29 letters a line (the purple box).
 - The ENTRY DATA view's "You do not have / ISM-PLUS." (`[entry_data]`): picture 100 of sprite set 29,
   in the picture's yellow-to-red, a little smaller than font 1.
+- WORLD TOUR's LOAD DATA help line (`[world_tour_load]`): picture 87 of sprite set 33.
+- EDIT MODE's ISM PLUS descriptions (`[ism_plus]`, `desc_NN_1` - `_3`): pictures 66 - 90 of sprite set
+  29, kind-0x9B objects, three small lines of up to 26 letters in their box.
+- The ENTRY screen's tabs (`[entry_tabs]`) and EDIT MODE's SAVE / EXIT (`[edit_buttons]`):
+  `translations_tabs.c`, in a blocky letter of ours like the pictures' (A - Z), the chosen tab's
+  highlight as wide as its word.
+- The MODE MENU's title: the game's MODE MENU text in font 2, as NETWORK's menu draws its title.
 - The MODE MENU's tiles, which NETWORK's menu shares, and SURVIVAL's square tiles and EXIT
-  (`[mode_menu_tiles]`, `src/extensions/tiles.c`): lettered onto the tile pages themselves (0x30 - 0x33,
-  and the copy in video memory the game draws from). Inside its frame the tile is a gradient of its own
+  (`[mode_menu_tiles]`, `src/extensions/tiles.c`), with EX. DISPLAY's ORIGINAL TILES OFF (ON, the
+  default, keeps the game's tiles in every language; OFF letters them in English too): lettered onto the
+  tile pages themselves (0x30 - 0x33, and the copy in video memory the game draws from). Inside its frame the tile is a gradient of its own
   light and mid tones (0.264.0: the art wiped and smeared looked bad), and the name is drawn in the tiles'
   own letters (A-Z, 0-9, `.`, `/`, `-`, lifted from the tiles), centred, in the tile's fill colour: closed
   up to fit a 176-wide tile, squeezed across on a 56-wide square (a new line, `\n`, gives two lines). The
@@ -289,11 +290,51 @@ the English would.
 | the ENTRY screens' pictures (kind-0x85 and kind-0x7E objects) and the MODE MENU's tiles (texture pages 0x30, 0x31, 0x33) | drawn as text over them / lettered into the pages, at the same place | 0.260.0 |
 | 0x08886EE4 `counter_start` (`object/screen_steps.c`) | the story text: win quotes, intros, dialogue, endings (the archives' 128-byte records, typed a letter at a time) | 0.257.0 |
 
+## What is translated
+
+The audit of 2026-12-02 (0.274.0), screen by screen. "Text" is the game's own strings through the
+game_text hook; "story" the archives' records through the story hook; "caption" a picture moved out of
+sight and its words drawn as text (`translations_menu.c`); "tiles" the tile pages lettered (`tiles.c`,
+`tiles_make`); "tabs" our blocky letter (`translations_tabs.c`); "ours" the project's own menus.
+
+| Area | Translated | How |
+|---|---|---|
+| Title, PRESS START, NOW LOADING | yes (the logo and copyright stay) | text |
+| MODE MENU: title, tiles, descriptions | yes (tiles with ORIGINAL TILES off) | text, tiles, caption |
+| NETWORK's menu: title, tiles, descriptions, messages | yes | text, tiles, caption, story |
+| SURVIVAL's menu | yes (tiles with ORIGINAL TILES off) | tiles |
+| WORLD TOUR: START MENU, LOAD DATA help, map texts | yes (region and stage names stay) | text, caption |
+| ENTRY MODE: tabs, help lines, questions, slots | yes | tabs, caption, text |
+| ENTRY DATA view: ISM-PLUS message, exit prompt | yes (the panels' headings stay) | caption, text |
+| EDIT MODE: descriptions, SAVE / EXIT, highlights | yes (the panels' headings and the options' names stay) | caption, tabs |
+| OPTION MODE and its pages, BUTTON CONFIG, SCREEN SETTING, SAVE LOAD | yes | text, ours |
+| EX. SETTING's pages, PLAYER CONFIG, FILTER, PREVIEW, pause menu | yes | ours |
+| Character select, battle setup, training menu | yes (names, ISM letters, TURBO n stay) | text |
+| Story: win quotes, intros, profiles, dialogue, endings | yes | story, text |
+| Score rankings, results, credits' headings | yes (staff names stay) | text |
+| The launcher | yes | `tr()` (launcher/lang.cpp) |
+
+## Left in English on purpose
+
+Some of the game stays as it is in every language (Dan, 2026-12-02: they are part of the core game):
+
+- The fight and everything around it drawn as pictures: ROUND n, FIGHT, K.O., PERFECT, TIME OVER, the
+  win marks, the super finish and combo banners, the HUD's words and logos (X-ISM / A-ISM / V-ISM, LV,
+  MAX), the VS screen, the character select's names and the title and logos.
+- Names: the characters', the modes' names where the game spells them out in its own art (WORLD TOUR,
+  ARCADE on the tiles), Street Fighter's own terms (Alpha Combo, Super Guard, ISM-PLUS and the like as
+  names), the filters' names and categories.
+- Abbreviations and numbers: TURBO1 - 7, S.COMBO1 LV1, PPP / KKK, the profiles' measurements in feet.
+- Headings painted into a panel's own picture, which can't be swapped without patching over the art:
+  EDIT MODE's (EDIT MODE, STATUS EDIT, ISM PLUS EDIT, YOUR ISM PLUS, Available Points, Required Points)
+  and the ENTRY DATA view's (ISM PLUS, STATUS, SPEED SELECT).
+- Credits' staff names, the world map's regions and stages, network codes (XL, HT, PE ...).
+
+A translation can still translate any of these by id if a language wants to: the exemptions are what
+ITALIANO, the reference translation, keeps in English.
+
 ## Still to do
 
 - Letters the fonts don't have: new glyphs in the font sheets (assets/extensions/fonts/).
-- Pictures still in English in every language: the ENTRY screen's LOAD / DATA / ENTRY / DELETE / EXIT
-  tabs and the MODE MENU's title (MODE MENU's own letters), the ENTRY DATA view's headings (ISM PLUS,
-  STATUS, SPEED SELECT) and EDIT MODE's pictures.
 - The 2X DRAMATIC BATTLE description (EX. MODE MENU, on its own branch) as `mode_menu` lines too, once
   that branch is merged.

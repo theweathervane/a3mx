@@ -124,6 +124,7 @@ static const struct { const char *prefix; int feature; } BY_PREFIX[] = {
     { "scaled_endings_", FEAT_SCALED_ENDINGS },
     { "anthology_", FEAT_ANTHOLOGY },
     { "translations_", FEAT_TRANSLATIONS },
+    { "editmode_", FEAT_MENUS },            /* EDIT MODE's card and row highlights (editmode.c) */
 };
 static const unsigned char always_on = 1;     /* platform code wrapping the game's functions: bootscreen.c */
 const unsigned char *feature_flag(const char *ext_name) {

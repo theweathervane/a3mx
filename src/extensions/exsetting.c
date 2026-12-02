@@ -172,7 +172,7 @@ static void clone_off(void) {
  * (0x088B88F4): names in font 1, a row cursor in the option context's +7, colour 0xB on its row and 0xA
  * elsewhere, and GAME OPTION's green bar (object kind 0xC, type 4; once a frame 0x088BA8F4) under it.
  * (PLAYER CONFIG reused the menu's buttons as five tiles until 0.183.0.) */
-extern int rt_join_in[3], rt_virtual_psps, rt_l2[4], rt_r2[4], rt_health_gradient;
+extern int rt_join_in[3], rt_virtual_psps, rt_l2[4], rt_r2[4], rt_health_gradient, rt_original_tiles;
 extern const uint8_t pcfg_default[20];
 uint8_t *pcfg_block(int p);
 void settings_save(void);
@@ -395,7 +395,8 @@ static const Row page_display[] = {
     FEAT_ROW("STAGE EXTENSIONS", FEAT_STAGE_EXT, "NEW ART FOR THE STAGE EDGES IN", "WIDE NATIVE. EXPERIMENTAL."),
     { "HEALTH GRADIENT", &rt_health_gradient, v_off_on, { "ON - THE PSP SHADED HEALTH BARS.", "OFF - SOLID YELLOW, AS ARCADE." }, 0 },
     { "LANGUAGE", &language_index, translations_language_list, { "THE GAME'S TEXT. MORE LANGUAGES", "IN ASSETS/TRANSLATIONS." }, 0, language_available },
-    R_DEFAULT_ROW("ICONS, ENDINGS, GRADIENT ON."), R_EXIT_ROW,
+    { "ORIGINAL TILES", &rt_original_tiles, v_off_on, { "ON - THE GAME'S OWN MENU TILES.", "OFF - OURS, IN THE LANGUAGE." }, 0, language_available },
+    R_DEFAULT_ROW("ICONS, ENDINGS, GRADIENT, TILES."), R_EXIT_ROW,
 };
 /* EX. GAME and EX. DISPLAY always; EX. ANTHOLOGY with its extension; the cheats' pages after them, with
    Cheats and Unlocks */
@@ -430,7 +431,7 @@ static void page_defaults(int pg) {
     else if (pg == PG_FIGHTERS34) cheats_unlocks_default_fighters(2, 2);
     else if (pg == PG_ENTRIES) cheats_unlocks_default_entries();
     else if (pg == PG_ANTHOLOGY) { page_features_default(pg); rt_hawk_walkback = rt_alpha_select = rt_sism_select = rt_sism_presentation = 0; rt_alpha_presentation = 1; }
-    else if (pg == PG_DISPLAY) { page_features_default(pg); rt_health_gradient = 1; }
+    else if (pg == PG_DISPLAY) { page_features_default(pg); rt_health_gradient = 1; rt_original_tiles = 1; }
     else { page_features_default(pg); rt_join_in[0] = rt_join_in[1] = rt_join_in[2] = 0; rt_virtual_psps = 1; }
 }
 

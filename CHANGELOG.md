@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.274.0
+### For players
+- **EDIT MODE's highlights (new, every language):** the card the cursor is on (STATUS EDIT, ISM PLUS EDIT, YOUR ISM PLUS, SAVE, EXIT) has a pulsing yellow border, and a card you have chosen a steady bright green one. In STATUS EDIT the attribute being changed pulses yellow, its row and its point on the stats chart, which moves with its value; in ISM PLUS EDIT so does the cell under the cursor. With PSP original the game's white highlights stay.
+- **EX. DISPLAY > ORIGINAL TILES (new, ON by default):** ON shows the game's own MODE MENU, NETWORK and SURVIVAL tiles, in every language; OFF shows ours, a gradient of each tile's tones with its name in the language chosen, English too. A name too long for its tile is squeezed across to fit.
+- **EDIT MODE in a translation:** the ISM PLUS options' 25 descriptions in Italian, in their box, and SAVE / EXIT as SALVA / ESCI. The panels' painted headings and the options' names stay English (see TRANSLATIONS.md's "Left in English on purpose").
+
+### Technical
+- `editmode.c` (new, feature MENUS): after the edit screen's piece steps (kind 0x1B, by type at 0x08A3F408; `network/state.c`): cards `row_highlight_pulse` 0x088EA9B8, row box `place_by_player_43` 0x088EA718, cells `cell_glow_set` 0x088EAAD4, chart `stat_chart_points_b` 0x088EA498 (wrapped); their corner colours (+36 red, +42 green, +48 blue) set; the chart's dot drawn at the end of the text pass (`editmode_draw`). GAME + 6 is a card chosen, GAME + 8 the card the cursor is on.
+- `settings.c` / `exsetting.c`: `original_tiles=` (a3mx.cfg) and its row on EX. DISPLAY (with LANGUAGE's availability), DEFAULT sets it ON; `tiles.c` letters the tiles only with it OFF, by `translations_id` (the language's names, else the English), and a row name that won't fit closed up is squeezed across as a square's is.
+- `translations_menu.c`: captions take up to three lines, a scale and a y shift each; the ISM PLUS descriptions (kind 0x9B, pictures 66 - 90 of set 29, `ism_plus.desc_NN_*`). `translations_tabs.c`: EDIT MODE's SAVE / EXIT (pictures 111 / 112, `edit_buttons.*`). `docs/TRANSLATIONS.md`: "What is translated" (the audit, area by area) and "Left in English on purpose".
+- Checked on screen with a copy of a real save (the cards in turn, each of the five stats, a value changed, SAVE and EXIT under the cursor); ORIGINAL TILES ON in Italian (the game's tiles) and OFF in English (ours, R.DRAMATIC BATTLE squeezed in).
+
 ## 0.273.0
 ### For players
 - **The ENTRY screen's tabs in a translation:** LOAD, DATA, ENTRY, DELETE and EXIT read CARICA, DATI, ISCRIVI, ELIMINA and ESCI in Italian, in the tabs' own kind of letter, and the chosen tab's purple highlight is as wide as its word.
