@@ -43,6 +43,7 @@ enum {
     FEAT_BOOTMENU,       /* bootmenu.c */
     FEAT_QUITKEY,        /* quitkey.c */
     FEAT_I_ISM_SELECT,   /* i_ism_select.c */
+    FEAT_EXTRA_MODES,    /* exmodemenu.c: the EX. MODE MENU */
     /* EX. DISPLAY */
     FEAT_MODE_MENU_ICONS,/* padicons.c */
     FEAT_I_ISM_DISPLAY,  /* i_ism_display.c */
@@ -100,6 +101,9 @@ static const Feature FEATURES[FEAT_COUNT] = {
       "Battle, Survival, Training and the like, a second player, or player 1 choosing for the computer,\n"
       "can land on the entries' row.\n"
       "Off: only the side whose player is present can pick an entry, as on the PSP.", 1, -1, WHERE_EX_GAME, "shared_entry_pool" },
+    { "extra_modes", "Extra Modes",
+      "The EX. MODE MENU: L or R on the MODE MENU turns to a second page with the project's own modes\n"
+      "(2X DRAMATIC BATTLE, shown greyed until it is ready). New: off by default. Needs Extra menus.", 0, FEAT_MENUS, WHERE_EX_GAME, "extra_modes" },
     /* ---- EX. DISPLAY ---- */
     { "mode_menu_icons", "MODE MENU icons",
       "The numbered bubble for each player's controller and the FRAME TIMING badge (SMOOTH / ORIGINAL)\n"

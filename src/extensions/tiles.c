@@ -553,3 +553,6 @@ void tiles_retitle_frame(void) {
     }
     checked_generation = gen;
 }
+
+/* the tiles' letters lifted, for tiles_make from outside (exmodemenu.c): 0 while the MODE MENU's pages aren't loaded */
+int tiles_font(void) { return font_ready || build_font(); }

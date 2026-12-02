@@ -127,3 +127,14 @@ int menu_popup_width(const char *const *rows, int n) {
 }
 int menu_popup_left(int width) { return MENU_POPUP_MID - width / 2; }
 int menu_popup_text_x(const char *row) { return MENU_POPUP_MID - MENU_POPUP_LETTER * (int)strlen(row) / 2; }
+
+uint16_t menu_arrow_texel(int side, int x, int y) {
+    int d = y <= MENU_ARROW_H / 2 ? y : MENU_ARROW_H - 1 - y;       /* rows from the nearer end: 0 - 6 */
+    int from_point = side ? MENU_ARROW_W - 1 - x : x;               /* 0 at the point */
+    int inside = from_point >= MENU_ARROW_W - 1 - d;                /* the triangle: wider towards the middle */
+    int edge = inside && (from_point == MENU_ARROW_W - 1 - d || from_point == MENU_ARROW_W - 1 || d == 0);
+    int r = 0xFF, g = 0xFF, b = 0xFF;
+    if (!inside) return 0;
+    if (!edge) { int t = from_point * 255 / (MENU_ARROW_W - 1); r = 0x60 + t * 0x60 / 255; g = 0x90 - t * 0x70 / 255; b = 0xFF; }
+    return (uint16_t)(0x8000u | (uint32_t)(r >> 3) | (uint32_t)(g >> 3) << 5 | (uint32_t)(b >> 3) << 10);
+}

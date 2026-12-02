@@ -84,21 +84,21 @@ static int build(void) {
     return 1;
 }
 
-static int translations_id_pair(int n) {    /* both lines, in the language or in English (none without strings.txt) */
+static int translations_id_pair(const char *name) {    /* both lines, in the language or in English (none without strings.txt) */
     char id[48];
     for (int k = 0; k < 2; k++) {
-        snprintf(id, sizeof id, "mode_menu.%s_%d", desc_name[n], k + 1);
+        snprintf(id, sizeof id, "mode_menu.%s_%d", name, k + 1);
         if (!translations_id(id)) return 0;
     }
     return 1;
 }
 
 /* the two lines into the texture; 0 if the language hasn't both */
-static int make(int n) {
+static int make(const char *name) {
     char id[48];
     const char *line[2];
     for (int k = 0; k < 2; k++) {
-        snprintf(id, sizeof id, "mode_menu.%s_%d", desc_name[n], k + 1);
+        snprintf(id, sizeof id, "mode_menu.%s_%d", name, k + 1);
         if (!(line[k] = translations_id(id))) return 0;
     }
     memset(HOST(tex), 0, TEX_W * TEX_H * 2);
@@ -263,6 +263,7 @@ static void mode_menu_title(Cpu *c) {
         if (RB(p + 92) == 26) piece[1] = p;
     }
     if (!piece[0] || !piece[1]) return;
+    { const char *exmodemenu_description(void); if (exmodemenu_description()) return; }   /* (the EX. MODE MENU draws its own title) */
     const char *en = (const char *)HOST(MODE_MENU_TEXT);
     int translated = translations_text_of(en) != en;
     for (int k = 0; k < 2; k++) away(piece[k] + 10, translated);
@@ -288,10 +289,14 @@ void translations_mode_menu_draw(Cpu *c) {
     if (n < 0 || n >= N_DESC) return;
     dump(c, o, n);
     int gen = translations_generation();
-    if (!desc_name[n]) { away(o + 22, 0); box_taller(0); return; }
+    /* on the EX. MODE MENU (exmodemenu.c), its tile's description instead (the game's picture is out of
+       sight there already), in the same box */
+    const char *exmodemenu_description(void), *ex = exmodemenu_description(), *name = ex ? ex : desc_name[n];
+    if (ex) n = N_DESC;                     /* (a key of its own for `shown`) */
+    if (!name) { away(o + 22, 0); box_taller(0); return; }
     if (n != shown || gen != shown_generation) {
         shown_generation = gen;
-        shown = translations_id_pair(n) && build() && make(n) ? n : -2 - n;   /* -2 - n: no lines in the language */
+        shown = translations_id_pair(name) && build() && make(name) ? n : -2 - n;   /* -2 - n: no lines in the language */
     }
     if (shown != n) { away(o + 22, 0); box_taller(0); return; }
     away(o + 22, 1);                        /* the game's picture out of sight while ours is shown */

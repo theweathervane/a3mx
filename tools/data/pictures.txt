@@ -46,6 +46,8 @@ net_variable_1  = "Summon a friend from the air"
 net_variable_2  = "in a VS Variable Battle !"
 net_dramatic_1  = "Heighten the drama with this"
 net_dramatic_2  = "network-only Dramatic Battle."
+two_x_dramatic_1 = "Team up to take on 2 enemies in"
+two_x_dramatic_2 = "this dramatic 2-on-2 battle !"
 
 # The ENTRY MODE's help lines and questions: pictures of the menus' sprite set (18), pictures 9 - 15 and
 # 21 - 23, shown by kind-0x85 objects (translations_menu.c's captions). A translation's lines are drawn
@@ -101,6 +103,7 @@ survival_dramatic   = "DRAMATIC"
 survival_variable   = "VARIABLE"
 survival_r_dramatic = "R.DRAMATIC"
 survival_r_dramatic_ox = "R.DRAMATIC"
+two_x_dramatic  = "2X DRAMATIC BATTLE"
 survival_exit       = "EXIT"
 
 # WORLD TOUR's LOAD DATA (the START MENU's LOAD GAME): its help line, sprite set 33, picture 87.

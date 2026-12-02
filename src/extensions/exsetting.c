@@ -253,7 +253,7 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
 /* EX. SETTING: the project's options, on pages (0.127.0), each with its own banner in place of
  * "EX. SETTING" (0.165.0):
  *   EX. GAME      BOOT TO MODE MENU (from the next start), MODE MENU SHORTCUT, SHARED ENTRY POOL, EXTRA MODES
- *                 (OFF, greyed as 4P's rows: a placeholder until the EX. MODE MENU is ready), 1P - 3P PRIORITY
+ *                 (the EX. MODE MENU: exmodemenu.c; off by default, 0.276.0), 1P - 3P PRIORITY
  *                 and VIRTUAL PSPS
  *   EX. DISPLAY   MODE MENU ICONS, ISM PRESENTATION, WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), STAGE EXTENSIONS, HEALTH GRADIENT (a
  *                 setting, not an extension: rt_health_gradient, object/hud.c's hud_health_solid), and LANGUAGE
@@ -288,7 +288,6 @@ void cheats_unlocks_default_entries(void);
 static const char *const v_priority[] = { "COM", "PLAYER", NULL };
 static const char *const v_off_on[] = { "OFF", "ON", NULL };
 static int no_fighter;              /* 4P's rows: shown, not used */
-static int stub_value;              /* EXTRA MODES (0.198.2): shown greyed at its first value, not used yet */
 extern const char *translations_language_list[];   /* translations.c: ENGLISH and assets/translations/'s files */
 const char *const *translations_languages(void);
 int translations_index(void);
@@ -371,12 +370,12 @@ static const Row page_game[] = {
     FEAT_ROW("BOOT TO MODE MENU", FEAT_BOOTMENU, "START ON THE MODE MENU - NO", "TITLE. FROM THE NEXT START."),
     FEAT_ROW("MODE MENU SHORTCUT", FEAT_QUITKEY, "F2 OR SELECT AND START - BACK", "TO THE MODE MENU. NO SAVING."),
     FEAT_ROW("SHARED ENTRY POOL", FEAT_I_ISM_SELECT, "ENTRY CHARACTERS CAN BE PICKED", "FOR THE OTHER SIDE TOO."),
-    { "EXTRA MODES", &stub_value, v_off_on, { "NEW MODES ON THE MODE MENU.", "COMING SOON." }, 1 },
+    FEAT_ROW("EXTRA MODES", FEAT_EXTRA_MODES, "L / R ON THE MODE MENU - THE", "EX. MODE MENU'S NEW MODES."),
     { "1P PRIORITY", &rt_join_in[0], v_priority, { "PLAYER - PAD 1 PLAYS A FIGHTER", "NOBODY STARTED. COM - THE CPU." }, 0 },
     { "2P PRIORITY", &rt_join_in[1], v_priority, { "PLAYER - PAD 2 PLAYS A FIGHTER", "NOBODY STARTED. COM - THE CPU." }, 0 },
     { "3P PRIORITY", &rt_join_in[2], v_priority, { "PLAYER - PAD 3 PLAYS A FIGHTER", "NOBODY STARTED. COM - THE CPU." }, 0 },
     { "VIRTUAL PSPS", &rt_virtual_psps, v_off_on, { "NETWORK FINDS PADS 2 AND 3 OR", "THE CPU AS OTHER PSPS HERE." }, 0 },
-    R_DEFAULT_ROW("BOOT OFF - COM - THE REST ON."), R_EXIT_ROW,
+    R_DEFAULT_ROW("BOOT, EXTRA OFF - COM - REST ON"), R_EXIT_ROW,
 };
 static const Row page_anthology[] = {
     { "ANTHOLOGY DATA", &anthology_data, v_found, { "THE ANTHOLOGY DISC IMPORTED BY", "THE LAUNCHER. NOT FOUND - GREY." }, 2 },

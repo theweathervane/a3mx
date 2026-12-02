@@ -55,7 +55,12 @@ void menu_page(Cpu *c, int page, int pages);   /* a paginated list's "page / pag
 /* a paginated list's keys: L / R anywhere, left / right on the rows that have no value (DEFAULT, EXIT:
    from `first_plain`), turn the page. Returns -1, 0 or 1 */
 int menu_page_step(uint32_t pressed, int row, int first_plain);
-void menu_bar(Cpu *c, int r, int rows);     /* GAME OPTION's green bar on row r this frame (exsetting.c) */
+void menu_bar(Cpu *c, int r, int rows);
+/* EX. SETTING's side arrows (also on the MODE MENU's two pages: exmodemenu.c): a white edge round a purple fill,
+ * lighter towards the point; side 0 points left, 1 right. A texel, 0 where there is none. */
+#define MENU_ARROW_W 7
+#define MENU_ARROW_H 13
+uint16_t menu_arrow_texel(int side, int x, int y);     /* GAME OPTION's green bar on row r this frame (exsetting.c) */
 
 /* Pop-up menus (the fight's pause menu, pausefilter.c; 0.186.0): rows centred in a see-through panel
  * with a bar on the lit row, both as wide as the longest row needs, at least the game's 160. The game's

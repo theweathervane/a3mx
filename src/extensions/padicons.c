@@ -189,6 +189,7 @@ void pacing_decide(const char *where);      /* pacing.c: FRAME TIMING AUTO choos
 int padicons_mode_menu(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
     { void exsetting_mode_menu(Cpu *c, uint32_t g); if (FEATURE(MENUS)) exsetting_mode_menu(c, a0); }   /* VIRTUAL PSPS off: NETWORK greyed, not chosen */
+    { void exmodemenu_menu_running(Cpu *c, uint32_t g); if (FEATURE(EXTRA_MODES)) exmodemenu_menu_running(c, a0); }   /* the EX. MODE MENU page (L / R) */
     uint64_t now = rt_vblank_count();
     if (menu_frame == ~0ull || now - menu_frame > 2) pacing_decide("the MODE MENU");   /* it has just opened (the first time, or coming back) */
     menu_frame = now;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.276.0
+### For players
+- **EX. MODE MENU (new, off by default):** OPTION MODE > EX. SETTING > EX. GAME > **EXTRA MODES** turns it on. L or R on the MODE MENU (purple arrows at both sides) turns to a second page for the project's own modes, and back; Circle there also goes back. Its first tile, **2X DRAMATIC BATTLE** (2X DRAMMATICA in Italian), is greyed and can't be chosen yet, as NETWORK is with VIRTUAL PSPS off; its description sits in the bottom box like the MODE MENU's, in the language chosen. In a translation the title reads EX. and the language's MODE MENU.
+
+### Technical
+- `exmodemenu.c` (new, feature `extra_modes`, a3mx.cfg / `--features`, needs `menus`): the page from the 2X DRAMATIC BATTLE branch alone, none of its fight-side work (that branch is deleted; its notes and patches in C:\_Notes\feature-2x-dramatic.md). The tile is made by `tiles_make` (ours in every language, not under ORIGINAL TILES), greyed; Cross on it is the game's no (sound 0x2F). `translations_menu.c` draws its description (`mode_menu.two_x_dramatic_1` / `_2`) in the taller box via `exmodemenu_description`, and leaves the title to it. `menulist.c`: `menu_arrow_texel`. `tiles.c`: `tiles_font`.
+- Checked on screen in English and Italian (both pages, L / R, Cross on the greyed tile); parity identical: mode_menu.
+
 ## 0.275.0
 ### For players
 - **More of the readability pass's damage repaired:** another 825 small helpers that the 0.244.0 - 0.252.0 clean-up had changed are back as they were. Some of them left values in registers for the code that called them (for example `try_start_7_at`, a fighter's special start), so moves, menus and screens that no scenario plays through could have gone wrong. Nothing in the scenarios changes.
