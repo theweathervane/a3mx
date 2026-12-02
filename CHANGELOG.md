@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.270.0
+### For players
+- **Faces back on WORLD TOUR's LOAD DATA:** each saved game's row shows its character's face again (it had been an empty blue bar since 0.261.0).
+
+### Technical
+- `object/object_steps.c` 0x08844CA0 and its copy `hud/menu_screen.c` 0x08846740 (`step_4_show_by_player_at`): the 0.261.0 tidy had dropped two lines, so s0 (the object) and s1 (its player's record, 0x09524AF0 + +78 x 0x354) were never set; written out plainly. Found by running LOAD DATA with each decompiled function original in turn (`--reference-only`).
+- Checked: LOAD DATA with a real save (copied), the faces drawn as with the original code.
+
 ## 0.269.0
 ### For players
 - **WORLD TOUR's LOAD DATA in a translation:** its help line ("Please choose the WORLD TOUR DATA to load.", a picture) is drawn as text in the language, centred in its purple box.

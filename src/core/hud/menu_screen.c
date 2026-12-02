@@ -2250,21 +2250,13 @@ static void tail_s0_s1_tails454(Cpu *c) {
  * record (+78, 0x354 bytes each from 0x09524AF0) is in use (s0, s1 kept, 0x20 frame). Two copies. */
 static void step_4_show_by_player_at(Cpu *c, uint32_t table, uint32_t b1, uint32_t b2) {
     c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    ARG(0) = (uint32_t)S8(c->r[16] + 78);
-    ARG(1) = 0x354;
-    { int64_t m = (int64_t)(int32_t)ARG(0) * (int32_t)ARG(1); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
-    ARG(0) = *B(c->r[16] + 4);
-    ARG(1) = table;
-    ARG(0) = (ARG(0) << 2) + ARG(1);
-    ARG(1) = *W(ARG(0));
-    ARG(0) = 0x09524AF0u;
-    ARG(2) = c->lo;
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 24) = c->r[31];
-    ARG(0) = c->r[16]; c->r[31] = b1; rt_call_indirect(c, ARG(1));
-    ARG(0) = (uint32_t)S8(c->r[17]);
-    if (ARG(0) != 0) { ARG(0) = c->r[16]; c->r[31] = b2; f_08821424(c); }
+    *W(c->r[29] + 16) = c->r[16]; *W(c->r[29] + 20) = c->r[17]; *W(c->r[29] + 24) = c->r[31];
+    gaddr obj = ARG(0);
+    c->r[16] = obj;
+    c->r[17] = 0x09524AF0u + (uint32_t)((int32_t)S8(obj + 78) * 0x354);   /* its player's record */
+    uint32_t handler = *W(table + ((uint32_t)*B(obj + 4) << 2));
+    ARG(0) = obj; c->r[31] = b1; rt_call_indirect(c, handler);
+    if (S8(c->r[17]) != 0) { ARG(0) = obj; c->r[31] = b2; f_08821424(c); }
     tail_s0_s1_tails454(c);
 }
 
