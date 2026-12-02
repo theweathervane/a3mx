@@ -1847,7 +1847,7 @@ SFA_FUNC(088A89E4, mark_2748_then_step_be68) {
 void f_088215C4(Cpu *c);
 
 static void frame_s0_out(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -1874,7 +1874,7 @@ SFA_FUNC(088A8BD4, c4_step_unless_5910_b) { c4_then_step_unless_5910(c, 0x088A8B
 
 
 static void frame_s0_out_tails447(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -2380,4 +2380,173 @@ SFA_FUNC_WRAPPED(088A8404, select_display_task, selectscreen_own_side) {
     c->r[31] = *W(c->r[29] + 16);
     c->r[29] += 0x20;
 }
+
+
+
+void f_0882B944(Cpu *c);
+
+static void enter2(Cpu *c, gaddr o, gaddr a1, uint32_t sv[3]) {
+    sv[0] = c->r[16]; sv[1] = c->r[17]; sv[2] = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1]; *W(c->r[29] + 24) = sv[2];
+    c->r[16] = a1; c->r[17] = o;
+}
+
+static void leave2(Cpu *c, const uint32_t sv[3]) { c->r[16] = sv[0]; c->r[17] = sv[1]; c->r[31] = sv[2]; c->r[29] += 0x20; }
+
+/* the screen's timer at `off` counts down: 1 once it runs out */
+static int timer_out(gaddr o, uint32_t off) {
+    int32_t t = S16(o + off) - 1;
+    *H(o + off) = (uint16_t)t;
+    return (int16_t)t < 0;
+}
+
+static void call_oa(Cpu *c, gaddr o, gaddr a1, void (*fn)(Cpu *), uint32_t back) {
+    ARG(0) = o; ARG(1) = a1; c->r[31] = back; fn(c);
+}
+
+/* (screen, a1): unless +38, on a menu press (any pad) or when +18 runs out +6 on and a1's +82 = 1. */
+SFA_FUNC(08827F08, screen_next_82) {
+    gaddr o = ARG(0), a1 = ARG(1); uint32_t sv[3]; enter2(c, o, a1, sv);
+    if (S8(o + 38) == 0) {
+        call_oa(c, o, a1, f_0882B944, 0x08827F34u);
+        if (c->r[2] != 0 || timer_out(o, 18)) { *H(o + 6) = (uint16_t)(*H(o + 6) + 1); *B(a1 + 82) = 1; }
+    }
+    leave2(c, sv);
+}
+
+/* (screen, item): unless +38, on a menu press (any pad) or when +18 runs out the item goes to step 8;
+   with +69 the screen restarts (+2 = 3, its counters cleared, the item's +56 / +81 cleared), else +6 on
+   and the item's +81 cleared; +43 = 1 both ways. */
+SFA_FUNC(08827F80, screen_item_done) {
+    gaddr o = ARG(0), it = ARG(1); uint32_t sv[3]; enter2(c, o, it, sv);
+    if (S8(o + 38) == 0) {
+        call_oa(c, o, it, f_0882B944, 0x08827FACu);
+        if (c->r[2] != 0 || timer_out(o, 18)) {
+            *B(it + 44) = 8;
+            if (S8(o + 69) != 0) {
+                *H(o + 2) = 3; *H(it + 56) = 0; *B(it + 81) = 0;
+                static const uint8_t z[] = { 22, 20, 18, 16, 10, 8, 6, 4 };
+                for (unsigned i = 0; i < sizeof z; i++) *H(o + z[i]) = 0;
+                *B(o + 43) = 1;
+            } else {
+                *B(o + 43) = 1;
+                *H(o + 6) = (uint16_t)(*H(o + 6) + 1);
+                *B(it + 81) = 0;
+            }
+        }
+    }
+    leave2(c, sv);
+}
+
+
+
+void f_088215C4(Cpu *c);
+void f_0889C640(Cpu *c);
+void f_0889D01C(Cpu *c);
+
+/* (menu, item): with the item's +78 bit 1 the step (+6) moves on, +114 = +112, +96's high half
+   cleared and the cursor cue; then the choice (0x0889C640) and 0x088215C4. */
+SFA_FUNC(0889C538, menu_choice_confirm) {
+    gaddr m = ARG(0), it = ARG(1);
+    int32_t f = S8(it + 78);
+    if (f & 2) {
+        int32_t k = S16(m + 112);
+        uint32_t w = *W(m + 96);
+        *B(m + 6) = (uint8_t)(*B(m + 6) + 1);
+        *H(m + 114) = (uint16_t)k;
+        *W(m + 96) = w & 0xFFFF;
+        ARG(0) = m; f_0889D01C(c);
+    }
+    ARG(0) = m; ARG(1) = it; f_0889C640(c);
+    ARG(0) = m; f_088215C4(c);
+}
+
+
+
+void f_0889C954(Cpu *c);
+void f_0889CCD4(Cpu *c);
+void f_0889CE64(Cpu *c);
+
+/* (menu, x): the menu's step (+6) moves on when 0x0889CE64 says so; then the cursor (`fn`). */
+static void cursor_step(Cpu *c, uint32_t back1, void (*fn)(Cpu *), uint32_t back2) {
+    gaddr m = ARG(0), x = ARG(1);
+    uint32_t ra = c->r[31], s0 = c->r[16], s1 = c->r[17];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 20) = s1;
+    c->r[17] = m;
+    *W(c->r[29] + 16) = s0; *W(c->r[29] + 24) = ra;
+    c->r[16] = x;
+    c->r[31] = back1; f_0889CE64(c);
+    if (c->r[2] != 0) *B(m + 6) = (uint8_t)(*B(m + 6) + 1);
+    ARG(0) = m; ARG(1) = x;
+    c->r[31] = back2; fn(c);
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra;
+    c->r[29] += 0x20;
+}
+
+SFA_FUNC(0889C904, menu_cursor_item_step) { cursor_step(c, 0x0889C920u, f_0889C954, 0x0889C940u); }
+
+SFA_FUNC(0889CC84, menu_cursor_game_step) { cursor_step(c, 0x0889CCA0u, f_0889CCD4, 0x0889CCC0u); }
+
+
+#define GAME    0x08E75910u
+
+void f_0881CFD0(Cpu *c);
+void f_088215C4(Cpu *c);
+
+/* (object): drawn; kind 2 (+3) hides and moves on once GAME +2 reaches 5, kind 0 also draws the
+   backdrop picture at (0x80, 0xB8). */
+SFA_FUNC(088A904C, draw_kind_0_backdrop) {
+    gaddr o = ARG(0), s16 = c->r[16];
+    c->r[29] -= 0x20;
+    c->r[16] = o;
+    f_088215C4(c);
+    uint32_t k = *B(o + 3);
+    if (k == 2) {
+        if (*H(GAME + 2) >= 5) {
+            *B(o + 1) = 0;
+            *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+        }
+    } else if (k == 0) {
+        c->r[4] = 0x80; c->r[5] = 0xB8;
+        f_0881CFD0(c);
+    }
+    c->r[29] += 0x20;
+    c->r[16] = s16;
+}
+
+
+/* (object): +4 = +5 = 1, +20 = 0x3E0000. */
+SFA_FUNC(0889EAE0, start_20_3E) { gaddr o = ARG(0); *B(o + 5) = 1; *B(o + 4) = 1; *W(o + 20) = 0x3E0000u; }
+
+
+
+#define WRAP20(back, fn) wrap(c, 0x20, 16, back, fn)
+
+void f_088231C8(Cpu *c);
+
+/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
+   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
+   it came in, and `back` as its return address. */
+static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= frame;
+    *W(c->r[29] + slot) = ra;
+    c->r[31] = back;
+    fn(c);
+    c->r[31] = ra;
+    c->r[29] += frame;
+}
+
+/* (object): +4 = +5 = 1, +16 = its +114 as a 16.16 place. */
+static void start_16_from_114(gaddr o) {
+    int16_t x = S16(o + 114);
+    *B(o + 5) = 1; *B(o + 4) = 1;
+    *W(o + 16) = (uint32_t)x << 16;
+}
+
+SFA_FUNC(088988E0, call_088231C8_b) { WRAP20(0x088988F0u, f_088231C8); }
+
+SFA_FUNC(0889F7F4, start_16_from_114_b) { start_16_from_114(ARG(0)); }
 

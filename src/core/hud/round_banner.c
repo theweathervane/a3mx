@@ -433,3 +433,104 @@ SFA_FUNC(088555BC, intro_banner_2) {
     ARG(0) = o; ARG(1) = *W(INTRO_BANNER_ANIMS + k * 4); f_0882196C(c);
     ARG(0) = o; f_08821424(c);
 }
+
+
+/* (object): from battle state 7 on, +4 moves on. Before it, +96 is added to +16 and grows by 0x10000;
+   +4 moves on once +16 reaches 0x1800000. */
+SFA_FUNC(08856AA0, fall_faster_until_1800000) {
+    gaddr o = ARG(0);
+    if (S8(BATTLE + 44) >= 7) { *B(o + 4) = (uint8_t)(*B(o + 4) + 1); return; }
+    uint32_t v = *W(o + 96), y = v + *W(o + 16);
+    *W(o + 16) = y;
+    *W(o + 96) = v + 0x10000;
+    if ((int32_t)y >= 0x1800000) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+}
+
+/* (object): when 0x09525E00 is set it is cleared, +98 set, and +110 changed: 0 and 15 to 15, 2 and 10
+   to 10 (the table at 0x08A01D70). */
+SFA_FUNC(089E044C, flag_5E00_change_110) {
+    gaddr o = ARG(0);
+    if (*B(0x09525E00u) == 0) return;
+    *B(0x09525E00u) = 0;
+    *B(o + 98) = 1;
+    int32_t v = S16(o + 110);
+    if (v < 0 || v >= 16) return;
+    if (v == 0 || v == 15) *H(o + 110) = 15;
+    else if (v == 2 || v == 10) *H(o + 110) = 10;
+}
+
+
+#include "../object/step.h"
+
+void f_088215C4(Cpu *c);
+void f_088219B0(Cpu *c);
+void f_08855DBC(Cpu *c);
+
+static void call1(Cpu *c, gaddr o, void (*fn)(Cpu *), uint32_t back) { ARG(0) = o; c->r[31] = back; fn(c); }
+
+static void enter(Cpu *c, gaddr o, uint32_t sv[2]) {
+    sv[0] = c->r[16]; sv[1] = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1];
+    c->r[16] = o;
+}
+
+static void leave(Cpu *c, const uint32_t sv[2]) { c->r[16] = sv[0]; c->r[31] = sv[1]; c->r[29] += 0x20; }
+
+/* The step `tab` [index] with ARG0 = o (ARG1 holds the step's address, as the original leaves it). */
+static void table_step(Cpu *c, gaddr o, gaddr tab, uint32_t index, uint32_t back) {
+    uint32_t fn = *W(tab + (index << 2));
+    ARG(0) = o; ARG(1) = fn;
+    c->r[31] = back; rt_call_indirect(c, fn);
+}
+
+/* (menu item): its step from 0x08A16D50 by +5, then 0x088219B0, the countdown voice (0x08855DBC) and
+   0x088215C4. */
+SFA_FUNC(08854E00, menu_item_step) {
+    gaddr o = ARG(0); uint32_t sv[2];
+    enter(c, o, sv);
+    table_step(c, o, 0x08A16D50u, *B(o + 5), 0x08854E30u);
+    call1(c, o, f_088219B0, 0x08854E38u);
+    call1(c, o, f_08855DBC, 0x08854E40u);
+    call1(c, o, f_088215C4, 0x08854E48u);
+    leave(c, sv);
+}
+
+
+void f_08855934(Cpu *c);
+
+/* (object): +82 counts down; at 0 (before the count), +6 moves on and BATTLE + 44 = 4. Then moved (0x08855934). */
+SFA_FUNC(08855874, count_82_then_move) {
+    gaddr o = ARG(0);
+    int16_t t = S16(o + 82);
+    *H(o + 82) = (uint16_t)(t - 1);
+    c->r[7] = (uint32_t)(int32_t)t - 1;
+    if (t != 0) { c->r[5] = o + 82; c->r[6] = (uint32_t)(int32_t)t; }
+    else {
+        *B(o + 6) = (uint8_t)(*B(o + 6) + 1);
+        *B(BATTLE + 44) = 4;
+        c->r[5] = BATTLE; c->r[6] = 4;
+    }
+    c->r[29] -= 0x20;
+    f_08855934(c);
+    c->r[29] += 0x20;
+}
+
+
+
+/* ---------------------------------------------------------------- counters */
+static void inc8(gaddr a) { *B(a) = (uint8_t)(*B(a) + 1); }
+
+/* (object): +4 on, +5 = 0 ... and the like: a step's first moves. */
+SFA_FUNC(088554F0, step_on_5_speed) { gaddr o = ARG(0); inc8(o + 5); *W(o + 96) = 0xFFF00000u; }
+
+
+
+/* (object): +5 on, speed +100 = 0x140000, +108 = -1.0. */
+SFA_FUNC(08854E58, step_on_5_rise) {
+    gaddr o = ARG(0);
+    *B(o + 5) = (uint8_t)(*B(o + 5) + 1);
+    *W(o + 100) = 0x140000u;
+    *W(o + 108) = 0xFFFF0000u;
+}
+

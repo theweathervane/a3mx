@@ -400,3 +400,7 @@ SFA_FUNC(088373F4, bar_fill_and_pick_tail) {
     c->r[29] += 0x20;
 }
 
+
+
+/* BATTLE +46 = the s16 at 0x09524A68 / 8. */
+SFA_FUNC(088369AC, battle_46_from_09524A68) { *H(BATTLE + 46) = (uint16_t)(S16(0x09524A68u) >> 3); }

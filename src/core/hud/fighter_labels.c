@@ -450,3 +450,51 @@ SFA_FUNC(088345D8, fighter_clear_340s) {
     *B(f + 343) = (uint8_t)ARG(0);
 }
 
+
+
+#define DRAW    0x08AD9320u     /* the sprite drawer's state */
+
+void f_0880C308(Cpu *c);
+void f_0880C4C8(Cpu *c);
+void f_0880E6E8(Cpu *c);
+
+/* (object): drawn: its sprites before (+52, +48), itself at its place (x + its +268, 240 - y) with its
+   facing (+11), colour (+160 - +163), +168 and +24, then its sprites after (+56, +44, +40). Nothing while
+   +0 or +1 is clear. */
+SFA_FUNC(0880BA94, object_draw_with_parts) {
+    gaddr o = ARG(0), s16 = c->r[16], s17 = c->r[17];
+    if (*B(o) == 0 || *B(o + 1) == 0) return;
+    c->r[29] -= 0x20;
+    c->r[16] = o; c->r[17] = DRAW;
+    gaddr p;
+    if ((p = *W(o + 52)) != 0) { c->r[4] = p; f_0880C308(c); }
+    if ((p = *W(o + 48)) != 0) { c->r[4] = p; f_0880C308(c); }
+    *H(DRAW + 80) = (uint16_t)S16(o + 18);
+    *H(DRAW + 82) = (uint16_t)(0xF0 - S16(o + 22));
+    c->r[4] = DRAW; c->r[5] = o;
+    f_0880E6E8(c);
+    *H(DRAW) = (uint16_t)(S16(DRAW + 80) + S16(o + 268));
+    *H(DRAW + 2) = (uint16_t)S16(DRAW + 82);
+    *W(DRAW + 56) = *B(o + 11) & 1u;
+    *W(DRAW + 60) = (uint32_t)*B(o + 11) >> 1;
+    *W(DRAW + 48) = ((uint32_t)*B(o + 160) << 24) | ((uint32_t)*B(o + 161) << 16) | ((uint32_t)*B(o + 162) << 8) | *B(o + 163);
+    *B(DRAW + 85) = (uint8_t)S8(o + 168);
+    *W(DRAW + 44) = *H(o + 24);
+    c->r[4] = DRAW; c->r[5] = o;
+    f_0880C4C8(c);
+    gaddr after = *W(o + 56);
+    c->r[17] = after;
+    if (after != 0) { c->r[4] = after; f_0880C308(c); }
+    if ((p = *W(o + 44)) != 0) { c->r[4] = p; f_0880C308(c); }
+    gaddr last = *W(o + 40);
+    c->r[16] = last;
+    if (last != 0) { c->r[4] = last; f_0880C308(c); }
+    c->r[29] += 0x20;
+    c->r[16] = s16; c->r[17] = s17;
+}
+
+
+#include "../object/step.h"
+
+SFA_FUNC(08898298, step_08898298) { run_step(c, *B(ARG(0) + 4), 0x08A2A068u, 5, 0x088982C0u); }
+

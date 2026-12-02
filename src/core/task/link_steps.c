@@ -546,3 +546,25 @@ out:
     c->r[29] += 0x40;
 }
 
+
+
+void f_0882B8EC(Cpu *c);
+
+/* (screen, item): at item step 7 the screen moves on (+6 on, +22 / +20 / +18 / +10 / +8 cleared); before,
+   a menu press takes the item to step 5. */
+SFA_FUNC(08826D6C, item_skip) {
+    gaddr o = ARG(0), it = ARG(1);
+    uint32_t s0 = c->r[16], ra = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = s0; *W(c->r[29] + 20) = ra;
+    c->r[16] = it;
+    if (S8(it + 44) == 7) {
+        *H(o + 6) = (uint16_t)(*H(o + 6) + 1);
+        *H(o + 22) = 0; *H(o + 20) = 0; *H(o + 18) = 0; *H(o + 10) = 0; *H(o + 8) = 0;
+    } else {
+        f_0882B8EC(c);
+        if (c->r[2] != 0 && S8(it + 44) < 5) *B(it + 44) = 5;
+    }
+    c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x20;
+}
+

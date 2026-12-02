@@ -657,9 +657,9 @@ SFA_FUNC(0881926C, tail_up_or_ab28) {
     else {
         ARG(0) = *B(c->r[17] + 123) & 4u;
         int clear = ARG(0) == 0;
-        c->r[5] = 0x08A00000u;
+        ARG(1) = 0x08A00000u;
         if (!clear) {
-            c->r[5] = 0x08A0813Cu;
+            ARG(1) = 0x08A0813Cu;
             ARG(0) = c->r[16];
             f_0881AB28(c);
         }
@@ -687,10 +687,10 @@ SFA_FUNC(0881A250, tail_s2_7_then_a8e0_or_ab28) {
         int none = ARG(0) == 0;
         ARG(0) = 0x092F0000u;
         if (!none) {
-            c->r[5] = (uint32_t)S8(c->r[16] + 155);
+            ARG(1) = (uint32_t)S8(c->r[16] + 155);
             ARG(0) = 0x092ECA00u;
-            if (c->r[5] == 0) { c->r[5] = ARG(0); ARG(0) = c->r[16]; f_0881AB28(c); }
-            else { c->r[5] = ARG(0); ARG(0) = c->r[16]; f_0881A8E0(c); }
+            if (ARG(1) == 0) { ARG(1) = ARG(0); ARG(0) = c->r[16]; f_0881AB28(c); }
+            else { ARG(1) = ARG(0); ARG(0) = c->r[16]; f_0881A8E0(c); }
         }
     }
     c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[18] = *W(c->r[29] + 24);

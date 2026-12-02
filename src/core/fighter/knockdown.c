@@ -422,3 +422,112 @@ SFA_FUNC(08866CBC, throw_check_last) {
     c->r[29] += 0x20;
 }
 
+
+#include "../object/step.h"
+
+void f_0885C350(Cpu *c);
+void f_0885C374(Cpu *c);
+
+static void call1(Cpu *c, gaddr o, void (*fn)(Cpu *), uint32_t back) { ARG(0) = o; c->r[31] = back; fn(c); }
+
+static void frame_in(Cpu *c, uint32_t *ra) { *ra = c->r[31]; c->r[29] -= 0x20; *W(c->r[29] + 16) = *ra; }
+
+static void frame_out_moves148(Cpu *c, uint32_t ra) { c->r[31] = ra; c->r[29] += 0x20; }
+
+/* (fighter): knocked down with kind `k` (+116): alive (+112) with +538 and no +698, a heavy landing
+   (+655 = 0x16, +117 = 12, 0x0885C350); else +631 cleared and the landing (0x0885C374). */
+static void knockdown(Cpu *c, uint8_t k, uint32_t b_heavy, uint32_t b_land) {
+    gaddr o = ARG(0);
+    uint32_t ra;
+    int32_t hp = S16(o + 112);
+    frame_in(c, &ra);
+    *B(o + 116) = k;
+    if (hp >= 0 && S8(o + 538) != 0 && S8(o + 698) == 0) {
+        *B(o + 655) = 0x16; *B(o + 117) = 0xC;
+        call1(c, o, f_0885C350, b_heavy);
+    } else { *B(o + 631) = 0; call1(c, o, f_0885C374, b_land); }
+    frame_out_moves148(c, ra);
+}
+
+SFA_FUNC(0885C454, move_knockdown_4) { knockdown(c, 4, 0x0885C494u, 0x0885C4A8u); }
+
+SFA_FUNC(0885C4B4, move_knockdown_8) { knockdown(c, 8, 0x0885C4F4u, 0x0885C508u); }
+
+
+void f_08861724(Cpu *c);
+void f_08861848(Cpu *c);
+void f_08862004(Cpu *c);
+void f_08863748(Cpu *c);
+void f_0886E3CC(Cpu *c);
+void f_0887C56C(Cpu *c);
+
+static void bump(gaddr a) { *B(a) = (uint8_t)(*B(a) + 1); }
+
+static void call1_moves180(Cpu *c, gaddr o, void (*fn)(Cpu *), uint32_t back) { ARG(0) = o; c->r[31] = back; fn(c); }
+
+static void call2(Cpu *c, gaddr o, uint32_t n, void (*fn)(Cpu *), uint32_t back) {
+    ARG(0) = o; ARG(1) = n; c->r[31] = back; fn(c);
+}
+
+static void enter(Cpu *c, gaddr o, uint32_t sv[2]) {
+    sv[0] = c->r[16]; sv[1] = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1];
+    c->r[16] = o;
+}
+
+static void leave(Cpu *c, const uint32_t sv[2]) { c->r[16] = sv[0]; c->r[31] = sv[1]; c->r[29] += 0x20; }
+
+/* (fighter): after a hit, when 0x08862004 lands it falling: +7 on, 0x08863748, +73 cleared, +283 by 8,
+   at the floor, move 0x16 of list 2, the landing cue (0x0887C56C) and (without +702) 0x0886E3CC (9, 8);
+   else ticked. */
+SFA_FUNC(0885DD48, fighter_hit_land) {
+    gaddr o = ARG(0); uint32_t sv[2];
+    enter(c, o, sv);
+    call1_moves180(c, o, f_08862004, 0x0885DD5Cu);
+    if (c->r[2] != 0 && (int32_t)*W(o + 100) < 0) {
+        bump(o + 7);
+        call1_moves180(c, o, f_08863748, 0x0885DD84u);
+        int32_t k = S8(o + 283), floor = S16(o + 132);
+        *B(o + 73) = 0;
+        *B(o + 283) = (uint8_t)(k + 8);
+        *W(o + 20) = (uint32_t)floor << 16;
+        call2(c, o, 0x16, f_08861724, 0x0885DDACu);
+        call1_moves180(c, o, f_0887C56C, 0x0885DDB4u);
+        if (S8(o + 702) == 0) { ARG(0) = o; ARG(1) = 9; ARG(2) = 8; c->r[31] = 0x0885DDCCu; f_0886E3CC(c); }
+    } else call1_moves180(c, o, f_08861848, 0x0885DDDCu);
+    leave(c, sv);
+}
+
+
+void f_08861724(Cpu *c);
+void f_08861848(Cpu *c);
+void f_08863208(Cpu *c);
+
+static void call1_moves186(Cpu *c, gaddr o, void (*fn)(Cpu *), uint32_t back) { ARG(0) = o; c->r[31] = back; fn(c); }
+
+static void call2_moves186(Cpu *c, gaddr o, uint32_t n, void (*fn)(Cpu *), uint32_t back) {
+    ARG(0) = o; ARG(1) = n; c->r[31] = back; fn(c);
+}
+
+static void frame_in_moves186(Cpu *c, uint32_t *ra) { *ra = c->r[31]; c->r[29] -= 0x20; *W(c->r[29] + 16) = *ra; }
+
+static void frame_out_moves186(Cpu *c, uint32_t ra) { c->r[31] = ra; c->r[29] += 0x20; }
+
+/* (fighter): down: the +283 wait runs down (ticked); out, knocked out without life, else +599 cleared,
+   +7 steps on and move 0x19 of list 2. */
+SFA_FUNC(0885DDEC, fighter_down_wait) {
+    gaddr o = ARG(0); uint32_t ra;
+    int8_t t = (int8_t)(S8(o + 283) - 1);
+    frame_in_moves186(c, &ra);
+    *B(o + 283) = (uint8_t)t;
+    if (t != 0) call1_moves186(c, o, f_08861848, 0x0885DE14u);
+    else if (S16(o + 112) < 0) call1_moves186(c, o, f_08863208, 0x0885DE34u);
+    else {
+        uint32_t st = *B(o + 7);
+        *B(o + 599) = 0; *B(o + 7) = (uint8_t)(st + 1);
+        call2_moves186(c, o, 0x19, f_08861724, 0x0885DE54u);
+    }
+    frame_out_moves186(c, ra);
+}
+

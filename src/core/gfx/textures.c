@@ -427,3 +427,111 @@ SFA_FUNC(089E4BE8, e0540_if_set) {
     c->r[29] += 0x20;
 }
 
+
+
+void f_089E4A08(Cpu *c);
+void f_089E4A18(Cpu *c);
+void f_089E4A08(Cpu *c); void f_089E4A18(Cpu *c);
+
+/* (v): 1 when v fits sixteen bits. */
+SFA_FUNC(089E4A08, fits_16_bits) {
+    c->r[2] = (0xFFFFu < ARG(0)) ^ 1;
+}
+
+/* (place): the next character of the UTF-8 text the place points at, and the place moved past
+   it. A byte that cannot start a character gives the word at 0x08AD7CE4; a character past
+   sixteen bits gives 0xFF1F. A frame keeping s0, s1. */
+SFA_FUNC(089E4A18, utf8_next) {
+    gaddr place = ARG(0);
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 20) = s1; c->r[17] = place;
+    gaddr p = *W(place);
+    *W(sp + 16) = s0;
+    uint32_t ch = *B(p);
+    *W(sp + 24) = ra;
+    p++;
+    if (ch < 0x80) *W(place) = p;
+    else {
+        if (ch < 0xC2 || !(ch < 0xF5)) ch = *W(0x08AD7CE4u);
+        else {
+            ch &= 0x3F;
+            uint32_t limit = 0x800;
+            for (;;) {
+                ch = (ch << 6) | (*B(p) & 0x3F);
+                p++;
+                if (ch < limit) break;
+                ch &= limit - 1;
+                limit <<= 5;
+            }
+        }
+        *W(place) = p;
+    }
+    c->r[16] = ch;
+    c->r[17] = 0xFF1F;
+    ARG(0) = ch; f_089E4A08(c);
+    if (c->r[2] != 0) c->r[17] = ch & 0xFFFF;
+    c->r[2] = c->r[17];
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+/* (to, text): at most nine characters of the text as sixteen-bit words with a 0 after them; a
+   longer one ends in 0x2026, and none at all (or no text) gives three of 0xFF1F. A 0x30 frame
+   keeping s0..s3, with the text's place at sp + 16. */
+SFA_FUNC(089E4AE4, name_to_words) {
+    gaddr to = ARG(0);
+    gaddr text = ARG(1);
+    uint32_t sv[5];
+    for (int i = 0; i < 4; i++) sv[i] = c->r[16 + i];
+    sv[4] = c->r[31];
+    c->r[29] -= 0x30;
+    gaddr sp = c->r[29];
+    *W(sp + 24) = sv[1];
+    *W(sp + 16) = text;
+    c->r[17] = 0;
+    *W(sp + 20) = sv[0]; *W(sp + 28) = sv[2]; *W(sp + 32) = sv[3]; *W(sp + 36) = sv[4];
+    c->r[16] = to;
+    uint32_t n = 0;
+    if (text != 0) {
+        c->r[19] = sp + 0x10; c->r[18] = 9;
+        while (n != 9) {
+            ARG(0) = sp + 0x10; f_089E4A18(c);
+            if ((c->r[2] & 0xFFFF) == 0) break;
+            *H(to) = (uint16_t)c->r[2];
+            n++; to += 2;
+            c->r[17] = n; c->r[16] = to;
+        }
+    }
+    if (text != 0 && n == 9) {
+        *H(to - 4) = 0x2026;
+        *H(to - 2) = 0;
+    } else if (n == 0) {
+        *H(to) = 0xFF1F; *H(to + 2) = 0xFF1F; *H(to + 4) = 0xFF1F;
+        *H(to + 6) = 0;
+    } else *H(to) = 0;
+    for (int i = 0; i < 4; i++) c->r[16 + i] = sv[i];
+    c->r[31] = sv[4]; c->r[29] += 0x30;
+}
+
+
+
+#define WRAP20(back, fn) wrap(c, 0x20, 16, back, fn)
+
+void f_089F3430(Cpu *c);
+
+/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
+   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
+   it came in, and `back` as its return address. */
+static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= frame;
+    *W(c->r[29] + slot) = ra;
+    c->r[31] = back;
+    fn(c);
+    c->r[31] = ra;
+    c->r[29] += frame;
+}
+
+SFA_FUNC(089E0DC4, call_089F3430) { WRAP20(0x089E0DD4u, f_089F3430); }
+

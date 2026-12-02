@@ -72,14 +72,12 @@ SFA_FUNC(08819A68, stage_map_write) {
 /* ---- 0x08819C2C: a map animator's step: every +2 frames, on to the next entry ---- */
 SFA_FUNC(08819C2C, stage_map_cycle) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x20;
     uint8_t n = (uint8_t)(*B(a + 2) - 1);
     *B(a + 2) = n;
     if (n == 0) {
         *W(a + 12) += (uint32_t)(S8(a + 3) * 12);
         call(c, f_08819A68, a, 0x08819C68);
     }
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x08819C74: a map animator that turns to face the nearer fighter within 48 pixels (KEN's crowd) ---- */
@@ -142,7 +140,6 @@ SFA_FUNC(0881EF38, stage_palette_cycle_random) {
 /* ---- 0x0881EFB4: a script that sets palette slots 0xA3 on (0x0881F5D4) ---- */
 SFA_FUNC(0881EFB4, stage_palette_slots_cycle) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x20;
     int8_t n = (int8_t)(S8(a + 2) - 1);
     *B(a + 2) = (uint8_t)n;
     if (n == 0) {
@@ -151,9 +148,8 @@ SFA_FUNC(0881EFB4, stage_palette_slots_cycle) {
         *B(a + 2) = (uint8_t)S8(e);
         *B(a + 4) = *B(e + 2);
         *B(a + 5) = (uint8_t)S8(e + 3);
-        c->r[4] = (uint32_t)S8(a + 4); c->r[31] = 0x0881F010; f_0881F5D4(c);
+        ARG(0) = (uint32_t)S8(a + 4); c->r[31] = 0x0881F010; f_0881F5D4(c);
     }
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881F01C: a script whose entries may wait a random time (0x0881F48C) ---- */
@@ -167,12 +163,10 @@ SFA_FUNC(0881F01C, stage_palette_cycle_wait) {
 /* ---- 0x0881F060: BISON's: unless held (+3), a palette script whose +4 is also the fighters' layer's frame ---- */
 SFA_FUNC(0881F060, stage_palette_cycle_frame) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x20;
     if (S8(a + 3) == 0) {
         if (script_tick(a)) call(c, f_0881F1FC, a, 0x0881F0B0);
         *B(LAYER_1 + 131) = *B(a + 4);
     }
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881F0D0: ZANGIEF's: the palettes follow layer 2's frame (+124) ---- */
@@ -187,18 +181,15 @@ SFA_FUNC(0881F0D0, stage_palette_follow_layer) {
 /* ---- 0x0881F114: every +2 frames, the next pair of 0x0881F3E4's script ---- */
 SFA_FUNC(0881F114, stage_palette_pairs_cycle) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x20;
     int8_t n = (int8_t)(S8(a + 2) - 1);
     *B(a + 2) = (uint8_t)n;
     if (n == 0) { c->r[31] = 0x0881F13C; f_0881F3E4(c); }
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881F148: HONDA's: starts (+6) once the round has begun (BATTLE + 7) and the clock isn't
    stopped (+28); then a palette script, and once its +3 is set, the map animator 0x095177C8 rewritten ---- */
 SFA_FUNC(0881F148, stage_palette_after_start) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x20;
     if (S8(a + 6) == 0) {
         if (S8(BATTLE + 7) != 0 && S8(BATTLE + 28) == 0) *B(a + 6) = 1;
     } else if (!anim_stopped() && script_tick(a)) {
@@ -208,7 +199,6 @@ SFA_FUNC(0881F148, stage_palette_after_start) {
             call(c, f_08819A68, 0x095177C8u, 0x0881F1EC);
         }
     }
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881F308: ZANGIEF's palettes for layer 2's frame +6: four lists, sizes 0x08A09470, and the
@@ -287,6 +277,27 @@ SFA_FUNC(0881F5D4, stage_palette_slots) {
 
 /* ---- 0x0881EBA8: (?, object, out): out = the object's y ---- */
 SFA_FUNC(0881EBA8, stage_object_y) {
-    c->r[4] = (uint32_t)S16(ARG(1) + 22);
-    *H(ARG(2)) = (uint16_t)c->r[4];
+    ARG(0) = (uint32_t)S16(ARG(1) + 22);
+    *H(ARG(2)) = (uint16_t)ARG(0);
 }
+
+
+#define WRAP10(back, fn) wrap(c, 0x10, 0, back, fn)
+
+void f_0881F6A0(Cpu *c);
+
+/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
+   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
+   it came in, and `back` as its return address. */
+static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= frame;
+    *W(c->r[29] + slot) = ra;
+    c->r[31] = back;
+    fn(c);
+    c->r[31] = ra;
+    c->r[29] += frame;
+}
+
+SFA_FUNC(0881F684, call_0881F6A0) { WRAP10(0x0881F694u, f_0881F6A0); }
+

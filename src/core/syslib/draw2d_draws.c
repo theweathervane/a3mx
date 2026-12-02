@@ -646,3 +646,75 @@ SFA_FUNC(089E1D14, polygon_queue_flush_then_on) {
     f_089E1D24(c);
 }
 
+
+
+void f_089E4408(Cpu *c);
+void f_089E4590(Cpu *c);
+void f_089E4668(Cpu *c);
+void f_089E5570(Cpu *c);
+void f_089E6CEC(Cpu *c);
+void f_089E73F0(Cpu *c);
+void f_089E7894(Cpu *c);
+void f_089E7E34(Cpu *c);
+void f_089E7E8C(Cpu *c);
+void f_089E877C(Cpu *c);
+void f_089E87A8(Cpu *c);
+void f_089E8BC0(Cpu *c);
+
+/* The frame is drawn: the frame's count is kept (0x08E65C40 to 0x08E65C42), a list begun at the
+   frame's buffer (0x08E65C48), states 0 and 2 switched on, the scissor set to 480 by 224, the
+   back screen made the target, the background drawn, the frame's records run by layer and the
+   fade drawn; then the target set to the frame's other buffer (0x08E65C4C) with state 2 off for
+   the screen's own drawing. The list is finished, and its size as a part of 0x18000 bytes, out
+   of 240, is kept at 0x08E67160. A 0x20 frame. */
+SFA_FUNC(089E47C4, frame_draw) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= 0x20;
+    ARG(1) = *W(0x08E65C48u);
+    *H(0x08E65C42u) = *H(0x08E65C40u);
+    *W(c->r[29] + 16) = ra;
+    ARG(0) = 0; ARG(2) = 4; f_089E6CEC(c);
+    ARG(0) = 0; f_089E7E34(c);
+    ARG(0) = 2; f_089E7E34(c);
+    ARG(3) = 0xE0;
+    ARG(0) = 0; ARG(1) = 0; ARG(2) = 0x1E0; f_089E8BC0(c);
+    ARG(0) = 1; ARG(1) = *W(0x08D65C08u); ARG(2) = 0x200; f_089E73F0(c);
+    ARG(0) = 4; ARG(1) = 0; f_089E877C(c);
+    f_089E5570(c);
+    ARG(0) = 0; ARG(1) = 1; f_089E87A8(c);
+    f_089E4408(c);
+    f_089E4590(c);
+    ARG(0) = 1; ARG(1) = *W(0x08E65C4Cu); ARG(2) = 0x200; f_089E73F0(c);
+    ARG(0) = 2; f_089E7E8C(c);
+    f_089E4668(c);
+    f_089E7894(c);
+    ARG(0) = (c->r[2] << 8) - (c->r[2] << 4);
+    ARG(1) = 0x18000;
+    DIVU(c, ARG(0), ARG(1));
+
+    *H(0x08E67160u) = (uint16_t)c->lo;
+    c->r[31] = ra; c->r[29] += 0x20;
+}
+
+
+
+#define WRAP20(back, fn) wrap(c, 0x20, 16, back, fn)
+
+void f_089F3430(Cpu *c);
+
+/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
+   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
+   it came in, and `back` as its return address. */
+static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= frame;
+    *W(c->r[29] + slot) = ra;
+    c->r[31] = back;
+    fn(c);
+    c->r[31] = ra;
+    c->r[29] += frame;
+}
+
+/* (dst, src, n): 0x089F3430 (the game's memcpy) with n half-words. */
+SFA_FUNC(089E11C8, copy_halfwords) { ARG(2) += ARG(2); WRAP20(0x089E11D8u, f_089F3430); }
+

@@ -928,3 +928,15 @@ SFA_FUNC(08831318, round_sides_pick) {
     c->r[29] += 0x30;
 }
 
+
+
+/* (fighter, other): when they are the same character, or 0x15 and 0x25 either way round, and their
+   +376 are equal, the other's +376 flips. */
+SFA_FUNC(088BE788, flip_376_if_same) {
+    gaddr a = ARG(0), b = ARG(1);
+    uint32_t ca = *B(a + 338), cb = *B(b + 338);
+    if (!(ca == cb || (ca == 0x15 && cb == 0x25) || (ca == 0x25 && cb == 0x15))) return;
+    int8_t mine = S8(a + 376), theirs = S8(b + 376);
+    if (mine == theirs) *B(b + 376) = (uint8_t)(theirs ^ 1);
+}
+

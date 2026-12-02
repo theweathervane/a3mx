@@ -196,7 +196,7 @@ SFA_FUNC(0887DA58, object_follow_owner) {
 /* Starts animation `n` of the table at 0x08A24120. */
 void f_0882196C(Cpu *c);   /* object_set_animation (animation.c) */
 SFA_FUNC(0887DF88, object_set_animation_n) {
-    c->r[5] = *W(0x08A24120u + (ARG(1) & 0xFFFF) * 4u);
+    ARG(1) = *W(0x08A24120u + (ARG(1) & 0xFFFF) * 4u);
     f_0882196C(c);
 }
 
@@ -218,10 +218,8 @@ SFA_FUNC(0889BD9C, object_aim_or_slow) {
     gaddr o = ARG(0), owner = ARG(1);
     if ((S16(GAME + 22) & 0xFF00) != 0) {
         next_substep(o);
-        c->r[29] -= 0x20;
-        c->r[4] = o; c->r[5] = owner; c->r[6] = owner;
+        ARG(0) = o; ARG(1) = owner; ARG(2) = owner;
         f_0889BE20(c);
-        c->r[29] += 0x20;
     } else if (S8(owner + 78) & 1) {
         next_substep(o);
         *W(o + O_AX) = (uint32_t)((int32_t)*W(o + O_AX) >> 1);
@@ -283,7 +281,6 @@ void f_08899550(Cpu *c);   /* does nothing (empty.c) */
    downward acceleration (0 to 0x30 in steps of 0x10), and the animation its +78 names. */
 SFA_FUNC(08881E2C, object_start_falling) {
     gaddr o = ARG(0), saved = c->r[16];
-    c->r[29] -= 0x20;
     c->r[16] = o;
     next_step(o);
     *B(o + 12) = 0;
@@ -295,9 +292,8 @@ SFA_FUNC(08881E2C, object_start_falling) {
     *W(o + O_AY) = c->r[2] & 0x30;
     *H(o + O_TIMER) = 0;
     *H(o + 86) = 5;
-    c->r[4] = o; c->r[5] = (uint32_t)S8(o + 78) & 0xFFFF;
+    ARG(0) = o; ARG(1) = (uint32_t)S8(o + 78) & 0xFFFF;
     f_0887DF88(c);
-    c->r[29] += 0x20;
     c->r[16] = saved;
 }
 
@@ -317,10 +313,8 @@ SFA_FUNC(08899430, object_enter_from_side) {
         *H(o + O_GOAL) = 0xFD00; *H(o + O_TARGET) = 0xC0;
     }
     if (*B(o + 10) != 0) {
-        c->r[29] -= 0x20;
-        c->r[4] = 0x092E3EA0u; f_08899550(c);
-        c->r[4] = 0x092E4338u; f_08899550(c);
-        c->r[29] += 0x20;
+        ARG(0) = 0x092E3EA0u; f_08899550(c);
+        ARG(0) = 0x092E4338u; f_08899550(c);
     }
 }
 
@@ -415,21 +409,17 @@ SFA_FUNC(08857E24, object_draw_139) { count_139_and_draw(c, ARG(0)); }
 /* Animates and draws the object; once its animation has ended (+75 negative) its routine is set to 2. */
 SFA_FUNC(0887E10C, object_animate_draw_end) {
     gaddr o = ARG(0), saved = c->r[16];
-    c->r[29] -= 0x20;
     c->r[16] = o;
     if (S8(o + 75) < 0) *B(o + O_STEP) = 2;
-    c->r[4] = o; f_088219B0(c);
-    c->r[4] = c->r[16]; f_088215C4(c);
-    c->r[29] += 0x20;
+    ARG(0) = o; f_088219B0(c);
+    ARG(0) = c->r[16]; f_088215C4(c);
     c->r[16] = saved;
 }
 
 /* Starts the animation for the object's type (+3): 0x08A242DC[type] is its number in 0x08A24120. */
 SFA_FUNC(0887D990, object_set_animation_by_type) {
-    c->r[29] -= 0x20;
-    c->r[5] = *W(0x08A24120u + *B(0x08A242DCu + *B(ARG(0) + 3)) * 4u);
+    ARG(1) = *W(0x08A24120u + *B(0x08A242DCu + *B(ARG(0) + 3)) * 4u);
     f_0882196C(c);
-    c->r[29] += 0x20;
 }
 
 
@@ -446,45 +436,109 @@ SFA_FUNC(0887E14C, effect_offset_e5e4) {
     *W(c->r[29] + 16) = c->r[16];
     c->r[16] = ARG(0);
     ARG(0) = (uint32_t)S8(c->r[16] + 338);
-    c->r[5] = 0x08A24408u;
+    ARG(1) = 0x08A24408u;
     ARG(0) <<= 1;
-    ARG(0) += c->r[5];
-    c->r[5] = (uint32_t)S8(ARG(0));
+    ARG(0) += ARG(1);
+    ARG(1) = (uint32_t)S8(ARG(0));
     ARG(0) = (uint32_t)S8(ARG(0) + 1);
     *W(c->r[29] + 20) = c->r[17];
     *W(c->r[29] + 24) = c->r[18];
-    c->r[18] = (uint32_t)((int32_t)(c->r[5] << 24) >> 24);
+    c->r[18] = (uint32_t)((int32_t)(ARG(1) << 24) >> 24);
     c->r[17] = (uint32_t)((int32_t)(ARG(0) << 24) >> 24);
     ARG(0) = c->r[16];
-    c->r[5] = 0;
-    c->r[6] = 2;
+    ARG(1) = 0;
+    ARG(2) = 2;
     *W(c->r[29] + 28) = c->r[31];
-    c->r[7] = 0x12; f_0887E5E4(c);
+    ARG(3) = 0x12; f_0887E5E4(c);
     ARG(0) = c->r[2];
     if (ARG(0) != 0) {
-        c->r[5] = (uint32_t)S16(ARG(0) + 22) + c->r[17];
-        *H(ARG(0) + 22) = (uint16_t)c->r[5];
-        c->r[5] = *B(c->r[16] + 11);
-        int face = c->r[5] != 0;
-        c->r[5] = 0 - c->r[18];
-        if (!face) c->r[18] = (uint32_t)((int32_t)(c->r[5] << 16) >> 16);
-        c->r[5] = (uint32_t)S16(ARG(0) + 18) + c->r[18];
-        *H(ARG(0) + 18) = (uint16_t)c->r[5];
+        ARG(1) = (uint32_t)S16(ARG(0) + 22) + c->r[17];
+        *H(ARG(0) + 22) = (uint16_t)ARG(1);
+        ARG(1) = *B(c->r[16] + 11);
+        int face = ARG(1) != 0;
+        ARG(1) = 0 - c->r[18];
+        if (!face) c->r[18] = (uint32_t)((int32_t)(ARG(1) << 16) >> 16);
+        ARG(1) = (uint32_t)S16(ARG(0) + 18) + c->r[18];
+        *H(ARG(0) + 18) = (uint16_t)ARG(1);
     }
     ARG(0) = c->r[16];
-    c->r[5] = c->r[18];
-    c->r[6] = c->r[17]; f_0887DEE4(c);
-    c->r[5] = (uint32_t)S8(c->r[16] + 337);
+    ARG(1) = c->r[18];
+    ARG(2) = c->r[17]; f_0887DEE4(c);
+    ARG(1) = (uint32_t)S8(c->r[16] + 337);
     ARG(0) = c->r[16];
-    c->r[6] = 0x36; f_0887C408(c);
+    ARG(2) = 0x36; f_0887C408(c);
     ARG(0) = *W(c->r[16] + 92);
-    c->r[5] = (uint32_t)S8(ARG(0) + 127) << 24;
-    c->r[6] = (uint32_t)((int32_t)c->r[5] >> 24) & 0xFFFF;
-    c->r[5] = 9; f_0886E3CC(c);
+    ARG(1) = (uint32_t)S8(ARG(0) + 127) << 24;
+    ARG(2) = (uint32_t)((int32_t)ARG(1) >> 24) & 0xFFFF;
+    ARG(1) = 9; f_0886E3CC(c);
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
     c->r[18] = *W(c->r[29] + 24);
     c->r[31] = *W(c->r[29] + 28);
     c->r[29] += 0x20;
 }
+
+
+
+void f_08822EAC(Cpu *c);
+
+/* A call through a table of steps indexed by a byte: a0 the object, a1 the step, a2 the table. */
+static void table_step(Cpu *c, gaddr o, gaddr table, uint32_t i) {
+    gaddr fn = *W(table + i * 4);
+    c->r[4] = o; c->r[5] = fn; c->r[6] = table;
+    rt_call_indirect(c, fn);
+}
+
+/* (object): kinds 1 and 4 take step 2 (+128) when GAME +40 is set; then its step from 0x08A25B48. */
+SFA_FUNC(08887CBC, step_by_128) {
+    gaddr o = ARG(0);
+    uint32_t k = *B(o + 92);
+    if ((k == 1 || k == 4) && S8(GAME + 40) != 0) *B(o + 128) = 2;
+    table_step(c, o, 0x08A25B48u, *B(o + 128));
+}
+
+/* (object): rises by two until +22 is -16; then +4 moves on and, for +78 = 4, a kind-0x71 object
+   (step 5) with +78 cleared and +10 copied. */
+SFA_FUNC(088BBDFC, rise_then_make_71) {
+    gaddr o = ARG(0), s16 = c->r[16];
+    c->r[16] = o;
+    int32_t y = S16(o + 22);
+    if (y != -16) {
+        *H(o + 22) = (uint16_t)(y - 2);
+    } else {
+        *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+        if (S8(o + 78) == 4) {
+            ARG(0) = 0x71; ARG(1) = 5;
+            f_08822EAC(c);
+            gaddr n = c->r[2];
+            *B(n + 78) = 0;
+            *B(n + 10) = *B(o + 10);
+        }
+    }
+    c->r[16] = s16;
+}
+
+
+
+#define WRAP20(back, fn) wrap(c, 0x20, 16, back, fn)
+
+void f_088219B0(Cpu *c);
+void f_08823278(Cpu *c);
+
+/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
+   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
+   it came in, and `back` as its return address. */
+static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= frame;
+    *W(c->r[29] + slot) = ra;
+    c->r[31] = back;
+    fn(c);
+    c->r[31] = ra;
+    c->r[29] += frame;
+}
+
+SFA_FUNC(088B1488, animate_d) { WRAP20(0x088B1498u, f_088219B0); }
+
+SFA_FUNC(088870BC, call_08823278) { WRAP20(0x088870CCu, f_08823278); }
 

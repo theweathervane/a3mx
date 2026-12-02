@@ -264,7 +264,7 @@ void f_088D3960(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 static void frame_s0_out(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -303,7 +303,7 @@ void f_088D34F4(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 static void frame_s0_out_tails453(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -344,7 +344,7 @@ void f_0886DEC8(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 static void frame_s0_out_tails460(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -438,7 +438,7 @@ void f_0886DDCC(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 static void frame_s0_out_tails464(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -550,5 +550,186 @@ SFA_FUNC(089BA41C, d3ec0_2004_35d0_target_4144) {
     }
     *B(c->r[16] + 123) = 0;
     tail_s0_s1_tails469(c);
+}
+
+
+
+#define HIT_RES 0x092E1228u
+
+void f_088616EC(Cpu *c);
+void f_08861848(Cpu *c);
+void f_08862004(Cpu *c);
+void f_0886B144(Cpu *c);
+void f_0886B68C(Cpu *c);
+void f_0886DB2C(Cpu *c);
+void f_0886DDCC(Cpu *c);
+void f_0886E3CC(Cpu *c);
+void f_0887DD30(Cpu *c);
+void f_088D2D74(Cpu *c);
+void f_088D2E54(Cpu *c);
+void f_088D39D0(Cpu *c);
+void f_088D3EC0(Cpu *c);
+
+/* (fighter): 0x088D3EC0; on +77 it is cleared, the throw lands (0x2A) and +262 cleared; on +76 +7 on, +73
+   = 1 and a hop (x 3.0 back from the facing, y 4.0, brake -0.375), else 0x0886DB2C; 0x0886DDCC. */
+SFA_FUNC(089BA648, hold_2a) {
+    gaddr o = ARG(0);
+    ARG(0) = o; f_088D3EC0(c);
+    if (S8(o + 77) != 0) {
+        *B(o + 77) = 0;
+        ARG(0) = o; ARG(1) = 0x2A; f_0886B144(c);
+        *B(o + 262) = 0;
+    }
+    if (S8(o + 76) != 0) {
+        *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
+        *B(o + 73) = 1;
+        *W(o + 96) = 0x30000; *W(o + 104) = 0; *W(o + 100) = 0x40000;
+        ARG(1) = 0xFFFFA000u;
+        *W(o + 108) = 0xFFFFA000u;
+        if (*B(o + 11) != 0) *W(o + 96) = 0u - *W(o + 96);
+    } else { ARG(0) = o; f_0886DB2C(c); }
+    ARG(0) = o; f_0886DDCC(c);
+}
+
+/* (fighter): on +77 bit 7 +7 on, turned back (+96 negated), set down (+22 = +132, +20 cleared) and the
+   throw lands by strength from 0x08A90200; otherwise drifting while +77 is clear, and at +77 = 1 it goes
+   to 2, the result's +35 = 0x1E, 0x0886E3CC (0xA, 0xA) on both sides and 0x0887DD30 (0x36); ticked and
+   0x0886DDCC. A frame keeping s0, s1 (the opponent). */
+SFA_FUNC(08976B74, hold_drift_36) {
+    gaddr o = ARG(0);
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = s0; c->r[16] = o;
+    int32_t k = S8(o + 77);
+    *W(c->r[29] + 20) = s1; *W(c->r[29] + 24) = ra;
+    gaddr p = *W(o + 92); c->r[17] = p;
+    if (k & 0x80) {
+        *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
+        *W(o + 96) = 0u - *W(o + 96);
+        *H(o + 22) = *H(o + 132); *H(o + 20) = 0;
+        ARG(0) = o; ARG(1) = (uint32_t)S16(0x08A90200u + (uint32_t)(S8(o + 194) * 2)); f_0886B144(c);
+    } else {
+        if (k == 0) *W(o + 16) += *W(o + 96);
+        if (k == 1) {
+            *B(o + 77) = 2;
+            *B(HIT_RES + 35) = 0x1E;
+            ARG(0) = o; ARG(1) = 0xA; ARG(2) = 0xA; f_0886E3CC(c);
+            ARG(0) = p; ARG(1) = 0xA; ARG(2) = 0xA; f_0886E3CC(c);
+            ARG(0) = o; ARG(1) = 0x36; f_0887DD30(c);
+        }
+        ARG(0) = o; f_08861848(c);
+        ARG(0) = o; f_0886DDCC(c);
+    }
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+/* (fighter): 0x088D3EC0 and 0x08862004; on reaching the wall (+238 = +78) 0x088D39D0 (-0x20, 0x3E) facing
+   the other way, the hit 0x50 + strength, 0x088D2E54 (0x34) and 0x088D2D74 (opponent); then by strength
+   +7 on and move 0x21 (light) / 0x24 (medium), heavy step 4 and move 0x25 while +820 counts down, else
+   +7 on and move 0x24; 0x0886DDCC. A frame keeping s0, s1. */
+SFA_FUNC(089BC280, hold_wall_50b) {
+    gaddr o = ARG(0);
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = s0; c->r[16] = o;
+    *W(c->r[29] + 20) = s1; *W(c->r[29] + 24) = ra;
+    gaddr p = *W(o + 92); c->r[17] = p;
+    ARG(0) = o; f_088D3EC0(c);
+    ARG(0) = o; f_08862004(c);
+    if (S8(o + 238) == S8(o + 78)) {
+        *B(o + 11) ^= 1;
+        ARG(0) = o; ARG(1) = 0xFFFFFFE0u; ARG(2) = 0x3E; f_088D39D0(c);
+        *B(o + 11) ^= 1;
+        ARG(0) = o; ARG(1) = (uint32_t)(S8(o + 194) + 0x50); f_0886B68C(c);
+        ARG(0) = o; ARG(1) = 0x34; f_088D2E54(c);
+        ARG(0) = p; f_088D2D74(c);
+        int32_t s = S8(o + 194); c->r[17] = (uint32_t)s;
+        if (s == 0) {
+            *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
+            ARG(0) = o; ARG(1) = 0x21; f_088616EC(c);
+        } else if (s == 1) {
+            *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
+            ARG(0) = o; ARG(1) = 0x24; f_088616EC(c);
+        } else if (s == 2) {
+            uint32_t t = *W(o + 820);
+            if (t != 0) {
+                *B(o + 7) = 4; *W(o + 820) = t - 1;
+                ARG(0) = o; ARG(1) = 0x25; f_088616EC(c);
+            } else {
+                *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
+                ARG(0) = o; ARG(1) = 0x24; f_088616EC(c);
+            }
+        }
+    }
+    ARG(0) = o; f_0886DDCC(c);
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+
+#include "../object/step.h"
+
+void f_08861848(Cpu *c);
+void f_08864740(Cpu *c);
+
+static void call1(Cpu *c, gaddr o, void (*fn)(Cpu *), uint32_t back) { ARG(0) = o; c->r[31] = back; fn(c); }
+
+static void frame_in(Cpu *c, uint32_t *ra) { *ra = c->r[31]; c->r[29] -= 0x20; *W(c->r[29] + 16) = *ra; }
+
+static void frame_out(Cpu *c, uint32_t ra) { c->r[31] = ra; c->r[29] += 0x20; }
+
+/* (fighter): ended (bit 7): crouching; else without a frame flag it moves on by +96; ticked. */
+SFA_FUNC(08976C6C, move_crouch_or_walk) {
+    gaddr o = ARG(0); uint32_t ra;
+    frame_in(c, &ra);
+    if (S8(o + 75) & 0x80) call1(c, o, f_08864740, 0x08976C8Cu);
+    else {
+        if (S8(o + 77) == 0) *W(o + 16) = *W(o + 16) + *W(o + 96);
+        call1(c, o, f_08861848, 0x08976CB8u);
+    }
+    frame_out(c, ra);
+}
+
+
+
+void f_088616EC(Cpu *c);
+void f_08862004(Cpu *c);
+void f_088D2DBC(Cpu *c);
+void f_088D35D0(Cpu *c);
+void f_088D36D0(Cpu *c);
+void f_088D3960(Cpu *c);
+void f_088D3EC0(Cpu *c);
+
+static void call1_moves155(Cpu *c, gaddr o, void (*fn)(Cpu *), uint32_t back) { ARG(0) = o; c->r[31] = back; fn(c); }
+
+static void call2(Cpu *c, gaddr o, uint32_t n, void (*fn)(Cpu *), uint32_t back) {
+    ARG(0) = o; ARG(1) = n; c->r[31] = back; fn(c);
+}
+
+static void enter(Cpu *c, gaddr o, uint32_t sv[2]) {
+    sv[0] = c->r[16]; sv[1] = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1];
+    c->r[16] = o;
+}
+
+static void leave(Cpu *c, const uint32_t sv[2]) { c->r[16] = sv[0]; c->r[31] = sv[1]; c->r[29] += 0x20; }
+
+/* (character): the part ticked, 0x08862004; when 0x088D35D0 gives 1, step 13, +73 cleared, move 0x15,
+   cue 0x22, 0x088D36D0 and 0x088D3960 (0, 0). */
+SFA_FUNC(089BA6F0, part_air_teleport) {
+    gaddr o = ARG(0);
+    uint32_t sv[2];
+    enter(c, o, sv);
+    call1_moves155(c, o, f_088D3EC0, 0x089BA704u);
+    call1_moves155(c, o, f_08862004, 0x089BA70Cu);
+    call1_moves155(c, o, f_088D35D0, 0x089BA714u);
+    if (c->r[2] == 1) {
+        *B(o + 7) = 0xD; *B(o + 73) = 0;
+        call2(c, o, 0x15, f_088616EC, 0x089BA734u);
+        call1_moves155(c, o, f_088D2DBC, 0x089BA73Cu);
+        call1_moves155(c, o, f_088D36D0, 0x089BA744u);
+        ARG(0) = o; ARG(1) = 0; ARG(2) = 0; c->r[31] = 0x089BA754u; f_088D3960(c);
+    }
+    leave(c, sv);
 }
 

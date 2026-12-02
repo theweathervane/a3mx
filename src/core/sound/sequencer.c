@@ -1969,37 +1969,46 @@ static void seq_scale_run(Cpu *c, const struct seq_scale *k, int entry) {
     c->r[29] -= 0x30;
     sp = c->r[29];
     c->r[2] = 0x80540000u;
-    ARG(2) = ARG(0) < 0x81;
+    c->r[6] = ARG(0) < 0x81;
     *W(sp + 36) = c->r[31];
     c->r[3] = 0x80540007u;
     *W(sp + 32) = c->r[30];
     for (int r = 23; r >= 16; r--) *W(sp + 4 * (r - 16)) = c->r[r];
-    if (ARG(2) == 0) goto out;
+    if (c->r[6] == 0) goto out;
     c->r[3] = 0x08E70000u;
-    ARG(3) = 0x08E74308u;
-    ARG(2) = c->r[23] + ARG(3);
-    ARG(0) = *W(ARG(2));
+    c->r[7] = 0x08E74308u;
+    c->r[23] = ARG(0) << 2;
+    c->r[6] = c->r[23] + c->r[7];
+    ARG(0) = *W(c->r[6]);
     c->r[8] = 0x80540000u;
     c->r[3] = 0x80540007u;
     if (ARG(0) == 0) goto out;
     c->r[10] = 0x80540000u;
-    c->r[9] = ARG(1) < 0x80;
+    c->r[9] = c->r[5] < 0x80;
     c->r[3] = 0x8054000Au;
     if (c->r[9] == 0) goto out;
-    *B(ARG(0) + k->off) = (uint8_t)ARG(1);
-    ARG(1) = *W(c->r[22]);
+    *B(ARG(0) + k->off) = (uint8_t)c->r[5];
+    c->r[22] = c->r[6];
+    c->r[30] = c->r[7];
+    c->r[21] = 0;
+    c->r[5] = *W(c->r[22]);
     for (;;) {
+        c->r[20] = c->r[21] << 4;
         ARG(0) = c->r[21];
-        ARG(2) = c->r[20] + ARG(1);
-        ARG(1) = *W(ARG(2) + 72);
+        c->r[6] = c->r[20] + c->r[5];
+        c->r[5] = *W(c->r[6] + 72);
         c->r[31] = k->ra_tracks; f_089EDE14(c);
+        c->r[17] = c->r[2];
         if (c->r[2] != 0) {
             ARG(0) = 0x81020000u;
+            c->r[16] = 0;
+            c->r[19] = c->r[23] + c->r[30];
+            c->r[18] = 0x81020409u;
             c->r[11] = c->r[17] >> (c->r[16] & 31);
             do {
-                ARG(3) = c->r[11] & 1;
+                c->r[7] = c->r[11] & 1;
                 ARG(0) = c->r[16];
-                if (ARG(3) != 0) {
+                if (c->r[7] != 0) {
                     c->r[31] = k->ra_level; f_089EDC1C(c);
                     uint32_t seq = *W(c->r[19]);
                     c->r[3] = seq;
@@ -2009,16 +2018,16 @@ static void seq_scale_run(Cpu *c, const struct seq_scale *k, int entry) {
                     c->r[8] = c->r[20] + seq;
                     c->r[15] = c->r[8] + 0x40;
                     c->r[14] = (uint32_t)mul_lo(c, c->r[25], c->r[24]);
-                    ARG(3) = *B(c->r[15] + 1);
+                    c->r[7] = *B(c->r[15] + 1);
                     c->r[8] = *B(c->r[15] + 2);
                     c->r[11] = (uint32_t)div127_tails598(c, (int32_t)c->r[14], c->r[18]);
                     c->r[13] = c->hi;
                     c->r[12] = c->r[13] + c->r[14];
-                    ARG(2) = c->r[11] & 0xFF;
-                    c->r[2] = (uint32_t)mul_lo(c, ARG(2), ARG(3));
+                    c->r[6] = c->r[11] & 0xFF;
+                    c->r[2] = (uint32_t)mul_lo(c, c->r[6], c->r[7]);
                     c->r[9] = (uint32_t)div127_tails598(c, (int32_t)c->r[2], c->r[18]);
-                    ARG(1) = c->hi;
-                    c->r[10] = ARG(1) + c->r[2];
+                    c->r[5] = c->hi;
+                    c->r[10] = c->r[5] + c->r[2];
                     c->r[3] = c->r[9] & 0xFF;
                     c->r[25] = (uint32_t)mul_lo(c, c->r[3], c->r[8]);
                     c->r[13] = (uint32_t)div127_tails598(c, (int32_t)c->r[25], c->r[18]);
@@ -2026,7 +2035,7 @@ static void seq_scale_run(Cpu *c, const struct seq_scale *k, int entry) {
                     c->r[24] = c->hi;
                     c->r[15] = c->r[24] + c->r[25];
                     c->r[12] = c->r[13] - c->r[14];
-                    ARG(1) = c->r[12] & 0xFF;
+                    c->r[5] = c->r[12] & 0xFF;
                     c->r[31] = k->ra_apply; k->apply(c);
                 }
                 c->r[16]++;
@@ -2036,13 +2045,15 @@ e_test:
             } while (ARG(0) != 0);
         }
         c->r[21]++;
+        c->r[16] = c->r[21] < 16;
         if (c->r[16] == 0) break;
-        ARG(1) = *W(c->r[22]);
+        c->r[5] = *W(c->r[22]);
     }
     c->r[3] = 0;
 out:
     sp = c->r[29];
     c->r[31] = *W(sp + 36);
+    c->r[30] = *W(sp + 32);
     for (int r = 23; r >= 16; r--) c->r[r] = *W(sp + 4 * (r - 16));
     c->r[2] = c->r[3];
     c->r[29] += 0x30;

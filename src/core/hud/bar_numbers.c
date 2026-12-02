@@ -1015,3 +1015,8 @@ done:
     c->r[29] += 0x20;
 }
 
+
+#include "../object/step.h"
+
+SFA_FUNC(08887630, step_08887630) { run_step(c, *B(ARG(0) + 4), 0x08A25A70u, 5, 0x08887658u); }
+

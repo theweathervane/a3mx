@@ -1349,3 +1349,68 @@ bits:
     ARG(0) &= 0x8000;
     if (ARG(0) != 0) c->r[2] = (c->r[2] | 0x80) & 0xFF;
 }
+
+
+void f_08881F70(Cpu *c);
+
+/* (fighter, k): a step of its walk: the step's move from the table by +119 and k (0x08A18D04), read at
+   the count +584 from 0x08A18C8C (0x08A18EC4 with +588); a negative entry ends it (the answer 1).
+   Otherwise the count moves on, +541 = 1, and x (+18) moves by it (backwards unless +134, doubled when
+   +112 is negative); the answer 0. On odd counts, unless +238 or +73, a kind-15 object is made beside it. */
+SFA_FUNC(08863E1C, fighter_walk_step) {
+    gaddr f = ARG(0);
+    uint32_t k = ARG(1);
+    gaddr s[3] = { c->r[16], c->r[17], c->r[18] };
+    c->r[29] -= 0x20;
+    c->r[16] = f; c->r[17] = 1; c->r[18] = k;
+    int32_t n = S16(f + 584);
+    *B(f + 541) = 0;
+    if ((n & 1) && S8(f + 238) == 0 && S8(f + 73) == 0) {
+        c->r[4] = f;
+        f_08881F70(c);
+        n = S16(f + 584);
+    }
+    int32_t idx = S8(0x08A18D04u + (uint32_t)*B(f + 119) * 2 + k);
+    c->r[18] = (uint32_t)idx << 2;
+    gaddr tab = S8(f + 588) == 0 ? 0x08A18C8Cu : 0x08A18EC4u;
+    int32_t v = S8(*W(tab + (uint32_t)(idx * 4)) + (uint32_t)n);
+    if (v < 0) {
+        RETURN(1);
+    } else {
+        *H(f + 584) = (uint16_t)(n + 1);
+        *B(f + 541) = 1;
+        int16_t move = S8(f + 134) == 0 ? (int16_t)-v : (int16_t)v;
+        if (S16(f + 112) < 0) move = (int16_t)(move * 2);
+        *H(f + 18) = (uint16_t)(S16(f + 18) + move);
+        RETURN(0);
+    }
+    c->r[29] += 0x20;
+    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2];
+}
+
+
+/* (object): +7 cleared, then 0 or 1 back. */
+SFA_FUNC(08868208, clear_7_answer_0) { *B(ARG(0) + 7) = 0; RETURN(0); }
+
+SFA_FUNC(08868214, clear_7_answer_1) { *B(ARG(0) + 7) = 0; RETURN(1); }
+
+/* (object): +0 and +7 cleared, 0 back. */
+SFA_FUNC(088681F8, clear_0_7) { gaddr o = ARG(0); *B(o) = 0; *B(o + 7) = 0; RETURN(0); }
+
+
+#include "../object/step.h"
+
+/* (fighter): pressed or released (+760 | +762): light kick with heavy punch, or light punch with heavy
+   kick / medium kick with heavy punch, or medium punch with heavy kick. */
+SFA_FUNC(08869FEC, pressed_or_released_lk_hp_or_lp_hk) {
+    gaddr f = ARG(0);
+    uint32_t k = (*H(f + 760) | *H(f + 762)) & 0xFFFF;
+    RETURN(((k & 0x80) && (k & 0x40)) || ((k & 0x10) && (k & 0x200)));
+}
+
+SFA_FUNC(0886A048, pressed_or_released_mk_hp_or_mp_hk) {
+    gaddr f = ARG(0);
+    uint32_t k = (*H(f + 760) | *H(f + 762)) & 0xFFFF;
+    RETURN(((k & 0x100) && (k & 0x40)) || ((k & 0x20) && (k & 0x200)));
+}
+

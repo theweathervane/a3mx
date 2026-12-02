@@ -1590,3 +1590,208 @@ step:
     c->r[29] += 0x20;
 }
 
+
+
+void f_0886AAE8(Cpu *c);
+void f_08873BF0(Cpu *c);
+
+/* The hit test (0x08873BF0) of the attacker's box k (+224, 32 bytes each) against the fighter's box
+   set (+220, 8 bytes per entry, entry `ix`); on a hit the hit cues play (0x0886AAE8) and 1 is
+   returned, else 0. */
+static void hit_test(Cpu *c, gaddr a, gaddr f, uint32_t k, uint32_t ix, uint32_t back1, uint32_t back2) {
+    gaddr box = *W(a + 224) + (k << 5);
+    c->r[18] = box;
+    ARG(0) = a; ARG(1) = f; ARG(2) = box; ARG(3) = *W(f + 220) + ix * 8;
+    c->r[31] = back1; f_08873BF0(c);
+    if (c->r[2] == 0) return;
+    ARG(0) = a; ARG(1) = f; ARG(2) = box;
+    c->r[31] = back2; f_0886AAE8(c);
+    c->r[2] = 1;
+}
+
+/* (attacker, fighter, k): as above, not while the battle is paused (+14) or the fighter is out of the
+   fight (+73) or reach (+135), and only for a frame with a hurt box (+256 +0 - +2) and a set (+3). */
+SFA_FUNC(0886A9FC, hit_check_hurt) {
+    gaddr a = ARG(0), f = ARG(1);
+    uint32_t k = ARG(2), sv[4];
+    int32_t off = S8(BATTLE + 14) | S8(f + 73) | S8(f + 135);
+    c->r[2] = 0;
+    if (off == 0) {
+        gaddr p = *W(f + 256);
+        if ((*B(p) != 0 || *B(p + 1) != 0 || *B(p + 2) != 0) && *B(p + 3) != 0)
+            hit_test(c, a, f, k, *B(p + 3), 0x0886AA9Cu, 0x0886AAB0u);
+    }
+}
+
+
+
+/* (other, fighter): 1 while the other is in range of the fighter's boxes (its frame record +28's chain
+   by +6, boxes from +224 by each entry's second byte of +416's table +16): horizontally within the box's
+   half width + 0x58; a chain entry with +1 bits 6 - 7 ends it with the distance under 160 either way. 0 when
+   +307 bit 7 is set, or out of range at the end. */
+SFA_FUNC(088627D0, fighter_in_box_range) {
+    gaddr a = ARG(0), f = ARG(1);
+    gaddr rec = *W(f + 28);
+    gaddr tab = *W(*W(f + 416) + 16);
+    gaddr e = tab + (uint32_t)*H(rec + 8) * 12;
+    if (*B(f + 307) & 0x80) { RETURN(0); return; }
+    gaddr boxes = *W(f + 224);
+    int facing = *B(f + 11) != 0;
+    int16_t xf = S16(f + 18), xa = S16(a + 18);
+    RETURN(1);
+    uint32_t box = *B(e + 1);
+    for (;;) {
+        if (box != 0) {
+            gaddr bx = boxes + (box << 5);
+            int16_t off = S16(bx);
+            if (facing) off = (int16_t)-off;
+            int16_t d = (int16_t)((int16_t)(off + xf) - xa);
+            if (d < 0) d = (int16_t)-d;
+            int32_t reach = (S16(bx + 4) + 0x58) & 0xFFFF;
+            if (!(reach < (int32_t)(uint16_t)d)) return;
+        }
+        if (S8(rec + 1) & 0xC0) {
+            int32_t dx = (int16_t)(xf - xa + 0xA0) & 0xFFFF;
+            if (dx < 321) return;
+            RETURN(0);
+            return;
+        }
+        rec = rec + (uint32_t)(S16(rec + 6) * 10);
+        box = *B(tab + (uint32_t)*H(rec + 8) * 12 + 1);
+    }
+}
+
+/* (a, b, box a, box b): whether the boxes meet: their x (+0, mirrored by each one's facing) and y (+2)
+   from each one's place, within the sum of half widths (+4, less 2) and half heights (+6). b's +714 -
+   +720 keep the four places. */
+SFA_FUNC(08873728, boxes_meet) {
+    gaddr a = ARG(0), b = ARG(1), ba = ARG(2), bb = ARG(3);
+    int16_t xa = *B(a + 11) ? (int16_t)(S16(a + 18) - S16(ba)) : (int16_t)(S16(ba) + S16(a + 18));
+    int16_t xb = *B(b + 11) ? (int16_t)(S16(b + 18) - S16(bb)) : (int16_t)(S16(bb) + S16(b + 18));
+    *H(b + 714) = (uint16_t)xa;
+    *H(b + 716) = (uint16_t)xb;
+    int16_t d = (int16_t)(xb - xa);
+    if (d < 0) d = (int16_t)-d;
+    int16_t w = (int16_t)(S16(ba + 4) + S16(bb + 4) - 2);
+    if (w < 0) w = 0;
+    if (w < d) { RETURN(0); return; }
+    uint32_t ya = (uint32_t)(S16(ba + 2) + S16(a + 22)), yb = (uint32_t)(S16(bb + 2) + S16(b + 22));
+    *H(b + 718) = (uint16_t)ya;
+    *H(b + 720) = (uint16_t)yb;
+    int16_t dy = (int16_t)((int16_t)yb - (int16_t)ya);
+    if (dy < 0) dy = (int16_t)-dy;
+    int16_t h = (int16_t)(S16(ba + 6) + S16(bb + 6));
+    RETURN(h < dy ? 0 : 1);
+}
+
+/* (a, b, box a, box b): as 0x08873728, the x offsets negated by facing, both sums 4 larger when b's +386
+   is -1; +718 / +720 keep the y places. */
+SFA_FUNC(08873BF0, boxes_meet_386) {
+    gaddr a = ARG(0), b = ARG(1), ba = ARG(2), bb = ARG(3);
+    int wide = S8(b + 386) == -1;
+    int16_t oa = S16(ba), ob = S16(bb);
+    if (*B(a + 11)) oa = (int16_t)-oa;
+    if (*B(b + 11)) ob = (int16_t)-ob;
+    int16_t xa = (int16_t)(oa + S16(a + 18)), xb = (int16_t)(ob + S16(b + 18));
+    int16_t d = (int16_t)(xb - xa);
+    if (d < 0) d = (int16_t)-d;
+    int16_t w = (int16_t)(S16(ba + 4) + S16(bb + 4));
+    if (wide) w = (int16_t)(w + 4);
+    if (w < d) { RETURN(0); return; }
+    uint32_t ya = (uint32_t)(S16(ba + 2) + S16(a + 22)), yb = (uint32_t)(S16(bb + 2) + S16(b + 22));
+    *H(b + 718) = (uint16_t)ya;
+    *H(b + 720) = (uint16_t)yb;
+    int16_t dy = (int16_t)((int16_t)yb - (int16_t)ya);
+    if (dy < 0) dy = (int16_t)-dy;
+    int16_t h = (int16_t)(S16(ba + 6) + S16(bb + 6));
+    if (wide) h = (int16_t)(h + 4);
+    RETURN(h < dy ? 0 : 1);
+}
+
+
+
+/* (fighter): one of BATTLE +136 / +140, chosen by the fighter's +121 and swapped in battle state 2
+   (or 3 without GAME +57 bit 0). */
+SFA_FUNC(0886B468, battle_136_or_140) {
+    int32_t t = S16(BATTLE + 56), v = S8(ARG(0) + 121);
+    int swap = t == 2 || (t == 3 && (S8(GAME + 57) & 1) == 0);
+    int first = swap ? v != 0 : v == 0;
+    RETURN(*W(BATTLE + (first ? 136 : 140)));
+}
+
+
+
+/* (fighter): +698 = 1 and +117 = a fixed value. */
+static void mark_698_117(gaddr f, uint8_t v) { *B(f + 117) = v; *B(f + 698) = 1; }
+
+/* (fighter, other): +698 = 1, +117 = the other's +13. */
+SFA_FUNC(088718F0, mark_698_take_13_a) { gaddr f = ARG(0); *B(f + 698) = 1; *B(f + 117) = *B(ARG(1) + 13); }
+
+SFA_FUNC(088718DC, mark_698_117_0D_a) { mark_698_117(ARG(0), 0x0D); }
+
+/* (-, pair): the pair's second half-word less its first, as an s16. */
+SFA_FUNC(0886CF78, pair_difference) { gaddr p = ARG(1); RETURN((int32_t)(int16_t)(S16(p + 4) - S16(p))); }
+
+
+#include "../object/step.h"
+
+#define WRAP20(back, fn) wrap(c, 0x20, 16, back, fn)
+
+void f_088717E8(Cpu *c);
+void f_08871808(Cpu *c);
+void f_08871A84(Cpu *c);
+
+static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= frame;
+    *W(c->r[29] + slot) = ra;
+    c->r[31] = back;
+    fn(c);
+    c->r[31] = ra;
+    c->r[29] += frame;
+}
+
+/* (fighter, x): while guarding (+696), 0x088717E8 / 0x08871808 (+117 = 9 / 10); otherwise +117 = the
+   given mark and 0x08871A84 (fighter, x, x). */
+static void mark_by_guard(Cpu *c, void (*guarding)(Cpu *), uint32_t back_g, uint8_t mark, uint32_t back) {
+    gaddr f = ARG(0);
+    uint32_t x = ARG(1);
+    ARG(2) = x;
+    if (S8(f + 696) != 0) { ARG(0) = f; ARG(1) = x; WRAP20(back_g, guarding); return; }
+    *B(f + 117) = mark;
+    ARG(0) = f; ARG(1) = x;
+    WRAP20(back, f_08871A84);
+}
+
+SFA_FUNC(08871678, mark_6_or_guard_9) { mark_by_guard(c, f_088717E8, 0x088716A4u, 6, 0x088716C8u); }
+
+SFA_FUNC(088716D4, mark_7_or_guard_10) { mark_by_guard(c, f_08871808, 0x08871700u, 7, 0x08871724u); }
+
+
+
+void f_08871A84(Cpu *c);
+
+/* (fighter): +117 = 9 / 10 / 11, then 0x08871A84 (fighter, -, the same number). */
+static void set_117_then_08871A84(Cpu *c, uint32_t v, uint32_t back) {
+    ARG(2) = v;
+    *B(ARG(0) + 117) = (uint8_t)v;
+    WRAP20(back, f_08871A84);
+}
+
+SFA_FUNC(088717E8, set_117_9) { set_117_then_08871A84(c, 9, 0x088717FCu); }
+
+SFA_FUNC(08871808, set_117_10) { set_117_then_08871A84(c, 0xA, 0x0887181Cu); }
+
+SFA_FUNC(08871828, set_117_11) { set_117_then_08871A84(c, 0xB, 0x0887183Cu); }
+
+
+
+void f_088718DC(Cpu *c);
+
+/* (fighter): the hit record's (0x09358410) +46 = 1, then 0x088718DC (+117 = 0xD, +698 = 1). */
+SFA_FUNC(088718B4, hit_46_then_mark) {
+    ARG(3) = 0x09358410u; ARG(2) = 1;
+    *B(0x09358410u + 46) = 1;
+    WRAP20(0x088718D0u, f_088718DC);
+}
+

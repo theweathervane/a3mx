@@ -1802,3 +1802,69 @@ SFA_FUNC(088E4C80, slots_from_count) {
     c->r[29] += 0x20;
 }
 
+
+
+void f_088DD114(Cpu *c);
+void f_088DD23C(Cpu *c);
+void f_088DDC30(Cpu *c);
+void f_088DDD30(Cpu *c);
+void f_088E4B08(Cpu *c);
+void f_088DDC30(Cpu *c); void f_088DDD30(Cpu *c); void f_088E4B08(Cpu *c);
+
+/* (p, i): the text of the i-th entry of p: one of the 42 of 20 bytes at 0x08A3ED44 by the byte
+   at +64 of its 24-byte record, and the one at 0x08A3ED40 when the entry is not in use (+254) or
+   the byte is past them. */
+SFA_FUNC(088E4B08, entry_text) {
+    gaddr p = ARG(0);
+    uint32_t i = ARG(1);
+    c->r[2] = 0x08A3ED40u;
+    if (S8(p + i + 254) != 0) {
+        uint32_t v = *B(p + i * 24 + 64);
+        if ((int32_t)v < 42) c->r[2] = v * 20 + 0x08A3ED44u;
+    }
+}
+
+/* (p, n, x, y, a, b): the n-th line of a list of players at (x, y + 5): past the players there
+   are (0x088DD114) a kept name, the entry's text when p's +45 is set and one of the fixed texts
+   of 0x08A3F0D0 otherwise; among them the player's own name (0x088DD23C). A 0x40 frame keeping
+   s0..s6. */
+SFA_FUNC(088E4B5C, player_line_show) {
+    gaddr p = ARG(0);
+    uint32_t n = ARG(1);
+    uint32_t sv[8];
+    for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];
+    sv[7] = c->r[31];
+    c->r[29] -= 0x40;
+    gaddr sp = c->r[29];
+    for (int i = 0; i < 7; i++) *W(sp + 32 + 4 * i) = sv[i];
+    *W(sp + 60) = sv[7];
+    uint32_t x = (uint32_t)(int32_t)(int16_t)ARG(2);
+    uint32_t y = (uint32_t)(int32_t)(int16_t)(ARG(3) + 5);
+    uint32_t a = c->r[8] & 0xFF, b = c->r[9] & 0xFF;
+    c->r[19] = c->r[9]; c->r[18] = c->r[8]; c->r[20] = ARG(3); c->r[21] = ARG(2);
+    c->r[16] = n; c->r[17] = p;
+    f_088DD114(c);
+    int32_t players = (int32_t)c->r[2];
+    c->r[21] = x; c->r[20] = y; c->r[19] = b; c->r[18] = a;
+    if (players < (int32_t)n) {
+        uint32_t text;
+
+        c->r[22] = n & 0xFF;
+        if (*B(p + 45) != 0) {
+            ARG(0) = p; ARG(1) = n; f_088E4B08(c);
+            text = c->r[2];
+
+        } else {
+            text = *W(0x08A3F0D0u + ((n - (uint32_t)players) << 2) - 4);
+
+        }
+        ARG(3) = y; c->r[8] = b; c->r[9] = a;
+        ARG(0) = n & 0xFF; ARG(1) = text; ARG(2) = x; f_088DDD30(c);
+    } else {
+        ARG(0) = n; f_088DD23C(c);
+        ARG(3) = b; c->r[8] = a;
+        ARG(0) = c->r[2]; ARG(1) = x; ARG(2) = y; f_088DDC30(c);
+    }
+    for (int i = 0; i < 7; i++) c->r[16 + i] = sv[i];
+    c->r[31] = sv[7]; c->r[29] += 0x40;
+}

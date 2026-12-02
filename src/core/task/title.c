@@ -638,7 +638,7 @@ SFA_FUNC(0888B990, tail_ba08_then_count_8) {
 void f_089E40B4(Cpu *c);
 
 static void frame_s0_out(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 

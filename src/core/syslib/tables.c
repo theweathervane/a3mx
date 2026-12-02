@@ -94,10 +94,8 @@ void f_089F34D8(Cpu *c);   /* strcpy */
 SFA_FUNC(089E3158, save_file_number) {
     gaddr name = ARG(0);
     int found = 0;
-    c->r[29] -= 0x20;
     for (int i = 0; i < 4; i++)
         if (CALL2(f_089F34A4, name, SAVE_NAMES + (uint32_t)i * 13u) == 0) { found = i; break; }
-    c->r[29] += 0x20;
     RETURN(found);
 }
 
@@ -106,9 +104,7 @@ SFA_FUNC(089E3158, save_file_number) {
    0x12, 0x10. */
 SFA_FUNC(089E31E0, utility_params_init) {
     gaddr p = ARG(0);
-    c->r[29] -= 0x20;
     CALL3(f_089F3470, p, 0, 0x600);
-    c->r[29] += 0x20;
     static const uint32_t common[] = { 0x600, 1, 1, 0x11, 0x13, 0x12, 0x10 };
     for (int i = 0; i < 7; i++) W(p)[i] = common[i];
 }
@@ -122,13 +118,11 @@ SFA_FUNC(089E3248, save_params_init) {
     gaddr p = ARG(0);
     uint32_t n = ARG(1);
     gaddr s16 = c->r[16], s17 = c->r[17];
-    c->r[29] -= 0x20;
     c->r[16] = p; c->r[17] = n;
-    c->r[4] = p; f_089E31E0(c);
+    ARG(0) = p; f_089E31E0(c);
     CALL2(f_089F34D8, p + 0x3C, GAME_NAME);
     CALL2(f_089F34D8, p + 0x4C, SAVE_DIRS + n * 20u);
     CALL2(f_089F34D8, p + 0x64, SAVE_NAMES + n * 13u);
-    c->r[29] += 0x20;
     c->r[16] = s16; c->r[17] = s17;
 }
 
@@ -362,21 +356,21 @@ SFA_FUNC(089E23E8, voice_bend_factor_set) {
     uint32_t s0 = c->r[16], ra = c->r[31];
     c->r[29] -= 0x20;
     gaddr sp = c->r[29];
-    c->r[7] = 0x08AD3AF8u;
+    ARG(3) = 0x08AD3AF8u;
     *W(sp + 16) = s0;
-    c->r[6] = (uint32_t)(int16_t)ARG(1);
+    ARG(2) = (uint32_t)(int16_t)ARG(1);
     ARG(1) = 0;
     c->r[16] = 0x08AD3AF8u;
     *W(sp + 20) = ra;
     while (c->r[16] != voice) {
         ARG(1)++;
-        c->r[7] = (int32_t)ARG(1) < 16;
+        ARG(3) = (int32_t)ARG(1) < 16;
         c->r[16] += 0x14;
-        if (c->r[7] == 0) break;
+        if (ARG(3) == 0) break;
     }
     ARG(0) = 0x10;
     if (ARG(1) != 0x10) {
-        c->f[12] = c->r[6];
+        c->f[12] = ARG(2);
         FSET(c, 13, (float)(int32_t)c->f[12]);
         c->f[14] = 0x47400000u;
         c->f[15] = 0x39800000u;
@@ -429,27 +423,27 @@ SFA_FUNC(089E20DC, slot_check_ee594) {
     c->r[29] -= 0x20;
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 20) = c->r[17];
-    c->r[16] = c->r[5];
+    c->r[16] = ARG(1);
     c->r[17] = ARG(0);
     ARG(0) = c->r[16];
-    c->r[5] = 0;
+    ARG(1) = 0;
     *W(c->r[29] + 24) = c->r[31];
-    c->r[6] = 0x1C; f_089F3470(c);
-    c->r[6] = 0x08AD3C38u;
+    ARG(2) = 0x1C; f_089F3470(c);
+    ARG(2) = 0x08AD3C38u;
     ARG(0) = 0;
-    c->r[5] = 0;
-    ARG(0) += c->r[6];
+    ARG(1) = 0;
+    ARG(0) += ARG(2);
     for (;;) {
         int found = ARG(0) == c->r[17];
-        c->r[6] = 8;
+        ARG(2) = 8;
         if (found) break;
-        c->r[5] += 1;
-        c->r[6] = (int32_t)c->r[5] < 8;
-        int more = c->r[6] != 0;
+        ARG(1) += 1;
+        ARG(2) = (int32_t)ARG(1) < 8;
+        int more = ARG(2) != 0;
         ARG(0) += 0x18;
-        if (!more) { c->r[6] = 8; break; }
+        if (!more) { ARG(2) = 8; break; }
     }
-    if (c->r[5] != c->r[6]) {
+    if (ARG(1) != ARG(2)) {
         ARG(0) = *W(ARG(0) + 16); f_089EE594(c);
         ARG(0) = 1;
         if (c->r[2] == ARG(0)) *W(c->r[16] + 24) = 1;
@@ -471,34 +465,34 @@ void hle_sceIoRead(Cpu *c);
  * returned; s0..s7, fp and ra restored. */
 SFA_FUNC(089E29F4, load_index_tail) {
     ARG(0) = c->r[16];
-    c->r[6] = c->r[17]; hle_sceIoRead(c);
+    ARG(2) = c->r[17]; hle_sceIoRead(c);
     ARG(0) = c->r[16]; hle_sceIoClose(c);
     c->r[8] = *W(c->r[29] + 164);
     ARG(0) = *W(c->r[23] + 24);
-    c->r[7] = *W(c->r[29] + 160);
+    ARG(3) = *W(c->r[29] + 160);
     c->r[16] = c->r[8] + ARG(0);
-    c->r[16] += c->r[7];
-    c->r[5] = *W(c->r[16] + 20);
-    c->r[6] = *W(c->r[16] + 16);
+    c->r[16] += ARG(3);
+    ARG(1) = *W(c->r[16] + 20);
+    ARG(2) = *W(c->r[16] + 16);
     ARG(0) = 0;
-    c->r[5] = c->r[5] - c->r[6] + 1;
-    *W(c->r[23] + 4096) = c->r[5];
-    c->r[23] = c->r[5];
-    c->r[5] = (int32_t)ARG(0) < (int32_t)c->r[23];
-    int any = c->r[5] != 0;
-    c->r[5] = c->r[16] + 0x20;
+    ARG(1) = ARG(1) - ARG(2) + 1;
+    *W(c->r[23] + 4096) = ARG(1);
+    c->r[23] = ARG(1);
+    ARG(1) = (int32_t)ARG(0) < (int32_t)c->r[23];
+    int any = ARG(1) != 0;
+    ARG(1) = c->r[16] + 0x20;
     if (any) {
-        c->r[6] = c->r[8] + c->r[7];
+        ARG(2) = c->r[8] + ARG(3);
         do {
-            c->r[7] = *W(c->r[16] + 8);
-            { int64_t m = (int64_t)(int32_t)c->r[7] * (int32_t)ARG(0); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
+            ARG(3) = *W(c->r[16] + 8);
+            { int64_t m = (int64_t)(int32_t)ARG(3) * (int32_t)ARG(0); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
             ARG(0) += 1;
-            c->r[7] = (int32_t)ARG(0) < (int32_t)c->r[23];
+            ARG(3) = (int32_t)ARG(0) < (int32_t)c->r[23];
             c->r[8] = c->lo;
-            c->r[8] = c->r[5] + c->r[8];
-            *W(c->r[6] + 4100) = c->r[8];
-            c->r[6] += 4;
-        } while (c->r[7] != 0);
+            c->r[8] = ARG(1) + c->r[8];
+            *W(ARG(2) + 4100) = c->r[8];
+            ARG(2) += 4;
+        } while (ARG(3) != 0);
     }
     c->r[2] = 0;
     c->r[16] = *W(c->r[29] + 168);
@@ -538,16 +532,16 @@ SFA_FUNC(089E27E0, sound_bank_load) {
     c->r[29] -= 0xD0;
     uint32_t sp = c->r[29];
     *W(sp + 200) = c->r[30];
-    int32_t slot = (int32_t)(int8_t)c->r[6];
+    int32_t slot = (int32_t)(int8_t)ARG(2);
     c->r[30] = (uint32_t)slot;
     *W(sp + 168) = c->r[16];
     *W(sp + 184) = c->r[20];
-    uint32_t magic = c->r[5];
+    uint32_t magic = ARG(1);
     c->r[16] = magic;
-    c->r[6] = ARG(0);
+    ARG(2) = ARG(0);
     uint32_t path = sp + 0x20;
     c->r[20] = path;
-    ARG(0) = path; c->r[5] = 0x08AD3CF8u;
+    ARG(0) = path; ARG(1) = 0x08AD3CF8u;
     *W(sp + 172) = c->r[17];
     *W(sp + 176) = c->r[18];
     *W(sp + 180) = c->r[19];
@@ -562,82 +556,82 @@ SFA_FUNC(089E27E0, sound_bank_load) {
     if (magic != 0x42534F53u) goto out;
     uint32_t off = (uint32_t)slot * 4612;
     ARG(0) = off;
-    c->r[5] = 0x08ACCEE0u;
+    ARG(1) = 0x08ACCEE0u;
     uint32_t sb = off + 0x08ACCEE0u;
     c->r[23] = sb;
     *W(sp + 164) = off;
     *W(sb + 4096) = 0;
     ARG(0) = slot < 7;
-    *W(sp + 160) = c->r[5];
+    *W(sp + 160) = ARG(1);
     if (ARG(0) == 0) goto out;
     c->r[22] = sp + c->r[22] + 0x20;            /* the name's end */
-    ARG(0) = c->r[22]; c->r[5] = 0x08A01DB0u;
+    ARG(0) = c->r[22]; ARG(1) = 0x08A01DB0u;
     f_089F31AC(c);
     c->r[21] = 0x020F0001u;
-    ARG(0) = path; c->r[5] = c->r[21]; c->r[6] = 0;
+    ARG(0) = path; ARG(1) = c->r[21]; ARG(2) = 0;
     hle_sceIoOpen(c);
     c->r[16] = c->r[2];
     ARG(0) = 0x08AD0000u;
     if ((int32_t)c->r[16] < 0) { f_089E29C0(c); return; }
     c->r[19] = *W(0x08AD3D24u);
     c->r[18] = *W(0x08AD3D20u);
-    ARG(0) = c->r[16]; c->r[7] = c->r[19]; c->r[6] = c->r[18]; c->r[8] = 2;
+    ARG(0) = c->r[16]; ARG(3) = c->r[19]; ARG(2) = c->r[18]; c->r[8] = 2;
     hle_sceIoLseek(c);
     c->r[17] = c->r[2];
-    c->r[7] = c->r[19]; c->r[6] = c->r[18]; ARG(0) = c->r[16]; c->r[8] = 0;
+    ARG(3) = c->r[19]; ARG(2) = c->r[18]; ARG(0) = c->r[16]; c->r[8] = 0;
     hle_sceIoLseek(c);
     ARG(0) = (int32_t)c->r[17] < 4096;
     int fits = ARG(0) != 0;
     ARG(0) = c->r[16];
     if (fits) {
-        c->r[5] = c->r[23]; c->r[6] = c->r[17];
+        ARG(1) = c->r[23]; ARG(2) = c->r[17];
         hle_sceIoRead(c);
     }
     ARG(0) = c->r[16]; hle_sceIoClose(c);
-    c->r[5] = 0x08A01DB8u;
+    ARG(1) = 0x08A01DB8u;
     ARG(0) = c->r[22];
     f_089F31AC(c);
-    ARG(0) = path; c->r[5] = c->r[21]; c->r[6] = 0;
+    ARG(0) = path; ARG(1) = c->r[21]; ARG(2) = 0;
     hle_sceIoOpen(c);
     c->r[16] = c->r[2];
-    c->r[7] = c->r[19];
+    ARG(3) = c->r[19];
     if ((int32_t)c->r[16] < 0) { f_089E298C(c); return; }
-    ARG(0) = c->r[16]; c->r[6] = c->r[18]; c->r[8] = 2;
+    ARG(0) = c->r[16]; ARG(2) = c->r[18]; c->r[8] = 2;
     hle_sceIoLseek(c);
     c->r[17] = c->r[2];
-    c->r[7] = c->r[19]; ARG(0) = c->r[16]; c->r[6] = c->r[18]; c->r[8] = 0;
+    ARG(3) = c->r[19]; ARG(0) = c->r[16]; ARG(2) = c->r[18]; c->r[8] = 0;
     hle_sceIoLseek(c);
     ARG(0) = 0x08ACCEB0u;
     c->r[30] = ((uint32_t)slot << 3) + 0x08ACCEB0u;
     ARG(0) = *W(c->r[30] + 4);
     ARG(0) = (int32_t)c->r[17] < (int32_t)ARG(0);
-    if (ARG(0) != 0) { c->r[5] = *W(c->r[30]); f_089E29F4(c); return; }
+    if (ARG(0) != 0) { ARG(1) = *W(c->r[30]); f_089E29F4(c); return; }
     ARG(0) = c->r[16]; hle_sceIoClose(c);
     c->r[8] = *W(sp + 164);
     ARG(0) = *W(c->r[23] + 24);
-    c->r[7] = *W(sp + 160);
-    c->r[16] = c->r[8] + ARG(0) + c->r[7];
-    c->r[5] = *W(c->r[16] + 20);
-    c->r[6] = *W(c->r[16] + 16);
+    ARG(3) = *W(sp + 160);
+    c->r[16] = c->r[8] + ARG(0) + ARG(3);
+    ARG(1) = *W(c->r[16] + 20);
+    ARG(2) = *W(c->r[16] + 16);
     ARG(0) = 0;
-    c->r[5] = c->r[5] - c->r[6] + 1;
-    *W(c->r[23] + 4096) = c->r[5];
-    c->r[23] = c->r[5];
-    c->r[5] = (int32_t)ARG(0) < (int32_t)c->r[23];
-    int any = c->r[5] != 0;
-    c->r[5] = c->r[16] + 0x20;
+    ARG(1) = ARG(1) - ARG(2) + 1;
+    *W(c->r[23] + 4096) = ARG(1);
+    c->r[23] = ARG(1);
+    ARG(1) = (int32_t)ARG(0) < (int32_t)c->r[23];
+    int any = ARG(1) != 0;
+    ARG(1) = c->r[16] + 0x20;
     if (any) {
-        c->r[6] = c->r[8] + c->r[7];
+        ARG(2) = c->r[8] + ARG(3);
         do {
-            c->r[7] = *W(c->r[16] + 8);
-            int64_t m = (int64_t)(int32_t)c->r[7] * (int32_t)ARG(0);
+            ARG(3) = *W(c->r[16] + 8);
+            int64_t m = (int64_t)(int32_t)ARG(3) * (int32_t)ARG(0);
             c->lo = (uint32_t)m; c->hi = (uint32_t)((uint64_t)m >> 32);
             ARG(0)++;
-            c->r[7] = (int32_t)ARG(0) < (int32_t)c->r[23];
-            c->r[8] = c->r[5] + c->lo;
-            *W(c->r[6] + 4100) = c->r[8];
-            c->r[6] += 4;
-        } while (c->r[7] != 0);
+            ARG(3) = (int32_t)ARG(0) < (int32_t)c->r[23];
+            c->r[8] = ARG(1) + c->lo;
+            *W(ARG(2) + 4100) = c->r[8];
+            ARG(2) += 4;
+        } while (ARG(3) != 0);
     }
 out:
     c->r[2] = 0;
@@ -736,4 +730,20 @@ e_089E1F14:
 SFA_FUNC(089E1E64, sound_banks_release) { bank_release_run(c, 0); }
 
 SFA_FUNC(089E1F14, bank_release_loop) { bank_release_run(c, 1); }
+
+
+
+SFA_FUNC(089E1D94, answer_0_089E1D94) { RETURN(0); }
+
+SFA_FUNC(089E1F70, answer_0_089E1F70) { RETURN(0); }
+
+/* (record): +0 = 0, 0 back. */
+SFA_FUNC(089E1E40, clear_word_answer_0) { *W(ARG(0)) = 0; RETURN(0); }
+
+/* (record, a, b, c, d): +4 / +8 / +12 / +16 = a / b / c / d, 0 back. */
+SFA_FUNC(089E1D9C, set_4_to_16) {
+    gaddr r = ARG(0);
+    *W(r + 4) = ARG(1); *W(r + 8) = ARG(2); *W(r + 12) = ARG(3); *W(r + 16) = c->r[8];
+    RETURN(0);
+}
 

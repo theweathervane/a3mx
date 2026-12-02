@@ -34,8 +34,8 @@ By area (instructions):
   system: C library, sound, OS glue      [██████████] 100.00%  16,977 / 16,977
 
 Readable pass (functions):
-  readable C (no register code)          [██████░░░░]  67.18%  9,997 / 14,881
-  in named files (not object/batch_*)    [████████░░]  87.90%  13,080 / 14,881
+  readable C (no register code)          [██████░░░░]  67.91%  10,105 / 14,881
+  in named files (not object/batch_*)    [██████████] 100.00%  14,881 / 14,881
 ```
 <!-- progress:end -->
 

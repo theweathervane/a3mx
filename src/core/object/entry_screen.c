@@ -197,7 +197,7 @@ SFA_FUNC(088CE5F0, count_bits_c) { count_bits(c); }
 
 
 static void frame_s0_out(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -698,4 +698,9 @@ check:
     c->r[31] = *W(c->r[29] + 28);
     c->r[29] += 0x20;
 }
+
+
+#include "step.h"
+
+SFA_FUNC(088CE544, step_088CE544) { run_step(c, *B(ARG(0) + 4), 0x08A3C9ACu, 5, 0x088CE56Cu); }
 

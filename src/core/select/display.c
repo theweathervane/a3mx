@@ -45,3 +45,14 @@ SFA_FUNC_WRAPPED(088A81FC, game_select_task_088A81FC, selectscreen_own_side) {  
     *H(task + T_COUNTER) = n < 2560 ? (uint16_t)n : 0;
     KIND(0x08A2BC00u);
 }
+
+#include "../guest_mem.h"
+
+/* ---------------------------------------------------------------- counters */
+static void inc8(gaddr a) { *B(a) = (uint8_t)(*B(a) + 1); }
+
+/* (object): +4 counted on (the next step). */
+SFA_FUNC(08899AB8, step_on_4_a) { inc8(ARG(0) + 4); }
+
+SFA_FUNC(0889A800, step_on_4_86) { gaddr o = ARG(0); inc8(o + 4); *H(o + 86) = 8; }
+

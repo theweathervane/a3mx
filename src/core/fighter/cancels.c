@@ -90,3 +90,23 @@ SFA_FUNC(0886C8F4, special_check_11) {
     if (CALL3(f_0886C164, fighter, 1, 1) == 0) { RETURN(0); return; }
     RETURN(CALL3(f_0886C08C, fighter, 1, 1));
 }
+
+
+void f_08862DF8(Cpu *c);
+
+/* (fighter): the character's routine +96 (a human) or +100 (the CPU), then kept on the screen unless
+   +135 is set. */
+SFA_FUNC(0885EACC, fighter_routine_by_cpu) {
+    gaddr f = ARG(0), s16 = c->r[16];
+    gaddr table = *W(f + 416);
+    uint32_t fn = *W(table + (S8(f + 373) != 0 ? 100 : 96));
+    c->r[29] -= 0x20;
+    c->r[16] = f;
+    c->r[4] = f; c->r[5] = fn;
+    rt_call_indirect(c, fn);
+    c->r[4] = (uint32_t)(int32_t)S8(f + 135);
+    if (S8(f + 135) == 0) { c->r[4] = f; f_08862DF8(c); }
+    c->r[29] += 0x20;
+    c->r[16] = s16;
+}
+

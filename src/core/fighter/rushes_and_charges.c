@@ -458,7 +458,7 @@ void f_0886469C(Cpu *c);
 void f_0898B0C8(Cpu *c);
 
 static void frame_s0_out(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -485,7 +485,7 @@ void f_088616EC(Cpu *c);
 void f_0886CA2C(Cpu *c);
 
 static void frame_s0_out_tails444(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -514,7 +514,7 @@ void f_0886B144(Cpu *c);
 void f_0896A34C(Cpu *c);
 
 static void frame_s0_out_tails445(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -569,7 +569,7 @@ void f_0886469C(Cpu *c);
 void f_0898B0F0(Cpu *c);
 
 static void frame_s0_out_tails446(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -596,7 +596,7 @@ void f_08861848(Cpu *c);
 void f_0886A6D4(Cpu *c);
 
 static void frame_s0_out_tails458(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -641,7 +641,7 @@ void f_0898B0C8(Cpu *c);
 void f_0898C640(Cpu *c);
 
 static void frame_s0_out_tails465(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -803,4 +803,47 @@ static void hit_launch(Cpu *c, uint32_t vx, uint32_t vy, uint32_t act, uint32_t 
 }
 
 SFA_FUNC(088F369C, hit_launch_18) { hit_launch(c, 0xB0000, 0xA0000, 0x18, 0x088F36E8u, 0x088F3708u, 0x088F3710u); }
+
+
+#include "../object/step.h"
+
+void f_08861848(Cpu *c);
+void f_0886469C(Cpu *c);
+void f_0886A530(Cpu *c);
+void f_0886DB2C(Cpu *c);
+
+static void call1(Cpu *c, gaddr o, void (*fn)(Cpu *), uint32_t back) { ARG(0) = o; c->r[31] = back; fn(c); }
+
+static void enter(Cpu *c, gaddr o, uint32_t sv[2]) {
+    sv[0] = c->r[16]; sv[1] = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1];
+    c->r[16] = o;
+}
+
+static void leave(Cpu *c, const uint32_t sv[2]) { c->r[16] = sv[0]; c->r[31] = sv[1]; c->r[29] += 0x20; }
+
+static int ended(gaddr o) { return S8(o + 75) < 0; }
+
+/* Ended: 0x0886A530 and standing; else 0x0886DB2C and ticked. */
+static void end_a530_db2c(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b3, uint32_t b4) {
+    gaddr o = ARG(0); uint32_t sv[2];
+    enter(c, o, sv);
+    if (ended(o)) { call1(c, o, f_0886A530, b1); call1(c, o, f_0886469C, b2); }
+    else { call1(c, o, f_0886DB2C, b3); call1(c, o, f_08861848, b4); }
+    leave(c, sv);
+}
+
+/* Ended: standing; else 0x0886DB2C and ticked. */
+static void end_db2c(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b3) {
+    gaddr o = ARG(0); uint32_t sv[2];
+    enter(c, o, sv);
+    if (ended(o)) call1(c, o, f_0886469C, b1);
+    else { call1(c, o, f_0886DB2C, b2); call1(c, o, f_08861848, b3); }
+    leave(c, sv);
+}
+
+SFA_FUNC(088F364C, move_end_a530_or_db2c_364c) { end_a530_db2c(c, 0x088F366Cu, 0x088F3674u, 0x088F3684u, 0x088F368Cu); }
+
+SFA_FUNC(089689D4, move_end_or_db2c_89d4) { end_db2c(c, 0x089689F4u, 0x08968A04u, 0x08968A0Cu); }
 

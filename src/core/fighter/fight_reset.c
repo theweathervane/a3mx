@@ -331,3 +331,78 @@ SFA_FUNC(0884A1EC, set_both_sides) {
     c->r[29] += 0x20;
 }
 
+
+
+void f_08821368(Cpu *c);
+void f_088BE334(Cpu *c);
+void f_088BE36C(Cpu *c);
+
+/* (fighter): a random character (0x088BE334, not the one last picked for its side at 0x09525DEC) and
+   its ISM (+386: at random for 4 / 6, -1 for 0x12 / 0x14, else one of eight not the side's last at
+   0x09525DEE); +376 / +449 = 2 * (ISM + 1). */
+SFA_FUNC(088BE210, random_character_and_ism) {
+    gaddr f = ARG(0);
+    gaddr s[4] = { c->r[16], c->r[17], c->r[18], c->r[19] };
+    int32_t side = S8(f + 337);
+    *B(f + 376) = 2;
+    c->r[29] -= 0x20;
+    c->r[16] = f; c->r[19] = 0x09525DECu;
+    f_088BE334(c);
+    gaddr last_ch = 0x09525DECu + (uint32_t)side, last_ism = 0x09525DEEu + (uint32_t)side;
+    c->r[18] = last_ch; c->r[17] = last_ism;
+    uint32_t ch = c->r[2];
+    if ((uint32_t)(int32_t)S8(last_ch) == ch) { f_088BE334(c); ch = c->r[2]; }
+    *B(f + 338) = (uint8_t)ch;
+    *B(last_ch) = (uint8_t)ch;
+    int32_t k = S8(f + 338);
+    if (k == 4 || k == 6) {
+        f_08821368(c);
+        uint32_t v = c->r[2] & 1;
+        *B(last_ism) = (uint8_t)v;
+        *B(f + 386) = (uint8_t)v;
+    } else if (k == 0x12 || k == 0x14) {
+        *B(last_ism) = 0xFF;
+        *B(f + 386) = 0xFF;
+    } else {
+        f_088BE36C(c);
+        uint32_t v = c->r[2];
+        if ((uint32_t)(int32_t)S8(last_ism) == v) { f_088BE36C(c); v = c->r[2]; }
+        *B(f + 386) = (uint8_t)v;
+        *B(last_ism) = (uint8_t)v;
+    }
+    uint32_t mark = ((uint32_t)(S8(f + 386) + 1)) << 1;
+    *B(f + 376) = (uint8_t)mark;
+    *B(f + 449) = (uint8_t)mark;
+    c->r[29] += 0x20;
+    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2]; c->r[19] = s[3];
+}
+
+
+
+/* (): the timed list at 0x08B0284C: once GAME +14 reaches the time of entry +6 in its table, +0 takes
+   the entry's value, +2 - +5 are cleared and +6 moves on. */
+static void timed_list(gaddr table) {
+    gaddr l = 0x08B0284Cu;
+    uint16_t n = *H(l + 6);
+    gaddr e = table + (uint32_t)(int16_t)n * 8;
+    if (S16(GAME + 14) < S16(e)) return;
+    *H(l) = (uint16_t)S16(e + 4);
+    *B(l + 2) = 0; *B(l + 3) = 0; *B(l + 4) = 0; *B(l + 5) = 0;
+    *H(l + 6) = (uint16_t)(n + 1);
+}
+
+SFA_FUNC(088B3040, timed_list_6EFC) { (void)c; timed_list(0x08A36EFCu); }
+
+SFA_FUNC(088B30A8, timed_list_6F0C) { (void)c; timed_list(0x08A36F0Cu); }
+
+
+
+/* (?): the CPU's search for BATTLE + 22 in 0x08A13867 (it is always there), then 0x0950FF7C and
+   GAME + 48 = 2. */
+SFA_FUNC(0884A210, mark_2_after_search) {
+    uint32_t want = (uint32_t)(int32_t)S8(BATTLE + 22);
+    for (uint32_t i = 0; want != *B(0x08A13867u + i); i++) { }
+    *B(0x0950FF60u + 28) = 2;
+    *B(GAME + 48) = 2;
+}
+

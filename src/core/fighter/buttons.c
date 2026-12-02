@@ -400,3 +400,284 @@ SFA_FUNC(0882BD74, score_record) {
     c->r[29] += 0x20;
 }
 
+
+
+void f_0886A2F4(Cpu *c);
+void f_0886A9FC(Cpu *c);
+
+/* (fighter, throw n): a throw whatever the opponent's state: the opponent picked (mode 0), unless its
+   +296 entry's +5 is set or it is held (+573), thrown by 0x0886A9FC; else 0. */
+SFA_FUNC(0886A66C, throw_any_state) {
+    gaddr o = ARG(0); uint32_t n = ARG(1);
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = s0; *W(c->r[29] + 20) = s1;
+    c->r[16] = n; c->r[17] = o;
+    *W(c->r[29] + 24) = ra;
+    ARG(0) = o; ARG(1) = 0; f_0886A2F4(c);
+    gaddr p = *W(o + 92);
+    if (*B(*W(p + 296) + 5) != 0 || S8(p + 573) != 0) c->r[2] = 0;
+    else { ARG(0) = o; ARG(1) = p; ARG(2) = n; f_0886A9FC(c); }
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+
+
+void f_0882BB68(Cpu *c);
+void f_088D5E44(Cpu *c);
+void f_0882BB68(Cpu *c);
+
+/* (game, a1): 0 while 0x088D5E44 says so, else whether a pad pressed one of mask. */
+static void pressed_mask(Cpu *c, uint32_t mask, uint32_t b1, uint32_t b2) {
+    gaddr g = ARG(0); uint32_t a1 = ARG(1);
+    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 16) = s0; *W(sp + 20) = s1;
+    c->r[16] = a1; c->r[17] = g;
+    *W(sp + 24) = s2; *W(sp + 28) = ra;
+    c->r[18] = 0;
+    c->r[31] = b1; f_088D5E44(c);
+    ARG(2) = mask;
+    if (c->r[2] == 0) {
+        ARG(0) = g; ARG(1) = a1; c->r[31] = b2; f_0882BB68(c);
+        c->r[18] = c->r[2];
+    }
+    c->r[2] = c->r[18];
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+/* (game, a1, fighter): 1 when the fighter's player (+337) is in the game's set (+57) and its pad (by +775
+   from 0x08A0EF10) has pressed one of 0x83F0. */
+SFA_FUNC(0882BCB0, slot_pressed) {
+    gaddr g = ARG(0), f = ARG(2);
+    int32_t k = S8(f + 337);
+    c->r[2] = 0;
+    if ((S8(g + 57) & (1 << (k & 31))) == 0) return;
+    int32_t i = S8(f + 775);
+    if (i < 0) return;
+    gaddr pad = *W(0x08A0EF10u + ((uint32_t)i << 2));
+    if (*W(pad + 12) & 0x83F0) c->r[2] = 1;
+}
+
+/* (game, a1, mask): 1 when a pad pressed one of `mask`: both pads (0x08E75BA0 +12 / +56) when 0x088D5E44
+   says so and +146 is set, else the pads the game's +57 bits 0 / 1 name. (Mode 0xD has a branch for mode
+   0x13 that can never be taken: it would ask 0x0882BCB0 for the four slots at 0x092E3EA0.) A 0x30 frame
+   keeping s0..s3. */
+SFA_FUNC(0882BB68, pads_pressed) {
+    gaddr g = ARG(0); uint32_t a1 = ARG(1), mask = ARG(2) & 0xFFFF;
+    uint32_t sv[4] = { c->r[16], c->r[17], c->r[18], c->r[19] };
+    uint32_t ra = c->r[31];
+    c->r[29] -= 0x30;
+    gaddr sp = c->r[29];
+    *W(sp + 24) = sv[2]; *W(sp + 20) = sv[1]; *W(sp + 16) = sv[0]; *W(sp + 28) = sv[3]; *W(sp + 32) = ra;
+    c->r[18] = g; c->r[17] = mask; c->r[16] = 0; c->r[19] = a1;
+    int32_t m = S8(g + 114);
+    ARG(0) = (uint32_t)m;
+    if (m == 0xD) { ARG(1) = 0x13; ARG(2) = 0x092E0000u; } else ARG(2) = 0xD;
+    f_088D5E44(c);
+    const gaddr pads = 0x08E75BA0u;
+    uint32_t hit = 0;
+    if (c->r[2] != 0 && S8(g + 146) != 0) {
+        if (*W(pads + 12) & mask) hit = 1;
+        if (*W(pads + 56) & mask) hit = 1;
+    } else {
+        int32_t fl = S8(g + 57);
+        c->r[18] = (uint32_t)fl;
+        if ((fl & 1) && (*W(pads + 12) & mask)) hit = 1;
+        if ((fl & 2) && (*W(pads + 56) & mask)) hit = 1;
+    }
+    c->r[2] = hit;
+    c->r[16] = sv[0]; c->r[17] = sv[1]; c->r[18] = sv[2]; c->r[19] = sv[3];
+    c->r[31] = ra; c->r[29] += 0x30;
+}
+
+SFA_FUNC(0882BB10, menu_pressed_b) { pressed_mask(c, 0x83F0, 0x0882BB34u, 0x0882BB48u); }
+
+
+
+void f_0886A2F4(Cpu *c);
+void f_0886A3FC(Cpu *c);
+void f_0886A540(Cpu *c);
+void f_0886A9FC(Cpu *c);
+void f_0886AAE8(Cpu *c);
+void f_08873BF0(Cpu *c);
+void f_0886A2F4(Cpu *c); void f_0886A3FC(Cpu *c); void f_0886A540(Cpu *c);
+
+/* (fighter, a, b, mode): +92 = a or b: one with no vitality left (+112 below zero) loses; mode 0 takes the
+   one on the ground (+73 clear) when the other is in the air, mode 1 the one in the air; otherwise the
+   nearer of the two in front (by +18 against the facing +697), else the other. */
+SFA_FUNC(0886A3FC, pick_opponent) {
+    gaddr o = ARG(0), a = ARG(1), b = ARG(2); uint32_t mode = ARG(3);
+    int32_t ha = S16(a + 112);
+    if (ha < 0) { *W(o + 92) = b; return; }
+    if (S16(b + 112) < 0) { *W(o + 92) = a; return; }
+    if (mode == 0) {
+        if (S8(a + 73) != 0) { *W(o + 92) = b; return; }
+        if (S8(b + 73) != 0) { *W(o + 92) = a; return; }
+    } else if (mode == 1) {
+        if (S8(a + 73) == 0) { *W(o + 92) = b; return; }
+        if (S8(b + 73) == 0) { *W(o + 92) = a; return; }
+    }
+    int32_t x = S16(o + 18);
+    int32_t da = (int16_t)(x - S16(a + 18)), db = (int16_t)(x - S16(b + 18));
+    if (S8(o + 697) == 0) {
+        if (da < 0) *W(o + 92) = b;
+        else if (db < 0) *W(o + 92) = a;
+        else *W(o + 92) = da < db ? a : b;
+    } else {
+        if (da > 0) *W(o + 92) = b;
+        else if (db > 0) *W(o + 92) = a;
+        else *W(o + 92) = db < da ? a : b;
+    }
+}
+
+/* (fighter, mode): outside round modes 0xF, 0x13, 7 with 0x092E1277 at 5 and 0x10 with 0x092E12C7 at 3,
+   by the team size (0x092E1260): with 1 or 2 the fighters without +337 bit 1 pick from 0x092E47D0 /
+   0x092E4C68, with 3 those with it from 0x092E3EA0 / 0x092E4338. */
+SFA_FUNC(0886A2F4, pick_opponent_team) {
+    gaddr o = ARG(0); uint32_t mode = ARG(1);
+    uint32_t ra = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = ra;
+    int32_t m = S8(0x08E75910u + 114);
+    const gaddr g = 0x092E1228u;
+    int skip = m == 0xF || (m == 7 && S8(g + 79) == 5) || m == 0x13 || (m == 0x10 && S8(g + 159) == 3);
+    if (!skip) {
+        int32_t n = S16(g + 56);
+        int bit = (S8(o + 337) & 2) != 0;
+        if (n > 0 && n < 3 && !bit) {
+            ARG(0) = o; ARG(1) = 0x092E47D0u; ARG(2) = 0x092E4C68u; ARG(3) = mode;
+            f_0886A3FC(c);
+        } else if (n == 3 && bit) {
+            ARG(0) = o; ARG(1) = 0x092E3EA0u; ARG(2) = 0x092E4338u; ARG(3) = mode;
+            f_0886A3FC(c);
+        }
+    }
+    c->r[31] = ra; c->r[29] += 0x20;
+}
+
+/* (fighter, throw n): an air throw: in the air (+80), with +251 or the game not paused (0x092E1236), the
+   opponent picked (mode 2) still standing and not held (+573), its box (+256) open and it in the air but
+   neither held (+135) nor with box +3 clear; then 0x08873BF0 on the throw's entry (+224 + 32 n) and the
+   box's (+220 + 8 x box +3) decides and 0x0886AAE8 throws. 1 when it does. */
+SFA_FUNC(0886A540, air_throw) {
+    gaddr o = ARG(0); uint32_t n = ARG(1);
+    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 20) = s1; c->r[17] = o;
+    *W(sp + 16) = s0; *W(sp + 24) = s2; *W(sp + 28) = ra;
+    c->r[16] = n;
+    uint32_t ok = 0;
+    if (S8(o + 80) == 0) goto out;
+    if (S8(o + 251) == 0 && S8(0x092E1228u + 14) != 0) goto out;
+    ARG(0) = o; ARG(1) = 2; f_0886A2F4(c);
+    {
+        gaddr p = *W(o + 92);
+        c->r[18] = p;
+        if (S16(p + 112) < 0 || S8(p + 573) != 0) goto out;
+        gaddr q = *W(p + 256);
+        if (*B(q) == 0 && *B(q + 1) == 0 && *B(q + 2) == 0) goto out;
+        uint32_t k = *B(q + 3);
+        if ((S8(p + 73) | S8(p + 135)) != 0 || k == 0) goto out;
+        gaddr e = *W(o + 224) + (n << 5);
+        c->r[16] = e;
+        ARG(0) = o; ARG(1) = p; ARG(2) = e; ARG(3) = *W(p + 220) + (k << 3);
+        f_08873BF0(c);
+        if (c->r[2] == 0) goto out;
+        ARG(0) = o; ARG(1) = p; ARG(2) = e; f_0886AAE8(c);
+        ok = 1;
+    }
+out:
+    c->r[2] = ok;
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+/* (fighter, throw n): a throw: in the air only from a special state (1 / 0 / 7) as an air throw; on the
+   ground the opponent picked (mode 0), not thrown (+543) or held (+573), in state 1 with +5 0 or 2, or held
+   by +816, or state 1 / 1 in step 6, is thrown by 0x0886A9FC (its result); else 0. */
+SFA_FUNC(0886A6D4, throw_check) {
+    gaddr o = ARG(0); uint32_t n = ARG(1);
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 20) = s1; c->r[17] = o;
+    *W(sp + 16) = s0; *W(sp + 24) = ra;
+    c->r[16] = n;
+    if (S8(o + 80) != 0) {
+        if (*B(o + 4) == 1 && *B(o + 5) == 0 && *B(o + 6) == 7) { ARG(0) = o; ARG(1) = n; f_0886A540(c); }
+        else c->r[2] = 0;
+        goto out;
+    }
+    ARG(0) = o; ARG(1) = 0; f_0886A2F4(c);
+    {
+        gaddr p = *W(o + 92);
+        if ((S8(p + 543) | S8(p + 573)) != 0) { c->r[2] = 0; goto out; }
+        uint32_t a4 = *B(p + 4), a5 = *B(p + 5);
+        uint32_t back;
+        if (a4 == 1 && a5 == 2) back = 0x0886A840u;
+        else if (a4 == 1 && a5 == 0) back = 0x0886A81Cu;
+        else if (*W(p + 816) != 0) back = 0x0886A7FCu;
+        else if (a4 != 1 || a5 != 1) { c->r[2] = 0; goto out; }
+        else if (*B(p + 116) == 6) back = 0x0886A87Cu;
+        else { c->r[2] = 0; goto out; }
+        ARG(0) = o; ARG(1) = p; ARG(2) = n; c->r[31] = back; f_0886A9FC(c);
+    }
+out:
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+
+/* (fighter, other): a level 1 - 2: 1 for +47 = 3; with +137, 2 from the other's +9 = 70; without,
+   from 0x08A0EF1C by the other's +9 over 60. */
+SFA_FUNC(0882BD04, fighter_level_by_9) {
+    gaddr f = ARG(0), g = ARG(1);
+    int32_t a = S8(f + 137), b = S8(f + 47);
+    if (b == 3) { RETURN(1); return; }
+    int32_t v = S8(g + 9);
+    if (a != 0) { RETURN(v < 70 ? 1 : 2); return; }
+    v -= 60;
+    RETURN(v <= 0 ? 1 : (uint32_t)(int32_t)S8(0x08A0EF1Cu + (uint32_t)v));
+}
+
+/* (fighter): the input (+248) recorded at +378 + (+374) - 1; 0x40 counts +436 and the direction kind
+   (0x08A195B0) counts its own +433 slot, both up to 99. */
+SFA_FUNC(088636D8, fighter_record_input) {
+    gaddr f = ARG(0);
+    int32_t i = S8(f + 374), v = S8(f + 248);
+    *B(f + 0x17A + (uint32_t)(i - 1)) = (uint8_t)v;
+    if (v & 0x40) {
+        int32_t n = S8(f + 436);
+        if (n < 99) *B(f + 436) = (uint8_t)(n + 1);
+    }
+    int32_t t = S8(0x08A195B0u + (uint32_t)(v & 0xF));
+    if (t < 0) return;
+    gaddr q = f + (uint32_t)t;
+    int32_t n = S8(q + 433);
+    if (n < 99) *B(q + 433) = (uint8_t)(n + 1);
+}
+
+/* (fighter, counter, mask, wait, need): a press in the mask (+760 bits 0x3F0) counts the counter's +1
+   and reloads its wait; reaching `need` gives 1. Without a press the wait runs down and clears the count. */
+SFA_FUNC(08869B70, fighter_press_count) {
+    gaddr f = ARG(0), p = ARG(1);
+    uint32_t mask = ARG(2) & 0xFFFF, wait = ARG(3) & 0xFFFF, need = c->r[8] & 0xFFFF;
+    c->r[4] = need; c->r[6] = wait;
+    if ((*H(f + 760) & 0x3F0 & mask) != 0) {
+        *B(p) = (uint8_t)wait;
+        *B(p + 1) = (uint8_t)(*B(p + 1) + 1);
+        if ((int32_t)*B(p + 1) >= (int32_t)need) { *B(p + 1) = (uint8_t)need; RETURN(1); return; }
+    } else {
+        uint8_t n = (uint8_t)(*B(p) - 1);
+        *B(p) = n;
+        if (n == 0) { *B(p) = (uint8_t)wait; *B(p + 1) = 0; }
+    }
+    RETURN(0);
+}
+
+
+
+/* (fighter): its opponent's (+92) +543 = 5. */
+SFA_FUNC(0886A530, opponent_543_5) { *B(*W(ARG(0) + 92) + 543) = 5; }
+

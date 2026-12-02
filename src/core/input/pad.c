@@ -202,3 +202,8 @@ out:
     c->r[29] += 0x30;
 }
 
+
+
+/* (v): the byte at 0x08AD8FE4 = v != 0. */
+SFA_FUNC(088051A0, set_08AD8FE4_flag) { *B(0x08AD8FE4u) = ARG(0) != 0; }
+

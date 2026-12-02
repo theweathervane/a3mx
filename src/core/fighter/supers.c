@@ -603,3 +603,20 @@ SFA_FUNC(08906620, steps_1_0_7_5_owner_1b) {
     frame_out_tails455(c);
 }
 
+
+#include "../object/step.h"
+
+SFA_FUNC(08926580, step_08926580) { run_step(c, (uint32_t)S8(ARG(0) + 236), 0x08A6A398u, 5, 0x089265A8u); }
+
+SFA_FUNC(0899B648, step_0899B648) { run_step(c, (uint32_t)S8(ARG(0) + 236), 0x08A9ADA4u, 5, 0x0899B670u); }
+
+SFA_FUNC(089B1130, step_089B1130) { run_step(c, (uint32_t)S8(ARG(0) + 236), 0x08AA3BECu, 5, 0x089B1158u); }
+
+
+
+/* (object): +0x358, +0x35C, +0x368, +0x36C cleared. */
+SFA_FUNC(0899B624, clear_358_36C) {
+    gaddr o = ARG(0);
+    *W(o + 0x358) = 0; *W(o + 0x35C) = 0; *W(o + 0x368) = 0; *W(o + 0x36C) = 0;
+}
+

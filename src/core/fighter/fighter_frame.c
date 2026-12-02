@@ -1499,3 +1499,423 @@ SFA_FUNC(0884A988, demo_pad_tail) {
     c->r[29] += 0x40;
 }
 
+
+
+void f_08876894(Cpu *c);
+
+/* (fighter): +74 counts the frame down; at 0 the next record (+28) is +6 records on (ten bytes each),
+   or with flag 0x40 +75 = 0xFF and it stays. */
+SFA_FUNC(088768F0, fighter_next_frame) {
+    gaddr f = ARG(0), s16 = c->r[16];
+    c->r[29] -= 0x20;
+    c->r[16] = f;
+    int32_t n = S8(f + 74) - 1;
+    *B(f + 74) = (uint8_t)n;
+    if ((int8_t)n == 0) {
+        gaddr r = *W(f + 28);
+        int32_t fl = S8(r + 1);
+        if (fl & 0x40) {
+            *B(f + 75) = 0xFF;
+        } else {
+            int32_t s = S16(r + 6);
+            *W(f + 28) = r + (uint32_t)(s * 10);
+            c->r[4] = f; c->r[5] = (uint32_t)(fl & 0x80); c->r[6] = (uint32_t)(s * 10); c->r[7] = (uint32_t)(s * 9);
+            f_08876894(c);
+            *W(f + 152) = 1;
+        }
+    }
+    c->r[29] += 0x20;
+    c->r[16] = s16;
+}
+
+
+
+/* (fighter): its frame's record (+28): +296 = +356 + 12 * the record's +8; +74 - +77 its first four
+   bytes; +256 / +204 = +200 + 4 * the first byte at +296. */
+SFA_FUNC(08876894, fighter_frame_record) {
+    gaddr f = ARG(0);
+    gaddr r = *W(f + 28);
+    gaddr e = *W(f + 356) + (uint32_t)*H(r + 8) * 12;
+    *W(f + 296) = e;
+    *B(f + 74) = *B(r);
+    *B(f + 75) = *B(r + 1);
+    *B(f + 76) = *B(r + 2);
+    *B(f + 77) = *B(r + 3);
+    gaddr q = *W(f + 200) + (uint32_t)*B(e) * 4;
+    *W(f + 256) = q;
+    *W(f + 204) = q;
+}
+
+
+SFA_FUNC(08864BB0, set_14_2) { *B(ARG(0) + 14) = 2; }
+
+SFA_FUNC(08864BBC, set_24_7) { *H(ARG(0) + 24) = 7; }
+
+/* (a, b): the words at a and b swapped. */
+SFA_FUNC(0886D860, swap_words) { gaddr a = ARG(0), b = ARG(1); uint32_t x = *W(a), y = *W(b); *W(b) = x; *W(a) = y; }
+
+/* (fighter): +580 / +292 from its routine table (+416)'s +32 / +144. */
+SFA_FUNC(08864B98, table_32_144) {
+    gaddr f = ARG(0), t = *W(f + 416);
+    *W(f + 580) = *W(t + 32);
+    *W(f + 292) = *W(t + 144);
+}
+
+
+
+void f_089F3430(Cpu *c);
+
+/* (f, buttons): the buttons a fighter is given this frame, with the eight shortcut buttons (bits
+   4 to 9, 14 and 15) each replaced by what the player has set for it (the eight halfwords at
+   0x09525D88): below 15 a fixed set of buttons (the table at 0x08A13870, copied into the frame),
+   from 15 one of the character's 24 or fewer moves (8 bytes each in the list at 0x08A1B3F8 for
+   the character, as many as 0x08A1B4A0 says), from 39 one of its second list (0x08A1B4F4,
+   0x08A1B59C). What each shortcut is set to is kept in the fighter from +1150. The result, with
+   the four directions as given, goes to the fighter's +752 and +764. A 0x40 frame keeping s0,
+   s1. */
+SFA_FUNC(0884A2D0, shortcut_buttons) {
+    gaddr f = ARG(0);
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x40;
+    gaddr sp = c->r[29];
+    *W(sp + 48) = s0; *W(sp + 52) = s1;
+    uint32_t buttons = ARG(1) & 0xFFFF;
+    c->r[17] = buttons;
+    c->r[16] = f;
+    *W(sp + 56) = ra;
+    ARG(0) = sp + 0x10; ARG(1) = 0x08A13870u; ARG(2) = 0x1E;
+    c->r[31] = 0x0884A2FCu; f_089F3430(c);
+    uint32_t ch = (uint32_t)S8(f + 338);
+    gaddr moves = *W(0x08A1B3F8u + ch * 4);
+    int32_t n_moves = *H(0x08A1B4A0u + ch * 2);
+    gaddr moves2 = *W(0x08A1B4F4u + ch * 4);
+    int32_t n_moves2 = *H(0x08A1B59Cu + ch * 2);
+    ARG(0) = moves; ARG(1) = (uint32_t)n_moves; ARG(2) = moves2; ARG(3) = (uint32_t)n_moves2;
+    static const uint16_t from[8] = { 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x4000, 0x8000 };
+    uint32_t pressed = 0;
+    for (int i = 0; i < 8; i++) if (buttons & from[i]) pressed |= 1u << i;
+    c->r[9] = pressed;
+    uint32_t out = 0;
+    for (uint32_t i = 0; i < 8; i++) {
+        if ((pressed & (1u << i)) == 0) continue;
+        uint32_t set = *H(0x09525D88u + 2 * i);
+        if ((int32_t)set < 15) {
+            out |= *H(sp + 16 + 2 * set);
+        } else {
+            uint32_t m = (set - 15) & 0xFFFF;
+            if ((int32_t)m < 24) {
+                if ((int32_t)m < n_moves) out |= *H(moves + m * 8);
+            } else {
+                m = (m - 24) & 0xFFFF;
+                if ((int32_t)m < n_moves2) out |= *H(moves2 + m * 8);
+            }
+        }
+        out &= 0xFFFF;
+        *H(f + 2 * i + 1150) = (uint16_t)set;
+    }
+    c->r[8] = out;
+    ARG(0) = (buttons & 0xF) | out;
+    *H(f + 752) = (uint16_t)ARG(0);
+    *H(f + 764) = *H(f + 752);
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x40;
+}
+
+
+void f_08821368(Cpu *c);
+void f_08849DF8(Cpu *c);
+void f_088625C0(Cpu *c);
+
+/* The mark (1, 2 or 7) goes into the fighter's four bits of a's +17. With `ask`, only when the
+   routine at 0x088625C0 says so for the fighter, or the check of the other one does. */
+static void mark(Cpu *c, uint32_t value, int ask, uint32_t back) {
+    gaddr a = c->r[16], f = c->r[17];
+    if (ask) {
+        ARG(0) = f; c->r[31] = back; f_088625C0(c);
+        ARG(0) = a;
+        if (c->r[2] == 0) {
+            ARG(1) = f; ARG(2) = c->r[18];
+            c->r[31] = back + 0x14; f_08849DF8(c);
+            if (c->r[2] == 0) return;
+        }
+    }
+    ARG(0) = (uint32_t)S8(f + 337) << 2;
+    ARG(1) = *B(a + 17);
+    c->r[6] = value;
+    ARG(0) = ARG(1) | (value << (ARG(0) & 31));
+    *B(a + 17) = (uint8_t)ARG(0);
+}
+
+/* (a, f, g, side): by the side's setting in a (+4, and +6 when that is not 6):
+     setting 6: a's +17 is cleared, and only with the fighter holding away (bit 0 of its
+       buttons, turned when its +11 is set) mark 1 or, with its +696 set, mark 2, at once when
+       its +127 is set.
+     kind 0: after the fighter's +272 was set once, a count of 0x3C frames (a's +18 and +19) that
+       starts again while +272 is set; while it runs mark 7; it ends when it runs out with the
+       fighter not in step 1 with +6 other than 2.
+     kind 2: mark 1; kind 3: mark 2 (each at once when the fighter's +127 is set).
+     kind 4: a fighter in step 1 with +6 other than 2 and +117 at 0xFF, with +272 clear, picks
+       mark 1 or 2 by a random bit (kept in its +696); any other fighter gets mark 7 on a
+       random bit.
+     kind 5: mark 7.
+   A 0x30 frame keeping s0..s3. */
+SFA_FUNC(0884AB58, self_acting_marks) {
+    gaddr a = ARG(0), f = ARG(1);
+    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], s3 = c->r[19], ra = c->r[31];
+    c->r[29] -= 0x30;
+    gaddr sp = c->r[29];
+    *W(sp + 16) = s0;
+    c->r[16] = a;
+    gaddr side = a + (ARG(3) & 0xFF);
+    c->r[7] = *B(side + 4);
+    *W(sp + 20) = s1;
+    c->r[8] = 6;
+    c->r[17] = f;
+    *W(sp + 24) = s2; *W(sp + 28) = s3; *W(sp + 32) = ra;
+    c->r[18] = ARG(2);
+    int which = 0; /* 1 or 2: the mark to give, at once when the fighter's +127 is set */
+    if (c->r[7] == 6) {
+        *B(a + 17) = 0;
+        uint32_t held = *H(f + 752);
+        if (*B(f + 11) != 0) held = ~held;
+        if ((held & 3 & 1) != 0) which = S8(f + 696) != 0 ? 2 : 1;
+    } else {
+        uint32_t kind = *B(side + 6);
+        if (kind == 0) {
+            uint32_t on = *B(a + 18);
+            if (on == 0) {
+                if (*W(f + 272) != 0) {
+                    *B(a + 18) = 1;
+                    *B(a + 19) = 0x3C;
+                }
+            } else {
+                uint32_t left = *B(a + 19);
+                if (left != 0) {
+                    *B(a + 19) = (uint8_t)(left - 1);
+                    left = *B(a + 19);
+                }
+                if (left == 0 && (*B(f + 5) != 1 || *B(f + 6) == 2)) {
+                    *B(a + 18) = 0;
+                } else {
+                    if (*W(f + 272) != 0) *B(a + 19) = 0x3C;
+                    mark(c, 7, 1, 0x0884ACD4u);
+                }
+            }
+        } else if (kind == 2) {
+            which = 1;
+        } else if (kind == 3) {
+            which = 2;
+        } else if (kind == 4) {
+            c->r[19] = 1;
+            if (*B(f + 5) == 1 && *B(f + 6) != 2 && *B(f + 117) == 0xFF) {
+                if (*W(f + 272) == 0) {
+                    c->r[31] = 0x0884ADF4u; f_08821368(c);
+                    if ((c->r[2] & 1) == 0) { *B(f + 696) = 1; which = 2; }
+                    else { *B(f + 696) = 0; which = 1; }
+                }
+            } else {
+                c->r[31] = 0x0884AE18u; f_08821368(c);
+                if ((c->r[2] & 1) != 0) mark(c, 7, 1, 0x0884AC18u);
+            }
+        } else if (kind == 5) {
+            mark(c, 7, 1, 0x0884AC18u);
+        }
+    }
+    if (which == 1) mark(c, 1, S8(f + 127) == 0, 0x0884AD24u);
+    else if (which == 2) mark(c, 2, S8(f + 127) == 0, 0x0884AD74u);
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; c->r[29] += 0x30;
+}
+
+
+#define PRACTICE 0x0950FF60u /* the practice mode's state: +5 what the fighter does, +7 a second
+                                choice, +40 the recording's step, +42 its frames left, +44 its
+                                place, +46 whether one is kept, +48 a choice kept in the
+                                fighter's +810, +52 a wait */
+#define TAPE     0x09525888u /* the recorded buttons, a halfword a frame; 0x2000 ends them */
+#define SHOWN    0x08E75C58u /* bit 3: the blinking text is on this frame */
+
+void f_0880A6CC(Cpu *c);
+void f_08828C04(Cpu *c);
+void f_08848728(Cpu *c);
+void f_088487E8(Cpu *c);
+void f_08849DB4(Cpu *c);
+void f_08849E54(Cpu *c);
+void f_08849E9C(Cpu *c);
+void f_08849F44(Cpu *c);
+void f_0884A2D0(Cpu *c);
+void f_0884AB58(Cpu *c);
+void f_08864DFC(Cpu *c);
+
+static void call2_train402(Cpu *c, uint32_t a, uint32_t b, void (*fn)(Cpu *), uint32_t back) {
+    ARG(0) = a; ARG(1) = b; c->r[31] = back; fn(c);
+}
+
+static void call4(Cpu *c, uint32_t a, uint32_t b, uint32_t d, uint32_t e, void (*fn)(Cpu *), uint32_t back) {
+    ARG(0) = a; ARG(1) = b; ARG(2) = d; ARG(3) = e; c->r[31] = back; fn(c);
+}
+
+static void buttons_clear(gaddr f) { *H(f + 362) = 0; *H(f + 752) = 0; *H(f + 764) = 0; }
+
+static void text(Cpu *c, gaddr s, uint32_t x, uint32_t back) {
+    c->r[8] = 9;
+    call4(c, s, 0, x, 0x5A, f_0880A6CC, back);
+}
+
+/* (f, g): the practice mode's frame for the fighter f, with the other fighter g.
+     0: nothing.  4: f's +373 is set and both gauges are held at their level.
+     1 to 3: f's buttons come from the menu's choice alone, with its marks and gauges kept up
+       (not at all while the second choice is 5 and f's +127 is set).
+     5, recording: once the fight is under way (the battle's +44 at 6) 0x258 frames are taken:
+       g stands still while f is driven by g's buttons, which go on the tape with the shortcut
+       buttons' settings; the seconds left are shown; then a wait of 0x3C frames, and the end.
+     6, playing back: the tape drives f (left and right turned when f faces the other way from
+       when it was recorded), with ten frames between one run and the next.
+   Last, the record of f's numbers is kept up and shown. A 0x40 frame keeping s0..s4. */
+SFA_FUNC(0884A4B4, practice_fighter_frame) {
+    gaddr f = ARG(0), g = ARG(1);
+    uint32_t sv[5], ra = c->r[31];
+    for (int i = 0; i < 5; i++) sv[i] = c->r[16 + i];
+    c->r[29] -= 0x40;
+    gaddr sp = c->r[29];
+    *W(sp + 32) = sv[0]; *W(sp + 40) = sv[2];
+    c->r[16] = f;
+    c->r[18] = PRACTICE;
+    *B(f + 373) = 0;
+    int32_t choice = S8(PRACTICE + 48);
+    *W(sp + 36) = sv[1]; *W(sp + 44) = sv[3]; *W(sp + 48) = sv[4]; *W(sp + 52) = ra;
+    c->r[17] = g;
+    if (choice == 0) *B(f + 810) = 7;
+    else if (choice == 1) *B(f + 810) = 0;
+    else if (choice == 2) *B(f + 810) = 8;
+    uint32_t mode = *B(PRACTICE + 5);
+    if (mode == 4) {
+        *B(f + 373) = 1;
+        call2_train402(c, PRACTICE, g, f_08849E9C, 0x0884A568u);
+        call2_train402(c, PRACTICE, f, f_08849E9C, 0x0884A574u);
+    } else if (mode >= 1 && mode <= 3) {
+        *H(f + 362) = 0;
+        call4(c, PRACTICE, f, g, 1, f_08849DB4, 0x0884A594u);
+        int held = *B(PRACTICE + 7) == 5;
+        if (!(held && S8(f + 127) != 0)) {
+            uint32_t back = held ? 0x0884A5CCu : 0x0884A614u;
+            *B(PRACTICE + 17) = 0;
+            *B(PRACTICE + 11) = 0;
+            call4(c, PRACTICE, f, g, 1, f_0884AB58, back);
+            call2_train402(c, PRACTICE, f, f_08849E54, back + 0xC);
+            call2_train402(c, PRACTICE, g, f_08849E9C, back + 0x18);
+            call2_train402(c, PRACTICE, f, f_08849E9C, back + 0x24);
+        }
+        ARG(0) = *H(f + 362) & 0x83FFu;
+        *H(f + 764) = (uint16_t)ARG(0);
+        *H(f + 752) = (uint16_t)ARG(0);
+    } else if (mode == 5) {
+        int32_t step = S8(PRACTICE + 40);
+        if (step == 0) {
+            if (S8(BATTLE + 44) == 6) {
+                buttons_clear(g);
+                *B(PRACTICE + 40) = (uint8_t)(S8(PRACTICE + 40) + 1);
+                *H(PRACTICE + 42) = 0x258;
+                *H(PRACTICE + 44) = 0;
+                *H(PRACTICE + 46) = 1;
+                gaddr from = 0x08A058A0u + ((S8(GAME + 53) & 1) != 0 ? 16 : 36);
+                *B(0x09525D98u) = *B(from);
+                *B(0x09525D99u) = *B(from + 1);
+                *B(0x09525D9Au) = *B(from + 2);
+            }
+        } else if (step == 1) {
+            *H(f + 362) = *H(g + 362);
+            buttons_clear(g);
+            c->r[19] = *B(f + 2);
+            *B(f + 2) = *B(g + 2);
+            ARG(0) = f; c->r[31] = 0x0884A758u; f_08864DFC(c);
+            *B(f + 2) = (uint8_t)c->r[19];
+            uint32_t at = (uint32_t)S16(PRACTICE + 44);
+            *H(PRACTICE + 44) = (uint16_t)(at + 1);
+            *H(TAPE + at * 2) = *H(f + 362);
+            c->r[20] = 0x08A1388Eu;
+            c->r[19] = 0x3C;
+            for (uint32_t i = 0; i < 8; i++) *H(0x09525D88u + 2 * i) = *H(f + 2 * i + 1150);
+            *H(PRACTICE + 42) = (uint16_t)(S16(PRACTICE + 42) - 1);
+            if (S16(PRACTICE + 42) <= 0) {
+                *H(TAPE + (uint32_t)S16(PRACTICE + 44) * 2) = 0x2000;
+                *H(PRACTICE + 46) = 0;
+                *B(PRACTICE + 40) = (uint8_t)(S8(PRACTICE + 40) + 1);
+                *W(PRACTICE + 52) = 0x3C;
+            }
+            call4(c, PRACTICE, g, f, 0, f_08849DB4, 0x0884A818u);
+            ARG(0) = *H(g + 362) & 0x83FFu;
+            *H(g + 764) = (uint16_t)ARG(0);
+            *H(g + 752) = (uint16_t)ARG(0);
+            *B(PRACTICE + 17) = 0;
+            call4(c, PRACTICE, g, f, 0, f_0884AB58, 0x0884A840u);
+            call2_train402(c, PRACTICE, g, f_08849E9C, 0x0884A84Cu);
+            call2_train402(c, PRACTICE, f, f_08849E9C, 0x0884A858u);
+            DIV(c, (uint32_t)S16(PRACTICE + 42), c->r[19]);
+            call2_train402(c, c->r[20] + 0xF, c->lo, f_08848728, 0x0884A86Cu);
+            if ((*W(SHOWN) & 8) != 0) text(c, c->r[20], 0x74, 0x0884A894u);
+        } else if (step == 2) {
+            buttons_clear(g);
+            buttons_clear(f);
+            int32_t wait = (int32_t)*W(PRACTICE + 52) - 1;
+            *W(PRACTICE + 52) = (uint32_t)wait;
+            if (wait < 0) {
+                *W(PRACTICE + 52) = 0;
+                *B(PRACTICE + 40) = (uint8_t)(S8(PRACTICE + 40) + 1);
+            }
+            if ((*W(SHOWN) & 8) != 0) text(c, 0x089FEDF8u, 0x78, 0x0884A900u);
+        } else if (step == 3) {
+            buttons_clear(g);
+            buttons_clear(f);
+            if ((*W(SHOWN) & 8) != 0) text(c, 0x089FEDF8u, 0x78, 0x0884A94Cu);
+        }
+        if (S8(PRACTICE + 40) < 2) {
+            ARG(0) = g; c->r[31] = 0x0884A964u; f_08828C04(c);
+        }
+    } else if (mode == 6) {
+        int32_t step = S8(PRACTICE + 40);
+        if (step == 0) {
+            if (S8(BATTLE + 44) == 6) {
+                *B(PRACTICE + 40) = (uint8_t)(step + 1);
+                if (S16(PRACTICE + 46) != 0) {
+                    *H(TAPE + (uint32_t)S16(PRACTICE + 44) * 2) = 0x2000;
+                    *H(PRACTICE + 46) = 0;
+                }
+                *H(PRACTICE + 42) = 0;
+                *H(PRACTICE + 44) = 0;
+            }
+        } else if (step == 1) {
+            *H(f + 362) = 0;
+            uint32_t at = (uint32_t)S16(PRACTICE + 44);
+            *H(PRACTICE + 44) = (uint16_t)(at + 1);
+            *H(f + 362) = *H(TAPE + at * 2);
+            if ((*H(f + 362) & 0x2000) != 0) {
+                *H(f + 362) = 0;
+                *H(PRACTICE + 44) = 0;
+                *H(PRACTICE + 42) = 0xA;
+                *B(PRACTICE + 40) = 2;
+            } else if ((*B(f + 11) != 0) == (S8(f + 337) != 0)) {
+                uint32_t v = *H(f + 362);
+                *H(f + 362) = (uint16_t)(v & 0xFFFFFFFCu);
+                uint32_t turned = ((v & 2) >> 1) | ((v & 1) << 1);
+                *H(f + 362) = (uint16_t)(turned | *H(f + 362));
+            }
+            call2_train402(c, f, *H(f + 362), f_0884A2D0, 0x0884AABCu);
+        } else if (step == 2) {
+            int32_t left = S16(PRACTICE + 42) - 1;
+            *H(PRACTICE + 42) = (uint16_t)left;
+            if ((int16_t)left < 0) {
+                *H(PRACTICE + 42) = 0;
+                *B(PRACTICE + 40) = 1;
+            }
+            *H(f + 362) = 0;
+        }
+        call4(c, PRACTICE, f, g, 1, f_0884AB58, 0x0884AB00u);
+        call2_train402(c, PRACTICE, g, f_08849E9C, 0x0884AB0Cu);
+        call2_train402(c, PRACTICE, f, f_08849E9C, 0x0884AB18u);
+    }
+    ARG(2) = g;
+    call2_train402(c, PRACTICE, f, f_08849F44, 0x0884AB28u);
+    ARG(2) = g;
+    call2_train402(c, PRACTICE, f, f_088487E8, 0x0884AB38u);
+    for (int i = 0; i < 5; i++) c->r[16 + i] = sv[i];
+    c->r[31] = ra; c->r[29] += 0x40;
+}

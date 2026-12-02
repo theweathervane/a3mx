@@ -198,9 +198,7 @@ SFA_FUNC(0882235C, small_objects_reset) {
     *B(first + 8) = 6;
     for (uint32_t k = 1; k < 3; k++)
         for (uint32_t i = 0; i < 0x30; i += 4) *W(first + k * 0x30 + i) = *W(first + (k - 1) * 0x30 + i);
-    c->r[29] -= 0x10;
     f_0880A87C(c);
-    c->r[29] += 0x10;
     *B(0x092E51C0u) = 0;
 }
 

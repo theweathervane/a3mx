@@ -478,7 +478,7 @@ SFA_FUNC(08818368, by_7_or_buttons_8180) {
 void f_0887C4CC(Cpu *c);
 
 static void frame_s0_out(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -522,7 +522,7 @@ void f_08823338(Cpu *c);
 void f_088D2B54(Cpu *c);
 
 static void frame_s0_out_tails458(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -567,7 +567,7 @@ void f_08823338(Cpu *c);
 void f_088D2B54(Cpu *c);
 
 static void frame_s0_out_tails464(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -1650,4 +1650,576 @@ SFA_FUNC_WRAPPED(08818BA4, yes_no_question, sysdata_question) {
     c->r[31] = *W(sp + 28);
     c->r[29] += 0x20;
 }
+
+
+
+void f_088054F0(Cpu *c);
+void f_0880A6CC(Cpu *c);
+void f_0880B6CC(Cpu *c);
+void f_08816AE4(Cpu *c);
+void f_08816F5C(Cpu *c);
+void f_08818CB8(Cpu *c);
+void f_08818CD8(Cpu *c);
+void f_08837690(Cpu *c);
+void f_08887AFC(Cpu *c);
+void f_088D2B5C(Cpu *c);
+void f_089E3248(Cpu *c);
+void f_089E35F4(Cpu *c);
+void f_089E3B6C(Cpu *c);
+void f_089F3430(Cpu *c);
+void f_089E35F4(Cpu *c);
+
+/* (n, slot): the save screen's load: the slot and n are kept (0x09523C66, 0x09523C6C) with
+   0x09523C68 cleared, and the n-th entry of 0x08A07768 is loaded into 0x08AEF4D8. */
+SFA_FUNC(08816A78, save_screen_load) {
+    uint32_t n = ARG(0), slot = ARG(1);
+    uint32_t ra = c->r[31];
+    c->r[29] -= 0x20;
+    *B(0x09523C60u + 6) = (uint8_t)slot;
+    *B(0x09523C60u + 12) = (uint8_t)n;
+    *B(0x09523C60u + 8) = 0;
+    *W(c->r[29] + 16) = ra;
+    ARG(0) = slot; ARG(1) = 0x08A07768u + (n << 4); ARG(2) = 0x08AEF4D8u; ARG(3) = 0;
+    f_089E3B6C(c);
+    c->r[31] = ra; c->r[29] += 0x20;
+}
+
+/* (a, b): the save screen's own loop, a and b kept at 0x09523C68 and 0x09523C6A. Every frame:
+   0x08818CB8, the memory sticks counted, the step the byte at 0x09523C62 names in the table
+   0x08A077F0, the screen's two parts, a line of text while the step is not 0 (the one at
+   0x089FE098 with a set, the one at 0x089FE0A4 without), 0x088D2B5C, 0x08818CD8, 0x0880B6CC and
+   the frame's end; until the step is 0. Then 0x08816F5C. A 0x40 frame keeping s0..s4. With
+   Enhanced saves a save, or a load of a save that is there, is made directly instead, with no
+   screen (saves_save_task, src/extensions/saves.c). */
+SFA_FUNC_WRAPPED(08817834, save_screen_loop_7834, saves_save_task) {
+    uint32_t a = ARG(0), b = ARG(1);
+    const gaddr at = 0x09523C60u;
+    uint32_t sv[6];
+    for (int i = 0; i < 5; i++) sv[i] = c->r[16 + i];
+    sv[5] = c->r[31];
+    c->r[29] -= 0x40;
+    gaddr sp = c->r[29];
+    for (int i = 0; i < 5; i++) *W(sp + 32 + 4 * i) = sv[i];
+    c->r[20] = at;
+    *B(at + 8) = (uint8_t)a;
+    c->r[19] = 0x08A077F0u; c->r[18] = 0x089FE098u; c->r[17] = 0x089FE0A4u;
+    *B(at + 10) = (uint8_t)b;
+    c->r[16] = a;
+    *W(sp + 52) = sv[5];
+    do {
+        f_08818CB8(c);
+        f_08816AE4(c);
+        uint32_t fn = *W(0x08A077F0u + ((uint32_t)(int32_t)S8(at + 2) << 2));
+        c->r[5] = fn;
+        ARG(0) = at; c->r[31] = 0x088178A4u;
+        rt_call_indirect(c, fn);
+        f_08887AFC(c);
+        f_08837690(c);
+        if (S8(at + 2) != 0) {
+            ARG(1) = 2; ARG(2) = 0x78; ARG(3) = 5; c->r[8] = 0xB;
+            if (a != 0) { ARG(0) = 0x089FE098u; f_0880A6CC(c); }
+            else { ARG(0) = 0x089FE0A4u; f_0880A6CC(c); }
+        }
+        f_088D2B5C(c);
+        f_08818CD8(c);
+        f_0880B6CC(c);
+        ARG(0) = 1; f_088054F0(c);
+    } while (S8(at + 2) != 0);
+    f_08816F5C(c);
+    for (int i = 0; i < 5; i++) c->r[16 + i] = sv[i];
+    c->r[31] = sv[5]; c->r[29] += 0x40;
+}
+
+/* Nothing. */
+SFA_FUNC(089E3618, save_nothing) {
+    (void)c;
+}
+
+/* The save's picture: the 0x2AFD bytes at 0x08AD51D0 into the dialog's +1412 to +1420. */
+SFA_FUNC(089E35F4, save_picture_set) {
+    *W(SAVE + 1412) = 0x08AD51D0u;
+    *W(SAVE + 1416) = 0x2AFD;
+    *W(SAVE + 1420) = 0x2AFD;
+}
+
+/* (params, i, d, e): the dialog's parameters for a save: filled (0x089E3248), the mode 1 at +48,
+   1 at +56, d at +116 and e at +120 and +124, sixteen bytes from 0x08AD3D28 to +0x5DC, the i-th
+   block of 0x504 bytes from 0x08AD3DC0 to +0x80, and the picture. A 0x30 frame keeping s0..s3. */
+SFA_FUNC(089E3620, save_params_save) {
+    gaddr p = ARG(0);
+    uint32_t i = ARG(1), d = ARG(2), e = ARG(3);
+    uint32_t sv[5];
+    for (int k = 0; k < 4; k++) sv[k] = c->r[16 + k];
+    sv[4] = c->r[31];
+    c->r[29] -= 0x30;
+    gaddr sp = c->r[29];
+    for (int k = 0; k < 4; k++) *W(sp + 16 + 4 * k) = sv[k];
+    *W(sp + 32) = sv[4];
+    c->r[16] = e; c->r[17] = i; c->r[18] = d; c->r[19] = p;
+    f_089E3248(c);
+    *W(p + 48) = 1;
+    *W(p + 56) = 1;
+    *W(p + 116) = d;
+    *W(p + 120) = e;
+    *W(p + 124) = e;
+    ARG(2) = 0x10; ARG(0) = p + 0x5DC; ARG(1) = 0x08AD3D28u; f_089F3430(c);
+    ARG(2) = 0x504; ARG(0) = p + 0x80; ARG(1) = 0x08AD3DC0u + i * 0x504; f_089F3430(c);
+    ARG(0) = p; f_089E35F4(c);
+    for (int k = 0; k < 4; k++) c->r[16 + k] = sv[k];
+    c->r[31] = sv[4]; c->r[29] += 0x30;
+}
+
+
+
+#define NO_DATA 0xFFFFFF41u /* the answer when the file is not one of the game's */
+
+void f_08816B74(Cpu *c);
+void f_08816B90(Cpu *c);
+void f_08816EC4(Cpu *c);
+void f_08816FC4(Cpu *c);
+void f_089E32CC(Cpu *c);
+void f_089E358C(Cpu *c);
+void f_089E3838(Cpu *c);
+
+/* (o): the wait for a save or a load. When the job answers, the step becomes 4 with the answer at
+   +5, and the message follows: for a save 0xE on success (and the routine after a save runs),
+   0x52 for the answer 0xFFFFFF0B, 0xF for any other; for a load 0x11 on success, 0x51 or 6 (by
+   +10 being 1) when the file is not the game's, 0x12 for any other. A 0x10 frame keeping s0. */
+SFA_FUNC(08817B50, save_screen_wait_job) {
+    gaddr o = ARG(0);
+    uint32_t s0 = c->r[16], ra = c->r[31];
+    c->r[29] -= 0x10;
+    *W(c->r[29]) = s0; *W(c->r[29] + 4) = ra;
+    c->r[16] = o;
+    f_08816FC4(c);
+    uint32_t r = c->r[2];
+    ARG(0) = r;
+    ARG(1) = 0xFFFFFFFFu;
+    if (r != 0xFFFFFFFFu) {
+        *B(o + 2) = 4;
+        *B(o + 5) = (uint8_t)r;
+        int32_t saves = S8(o + 8);
+        ARG(1) = (uint32_t)saves;
+        uint32_t msg;
+        if (r == 0) {
+            if (saves == 0) msg = 0x11;
+            else {
+                msg = 0xE;
+                *B(o + 4) = 0xE;
+                ARG(0) = 0xE;
+                f_08816EC4(c);
+            }
+        } else if (saves == 0) {
+            if (r != NO_DATA) msg = 0x12;
+            else {
+                msg = S8(o + 10) != 1 ? 6 : 0x51;
+            }
+        } else {
+            msg = r != 0xFFFFFF0Bu ? 0xF : 0x52;
+        }
+        if (!(r == 0 && saves != 0)) { *B(o + 4) = (uint8_t)msg; }
+    }
+    c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x10;
+}
+
+/* (o): the wait for the check of what is on the card. While the dialog is up, nothing. When data
+   is there: step 2, cursor -1, and the message 0x31 for a save, else 0x18 (or 0x41 when +10 is
+   neither 0 nor 4). When there is none (0xFFFFFF05) or it is not the game's: a save goes on to
+   its routine for the slot and step 0xA; a load ends at step 4 with 5 at +5 and a message by
+   +10. Any other answer: step 6, message 0x13. A 0x20 frame keeping s0, s1. */
+SFA_FUNC(08817D68, save_screen_wait_check) {
+    gaddr o = ARG(0);
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 16) = s0; *W(sp + 20) = s1; *W(sp + 24) = ra;
+    c->r[16] = o;
+    f_089E32CC(c);
+    c->r[17] = 0xFFFFFFFFu;
+    if (c->r[2] != 0xFFFFFFFFu) {
+        f_089E3838(c);
+        uint32_t r = c->r[2];
+        ARG(0) = r;
+        ARG(1) = 0xFFFFFF05u;
+        if (r == 0) {
+            *B(o + 2) = 2;
+            int32_t saves = S8(o + 8);
+            *B(o + 9) = 0xFF;
+            if (saves != 0) *B(o + 4) = 0x31;
+            else {
+                int32_t k = S8(o + 10);
+                ARG(1) = (uint32_t)k;
+                *B(o + 4) = (k == 0 || k == 4) ? 0x18 : 0x41;
+            }
+        } else if (r == 0xFFFFFF05u || r == NO_DATA) {
+            ARG(1) = NO_DATA;
+            ARG(2) = (uint32_t)S8(o + 8);
+            int32_t k = S8(o + 10);
+            ARG(1) = (uint32_t)k;
+            if (ARG(2) != 0) {
+                ARG(0) = (uint32_t)S8(o + 3);
+                f_08816B74(c);
+                *B(o + 2) = 0xA;
+            } else {
+                *B(o + 9) = 0;
+                *B(o + 2) = 4;
+                *B(o + 5) = 5;
+                if ((uint32_t)k < 5) {
+                    if (k == 1) *B(o + 4) = r != NO_DATA ? 0x2F : 0x51;
+                    else if (k == 2 || k == 3) *B(o + 4) = 0x2E;
+                    else *B(o + 4) = r != NO_DATA ? 0x2D : 6;
+                }
+            }
+        } else {
+            *B(o + 2) = 6;
+            *B(o + 4) = 0x13;
+            *B(o + 9) = 0;
+        }
+    }
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+/* (o): the wait for the card's free space. While the dialog is up, nothing. An error: step 6,
+   message 0x13. Enough space for what +10 needs: step 2, message 0x19, cursor -1. Too little:
+   step 4 with 4 at +5 and the message 0x33 (none when +10 is set). A 0x20 frame keeping
+   s0..s2. */
+SFA_FUNC(08817EC4, save_screen_wait_space) {
+    gaddr o = ARG(0);
+    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 16) = s0; *W(sp + 20) = s1; *W(sp + 24) = s2; *W(sp + 28) = ra;
+    c->r[16] = o;
+    f_089E32CC(c);
+    c->r[18] = 0xFFFFFFFFu;
+    if (c->r[2] != 0xFFFFFFFFu) {
+        f_089E358C(c);
+        int32_t space = (int32_t)c->r[2];
+        c->r[17] = (uint32_t)space;
+        if (space < 0) {
+            ARG(0) = 6; ARG(1) = 0x13;
+            *B(o + 2) = 6;
+            *B(o + 4) = 0x13;
+            *B(o + 9) = 0;
+        } else {
+            ARG(0) = (uint32_t)S8(o + 3);
+            ARG(1) = (uint32_t)S8(o + 10);
+            f_08816B90(c);
+            if (space < (int32_t)c->r[2]) {
+                *B(o + 9) = 0;
+                ARG(1) = (uint32_t)S8(o + 10);
+                *B(o + 2) = 4;
+                if (ARG(1) != 0) *B(o + 4) = 0;
+                else { *B(o + 4) = 0x33; }
+                *B(o + 5) = 4;
+            } else {
+                *B(o + 4) = 0x19;
+                *B(o + 2) = 2;
+                *B(o + 9) = 0xFF;
+            }
+        }
+    }
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+
+
+#define AUTOSAVE_ON 0x08A077CCu /* whether the game saves and loads by itself */
+#define CARD_NAMES  0x08A07768u /* the names the files are looked up by, 16 bytes each */
+#define FILE_SIZES  0x08A077B8u /* two sizes, in blocks of 512 bytes */
+
+void f_088054F0(Cpu *c);
+void f_0880B6CC(Cpu *c);
+void f_088168E0(Cpu *c);
+void f_08816A78(Cpu *c);
+void f_08816FBC(Cpu *c);
+void f_08816FC4(Cpu *c);
+void f_08837690(Cpu *c);
+void f_08887AFC(Cpu *c);
+void f_0888BCC8(Cpu *c);
+void f_089E32CC(Cpu *c);
+void f_089E352C(Cpu *c);
+void f_089E358C(Cpu *c);
+void f_089E37EC(Cpu *c);
+void f_089E3838(Cpu *c);
+void f_089E39B8(Cpu *c);
+void f_089E3D08(Cpu *c);
+
+/* Frames are run (the first return address is at `at`, the rest 8 apart) until `step` answers
+   something other than -1. `first` says whether the frame begins with the extra routine. */
+static uint32_t frames_until(Cpu *c, uint32_t at, int first, void (*step)(Cpu *)) {
+    do {
+        uint32_t back = at;
+        if (first) { c->r[31] = back; f_0888BCC8(c); back += 8; }
+        c->r[31] = back; f_08837690(c);
+        c->r[31] = back + 8; f_08887AFC(c);
+        c->r[31] = back + 16; f_0880B6CC(c);
+        ARG(0) = 1; c->r[31] = back + 24; f_088054F0(c);
+        c->r[31] = back + 32; step(c);
+    } while (c->r[2] == 0xFFFFFFFFu);
+    return c->r[2];
+}
+
+/* The auto-save (on the way back to the MODE MENU, src/core/task/mode_menu.c; the names of this
+   one and the next were the wrong way round until the saves rework): 4 when the game does not save
+   by itself; 0xA when the dialog cannot start, the check or the free space fails; 0x10 when there is
+   no data (-251); then the save: 5 when it worked (the settings' +79 becomes the flag), 0x14 for the
+   answer -245, 6 for any other error. A 0x20 frame keeping s0, s1. With Enhanced saves the save is
+   made directly instead (saves_auto_save, src/extensions/saves.c). */
+SFA_FUNC_WRAPPED(0881725C, auto_save, saves_auto_save) {
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 20) = s1;
+    c->r[17] = 0x08A00000u;
+    ARG(0) = *B(AUTOSAVE_ON);
+    *W(sp + 16) = s0; *W(sp + 24) = ra;
+    uint32_t answer;
+    do {
+        if (ARG(0) == 0) { answer = 4; break; }
+        ARG(0) = 0; f_089E3D08(c);
+        ARG(0) = 0x08A00000u;
+        answer = 0xA;
+        if (c->r[2] == 0) break;
+        ARG(0) = CARD_NAMES; f_089E37EC(c);
+        c->r[16] = 0xFFFFFFFFu;
+        frames_until(c, 0x088172D4u, 0, f_089E32CC);
+        f_089E3838(c);
+        int32_t r = (int32_t)c->r[2];
+        ARG(0) = (uint32_t)r;
+        ARG(1) = r < -250;
+        if (r < -250) {
+            ARG(0) = r < -251;
+            if (r == -251) answer = 0x10;
+            break;
+        }
+        if (r != 0) break;
+        f_089E352C(c);
+        frames_until(c, 0x08817370u, 0, f_089E32CC);
+        f_089E358C(c);
+        ARG(0) = 1;
+        if ((int32_t)c->r[2] < 0) break;
+        ARG(0) = 1; ARG(1) = 0; f_08816FBC(c);
+        ARG(0) = 0; ARG(1) = 0; f_088168E0(c);
+        r = (int32_t)frames_until(c, 0x088173E4u, 0, f_08816FC4);
+        ARG(0) = (uint32_t)r;
+        ARG(1) = r < -244;
+        if (r < -244) {
+            ARG(0) = r < -245;
+            if (r == -245) { answer = 0x14; break; }
+        } else if (r == 0) {
+            ARG(0) = 2; ARG(1) = 0; f_08816FBC(c);
+            ARG(0) = (uint32_t)S8(0x08A058A0u + 79);
+            *B(AUTOSAVE_ON) = (uint8_t)ARG(0);
+            answer = 5;
+            break;
+        }
+        ARG(0) = 3; ARG(1) = 0; f_08816FBC(c);
+        answer = 6;
+    } while (0);
+    c->r[2] = answer;
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+/* The boot's auto-load (src/core/task/title.c). 9 when the dialog cannot start or the free space
+   cannot be read. Both files are looked for, then the free space: when the first is there the load
+   goes ahead (1 when it worked, 2 when not); otherwise the space is compared with what a save would
+   need (the first size, or both when the second file is missing too): 0xB or 0xC when there is too
+   little, 0x10 or 0x11 when there is enough. A 0x30 frame keeping s0..s4. With Enhanced saves the
+   load is made directly instead (saves_boot_load, src/extensions/saves.c). */
+SFA_FUNC_WRAPPED(08816BBC, boot_load, saves_boot_load) {
+    uint32_t sv[6];
+    for (int i = 0; i < 5; i++) sv[i] = c->r[16 + i];
+    sv[5] = c->r[31];
+    c->r[29] -= 0x30;
+    gaddr sp = c->r[29];
+    *W(sp + 24) = sv[2];
+    c->r[18] = 1;
+    *W(sp + 16) = sv[0]; *W(sp + 20) = sv[1]; *W(sp + 28) = sv[3]; *W(sp + 32) = sv[4];
+    *W(sp + 36) = sv[5];
+    uint32_t answer;
+    do {
+        ARG(0) = 1; ARG(1) = 0; f_08816FBC(c);
+        ARG(0) = 0; f_089E3D08(c);
+        c->r[16] = 0x08A00000u;
+        answer = 9;
+        if (c->r[2] == 0) break;
+        c->r[16] = CARD_NAMES;
+        ARG(0) = CARD_NAMES; f_089E37EC(c);
+        c->r[17] = 0xFFFFFFFFu;
+        frames_until(c, 0x08816C38u, 1, f_089E32CC);
+        f_089E3838(c);
+        uint32_t first = c->r[2];
+        c->r[20] = first;
+        ARG(0) = CARD_NAMES + 0x10; f_089E37EC(c);
+        frames_until(c, 0x08816C84u, 1, f_089E32CC);
+        f_089E3838(c);
+        uint32_t second = c->r[2];
+        c->r[19] = second;
+        f_089E352C(c);
+        frames_until(c, 0x08816CCCu, 1, f_089E32CC);
+        f_089E358C(c);
+        int32_t space = (int32_t)c->r[2];
+        c->r[16] = (uint32_t)space;
+        if (space < 0) break;
+        ARG(0) = 0;
+        if (first == 0) {
+            ARG(0) = 0; ARG(1) = 0; f_08816A78(c);
+            c->r[16] = 2;
+            uint32_t r = frames_until(c, 0x08816DECu, 1, f_08816FC4);
+            if (r == 0) { ARG(0) = 2; ARG(1) = 0; f_08816FBC(c); answer = 1; }
+            else { ARG(0) = 3; ARG(1) = 0; f_08816FBC(c); answer = 2; }
+            break;
+        }
+        c->r[17] = 0x08A00000u;
+        ARG(0) = *W(FILE_SIZES) << 9;
+        if (second == 0) {
+            f_089E39B8(c);
+            ARG(0) = space < (int32_t)c->r[2];
+            answer = ARG(0) ? 0xB : 0x10;
+        } else {
+            f_089E39B8(c);
+            c->r[17] = c->r[2];
+            ARG(0) = *W(FILE_SIZES + 4) << 9;
+            f_089E39B8(c);
+            ARG(0) = space < (int32_t)(c->r[17] + c->r[2]);
+            answer = ARG(0) ? 0xC : 0x11;
+        }
+    } while (0);
+    c->r[2] = answer;
+    for (int i = 0; i < 5; i++) c->r[16 + i] = sv[i];
+    c->r[31] = sv[5]; c->r[29] += 0x30;
+}
+
+
+#define SAVE_JOB 0x09523C60u /* the job: +6 its slot, +8 whether it saves, +12 what it loads */
+#define READ_BUF 0x08AEF4D8u /* where the dialog reads a file to */
+#define OPTIONS  0x08A058A0u /* the game's settings */
+
+void f_088051A0(Cpu *c);
+void f_08815478(Cpu *c);
+void f_088155C0(Cpu *c);
+void f_08815644(Cpu *c);
+void f_08816FBC(Cpu *c);
+void f_088B70C0(Cpu *c);
+void f_089E0DC4(Cpu *c);
+void f_089E3C30(Cpu *c);
+void f_089E3C74(Cpu *c);
+void f_089E3CE0(Cpu *c);
+void f_089E688C(Cpu *c);
+void f_089E6898(Cpu *c);
+
+static void copy(Cpu *c, uint32_t to, uint32_t from, uint32_t n, uint32_t back) {
+    ARG(1) = from; ARG(2) = n; ARG(0) = to; c->r[31] = back; f_089E0DC4(c);
+}
+
+/* The job's step. -1 while the dialog is still up. When its result is an error, the job ends with
+   3 and the error is returned; 0xFFFF0000 while the result is still awaited. A save ends with 2.
+   A load is first checked (unless it is of kind 3 or 4, the file must have 0x3399 at +640, or the
+   job ends with 3 and 0xFFFFFF41 is returned), then by its kind: 0 takes the settings (keeping
+   the byte at +71), four more blocks and a word, applies them (the two volumes, the language's
+   three routines when +510 changed, and +511) and copies +79 to 0x08A077CC; 1 takes 0x174C bytes
+   to 0x09517E38; 4 takes 0x13F8 bytes to 0x0951A980. The job then ends with 2 and 0 is returned.
+   A 0x30 frame keeping s0..s5. */
+SFA_FUNC(08816FC4, save_job_step) {
+    uint32_t sv[7];
+    for (int i = 0; i < 6; i++) sv[i] = c->r[16 + i];
+    sv[6] = c->r[31];
+    c->r[29] -= 0x30;
+    gaddr sp = c->r[29];
+    *W(sp + 20) = sv[1];
+    c->r[17] = SAVE_JOB;
+    *W(sp + 16) = sv[0]; *W(sp + 24) = sv[2]; *W(sp + 28) = sv[3]; *W(sp + 32) = sv[4];
+    *W(sp + 36) = sv[5]; *W(sp + 40) = sv[6];
+    uint32_t result;
+    ARG(0) = (uint32_t)S8(SAVE_JOB + 6); f_089E3C30(c);
+    c->r[16] = c->r[2];
+    ARG(0) = 0xFFFFFFFFu;
+    result = c->r[16];
+    if (c->r[16] == 0xFFFFFFFFu) goto done;
+    ARG(0) = (uint32_t)S8(SAVE_JOB + 6); f_089E3C74(c);
+    c->r[16] = c->r[2];
+    result = c->r[16];
+    if (c->r[16] != 0) {
+        ARG(0) = 3; ARG(1) = (uint32_t)S8(SAVE_JOB + 6); f_08816FBC(c);
+        goto done;
+    }
+    f_089E3CE0(c);
+    if (c->r[2] != 0) { result = 0xFFFF0000u; goto done; }
+    ARG(0) = (uint32_t)S8(SAVE_JOB + 8);
+    if (ARG(0) != 0) {
+        ARG(0) = 2; ARG(1) = (uint32_t)S8(SAVE_JOB + 6); f_08816FBC(c);
+        goto done;
+    }
+    {
+        uint32_t kind = (uint32_t)S8(SAVE_JOB + 12);
+        ARG(1) = kind;
+        ARG(0) = 3;
+        ARG(2) = 4;
+        if (kind != 3) {
+            c->r[7] = *W(READ_BUF + 640);
+            ARG(2) = 0x3399;
+            if (c->r[7] != 0x3399) {
+                ARG(0) = 3; ARG(1) = (uint32_t)S8(SAVE_JOB + 6); f_08816FBC(c);
+                result = 0xFFFFFF41u;
+                goto done;
+            }
+            ARG(2) = 4;
+        }
+        if (kind == 4) {
+            copy(c, 0x0951A980u, READ_BUF + 0x214C, 0x13F8, 0x08817218u);
+        } else if (kind == 3) {
+            ARG(0) = 1;
+        } else if (kind == 1) {
+            copy(c, 0x09517E38u, READ_BUF + 0x284, 0x174C, 0x088171F4u);
+        } else if (kind != 0) {
+            ARG(0) = 0x08AF0000u;
+            c->r[18] = 0x08A00000u;
+        } else {
+            c->r[18] = OPTIONS;
+            c->r[19] = (uint32_t)S8(OPTIONS + 71);
+            c->r[20] = (uint32_t)S8(OPTIONS + 510);
+            c->r[21] = READ_BUF;
+            copy(c, OPTIONS, READ_BUF + 0x284, 0x208, 0x08817120u);
+            *B(OPTIONS + 71) = (uint8_t)c->r[19];
+            copy(c, 0x08A05AA8u, READ_BUF + 0x48C, 0x17C0, 0x08817138u);
+            copy(c, 0x08A07268u, READ_BUF + 0x1C4C, 0x3C0, 0x0881714Cu);
+            copy(c, 0x08A07628u, READ_BUF + 0x200C, 0x140, 0x08817160u);
+            copy(c, 0x09519588u, READ_BUF + 0x214C, 0x13F8, 0x08817174u);
+            copy(c, 0x08A05894u, READ_BUF + 0x3544, 4, 0x08817188u);
+            f_088B70C0(c);
+            ARG(0) = *B(OPTIONS + 508); f_089E6898(c);
+            ARG(0) = *B(OPTIONS + 509); f_089E688C(c);
+            ARG(0) = *B(OPTIONS + 510);
+            if (c->r[20] != ARG(0)) {
+                f_08815478(c);
+                f_088155C0(c);
+                f_08815644(c);
+            }
+            ARG(0) = *B(OPTIONS + 511); f_088051A0(c);
+            ARG(0) = (uint32_t)S8(OPTIONS + 79);
+            ARG(1) = 0x08A00000u;
+            *B(0x08A077CCu) = (uint8_t)ARG(0);
+        }
+        ARG(0) = 2; ARG(1) = (uint32_t)S8(SAVE_JOB + 6); f_08816FBC(c);
+    }
+done:
+    c->r[2] = result;
+    for (int i = 0; i < 6; i++) c->r[16 + i] = sv[i];
+    c->r[31] = sv[6]; c->r[29] += 0x30;
+}
+
+
+SFA_FUNC(08816FBC, answer_0_08816FBC) { RETURN(0); }
+
+/* The byte at 0x08A077CC = the options block's (0x08A058A0) +79. */
+SFA_FUNC(08816EC4, copy_option_79) { *B(0x08A077CCu) = (uint8_t)S8(0x08A058A0u + 79); }
+
+/* The record at 0x09523C60: +2, +3, +9 cleared. */
+SFA_FUNC(0881781C, clear_09523C60) { gaddr r = 0x09523C60u; *B(r + 2) = 0; *B(r + 3) = 0; *B(r + 9) = 0; }
+
+
+
+/* The word at 0x08B014D8 = the pad words at 0x08E75BAC and 0x08E75BD8 together. */
+SFA_FUNC(08818CB8, pads_together) { *W(0x08B014D8u) = *W(0x08E75BA0u + 12) | *W(0x08E75BA0u + 56); }
 

@@ -493,6 +493,8 @@ SFA_FUNC(089E04EC, game_alloc_zeroed) {
 }
 
 #include "../guest_mem.h"
+static inline gaddr bin_at(int32_t i);
+static inline gaddr bin_at(int32_t i);
 #define REENT 0x08AD84DCu /* points at the library's state: +328 the newest block of routines to
                              run at the end (+0 the block before, +4 how many, +8.. the routines),
                              the first block inside the state at +0x14C */
@@ -733,6 +735,7 @@ SFA_FUNC(089F7C44, floor_d) {
     c->r[2] = ARG(0);
     const uint32_t huge = 0x08AD8A18u, zero = 0x08AD8A88u;
     /* huge + x > 0 */
+#undef INEXACT   /* the one above is the same steps written with ARG(n) */
 #define INEXACT(ra1, ra2) do { \
         c->r[7] = *W(huge + 4); c->r[6] = *W(huge); c->r[5] = c->r[3]; ARG(0) = c->r[2]; \
         c->r[31] = ra1; f_089FB254(c); \
@@ -1597,3 +1600,24 @@ SFA_FUNC(089F8BCC, lib_log10) {
     dcall2(c, f_089FB254, 0x089F8E0Cu, c->r[16], c->r[17], c->r[2], c->r[3]);
     log10_out(c);
 }
+
+
+#define WRAP20(back, fn) wrap(c, 0x20, 16, back, fn)
+
+void f_089F33C0(Cpu *c);
+
+/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
+   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
+   it came in, and `back` as its return address. */
+static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= frame;
+    *W(c->r[29] + slot) = ra;
+    c->r[31] = back;
+    fn(c);
+    c->r[31] = ra;
+    c->r[29] += frame;
+}
+
+SFA_FUNC(089E0540, call_089F33C0) { WRAP20(0x089E0550u, f_089F33C0); }
+

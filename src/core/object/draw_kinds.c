@@ -440,7 +440,7 @@ SFA_FUNC(0880F820, cursor_gem_draw) {
     c->r[16] = 0x08AE03B8u;
     *W(sp + 180) = c->r[16];
     layer_depth(c);
-    ARG(0) = sp + 0x38; c->r[5] = 5; c->r[6] = 0;
+    ARG(0) = sp + 0x38; ARG(1) = 5; ARG(2) = 0;
     f_089E0F0C(c);
 
     /* the hexagon fan: the centre, then (0, -50), (28, -15), (17, 40), (-17, 40), (-28, -15) */
@@ -465,7 +465,7 @@ SFA_FUNC(0880F820, cursor_gem_draw) {
     *W(sp + 124) = 6;
     c->r[20] = *W(sp + 180);
     layer_depth(c);
-    ARG(0) = sp + 0x70; c->r[6] = 1; c->r[5] = 6;
+    ARG(0) = sp + 0x70; ARG(2) = 1; ARG(1) = 6;
     f_089E12F0(c);
 
     /* the four gradient triangles: the centre (colour 0) and two corners each */
@@ -482,39 +482,39 @@ SFA_FUNC(0880F820, cursor_gem_draw) {
     *W(sp + 48) = gem_colour(x, alpha, 0);
     *W(sp + 52) = gem_colour(x, alpha, 1);
     /* the registers the original leaves from this part */
-    c->r[7] = *B(x + 43);
+    ARG(3) = *B(x + 43);
     c->r[8] = *B(x + 48);
     c->r[9] = sy_tails624(c, by + S16(x + 26));
     c->r[23] = alpha;
     layer_depth(c);
     c->r[20] = sp + 0x10;
-    ARG(0) = c->r[20]; c->r[5] = 3; c->r[6] = 0x60;
+    ARG(0) = c->r[20]; ARG(1) = 3; ARG(2) = 0x60;
     f_089E141C(c);
     put_point(c, sp + 36, bx + S16(x + 16), by + S16(x + 28));
     *W(sp + 48) = gem_colour(x, alpha, 2);
     *W(sp + 196) = c->r[30];
     c->r[30] = *W(sp + 180);
     layer_depth(c);
-    ARG(0) = c->r[20]; c->r[6] = 0x60; c->r[5] = 3;
+    ARG(0) = c->r[20]; ARG(2) = 0x60; ARG(1) = 3;
     f_089E141C(c);
     put_point(c, sp + 40, bx + S16(x + 18), by + S16(x + 30));
     *W(sp + 52) = gem_colour(x, alpha, 3);
     *W(sp + 200) = c->r[23];
     c->r[23] = *W(sp + 196);
     layer_depth(c);
-    ARG(0) = c->r[20]; c->r[5] = 3; c->r[6] = 0x60;
+    ARG(0) = c->r[20]; ARG(1) = 3; ARG(2) = 0x60;
     f_089E141C(c);
     put_point(c, sp + 36, bx + S16(x + 20), by + S16(x + 32));
     c->r[22] = *W(sp + 200);
     *W(sp + 48) = gem_colour(x, c->r[22], 4);
     layer_depth(c);
-    ARG(0) = c->r[20]; c->r[5] = 3; c->r[6] = 0x60;
+    ARG(0) = c->r[20]; ARG(1) = 3; ARG(2) = 0x60;
     f_089E141C(c);
     put_point(c, sp + 40, bx + S16(x + 12), by + S16(x + 24));
     c->r[17] = c->r[18] = 0x08E70000u;
     *W(sp + 52) = gem_colour(x, c->r[22], 0);
     layer_depth(c);
-    ARG(0) = c->r[20]; c->r[5] = 3; c->r[6] = 0x60;
+    ARG(0) = c->r[20]; ARG(1) = 3; ARG(2) = 0x60;
     f_089E141C(c);
 
     /* the white outline: the hexagon's rim as a pentagon */
@@ -527,8 +527,8 @@ SFA_FUNC(0880F820, cursor_gem_draw) {
     put_point(c, sp + 80, bx + 17, by + 40);
     put_point(c, sp + 84, bx - 17, by + 40);
     put_point(c, sp + 88, bx - 28, by - 15);
-    c->r[6] = 0xFFFFFFFFu;
-    for (uint32_t k = 92; k <= 108; k += 4) *W(sp + k) = c->r[6];
+    ARG(2) = 0xFFFFFFFFu;
+    for (uint32_t k = 92; k <= 108; k += 4) *W(sp + k) = ARG(2);
     /* f0 as the original leaves it: (bx + 17) scaled and offset, before its truncation */
     {
         float t = fword(sp + 184);
@@ -537,7 +537,7 @@ SFA_FUNC(0880F820, cursor_gem_draw) {
         FSET(c, 0, t);
     }
     layer_depth(c);
-    c->r[6] = 0; ARG(0) = sp + 0x38; c->r[5] = 5;
+    ARG(2) = 0; ARG(0) = sp + 0x38; ARG(1) = 5;
     f_089E0F0C(c);
 
     c->f[20] = *W(sp + 204);

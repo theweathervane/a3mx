@@ -392,3 +392,16 @@ SFA_FUNC(089E0F0C, polygon_queue) {
     c->r[29] += 0x70;
 }
 
+
+
+/* (v): the half-word at 0x08B2334C = v. */
+SFA_FUNC(089E0B80, set_08B2334C) { *H(0x08B23348u + 4) = (uint16_t)ARG(0); }
+
+/* (x): x truncated to a whole number, as a float (f0); f12 and a0 keep the whole number's bits. */
+SFA_FUNC(089E0EF8, float_trunc) {
+    int32_t n = CVT_TRUNC(c, FS(c, 12));
+    c->f[12] = (uint32_t)n; c->r[4] = (uint32_t)n;
+    float x = (float)n;
+    FSET(c, 0, x);
+}
+

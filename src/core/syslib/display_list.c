@@ -1995,7 +1995,7 @@ SFA_FUNC(089EA17C, list_material) {
 void f_089E8EE8(Cpu *c);
 
 static void t_call2(Cpu *c, uint32_t a, uint32_t b, void (*fn)(Cpu *), uint32_t back) {
-    ARG(0) = a; ARG(1) = b; c->r[31] = back; fn(c);
+    ARG(0) = a; c->r[5] = b; c->r[31] = back; fn(c);
 }
 
 /* Tail of the primitive list: 0x089E8EE8 (t8, 6, 0x12800102, 2, 0, t7), then its 0x10 frame
@@ -4305,4 +4305,18 @@ SFA_FUNC(089EA864, debug_print_format) {
     ARG(3) = c->r[9] << 2;
     ARG(1) = ARG(3) + c->r[14];
     *W(ARG(1)) = c->r[11];
+}
+
+
+void f_089E7AE4(Cpu *c);
+
+/* All the drawing sent so far is waited for. A 0x20 frame. */
+SFA_FUNC(089E48D8, draw_sync_all) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= 0x20;
+    ARG(0) = 0;
+    *W(c->r[29] + 16) = ra;
+    ARG(1) = 0;
+    f_089E7AE4(c);
+    c->r[31] = ra; c->r[29] += 0x20;
 }

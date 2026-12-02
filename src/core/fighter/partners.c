@@ -398,3 +398,59 @@ done:
     c->r[29] += 0x20;
 }
 
+
+
+void f_088054F0(Cpu *c);
+void f_08805564(Cpu *c);
+void f_0880A39C(Cpu *c);
+void f_08820C94(Cpu *c);
+void f_08821FEC(Cpu *c);
+void f_088235C0(Cpu *c);
+void f_0882362C(Cpu *c);
+void f_088859C8(Cpu *c);
+void f_088D425C(Cpu *c);
+
+/* What both of the link play's loops clear before they begin. */
+static void loop_begin(Cpu *c, uint32_t s0, uint32_t s1, uint32_t ra, uint32_t back) {
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 20) = s1;
+    c->r[17] = GAME;
+    *B(GAME + 89) = 0;
+    *B(GAME + 138) = 0;
+    *W(sp + 16) = s0;
+    *B(GAME + 135) = 0;
+    *W(sp + 24) = ra;
+    c->r[16] = BATTLE;
+    c->r[31] = back; f_0880A39C(c);
+}
+
+/* The other (it never returns either): the same set-up with one more routine; each turn the
+   game's count goes up and the frame's routines run, the last of them (0x0882362C) in place of
+   the frame's end. A 0x20 frame. */
+SFA_FUNC(088D41B0, link_loop_b) {
+    loop_begin(c, c->r[16], c->r[17], c->r[31], 0x088D41E0u);
+    *B(GAME + 82) = 0; *B(GAME + 81) = 0; *B(GAME + 93) = 0; *B(GAME + 92) = 0;
+    ARG(0) = 3; f_08805564(c);
+    ARG(0) = 0xFFFFFFFFu;
+    *B(GAME + 54) = 0xFF;
+    f_08821FEC(c);
+    ARG(0) = 1; f_088054F0(c);
+    for (;;) {
+        ARG(1) = 0xFFFFFFFFu;
+        *B(GAME + 36) = 0xFF;
+        *B(GAME + 32) = (uint8_t)(*B(GAME + 32) + 1);
+        ARG(0) = GAME; ARG(1) = BATTLE; f_088235C0(c);
+        f_08820C94(c);
+        f_088859C8(c);
+        ARG(0) = GAME; ARG(1) = BATTLE; f_088D425C(c);
+        ARG(0) = GAME; ARG(1) = BATTLE; f_0882362C(c);
+    }
+}
+
+#include "../object/step.h"
+
+SFA_FUNC(08824BF8, step_08824BF8) { run_step(c, *H(ARG(0) + 8), 0x08A0E1D8u, 6, 0x08824C20u); }
+
+SFA_FUNC(08824D74, step_08824D74) { run_step(c, *H(ARG(0) + 8), 0x08A0E1E4u, 6, 0x08824D9Cu); }
+

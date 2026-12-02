@@ -1372,8 +1372,8 @@ SFA_FUNC(08821368, game_random)           { uint32_t r; FRAME(0x10, r = random_n
 SFA_FUNC(088D5E44, game_network_battle)   { RETURN((uint32_t)network_battle()); }
 /* Callers here (call_keep) hand the registers on, so they are left as the original leaves them. */
 SFA_FUNC(088D7C1C, game_continuing_match) {
-    c->r[4] = GAME; c->r[5] = MODE_NETWORK; c->r[6] = (uint32_t)(int32_t)S8(GAME + G_MODE);
-    if ((int32_t)c->r[6] != MODE_NETWORK) c->r[4] = (uint32_t)(int32_t)S8(GAME + 146);
+    ARG(2) = (uint32_t)(int32_t)S8(GAME + G_MODE);
+    if ((int32_t)ARG(2) != MODE_NETWORK) 
     RETURN((uint32_t)continuing_match());
 }
 SFA_FUNC(088236C8, game_fighter_start)    { fighter_start(ARG(0), ARG(1), (uint16_t)ARG(2)); }
@@ -1449,7 +1449,6 @@ SFA_FUNC(0882453C, game_fight_frame_end) {
 SFA_FUNC(0883021C, game_pick_at_random) {
     uint32_t n = ARG(0);
     gaddr saved[9] = { c->r[16], c->r[17], c->r[18], c->r[19], c->r[20], c->r[21], c->r[22], c->r[23], c->r[30] };
-    c->r[29] -= 0x30;
     c->r[16] = n; c->r[18] = PICK_TABLE;
     if (CALL_KEEP_RESULT(c, f_088D7C1C) == 0 && n == 0x29) {
         for (uint8_t tries = 0x20; tries != 0; ) {
@@ -1463,7 +1462,6 @@ SFA_FUNC(0883021C, game_pick_at_random) {
             if (v != S8(PICK_TABLE + (uint32_t)(int32_t)S8(GAME + 192))) break;
         }
     }
-    c->r[29] += 0x30;
     c->r[16] = saved[0]; c->r[17] = saved[1]; c->r[18] = saved[2]; c->r[19] = saved[3]; c->r[20] = saved[4];
     c->r[21] = saved[5]; c->r[22] = saved[6]; c->r[23] = saved[7]; c->r[30] = saved[8];
     RETURN((uint32_t)(int32_t)S8(PICK_TABLE + n));
@@ -1669,11 +1667,11 @@ SFA_FUNC(088D425C, course_object_step_b) { course_step(c, f_088D42BC); }
  * the kind and its +338 is 0xA, else cleared; then the caller's s0..s4 and ra back and its 0x20 frame
  * gone. */
 SFA_FUNC(0883168C, setup_tail_371_430) {
-    c->r[5] = (uint32_t)S8(c->r[17] + 79);
+    ARG(1) = (uint32_t)S8(c->r[17] + 79);
     c->r[19] += 0x2A;
-    if ((int32_t)c->r[5] > 0) {
-        c->r[5] = (int32_t)c->r[5] < 7;
-        if (c->r[5] != 0) c->r[19] += 0x2A;
+    if ((int32_t)ARG(1) > 0) {
+        ARG(1) = (int32_t)ARG(1) < 7;
+        if (ARG(1) != 0) c->r[19] += 0x2A;
     }
     int look = 1;
     if (c->r[16] == ARG(0)) {
@@ -1692,8 +1690,8 @@ SFA_FUNC(0883168C, setup_tail_371_430) {
         *B(c->r[18] + 430) = 0;
     } else {
         ARG(0) = (uint32_t)S8(c->r[18] + 338);
-        c->r[5] = 0xA;
-        int ten = ARG(0) == c->r[5];
+        ARG(1) = 0xA;
+        int ten = ARG(0) == ARG(1);
         ARG(0) = 1;
         *B(c->r[18] + 430) = ten ? 1 : 0;
     }
@@ -1710,25 +1708,25 @@ SFA_FUNC(0883168C, setup_tail_371_430) {
  * goes to +371 when set; +430 = 1 when +371 is the value and the look +338 is 0xA, else cleared; then
  * the caller's s0..s4 (+0..+16) and ra (+20) back and its 0x20 frame gone. */
 SFA_FUNC(08831670, row_371_430_tail) {
-    c->r[6] = (int32_t)c->r[5] < 3;
-    int three = (int32_t)c->r[5] < 4;
-    c->r[5] = three;
-    if (c->r[6] != 0) {
-        c->r[5] = (uint32_t)S8(c->r[18] + 337) & 2;
-        if (c->r[5] == 0) {
+    ARG(2) = (int32_t)ARG(1) < 3;
+    int three = (int32_t)ARG(1) < 4;
+    ARG(1) = three;
+    if (ARG(2) != 0) {
+        ARG(1) = (uint32_t)S8(c->r[18] + 337) & 2;
+        if (ARG(1) == 0) {
             c->r[19] += 0x2A;
         } else {
-            c->r[5] = (uint32_t)S8(c->r[17] + 79);
-            c->r[6] = 6;
-            int six = c->r[5] == c->r[6];
-            c->r[5] = 0x11;
+            ARG(1) = (uint32_t)S8(c->r[17] + 79);
+            ARG(2) = 6;
+            int six = ARG(1) == ARG(2);
+            ARG(1) = 0x11;
             if (six) c->r[19] += 0xA8;
-            else if (c->r[16] != c->r[5]) c->r[19] += 0x54;
+            else if (c->r[16] != ARG(1)) c->r[19] += 0x54;
             else c->r[19] += 0x7E;
         }
     } else if (three) {
-        c->r[5] = (uint32_t)S8(c->r[18] + 337) & 2;
-        if (c->r[5] != 0) c->r[19] += 0x54;
+        ARG(1) = (uint32_t)S8(c->r[18] + 337) & 2;
+        if (ARG(1) != 0) c->r[19] += 0x54;
     }
     int cursor = c->r[16] == ARG(0);
     ARG(0) = 0x08A10000u;
@@ -1748,9 +1746,8 @@ SFA_FUNC(08831670, row_371_430_tail) {
         *B(c->r[18] + 430) = 0;
     } else {
         ARG(0) = (uint32_t)S8(c->r[18] + 338);
-        c->r[5] = 0xA;
-        int ten = ARG(0) == c->r[5];
-        ARG(0) = 1;
+        ARG(1) = 0xA;
+        int ten = ARG(0) == ARG(1);
         *B(c->r[18] + 430) = ten ? 1 : 0;
     }
     c->r[16] = *W(c->r[29]);
@@ -1849,3 +1846,52 @@ skip_test:
 SFA_FUNC(088234C4, frame_loop_at_paused) { frame_loop_run(c, 0x088234C4u); }
 
 SFA_FUNC(088235A0, frame_loop_at_skip) { frame_loop_run(c, 0x088235A0u); }
+
+
+void f_088D7C4C(Cpu *c);
+
+/* (fighter, object): the object's +72 from the fighter's +159 in a network battle when set, otherwise 9. */
+SFA_FUNC(088237DC, set_72_from_159) {
+    gaddr f = ARG(0), o = ARG(1), s16 = c->r[16], s17 = c->r[17];
+    c->r[16] = o; c->r[17] = f;
+    f_088D7C4C(c);
+    int32_t v;
+    if (c->r[2] != 0 && (v = S8(f + 159)) != 0) *H(o + 72) = (uint16_t)v;
+    else *H(o + 72) = 9;
+    c->r[16] = s16; c->r[17] = s17;
+}
+
+
+
+void f_0881DF10(Cpu *c);
+void f_088379B8(Cpu *c);
+
+/* (record): +4 moves on; +16 = 1200, +6 - +22's halfwords cleared; the fight's effects and object list
+   2 run; the camera layer 0x092E88A0's +123 = 15. */
+SFA_FUNC(088BDFBC, reset_and_effects) {
+    gaddr r = ARG(0);
+    uint32_t n = (uint32_t)*H(r + 4) + 1;
+    *H(r + 4) = (uint16_t)n;
+    *H(r + 16) = 0x4B0;
+    *H(r + 22) = 0; *H(r + 20) = 0; *H(r + 18) = 0;
+    *H(r + 10) = 0; *H(r + 8) = 0; *H(r + 6) = 0;
+    c->r[29] -= 0x10;
+    c->r[5] = n; c->r[6] = 0x4B0;
+    f_0881DF10(c);
+    f_088379B8(c);
+    *B(0x092E88A0u + 123) = 15;
+    c->r[29] += 0x10;
+}
+
+
+
+/* 0x09523930's word, 0x09523977's byte. */
+SFA_FUNC(088E357C, word_09523930) { RETURN(*W(0x09523920u + 16)); }
+
+/* (n): the s8 at 0x08A0F3D2 + n. */
+SFA_FUNC(08830334, s8_08A0F3D2) { RETURN((int32_t)S8(0x08A0F3D2u + ARG(0))); }
+
+
+/* (n): the byte at 0x08A0F604 + n's low byte. */
+SFA_FUNC(08831798, byte_08A0F604) { RETURN(*B(0x08A0F604u + (ARG(0) & 0xFF))); }
+

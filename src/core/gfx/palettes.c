@@ -587,3 +587,14 @@ SFA_FUNC_WRAPPED(0880B098, text_pass, textpass_after) { text_pass_run(c, TEXT_ST
 SFA_FUNC(0880B30C, text_pass_font3_cell) { text_pass_run(c, TEXT_B30C); }
 
 SFA_FUNC(0880B3A8, text_pass_cell_scaled) { text_pass_run(c, TEXT_B3A8); }
+
+
+/* (object): at its owner's (+88) place moved by (0x50, 0x10) / (0x70, -10). */
+static void at_owner(gaddr o, int dx, int dy) {
+    gaddr w = *W(o + 88);
+    *H(o + 18) = (uint16_t)(S16(w + 18) + dx);
+    *H(o + 22) = (uint16_t)(S16(w + 22) + dy);
+}
+
+SFA_FUNC(088BC650, at_owner_50_10) { at_owner(ARG(0), 0x50, 0x10); }
+

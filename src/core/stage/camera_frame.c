@@ -289,7 +289,6 @@ SFA_FUNC(0881DC6C, camera_layer_2) {
 #define GEN_FRAMES 0x08A0938Eu   /* s16[2][8]: +86, then +62 less a random 0 - 15 */
 SFA_FUNC(0881D4D8, camera_gen_layer_0) {
     gaddr l = ARG(0);
-    c->r[29] -= 0x10;
     if (!anim_stopped()) {
         int32_t n = (int16_t)(S16(l + 62) - 1);
         SET16(l + 62, n);
@@ -303,7 +302,6 @@ SFA_FUNC(0881D4D8, camera_gen_layer_0) {
             SET16(l + 62, S16(t + 2) + (int32_t)((r + *B(GAME + 32)) & 0xF));
         }
     }
-    c->r[29] += 0x10;
 }
 
 /* ---- 0x0881D588: VEGA's layer 0 (the second variant): the cage falls, a sound when it lands ---- */
@@ -328,7 +326,6 @@ SFA_FUNC(0881D588, camera_vega_layer_0) {
    of 0x0881D6EC's ---- */
 SFA_FUNC(0881D5F4, camera_guile_layer_0) {
     gaddr l = ARG(0);
-    c->r[29] -= 0x20;
     if (!anim_stopped()) {
         int32_t x = S16(l + 18);
         uint32_t v;
@@ -350,7 +347,6 @@ SFA_FUNC(0881D5F4, camera_guile_layer_0) {
         }
         *W(l + 80) = v & 0x7FFF0000u;
     }
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881D6EC: GUILE's train's step (table 0x08A093B0 by +6), then its stop-and-go timer ---- */
@@ -600,9 +596,9 @@ SFA_FUNC(0881D79C, scroll_rows_93bc) {
     *W(c->r[29] + 76) = c->r[16];
     c->r[16] = ARG(0);
     ARG(0) = c->r[29] + 0x10;
-    c->r[6] = 0x3C;
+    ARG(2) = 0x3C;
     *W(c->r[29] + 80) = c->r[31];
-    c->r[5] = 0x08A093BCu; f_089F3430(c);
+    ARG(1) = 0x08A093BCu; f_089F3430(c);
     ARG(0) = (uint32_t)S16(c->r[16] + 62);
     int wait = ARG(0) != 0;
     ARG(0) -= 1;
@@ -611,26 +607,26 @@ SFA_FUNC(0881D79C, scroll_rows_93bc) {
     } else {
         f_08821368(c);
         ARG(0) = *B(0x08E75910u + 32);
-        c->r[5] = (uint32_t)S8(c->r[16] + 124);
+        ARG(1) = (uint32_t)S8(c->r[16] + 124);
         ARG(0) = c->r[2] + ARG(0);
-        c->r[6] = c->r[29] + c->r[5] * 2;
-        c->r[7] = (uint32_t)S8(c->r[6] + 16);
-        c->r[6] = (uint32_t)S8(c->r[6] + 17);
+        ARG(2) = c->r[29] + ARG(1) * 2;
+        ARG(3) = (uint32_t)S8(ARG(2) + 16);
+        ARG(2) = (uint32_t)S8(ARG(2) + 17);
         ARG(0) &= 7;
-        c->r[7] <<= 16;
-        *W(c->r[16] + 132) = c->r[7];
-        ARG(0) = c->r[6] + ARG(0);
-        c->r[5] += 1;
+        ARG(3) <<= 16;
+        *W(c->r[16] + 132) = ARG(3);
+        ARG(0) = ARG(2) + ARG(0);
+        ARG(1) += 1;
         *H(c->r[16] + 62) = (uint16_t)ARG(0);
-        ARG(0) = (int32_t)(int8_t)c->r[5] < 30;
-        *B(c->r[16] + 124) = (uint8_t)c->r[5];
+        ARG(0) = (int32_t)(int8_t)ARG(1) < 30;
+        *B(c->r[16] + 124) = (uint8_t)ARG(1);
         if (ARG(0) == 0) {
             ARG(0) = (uint32_t)S8(c->r[16] + 125);
             *B(c->r[16] + 124) = 0;
             ARG(0) += 1;
-            c->r[5] = ARG(0) << 24;
+            ARG(1) = ARG(0) << 24;
             *B(c->r[16] + 125) = (uint8_t)ARG(0);
-            ARG(0) = (uint32_t)((int32_t)c->r[5] >> 24);
+            ARG(0) = (uint32_t)((int32_t)ARG(1) >> 24);
             ARG(0) = (int32_t)ARG(0) < 5;
             if (ARG(0) == 0) {
                 ARG(0) = *B(c->r[16] + 6) + 1;
@@ -642,8 +638,8 @@ SFA_FUNC(0881D79C, scroll_rows_93bc) {
             }
         }
         ARG(0) = *W(c->r[16] + 80);
-        c->r[5] = *W(c->r[16] + 132);
-        ARG(0) += c->r[5];
+        ARG(1) = *W(c->r[16] + 132);
+        ARG(0) += ARG(1);
         *W(c->r[16] + 80) = ARG(0);
     }
     c->r[16] = *W(c->r[29] + 76);

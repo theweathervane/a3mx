@@ -214,3 +214,36 @@ SFA_FUNC(089DDEC4, text_scroller_start) {
     ARG(1) = 1;
     f_089DDEEC(c);
 }
+
+
+void f_08886590(Cpu *c);
+void f_0882B8EC(Cpu *c);
+
+/* (screen): a menu press (with +10 set and 0x08E7606C set) calls 0x08886590; otherwise, and without a
+   press, +5 on, +18 = 4 and its three entries from +32 (16 bytes each) step: +11 doubled, +10 flipped. */
+SFA_FUNC(08885F2C, screen_blink) {
+    gaddr o = ARG(0);
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = s0; c->r[16] = o;
+    *W(c->r[29] + 20) = s1; c->r[17] = 2;
+    *W(c->r[29] + 24) = ra;
+    ARG(0) = 0x08E75910u; ARG(1) = 0x092E1228u; f_0882B8EC(c);
+    int skip = c->r[2] != 0 && (*B(o + 10) == 0 || *B(0x08E70000u + 0x6068 + 4) != 0);
+    if (skip) { ARG(0) = o; f_08886590(c); }
+    else {
+        *B(o + 5) = (uint8_t)(*B(o + 5) + 1);
+        *B(o + 0x12) = 4;
+        gaddr p = o + 0x20;
+        for (int32_t k = 2; ; ) {
+            *B(p + 11) = (uint8_t)(*B(p + 11) << 1);
+            *B(p + 10) = (uint8_t)~S8(p + 10);
+            int32_t old = k;
+            k = (int8_t)(k - 1);
+            p += 0x10;
+            if (old == 0) break;
+        }
+        c->r[17] = 0xFFFFFFFFu; c->r[16] = p;
+    }
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+}

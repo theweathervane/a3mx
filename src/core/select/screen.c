@@ -335,7 +335,6 @@ void f_089E1234(Cpu *c);   /* (texture, size): made */
    into the palettes (marked changed). It waits, so the frame and the caller's return address stay. */
 SFA_FUNC(08813D04, select_background_load) {
     uint32_t back = c->r[31];
-    c->r[29] -= 0x20;
     ARG(0) = 1; f_088D7EA0(c);
     ARG(0) = 0; f_088139CC(c);
     *W(list_tile_sets_at(BG_LIST)) = *W(list_tiles_kept_at(BG_LIST));
@@ -351,7 +350,6 @@ SFA_FUNC(08813D04, select_background_load) {
     ARG(0) = BG_PALETTES; ARG(1) = *W(list_palettes_kept_at(BG_LIST)); ARG(2) = 0x100; f_089E11C8(c);
     *W(PALETTES_DIRTY_S) = 1;
     ARG(0) = 0; f_088D7EA0(c);
-    c->r[29] += 0x20;
     c->r[31] = back;
 }
 
@@ -366,7 +364,6 @@ void f_08814134(Cpu *c);   /* (): slot 8 put back */
    waits, so the frame and the caller's return address stay. */
 SFA_FUNC(08814260, select_leave) {
     uint32_t back = c->r[31];
-    c->r[29] -= 0x20;
     ARG(0) = 1; f_088D7EA0(c);
     f_08814134(c);
     loader_record_clear_sel();
@@ -374,7 +371,6 @@ SFA_FUNC(08814260, select_leave) {
     while (*B(0x08E76068u + 4) == 0) { ARG(0) = 1; f_088054F0(c); }
     *H(slot_character_live_at(2)) = 0xFFFF;
     ARG(0) = 0; f_088D7EA0(c);
-    c->r[29] += 0x20;
     c->r[31] = back;
 }
 
@@ -473,7 +469,6 @@ SFA_FUNC(08813AC4, select_portrait) {
     ARG(0) = (uint32_t)ch + 0x90; f_08808424(c);
     ARG(0) = 0x092DF980u + 0x600; ARG(1) = STAGE_COLOURS_SEL + ((uint32_t)(int32_t)S16(BATTLE + 102) << 7); ARG(2) = 0x40; f_089E11C8(c);
     ARG(0) = 0x092DF980u + 0x680; ARG(1) = CHOSEN_COLOURS + (colour << 8); ARG(2) = 0x80; f_089E11C8(c);
-    ARG(0) = 1;
     *W(PALETTES_DIRTY_S) = 1;
 }
 
@@ -486,7 +481,6 @@ SFA_FUNC(08895B6C, select_portrait_clear) {
     *H(o + 6) = (uint16_t)(*H(o + 6) + 1);
     *B(o + 43) = 0;
     *H(o + 22) = 0; *H(o + 20) = 0; *H(o + 18) = 0; *H(o + 10) = 0; *H(o + 8) = 0;
-    ARG(0) = 0; ARG(1) = 0;
 }
 
 /* (wait): outside a network battle, leaving the select screen for the person's fighter's own pictures:
@@ -497,7 +491,6 @@ SFA_FUNC(08895B6C, select_portrait_clear) {
 SFA_FUNC(08814D94, select_leave_for_fighter) {
     uint32_t wait = ARG(0);
     uint32_t back = c->r[31];
-    c->r[29] -= 0x20;
     f_088D5E44(c);
     if (c->r[2] == 0) {
         gaddr f = fighter_at((S8(GAME + 57) & 1) ? 0 : 1);
@@ -512,7 +505,6 @@ SFA_FUNC(08814D94, select_leave_for_fighter) {
     }
     ARG(0) = BATTLE;
     *B(BATTLE + 151) = 0;
-    c->r[29] += 0x20;
     c->r[31] = back;
 }
 
@@ -563,7 +555,6 @@ static void loader_wait(Cpu *c) { while (*B(0x08E76068u + 4) == 0) { ARG(0) = 1;
    It waits, so the frame and the caller's return address stay. */
 SFA_FUNC(08814ED8, select_list18_load) {
     uint32_t back = c->r[31];
-    c->r[29] -= 0x30;
     ARG(0) = 1; f_088D7EA0(c);
     if (*W(list_pictures_at(LIST_18)) == 0) {
         if (*H(SLOT8_FREED) != 0) textures_free(c, 0xE0, 6);
@@ -581,7 +572,6 @@ SFA_FUNC(08814ED8, select_list18_load) {
         loader_wait(c);
     }
     ARG(0) = 0; f_088D7EA0(c);
-    c->r[29] += 0x30;
     c->r[31] = back;
 }
 
@@ -614,7 +604,6 @@ SFA_FUNC(08812DDC, list_free) {
 SFA_FUNC(08813818, vs_stage_load) {
     uint32_t stage = ARG(0), wait = ARG(1);
     uint32_t back = c->r[31];
-    c->r[29] -= 0x40;
     ARG(0) = 1; f_088D7EA0(c);
     uint32_t shown = *H(SELECT_FREED);
     if (shown != stage) {
@@ -638,7 +627,6 @@ SFA_FUNC(08813818, vs_stage_load) {
         }
     }
     ARG(0) = 0; f_088D7EA0(c);
-    c->r[29] += 0x40;
     c->r[31] = back;
 }
 
@@ -671,7 +659,6 @@ void f_08813F44(Cpu *c);   /* (): the fight's common pictures */
 SFA_FUNC(0882B260, select_after_pick) {
     gaddr o = ARG(0), b = ARG(1);
     uint32_t back = c->r[31];
-    c->r[29] -= 0x20;
     *H(o + 4) = (uint16_t)(*H(o + 4) + 1);
     *B(o + 43) = 1;
     *B(o + 72) = 0xFF;
@@ -688,7 +675,6 @@ SFA_FUNC(0882B260, select_after_pick) {
     *B(b + 81) = 0;
     *B(b + 15) = 0;
     f_08892018(c);
-    c->r[29] += 0x20;
     c->r[31] = back;
 }
 
@@ -953,5 +939,54 @@ SFA_FUNC(08814770, load_buffers_once) {
     c->r[19] = *W(c->r[29] + 44);
     c->r[31] = *W(c->r[29] + 48);
     c->r[29] += 0x40;
+}
+
+
+
+void f_0882B9BC(Cpu *c);
+void f_0882BB68(Cpu *c);
+void f_088D5E44(Cpu *c);
+void f_0882B8EC(Cpu *c); void f_0882BB68(Cpu *c);
+
+/* (game, a1): 0 while 0x088D5E44 says so, else whether a pad pressed one of mask. */
+static void pressed_mask(Cpu *c, uint32_t mask, uint32_t b1, uint32_t b2) {
+    gaddr g = ARG(0); uint32_t a1 = ARG(1);
+    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 16) = s0; *W(sp + 20) = s1;
+    c->r[16] = a1; c->r[17] = g;
+    *W(sp + 24) = s2; *W(sp + 28) = ra;
+    c->r[18] = 0;
+    c->r[31] = b1; f_088D5E44(c);
+    ARG(2) = mask;
+    if (c->r[2] == 0) {
+        ARG(0) = g; ARG(1) = a1; c->r[31] = b2; f_0882BB68(c);
+        c->r[18] = c->r[2];
+    }
+    c->r[2] = c->r[18];
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+/* a menu button (0x83F0) */
+SFA_FUNC(0882B8EC, menu_pressed) { pressed_mask(c, 0x83F0, 0x0882B910u, 0x0882B924u); }
+
+/* button bit 15 (0x8000) */
+SFA_FUNC(0882B894, pressed_8000) { pressed_mask(c, 0x8000, 0x0882B8B8u, 0x0882B8CCu); }
+
+/* (game, a1): 0 while 0x088D5E44 says so; else the menu press for the game's pads (+57), or 0x0882B9BC
+   without any. */
+SFA_FUNC(0882B944, menu_pressed_any) {
+    gaddr g = ARG(0); uint32_t a1 = ARG(1);
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = s0; c->r[16] = a1;
+    *W(c->r[29] + 20) = s1; *W(c->r[29] + 24) = ra;
+    c->r[17] = g;
+    f_088D5E44(c);
+    if (c->r[2] != 0) c->r[2] = 0;
+    else if (S8(g + 57) == 0) { ARG(0) = g; ARG(1) = a1; f_0882B9BC(c); }
+    else { ARG(0) = g; ARG(1) = a1; f_0882B8EC(c); }
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
 }
 

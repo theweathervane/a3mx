@@ -787,3 +787,7 @@ SFA_FUNC(089E2EBC, slot_release_tail_b) {
     c->r[29] += 0x30;
 }
 
+
+
+SFA_FUNC(089E30F0, answer_0_089E30F0) { RETURN(0); }
+

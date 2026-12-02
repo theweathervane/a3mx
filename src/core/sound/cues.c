@@ -507,7 +507,7 @@ void f_08862004(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 static void frame_s0_out(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -538,7 +538,7 @@ void f_088D36D0(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 static void frame_s0_out_tails445(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -570,7 +570,7 @@ void f_088D3180(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 static void frame_s0_out_tails446(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -657,7 +657,7 @@ void f_088D2E04(Cpu *c);
 void f_088D3A64(Cpu *c);
 
 static void frame_s0_out_tails448(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -699,7 +699,7 @@ void f_088D36D0(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 static void frame_s0_out_tails450(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -808,7 +808,7 @@ void f_088D2E04(Cpu *c);
 void f_088D3A64(Cpu *c);
 
 static void frame_s0_out_tails459(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -902,7 +902,7 @@ void f_0886BB1C(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 static void frame_s0_out_tails463(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -956,7 +956,7 @@ void f_08821424(Cpu *c);
 void f_088768F0(Cpu *c);
 
 static void frame_s0_out_tails465(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -1006,7 +1006,7 @@ void f_08822EAC(Cpu *c);
 void f_0886163C(Cpu *c);
 
 static void frame_s0_out_tails467(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -1063,7 +1063,7 @@ void f_088D2E04(Cpu *c);
 void f_088D3A64(Cpu *c);
 
 static void frame_s0_out_tails469(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -1214,7 +1214,7 @@ void f_088D2E04(Cpu *c);
 void f_088D3A64(Cpu *c);
 
 static void frame_s0_out_tails472(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -1344,5 +1344,220 @@ SFA_FUNC(0893A8CC, setup_handlers) {
     c->r[16] = *W(c->r[29] + 16);
     c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
+}
+
+
+
+void f_0882B824(Cpu *c);
+void f_0882BB10(Cpu *c);
+
+static void enter2(Cpu *c, gaddr o, gaddr a1, uint32_t sv[3]) {
+    sv[0] = c->r[16]; sv[1] = c->r[17]; sv[2] = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1]; *W(c->r[29] + 24) = sv[2];
+    c->r[16] = a1; c->r[17] = o;
+}
+
+static void leave2(Cpu *c, const uint32_t sv[3]) { c->r[16] = sv[0]; c->r[17] = sv[1]; c->r[31] = sv[2]; c->r[29] += 0x20; }
+
+/* the screen's timer at `off` counts down: 1 once it runs out */
+static int timer_out(gaddr o, uint32_t off) {
+    int32_t t = S16(o + off) - 1;
+    *H(o + off) = (uint16_t)t;
+    return (int16_t)t < 0;
+}
+
+static void call_oa(Cpu *c, gaddr o, gaddr a1, void (*fn)(Cpu *), uint32_t back) {
+    ARG(0) = o; ARG(1) = a1; c->r[31] = back; fn(c);
+}
+
+/* (screen, a1): on a menu press or when +16 runs out +4 on and 0x0882B824. */
+SFA_FUNC(0882B7B8, screen_next_b824) {
+    gaddr o = ARG(0), a1 = ARG(1); uint32_t sv[3]; enter2(c, o, a1, sv);
+    call_oa(c, o, a1, f_0882BB10, 0x0882B7D4u);
+    if (c->r[2] != 0 || timer_out(o, 16)) {
+        *H(o + 4) = (uint16_t)(*H(o + 4) + 1);
+        call_oa(c, o, a1, f_0882B824, 0x0882B810u);
+    }
+    leave2(c, sv);
+}
+
+
+
+void f_088D3CD8(Cpu *c);
+
+/* The next step: +1 bit 6 ends the animation (+75 = -1); else it jumps +6 steps (10 bytes each). */
+static int next_step(gaddr o, gaddr st, gaddr *to, int *back_hi) {
+    int32_t f = S8(st + 1);
+    if (f & 0x40) { *B(o + 75) = 0xFF; return 0; }
+    *to = st + (uint32_t)(S16(st + 6) * 10);
+    *back_hi = (f & 0x80) != 0;
+    return 1;
+}
+
+/* (part): an ended step (+1 bit 6) ends the animation; else its frame count (+74) runs down and at 0
+   the next step is applied (0x088D3CD8) with +152 = 1. */
+SFA_FUNC(088D3DD8, part_anim_tick) {
+    gaddr o = ARG(0);
+    uint32_t ra = c->r[31], s0 = c->r[16];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = s0;
+    c->r[16] = o;
+    gaddr st = *W(o + 28);
+    *W(c->r[29] + 20) = ra;
+    if (S8(st + 1) & 0x40) *B(o + 75) = 0xFF;
+    else {
+        int8_t t = (int8_t)(S8(o + 74) - 1);
+        *B(o + 74) = (uint8_t)t;
+        gaddr to; int hi;
+        if (t == 0 && next_step(o, st, &to, &hi)) {
+            *W(o + 28) = to;
+            ARG(0) = o; c->r[31] = hi ? 0x088D3E50u : 0x088D3E7Cu; f_088D3CD8(c);
+            *W(o + 152) = 1;
+        }
+    }
+    c->r[16] = s0; c->r[31] = ra;
+    c->r[29] += 0x20;
+}
+
+
+
+void f_088D3CD8(Cpu *c);
+
+/* (part, list, n): the part's animation list (+352) set, step n made current (+28) and applied, +152 = 1. */
+SFA_FUNC(088D3D94, part_anim_set) {
+    gaddr o = ARG(0), list = ARG(1);
+    uint32_t ra = c->r[31], s0 = c->r[16];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = s0;
+    c->r[16] = o;
+    *W(o + 352) = list;
+    *W(c->r[29] + 20) = ra;
+    *W(o + 28) = *W(list + (ARG(2) << 2));
+    ARG(0) = o; f_088D3CD8(c);
+    *W(o + 152) = 1;
+    c->r[16] = s0; c->r[31] = ra;
+    c->r[29] += 0x20;
+}
+
+
+
+void f_0886163C(Cpu *c);
+void f_088D3EC0(Cpu *c);
+
+static void bump(gaddr a) { *B(a) = (uint8_t)(*B(a) + 1); }
+
+static void call1(Cpu *c, gaddr o, void (*fn)(Cpu *), uint32_t back) { ARG(0) = o; c->r[31] = back; fn(c); }
+
+static void call2(Cpu *c, gaddr o, uint32_t n, void (*fn)(Cpu *), uint32_t back) {
+    ARG(0) = o; ARG(1) = n; c->r[31] = back; fn(c);
+}
+
+static void frame_in(Cpu *c, uint32_t *ra) { *ra = c->r[31]; c->r[29] -= 0x20; *W(c->r[29] + 16) = *ra; }
+
+static void frame_out_parts150(Cpu *c, uint32_t ra) { c->r[31] = ra; c->r[29] += 0x20; }
+
+/* (character): when the animation ends back to standing (step 1 / 0 / 0 / 0, +372 cleared, move 0, and
+   with `all` also +3 / +820 / +824 cleared); else the part ticked. */
+static void end_or_ptick(Cpu *c, int all, uint32_t back_stand, uint32_t back_tick) {
+    gaddr o = ARG(0);
+    uint32_t ra;
+    frame_in(c, &ra);
+    if (S8(o + 75) < 0) {
+        *B(o + 4) = 1; *B(o + 5) = 0; *B(o + 6) = 0; *B(o + 7) = 0; *B(o + 372) = 0;
+        if (all) { *B(o + 3) = 0; *W(o + 820) = 0; *W(o + 824) = 0; }
+        call2(c, o, 0, f_0886163C, back_stand);
+    } else call1(c, o, f_088D3EC0, back_tick);
+    frame_out_parts150(c, ra);
+}
+
+SFA_FUNC(089C62C4, part_end_or_tick_c) { end_or_ptick(c, 0, 0x089C62F4u, 0x089C6308u); }
+
+/* (character): +828 counts down; without a frame flag the part ticks, with one, once the count is out,
+   +7 steps on and +74 = 1. */
+SFA_FUNC(089C6268, part_count_828) {
+    gaddr o = ARG(0);
+    uint32_t ra;
+    uint32_t v = *W(o + 828) - 1;
+    int32_t k = S8(o + 77);
+    frame_in(c, &ra);
+    *W(o + 828) = v;
+    if (k == 0) call1(c, o, f_088D3EC0, 0x089C62B8u);
+    else if ((int32_t)*W(o + 828) < 0) { bump(o + 7); *B(o + 74) = 1; }
+    frame_out_parts150(c, ra);
+}
+
+
+void f_0887C408(Cpu *c);
+
+/* (object, cue): the cue from the object's side (+337). */
+static void obj_cue(Cpu *c, gaddr o, uint32_t cue, uint32_t back) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = ra;
+    ARG(0) = o; ARG(1) = (uint32_t)(int32_t)S8(o + 337); ARG(2) = cue;
+    c->r[31] = back; f_0887C408(c);
+    c->r[31] = ra;
+    c->r[29] += 0x20;
+}
+
+SFA_FUNC(088D2D14, obj_cue_30) { obj_cue(c, ARG(0), 0x30, 0x088D2D28u); }
+
+SFA_FUNC(088D2D54, obj_cue_27) { obj_cue(c, ARG(0), 0x27, 0x088D2D68u); }
+
+SFA_FUNC(088D2D74, obj_cue_06) { obj_cue(c, ARG(0), 0x06, 0x088D2D88u); }
+
+SFA_FUNC(088D2DBC, obj_cue_22_2dbc) { obj_cue(c, ARG(0), 0x22, 0x088D2DD0u); }
+
+/* (object): cue 0x33 + its +386. */
+SFA_FUNC(0887C65C, obj_cue_386) { obj_cue(c, ARG(0), (uint32_t)(S8(ARG(0) + 386) + 0x33), 0x0887C674u); }
+
+/* (object, n): cue 0x200 | n's low byte (group 2: from the side's bank). */
+SFA_FUNC(088D2E04, obj_cue_bank) { obj_cue(c, ARG(0), (ARG(1) & 0xFF) | 0x200, 0x088D2E1Cu); }
+
+
+
+SFA_FUNC(0893A898, step_0893A898) { run_step(c, *B(ARG(0) + 4), 0x08A70B88u, 5, 0x0893A8C0u); }
+
+
+
+SFA_FUNC(088D2DB4, nothing_088D2DB4) { (void)c; }
+
+SFA_FUNC(088D2DDC, nothing_088D2DDC) { (void)c; }
+
+SFA_FUNC(088D3EB8, answer_0_088D3EB8) { RETURN(0); }
+
+/* (fighter): the s8 at 0x08A22D30 by its character (+338). */
+SFA_FUNC(0887C5B4, by_character_08A22D30) { RETURN((int32_t)S8(0x08A22D30u + (int32_t)S8(ARG(0) + 338))); }
+
+
+
+#define WRAP20(back, fn) wrap(c, 0x20, 16, back, fn)
+
+void f_088231C8(Cpu *c);
+void f_08876998(Cpu *c);
+
+/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
+   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
+   it came in, and `back` as its return address. */
+static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= frame;
+    *W(c->r[29] + slot) = ra;
+    c->r[31] = back;
+    fn(c);
+    c->r[31] = ra;
+    c->r[29] += frame;
+}
+
+SFA_FUNC(0889CDAC, call_088231C8_c) { WRAP20(0x0889CDBCu, f_088231C8); }
+
+SFA_FUNC(088D3E9C, call_08876998) { WRAP20(0x088D3EACu, f_08876998); }
+
+/* (object, n): +79 = n, +22 = the s16 at 0x08A2AB84 + 2 n. */
+SFA_FUNC(0889CD8C, set_79_y_from_table) {
+    gaddr o = ARG(0); uint32_t n = ARG(1);
+    *B(o + 79) = (uint8_t)n;
+    *H(o + 22) = (uint16_t)S16(0x08A2AB84u + n * 2);
 }
 

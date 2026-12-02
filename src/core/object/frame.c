@@ -212,13 +212,12 @@ extern int rt_widescreen;           /* WIDE NATIVE (extensions/widescreen.c; ext
 SFA_FUNC(08821424, object_draw_if_on_screen) {
     gaddr o = ARG(0), saved = c->r[16];
     if (*B(o) == 0) return;
-    c->r[29] -= 0x20;
     c->r[16] = o;
     int16_t x;
     const int32_t left = rt_widescreen ? 0x40 + WIDE_MORE : 0x40, width = rt_widescreen ? 512 + 2 * WIDE_MORE : 512;
     if (*B(o + 14) == 0) x = (int16_t)(S16(o + 18) + left);
     else {
-        c->r[4] = o;
+        ARG(0) = o;
         f_08821330(c);
         gaddr camera = c->r[2];
         *W(LAST_CAMERA) = camera;
@@ -229,9 +228,8 @@ SFA_FUNC(08821424, object_draw_if_on_screen) {
             x = (int16_t)(x + ((int32_t)c->lo >> 16));
         }
     }
-    if (x < width && x >= 0) { c->r[4] = o; f_088215C4(c); }
+    if (x < width && x >= 0) { ARG(0) = o; f_088215C4(c); }
     else *B(o + 1) = 0;
-    c->r[29] += 0x20;
     c->r[16] = saved;
 }
 
@@ -243,12 +241,11 @@ SFA_FUNC(088214E8, object_draw_if_on_screen_margin) {
     gaddr o = ARG(0), s16 = c->r[16], s17 = c->r[17];
     int16_t margin = (int16_t)(ARG(1) + (rt_widescreen ? WIDE_MORE : 0));
     if (*B(o) == 0) return;
-    c->r[29] -= 0x20;
     c->r[16] = o; c->r[17] = (uint32_t)(int32_t)margin;
     int16_t x;
     if (*B(o + 14) == 0) x = (int16_t)(S16(o + 18) + margin);
     else {
-        c->r[4] = o;
+        ARG(0) = o;
         f_08821330(c);
         gaddr camera = c->r[2];
         *W(LAST_CAMERA) = camera;
@@ -259,9 +256,8 @@ SFA_FUNC(088214E8, object_draw_if_on_screen_margin) {
             x = (int16_t)(x + ((int32_t)c->lo >> 16));
         }
     }
-    if (x < margin * 2 + 0x180 && x >= 0) { c->r[4] = o; f_088215C4(c); }
+    if (x < margin * 2 + 0x180 && x >= 0) { ARG(0) = o; f_088215C4(c); }
     else *B(o + 1) = 0;
-    c->r[29] += 0x20;
     c->r[16] = s16; c->r[17] = s17;
 }
 
@@ -311,32 +307,52 @@ SFA_FUNC(0880EC54, copy_pairs_to_column) {
     *W(c->r[29] + 80) = c->r[16];
     *W(c->r[29] + 84) = c->r[17];
     *W(c->r[29] + 88) = c->r[18];
-    c->r[17] = c->r[5];
-    c->r[16] = c->r[6];
+    c->r[17] = ARG(1);
+    c->r[16] = ARG(2);
     c->r[18] = ARG(0);
-    ARG(0) = c->r[29] + 0x10; c->r[5] = 0x08A04BA0u; c->r[6] = 0x40;
+    ARG(0) = c->r[29] + 0x10; ARG(1) = 0x08A04BA0u; ARG(2) = 0x40;
     *W(c->r[29] + 92) = c->r[31];
     f_089F3430(c);
     ARG(0) = (((c->r[17] - c->r[18]) >> 7) & 0xFF) << 2;
     ARG(0) = *W(c->r[29] + ARG(0) + 16);
-    c->r[7] = *W(c->r[16] + 4);
-    c->r[6] = *W(c->r[16]);
+    ARG(3) = *W(c->r[16] + 4);
+    ARG(2) = *W(c->r[16]);
     ARG(0) = c->r[18] + ARG(0);
-    *W(ARG(0) + 4) = c->r[7];
-    c->r[5] = c->r[16] + 8;
-    *W(ARG(0)) = c->r[6];
+    *W(ARG(0) + 4) = ARG(3);
+    ARG(1) = c->r[16] + 8;
+    *W(ARG(0)) = ARG(2);
     for (int k = 1; k < 16; k++) {
-        c->r[7] = *W(c->r[5] + 4);
-        c->r[6] = *W(c->r[5]);
+        ARG(3) = *W(ARG(1) + 4);
+        ARG(2) = *W(ARG(1));
         ARG(0) += 0x20;
-        *W(ARG(0) + 4) = c->r[7];
-        if (k < 15) c->r[5] += 8;
-        *W(ARG(0)) = c->r[6];
+        *W(ARG(0) + 4) = ARG(3);
+        if (k < 15) ARG(1) += 8;
+        *W(ARG(0)) = ARG(2);
     }
     c->r[16] = *W(c->r[29] + 80);
     c->r[17] = *W(c->r[29] + 84);
     c->r[18] = *W(c->r[29] + 88);
     c->r[31] = *W(c->r[29] + 92);
     c->r[29] += 0x60;
+}
+
+
+
+/* (object): put on its lists: by +121 on 0x09517700 (count 0x095177C0) or 0x09517760 (0x095177C1), and by
+   +9 on 0x092E2300 and 0x092E23C8 (count 0x092E22F8, copied to 0x092E23C0) or 0x092E2360 / 0x092E2428
+   (0x092E22F9, 0x092E23C1). */
+SFA_FUNC(08821600, object_put_on_lists) {
+    gaddr o = ARG(0);
+    gaddr list = S8(o + 121) == 0 ? 0x09517700u : 0x09517760u;
+    gaddr count = S8(o + 121) == 0 ? 0x095177C0u : 0x095177C1u;
+    *W(list + (uint32_t)*B(count) * 4) = o;
+    *B(count) = (uint8_t)(*B(count) + 1);
+    uint32_t side = *B(o + 9) != 0;
+    gaddr n = 0x092E22F8u + side;
+    *W(0x092E2300u + side * 0x60 + (uint32_t)*B(n) * 4) = o;
+    *W(0x092E23C8u + side * 0x60 + (uint32_t)*B(n) * 4) = o;
+    uint8_t k = (uint8_t)(*B(n) + 1);
+    *B(n) = k;
+    *B(0x092E23C0u + side) = k;
 }
 

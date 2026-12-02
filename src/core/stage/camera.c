@@ -91,20 +91,16 @@ static uint32_t left_out(gaddr a, gaddr b) {
 SFA_FUNC(0881E760, camera_span_by_pair) {
     gaddr a = ARG(0), b = ARG(1), lo = ARG(2), hi = ARG(3);
     gaddr fn = *(uint32_t *)guest_ptr(0x08A09438u + left_out(a, b) * 4u);
-    c->r[29] -= 0x20;
-    c->r[4] = a; c->r[5] = b; c->r[6] = lo; c->r[7] = hi; c->r[8] = fn; c->r[9] = lo; c->r[10] = hi;
+    ARG(0) = a; ARG(1) = b; ARG(2) = lo; ARG(3) = hi; c->r[8] = fn; c->r[9] = lo; c->r[10] = hi;
     rt_call_indirect(c, fn);
-    c->r[29] += 0x20;
 }
 
 /* (a, b, out): the height routine for the pair, chosen the same way. */
 SFA_FUNC(0881EB14, camera_height_by_pair) {
     gaddr a = ARG(0), b = ARG(1), out = ARG(2);
     gaddr fn = *(uint32_t *)guest_ptr(0x08A09458u + left_out(a, b) * 4u);
-    c->r[29] -= 0x20;
-    c->r[4] = a; c->r[5] = b; c->r[6] = out; c->r[7] = fn; c->r[8] = out;
+    ARG(0) = a; ARG(1) = b; ARG(2) = out; ARG(3) = fn; c->r[8] = out;
     rt_call_indirect(c, fn);
-    c->r[29] += 0x20;
 }
 
 /* ---- 0.78.0 ---- */
@@ -121,7 +117,7 @@ SFA_FUNC(0881E538, camera_layer_follow_height) {
     c->r[29] -= 0x20;
     c->r[16] = l;
     gaddr out = c->r[29] + 16;
-    c->r[4] = out; f_0881EA10(c);
+    ARG(0) = out; f_0881EA10(c);
     y = *S(l + 38);
     int16_t d = (int16_t)(*S(out) - y - 0x60);
     if (d > 0) { y = (int16_t)(y + 1); if (y >= *S(l + 64)) y = *S(l + 64); }
@@ -146,21 +142,21 @@ SFA_FUNC(0881E320, camera_follow_span) {
     c->r[29] -= 0x20;
     c->r[16] = l;
     gaddr left_at = c->r[29] + 16, right_at = c->r[29] + 18;
-    c->r[4] = left_at; c->r[5] = right_at; f_0881E64C(c);
+    ARG(0) = left_at; ARG(1) = right_at; f_0881E64C(c);
     int32_t lo = *S(left_at), hi = *S(right_at), x = *S(l + L_CAMERA_X);
     int32_t nx;
     if ((int16_t)(hi - lo) >= 192) {
         int16_t m = (int16_t)((int16_t)(((hi + lo) >> 1) - x) - 0xC0);
-        c->r[4] = l; c->r[5] = (uint32_t)(int32_t)m;
+        ARG(0) = l; ARG(1) = (uint32_t)(int32_t)m;
         if (m >= 0) f_0881E49C(c); else f_0881E4E4(c);
         nx = (int32_t)c->r[2];
     } else {
         int16_t d = (int16_t)(hi - x - 0x120);
-        if (d >= 0) { c->r[4] = l; c->r[5] = (uint32_t)(int32_t)d; f_0881E49C(c); nx = (int32_t)c->r[2]; }
+        if (d >= 0) { ARG(0) = l; ARG(1) = (uint32_t)(int32_t)d; f_0881E49C(c); nx = (int32_t)c->r[2]; }
         else {
             int16_t e = (int16_t)(lo - x - 0x60);
             if (e > 0) nx = x;
-            else { c->r[4] = l; c->r[5] = (uint32_t)(int32_t)e; f_0881E4E4(c); nx = (int32_t)c->r[2]; }
+            else { ARG(0) = l; ARG(1) = (uint32_t)(int32_t)e; f_0881E4E4(c); nx = (int32_t)c->r[2]; }
         }
     }
     int16_t y = (int16_t)(nx + *S(l + 82));
@@ -178,3 +174,9 @@ static void fighter_edges(gaddr f, gaddr left, gaddr right) {
 }
 SFA_FUNC(0881E84C, fighter_edges_a) { fighter_edges(ARG(0), ARG(2), ARG(3)); }
 SFA_FUNC(0881E870, fighter_edges_b) { fighter_edges(ARG(1), ARG(2), ARG(3)); }
+
+#include "../guest_mem.h"
+
+/* (object, -, out): *out = its +22 (y). */
+SFA_FUNC(0881EB9C, y_into) { *H(ARG(2)) = (uint16_t)S16(ARG(0) + 22); }
+

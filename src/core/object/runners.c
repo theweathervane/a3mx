@@ -33,11 +33,10 @@ SFA_FUNC(08886F50, object_run_until_82) {
 #define TICKER 0x092E51C0u
 SFA_FUNC(0888D64C, ticker_frame) {
     gaddr s16 = c->r[16], s17 = c->r[17];
-    c->r[29] -= 0x20;
     c->r[16] = TICKER; c->r[17] = GAME;
     if (S8(BATTLE + 23) == 0 && *B(TICKER) != 0) {
         gaddr fn = *W(0x08A26CB0u + *B(TICKER + 2) * 4u);
-        c->r[4] = TICKER; c->r[5] = fn;
+        ARG(0) = TICKER; ARG(1) = fn;
         rt_call_indirect(c, fn);
     }
     if (S8(GAME + 89) == 0 && S8(GAME + 145) == 0) {
@@ -46,7 +45,6 @@ SFA_FUNC(0888D64C, ticker_frame) {
         if ((t & 3) == 0) *B(TICKER + 8) = (uint8_t)(*B(TICKER + 8) + 1);
         if (t % 3 == 0) *B(TICKER + 9) = (uint8_t)(*B(TICKER + 9) + 1);
     }
-    c->r[29] += 0x20;
     c->r[16] = s16; c->r[17] = s17;
 }
 
@@ -58,19 +56,17 @@ SFA_FUNC(0888D64C, ticker_frame) {
 SFA_FUNC_WRAPPED(0888DA7C, object_run_two_parts, anthology_hud_gauges) {
     gaddr o = ARG(0), s16 = c->r[16], s17 = c->r[17];
     gaddr first = *W(o + 12), second = *W(o + 32);
-    c->r[29] -= 0x20;
     c->r[16] = o; c->r[17] = second;
     if (S8(first + 313) == 0) {
         gaddr fn = *W(0x08A26CBCu + (uint32_t)S8(o + 16) * 4u);
-        c->r[4] = o + 12; c->r[5] = first; c->r[6] = 0; c->r[7] = fn;
+        ARG(0) = o + 12; ARG(1) = first; ARG(2) = 0; ARG(3) = fn;
         rt_call_indirect(c, fn);
     }
     if (S8(c->r[17] + 313) == 0) {
         gaddr fn = *W(0x08A26CBCu + (uint32_t)S8(c->r[16] + 36) * 4u);
-        c->r[4] = c->r[16] + 32; c->r[5] = c->r[17]; c->r[6] = 1; c->r[7] = fn;
+        ARG(0) = c->r[16] + 32; ARG(1) = c->r[17]; ARG(2) = 1; ARG(3) = fn;
         rt_call_indirect(c, fn);
     }
-    c->r[29] += 0x20;
     c->r[16] = s16; c->r[17] = s17;
 }
 
@@ -103,36 +99,28 @@ SFA_FUNC(0881EA10, camera_height_by_layout) { run_step(c, (uint32_t)S16(BATTLE +
 /* The usual layout's: fighters 1 and 2. */
 SFA_FUNC(0881E688, camera_span_1_2) {
     uint32_t lo = ARG(0), hi = ARG(1);
-    c->r[29] -= 0x20;
-    c->r[4] = FIGHTER_1; c->r[5] = FIGHTER_2; c->r[6] = lo; c->r[7] = hi;
+    ARG(0) = FIGHTER_1; ARG(1) = FIGHTER_2; ARG(2) = lo; ARG(3) = hi;
     f_0881E760(c);
-    c->r[29] += 0x20;
 }
 SFA_FUNC(0881EA4C, camera_height_1_2) {
     uint32_t out = ARG(0);
-    c->r[29] -= 0x20;
-    c->r[4] = FIGHTER_1; c->r[5] = FIGHTER_2; c->r[6] = out;
+    ARG(0) = FIGHTER_1; ARG(1) = FIGHTER_2; ARG(2) = out;
     f_0881EB14(c);
-    c->r[29] += 0x20;
 }
 
 /* The trails' routine for the layout, and the usual one: fighter 1's trail at 0x09523CA8 and fighter
    2's 0x480 after it. */
 SFA_FUNC(0882D5D8, trails_by_layout) {
     gaddr fn = *W(0x08A0F1A4u + (uint32_t)S16(BATTLE + BT_LAYOUT) * 4u);
-    c->r[4] = fn; c->r[5] = 0x08A0F1A4u;
-    c->r[29] -= 0x10;
+    ARG(0) = fn; ARG(1) = 0x08A0F1A4u;
     rt_call_indirect(c, fn);
-    c->r[29] += 0x10;
 }
 #define TRAILS 0x09523CA8u
 SFA_FUNC(0882D614, trails_1_2) {
     gaddr saved = c->r[16];
-    c->r[29] -= 0x20;
     c->r[16] = TRAILS;
-    c->r[4] = TRAILS; f_0882D6FC(c);
-    c->r[4] = c->r[16] + 0x480; f_0882D794(c);
-    c->r[29] += 0x20;
+    ARG(0) = TRAILS; f_0882D6FC(c);
+    ARG(0) = c->r[16] + 0x480; f_0882D794(c);
     c->r[16] = saved;
 }
 

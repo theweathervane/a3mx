@@ -168,7 +168,7 @@ void f_08864888(Cpu *c);
 void f_089049E4(Cpu *c);
 
 static void frame_s0_out(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -233,7 +233,7 @@ void f_0887C614(Cpu *c);
 void f_089049E4(Cpu *c);
 
 static void frame_s0_out_tails461(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -286,7 +286,7 @@ void f_08861848(Cpu *c);
 void f_0886A6D4(Cpu *c);
 
 static void frame_s0_out_tails470(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -295,29 +295,30 @@ static void frame_s0_out_tails470(Cpu *c) {
  * 0x092E88A0's x + 0xC0 (from facing right), or by bit 0 of +754, and the move 3 (s0 kept, 0x20 frame). */
 static void special_91_turn_754_at(Cpu *c, const uint32_t *b) {
     c->r[29] -= 0x20;
-    ARG(1) = (uint32_t)S8(ARG(0) + 75);
+    c->r[5] = (uint32_t)S8(ARG(0) + 75);
     *W(c->r[29] + 16) = c->r[16];
     *W(c->r[29] + 20) = c->r[31];
-    if ((int32_t)ARG(1) >= 0) {
+    c->r[16] = ARG(0);
+    if ((int32_t)c->r[5] >= 0) {
         ARG(0) = c->r[16]; c->r[31] = b[0]; f_08861848(c);
         frame_s0_out_tails470(c);
         return;
     }
     *B(c->r[16] + 7) = 2;
     ARG(0) = c->r[16];
-    ARG(1) = 0x91; c->r[31] = b[1]; f_0886A6D4(c);
+    c->r[5] = 0x91; c->r[31] = b[1]; f_0886A6D4(c);
     if (c->r[2] == 0) {
         *B(c->r[16] + 7) = 3;
         ARG(0) = c->r[16];
-        ARG(1) = 1; c->r[31] = b[2]; f_088616EC(c);
+        c->r[5] = 1; c->r[31] = b[2]; f_088616EC(c);
         frame_s0_out_tails470(c);
         return;
     }
     uint32_t ra;
     if (S8(c->r[16] + 373) != 0) {
         *B(c->r[16] + 11) = 0;
-        ARG(1) = (uint32_t)S16(0x092E88A0u + 18) + 0xC0;
-        int left = (int32_t)S16(c->r[16] + 18) < (int32_t)ARG(1);
+        c->r[5] = (uint32_t)S16(0x092E88A0u + 18) + 0xC0;
+        int left = (int32_t)S16(c->r[16] + 18) < (int32_t)c->r[5];
         if (left) { *B(c->r[16] + 11) = (uint8_t)(*B(c->r[16] + 11) ^ 1); ra = b[3]; }
         else ra = b[4];
     } else {
@@ -325,7 +326,7 @@ static void special_91_turn_754_at(Cpu *c, const uint32_t *b) {
         ra = b[5];
     }
     ARG(0) = c->r[16];
-    ARG(1) = 3; c->r[31] = ra; f_088616EC(c);
+    c->r[5] = 3; c->r[31] = ra; f_088616EC(c);
     frame_s0_out_tails470(c);
 }
 
@@ -343,7 +344,7 @@ void f_0886AE04(Cpu *c);
 void f_089049E4(Cpu *c);
 
 static void frame_s0_out_tails472(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -530,4 +531,31 @@ static void timer82_land(Cpu *c, uint32_t ra_land, uint32_t ra_run) {
 }
 
 SFA_FUNC(08904478, timer82_land_d) { timer82_land(c, 0x089044C0u, 0x089044D4u); }
+
+
+#include "step.h"
+
+SFA_FUNC(08904378, step_08904378) { run_step(c, *B(ARG(0) + 7), 0x08A5167Cu, 5, 0x089043A0u); }
+
+
+
+#define WRAP20(back, fn) wrap(c, 0x20, 16, back, fn)
+
+void f_08820B7C(Cpu *c);
+
+/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
+   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
+   it came in, and `back` as its return address. */
+static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= frame;
+    *W(c->r[29] + slot) = ra;
+    c->r[31] = back;
+    fn(c);
+    c->r[31] = ra;
+    c->r[29] += frame;
+}
+
+/* (n): 0x08820B7C with n's low half-word. */
+SFA_FUNC(0882134C, call_08820B7C_u16) { ARG(0) &= 0xFFFF; WRAP20(0x0882135Cu, f_08820B7C); }
 

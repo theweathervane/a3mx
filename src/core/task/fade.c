@@ -257,3 +257,15 @@ SFA_FUNC(0880AD60, fade_in_wait) {
     c->r[29] += 0x20;
 }
 
+
+
+/* (object, a, b): +40 = a, +41 = b. */
+SFA_FUNC(08804EA4, set_40_41) { gaddr o = ARG(0); *B(o + 40) = (uint8_t)ARG(1); *B(o + 41) = (uint8_t)ARG(2); }
+
+/* (record): its half-word +0 and words +4 - +20 cleared. */
+SFA_FUNC(08804EB0, clear_0_to_20) {
+    gaddr r = ARG(0);
+    *H(r) = 0;
+    for (int i = 4; i <= 20; i += 4) *W(r + i) = 0;
+}
+

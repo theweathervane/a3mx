@@ -1005,3 +1005,37 @@ SFA_FUNC(088DC84C, link_unlink_signal) {
     c->r[29] += 0x20;
 }
 
+
+
+/* ---------------------------------------------------------------- counters */
+static void inc8(gaddr a) { *B(a) = (uint8_t)(*B(a) + 1); }
+
+/* (object): +22 counted on. */
+SFA_FUNC(088E3B18, count_22) { inc8(ARG(0) + 22); }
+
+SFA_FUNC(088E3FD0, byte_09523977) { RETURN((int32_t)S8(0x09523960u + 23)); }
+
+
+
+#define WITH_S0(o) \
+    uint32_t ra_ = c->r[31], s0_ = c->r[16]; \
+    c->r[29] -= 0x20; *W(c->r[29] + 16) = s0_; *W(c->r[29] + 20) = ra_; c->r[16] = (o)
+#define END_S0() do { c->r[16] = s0_; c->r[31] = ra_; c->r[29] += 0x20; } while (0)
+
+void f_088D59A0(Cpu *c);
+
+/* (flag): the record at 0x095236C0's +12: 1 with the flag clear; else 3 when 0x088D59A0 (0x09523980)
+   says so, 2 when not. */
+SFA_FUNC(088E0C6C, net_state_12) {
+    uint32_t flag = ARG(0) & 0xFF;
+    gaddr r = 0x095236C0u;
+    WITH_S0(r);
+    if (flag == 0) { ARG(0) = 1; *B(r + 12) = 1; }
+    else {
+        ARG(0) = 0x09523980u;
+        c->r[31] = 0x088E0C94u; f_088D59A0(c);
+        ARG(0) = c->r[2] ? 3 : 2;
+        *B(r + 12) = (uint8_t)ARG(0);
+    }
+    END_S0();
+}

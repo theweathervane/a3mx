@@ -90,13 +90,11 @@ void f_088AA980(Cpu *c);   /* next_pair_from_table (screen_steps.c) */
 /* The handler for GAME + 22's high byte, then the one for the director's step +9 (0x08A2C654). */
 SFA_FUNC(088AA6B0, director_run_22_then_9) {
     gaddr d = ARG(0), saved = c->r[16];
-    c->r[29] -= 0x20;
     c->r[16] = d;
     f_088AA90C(c);
     gaddr fn = *W(0x08A2C654u + *B(d + 9) * 4u);
-    c->r[4] = d; c->r[5] = fn;
+    ARG(0) = d; ARG(1) = fn;
     rt_call_indirect(c, fn);
-    c->r[29] += 0x20;
     c->r[16] = saved;
 }
 
@@ -104,18 +102,14 @@ SFA_FUNC(088AA6B0, director_run_22_then_9) {
    from entry 0 on the director, and stepped on an object when its count runs out. */
 SFA_FUNC(088AA890, director_start_pairs) {
     *B(DIRECTOR + 73) = 0;
-    c->r[29] -= 0x20;
-    c->r[4] = DIRECTOR;
+    ARG(0) = DIRECTOR;
     f_088AA980(c);
-    c->r[29] += 0x20;
 }
 SFA_FUNC(088AA950, count_pair) {
     gaddr o = ARG(0);
     *B(o + 72) = (uint8_t)(*B(o + 72) - 1);
     if (*B(o + 72) != 0) return;
-    c->r[29] -= 0x20;
     f_088AA980(c);
-    c->r[29] += 0x20;
 }
 
 /* ---- 0.71.0 ---- */
@@ -131,22 +125,16 @@ static void director_clear_78(void) {
 
 /* Pools 4 and 6 and the object list emptied, and the director's +78 - +80 and +92 cleared. */
 SFA_FUNC(088AC3A8, director_clear_pools_4_6) {
-    c->r[29] -= 0x10;
     f_08822934(c);
     f_08823304(c);
     f_0882222C(c);
-    c->r[4] = DIRECTOR;
     director_clear_78();
-    c->r[29] += 0x10;
 }
 
 /* Pool 5 emptied, and the same fields cleared. */
 SFA_FUNC(088AC3EC, director_clear_pool_5) {
-    c->r[29] -= 0x10;
     f_08822444(c);
-    c->r[4] = DIRECTOR;
     director_clear_78();
-    c->r[29] += 0x10;
 }
 
 /* ---- 0.72.0 ---- */
@@ -160,7 +148,6 @@ SFA_FUNC(088A9AD8, director_make_row) {
     int32_t count = (int32_t)ARG(1);
     gaddr s16 = c->r[16], s17 = c->r[17], s18 = c->r[18], s19 = c->r[19];
     if (S8(0x095176F3u) < count) return;
-    c->r[29] -= 0x30;
     gaddr e = 0x08A2C5CCu + ARG(0) * 3u;
     int32_t left = count - 1;
     c->r[17] = 1;
@@ -169,14 +156,13 @@ SFA_FUNC(088A9AD8, director_make_row) {
         int8_t number = S8(e + 2);
         e += 3;
         c->r[16] = (uint32_t)left; c->r[18] = e; c->r[19] = (uint32_t)(int32_t)number;
-        c->r[4] = kind; c->r[5] = type;
+        ARG(0) = kind; ARG(1) = type;
         f_08822EAC(c);
         gaddr o = c->r[2];
         *B(o) = 1;
         left--;
         *B(o + 78) = (uint8_t)number;
     } while (left >= 0);
-    c->r[29] += 0x30;
     c->r[16] = s16; c->r[17] = s17; c->r[18] = s18; c->r[19] = s19;
 }
 
@@ -202,7 +188,6 @@ SFA_FUNC(088A9E24, director_take_ce52) {
    GAME + 20 bit 0 set. */
 SFA_FUNC(088ABA4C, director_grow_27F8) {
     gaddr o = ARG(0), r = 0x08B027F8u, saved = c->r[16];
-    c->r[29] -= 0x10;
     *W(r) += (uint32_t)(S16(r + 8) << 8);
     c->r[16] = GAME;
     if (!((int32_t)0x2000000 < (int32_t)*W(r))) {
@@ -213,7 +198,6 @@ SFA_FUNC(088ABA4C, director_grow_27F8) {
         f_08821368(c);
         *H(GAME + 20) = (uint16_t)(S16(GAME + 20) | 1);
     }
-    c->r[29] += 0x10;
     c->r[16] = saved;
 }
 
@@ -223,13 +207,12 @@ void f_08823338(Cpu *c);   /* object_make_list_3 */
    high byte is clear. Then the handler by +9 (0x08A2C5F4). */
 SFA_FUNC(088A9D58, director_make_every_8th) {
     gaddr o = ARG(0), s16 = c->r[16], s17 = c->r[17];
-    c->r[29] -= 0x20;
     c->r[16] = o; c->r[17] = 1;
     *B(o + 80) = 1;
     if (S16(GAME + 16) & 0xFF00) *B(o + 80) = 0;
     *B(o + 12) = (uint8_t)((*B(o + 12) + 1) & 7);
     if (*B(o + 12) == 0) {
-        c->r[4] = 0x31; c->r[5] = 1;
+        ARG(0) = 0x31; ARG(1) = 1;
         f_08822EAC(c);
         gaddr made = c->r[2];
         if (made != 0) {
@@ -240,9 +223,8 @@ SFA_FUNC(088A9D58, director_make_every_8th) {
         }
     }
     gaddr fn = *W(0x08A2C5F4u + *B(o + 9) * 4u);
-    c->r[4] = o; c->r[5] = fn;
+    ARG(0) = o; ARG(1) = fn;
     rt_call_indirect(c, fn);
-    c->r[29] += 0x20;
     c->r[16] = s16; c->r[17] = s17;
 }
 
@@ -251,7 +233,6 @@ SFA_FUNC(088A9D58, director_make_every_8th) {
    more is done. Then the handler by +17 (0x08A2C748). */
 SFA_FUNC(088AB948, director_make_pair_then_run) {
     gaddr o = ARG(0), s16 = c->r[16], s17 = c->r[17];
-    c->r[29] -= 0x20;
     c->r[16] = o;
     *B(o + 79) = 0;
     int16_t g = S16(GAME + 16);
@@ -259,7 +240,7 @@ SFA_FUNC(088AB948, director_make_pair_then_run) {
         if ((g & 0xFF) < 24 && *B(o + 92) == 0) {
             for (uint32_t k = 0; k < 2; k++) {
                 c->r[17] = k;
-                c->r[4] = 7; c->r[5] = k & 0xFF;
+                ARG(0) = 7; ARG(1) = k & 0xFF;
                 f_08823338(c);
                 c->r[17] = k + 1;
                 if (c->r[2] == 0) goto done;
@@ -270,11 +251,10 @@ SFA_FUNC(088AB948, director_make_pair_then_run) {
     }
     {
         gaddr fn = *W(0x08A2C748u + *B(o + 17) * 4u);
-        c->r[4] = o; c->r[5] = fn;
+        ARG(0) = o; ARG(1) = fn;
         rt_call_indirect(c, fn);
     }
 done:
-    c->r[29] += 0x20;
     c->r[16] = s16; c->r[17] = s17;
 }
 
@@ -286,7 +266,6 @@ done:
    words +0 / +4 become 0 / 0xFD000000. */
 SFA_FUNC(088AA6F4, director_by_93) {
     gaddr d = ARG(0), saved = c->r[16];
-    c->r[29] -= 0x20;
     c->r[16] = GAME;
     *B(d + 9) = (uint8_t)(*B(d + 9) + 1);
     int8_t k = S8(d + 93);
@@ -295,7 +274,7 @@ SFA_FUNC(088AA6F4, director_by_93) {
         *H(GAME + 10) = (uint16_t)(*H(GAME + 10) & 0xFF00);
         if (*H(d + 2) != 0) {
             *B(d + 9) = (uint8_t)(*B(d + 9) + 1);
-            c->r[4] = d; f_088AA808(c);
+            ARG(0) = d; f_088AA808(c);
         }
     } else if (k == 1) {
         *H(GAME + 10) = 2;
@@ -308,7 +287,6 @@ SFA_FUNC(088AA6F4, director_by_93) {
         *W(SCROLL_B) = 0;
         *W(SCROLL_B + 4) = 0xFD000000u;
     }
-    c->r[29] += 0x20;
     c->r[16] = saved;
 }
 
@@ -323,10 +301,9 @@ void f_08822F1C(Cpu *c);   /* object_make_16 (pool.c) */
    the stores go to whatever was made, 0 included. */
 SFA_FUNC(088AB814, director_start_kind_7f) {
     gaddr d = ARG(0), s[3] = { c->r[16], c->r[17], c->r[18] };
-    c->r[29] -= 0x20;
     c->r[16] = d; c->r[17] = 0;
     *B(d + 16) = (uint8_t)(*B(d + 16) + 1);
-    c->r[4] = d; f_088AC3EC(c);
+    ARG(0) = d; f_088AC3EC(c);
     *H(0x08B02828u + 18) = 0; *H(0x08B02828u + 16) = 0;
     *H(0x08B027F8u + 18) = 0;
     *B(d + 17) = 0;
@@ -351,16 +328,13 @@ SFA_FUNC(088AB814, director_start_kind_7f) {
         c->r[17] = 0;
     }
     *B(d + 75) = 1;
-    c->r[29] += 0x20;
     c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2];
 }
 
 /* The director's +73 cleared and its next pair from the table (0x088AA980). */
 SFA_FUNC(088AA8E8, director_next_pair_from_start) {
-    c->r[29] -= 0x20;
     *B(0x08B0274Cu + 73) = 0;
-    c->r[4] = 0x08B0274Cu; f_088AA980(c);
-    c->r[29] += 0x20;
+    ARG(0) = 0x08B0274Cu; f_088AA980(c);
 }
 
 
@@ -393,4 +367,25 @@ SFA_FUNC(088AC420, aea8_blank_record) {
     c->r[31] = *W(c->r[29] + 64);
     c->r[29] += 0x50;
 }
+
+
+
+/* ---------------------------------------------------------------- counters */
+static void inc8(gaddr a) { *B(a) = (uint8_t)(*B(a) + 1); }
+
+/* ---------------------------------------------------------------- fields set */
+static void zero4(gaddr a) { *B(a + 3) = 0; *B(a + 2) = 0; *B(a + 1) = 0; *B(a) = 0; }
+
+SFA_FUNC(088A9E14, count_9_d) { inc8(ARG(0) + 9); }
+
+SFA_FUNC(088AB9FC, count_17_d) { inc8(ARG(0) + 17); }
+
+/* (object): +8 - +11, +12 - +15, +16 - +19 or +20 - +23 cleared. */
+SFA_FUNC(088A9350, clear_8_to_11) { zero4(ARG(0) + 8); }
+
+SFA_FUNC(088A9368, clear_12_to_15) { zero4(ARG(0) + 12); }
+
+SFA_FUNC(088A9380, clear_16_to_19) { zero4(ARG(0) + 16); }
+
+SFA_FUNC(088A9398, clear_20_to_23) { zero4(ARG(0) + 20); }
 

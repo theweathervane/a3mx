@@ -53,11 +53,9 @@ void f_0880A6CC(Cpu *c);   /* text(string, font, x, y, colour) (text/queue.c) */
    has bit 6, then 0x089FEFF4 at (68, 206) and 0x089FF014 at (112, 214). */
 SFA_FUNC(0888BB24, bottom_text) {
     int8_t skip_first = (int8_t)ARG(0);
-    c->r[29] -= 0x30;
     if (skip_first == 0 && (*B(GAME + 33) & 0x40) != 0) CALL5(f_0880A6CC, 0x089FEFE0u, 0, 0x78, 0xBA, 2);
     CALL5(f_0880A6CC, 0x089FEFF4u, 0, 0x44, 0xCE, 4);
     CALL5(f_0880A6CC, 0x089FF014u, 0, 0x70, 0xD6, 4);
-    c->r[29] += 0x30;
 }
 
 /* A sequence that sets the low byte of GAME + 16 from a table, each entry held for a number of frames:
@@ -129,39 +127,33 @@ SFA_FUNC(0880A028, queues_reset) {
    0x088D7EA0 set to 1 meanwhile. */
 SFA_FUNC(088156FC, record_clear_and_run_5) {
     gaddr saved = c->r[16], lend = SLOT_NOTES;
-    c->r[29] -= 0x20;
-    c->r[4] = 1; f_088D7EA0(c);
+    ARG(0) = 1; f_088D7EA0(c);
     gaddr record = 0x08E76088u + *B(0x08E76084u) * 216u;
     *B(record + 202) = 0; *B(record + 203) = 0; *H(record + 208) = 0;
     c->r[16] = lend;
     *W(slot_tile_area_note_at(0)) = QUEUE_BUFFERS; *W(slot_tile_area_note_at(1)) = QUEUE_BUFFERS + 0x800u;
     *B(record + 204) = 0;
-    c->r[4] = 5; f_08808424(c);
+    ARG(0) = 5; f_08808424(c);
     *W(slot_tile_area_note_at(0)) = 0; *W(slot_tile_area_note_at(1)) = 0;
-    c->r[4] = 0; f_088D7EA0(c);
-    c->r[29] += 0x20;
+    ARG(0) = 0; f_088D7EA0(c);
     c->r[16] = saved;
 }
 
 /* (record, name): the eight characters at +0xB0 set from the name, or from the default at 0x08A3EB78. */
 SFA_FUNC(088DF288, record_set_name) {
     gaddr to = ARG(0) + 0xB0, name = ARG(1), s16 = c->r[16], s17 = c->r[17];
-    c->r[29] -= 0x20;
     c->r[16] = name; c->r[17] = to;
-    c->r[4] = to; c->r[5] = 0; c->r[6] = 8; f_089F3470(c);
-    c->r[4] = to; c->r[5] = name != 0 ? name : 0x08A3EB78u; c->r[6] = 8; f_089F3540(c);
-    c->r[29] += 0x20;
+    ARG(0) = to; ARG(1) = 0; ARG(2) = 8; f_089F3470(c);
+    ARG(0) = to; ARG(1) = name != 0 ? name : 0x08A3EB78u; ARG(2) = 8; f_089F3540(c);
     c->r[16] = s16; c->r[17] = s17;
 }
 
 /* 0x08808424 run with 6 and 7, with 0x088D7EA0 set to 1 meanwhile. */
 SFA_FUNC(08814B4C, run_6_and_7) {
-    c->r[29] -= 0x20;
-    c->r[4] = 1; f_088D7EA0(c);
-    c->r[4] = 6; f_08808424(c);
-    c->r[4] = 7; f_08808424(c);
-    c->r[4] = 0; f_088D7EA0(c);
-    c->r[29] += 0x20;
+    ARG(0) = 1; f_088D7EA0(c);
+    ARG(0) = 6; f_08808424(c);
+    ARG(0) = 7; f_08808424(c);
+    ARG(0) = 0; f_088D7EA0(c);
 }
 
 void f_088DF288(Cpu *c);   /* record_set_name */
@@ -169,12 +161,10 @@ void f_088DF288(Cpu *c);   /* record_set_name */
 /* The 0xC4-byte record at 0x09523740 cleared, words 0, 2 and 3 set to -1, and the default name. */
 SFA_FUNC(088DEB10, record_23740_reset) {
     gaddr r = 0x09523740u, saved = c->r[16];
-    c->r[29] -= 0x20;
     c->r[16] = r;
-    c->r[4] = r; c->r[5] = 0; c->r[6] = 0xC4; f_089F3470(c);
+    ARG(0) = r; ARG(1) = 0; ARG(2) = 0xC4; f_089F3470(c);
     *W(r) = 0xFFFFFFFFu; *W(r + 8) = 0xFFFFFFFFu; *W(r + 12) = 0xFFFFFFFFu;
-    c->r[4] = r; c->r[5] = 0; f_088DF288(c);
-    c->r[29] += 0x20;
+    ARG(0) = r; ARG(1) = 0; f_088DF288(c);
     c->r[16] = saved;
 }
 
@@ -183,21 +173,19 @@ SFA_FUNC(088DEB10, record_23740_reset) {
 SFA_FUNC(088081D4, records_reset) {
     gaddr s16 = c->r[16], s17 = c->r[17], s18 = c->r[18], s19 = c->r[19];
     static const uint16_t words[] = { 164, 184, 156, 152, 148, 144, 180, 140, 136, 192 };
-    c->r[29] -= 0x30;
     c->r[16] = 0; c->r[17] = 0xFFFFFFFFu;
     for (uint32_t i = 0; i < 16; i++) {
         gaddr r = 0x08E76088u + i * 216u;
         c->r[18] = r; c->r[19] = i;
-        c->r[4] = r + 4; c->r[5] = 0; c->r[6] = 0x80; f_089F3470(c);
+        ARG(0) = r + 4; ARG(1) = 0; ARG(2) = 0x80; f_089F3470(c);
         *W(r) = 0xFFFFFFFFu;
         *H(r + 210) = 0;
         for (size_t k = 0; k < sizeof words / sizeof *words; k++) *W(r + words[k]) = 0;
         *H(r + 212) = 0; *H(r + 214) = 0;
     }
     c->r[16] = 0x08E87908u; c->r[18] = 0x08E76088u + 16 * 216u; c->r[19] = 16;
-    c->r[4] = 0x08E87908u; c->r[5] = 0; c->r[6] = 0x28; f_089F3470(c);
+    ARG(0) = 0x08E87908u; ARG(1) = 0; ARG(2) = 0x28; f_089F3470(c);
     *B(0x08E87908u + 4) = 0xFF;
-    c->r[29] += 0x30;
     c->r[16] = s16; c->r[17] = s17; c->r[18] = s18; c->r[19] = s19;
 }
 
@@ -206,11 +194,9 @@ void f_0880829C(Cpu *c);
 
 /* 0x088081B0, the records reset (0x088081D4), then 0x0880829C. */
 SFA_FUNC(088073E8, records_start) {
-    c->r[29] -= 0x10;
     f_088081B0(c);
     f_088081D4(c);
     f_0880829C(c);
-    c->r[29] += 0x10;
 }
 
 /* ---- 0.75.0 ---- */
@@ -268,10 +254,8 @@ SFA_FUNC(08836AA8, growing_value_limit) {
     if ((int8_t)*B(GAME + 114) == 18) {
         int32_t round = (int16_t)*H(0x092E1228u + 20);
         int32_t base = (round / 8) * 8;
-        c->r[29] -= 0x10;
         c->r[16] = GROWING; c->r[17] = (uint32_t)base;
         f_08821368(c);
-        c->r[29] += 0x10;
         int32_t r = (int32_t)c->r[2], pick = r >= 0 ? (r & 7) : -((-r) & 7);
         *H(GROWING) = (uint16_t)((int32_t)(int8_t)*B(0x08A0FAC8u + (uint32_t)(base + pick)) << 3);
         c->r[16] = s16; c->r[17] = s17;
@@ -309,6 +293,5 @@ SFA_FUNC(08820BE0, random_next) {
     y ^= (y << 15) & 0xEFC60000u;
     y ^= y >> 18;
     *H(GAME + G_RANDOM) = (uint16_t)y;
-    ARG(0) = y; ARG(1) = y & 0xFFFF; ARG(2) = 0xEFC60000u; ARG(3) = 0x9D2C5680u;
     RETURN(y & 0xFF);
 }

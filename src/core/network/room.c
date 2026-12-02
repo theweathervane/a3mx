@@ -3181,3 +3181,92 @@ common:
     c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
+
+
+void f_088DD9BC(Cpu *c);
+void f_088DDAEC(Cpu *c);
+void f_088DDCBC(Cpu *c);
+void f_088DD9BC(Cpu *c); void f_088DDCBC(Cpu *c);
+
+/* (object, x, y, a, b): the object's name (its text at +8, the record kept at +144 and made the
+   first time) shown at (x, y) with a and b. A 0x40 frame keeping s0..s4. */
+SFA_FUNC(088DDC30, object_name_show) {
+    gaddr o = ARG(0);
+    uint32_t sv[6];
+    for (int i = 0; i < 5; i++) sv[i] = c->r[16 + i];
+    sv[5] = c->r[31];
+    c->r[29] -= 0x40;
+    gaddr sp = c->r[29];
+    for (int i = 0; i < 5; i++) *W(sp + 32 + 4 * i) = sv[i];
+    *W(sp + 52) = sv[5];
+    c->r[20] = (uint32_t)(int32_t)(int16_t)ARG(1);
+    c->r[19] = (uint32_t)(int32_t)(int16_t)ARG(2);
+    c->r[18] = ARG(3) & 0xFF;
+    c->r[17] = c->r[8] & 0xFF;
+    c->r[16] = o;
+    if (o != 0) {
+        if (*W(o + 144) == 0) {
+            ARG(0) = o + 8; f_088DD9BC(c);
+            *W(o + 144) = c->r[2];
+        }
+        ARG(3) = c->r[18]; c->r[8] = c->r[17];
+        ARG(0) = *W(o + 144); ARG(1) = c->r[20]; ARG(2) = c->r[19]; f_088DDAEC(c);
+    }
+    for (int i = 0; i < 5; i++) c->r[16 + i] = sv[i];
+    c->r[31] = sv[5]; c->r[29] += 0x40;
+}
+
+/* (i, text): the i-th of the sixteen kept names at 0x09523C20, made from the text the first time
+   (its +15 is then i + 1). Returns its record, 0 past the sixteenth. A frame keeping s0, s1. */
+SFA_FUNC(088DDCBC, kept_name) {
+    uint32_t i = ARG(0);
+    gaddr text = ARG(1);
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 20) = s1;
+    gaddr at = 0x09523C20u + (i << 2);
+    c->r[17] = at;
+    *W(sp + 16) = s0;
+    c->r[16] = i;
+    uint32_t rec = *W(at);
+    *W(sp + 24) = ra;
+    ARG(0) = text;
+    if (!((int32_t)i < 16)) rec = 0;
+    else if (rec == 0) {
+        f_088DD9BC(c);
+        rec = c->r[2];
+        if (rec != 0) {
+            *W(at) = rec;
+            *B(rec + 15) = (uint8_t)(i + 1);
+        }
+    }
+    c->r[2] = rec;
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+/* (i, text, x, y, a, b): the i-th kept name shown at (x, y) with a and b. A 0x40 frame keeping
+   s0..s3. */
+SFA_FUNC(088DDD30, kept_name_show) {
+    uint32_t sv[5];
+    for (int i = 0; i < 4; i++) sv[i] = c->r[16 + i];
+    sv[4] = c->r[31];
+    c->r[29] -= 0x40;
+    gaddr sp = c->r[29];
+    for (int i = 0; i < 4; i++) *W(sp + 32 + 4 * i) = sv[i];
+    *W(sp + 48) = sv[4];
+    c->r[19] = (uint32_t)(int32_t)(int16_t)ARG(2);
+    c->r[18] = (uint32_t)(int32_t)(int16_t)ARG(3);
+    c->r[17] = c->r[8] & 0xFF;
+    c->r[16] = c->r[9] & 0xFF;
+    ARG(0) = ARG(0) & 0xFF;
+    f_088DDCBC(c);
+    ARG(1) = c->r[19];
+    if (c->r[2] != 0) {
+        ARG(3) = c->r[17]; c->r[8] = c->r[16];
+        ARG(0) = c->r[2]; ARG(1) = c->r[19]; ARG(2) = c->r[18]; f_088DDAEC(c);
+    }
+    for (int i = 0; i < 4; i++) c->r[16 + i] = sv[i];
+    c->r[31] = sv[4]; c->r[29] += 0x40;
+}
+

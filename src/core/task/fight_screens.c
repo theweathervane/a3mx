@@ -1937,3 +1937,90 @@ out:
     c->r[31] = *W(sp + 36);
     c->r[29] += 0x30;
 }
+
+
+void f_08819144(Cpu *c);
+void f_088858D8(Cpu *c);
+void f_088D7C1C(Cpu *c);
+void f_088E2304(Cpu *c);
+void f_0882B8EC(Cpu *c);
+
+static void enter2(Cpu *c, gaddr o, gaddr a1, uint32_t sv[3]) {
+    sv[0] = c->r[16]; sv[1] = c->r[17]; sv[2] = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1]; *W(c->r[29] + 24) = sv[2];
+    c->r[16] = a1; c->r[17] = o;
+}
+
+static void leave2(Cpu *c, const uint32_t sv[3]) { c->r[16] = sv[0]; c->r[17] = sv[1]; c->r[31] = sv[2]; c->r[29] += 0x20; }
+
+static void call_oa(Cpu *c, gaddr o, gaddr a1, void (*fn)(Cpu *), uint32_t back) {
+    ARG(0) = o; ARG(1) = a1; c->r[31] = back; fn(c);
+}
+
+/* the screen moves on once 0x088858D8 (0, 0xD) allows: 0x092E510A = 1, +10 on, +43 = 1, +72 / +40 = -1 */
+static void screen_leave_d(Cpu *c, gaddr o, uint32_t back) {
+    ARG(0) = 0; ARG(1) = 0xD; c->r[31] = back; f_088858D8(c);
+    if (c->r[2] != 0) {
+        *B(0x092E510Au) = 1;
+        *H(o + 10) = (uint16_t)(*H(o + 10) + 1);
+        *B(o + 43) = 1; *B(o + 72) = 0xFF; *B(o + 40) = 0xFF;
+    }
+}
+
+/* (screen, a1): a menu press with 0x08E7606C set (a1's +81 = -1), or +20's low byte at 0x7F, moves +10 on
+   with +22 = 0xC0; then 0x08819144. */
+SFA_FUNC(0889641C, screen_press_or_7f) {
+    gaddr o = ARG(0), a1 = ARG(1); uint32_t sv[3]; enter2(c, o, a1, sv);
+    call_oa(c, o, a1, f_0882B8EC, 0x08896438u);
+    if (c->r[2] != 0 && *B(0x08E70000u + 0x6068 + 4) != 0) {
+        *B(a1 + 81) = 0xFF;
+        *H(o + 10) = (uint16_t)(*H(o + 10) + 1); *H(o + 22) = 0xC0;
+    } else if ((S16(o + 20) & 0xFF) == 0x7F) {
+        *H(o + 10) = (uint16_t)(*H(o + 10) + 1); *H(o + 22) = 0xC0;
+    }
+    f_08819144(c);
+    leave2(c, sv);
+}
+
+/* (screen, a1): when 0x088D7C1C says so it leaves at once with 0x08E7606C set (0x088E2304, +157 = -1);
+   otherwise, unless +38, its timer +22 runs out (cut short by a menu press with 0x08E7606C set) and it
+   leaves; then 0x08819144. */
+SFA_FUNC(088964B0, screen_leave_or_time) {
+    gaddr o = ARG(0), a1 = ARG(1);
+    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = s0; *W(c->r[29] + 20) = s1; *W(c->r[29] + 24) = ra;
+    c->r[17] = a1; c->r[16] = o;
+    f_088D7C1C(c);
+    const gaddr flag = 0x08E70000u + 0x6068 + 4;
+    if (c->r[2] != 0) {
+        if (*B(flag) != 0) {
+            f_088E2304(c);
+            c->r[17] = 0xFFFFFFFFu;
+            *B(o + 157) = 0xFF;
+            screen_leave_d(c, o, 0x08896500u);
+        }
+    } else if (S8(o + 38) == 0) {
+        ARG(0) = o; ARG(1) = a1; f_0882B8EC(c);
+        int32_t t;
+        if (c->r[2] != 0 && *B(flag) != 0) { *H(o + 22) = 0; t = S16(o + 22); }
+        else {
+            t = S16(o + 22);
+            if (t != 0) { *H(o + 22) = (uint16_t)(t - 1); t = S16(o + 22); }
+        }
+        if (t == 0) screen_leave_d(c, o, 0x08896594u);
+    }
+    f_08819144(c);
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+
+#include "../object/step.h"
+
+SFA_FUNC(08826F54, step_08826F54) { run_step(c, *H(ARG(0) + 8), 0x08A0E2C0u, 6, 0x08826F7Cu); }
+
+SFA_FUNC(0882710C, step_0882710C) { run_step(c, *H(ARG(0) + 8), 0x08A0E2D0u, 6, 0x08827134u); }
+
+SFA_FUNC(08837E18, step_08837E18) { run_step(c, *H(ARG(0) + 4), 0x08A1202Cu, 6, 0x08837E40u); }
+

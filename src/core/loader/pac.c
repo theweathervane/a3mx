@@ -54,6 +54,7 @@ void f_089E2B60(Cpu *c);   /* sound library: register sample bank */
 void f_089E2E28(Cpu *c);   /* sound library: buffer for a bank */
 
 #include "../guest_mem.h"
+static uint32_t pac_load(Cpu *c, uint32_t index, uint32_t caller_s3, uint32_t caller_s7, int resume);
 static inline int32_t s8(uint32_t v) { return (int8_t)v; }
 
 /* A sound entry's buffer: a MIDI sequence's (type bit 0x80) or a sample bank's. */

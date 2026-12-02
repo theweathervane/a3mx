@@ -2003,7 +2003,7 @@ void f_08848654(Cpu *c);
 void f_0887C4CC(Cpu *c);
 
 static void frame_s0_out(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -6400,3 +6400,401 @@ alpha:
     c->r[31] = *W(sp + 28);
     c->r[29] += 0x20;
 }
+
+
+void f_088BD44C(Cpu *c);
+
+/* A call through a table of steps indexed by a byte: a0 the object, a1 the step, a2 the table. */
+static void table_step(Cpu *c, gaddr o, gaddr table, uint32_t i) {
+    gaddr fn = *W(table + i * 4);
+    c->r[4] = o; c->r[5] = fn; c->r[6] = table;
+    rt_call_indirect(c, fn);
+}
+
+/* (object): shown, +4 moves on, set up as its parent's (+88) copy (0x15 picture), and the animation
+   0x088BD44C with the parent's +10. */
+SFA_FUNC(088BD8B0, copy_parent_start_anim) {
+    gaddr o = ARG(0), p = *W(o + 88);
+    *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
+    *B(o + 1) = 1;
+    *B(o + 14) = *B(p + 14);
+    *B(o + 11) = 0;
+    *H(o + 24) = *H(p + 24);
+    *B(o + 12) = 1;
+    *B(o + 13) = 0x15;
+    *H(o + 18) = (uint16_t)S16(p + 18);
+    *H(o + 22) = (uint16_t)S16(p + 22);
+    c->r[29] -= 0x20;
+    c->r[4] = o; c->r[5] = *B(p + 10); c->r[6] = p; c->r[7] = 1;
+    f_088BD44C(c);
+    c->r[29] += 0x20;
+}
+
+/* (object): its step (+4) from 0x08A3C93C; kinds 6 and 7 (+3) hidden while 0x09525881 is set. */
+SFA_FUNC(088CE120, step_hide_6_7) {
+    gaddr o = ARG(0), s16 = c->r[16];
+    c->r[29] -= 0x20;
+    c->r[16] = o;
+    table_step(c, o, 0x08A3C93Cu, *B(o + 4));
+    uint32_t k = *B(o + 3);
+    if ((k == 6 || k == 7) && S8(0x09525881u) != 0) *B(o + 1) = 0;
+    c->r[29] += 0x20;
+    c->r[16] = s16;
+}
+
+
+
+void f_0888BB24(Cpu *c);
+
+/* (object): when GAME + 20 is 4, the bottom text (0x0888BB24, all three lines); then the step by +3. */
+static void bottom_text_then_step(Cpu *c, gaddr table) {
+    gaddr o = ARG(0), s16 = c->r[16];
+    c->r[29] -= 0x20;
+    c->r[16] = o;
+    c->r[5] = 4; c->r[6] = (uint32_t)(int32_t)S16(GAME + 20);
+    if (S16(GAME + 20) == 4) {
+        c->r[4] = 0;
+        f_0888BB24(c);
+    }
+    uint32_t fn = *W(table + (uint32_t)*B(o + 3) * 4);
+    c->r[4] = o; c->r[5] = fn;
+    rt_call_indirect(c, fn);
+    c->r[29] += 0x20;
+    c->r[16] = s16;
+}
+
+SFA_FUNC(088B376C, bottom_text_step_6f40) { bottom_text_then_step(c, 0x08A36F40u); }
+
+
+#include "../object/step.h"
+
+SFA_FUNC(0882CD50, step_0882CD50) { run_step(c, *H(ARG(0) + 4), 0x08A0F178u, 6, 0x0882CD78u); }
+
+SFA_FUNC(0882D254, step_0882D254) { run_step(c, *H(ARG(0) + 4), 0x08A0F184u, 6, 0x0882D27Cu); }
+
+SFA_FUNC(08845848, step_08845848) { run_step(c, *B(ARG(0) + 92), 0x08A13060u, 5, 0x08845870u); }
+
+SFA_FUNC(0884587C, step_0884587C) { run_step(c, *B(ARG(0) + 128), 0x08A13084u, 5, 0x088458A4u); }
+
+SFA_FUNC(08845934, step_08845934) { run_step(c, *B(ARG(0) + 128), 0x08A13094u, 5, 0x0884595Cu); }
+
+SFA_FUNC(08845A08, step_08845A08) { run_step(c, *B(ARG(0) + 128), 0x08A130A4u, 5, 0x08845A30u); }
+
+SFA_FUNC(08845BB8, step_08845BB8) { run_step(c, *B(ARG(0) + 128), 0x08A130BCu, 5, 0x08845BE0u); }
+
+SFA_FUNC(08845C70, step_08845C70) { run_step(c, *B(ARG(0) + 128), 0x08A130CCu, 5, 0x08845C98u); }
+
+SFA_FUNC(08845DDC, step_08845DDC) { run_step(c, *B(ARG(0) + 128), 0x08A130E4u, 5, 0x08845E04u); }
+
+SFA_FUNC(08845F10, step_08845F10) { run_step(c, *B(ARG(0) + 128), 0x08A130F4u, 5, 0x08845F38u); }
+
+SFA_FUNC(08845FD8, step_08845FD8) { run_step(c, *B(ARG(0) + 128), 0x08A13104u, 5, 0x08846000u); }
+
+SFA_FUNC(088460A0, step_088460A0) { run_step(c, *B(ARG(0) + 128), 0x08A13114u, 5, 0x088460C8u); }
+
+
+
+/* ---------------------------------------------------------------- counters */
+static void inc8(gaddr a) { *B(a) = (uint8_t)(*B(a) + 1); }
+
+SFA_FUNC(088AB77C, count_17_b) { inc8(ARG(0) + 17); }
+
+/* (object): at its owner's (+88) place (+18, +22). */
+SFA_FUNC(088BD918, at_owner_place) {
+    gaddr o = ARG(0), w = *W(o + 88);
+    *H(o + 18) = (uint16_t)S16(w + 18);
+    *H(o + 22) = (uint16_t)S16(w + 22);
+}
+
+
+
+#define WRAP20(back, fn) wrap(c, 0x20, 16, back, fn)
+
+void f_08823220(Cpu *c);
+void f_088233BC(Cpu *c);
+
+/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
+   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
+   it came in, and `back` as its return address. */
+static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= frame;
+    *W(c->r[29] + slot) = ra;
+    c->r[31] = back;
+    fn(c);
+    c->r[31] = ra;
+    c->r[29] += frame;
+}
+
+SFA_FUNC(08888EE4, call_088233BC_b) { WRAP20(0x08888EF4u, f_088233BC); }
+
+/* 0x08823220 */
+SFA_FUNC(088B1154, call_08823220_a) { WRAP20(0x088B1164u, f_08823220); }
+
+/* (object): +84 = the s8 at 0x09523C64. */
+SFA_FUNC(08818E5C, take_09523C64) { *H(ARG(0) + 84) = (uint16_t)(int16_t)S8(0x09523C60u + 4); }
+
+
+
+#define BATTLE 0x092E1228u
+
+void f_0880A6CC(Cpu *c);
+void f_0886CA2C(Cpu *c);
+void f_08848654(Cpu *c); void f_08848728(Cpu *c);
+
+/* A digit as the letter the text uses: '0' to '9', then 'A' on. */
+static uint32_t digit_char(uint32_t d) {
+    d = (d + 0x30) & 0xFF;
+    if ((int32_t)d >= 58) d = (d + 7) & 0xFF;
+    return d;
+}
+
+/* (list, n): each of the n lines (12 bytes: +0 the text, 0 for none, +4 and +6 its place, +8
+   and +10 two bytes more) is drawn. A 0x30 frame keeping s0..s2. */
+SFA_FUNC(08848654, text_lines_draw) {
+    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
+    c->r[29] -= 0x30;
+    gaddr sp = c->r[29];
+    *W(sp + 40) = s2;
+    c->r[18] = 0;
+    *W(sp + 36) = s1;
+    c->r[6] = 0 < (int32_t)ARG(1);
+    c->r[17] = ARG(0);
+    *W(sp + 32) = s0; *W(sp + 44) = ra;
+    c->r[16] = ARG(1);
+    while ((int32_t)c->r[18] < (int32_t)c->r[16]) {
+        gaddr line = c->r[17];
+        ARG(0) = *W(line);
+        if (ARG(0) != 0) {
+            ARG(1) = *H(line + 8) & 0xFF;
+            ARG(2) = (uint32_t)S16(line + 4);
+            ARG(3) = (uint32_t)S16(line + 6);
+            c->r[8] = *H(line + 10) & 0xFF;
+            c->r[31] = 0x088486A4u; f_0880A6CC(c);
+        }
+        c->r[18]++;
+        c->r[17] += 0xC;
+    }
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x30;
+}
+
+/* (to, value): the byte as three letters at `to`: hundreds (a space for none), tens, ones. */
+SFA_FUNC(08848728, byte_to_text) {
+    gaddr to = ARG(0);
+    uint32_t v = ARG(1) & 0xFF;
+    c->r[9] = v;
+    c->r[8] = 100;
+    DIV(c, v, 100);
+    uint32_t d = digit_char(c->lo);
+    c->r[10] = 0x30;
+    ARG(1) = 10;
+    *B(to) = d == 0x30 ? 0x20 : (uint8_t)d;
+    c->r[6] = to + 2;
+    DIV(c, v, 100);
+    uint32_t rest = c->hi & 0xFF;
+    c->r[9] = rest;
+    DIV(c, rest, 10);
+    d = digit_char(c->lo);
+    c->r[8] = (int32_t)((c->lo + 0x30) & 0xFF) < 58;
+    DIV(c, rest, 10);
+    *B(to + 1) = (uint8_t)d;
+    uint32_t ones = c->hi & 0xFF;
+    d = digit_char(ones);
+    ARG(1) = (int32_t)((ones + 0x30) & 0xFF) < 58;
+    c->r[7] = d;
+    ARG(0) = to + 2;
+    *B(to + 2) = (uint8_t)d;
+}
+
+/* (a, b, d): when a's +20 has bit 0, seven of the fighters' numbers are written into the six
+   lines of text listed at 0x08A13754 (each 13 letters in, one more 9 letters into the last) and
+   the lines drawn. A 0x30 frame keeping s0..s4. */
+SFA_FUNC(088487E8, numbers_show) {
+    gaddr a = ARG(0), b = ARG(1), d = ARG(2);
+    uint32_t sv[5], ra = c->r[31];
+    for (int i = 0; i < 5; i++) sv[i] = c->r[16 + i];
+    c->r[29] -= 0x30;
+    gaddr sp = c->r[29];
+    *W(sp + 28) = sv[3];
+    c->r[19] = *W(d + 92);
+    c->r[7] = *B(a + 20) & 1;
+    *W(sp + 20) = sv[1]; *W(sp + 24) = sv[2];
+    c->r[18] = a; c->r[17] = b;
+    *W(sp + 16) = sv[0]; *W(sp + 32) = sv[4]; *W(sp + 36) = ra;
+    c->r[16] = d;
+    if (c->r[7] != 0) {
+        gaddr lines = 0x08A13754u;
+        c->r[20] = 0x08A10000u;
+        ARG(0) = *W(lines) + 0xD; ARG(1) = (uint32_t)S16(a + 32) & 0xFF;
+        c->r[31] = 0x08848838u; f_08848728(c);
+        c->r[20] = lines;
+        ARG(0) = *W(lines + 12) + 0xD; ARG(1) = (uint32_t)S16(a + 34) & 0xFF;
+        c->r[31] = 0x08848850u; f_08848728(c);
+        ARG(0) = *W(lines + 24) + 0xD; ARG(1) = (uint32_t)S16(b + 780) & 0xFF;
+        c->r[31] = 0x08848864u; f_08848728(c);
+        ARG(0) = *W(lines + 36) + 0xD; ARG(1) = (uint32_t)S16(a + 30) & 0xFF;
+        c->r[31] = 0x08848878u; f_08848728(c);
+        ARG(0) = *W(lines + 48) + 0xD; ARG(1) = (uint32_t)S8(d + 357) & 0xFF;
+        c->r[31] = 0x0884888Cu; f_08848728(c);
+        ARG(0) = *W(lines + 60) + 9; ARG(1) = *B(c->r[19] + 700);
+        c->r[31] = 0x0884889Cu; f_08848728(c);
+        ARG(0) = *W(lines + 60) + 0xD; ARG(1) = (uint32_t)S16(a + 36) & 0xFF;
+        c->r[31] = 0x088488B0u; f_08848728(c);
+        ARG(0) = lines; ARG(1) = 6;
+        c->r[31] = 0x088488BCu; f_08848654(c);
+    }
+    for (int i = 0; i < 5; i++) c->r[16 + i] = sv[i];
+    c->r[31] = ra; c->r[29] += 0x30;
+}
+
+/* (a, f, -, n): by the byte at a's +4 for the side n: 2 sets bit 2 of the fighter's +362, 3
+   sets bit 3. */
+SFA_FUNC(08849DB4, setting_to_flags) {
+    gaddr f = ARG(1);
+    c->r[6] = ARG(3) & 0xFF;
+    ARG(0) = *B(ARG(0) + c->r[6] + 4);
+    c->r[6] = 2;
+    if (ARG(0) == 2) {
+        ARG(0) = *H(f + 362) | 4u;
+        *H(f + 362) = (uint16_t)ARG(0);
+        return;
+    }
+    c->r[6] = 3;
+    if (ARG(0) == 3) {
+        ARG(0) = *H(f + 362) | 8u;
+        *H(f + 362) = (uint16_t)ARG(0);
+    }
+}
+
+/* (-, -, f): 1 when the fighter is character 0xE in state 1, step 8, with +7 set and +236 at
+   6. */
+SFA_FUNC(08849DF8, fighter_is_in_e_hold) {
+    gaddr f = ARG(2);
+    ARG(0) = (uint32_t)S8(f + 338);
+    ARG(1) = 0xE;
+    if (ARG(0) == 0xE) {
+        ARG(0) = *B(f + 4);
+        c->r[2] = 1;
+        if (ARG(0) == 1) {
+            ARG(0) = *B(f + 5);
+            ARG(1) = 8;
+            if (ARG(0) == 8) {
+                ARG(0) = *B(f + 7);
+                if ((int32_t)ARG(0) > 0) {
+                    ARG(0) = (uint32_t)S8(f + 236);
+                    ARG(1) = 6;
+                    if (ARG(0) == 6) return;
+                }
+            }
+        }
+    }
+    c->r[2] = 0;
+}
+
+/* (a, f): when a's +10 is set and the fighter is at step 3 with +82 above 0, the fighter's bit
+   (by its side, +337) is set in a's +11. */
+SFA_FUNC(08849E54, side_bit_set) {
+    gaddr a = ARG(0), f = ARG(1);
+    c->r[6] = *B(a + 10);
+    if (c->r[6] == 0) return;
+    c->r[6] = *B(f + 5);
+    c->r[7] = 3;
+    if (c->r[6] != 3) return;
+    c->r[6] = (uint32_t)S16(f + 82);
+    if ((int32_t)c->r[6] <= 0) return;
+    ARG(1) = (uint32_t)S8(f + 337);
+    c->r[6] = *B(a + 11);
+    c->r[7] = 1;
+    ARG(1) = c->r[6] | (1u << (ARG(1) & 31));
+    *B(a + 11) = (uint8_t)ARG(1);
+}
+
+/* (a, f): the fighter's gauge (+366) held at the level a's setting asks for (its +12, or +13
+   when the fighter's side is not among the game's +53; through the table for the fighter's
+   style at 0x08A1385C; below 0 for no limit): a gauge at or above it is cut to it, and one
+   below it is filled by the routine at 0x0886CA2C unless the battle's +14 is set. A 0x20
+   frame. */
+SFA_FUNC(08849E9C, gauge_hold_level) {
+    gaddr a = ARG(0), f = ARG(1);
+    uint32_t ra = c->r[31];
+    c->r[29] -= 0x20;
+    c->r[6] = 1u << ((uint32_t)S8(f + 337) & 31);
+    c->r[9] = (uint32_t)S8(f + 386) << 2;
+    c->r[8] = (uint32_t)S8(GAME + 53) & c->r[6];
+    gaddr table = *W(0x08A13858u + c->r[9] + 4);
+    c->r[6] = table;
+    c->r[7] = c->r[8] != 0 ? 0 : 1;
+    *W(c->r[29] + 16) = ra;
+    ARG(0) = (uint32_t)*B(a + c->r[7] + 12) * 2;
+    int32_t level = S16(table + ARG(0));
+    c->r[7] = (uint32_t)level;
+    if (level >= 0) {
+        ARG(0) = S16(f + 366) < level;
+        if (ARG(0) == 0) {
+            ARG(0) = 0x092E0000u;
+            *H(f + 366) = (uint16_t)level;
+        } else {
+            ARG(0) = (uint32_t)S8(BATTLE + 14);
+            if (ARG(0) == 0) {
+                ARG(0) = f; ARG(1) = 1;
+                c->r[31] = 0x08849F28u; f_0886CA2C(c);
+            }
+        }
+    }
+    c->r[31] = ra; c->r[29] += 0x20;
+}
+
+
+/* (a, f, g): g's +112 is set to 0x90. The record a follows the fighter f: while f's +112 is not
+   0x90 a count of 0x78 frames is started (a's +25 and +26); it is started again while f's +272
+   or +135 is set, and when it runs out f's +112 goes back to 0x90 and its +557 and +555 are
+   cleared. Then four of a's numbers take f's when f's differ and are not 0: +30 from f's +126,
+   +32 from +782, +34 from +778; and +36 from f's +701, only upwards while f's +702 is set. */
+SFA_FUNC(08849F44, numbers_follow) {
+    gaddr a = ARG(0), f = ARG(1), g = ARG(2);
+    *H(g + 112) = 0x90;
+    uint32_t counting = *B(a + 25);
+    c->r[11] = 0x90;
+    int32_t n30 = S16(a + 30);
+    if (counting == 0) {
+        c->r[2] = (uint32_t)S16(f + 112);
+        if (c->r[2] != 0x90) {
+            c->r[11] = 0x78;
+            *B(a + 25) = 1;
+            *B(a + 26) = 0x78;
+        }
+    } else {
+        uint32_t left = (*B(a + 26) - 1u) & 0xFF;
+        *B(a + 26) = (uint8_t)left;
+        if (left == 0) {
+            *B(a + 25) = 0;
+            *H(f + 112) = 0x90;
+            *B(f + 557) = 0;
+            *B(f + 555) = 0;
+            n30 = S16(a + 30);
+        } else {
+            if (*W(f + 272) != 0) *B(a + 26) = 0x78;
+            if (S8(f + 135) != 0) *B(a + 26) = 0x78;
+        }
+    }
+    int32_t n32 = S16(a + 32), n34 = S16(a + 34), n36 = S16(a + 36);
+    int32_t v = S8(f + 126);
+    if (n30 != v && v != 0) *H(a + 30) = (uint16_t)v;
+    c->r[9] = (uint32_t)n32;
+    v = S16(f + 782);
+    if (n32 != v && v != 0) *H(a + 32) = (uint16_t)v;
+    c->r[8] = (uint32_t)n34;
+    v = S16(f + 778);
+    if (n34 != v && v != 0) *H(a + 34) = (uint16_t)v;
+    c->r[7] = (uint32_t)S8(f + 702);
+    uint32_t top = *B(f + 701);
+    ARG(1) = top;
+    if (c->r[7] != 0) {
+        c->r[6] = n36 < (int32_t)top;
+        if (n36 < (int32_t)top) *H(a + 36) = (uint16_t)top;
+    } else {
+        c->r[6] = (uint32_t)n36;
+        if ((uint32_t)n36 != top) *H(a + 36) = (uint16_t)top;
+    }
+}
+

@@ -193,7 +193,7 @@ SFA_FUNC(088D09A8, picture_object_start) {
 void f_0882196C(Cpu *c);
 
 static void frame_s0_out(Cpu *c) {
-    c->r[31] = *W(c->r[29] + 20);
+    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
 
@@ -677,4 +677,15 @@ SFA_FUNC(088D10D4, row_table_init) {
     c->r[31] = *W(c->r[29] + 12);
     c->r[29] += 0x10;
 }
+
+
+#include "../object/step.h"
+
+SFA_FUNC(088D0F54, step_088D0F54) { run_step(c, *B(ARG(0) + 4), 0x08A3D260u, 5, 0x088D0F7Cu); }
+
+SFA_FUNC(088D10A0, step_088D10A0) { run_step(c, *B(ARG(0) + 4), 0x08A3D280u, 5, 0x088D10C8u); }
+
+SFA_FUNC(088D12AC, step_088D12AC) { run_step(c, *B(ARG(0) + 4), 0x08A3D2A0u, 5, 0x088D12D4u); }
+
+SFA_FUNC(088D1394, step_088D1394) { run_step(c, *B(ARG(0) + 4), 0x08A3D2B8u, 5, 0x088D13BCu); }
 

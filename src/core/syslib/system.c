@@ -529,3 +529,175 @@ SFA_FUNC(089E3FC8, system_callbacks_remove) {
     c->r[29] += 0x30;
 }
 
+
+
+void f_089E4AE4(Cpu *c);
+void f_089E4D8C(Cpu *c);
+void f_089F3470(Cpu *c);
+void hle_sceFontGetCharGlyphImage_Clip(Cpu *c);
+void hle_sceFontGetCharInfo(Cpu *c);
+void hle_sceKernelDcacheWritebackRange(Cpu *c);
+void f_089E4AE4(Cpu *c); void f_089E4D8C(Cpu *c);
+
+/* (buffer, words, w, h): the words drawn into a buffer of w by h, four bits a dot (half of w * h
+   bytes, cleared first): each character's place comes from the font (the handle at 0x08E65C6C),
+   from the left edge and the line whose height is the word at 0x08E67028 plus 0x80; a 0xD, 0xA
+   pair starts a new line 0x578 lower. The buffer is flushed at the end; a failing font call
+   leaves at once. A 0xB0 frame keeping s0..s7 and fp. */
+SFA_FUNC(089E4D8C, words_draw) {
+    gaddr buf = ARG(0), text = ARG(1);
+    uint32_t w = ARG(2), h = ARG(3);
+    uint32_t sv[10];
+    for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
+    sv[8] = c->r[30]; sv[9] = c->r[31];
+    c->r[29] -= 0xB0;
+    gaddr sp = c->r[29];
+    int64_t m = (int64_t)(int32_t)h * (int32_t)w;
+    c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+    uint32_t half = (uint32_t)((int32_t)c->lo / 2);
+    for (int i = 0; i < 8; i++) *W(sp + 124 + 4 * i) = sv[i];
+    *W(sp + 116) = buf;
+    *W(sp + 120) = half;
+    *W(sp + 156) = sv[8]; *W(sp + 160) = sv[9];
+    c->r[20] = h; c->r[19] = w; c->r[16] = text; c->r[17] = buf;
+    ARG(0) = buf; ARG(1) = 0; ARG(2) = half; f_089F3470(c);
+    *W(sp + 32) = 0;
+    *H(sp + 44) = (uint16_t)w;
+    *H(sp + 46) = (uint16_t)h;
+    *H(sp + 48) = (uint16_t)((int32_t)w / 2);
+    *H(sp + 50) = 0;
+    *W(sp + 52) = buf;
+    uint32_t line = *W(0x08E67020u + 8) + 0x80;
+    uint32_t x = 0;
+    uint32_t ch = *H(text);
+    int failed = 0;
+    c->r[18] = line; c->r[17] = 0;
+    if (ch != 0) {
+        c->r[21] = w - 2; c->r[30] = 0xA; c->r[23] = sp + 0x38; c->r[22] = sp + 0x20;
+        c->r[20] = h - 2; c->r[19] = 0x08E60000u;
+        while (ch != 0) {
+            if (ch == 0xD && *H(text + 2) == 0xA) {
+                text += 4;
+                x = 0;
+                line += 0x578;
+            } else {
+                c->r[16] = text; c->r[17] = x; c->r[18] = line;
+                ARG(0) = *W(0x08E65C6Cu); ARG(1) = ch; ARG(2) = sp + 0x38; hle_sceFontGetCharInfo(c);
+                if (c->r[2] != 0) { failed = 1; break; }
+                *W(sp + 36) = x + (*W(sp + 64) << 6);
+                *W(sp + 40) = line - (*W(sp + 68) << 6);
+                ARG(3) = 0; c->r[8] = 0; c->r[9] = w - 2; c->r[10] = h - 2;
+                ARG(0) = *W(0x08E65C6Cu); ARG(1) = *H(text); ARG(2) = sp + 0x20; hle_sceFontGetCharGlyphImage_Clip(c);
+                if (c->r[2] != 0) { failed = 1; break; }
+                text += 2;
+                x += *W(sp + 104);
+            }
+            ch = *H(text);
+        }
+    }
+    if (!failed) { ARG(0) = *W(sp + 116); ARG(1) = *W(sp + 120); hle_sceKernelDcacheWritebackRange(c); }
+    for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
+    c->r[30] = sv[8]; c->r[31] = sv[9]; c->r[29] += 0xB0;
+}
+
+/* (buffer, text): the text's name drawn into the buffer as a strip of 256 by 32. Nothing without
+   a buffer. A 0x220 frame keeping s0..s2, with the name's words at sp + 16. */
+SFA_FUNC(089E4F28, name_draw) {
+    gaddr buf = ARG(0), text = ARG(1);
+    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
+    c->r[29] -= 0x220;
+    gaddr sp = c->r[29];
+    *W(sp + 532) = s1; c->r[17] = buf;
+    *W(sp + 528) = s0; *W(sp + 536) = s2; *W(sp + 540) = ra;
+    c->r[16] = text;
+    if (buf != 0) {
+        c->r[18] = sp + 0x10;
+        ARG(0) = sp + 0x10; ARG(1) = 0; ARG(2) = 0x200; f_089F3470(c);
+        ARG(0) = sp + 0x10; ARG(1) = text; f_089E4AE4(c);
+        ARG(3) = 0x20;
+        ARG(0) = buf; ARG(1) = sp + 0x10; ARG(2) = 0x100; f_089E4D8C(c);
+    }
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x220;
+}
+
+
+
+#define SAVE 0x08D5C7C0u /* the save dialog's parameters */
+
+void f_089E3158(Cpu *c);
+void f_089E3618(Cpu *c);
+void f_089E3620(Cpu *c);
+void f_089E3868(Cpu *c);
+void hle_sceKernelPowerLock(Cpu *c);
+void hle_sceUtilitySavedataInitStart(Cpu *c);
+void f_089E3618(Cpu *c); void f_089E3620(Cpu *c); void f_089E3868(Cpu *c);
+
+/* (n, unit): n rounded up to a multiple of unit. */
+SFA_FUNC(089E3868, round_up_to_unit) {
+    uint32_t unit = ARG(1);
+    DIVU(c, ARG(0) + unit - 1, unit);
+    ARG(0) = c->lo;
+    int64_t m = (int64_t)(int32_t)ARG(0) * (int32_t)unit;
+    c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+    c->r[2] = c->lo;
+}
+
+/* (n): the room a save of n bytes needs, in the stick's units (the word at 0x08D5CDC0): n, the
+   0x1330 bytes of its header and the 0x2AFD of its picture each rounded up, and one unit more
+   than four divided by a thirty-second of the unit. A frame keeping s0..s2. */
+SFA_FUNC(089E39B8, save_room_needed) {
+    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    ARG(1) = 0x08D60000u;
+    *W(sp + 16) = s0; *W(sp + 20) = s1;
+    uint32_t unit = *W(0x08D5CDC0u);
+    c->r[17] = unit; c->r[16] = 0x2AFD;
+    *W(sp + 24) = s2; *W(sp + 28) = ra;
+    ARG(1) = unit; f_089E3868(c);
+    c->r[18] = c->r[2];
+    ARG(0) = 0x1330; ARG(1) = unit; f_089E3868(c);
+    c->r[18] += c->r[2];
+    ARG(0) = 0x2AFD; ARG(1) = unit; f_089E3868(c);
+    ARG(1) = (uint32_t)((int32_t)unit >> 5);
+    DIVU(c, 4, ARG(1));
+    c->r[2] = c->r[18] + c->r[2];
+    int64_t m = (int64_t)(int32_t)(c->lo + 1) * (int32_t)unit;
+    c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
+    c->r[2] += c->lo;
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+/* (.., a, d, n): a save of d: 0x089E3158's answer for a, the parameters with n blocks of 512
+   bytes, the byte at 0x08AD7CCD set, the power switch held, and the dialog. Returns -1 when the
+   dialog refuses; else the word at 0x08AD3D38 goes to 0x100 and 0 comes back. A frame keeping
+   s0..s2. */
+SFA_FUNC(089E3AB0, save_start) {
+    uint32_t a = ARG(1), d = ARG(2), n = ARG(3);
+    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 16) = s0; *W(sp + 20) = s1;
+    c->r[16] = n; c->r[17] = d;
+    *W(sp + 24) = s2; *W(sp + 28) = ra;
+    c->r[18] = SAVE;
+    ARG(0) = a; ARG(1) = 0x08D60000u; f_089E3158(c);
+    ARG(3) = n << 9; ARG(2) = d;
+    ARG(0) = SAVE; ARG(1) = c->r[2]; f_089E3620(c);
+    *B(0x08AD7CCDu) = 1;
+    ARG(0) = 0; hle_sceKernelPowerLock(c);
+    ARG(0) = SAVE; hle_sceUtilitySavedataInitStart(c);
+    if (c->r[2] & 0x80000000u) {
+        f_089E3618(c);
+        c->r[2] = 0xFFFFFFFFu;
+    } else {
+        *W(0x08AD0000u + 15672) = 0x100;
+        c->r[2] = 0;
+    }
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+
+/* (v): the word at 0x08A03788 = v. */
+SFA_FUNC(08808418, set_08A03788) { *W(0x08A03788u) = ARG(0); }
+

@@ -717,3 +717,164 @@ SFA_FUNC(08918578, on77_efac_step8) {
     c->r[29] += 0x20;
 }
 
+
+#include "../object/step.h"
+
+#define NONE 0xFFFFFFFFu
+
+void f_08867708(Cpu *c);
+void f_0886A1E4(Cpu *c);
+void f_0886A264(Cpu *c);
+void f_0886A2D8(Cpu *c);
+void f_08918CCC(Cpu *c);
+void f_08918DA0(Cpu *c);
+void f_08918E20(Cpu *c);
+void f_08918EA4(Cpu *c);
+void f_08918F28(Cpu *c);
+void f_08919068(Cpu *c);
+void f_08919110(Cpu *c);
+void f_089191BC(Cpu *c);
+void f_08919264(Cpu *c);
+void f_0891931C(Cpu *c);
+
+/* One step: `check` (fighter, fighter + off, code), where NONE leaves that argument as it was, and
+   the move's `start` (fighter) when it passes. */
+typedef struct {
+    void (*check)(Cpu *);
+    uint32_t off, code, back_check;
+    void (*start)(Cpu *);
+    uint32_t back_start;
+} Check;
+
+/* (fighter): the steps in order; a start that returns nonzero ends them. The last start's answer
+   is not looked at. A 0x20 frame keeping s0. */
+static void run_checks(Cpu *c, const Check *t, int n) {
+    gaddr o = ARG(0);
+    uint32_t s0 = c->r[16], ra = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = s0; *W(c->r[29] + 20) = ra;
+    c->r[16] = o;
+    for (int i = 0; i < n; i++) {
+        if (t[i].off != NONE) ARG(1) = o + t[i].off;
+        ARG(0) = o;
+        if (t[i].code != NONE) ARG(2) = t[i].code;
+        c->r[31] = t[i].back_check;
+        t[i].check(c);
+        if (c->r[2] == 0) continue;
+        ARG(0) = o;
+        c->r[31] = t[i].back_start;
+        t[i].start(c);
+        if (c->r[2] != 0) break;
+    }
+    c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x20;
+}
+
+SFA_FUNC(08918B40, move_inputs_18b40) {
+    static const Check t[10] = {
+        { f_0886A1E4, NONE, NONE, 0x08918B54u, f_0891931C, 0x08918B64u },
+        { f_08867708, 0x378, 0x18, 0x08918B7Cu, f_089191BC, 0x08918B8Cu },
+        { f_08867708, 0x368, 0x17, 0x08918BA4u, f_08919068, 0x08918BB4u },
+        { f_08867708, 0x370, 0x1D, 0x08918BCCu, f_08919110, 0x08918BDCu },
+        { f_08867708, 0x358, 0x11, 0x08918BF4u, f_08918CCC, 0x08918C04u },
+        { f_08867708, 0x350, 0x3, 0x08918C1Cu, f_08918DA0, 0x08918C2Cu },
+        { f_08867708, 0x360, 0x5, 0x08918C44u, f_08918E20, 0x08918C54u },
+        { f_08867708, 0x380, 0x2, 0x08918C6Cu, f_08918EA4, 0x08918C7Cu },
+        { f_0886A264, NONE, NONE, 0x08918C8Cu, f_08918F28, 0x08918C9Cu },
+        { f_0886A2D8, NONE, NONE, 0x08918CACu, f_08919264, 0x08918CBCu },
+    };
+    run_checks(c, t, 10);
+}
+
+
+
+void f_088616EC(Cpu *c);
+void f_088D2DBC(Cpu *c);
+void f_088D31EC(Cpu *c);
+void f_088D35D0(Cpu *c);
+void f_088D36D0(Cpu *c);
+void f_088D3960(Cpu *c);
+void f_088D3EC0(Cpu *c);
+void f_089CA064(Cpu *c);
+
+static void call1(Cpu *c, gaddr o, void (*fn)(Cpu *), uint32_t back) { ARG(0) = o; c->r[31] = back; fn(c); }
+
+static void call2(Cpu *c, gaddr o, uint32_t n, void (*fn)(Cpu *), uint32_t back) {
+    ARG(0) = o; ARG(1) = n; c->r[31] = back; fn(c);
+}
+
+static void enter(Cpu *c, gaddr o, uint32_t sv[2]) {
+    sv[0] = c->r[16]; sv[1] = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1];
+    c->r[16] = o;
+}
+
+static void leave(Cpu *c, const uint32_t sv[2]) { c->r[16] = sv[0]; c->r[31] = sv[1]; c->r[29] += 0x20; }
+
+/* (character): the part ticked, 0x088D31EC, 0x089CA064; when 0x088D35D0 gives 1, +73 cleared, +7 steps
+   on, 0x088D36D0, cue 0x22, 0x088D3960 (0, 0) and move `base` + strength. */
+static void part_arrive(Cpu *c, int32_t base, const uint32_t b[8]) {
+    gaddr o = ARG(0); uint32_t sv[2];
+    enter(c, o, sv);
+    call1(c, o, f_088D3EC0, b[0]);
+    call1(c, o, f_088D31EC, b[1]);
+    call1(c, o, f_089CA064, b[2]);
+    call1(c, o, f_088D35D0, b[3]);
+    if (c->r[2] == 1) {
+        uint32_t st = *B(o + 7);
+        *B(o + 73) = 0; *B(o + 7) = (uint8_t)(st + 1);
+        call1(c, o, f_088D36D0, b[4]);
+        call1(c, o, f_088D2DBC, b[5]);
+        ARG(0) = o; ARG(1) = 0; ARG(2) = 0; c->r[31] = b[6]; f_088D3960(c);
+        call2(c, o, (uint32_t)(S8(o + 194) + base), f_088616EC, b[7]);
+    }
+    leave(c, sv);
+}
+
+SFA_FUNC(089C8C28, part_arrive_38) {
+    static const uint32_t b[8] = { 0x089C8C3Cu, 0x089C8C44u, 0x089C8C4Cu, 0x089C8C54u,
+                                   0x089C8C78u, 0x089C8C80u, 0x089C8C90u, 0x089C8CA0u };
+    part_arrive(c, 0x38, b);
+}
+
+
+void f_088D2DDC(Cpu *c);
+void f_088D3848(Cpu *c);
+void f_088D3EC0(Cpu *c);
+
+static void bump(gaddr a) { *B(a) = (uint8_t)(*B(a) + 1); }
+
+static void call1_parts150(Cpu *c, gaddr o, void (*fn)(Cpu *), uint32_t back) { ARG(0) = o; c->r[31] = back; fn(c); }
+
+static void enter_parts150(Cpu *c, gaddr o, uint32_t sv[2]) {
+    sv[0] = c->r[16]; sv[1] = c->r[31];
+    c->r[29] -= 0x20;
+    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1];
+    c->r[16] = o;
+}
+
+static void leave_parts150(Cpu *c, const uint32_t sv[2]) { c->r[16] = sv[0]; c->r[31] = sv[1]; c->r[29] += 0x20; }
+
+/* The part animation ticked (s0 kept), then `post` looks at the character. */
+static void ptick_then(Cpu *c, void (*post)(Cpu *, gaddr), uint32_t back) {
+    gaddr o = ARG(0);
+    uint32_t sv[2];
+    enter_parts150(c, o, sv);
+    call1_parts150(c, o, f_088D3EC0, back);
+    post(c, o);
+    leave_parts150(c, sv);
+}
+
+/* On a frame flag +7 steps on, +73 = 1, 0x088D2DDC and 0x088D3848. */
+static void flag_2ddc(Cpu *c, gaddr o, uint32_t b1, uint32_t b2) {
+    if (S8(o + 77) != 0) { bump(o + 7); *B(o + 73) = 1; call1_parts150(c, o, f_088D2DDC, b1); call1_parts150(c, o, f_088D3848, b2); }
+}
+
+static void post_2ddc_b(Cpu *c, gaddr o) { flag_2ddc(c, o, 0x089C8C10u, 0x089C8C18u); }
+
+SFA_FUNC(089C8BD4, part_tick_flag_2ddc_b) { ptick_then(c, post_2ddc_b, 0x089C8BE8u); }
+
+
+
+SFA_FUNC(089182E4, step_089182E4) { run_step(c, *B(ARG(0) + 6), 0x08A642ECu, 5, 0x0891830Cu); }
+

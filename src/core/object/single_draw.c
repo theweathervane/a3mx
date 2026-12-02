@@ -83,3 +83,37 @@ SFA_FUNC(0880D988, single_object_slot_picture) {
     gaddr ds = ARG(0), o = ARG(1), s = ARG(2);
     c->r[29] -= 0x40; slot_picture(c, ds, o, s); c->r[29] += 0x40;
 }
+
+
+void f_0880E434(Cpu *c);
+void f_089E0CF4(Cpu *c);
+
+/* (place, record): the fading shape: the record's +12 picks shape 3 * (n / 24) + (n % 24) / 8 and its
+   alpha n % 8 (n the low 12 bits of the word at its +4), drawn 64 left and 16 up of the record's place
+   (+2, +4), and again 256 higher unless the record's +1 is set. */
+SFA_FUNC_WRAPPED(0880DA78, draw_fading_shape, ism_presentation_fading_shape) {
+    gaddr place = ARG(0), r = ARG(1);
+    gaddr s[4] = { c->r[16], c->r[17], c->r[18], c->r[19] };
+    c->r[29] -= 0x30;
+    *H(place) = (uint16_t)(S16(r + 2) - 64);
+    *H(place + 2) = (uint16_t)(S16(r + 4) - 16);
+    c->r[16] = r; c->r[17] = place;
+    c->r[4] = *W(0x08E75A18u + 28); c->r[5] = 0x08E70000u;
+    f_089E0CF4(c);
+    uint32_t n = *H(*W(r + 12) + 4) & 0xFFF;
+    DIV(c, n, 0x18);
+    uint32_t q = c->lo, rem = c->hi;
+    uint32_t alpha = rem & 7, shape = q * 3 + (uint32_t)((int32_t)rem >> 3);
+    *W(place + 44) = 7;
+    c->r[16] = alpha; c->r[17] = place; c->r[18] = shape; c->r[19] = r;
+    c->r[4] = place; c->r[5] = shape; c->r[6] = alpha; c->r[7] = q * 2;
+    f_0880E434(c);
+    if (*B(r + 1) == 0) {
+        *H(place + 2) = (uint16_t)(S16(place + 2) - 0x100);
+        c->r[4] = place; c->r[5] = shape; c->r[6] = alpha;
+        f_0880E434(c);
+    }
+    c->r[29] += 0x30;
+    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2]; c->r[19] = s[3];
+}
+

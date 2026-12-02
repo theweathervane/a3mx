@@ -918,3 +918,41 @@ SFA_FUNC(088EC9B8, draw_count_msg) {
     c->r[29] += 0x30;
 }
 
+
+#include "../object/step.h"
+
+SFA_FUNC(088ED608, step_088ED608) { run_step(c, *B(ARG(0) + 4), 0x08A3F848u, 5, 0x088ED630u); }
+
+
+
+/* ---------------------------------------------------------------- counters */
+static void inc8(gaddr a) { *B(a) = (uint8_t)(*B(a) + 1); }
+
+SFA_FUNC(088EC048, step_on_4_c) { inc8(ARG(0) + 4); }
+
+SFA_FUNC(088EB8CC, count_128_d) { inc8(ARG(0) + 128); }
+
+
+
+#define WRAP20(back, fn) wrap(c, 0x20, 16, back, fn)
+
+void f_088231C8(Cpu *c);
+void f_088233BC(Cpu *c);
+
+/* One call inside a frame of `frame` bytes with the return address kept at `slot` (+16 in a 0x20
+   frame, +0 in a 0x10 one), as the original wrappers do; the callee gets every argument register as
+   it came in, and `back` as its return address. */
+static void wrap(Cpu *c, uint32_t frame, uint32_t slot, uint32_t back, void (*fn)(Cpu *)) {
+    uint32_t ra = c->r[31];
+    c->r[29] -= frame;
+    *W(c->r[29] + slot) = ra;
+    c->r[31] = back;
+    fn(c);
+    c->r[31] = ra;
+    c->r[29] += frame;
+}
+
+SFA_FUNC(088EC058, call_088231C8_l) { WRAP20(0x088EC068u, f_088231C8); }
+
+SFA_FUNC(088EB8DC, call_088233BC_f) { WRAP20(0x088EB8ECu, f_088233BC); }
+

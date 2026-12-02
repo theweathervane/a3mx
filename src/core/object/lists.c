@@ -1803,3 +1803,90 @@ SFA_FUNC(08806204, logo_scene_start) {
     c->r[31] = *W(sp + 112);
     c->r[29] += 0x80;
 }
+
+
+void f_088054F0(Cpu *c);
+void f_08805564(Cpu *c);
+void f_0880A39C(Cpu *c);
+void f_08820C94(Cpu *c);
+void f_088235C0(Cpu *c);
+void f_08837AFC(Cpu *c);
+void f_08838688(Cpu *c);
+void f_088859C8(Cpu *c);
+
+/* What both of the link play's loops clear before they begin. */
+static void loop_begin(Cpu *c, uint32_t s0, uint32_t s1, uint32_t ra, uint32_t back) {
+    c->r[29] -= 0x20;
+    gaddr sp = c->r[29];
+    *W(sp + 20) = s1;
+    c->r[17] = GAME;
+    *B(GAME + 89) = 0;
+    *B(GAME + 138) = 0;
+    *W(sp + 16) = s0;
+    *B(GAME + 135) = 0;
+    *W(sp + 24) = ra;
+    c->r[16] = BATTLE;
+    c->r[31] = back; f_0880A39C(c);
+}
+
+/* One of the link play's main loops (it never returns): after the set-up, each frame the game's
+   count (+32) goes up and the frame's routines run with the course's object, again in the same
+   frame for as long as the battle's +23 is set; then the frame ends. A 0x20 frame. */
+SFA_FUNC(08837A44, link_loop_a) {
+    loop_begin(c, c->r[16], c->r[17], c->r[31], 0x08837A74u);
+    f_08838688(c);
+    *B(GAME + 82) = 0; *B(GAME + 81) = 0; *B(GAME + 93) = 0; *B(GAME + 92) = 0;
+    ARG(0) = 3; f_08805564(c);
+    ARG(0) = 0xFFFFFFFFu;
+    *B(GAME + 54) = 0xFF;
+    ARG(0) = 1; f_088054F0(c);
+    for (;;) {
+        *B(GAME + 36) = 0xFF;
+        do {
+            *B(GAME + 32) = (uint8_t)(*B(GAME + 32) + 1);
+            ARG(0) = GAME; ARG(1) = BATTLE; f_088235C0(c);
+            f_08820C94(c);
+            f_088859C8(c);
+            ARG(0) = GAME; ARG(1) = BATTLE; f_08837AFC(c);
+        } while (S8(BATTLE + 23) != 0);
+        ARG(0) = 1; f_088054F0(c);
+    }
+}
+
+
+
+/* (object): while +0 is 1 and +260 is set, +311 counts down; at 0 it reloads from +312 and +260 counts
+   down, stopping at 1. */
+SFA_FUNC(08837950, count_311_then_260) {
+    gaddr o = ARG(0);
+    if (*B(o) != 1) return;
+    int32_t a = S8(o + 260);
+    if (a == 0) return;
+    int32_t b = S8(o + 311);
+    if (b != 0) {
+        *B(o + 311) = (uint8_t)(b - 1);
+        if ((int8_t)(b - 1) != 0) return;
+        *B(o + 311) = (uint8_t)S8(o + 312);
+    }
+    *B(o + 260) = (uint8_t)(a - 1);
+    if ((int8_t)(a - 1) == 0) *B(o + 260) = 1;
+}
+
+
+
+/* (object): +280 counts down while it is set: 1 then. When the owner's (+88) +539 is set instead,
+   the object goes to routine 3 (+4 = 3, +5 - +7 = 0). 0 otherwise. */
+SFA_FUNC(088378F8, count_280_or_routine_3) {
+    gaddr o = ARG(0);
+    int8_t n = S8(o + 280);
+    RETURN(0);
+    if (n == 0) return;
+    gaddr w = *W(o + 88);
+    if (w != 0 && S8(w + 539) != 0) {
+        *B(o + 4) = 3; *B(o + 7) = 0; *B(o + 6) = 0; *B(o + 5) = 0;
+        return;
+    }
+    *B(o + 280) = (uint8_t)(n - 1);
+    RETURN(1);
+}
+
