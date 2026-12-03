@@ -1489,8 +1489,9 @@ void rt_call_indirect(Cpu *c, uint32_t addr);
 
 /* (arg): once GAME + 4 is set, the page's step by GAME + 6 (with the argument); else both players' pads
    step GAME + 6 through 0 - 4; back (0x8080) leaves (sound 0x39, 0x0880A39C, GAME + 4 set, a repeat
-   delay of 20), confirm (0x100) 0x0880AA74, sound 0x2F, 0x0880A39C and GAME + 2 counted. */
-SFA_FUNC(088CC798, options_page_two) {
+   delay of 20), confirm (0x100) 0x0880AA74, sound 0x2F, 0x0880A39C and GAME + 2 counted.
+   (ENTRY MODE's menu. Enhanced saves: ENTRY asks ADD ENTRY or REMOVE ENTRY first, saves_entry_menu) */
+SFA_FUNC_WRAPPED(088CC798, options_page_two, saves_entry_menu) {
     uint32_t arg = ARG(0);
     if (*H(GAME + 4) != 0) {
         uint32_t step = *W(PAGE_STEPS + ((uint32_t)*H(GAME + 6) << 2));

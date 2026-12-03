@@ -55,13 +55,15 @@ two_x_dramatic_2 = "this dramatic 2-on-2 battle !"
 [entry_mode]
 load_1          = "This loads the WORLD TOUR"
 load_2          = "or the ENTRY CHARACTER DATA."
-# (with Enhanced saves LOAD loads the World Tour data at once: the choice is not asked)
-load_world_tour_1 = "This loads the WORLD TOUR DATA."
+# (with Enhanced saves LOAD loads the CHARACTER DATA (the World Tour file: World Tour's and EDIT MODE's
+# characters) at once: the choice is not asked)
+load_character_data_1 = "This loads the CHARACTER DATA."
 entry_1         = "Register your CHARACTER DATA for use"
 entry_2         = "in other modes."
 view_1          = "View CHARACTER DATA"
 delete_1        = "Delete your CHARACTER DATA from"
 delete_2        = "registration."
+delete_character_data_1 = "This deletes the CHARACTER DATA."
 exit_1          = "Return to the Mode Menu screen."
 data_1          = "You can view the CHARACTER DATA here."
 kinds_1         = "WORLD TOUR DATA"

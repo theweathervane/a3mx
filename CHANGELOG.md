@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.293.0
+### For players
+- **Fixed: SAVE in EDIT MODE (and World Tour's SAVE) stuck on a blue screen in 0.292.0.** It shows the save slots again and saves.
+- **EDIT MODE can edit your ENTRY characters properly.** Saving from EDIT MODE onto an ENTRY character shows the ENTRY slots (DATA1 to DATA6) with the one you edited highlighted, never the World Tour characters for a moment. Your stat changes and ISM-PLUS choices are kept between saves.
+- **An ENTRY character remembers where it came from.** When you add a character to ENTRY, the game notes which of the seven characters it was. Editing it later in EDIT MODE writes the changes back to that character too, and saving in World Tour updates the ENTRY copy.
+- **ENTRY MODE reworked:**
+  - LOAD now says CHARACTER DATA (the help line, the list title and the CHARACTER DATA LOADED message), because the list holds both World Tour and EDIT MODE characters. The seven characters are also loaded by themselves as ENTRY MODE starts.
+  - ENTRY opens a box with ADD ENTRY (as ENTRY was) and REMOVE ENTRY (as DELETE was). O closes the box.
+  - DELETE now deletes one of the seven characters for good. Pick it from the list, and a box warns "DELETE THIS CHARACTER? IT WILL BE LOST FOR GOOD." with NO chosen first.
+  - REMOVE ENTRY now clears the ENTRY slot completely and saves straight away.
+- **New icons in place of the small star:** a globe marks a World Tour character and a notepad with a pen marks an EDIT MODE character (ENTRY slots, the CHARACTER DATA list and World Tour's LOAD DATA).
+- **Text centred** in ENTRY MODE's boxes in English and Italian (the LOAD and DELETE lines, the delete question and the list title).
+- **World Tour LOAD GAME** no longer flashes the list being drawn: the screen stays black with the save icon until the list is ready.
+
+### Technical
+- src/core/task/fight_round.c `file_state_next` (0x0883E120): the object is a0, as the original's `move s0, a0` makes it. The decompiled routine read the caller's s0, which was the same object until 0.292.0 dropped the copied frame of its caller 0x0883E074 (`message_then_e0ec`), so the file object's step went to the wrong address and the SAVE never reached the slot list.
+- src/extensions/saves.c: the EDIT MODE ENTRY save list (`slots_list_kind`: the ENTRY slots stand in for the World Tour records while listing, the slot sets patched), `saves_edit_stats` (wraps 0x088D4430: stats and ISM-PLUS owned bits from record +24 restored with their costs), ENTRY links (`entry_link_of` / `entry_link_set`, `saves_entry_added` wraps 0x088CDCF4, `entries_follow_world_tour`), the ENTRY MODE boxes (`saves_entry_menu` wraps 0x088CC798: REMOVE ENTRY runs as the DELETE tab's page and DELETE as the ENTRY tab's, with the chosen tab kept lit), `world_tour_delete`.
+- src/extensions/savestore.c: `[a3mx entry_links]` block in a3mx.dat (older builds skip it), `store_wt_record`, `store_backup` (a3mx.bak before a DELETE).
+- src/extensions/chartags.c (new): the star's objects (0x08847E80, 0x08847F2C, 0x08847F90, 0x08848050) wrapped; icons from assets/extensions/saves/tag_world_tour.png and tag_edit_mode.png, drawn through the game's 2D library. Without the pictures the stars stay.
+- translations: ENTRY MODE ids load_character_data_1, delete_character_data_1, saves.add_entry and the rest; the help-line offsets for the replaced lines; the CHARACTER DATA title centred by its length in English (translations_text).
+- Checked: frame dumps of each flow in English and Italian, the text centring measured on the dumps; parity save_load, mode_tour, arcade_ending, quit_to_menu, boot_to_menu; EDIT MODE SAVE from a new save run through to Data Saved and the MODE MENU.
+
 ## 0.292.0
 ### For players
 - Nothing changes in the game: this version is a clean-up of the game's code, checked frame for frame against the original.

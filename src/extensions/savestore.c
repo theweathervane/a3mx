@@ -88,14 +88,28 @@ static int write_atomic(const char *path, void (*body)(FILE *)) {
     if (rename(tmp, path) != 0) { rt_warn("store: cannot replace %s", path); return 0; }
     return 1;
 }
+extern uint8_t store_entry_links[6];
 static void dat_body(FILE *f) {
     fprintf(f, "# A3MX decomp game data: the pieces of the PSP save files, in hex. The settings among them\n"
                "# (game options, screen, button configs, unlocks) are also in a3mx.cfg, which wins.\n"
                "# [file block address length]\n");
     if (store_have_sys) for (size_t i = 0; i < sizeof sys_pieces / sizeof *sys_pieces; i++) write_block(f, "system", &sys_pieces[i], store_sys);
     if (store_have_wtr) write_block(f, "worldtour", &wtr_pieces[0], store_wtr);
+    fprintf(f, "\n[a3mx entry_links 00000000 6]\n");     /* (ours: the World Tour slot of each ENTRY slot, FF none) */
+    for (int i = 0; i < 6; i++) fprintf(f, "%02X", store_entry_links[i]);
+    fprintf(f, "\n");
 }
 static int dat_write(void) { char p[1200]; store_path(p, sizeof p, "a3mx.dat"); return write_atomic(p, dat_body); }
+int store_write(void) { return dat_write(); }
+/* the game data as it is now, in a3mx.bak beside a3mx.dat (one, written again each time): saves.c, before
+   ENTRY MODE's DELETE takes a character away for good */
+int store_backup(void) { char p[1200]; store_path(p, sizeof p, "a3mx.bak"); return write_atomic(p, dat_body); }
+
+/* Our own block in a3mx.dat, not in any PSP file: which World Tour slot (0 - 6) each ENTRY slot's
+   character came from, 0xFF none (saves.c: ENTRY is an assignment, edits go back to the slot). */
+uint8_t store_entry_links[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+/* a World Tour slot's record as saved, or NULL with no World Tour save */
+uint8_t *store_wt_record(int r) { return store_have_wtr && r >= 0 && r < 7 ? store_wtr + wtr_pieces[0].off + (uint32_t)r * 0x354u : NULL; }
 
 static int hexval(int ch) { return isdigit(ch) ? ch - '0' : (ch >= 'A' && ch <= 'F') ? ch - 'A' + 10 : (ch >= 'a' && ch <= 'f') ? ch - 'a' + 10 : -1; }
 static int dat_read(void) {
@@ -104,12 +118,14 @@ static int dat_read(void) {
     if (!f) return 0;
     char line[512];
     uint8_t *img = NULL; const Piece *cur = NULL; uint32_t at = 0;
-    int got_sys = 0, got_wtr = 0;
+    int got_sys = 0, got_wtr = 0, links = 0, link_at = 0;
     while (fgets(line, sizeof line, f)) {
         if (line[0] == '#') continue;
         if (line[0] == '[') {
             char what[32], name[64]; cur = NULL;
             if (sscanf(line, "[%31s %63s", what, name) != 2) continue;
+            links = !strcmp(what, "a3mx") && !strcmp(name, "entry_links"); link_at = 0;
+            if (links) continue;
             const Piece *list = !strcmp(what, "system") ? sys_pieces : !strcmp(what, "worldtour") ? wtr_pieces : NULL;
             size_t n = list == sys_pieces ? sizeof sys_pieces / sizeof *sys_pieces : 1;
             if (!list) continue;
@@ -118,6 +134,15 @@ static int dat_read(void) {
             if (list == sys_pieces) { if (!got_sys++) header(store_sys, SYS_SIZE); img = store_sys; }
             else { if (!got_wtr++) header(store_wtr, WTR_SIZE); img = store_wtr; }
             at = 0;
+            continue;
+        }
+        if (links) {
+            for (char *s = line; s[0] && s[1] && link_at < 6; ) {
+                int hi = hexval(s[0]), lo = hexval(s[1]);
+                if (hi < 0 || lo < 0) { s++; continue; }
+                store_entry_links[link_at++] = (uint8_t)(hi << 4 | lo);
+                s += 2;
+            }
             continue;
         }
         if (!cur) continue;

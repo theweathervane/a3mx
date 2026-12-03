@@ -190,6 +190,7 @@ static void after_text(Cpu *c) {
     if (FEATURE(MENUS)) { void editmode_draw(Cpu *c); editmode_draw(c); }   /* EDIT MODE's chart dot */   /* (MENUS: PLAYER CONFIG's pad bubbles) */
     if (FEATURE(MENUS)) pause_frame();
     if (FEATURE(ANTHOLOGY)) { void anthology_select_draw(Cpu *c); anthology_select_draw(c); }
+    if (FEATURE(SAVES)) { void saves_tags_draw(Cpu *c); saves_tags_draw(c); }   /* chartags.c: WORLD TOUR / EDIT MODE icons for the stars */
     if (FEATURE(SAVES)) { void saves_indicator_draw(Cpu *c); saves_indicator_draw(c); }   /* saves.c: SAVING... / LOADING... in the corner */
 }
 void widescreen_hud_text(int after);        /* widescreen.c: WIDE NATIVE, Survival's timer at the 16:9 edge while drawn */

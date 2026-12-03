@@ -9638,7 +9638,7 @@ void f_08818094(Cpu *c);
 SFA_FUNC(0883E120, file_state_next) {
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
-    uint32_t o = get_s(c, 0);
+    uint32_t o = set_s(c, 0, ARG(0));   /* (move s0, a0 at 0x0883E128: not the caller's s0) */
     ARG(0) = (uint32_t)S8(o + 11);
     frame_keep_s(c, 20, 1);
     frame_keep_ra(c, 24);

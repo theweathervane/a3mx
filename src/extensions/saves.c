@@ -95,6 +95,73 @@ static void build(const Piece *p, size_t n) {
     WW(SAVE_DATA + MARK_AT, MARK);
     for (size_t i = 0; i < n; i++) memcpy(HOST(SAVE_DATA + p[i].off), HOST(p[i].mem), p[i].len);
 }
+/* ---------------------------------------------------------------- ENTRY as an assignment
+ * (Dan, 2026-12-03) A character lives in its World Tour slot (World Tour's and EDIT MODE's characters
+ * alike: the WTR file); an ENTRY slot holds a copy put there by ENTRY MODE's ENTRY. Each ENTRY slot
+ * remembers the World Tour slot it came from (savestore.c, store_entry_links, in a3mx.dat), so an
+ * edit of the ENTRY character goes back to that slot, and a save of the World Tour slot comes through
+ * to the ENTRY slot. A World Tour slot that now holds another character ends the link. */
+#define LINK_ENTRIES 0x09519588u             /* the six ENTRY slots */
+#define LINK_REC     0x354u
+#define LINK_NONE    0xFF
+extern uint8_t store_entry_links[6];
+uint8_t *store_wt_record(int r);             /* savestore.c: a World Tour slot as saved, or NULL */
+int store_write(void);
+static int save_kind(int kind);
+/* the World Tour slot ENTRY slot K came from, or -1; one with no link yet (made before links) is
+   linked to a World Tour slot holding the very same record */
+static int entry_link_of(int k) {
+    const uint8_t *e = HOST(LINK_ENTRIES + (uint32_t)k * LINK_REC);
+    if (!e[0]) return -1;
+    int r = store_entry_links[k];
+    if (r < 7) {
+        const uint8_t *w = store_wt_record(r);
+        if (w && w[0] && w[1] == e[1]) return r;
+        store_entry_links[k] = LINK_NONE;
+    }
+    for (r = 0; r < 7; r++) {
+        const uint8_t *w = store_wt_record(r);
+        if (w && w[0] && !memcmp(w, e, LINK_REC)) { store_entry_links[k] = (uint8_t)r; return r; }
+    }
+    return -1;
+}
+static void entry_link_set(int k, int r) { if (k >= 0 && k < 6) store_entry_links[k] = (uint8_t)(r >= 0 && r < 7 ? r : LINK_NONE); }
+/* after a World Tour save: the ENTRY slots linked to its slots take them as saved (system data saved
+   when one changed); a slot now holding another character ends the link */
+static void entries_follow_world_tour(void) {
+    int changed = 0, unlinked = 0;
+    for (int k = 0; k < 6; k++) {
+        int r = store_entry_links[k];
+        uint8_t *e = HOST(LINK_ENTRIES + (uint32_t)k * LINK_REC);
+        if (r >= 7) continue;
+        const uint8_t *w = store_wt_record(r);
+        if (!e[0] || !w || !w[0] || w[1] != e[1]) { store_entry_links[k] = LINK_NONE; unlinked = 1; continue; }
+        if (memcmp(w, e, LINK_REC)) { memcpy(e, w, LINK_REC); changed = 1; rt_log("saves: ENTRY slot %d follows World Tour slot %d", k + 1, r + 1); }
+    }
+    if (changed) save_kind(KIND_SYSTEM);
+    else if (unlinked) store_write();
+}
+
+/* around ENTRY MODE's ENTRY page (0x088CDCF4, src/core/object/entry_screen.c, a0 its page: +2 its step,
+   +7 / +8 the ENTRY slot's column / row, +9 the World Tour slot): step 2 copies the World Tour slot
+   (or, with LOAD's old ENTRY CHARACTER DATA choice, another ENTRY copy) into the ENTRY slot */
+int saves_entry_added(Cpu *c, uint32_t pg, int after) {
+    (void)c;
+    static int slot = -1, from = -1;
+    if (!after) {
+        slot = -1;
+        if ((int8_t)RB(pg + 2) != 2) return 0;
+        slot = (int8_t)RB(pg + 7) + 2 * (int8_t)RB(pg + 8);
+        from = RW(0x08A05898u) == 0 ? (int8_t)RB(pg + 9) : -1;
+        return 0;
+    }
+    if (slot < 0 || (int8_t)RB(pg + 2) != 0) return 0;
+    entry_link_set(slot, from);
+    rt_log("saves: ENTRY slot %d is World Tour slot %d", slot + 1, from + 1);
+    slot = -1;
+    return 0;
+}
+
 /* kind 0 (system data) or 1 (World Tour): 1 when written */
 static int save_kind(int kind) {
     int ok;
@@ -103,6 +170,7 @@ static int save_kind(int kind) {
     show(SHOW_SAVING);                       /* (a failure goes to the log only: Dan, a tiny file) */
     if (!ok) rt_warn("saves: the %s could not be written", kind == KIND_WORLD_TOUR ? "World Tour data" : "system data");
     else rt_log("saves: %s saved", kind == KIND_WORLD_TOUR ? "World Tour data" : "system data");
+    if (ok && kind == KIND_WORLD_TOUR) entries_follow_world_tour();
     return ok;
 }
 
@@ -130,10 +198,11 @@ static int load_kind(Cpu *c, int kind) {
 
 /* ---------------------------------------------------------------- ENTRY MODE's LOAD
  * What was loaded, for a second under the purple box (Dan, 2026-12-03), drawn with the corner's words
- * (saves_indicator_draw): WORLD TOUR DATA LOADED or ENTRY CHARACTER DATA LOADED, in the language. */
+ * (saves_indicator_draw): CHARACTER DATA LOADED (the World Tour file: World Tour's and EDIT MODE's
+ * characters, Dan 2026-12-03), in the language. */
 #define ENTRY_MODE     4                     /* the game's mode (0x08E75910 +114) */
 #define LOADED_FRAMES  60
-static const char *const loaded_words[] = { "WORLD TOUR DATA LOADED", "ENTRY CHARACTER DATA LOADED" };
+static const char *const loaded_words[] = { "CHARACTER DATA LOADED", "ENTRY CHARACTER DATA LOADED" };
 static int loaded_what = -1;                 /* loaded_words' index while it shows */
 static uint64_t loaded_until;
 static void entry_loaded(int kind) {
@@ -159,11 +228,58 @@ static int entry_loading;
 #define ENTRY_SCREEN 0x08E75914u             /* s16: ENTRY MODE's screen (1 LOAD's), 0 its menu */
 /* sysdata.c, each frame before it is shown: the frame LOAD's screen starts is the one that would first
    show the choice's box, so the hold starts there, with the menu as it was kept on screen */
+/* ENTRY MODE's DELETE only marks the slot free (+0); its character stays in the record and the save
+   kept it until the next save. A slot that goes free in ENTRY MODE is cleared whole and the system
+   data saved at once, the corner icon showing (Dan, 2026-12-03: "a hard delete from the slot"). */
+#define ENTRY_RECORDS 0x09519588u            /* six records, +0 in use */
+#define ENTRY_REC_SIZE 0x354u
+static void entry_delete_check(void) {
+    static int used = -1;                    /* the slots in use, bit by slot; -1 outside ENTRY MODE */
+    if ((int8_t)RB(0x08E75910u + 114) != ENTRY_MODE) { used = -1; return; }
+    int now = 0;
+    for (uint32_t k = 0; k < 6; k++) if (RB(ENTRY_RECORDS + k * ENTRY_REC_SIZE)) now |= 1 << k;
+    int gone = used < 0 ? 0 : used & ~now;
+    used = now;
+    if (!gone) return;
+    for (uint32_t k = 0; k < 6; k++)
+        if (gone & (1 << k)) { memset(HOST(ENTRY_RECORDS + k * ENTRY_REC_SIZE), 0, ENTRY_REC_SIZE); entry_link_set((int)k, -1); rt_log("saves: ENTRY slot %u deleted", k + 1); }
+    save_kind(KIND_SYSTEM);
+}
+/* ENTRY MODE's list of the World Tour file's seven slots is titled WORLD TOUR DATA (the string at
+   0x08A00084, drawn by 0x088CCC6C); they are World Tour's and EDIT MODE's characters both, so in ENTRY
+   MODE it reads CHARACTER DATA (the game centres it by its length) */
+#define LIST_TITLE 0x08A00084u
+static void entry_list_title(void) {
+    static const char ours[16] = "CHARACTER DATA", game[16] = "WORLD TOUR DATA";
+    const char *want = (int8_t)RB(0x08E75910u + 114) == ENTRY_MODE ? ours : game;
+    if (memcmp(HOST(LIST_TITLE), want, 16)) memcpy(HOST(LIST_TITLE), want, 16);
+}
+static void box_reset(void);
+/* The seven characters as saved, put in memory as ENTRY MODE starts (Dan, 2026-12-03: loaded without
+   asking), so ENTRY and DELETE list what is saved; LOAD still loads all of the World Tour data. */
+static void characters_in(void) {
+    static int was;
+    int on = (int8_t)RB(0x08E75910u + 114) == ENTRY_MODE;
+    if (on && !was) {
+        int n = 0;
+        for (int r = 0; r < 7; r++) {
+            const uint8_t *w = store_wt_record(r);
+            if (w) { memcpy(HOST(0x09517E38u + (uint32_t)r * ENTRY_REC_SIZE), w, ENTRY_REC_SIZE); n++; }
+        }
+        WW(LOAD_CHOICE, 0);
+        if (n) rt_log("saves: ENTRY MODE: the seven characters as saved");
+    }
+    was = on;
+}
 void saves_entry_frame(void) {
     static int was;
+    characters_in();
+    box_reset();
+    entry_list_title();
     int on = (int8_t)RB(0x08E75910u + 114) == ENTRY_MODE && (int16_t)RH(ENTRY_SCREEN) == 1;
     if (on && !was) rt_hold_display(ENTRY_HOLD);
     was = on;
+    entry_delete_check();
 }
 int saves_entry_load_choice(Cpu *c, uint32_t s, int after) {
     int step = (int8_t)RB(s + 1);
@@ -183,6 +299,139 @@ int saves_entry_load_choice(Cpu *c, uint32_t s, int after) {
     rt_hold_display(ENTRY_HOLD);
     return 0;                                /* (the game's step 1 now: the load) */
 }
+
+/* ---------------------------------------------------------------- ENTRY MODE's boxes
+ * ENTRY (Dan, 2026-12-03): a box asks ADD ENTRY or REMOVE ENTRY; ADD ENTRY is the game's ENTRY (a
+ * character of the seven put in an ENTRY slot), REMOVE ENTRY the game's DELETE (an ENTRY slot emptied);
+ * back (O) closes the box. The menu is the game's 0x088CC798 (src/core/task/option_mode.c: the tab by
+ * GAME + 6, 0 - 4 LOAD DATA ENTRY DELETE EXIT, and GAME + 4 set while the tab's page runs, by the
+ * table at 0x08A3C684). The box is drawn with the corner's words (saves_indicator_draw), in the
+ * language, over the screen. */
+#define GAME_G        0x08E75910u            /* +4 a tab's page runs, +6 the tab, +10 the file flag (cleared: no card), +114 the mode */
+#define TAB_ENTRY     2
+#define TAB_DELETE    3
+#define REPEAT_WAIT   0x08B02E76u            /* u8: the menu's wait before a held key repeats */
+#define PAD0          0x08E75BA0u            /* the pads' records, 0x2C apart: +12 newly pressed */
+#define KEY_RIGHT 1u
+#define KEY_LEFT  2u
+#define KEY_DOWN  4u
+#define KEY_UP    8u
+#define KEY_OK    0x8080u
+#define KEY_BACK  0x100u
+#define SOUND_MOVE 0x38
+#define SOUND_OK   0x39
+#define SOUND_BACK 0x2F
+void f_0887C4CC(Cpu *c);
+void f_0880A39C(Cpu *c);
+void rt_call_indirect(Cpu *c, uint32_t addr);
+enum { BOX_NONE, BOX_ENTRY, BOX_DELETE };
+enum { W_ADD, W_REMOVE, W_ASK, W_LOST, W_YES, W_NO, BOX_WORDS };
+static const char *const box_words[BOX_WORDS] = { "ADD ENTRY", "REMOVE ENTRY", "DELETE THIS CHARACTER?", "IT WILL BE LOST FOR GOOD.", "YES", "NO" };
+static const uint32_t box_colours[3] = { 0x420056, 0x9C00AD, 0x8C5AA5 };   /* the help box's purple, the tab's pink, the edge */
+static int box_open, box_cursor;
+
+static void sound(Cpu *c, int n) {
+    uint32_t keep[8]; memcpy(keep, &c->r[2], sizeof keep);
+    c->r[4] = 0; c->r[5] = (uint32_t)n; c->r[6] = 0xC0; f_0887C4CC(c);
+    memcpy(&c->r[2], keep, sizeof keep);
+}
+static uint32_t keys_new(void) { return RW(PAD0 + 12) | RW(PAD0 + 0x2C + 12); }
+
+/* the box's keys: left / right / up / down move between the two answers, O closes, X answers */
+static int box_keys(Cpu *c) {
+    uint32_t k = keys_new();
+    if (k & (KEY_LEFT | KEY_RIGHT | KEY_UP | KEY_DOWN)) { box_cursor ^= 1; sound(c, SOUND_MOVE); return -1; }
+    if (k & KEY_BACK) { sound(c, SOUND_BACK); box_open = BOX_NONE; return -1; }
+    if (k & KEY_OK) return box_cursor;
+    return -1;
+}
+/* a tab's page started as the game starts it on X */
+static void page_start(Cpu *c) {
+    sound(c, SOUND_OK);
+    uint32_t keep[32]; memcpy(keep, c->r, sizeof keep);
+    f_0880A39C(c);
+    memcpy(c->r, keep, sizeof keep);
+    WH(GAME_G + 4, 1);
+    WB(REPEAT_WAIT, 0x14);
+}
+
+/* DELETE (Dan, 2026-12-03): one of the seven characters (World Tour's or EDIT MODE's) taken away for
+ * good. The page is the game's ENTRY list (0x088CCC38: its steps by the page's +1, the list's cursor +9
+ * the slot); where ENTRY goes on to the ENTRY slots (+1 2), a box asks DELETE THIS CHARACTER? IT WILL BE
+ * LOST FOR GOOD. YES / NO (NO first). YES: the game data kept in a3mx.bak first (not said on screen:
+ * Dan), the slot cleared in the World Tour save and in memory, an ENTRY slot that came from it no
+ * longer linked to it (its own copy stays), and the save written (the corner shows it). Either answer
+ * goes back to the list; O there leaves as ENTRY's does. Only the save's own slot is written, not the
+ * rest of World Tour as it is in memory. */
+#define ENTRY_PAGE  0x088CCC38u
+#define CHARACTER_RECORDS 0x09517E38u        /* the seven, in memory (WT_RECORDS below) */
+#define LIST_CURSOR 9                        /* the page's s8: the slot in the middle of the list */
+int store_backup(void);
+static void world_tour_delete(int r) {
+    if (r < 0 || r >= 7) return;
+    if (!store_backup()) rt_warn("saves: no a3mx.bak");
+    uint8_t *rec = store_wt_record(r);
+    if (rec) memset(rec, 0, ENTRY_REC_SIZE);
+    memset(HOST(CHARACTER_RECORDS + (uint32_t)r * ENTRY_REC_SIZE), 0, ENTRY_REC_SIZE);
+    for (int k = 0; k < 6; k++) if (store_entry_links[k] == r) entry_link_set(k, -1);
+    show(SHOW_SAVING);
+    if (store_write()) rt_log("saves: World Tour slot %d deleted", r + 1);
+    else rt_warn("saves: World Tour slot %d deleted, not written", r + 1);
+}
+/* while DELETE's page runs as ENTRY's: the box on the slot ENTRY would go on with */
+static int delete_page(Cpu *c, uint32_t arg, int after) {
+    static int slot = -1;
+    if (after) {
+        if (RB(arg + 1) == 2 && box_open != BOX_DELETE) { slot = (int8_t)RB(arg + LIST_CURSOR); box_open = BOX_DELETE; box_cursor = 1; }
+        return 0;
+    }
+    if (box_open != BOX_DELETE) return 0;
+    int pick = box_keys(c);
+    if (pick < 0 && box_open == BOX_DELETE) return 1;
+    if (pick == 0) { sound(c, SOUND_OK); world_tour_delete(slot); }
+    else if (pick == 1) sound(c, SOUND_BACK);
+    box_open = BOX_NONE;
+    WB(arg + 1, 1);                          /* the list again */
+    return 1;
+}
+
+/* REMOVE ENTRY runs as the DELETE tab's page and DELETE as the ENTRY tab's (GAME + 6 changed while it
+   runs, put back after); the tab chosen stays lit (translations_tabs.c asks saves_entry_tab_lit) */
+static int lit_tab = -1;                     /* the tab lit while its page runs as another's, or -1 */
+static int deleting;                         /* DELETE's page runs (as ENTRY's) */
+int saves_entry_tab_lit(int tab) { return lit_tab >= 0 && (int8_t)RB(GAME_G + 114) == ENTRY_MODE ? lit_tab : tab; }
+static void page_as(Cpu *c, int shown, int runs) {
+    lit_tab = shown;
+    WH(GAME_G + 6, (uint32_t)runs);
+    page_start(c);
+}
+
+int saves_entry_menu(Cpu *c, uint32_t arg, int after) {
+    if ((int8_t)RB(GAME_G + 114) != ENTRY_MODE) return 0;
+    int tab = (int16_t)RH(GAME_G + 6);
+    if ((int16_t)RH(GAME_G + 4) != 0)        /* a page runs */
+        return deleting ? delete_page(c, arg, after) : 0;
+    if (after) return 0;
+    if (lit_tab >= 0) { WH(GAME_G + 6, (uint32_t)lit_tab); lit_tab = -1; deleting = 0; return 0; }
+    if (box_open == BOX_ENTRY) {
+        int pick = box_keys(c);
+        if (pick < 0) return 1;
+        box_open = BOX_NONE;
+        rt_log("saves: ENTRY tab: %s", pick ? "REMOVE ENTRY" : "ADD ENTRY");
+        if (pick) page_as(c, TAB_ENTRY, TAB_DELETE);
+        else page_start(c);
+        return 1;
+    }
+    if (!(keys_new() & KEY_OK)) return 0;
+    if (tab == TAB_ENTRY) {
+        box_open = BOX_ENTRY; box_cursor = 0;
+        sound(c, SOUND_OK);
+        return 1;
+    }
+    if (tab == TAB_DELETE) { deleting = 1; page_as(c, TAB_DELETE, TAB_ENTRY); return 1; }
+    return 0;
+}
+static void box_reset(void) { if ((int8_t)RB(GAME_G + 114) != ENTRY_MODE) { box_open = BOX_NONE; lit_tab = -1; deleting = 0; } }
 
 /* ---------------------------------------------------------------- the three entry points */
 /* The boot's auto-load (0x08816BBC, src/core/task/title.c step 3): 1 = loaded. With no save the game's
@@ -208,6 +457,12 @@ int saves_auto_save(Cpu *c, uint32_t a0, int after) {
     return 1;
 }
 
+/* World Tour's LOAD GAME: after the load the game draws a blue screen, then the LOAD DATA plates
+   empty for a frame, before the list is filled. The screen is held black until then, the corner icon
+   over it (Dan, 2026-12-03). (The frame kept as the hold starts already has the blue: faded out at once.) */
+#define WT_LOAD_HOLD 6
+void rt_hold_display(int frames);           /* main.c */
+void rt_hold_display_fade(int frames);
 /* The save task (0x08817834, a0 = 1 to save, a1 = the kind), as it ends after a save or a load that
    worked: step 0, the "completed" message and result 0 (exsetting.c and the game read them). */
 int saves_save_task(Cpu *c, uint32_t saving, int after) {
@@ -221,6 +476,8 @@ int saves_save_task(Cpu *c, uint32_t saving, int after) {
         return 1;
     }
     if (kind != KIND_SYSTEM && kind != KIND_WORLD_TOUR && kind != KIND_ENTRY) { rt_log("saves: load of kind %d left to the game", kind); return 0; }
+    if (kind == KIND_WORLD_TOUR && (int8_t)RB(0x08E75910u + 114) == 3)
+        { rt_hold_display(WT_LOAD_HOLD); rt_hold_display_fade(1); }   /* World Tour's LOAD GAME: black, not the blue and the empty rows */
     if (load_kind(c, kind) != 1) return 0;               /* (the game's own, kept off screen by sysdata.c) */
     entry_loaded(kind);
     WB(JOB + 8, 0); WB(JOB + 10, (uint8_t)kind);
@@ -238,7 +495,6 @@ int saves_save_task(Cpu *c, uint32_t saving, int after) {
  * SAVE (the game's mode 3, between fights) runs the same file object and goes the same way (0.289.0,
  * Dan: no memory stick text there either), except that X on "Data Saved" goes back to World Tour as the
  * game does, not to the MODE MENU. PSP original keeps every screen. */
-#define GAME_G       0x08E75910u    /* +10 the file flag (cleared: no card), +114 the mode */
 #define MODE_WORLD_TOUR 3
 #define MODE_EDIT    14
 #define WT_RECORDS   0x09517E38u    /* the World Tour data's characters, 0x354 bytes each */
@@ -255,8 +511,48 @@ void rt_hold_display(int frames);           /* main.c: the last frame kept on sc
 #define REC_ISM_PLUS 37
 #define REC_WORDS    60
 #define G_ENTRY      144                     /* s8: the entry last played as */
+#define FILE_OBJ     0x08B01FA3u             /* EDIT MODE's file object: +1 its step, +5 the slot */
 static int edit_entry = -1;                  /* the ENTRY slot EDIT MODE is editing, or -1 (below) */
 static int in_edit_mode(void) { return (int8_t)RB(GAME_G + 114) == MODE_EDIT; }
+
+/* The kinds of character slot a save screen can list (Dan, 2026-12-03: tag them, so a new kind, such as
+   one with colour choices, can be added later): where its records are, how many, and the save that
+   keeps them. EDIT MODE's SAVE lists one kind; World Tour's is the game's own. */
+enum { SLOTS_WORLD_TOUR, SLOTS_ENTRY };
+static const struct slot_kind {
+    const char *name;
+    uint32_t records, count;                 /* 0x354-byte records */
+    int save;                                /* KIND_WORLD_TOUR or KIND_SYSTEM */
+} slot_kinds[] = {
+    [SLOTS_WORLD_TOUR] = { "World Tour", WT_RECORDS, 7, KIND_WORLD_TOUR },
+    [SLOTS_ENTRY]      = { "ENTRY",      ENTRY_SLOTS, 6, KIND_SYSTEM },
+};
+
+/* The slot list (0x0883EA28) shows the World Tour records, three from the slot (SLOT_SETS: slot k is
+   records k, k + 1, k + 2 of seven). To list another kind, its records stand in for the World Tour
+   ones while the list is up (the World Tour ones kept here and put back after), the rest cleared, and
+   the slots' rows wrap within its own count (ENTRY 6: DATA 6 is followed by DATA 1, not DATA 7). */
+static uint8_t wt_kept[7 * REC_SIZE];
+static int wt_listing = -1;                  /* the kind standing in, or -1 */
+static uint8_t sets_kept[6 * 3];
+static void slots_list_kind(int kind) {
+    const struct slot_kind *k = &slot_kinds[kind];
+    if (kind == SLOTS_WORLD_TOUR || wt_listing >= 0) return;
+    memcpy(wt_kept, HOST(WT_RECORDS), sizeof wt_kept);
+    memset(HOST(WT_RECORDS), 0, sizeof wt_kept);
+    memcpy(HOST(WT_RECORDS), HOST(k->records), k->count * REC_SIZE);
+    memcpy(sets_kept, HOST(SLOT_SETS), sizeof sets_kept);   /* the rows wrap within the kind's own count */
+    for (uint32_t set = 0; set < 6; set++)
+        for (uint32_t r = 0; r < 3; r++) WB(SLOT_SETS + set * 3 + r, (uint8_t)((set + r) % k->count));
+    wt_listing = kind;
+}
+static void slots_list_done(void) {
+    if (wt_listing < 0) return;
+    memcpy(HOST(WT_RECORDS), wt_kept, sizeof wt_kept);
+    memcpy(HOST(SLOT_SETS), sets_kept, sizeof sets_kept);
+    wt_listing = -1;
+}
+void saves_slots_frame(void) { if (wt_listing >= 0 && !in_edit_mode()) slots_list_done(); }   /* (any way out) */
 /* the modes whose SAVE runs the file object: EDIT MODE's card and World Tour's SAVE */
 static int in_file_save(void) { int m = (int8_t)RB(GAME_G + 114); return m == MODE_EDIT || m == MODE_WORLD_TOUR; }
 
@@ -269,7 +565,9 @@ static int in_file_save(void) { int m = (int8_t)RB(GAME_G + 114); return m == MO
 int saves_edit_check(Cpu *c, uint32_t a0, int after) {
     (void)a0;
     if (after || !in_file_save()) return 0;
-    if (edit_entry >= 0 && in_edit_mode()) {            /* an ENTRY slot: nothing to load (saves_edit_slot_list) */
+    if (edit_entry >= 0 && in_edit_mode()) {            /* an ENTRY slot: nothing to load; the list shows the six ENTRY slots at it */
+        slots_list_kind(SLOTS_ENTRY);
+        WB(FILE_OBJ + 5, (uint8_t)edit_entry);
         WB(JOB + 2, 0); WB(JOB + 11, 1);
         rt_hold_display(EDIT_HOLD);
         c->r[2] = 1;
@@ -314,15 +612,22 @@ int saves_edit_save(Cpu *c, uint32_t m, int after) {
     if (!in_file_save()) { edit_phase = EDIT_IDLE; return 0; }
     int step = (int8_t)RB(m + 2);
     if (after) {
-        if (edit_phase == EDIT_SAVED && (int8_t)RB(m + 1) == 6) { edit_phase = EDIT_IDLE; if (in_edit_mode()) sysdata_edit_back(); }
+        if (edit_phase == EDIT_SAVED && (int8_t)RB(m + 1) == 6) { edit_phase = EDIT_IDLE; slots_list_done(); if (in_edit_mode()) sysdata_edit_back(); }
         return 0;
     }
     if (step == 0 && edit_entry >= 0 && in_edit_mode()) {   /* the edited entry back into its ENTRY slot */
         uint32_t side = (RB(GAME_G + 53) & 1) ? 0x092E3EA0u : 0x092E4338u, block = RW(side + 784);
         WB(block + REC_ISM_PLUS, RB(EDIT_STATE + 858));
         for (uint32_t i = 0; i < 6; i++) WW(block + REC_WORDS + 4 * i, RW(EDIT_STATE + 868 + 4 * i));
+        int origin = entry_link_of(edit_entry);   /* (before the slot changes: an old one is found by its record) */
         memcpy(HOST(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE), HOST(block), REC_SIZE);
-        int ok = save_kind(KIND_SYSTEM);
+        if (wt_listing == SLOTS_ENTRY) memcpy(HOST(WT_RECORDS + (uint32_t)edit_entry * REC_SIZE), HOST(block), REC_SIZE);
+        if (origin >= 0) {                                  /* and back into its World Tour slot (saved with the system data below: one a3mx.dat) */
+            memcpy(store_wt_record(origin), HOST(block), REC_SIZE);
+            memcpy(wt_listing >= 0 ? wt_kept + (uint32_t)origin * REC_SIZE : HOST(WT_RECORDS + (uint32_t)origin * REC_SIZE), HOST(block), REC_SIZE);
+            rt_log("saves: ENTRY slot %d saved to World Tour slot %d too", edit_entry + 1, origin + 1);
+        }
+        int ok = save_kind(slot_kinds[SLOTS_ENTRY].save);
         rt_log("saves: EDIT MODE saved ENTRY slot %d", edit_entry + 1);
         edit_saved_from = rt_vblank_count();
         WB(m + 12, ok ? 1 : 0xFF);
@@ -343,10 +648,6 @@ int saves_edit_save(Cpu *c, uint32_t m, int after) {
     if (step == 1 && edit_phase == EDIT_SAVING) {
         if (rt_vblank_count() < edit_saved_from + SHOW_FRAMES) return 1;
         int slot = (int8_t)RB(m + 5);
-        if (edit_entry >= 0 && in_edit_mode()) {          /* the rows: the entry saved, alone */
-            memset(HOST(SLOT_COPY), 0, 3 * REC_SIZE);
-            memcpy(HOST(SLOT_COPY), HOST(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE), REC_SIZE);
-        } else
         for (uint32_t k = 0; k < 3; k++)
             memcpy(HOST(SLOT_COPY + k * REC_SIZE), HOST(WT_RECORDS + (uint32_t)(int8_t)RB(SLOT_SETS + (uint32_t)slot * 3 + k) * REC_SIZE), REC_SIZE);
         WB(m + 2, 2);
@@ -393,9 +694,14 @@ int saves_edit_side_pick(Cpu *c, uint32_t g, int after) {
    puts the ISM's starting stats in the editor (0x09525DA0: +20 the five stats, +30 their floor, +4 the
    points) and in the block (+38). For an ENTRY slot the entry's own stats go back on top, paid for as
    the editor charges a raise (2 points a step to 100, 3 to 120, 4 above: 0x088D465C), so the points
-   left are those the entry had and lowering a stat gives them back. */
+   left are those the entry had and lowering a stat gives them back. The ISM-PLUS bought (record +24,
+   the editor's +12 and its count +44) come back too, their costs taken off the points the same way. */
 #define STAT_EDITOR  0x09525DA0u
 #define REC_STATS    38
+#define REC_ISM_OWNED 24                     /* u32: the ISM-PLUS bits bought (and again at +28), from the editor's +12 (0x088D4A38) */
+#define ISM_CELLS    26                      /* the ISM-PLUS grid's cells (0x088D5310) */
+#define ISM_CELL_BITS  0x08A3E850u           /* u8 by cell: its bit */
+#define ISM_CELL_COSTS 0x08A3E810u           /* s16 by cell: its cost */
 static uint32_t stat_cost(int v) { return v < 101 ? 2 : v < 121 ? 3 : 4; }
 int saves_edit_stats(Cpu *c, uint32_t a0, int after) {
     (void)c;
@@ -412,6 +718,16 @@ int saves_edit_stats(Cpu *c, uint32_t a0, int after) {
         WH(STAT_EDITOR + 20 + 2 * i, (uint16_t)v);
         WH(block + REC_STATS + 2 * i, (uint16_t)v);
     }
+    uint32_t owned = RW(e + REC_ISM_OWNED), counted = 0;   /* the ISM-PLUS cells bought, paid as 0x088D5310 does */
+    int n = 0;
+    for (uint32_t cell = 0; cell < ISM_CELLS; cell++) {
+        uint32_t bit = 1u << (RB(ISM_CELL_BITS + cell) & 31);
+        if (!(owned & bit) || (counted & bit)) continue;
+        counted |= bit; n++;
+        points -= (int16_t)RH(ISM_CELL_COSTS + 2 * cell);
+    }
+    WW(STAT_EDITOR + 12, owned);
+    WB(STAT_EDITOR + 44, (uint8_t)n);
     WW(STAT_EDITOR + 4, (uint32_t)(points < 0 ? 0 : points));
     return 0;
 }
@@ -440,7 +756,7 @@ int translations_generation(void);
 #define OUR_PAGE   0x3B                      /* a page of its own (0x3C - 0x3E are translations_menu.c, padicons.c, selectscreen.c) */
 #define LAYER      22
 #define TEX_W      256
-#define TEX_H      64
+#define TEX_H      256
 #define GLYPH_W    8
 #define GLYPH_H    16
 #define FONT_SET_H 144                       /* font 1's sheet: a colour set every 144 rows; colour 9's shapes */
@@ -451,7 +767,8 @@ int translations_generation(void);
 #define GRID_H     224
 
 static const char *const words[] = { "SAVING...", "LOADING..." };   /* without the icon, by SHOW_ - 1, v = GLYPH_H * i */
-static int word_w[4];                        /* (2, 3: loaded_words, at v = GLYPH_H * (2 + i)) */
+static int word_w[4 + BOX_WORDS];            /* (2, 3: loaded_words, at v = GLYPH_H * (2 + i); 4 on: box_words) */
+#define COLOURS_V  (GLYPH_H * 15)            /* the box's colours, 8 x 8 each, along this row */
 
 static uint16_t c5551(uint32_t rgb) { return (uint16_t)(0x8000 | ((rgb >> 19) & 31) | (((rgb >> 11) & 31) << 5) | (((rgb >> 3) & 31) << 10)); }
 static void texel(uint32_t m, int u, int v, uint16_t px) { if (u >= 0 && u < TEX_W && v >= 0 && v < TEX_H) WH(m + (uint32_t)((v * TEX_W + u) * 2), px); }
@@ -503,6 +820,8 @@ static int make(void) {
         int ok = 1;
         for (int i = 0; i < 2; i++) ok &= (word_w[i] = word(tex, words[i], GLYPH_H * i)) > 0;
         for (int i = 0; i < 2; i++) ok &= (word_w[2 + i] = word(tex, loaded_words[i], GLYPH_H * (2 + i))) > 0;
+        for (int i = 0; i < BOX_WORDS; i++) ok &= (word_w[4 + i] = word(tex, box_words[i], GLYPH_H * (4 + i))) > 0;
+        for (int k = 0; k < 3; k++) for (int v = 0; v < 8; v++) for (int u = 0; u < 8; u++) texel(tex, k * 8 + u, COLOURS_V + v, c5551(box_colours[k]));
         if (ok) words_for = gen;
     }
     return 1;
@@ -522,6 +841,53 @@ static void quad(Cpu *c, int x0, int y0, int dw, int dh, int u0, int v0, int w, 
     c->r[31] = 0x0880B0E8; f_089E1618(c);
 }
 
+/* ENTRY MODE's box, over the tab's purple help box (92 - 387 across and 129 - 232 down on the 480 x 272
+   screen for ENTRY's; on this screen the 2D library's units are a pixel across, 48 from the left, and
+   1.13 pixels down): a purple box with a pink edge, its words in rows, the answer chosen on pink */
+#define BOX_MID_X  192
+#define BOX_MID_Y  151
+#define BOX_MIN_W  300
+#define BOX_MIN_H  96
+#define BOX_ROW    20                        /* a row of words, in the 2D library's units */
+#define BOX_PAD    12
+static void solid(Cpu *c, float sx, float sy, float ox, float oy, int x, int y, int w, int h, int colour) {
+    int X0 = (int)(x * sx + ox + 0.5f), Y0 = (int)(y * sy + oy + 0.5f), X1 = (int)((x + w) * sx + ox + 0.5f), Y1 = (int)((y + h) * sy + oy + 0.5f);
+    quad(c, X0, Y0, X1 - X0, Y1 - Y0, colour * 8 + 2, COLOURS_V + 2, 4, 4);
+}
+/* word i centred at (mx, my) in the 2D library's units */
+static void box_word(Cpu *c, float sx, float sy, float ox, float oy, int i, int mx, int my) {
+    int ww = word_w[4 + i];
+    int X = (int)(mx * sx + ox + 0.5f) - ww / 2, Y = (int)(my * sy + oy + 0.5f) - GLYPH_H / 2;
+    quad(c, X, Y, ww, GLYPH_H, 0, GLYPH_H * (4 + i), ww, GLYPH_H);
+}
+static int units(int texels, float sx) { return (int)(texels / sx + 0.5f); }
+static void box_draw(Cpu *c, float sx, float sy, float ox, float oy) {
+    int lines[4], n = 0, answers[2], side = 0;          /* side: the answers side by side */
+    if (box_open == BOX_ENTRY) { answers[0] = W_ADD; answers[1] = W_REMOVE; }
+    else { lines[n++] = W_ASK; lines[n++] = W_LOST; answers[0] = W_YES; answers[1] = W_NO; side = 1; }
+    int widest = 0;
+    for (int i = 0; i < n; i++) if (units(word_w[4 + lines[i]], sx) > widest) widest = units(word_w[4 + lines[i]], sx);
+    int aw = 0;
+    for (int i = 0; i < 2; i++) if (units(word_w[4 + answers[i]], sx) > aw) aw = units(word_w[4 + answers[i]], sx);
+    aw += 16;                                          /* the pink bar's width */
+    if ((side ? aw * 2 + 16 : aw) > widest) widest = side ? aw * 2 + 16 : aw;
+    int rows = n + (side ? 1 : 2) + (n ? 1 : 0);       /* a gap row between the question and the answers */
+    int w = widest + BOX_PAD * 2, h = rows * BOX_ROW + BOX_PAD * 2;
+    if (w < BOX_MIN_W) w = BOX_MIN_W;
+    if (h < BOX_MIN_H) h = BOX_MIN_H;
+    int x = BOX_MID_X - w / 2, y = BOX_MID_Y - h / 2;
+    solid(c, sx, sy, ox, oy, x - 2, y - 2, w + 4, h + 4, 2);
+    solid(c, sx, sy, ox, oy, x, y, w, h, 0);
+    int row_y = BOX_MID_Y - (rows * BOX_ROW) / 2 + BOX_ROW / 2;
+    for (int i = 0; i < n; i++, row_y += BOX_ROW) box_word(c, sx, sy, ox, oy, lines[i], BOX_MID_X, row_y);
+    if (n) row_y += BOX_ROW;
+    for (int i = 0; i < 2; i++) {
+        int mx = side ? BOX_MID_X + (i ? 1 : -1) * (aw / 2 + 8) : BOX_MID_X, my = side ? row_y : row_y + i * BOX_ROW;
+        if (i == box_cursor) solid(c, sx, sy, ox, oy, mx - aw / 2, my - BOX_ROW / 2 + 1, aw, BOX_ROW - 2, 1);
+        box_word(c, sx, sy, ox, oy, answers[i], mx, my);
+    }
+}
+
 /* selectscreen.c, after the text pass, every frame: the corner while a save or a load is showing */
 #define LOADED_MID_X 192                     /* on the 2D library's 384 x 224: centred, between the purple box */
 #define LOADED_MID_Y 176                     /* and the tabs */
@@ -529,7 +895,8 @@ void saves_indicator_draw(Cpu *c) {
     int loaded = loaded_what >= 0 && rt_vblank_count() <= loaded_until && (int8_t)RB(0x08E75910u + 114) == ENTRY_MODE;
     if (!loaded) loaded_what = -1;
     int corner = !rt_overlay_has_picture() && saves_showing();               /* the icon: the overlay, below */
-    if ((!loaded && !corner) || !make()) return;
+    int boxed = box_open != BOX_NONE && (int8_t)RB(0x08E75910u + 114) == ENTRY_MODE;
+    if ((!loaded && !corner && !boxed) || !make()) return;
     uint32_t keep_r[32], keep_f12 = c->f[12]; memcpy(keep_r, c->r, sizeof keep_r);
     uint32_t e = PAGES + 0x18u * OUR_PAGE, keep_page[6];
     for (int i = 0; i < 6; i++) keep_page[i] = RW(e + 4u * (uint32_t)i);
@@ -546,6 +913,7 @@ void saves_indicator_draw(Cpu *c) {
         int mx = (int)(LOADED_MID_X * sx + ox + 0.5f), my = (int)(LOADED_MID_Y * sy + oy + 0.5f);
         quad(c, mx - ww / 2, my - GLYPH_H / 2, ww, GLYPH_H, 0, GLYPH_H * i, ww, GLYPH_H);
     }
+    if (boxed) box_draw(c, sx, sy, ox, oy);
     c->r[4] = TEXT_TEXTURES; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     for (int k = 0; k < 6; k++) WW(e + 4u * (uint32_t)k, keep_page[k]);
     memcpy(c->r, keep_r, sizeof keep_r); c->f[12] = keep_f12;

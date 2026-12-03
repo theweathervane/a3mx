@@ -340,7 +340,7 @@ static const struct { uint8_t kind, set, pic, place; const char *section, *name;
     { 0x85, 18, 9, ON_GRID, "entry_mode", "load", 0, 0, 0, 1 }, { 0x85, 18, 10, ON_GRID, "entry_mode", "entry", 0, 0, 0, 1 },
     { 0x85, 18, 11, ON_GRID, "entry_mode", "view", 0, 0, 0, 1 }, { 0x85, 18, 12, ON_GRID, "entry_mode", "delete", 0, 0, 0, 1 },
     { 0x85, 18, 13, ON_GRID, "entry_mode", "exit", 0, 0, 0, 1 }, { 0x85, 18, 14, ON_GRID, "entry_mode", "data", 0, 0, 0, 1 },
-    { 0x85, 18, 15, ON_GRID, "entry_mode", "kinds", -7, 0, 0, 1 }, { 0x85, 18, 21, ON_GRID, "entry_mode", "ask_delete", 0, 0, 0, 1 },
+    { 0x85, 18, 15, ON_GRID, "entry_mode", "kinds", -7, 0, 0, 1 }, { 0x85, 18, 21, ON_GRID, "entry_mode", "ask_delete", 8, 0, 0, 1 },
     { 0x85, 18, 22, ON_GRID, "entry_mode", "overwrite", 0, 0, 0, 1 }, { 0x85, 18, 23, ON_GRID, "entry_mode", "network", 0, 0, 0, 1 },
     { 0x7E, 29, 100, ON_SCREEN, "entry_data", "no_ism_plus", 0 },
     /* WORLD TOUR's LOAD DATA (from the START MENU's LOAD GAME): its help line, kind 0x8C in set 33, the
@@ -453,7 +453,8 @@ static int cap_make(int s, int k) {
     const char *line[CAP_LINES] = { 0 };
     for (int j = 0; j < CAP_LINES; j++) {
         const char *name = captions[k].name;
-        if (FEATURE(SAVES) && !strcmp(name, "load") && !strcmp(captions[k].section, "entry_mode")) name = "load_world_tour";   /* (no choice: saves.c) */
+        if (FEATURE(SAVES) && !strcmp(name, "load") && !strcmp(captions[k].section, "entry_mode")) name = "load_character_data";   /* (no choice: saves.c) */
+        if (FEATURE(SAVES) && !strcmp(name, "delete") && !strcmp(captions[k].section, "entry_mode")) name = "delete_character_data";   /* (for good: saves.c) */
         snprintf(id, sizeof id, "%s.%s_%d", captions[k].section, name, j + 1);
         line[j] = captions[k].en ? translations_id(id) : translations_id_own(id);   /* (en: the English as text too) */
     }
@@ -533,6 +534,15 @@ static int data_saved_k(void) {
     return N_CAPTIONS;
 }
 
+/* With Enhanced saves ENTRY MODE's LOAD and DELETE have one line of their own (cap_make); the game's
+   pictures they stand for are not in the middle of the purple box, so the line is moved to its middle */
+static int saves_line_dx(int k) {
+    if (!FEATURE(SAVES) || strcmp(captions[k].section, "entry_mode")) return 0;
+    if (!strcmp(captions[k].name, "load")) return -7;
+    if (!strcmp(captions[k].name, "delete")) return -5;
+    return 0;
+}
+
 /* selectscreen.c, at the end of the text pass (after the MODE MENU's) */
 void translations_captions_draw(Cpu *c) {
     struct { uint32_t o; int k; } on[CAP_SLOTS]; int n = 0;
@@ -578,7 +588,7 @@ void translations_captions_draw(Cpu *c) {
         }
         if (captions[k].place == ON_GRID) {
             float fit = slot[j].width * GLYPH_W > CAP_FIT_W ? (float)CAP_FIT_W / (float)(slot[j].width * GLYPH_W) : 1.0f;
-            cap_quad(c, j, (float)(x - ax + cols * 8 + captions[k].dx), (float)(240 - y - ay + rows * 8), fit);
+            cap_quad(c, j, (float)(x - ax + cols * 8 + captions[k].dx + saves_line_dx(k)), (float)(240 - y - ay + rows * 8), fit);
         }
         else {
             float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));

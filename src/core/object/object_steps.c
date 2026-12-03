@@ -1159,8 +1159,9 @@ void f_089218B8(Cpu *c);   /* (object, n): turned to another */
 void f_08861848(Cpu *c);   /* (object): ticked */
 
 /* (object): a mark beside its owner, shown on screen 2 with GAME +4 set and the owner's record's +58,
-   0x2D right of the owner and 15 below; never while marks are off. With GAME +4 clear it is hidden. */
-SFA_FUNC(08847E80, owner_mark) {
+   0x2D right of the owner and 15 below; never while marks are off. With GAME +4 clear it is hidden.
+   (Enhanced saves: a globe or a notepad icon in its place, src/extensions/chartags.c) */
+SFA_FUNC_WRAPPED(08847E80, owner_mark, saves_tag_owner_mark) {
     gaddr o = ARG(0);
     gaddr own = *W(o + 88), rec = OWNER_RECORDS + (uint32_t)(S8(o + 78) * 0x354);
     *B(o + 1) = 0;
@@ -1276,8 +1277,9 @@ static void state_step_hide(Cpu *c, gaddr table) {
 }
 
 /* (object): shown (+1) only while its player's record (0x09524AF0, 0x354 each, by +78) has +58, then
-   placed 246 / 65 from its owner (+88). No frame. */
-SFA_FUNC(08847F90, show_by_record_at_owner) {
+   placed 246 / 65 from its owner (+88). No frame.
+   (Enhanced saves: a globe or a notepad icon in its place, src/extensions/chartags.c) */
+SFA_FUNC_WRAPPED(08847F90, show_by_record_at_owner, saves_tag_list_row) {
     gaddr o = ARG(0);
     gaddr rec = 0x09524AF0u + (uint32_t)(S8(o + 78) * 0x354);
     gaddr own = *W(o + 88);
@@ -1289,8 +1291,9 @@ SFA_FUNC(08847F90, show_by_record_at_owner) {
 }
 
 /* (object): the same with the records at 0x09519588 and the place from the table 0x08A133F0 by +78,
-   4 right and 4 up of it. No frame. */
-SFA_FUNC(08847F2C, show_by_record_at_table) {
+   4 right and 4 up of it. No frame.
+   (Enhanced saves: a globe or a notepad icon in its place, src/extensions/chartags.c) */
+SFA_FUNC_WRAPPED(08847F2C, show_by_record_at_table, saves_tag_entry_slot) {
     gaddr o = ARG(0);
     int32_t k = S8(o + 78);
     gaddr rec = 0x09519588u + (uint32_t)(k * 0x354);
@@ -8915,8 +8918,9 @@ SFA_FUNC(0897BB34, move_inputs_7bb34) {
 
 
 /* (object): shown (+1) only while its fighter's record (+78) has +58 set; then placed at the
-   fighter's point in 0x08A13408, four right and four up. */
-SFA_FUNC(08848050, place_at_fighter_point) {
+   fighter's point in 0x08A13408, four right and four up.
+   (Enhanced saves: a globe or a notepad icon in its place, src/extensions/chartags.c) */
+SFA_FUNC_WRAPPED(08848050, place_at_fighter_point, saves_tag_fighter_point) {
     gaddr o = ARG(0);
     int32_t i = S8(o + 78);
     int64_t m = (int64_t)i * 0x354;

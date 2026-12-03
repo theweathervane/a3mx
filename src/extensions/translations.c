@@ -408,6 +408,13 @@ int translations_text(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
     text_log("game_text", a0, c->r[31], (int)c->r[5], (int16_t)c->r[6]);
     uint32_t t = translations_string(a0);
+    /* ENTRY MODE's list title, CHARACTER DATA with Enhanced saves (saves.c, in place of the 15 letters of
+       WORLD TOUR DATA): centred by its own length in English too */
+    if (t == a0 && a0 == 0x08A00084u && c->r[5] == 2) {
+        int n = (int)strnlen((const char *)HOST(a0), 16);
+        c->r[6] = (uint32_t)(int32_t)((2 * 0xC0 - 16 * n) / 2);
+        return 0;
+    }
     if (t == a0) return 0;
     c->r[4] = t;
     if (a0 == START_TITLE) start_menu_highlight();

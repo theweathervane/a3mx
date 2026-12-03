@@ -18,6 +18,7 @@ void f_089E0CF4(Cpu *c);                    /* 2D: texture list */
 void f_089E1618(Cpu *c);                    /* 2D: draw (prim, count, flags; f12 layer) */
 const char *translations_id_own(const char *id);
 int translations_generation(void);
+int saves_entry_tab_lit(int tab);          /* saves.c: the tab lit while its page runs as another's */
 
 #define SPRITES       0x09512770u           /* the first object list: 32 of 0xC0 bytes */
 #define PIECES        0x092E2B88u           /* the third list: 32 of 0x94 bytes */
@@ -213,6 +214,7 @@ void translations_tabs_draw(Cpu *c) {
             if (d < bd) { bd = d; best = k; }
         }
         if (best < 0) continue;
+        { int lit = saves_entry_tab_lit(best); if (lit >= 0 && lit < ENTRY_TABS && tab[lit]) best = lit; }   /* (REMOVE ENTRY runs as DELETE, DELETE as ENTRY) */
         int want = have[best] ? width[best] + 1 + 8 : 64;
         if (want < 64) want = 64;
         int tx = (int16_t)RH(tab[best] + 18);

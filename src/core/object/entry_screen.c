@@ -533,7 +533,8 @@ void f_088CD490(Cpu *c);
  * 2; a cancel (0x2F) +1 1; 1 (first frame +3 clear) the yes/no 0x088CD2D8 into +13, a confirm on
  * yes (+3 counts) or no, a cancel back; 2 0x088CCEBC and the record (+9, from 0x09517E38 or
  * 0x0951A980 by 0x08A05898) copied into the slot, +1 1. Always a 0x8000 press leaves the page. */
-SFA_FUNC(088CDCF4, record_save_page) {
+/* (Enhanced saves: the ENTRY slot remembers the World Tour slot it came from, saves_entry_added) */
+SFA_FUNC_WRAPPED(088CDCF4, record_save_page, saves_entry_added) {
     gaddr s2 = get_s(c, 2);
     gaddr s1 = get_s(c, 1);
     gaddr s0 = get_s(c, 0);

@@ -134,6 +134,7 @@ void rt_hold_display_fade(int frames);     /* main.c */
 static void back_release(void);
 static void back_start(void);
 static void entry_leave_save(void);
+void saves_slots_frame(void);           /* saves.c: another kind's records put back once EDIT MODE is left */
 static int holding, until_leaving;           /* held; held from saves.c, before the mode's step 6 */
 /* saves.c: X on EDIT MODE's "Data Saved" closes the file screen; the game then draws the screen's
    background alone for a few frames before it leaves. From that press the picture on screen (the SAVE
@@ -166,7 +167,7 @@ void sysdata_frame(void) {              /* once a frame, while any feature is on
     extern int rt_widescreen;
     if (FEATURE(WIDESCREEN)) widescreen_frame(); else rt_widescreen = 0;   /* (a saved WIDE NATIVE is not used) */
     if (FEATURE(MENUS)) exsetting_frame();
-    if (FEATURE(SAVES)) { boot_load_done(); hide_load_save(); edit_back_seamless(); back_release(); back_start(); entry_leave_save(); saves_entry_frame(); }
+    if (FEATURE(SAVES)) { boot_load_done(); hide_load_save(); edit_back_seamless(); back_release(); back_start(); entry_leave_save(); saves_entry_frame(); saves_slots_frame(); }
     /* from a moment after the system data is in. Unlocks without Silent saves: the game may have no
        save to load at all (an empty memory stick), so then from 15 seconds in */
     int ready = loaded_at >= 0 && (long)rt_vblank_count() >= loaded_at + 30;
