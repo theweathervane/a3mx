@@ -31,7 +31,7 @@ CMake 3.25+, Ninja and Clang, and Python 3.9+, on every system. No Visual Studio
 ## First build
 
 ```
-git clone https://gitlab.com/theweathervane-group/a3mx.git   # or a mirror: github.com/theweathervane/a3mx, gitea.com/theweathervane/a3mx
+git clone https://github.com/theweathervane/a3mx.git   # or a mirror: gitlab.com/theweathervane-group/a3mx, gitea.com/theweathervane/a3mx
 cd a3mx
 # copy your ISO(s) into imports/psp/ (any name: discs are recognised by checksum)
 ./build.sh --run                          # build.cmd --run on Windows
@@ -99,7 +99,7 @@ libraries, which come from your package manager). Anything missing is listed wit
 | **Inputs** | Bring your own device: **Current** (the MODE MENU's bubbles now), then under **Configuration** for each of four players the pad icon, a **Control Type** (Keyboard, Controller, Keyboard/Controller, None, Automatic; player 1 Keyboard and the rest None to start), and **Configure**: a window, resizable, with **Test input** (**Test** shows the pad icon beside each button pressed and colours what pressed it) and **Configuration** (the keys and controller buttons, with **Default All** and **Unset All** under each column) ([INPUTS.md](INPUTS.md)). ![Inputs](images/launcher-inputs.png) ![Configure](images/launcher-inputs-configure.png) |
 | **Extensions** | PSP original (no extension at all) and Local multiplayer (`--features`, [below](#without-the-extensions)). Enhanced saves and Extra menus are always on since 0.258.0 (`--features -saves` / `-menus` still turn them off, for tests). Every other extension is switched in the game: OPTION MODE > EX. SETTING's EX. GAME and EX. DISPLAY pages, and SCREEN SETTING's SCREEN SIZE (WIDE NATIVE) and FILTER. ![Extensions](images/launcher-extensions.png) |
 | **Build / Run** | the preset (Release / Debug), Extract the disc again (`--extract`), Run the tests (`--test`), Run after building; Full screen, Logging (`--log-level`), Renderer, Resolution (`--scale`), GPU, Language, extra options. **Language** (English with the US flag, Italiano (beta) with the Italian one; each file in `assets/translations/launcher/`) switches the launcher's own text at once and is passed to the game as `--language`, the same setting as EX. SETTING > EX. DISPLAY > LANGUAGE (kept in `a3mx.cfg`; one chosen in the game shows here after it closes): [TRANSLATIONS.md](TRANSLATIONS.md#the-launcher). **Run** builds what changed and starts the game (F5); unchecked **Run after building**, it says **Build**. **Stop** ends a build or a download. |
-| **About** | the version (`VERSION`, the one EX. SETTING shows), **Report a bug** (a new issue on GitLab, GitHub or Gitea, filled in: [below](#reporting-a-problem-from-the-launcher)), **Request a feature**, the project's pages and mirrors, and the licences. ![About](images/launcher-about.png) |
+| **About** | the version (`VERSION`, the one EX. SETTING shows), **Report a bug** (a new issue on GitHub, GitLab or Gitea, filled in: [below](#reporting-a-problem-from-the-launcher)), **Request a feature**, the project's pages and mirrors, and the licences. ![About](images/launcher-about.png) |
 | **Console** | in its own frame at the bottom on every tab: `build.py`'s and the game's output as it comes, whichever tab started it. Drag the orange bar above it to resize. Everything is also written to `logs/launcher.log` (the previous session's is `launcher.log.1`). **Log folder**, **Copy** and **Clear** are in the bottom right corner. |
 
 **Renderer:** OpenGL (the default), Software, and since 0.174.0 **Vulkan** and **DirectX 12** (Windows)
@@ -119,8 +119,8 @@ first, then stops it.
 
 ### Reporting a problem from the launcher
 
-**Report a bug**, on the **About** tab, opens the **Report** window: choose **GitLab** (the
-project's home), **GitHub** or **Gitea** (its mirrors; issues on all three are handled, and the choice
+**Report a bug**, on the **About** tab, opens the **Report** window: choose **GitHub** (the
+project's home), **GitLab** or **Gitea** (its mirrors; issues on all three are handled, and the choice
 is kept as `report_host` in `launcher.ini`), then **Open the form**. That opens a new issue on the
 site with the version, your system, the disc's serial, the launcher's settings, the last run's
 renderer and frame times and the end of its console filled in (on GitHub, the fields of
@@ -192,49 +192,54 @@ with `--work work` and the Game options: a start for the download-and-run releas
 
 ## CI and releases
 
-The pipeline is GitLab's (`.gitlab-ci.yml`); the GitHub mirror runs the same jobs (below). It has no disc, so it builds the disc-free `ci` preset
+The pipeline is GitHub's (`.github/workflows/ci.yml`, with `build.yml` for one system's build); the GitLab
+mirror runs the same jobs from `.gitlab-ci.yml` (below). It has no disc, so it builds the disc-free `ci` preset
 (every hand-written file compiled, the tests that need no game data run) and the launcher, on
 Windows, Linux and macOS. The parity tests need the disc, so they stay on developers' machines: run
 them (`ctest`, or `build.sh --test`) before committing.
 
-It runs when started by hand (**Build > Pipelines > New pipeline**) and for a tag `v<VERSION>`. Not
-on every push. Releases are made by hand; the GitHub mirror also makes a nightly (below).
+It runs when started by hand (**Actions > CI > Run workflow**) and for a tag `v<VERSION>`, which makes
+the GitHub release from that commit's builds. Not on every push to `main`, and not for pull requests.
+Releases are made by hand, by pushing the tag to GitHub; there is also a nightly (below). The actions
+the workflow uses are pinned by commit.
 
 | Stage | Jobs | What |
 |---|---|---|
-| check | `pins` | `tools/pins.py --check` (every pin agrees, DEPENDENCIES.md current), `release_notes.py --check`, the Python tools compile |
-| build | `build:linux-x64`, `build:windows-x64`, `build:macos-arm64` | the `ci` preset and `ctest`, the build without the extensions, then the downloads below |
-| release | `release` (tags only) | uploads the downloads to the project's package registry and makes the GitLab release, with notes from CHANGELOG.md |
+| check | `pins` (GitHub: Pinned dependencies) | `tools/pins.py --check` (every pin agrees, DEPENDENCIES.md current), `release_notes.py --check`, the Python tools compile |
+| build | `build` for Windows x64 and Linux x64, `build-macos` (GitLab: `build:linux-x64`, `build:windows-x64`, `build:macos-arm64`) | the `ci` preset and `ctest`, the build without the extensions, then the downloads below |
+| release | `release`, `release-macos` (tags only) | makes the GitHub release with the downloads and notes from CHANGELOG.md (GitLab's `release` uploads them to its package registry and makes the GitLab release) |
+
+macOS doesn't hold a release back: if its build passes, its download is added to the release.
+
+### The GitLab mirror
+
+GitHub is the project's home; `main` and the tags are mirrored from it to GitLab. `.gitlab-ci.yml`
+runs the same jobs there: by hand (**Build > Pipelines > New pipeline**) and when a tag `v<VERSION>`
+arrives, which makes the GitLab release from that commit's builds, with the same notes and downloads.
+It never runs for a push to `main` and never makes a tag itself: pushing the tag to GitHub is the one
+way to release. A change to a job in the GitHub workflow belongs in `.gitlab-ci.yml` too.
 
 The Windows and macOS jobs need GitLab's hosted runners for those systems (`saas-windows-medium-amd64`,
 `saas-macos-medium-m1`), or your own with those tags. macOS is `allow_failure`, so a release doesn't
-wait for it: if it passes, its download is added to the release. **This pipeline was written without
-a GitLab runner to try it on: run it by hand once and read each job's log before trusting it with a
-release.**
-
-### The GitHub mirror
-
-GitLab is the project's home; `main` and the tags are mirrored to GitHub. `.github/workflows/ci.yml`
-(with `build.yml`, one system's build) runs the same jobs there: by hand (**Actions > CI > Run
-workflow**) and when a tag `v<VERSION>` arrives, which makes the GitHub release from that commit's
-builds, with the same notes and downloads. It never runs for a push to `main`, never on a schedule,
-and never makes a tag itself: tagging on GitLab is still the one way to release. A change to a job in
-`.gitlab-ci.yml` belongs in the workflow too. The actions it uses are pinned by commit.
+wait for it. **This pipeline was written without a GitLab runner to try it on: run it by hand once and
+read each job's log before trusting it with a release.** GitLab's package registry also holds the
+prebuilt librashader that `librashader:publish` made, which `tools/data/pins.json` points every build
+at, GitHub's included.
 
 ### The Gitea mirror
 
-Both mirrors take issues (the forms are in `.github/ISSUE_TEMPLATE/` and `.gitea/ISSUE_TEMPLATE/`,
-GitLab's in `.gitlab/issue_templates/`); the launcher's Report window can open one on any of the
+GitHub and both mirrors take issues (the forms are in `.github/ISSUE_TEMPLATE/`, `.gitlab/issue_templates/`
+and `.gitea/ISSUE_TEMPLATE/`); the launcher's Report window can open one on any of the
 three.
 
-GitLab also push-mirrors to Gitea (both the cloud instance at `gitea.com/theweathervane/a3mx` and a
+GitHub is also mirrored to Gitea (both the cloud instance at `gitea.com/theweathervane/a3mx` and a
 local one). `.gitea/workflows/ci.yml` runs just the `pins` check and the Linux x64 build and test
 (no Windows or macOS job, no release job): by hand (**Actions > CI > Run workflow**) and when a tag
 `v<VERSION>` arrives. It needs an `act_runner` registered against whichever Gitea instance receives
 the push, with the default `ubuntu-latest` label; none is registered yet (2026-11-14), so the
 workflow sits idle until one is. Gitea Actions also needs outbound access to github.com (or a local
 mirror of the actions) to resolve the pinned `uses:` steps. A change to a shared job belongs in
-`.gitlab-ci.yml` and the GitHub workflow too.
+the GitHub workflow and `.gitlab-ci.yml` too.
 
 ### Built once and kept
 
@@ -281,7 +286,8 @@ a zip by hand: `python tools/package_launcher.py --system linux-x64 --launcher b
    Committing that does **not** release anything.
 2. `python tools/screenshots.py --check` passes, so the documentation's screenshots show what is
    being released.
-3. The maintainer tags that commit on `main` as `v<VERSION>` and pushes the tag. The pipeline checks
+3. The maintainer tags that commit on `main` as `v<VERSION>` and pushes the tag to GitHub (the mirrors
+   receive it from there). The pipeline checks
    that the tag is `VERSION`, builds and tests all three systems, and once Windows and Linux pass,
    the `release` job publishes the release with their downloads and notes covering every changelog
    section since the previous release.
@@ -291,7 +297,7 @@ Tags are made only by the maintainer, only on `main`. To preview a release's not
 
 ### Nightly (GitHub)
 
-The GitHub mirror makes a nightly; GitLab's is switched off. Every night at 02:47 UTC, if `main` has
+GitHub makes a nightly; GitLab's is switched off. Every night at 02:47 UTC, if `main` has
 changed since the last nightly, GitHub Actions builds it exactly as for a release, with `VERSION`
 stamped `<VERSION>-nightly.<YYYYMMDD>+<commit>` (for example `0.64.0-nightly.20261113+0ebcb8b1`), and
 publishes it as the pre-release **nightly**, replacing the previous one. It is never marked latest, so
@@ -300,10 +306,8 @@ on `main`, with **nightly** ticked. The stamp means the launcher's corner, the g
 log, and the bug report all say it is a nightly. EX. SETTING shows `V0.64.0-NIGHTLY.20261113`: its font
 has no `+` or lower case, so the commit is left off. File names use `.` for the `+`.
 
-The `nightly` tag exists only on GitHub, so the GitLab push mirror must have **Keep divergent refs**
-on; otherwise every mirror push deletes the tag and GitHub turns the release back into a draft until
-the next nightly. (It is a checkbox when the mirror is created, and afterwards only changeable through
-GitLab's remote mirrors API.)
+The `nightly` tag is made on GitHub and reaches the mirrors with the other tags; GitLab's pipeline
+builds only `v<VERSION>` tags, so it makes nothing of it.
 
 GitLab can make one too: put the `schedule` rule back in `.gitlab-ci.yml`'s `workflow:` (the comment
 there shows it) and add a schedule under **Build > Pipeline schedules**. A GitLab nightly makes no

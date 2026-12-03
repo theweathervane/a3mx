@@ -9,8 +9,8 @@ from git archive) plus a3mx-launcher(.exe) beside build.cmd / build.sh (on macOS
 with a note saying the ISO goes there. Unzipped, the launcher
 finds tools/build.py next to it, so a player opens it, picks their ISO and presses Run: the build
 happens on their machine from their own disc. The launcher holds no game code,
-which is what lets it ship prebuilt. Each build job in .gitlab-ci.yml runs this for its
-system, and the release job attaches the zips to the release. Standard library only.
+which is what lets it ship prebuilt. Each build job (.github/workflows/build.yml, and .gitlab-ci.yml
+on the GitLab mirror) runs this for its system, and the release job attaches the zips to the release. Standard library only.
 """
 import argparse, io, os, shutil, subprocess, sys, tarfile, tempfile, time, zipfile
 
@@ -23,7 +23,7 @@ PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 <dict>
   <key>CFBundleName</key><string>A3MX Launcher</string>
   <key>CFBundleDisplayName</key><string>A3MX Launcher</string>
-  <key>CFBundleIdentifier</key><string>com.gitlab.theweathervane-group.a3mx-launcher</string>
+  <key>CFBundleIdentifier</key><string>com.github.theweathervane.a3mx-launcher</string>
   <key>CFBundleExecutable</key><string>a3mx-launcher</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>{version}</string>

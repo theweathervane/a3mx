@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.283.0
+### For players
+- **GitHub is the project's home:** [github.com/theweathervane/a3mx](https://github.com/theweathervane/a3mx) has the code, the releases (and the nightly) and the pull requests. GitLab ([gitlab.com/theweathervane-group/a3mx](https://gitlab.com/theweathervane-group/a3mx)) and Gitea ([gitea.com/theweathervane/a3mx](https://gitea.com/theweathervane/a3mx)) are mirrors of it. Issues opened on any of the three are still read and handled.
+- **The launcher's About tab and Report window:** GitHub comes first and is the default site for a new report (a site you already chose is kept); the project's page opens GitHub, with GitLab and Gitea listed as mirrors, in English and Italian. The **command-line options** link opens BUILDING.md on GitHub.
+
+### Technical
+- src/launcher/report.cpp / .h: the hosts are GitHub, GitLab, Gitea in that order (`HOST_GITHUB` first), GitHub is "the project's home" and the fallback for an unknown `report_host`; launcher.cpp: `REPO_URL` and the default `report_host` are GitHub's, the docs link uses GitHub's `/blob/main/`. assets/translations/launcher/italiano.txt follows the new English.
+- README, CONTRIBUTING (pull requests on GitHub), docs/REPORTING_ISSUES.md (GitHub's row first), docs/BUILDING.md (clone from GitHub; "CI and releases" describes the GitHub workflow as the pipeline, with sections for the GitLab and Gitea mirrors; the Keep divergent refs note for the nightly tag is gone, since the tag is now made at the source), docs/TESTS.md, .recomp.json (maintainer link, sources, releases and the report link point at GitHub first).
+- Issue templates (.github, .gitlab, .gitea) and the CI files' comments name GitHub as the home and GitLab / Gitea as mirrors; no job changed. GitLab's package registry still serves the prebuilt librashader that tools/data/pins.json points every build at.
+- tools/release_notes.py: links are written GitHub's way except in a GitLab pipeline (`GITLAB_CI`, `CI_PROJECT_URL`), and the address outside CI is GitHub's.
+- docker/tests: `A3MX_GIT_URL` defaults to `https://github.com/theweathervane/a3mx.git`.
+- tools/package_launcher.py: the macOS app's CFBundleIdentifier is `com.github.theweathervane.a3mx-launcher` (was `com.gitlab.theweathervane-group.a3mx-launcher`), so macOS sees the launcher as a new app once: a permission it asked for before (such as opening it from a downloaded folder) may be asked again.
+- Git remotes are not part of the repository and are unchanged.
+
 ## 0.282.0
 ### For players
 - **The third readability pass is complete:** all 4,040 routines it set out to rewrite now read without register code; readable code overall 95.22%. Nothing plays or looks different.

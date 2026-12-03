@@ -101,9 +101,9 @@ extern "C" {
 #define A3MX_VERSION "v?"
 #endif
 
-/* the project's home on GitLab, for the docs' links. Its mirrors on GitHub and Gitea, and the issue forms
+/* the project's home on GitHub, for the docs' links. Its mirrors on GitLab and Gitea, and the issue forms
    on all three, are in report.cpp (.recomp.json has the same addresses) */
-static const char *const REPO_URL = "https://gitlab.com/theweathervane-group/a3mx";
+static const char *const REPO_URL = "https://github.com/theweathervane/a3mx";
 
 /* ================================================================ files and settings */
 static bool is_file(const std::string &p) {
@@ -265,7 +265,7 @@ struct Settings {
     std::string tools_dir;          /* where the build tools are downloaded ("": .tools/ in the checkout) */
     std::string saves_dir, configs_dir, logs_dir;   /* the Paths tab: each "" for its folder in your a3mx folder */
     std::string consent;            /* deps_signature() of the downloads the player agreed to ("": not asked yet) */
-    std::string report_host = "gitlab";   /* where the Report window opens issues: gitlab, github or gitea (report.h) */
+    std::string report_host = "github";   /* where the Report window opens issues: github, gitlab or gitea (report.h) */
     int tab = T_RUN;
     int console_h = 180;
     int win_w = 1000, win_h = 740;
@@ -1125,7 +1125,7 @@ struct App {
         SDL_ShowOpenFileDialog(on_dialog, this, window, filters, 2, where.empty() ? NULL : where.c_str(), false);
     }
 
-    /* ---- reporting a problem (docs/REPORTING_ISSUES.md). The project is on GitLab, mirrored to GitHub and
+    /* ---- reporting a problem (docs/REPORTING_ISSUES.md). The project is on GitHub, mirrored to GitLab and
        Gitea, and issues opened on any of them are handled: the Report window lets the player choose */
     void open_report(bool feature) { report_feature = feature; report_modal = true; }
     int report_host() const { return issue_host_find(set.report_host); }
@@ -1200,7 +1200,7 @@ struct App {
         const bool feature = report_feature;
         ImGui::TextUnformatted(feature ? tr("Request a feature") : tr("Report a problem"));
         ImGui::PushTextWrapPos(0);
-        ImGui::TextDisabled(tr("A3MX lives on GitLab and is mirrored to GitHub and Gitea. Issues opened on any of the three are "
+        ImGui::TextDisabled(tr("A3MX lives on GitHub and is mirrored to GitLab and Gitea. Issues opened on any of the three are "
                             "read and handled, so use whichever you have an account on (each needs one)."));
         ImGui::SeparatorText(tr("Where"));
         int host = report_host();
@@ -1617,7 +1617,7 @@ struct App {
         ImGui::Spacing();
         table(tr("For developers and tests"), DEV_OPTIONS, (int)(sizeof DEV_OPTIONS / sizeof DEV_OPTIONS[0]));
         ImGui::EndChild();
-        if (link(tr("All of them, with details: docs/BUILDING.md"))) open_url(std::string(REPO_URL) + "/-/blob/main/docs/BUILDING.md#command-line-the-game");
+        if (link(tr("All of them, with details: docs/BUILDING.md"))) open_url(std::string(REPO_URL) + "/blob/main/docs/BUILDING.md#command-line-the-game");
         ImGui::SetItemTooltip(tr("Opens the full list of the game's options in your browser"));
         ImGui::SameLine(ImGui::GetWindowWidth() - em * 6.5f);
         if (ImGui::Button(tr("Close"), ImVec2(em * 5.5f, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
@@ -1639,20 +1639,20 @@ struct App {
         ImGui::SetItemTooltip(tr("The launcher's version, the same as the game's built beside it"));
         ImGui::SeparatorText(tr("Report a problem"));
         if (link(tr("Report a bug"))) open_report(false);
-        ImGui::SetItemTooltip(tr("A new issue on GitLab, GitHub or Gitea (your choice), filled in with the version, your system,\n"
+        ImGui::SetItemTooltip(tr("A new issue on GitHub, GitLab or Gitea (your choice), filled in with the version, your system,\n"
                               "these settings and the end of the console, and your logs in one .zip."));
         if (link(tr("Request a feature"))) open_report(true);
-        ImGui::SetItemTooltip(tr("Opens a new feature request on GitLab, GitHub or Gitea (your choice)"));
+        ImGui::SetItemTooltip(tr("Opens a new feature request on GitHub, GitLab or Gitea (your choice)"));
         if (link(tr("Something else (a question, an idea, a problem building)"))) open_url(issues_page(report_host()));
         ImGui::SetItemTooltip(tr("Opens the project's issues page in your browser"));
         if (link(tr("How to report a problem, and what to include"))) open_url(repo_file_page(report_host(), "docs/REPORTING_ISSUES.md"));
         ImGui::SetItemTooltip(tr("Opens the guide to reporting problems (REPORTING_ISSUES.md) in your browser"));
         ImGui::SeparatorText(tr("Project"));
-        if (link(tr("The project's page (GitLab, its home)"))) open_url(REPO_URL);
-        ImGui::SetItemTooltip(tr("Opens the project on GitLab in your browser"));
+        if (link(tr("The project's page (GitHub, its home)"))) open_url(REPO_URL);
+        ImGui::SetItemTooltip(tr("Opens the project on GitHub in your browser"));
         ImGui::TextDisabled(tr("Mirrors:"));
-        ImGui::SameLine(); if (link(tr("GitHub"))) open_url(ISSUE_HOSTS[HOST_GITHUB].repo);
-        ImGui::SetItemTooltip(tr("Opens the GitHub mirror in your browser"));
+        ImGui::SameLine(); if (link(tr("GitLab"))) open_url(ISSUE_HOSTS[HOST_GITLAB].repo);
+        ImGui::SetItemTooltip(tr("Opens the GitLab mirror in your browser"));
         ImGui::SameLine(); if (link(tr("Gitea"))) open_url(ISSUE_HOSTS[HOST_GITEA].repo);
         ImGui::SetItemTooltip(tr("Opens the Gitea mirror in your browser"));
         ImGui::TextDisabled(tr("Issues are handled on all three."));

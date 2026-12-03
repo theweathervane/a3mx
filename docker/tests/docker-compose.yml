@@ -5,7 +5,7 @@
 #   A3MX_ISO_DIR    folder on the Docker host holding your ULUS-10062 .iso       (required) -> /iso
 #   A3MX_TESTS_DIR  folder on the Docker host for the clone, the build and the
 #                   results: a3mx/ and results/ are made in it                     (required) -> /tests
-#   A3MX_GIT_URL    a mirror to clone from instead of GitLab, e.g. your own Gitea
+#   A3MX_GIT_URL    a mirror to clone from instead of GitHub, e.g. your own Gitea
 #   and any A3MX_* setting from run-tests.sh (A3MX_TESTS, A3MX_SUITE, A3MX_GIT_REF, ...)
 name: a3mx-tests
 
@@ -27,7 +27,7 @@ services:
     # resolve names on some NAS systems (TerraMaster: "Could not resolve host: gitlab.com"). No ports.
     network_mode: bridge
     environment:
-      A3MX_GIT_URL: ${A3MX_GIT_URL:-https://gitlab.com/theweathervane-group/a3mx.git}
+      A3MX_GIT_URL: ${A3MX_GIT_URL:-https://github.com/theweathervane/a3mx.git}
       A3MX_GIT_REF: ${A3MX_GIT_REF:-main}
       A3MX_GIT_TOKEN: ${A3MX_GIT_TOKEN:-}
       A3MX_GIT_USER: ${A3MX_GIT_USER:-oauth2}

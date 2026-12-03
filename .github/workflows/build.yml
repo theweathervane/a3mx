@@ -1,5 +1,5 @@
 # One system's build, called by ci.yml for each system: the same steps as that system's build job in
-# .gitlab-ci.yml. The disc-free build (CMake preset "ci") and its tests, the build without the
+# the GitLab mirror's .gitlab-ci.yml. The disc-free build (CMake preset "ci") and its tests, the build without the
 # extensions, and the downloads (the a3mx-<system> artifact: tools/package_launcher.py).
 #
 # Built once and kept: SDL3 (tools/sdl3.py, compiled), librashader (tools/librashader.py, compiled with

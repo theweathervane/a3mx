@@ -1,6 +1,6 @@
 /* The project's version: shown in the bottom corner of OPTION MODE > EX. SETTING (exsetting.c).
  * It comes from the VERSION file at the top of the repository, which CMake passes in; a tag
- * v<VERSION> on main makes the release (.gitlab-ci.yml, docs/BUILDING.md). */
+ * v<VERSION> on main makes the release (.github/workflows/ci.yml, docs/BUILDING.md). */
 #pragma once
 #ifndef A3MX_VERSION
 #define A3MX_VERSION "v?"

@@ -1,4 +1,4 @@
-# a3mx test runner: a Linux machine that pulls the code from a git server (the project's GitLab
+# a3mx test runner: a Linux machine that pulls the code from a git server (the project's GitHub
 # by default; set A3MX_GIT_URL for a mirror), extracts your disc once, builds the headless preset and runs every ctest test.
 #
 # No code and no game data are baked into the image. Two mounts:
@@ -29,7 +29,7 @@ COPY run-tests.sh /usr/local/bin/run-tests
 # A Windows checkout may have given the script CRLF line endings: strip them.
 RUN sed -i 's/\r$//' /usr/local/bin/run-tests && chmod +x /usr/local/bin/run-tests
 
-ENV A3MX_GIT_URL=https://gitlab.com/theweathervane-group/a3mx.git \
+ENV A3MX_GIT_URL=https://github.com/theweathervane/a3mx.git \
     A3MX_GIT_REF=main
 
 VOLUME ["/tests"]

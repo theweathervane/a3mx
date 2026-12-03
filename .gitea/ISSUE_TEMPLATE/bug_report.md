@@ -4,7 +4,7 @@ about: "Something doesn't work, or works differently from the PSP game."
 title: "Bug: "
 labels: ["bug"]
 ---
-<!-- Gitea is a mirror of the project's home on GitLab (https://gitlab.com/theweathervane-group/a3mx); issues here are read and handled just the same.
+<!-- Gitea is a mirror of the project's home on GitHub (https://github.com/theweathervane/a3mx); issues here are read and handled just the same.
      The quickest way to report is the launcher's bug button: it fills this in and makes a3mx-report.zip with your logs.
      What to include: docs/REPORTING_ISSUES.md -->
 

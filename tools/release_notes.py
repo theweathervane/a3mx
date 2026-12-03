@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The notes of a GitLab release (the release job in .gitlab-ci.yml): how to get and build it on each system,
+"""The notes of a release (the release jobs in .github/workflows/ci.yml, and in .gitlab-ci.yml for the GitLab mirror): how to get and build it on each system,
 then what's new for players, then the technical details, from every CHANGELOG.md section since the
 previous release.
 
@@ -28,22 +28,29 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
 def on_github():
-    """In a GitHub Actions run (the mirror's workflow, .github/workflows/ci.yml)."""
+    """In a GitHub Actions run (the project's workflow, .github/workflows/ci.yml)."""
     return os.environ.get('GITHUB_ACTIONS') == 'true' and bool(os.environ.get('GITHUB_REPOSITORY'))
 
 
+def on_gitlab():
+    """In a GitLab pipeline (the GitLab mirror's, .gitlab-ci.yml): its links are written GitLab's way."""
+    return os.environ.get('GITLAB_CI') == 'true' and bool(os.environ.get('CI_PROJECT_URL')) and not on_github()
+
+
 def project_url():
-    """The project's address: CI_PROJECT_URL in a GitLab pipeline, the mirror's in a GitHub Actions run
-    (so a GitHub release's links stay on GitHub), otherwise the project's own."""
+    """The project's address: the repository of a GitHub Actions run, CI_PROJECT_URL in a GitLab pipeline
+    (so a mirror's release links stay on the mirror), otherwise the project's home on GitHub."""
     if on_github():
         return (os.environ.get('GITHUB_SERVER_URL', 'https://github.com') + '/' + os.environ['GITHUB_REPOSITORY']).rstrip('/')
-    return os.environ.get('CI_PROJECT_URL', 'https://gitlab.com/theweathervane-group/a3mx').rstrip('/')
+    if on_gitlab():
+        return os.environ['CI_PROJECT_URL'].rstrip('/')
+    return 'https://github.com/theweathervane/a3mx'
 
 
 def header(url, name, ref):
     """HEADER for this release: the project's address, file names and ref. HEADER's links to files are
     written GitLab's way (/-/blob/); GitHub's have no /-/."""
-    text = HEADER.replace('{url}/-/blob/', '{url}/blob/') if on_github() else HEADER
+    text = HEADER if on_gitlab() else HEADER.replace('{url}/-/blob/', '{url}/blob/')
     return text.replace('{url}', url).replace('{name}', name).replace('{ref}', ref)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -138,7 +145,7 @@ LIMIT = 120000
 
 
 def changelog_link(url, ref):
-    return ('%s/blob/%s/CHANGELOG.md' if on_github() else '%s/-/blob/%s/CHANGELOG.md') % (url, ref)
+    return ('%s/-/blob/%s/CHANGELOG.md' if on_gitlab() else '%s/blob/%s/CHANGELOG.md') % (url, ref)
 
 
 def fitted(prefix, chosen, title, link, limit=LIMIT):
@@ -172,7 +179,7 @@ def nightly_notes(v, since, secs):
     if not m: sys.exit('release_notes.py: %r is not MAJOR.MINOR.PATCH-nightly.YYYYMMDD+COMMIT' % v)
     base, date, commit = m.group(1), '%s-%s-%s' % m.group(2, 3, 4), m.group(5)
     url = project_url()
-    text = NIGHTLY.replace('{url}/-/commit/', '{url}/commit/').replace('{url}/-/releases/permalink/latest', '{url}/releases/latest') if on_github() else NIGHTLY
+    text = NIGHTLY if on_gitlab() else NIGHTLY.replace('{url}/-/commit/', '{url}/commit/').replace('{url}/-/releases/permalink/latest', '{url}/releases/latest')
     head = text.replace('{url}', url).replace('{v}', v).replace('{date}', date).replace('{commit}', commit)
     how = header(url, v.replace('+', '.'), commit)
     chosen = [(n, t) for n, t in secs if key(n) and key(n) <= key(base) and (not since or key(n) > key(since))]

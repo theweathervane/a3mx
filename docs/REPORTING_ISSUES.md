@@ -5,17 +5,17 @@ problem can be found without a lot of back and forth.
 
 ## Where
 
-The project's home is GitLab, and it is mirrored to GitHub and Gitea. **Issues opened on any of the
+The project's home is GitHub, and it is mirrored to GitLab and Gitea. **Issues opened on any of the
 three are read and handled**, so use whichever you already have an account on (each needs one):
 
 | | Issues | New issue |
 |---|---|---|
-| **GitLab** (the project's home) | [gitlab.com/theweathervane-group/a3mx](https://gitlab.com/theweathervane-group/a3mx/-/issues) | [Bug](https://gitlab.com/theweathervane-group/a3mx/-/issues/new?issuable_template=Bug) · [Feature request](https://gitlab.com/theweathervane-group/a3mx/-/issues/new?issuable_template=Feature%20request) |
-| **GitHub** (mirror) | [github.com/theweathervane/a3mx](https://github.com/theweathervane/a3mx/issues) | [Bug](https://github.com/theweathervane/a3mx/issues/new?template=bug_report.yml) · [Feature request](https://github.com/theweathervane/a3mx/issues/new?template=feature_request.yml) |
+| **GitHub** (the project's home) | [github.com/theweathervane/a3mx](https://github.com/theweathervane/a3mx/issues) | [Bug](https://github.com/theweathervane/a3mx/issues/new?template=bug_report.yml) · [Feature request](https://github.com/theweathervane/a3mx/issues/new?template=feature_request.yml) |
+| **GitLab** (mirror) | [gitlab.com/theweathervane-group/a3mx](https://gitlab.com/theweathervane-group/a3mx/-/issues) | [Bug](https://gitlab.com/theweathervane-group/a3mx/-/issues/new?issuable_template=Bug) · [Feature request](https://gitlab.com/theweathervane-group/a3mx/-/issues/new?issuable_template=Feature%20request) |
 | **Gitea** (mirror) | [gitea.com/theweathervane/a3mx](https://gitea.com/theweathervane/a3mx/issues) | [Choose a form](https://gitea.com/theweathervane/a3mx/issues/new/choose) |
 
 Please open each problem in one place only: the same report on two sites is read twice and answered
-in two places. The code, the releases and the merge requests are on GitLab; the mirrors are copies of
+in two places. The code, the releases and the pull requests are on GitHub; the mirrors are copies of
 it, updated from it.
 
 ## The quickest way: the launcher
@@ -24,7 +24,7 @@ it, updated from it.
    default, OFF, writes nothing, so the log would be empty. (The Report window has a button for this.)
 2. Make the problem happen again: press **Run** and do what you did before, then quit the game.
 3. On the **About** tab, click **Report a bug**.
-4. Choose **GitLab**, **GitHub** or **Gitea**. The launcher remembers your choice.
+4. Choose **GitHub**, **GitLab** or **Gitea**. The launcher remembers your choice.
 5. Click **Open the form on ...**. The launcher:
    - opens a new issue on that site in your browser, filled in with the version, your system, the
      disc's serial, the launcher's settings, the last run's renderer and frame times, and the end of
@@ -108,4 +108,4 @@ Each of the three sites has the same forms:
 - **Request a feature**: an idea, and why it would help (**Request a feature** on the launcher's **About** tab).
 - **A blank issue**: anything else, such as a question or a problem with the docs.
 
-Merge requests are welcome too, on GitLab; see [CONTRIBUTING.md](../CONTRIBUTING.md).
+Pull requests are welcome too, on GitHub; see [CONTRIBUTING.md](../CONTRIBUTING.md).

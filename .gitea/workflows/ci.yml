@@ -1,6 +1,6 @@
-# Gitea Actions for a3mx: a leaner version of the same pipeline as GitLab's (.gitlab-ci.yml) and
-# GitHub's (.github/workflows/ci.yml + build.yml), for whichever Gitea remote receives main and the
-# tags (gitea.com/theweathervane/a3mx, the local instance, or both).
+# Gitea Actions for a3mx: a leaner version of the project's pipeline on GitHub (.github/workflows/ci.yml
+# + build.yml) and the GitLab mirror's (.gitlab-ci.yml), for whichever Gitea mirror receives main and the
+# tags from GitHub (gitea.com/theweathervane/a3mx, the local instance, or both).
 #
 # No game data is ever used here: the disc-free build (CMake preset "ci") compiles every hand-written
 # file against a stand-in for the generated code, builds the launcher, and runs the tests that need no
@@ -8,8 +8,8 @@
 #
 # Scope: Linux x64 only, since no Windows or macOS runner is registered with Gitea (2026-11-14). Add a
 # build:windows-x64 / build:macos-arm64 job (same steps as .gitlab-ci.yml's) once one exists, and keep
-# this file in step with .gitlab-ci.yml and the GitHub workflow when a shared job changes. No release
-# job here: Gitea isn't publishing releases for this project (GitLab and GitHub mirror cover that);
+# this file in step with the GitHub workflow and .gitlab-ci.yml when a shared job changes. No release
+# job here: Gitea isn't publishing releases for this project (GitHub, and the GitLab mirror, cover that);
 # this workflow is a build/test check only.
 #
 # When it runs: by hand (Actions > CI > Run workflow) and for a tag v<VERSION>. Not on every push to

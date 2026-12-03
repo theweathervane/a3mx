@@ -1,6 +1,6 @@
 /* report.h: the parts of a bug report that need no window (report.cpp).
  *
- * The project lives on GitLab and is mirrored to GitHub and Gitea; an issue opened on any of the three
+ * The project lives on GitHub and is mirrored to GitLab and Gitea; an issue opened on any of the three
  * is read and handled. The launcher's Report window lets the player choose one, then opens that site's
  * new-issue form filled in from the address (GitHub: its issue form's fields, by id, from
  * .github/ISSUE_TEMPLATE/bug_report.yml; GitLab and Gitea: a title and a Markdown description).
@@ -13,15 +13,15 @@
 #include <string>
 #include <vector>
 
-enum IssueHostId { HOST_GITLAB, HOST_GITHUB, HOST_GITEA, HOST_COUNT };
+enum IssueHostId { HOST_GITHUB, HOST_GITLAB, HOST_GITEA, HOST_COUNT };
 struct IssueHost {
     const char *id;      /* saved in launcher.ini (report_host=) */
-    const char *name;    /* GitLab, GitHub, Gitea */
+    const char *name;    /* GitHub, GitLab, Gitea */
     const char *role;    /* "the project's home", "mirror" */
     const char *repo;    /* the project's page */
 };
 extern const IssueHost ISSUE_HOSTS[HOST_COUNT];
-int issue_host_find(const std::string &id);                /* HOST_GITLAB if unknown */
+int issue_host_find(const std::string &id);                /* HOST_GITHUB if unknown */
 
 /* what the launcher knows, for the form */
 struct IssueFields {

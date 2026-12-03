@@ -1,9 +1,9 @@
 # Contributing
 
-Issues and merge requests are welcome. Issues can be opened on GitLab (the project's home) or on
-either mirror, GitHub or Gitea: all three are read and handled. To report a problem, see
+Issues and pull requests are welcome. Issues can be opened on GitHub (the project's home) or on
+either mirror, GitLab or Gitea: all three are read and handled. To report a problem, see
 [docs/REPORTING_ISSUES.md](docs/REPORTING_ISSUES.md) (where, what to include, and how to attach your logs).
-Merge requests go to GitLab: the mirrors are copies of it, updated from it.
+Pull requests go to GitHub: the mirrors are copies of it, updated from it.
 
 ## Before you start
 

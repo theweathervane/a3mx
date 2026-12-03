@@ -1,5 +1,7 @@
-# GitLab CI for a3mx (since 0.60.0): the project's pipeline. The GitHub mirror runs the same jobs
-# (.github/workflows/ci.yml and build.yml): a change to a job here belongs there too.
+# GitLab CI for a3mx (since 0.60.0), for the GitLab mirror: the same jobs as the project's pipeline on
+# GitHub (.github/workflows/ci.yml and build.yml), its home: a change to a job here belongs there too.
+# GitLab receives main and the tags from GitHub. Its package registry still holds librashader:publish's
+# prebuilt libraries, which pins.json points every build at, GitHub's included.
 #
 # No game data is ever used here: the disc-free build (CMake preset "ci") compiles every hand-written
 # file against a stand-in for the generated code, builds the launcher, and runs the tests that need no

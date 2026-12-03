@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Issues on GitLab (the project's home)
+  - name: Issues on GitLab (mirror)
     url: https://gitlab.com/theweathervane-group/a3mx/-/issues
-    about: The same project. Issues on GitLab, GitHub and Gitea are all handled; open yours on whichever you prefer.
+    about: The same project. Issues on GitHub, GitLab and Gitea are all handled; open yours on whichever you prefer.
   - name: Issues on Gitea (mirror)
     url: https://gitea.com/theweathervane/a3mx/issues
     about: The Gitea mirror takes issues too.

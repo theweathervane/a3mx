@@ -113,7 +113,7 @@ ctest --preset release --rerun-failed --output-on-failure
 
 | Build | What it is | Needs your disc | Tests |
 |---|---|---|---|
-| `ci` preset (`build-ci/`) | every hand-written file compiled against a stand-in for the generated code; this is what the GitLab pipeline builds | no | `pacing_rules`, `png_cases`, `png_decoder`, `launcher_strings` |
+| `ci` preset (`build-ci/`) | every hand-written file compiled against a stand-in for the generated code; this is what CI builds (GitHub, and the GitLab mirror) | no | `pacing_rules`, `png_cases`, `png_decoder`, `launcher_strings` |
 | `headless` or `release` preset | the real game | yes (`work/`) | everything below |
 
 The times in the tables below are from a 2-core cloud machine with `--fast` (the game not waiting for

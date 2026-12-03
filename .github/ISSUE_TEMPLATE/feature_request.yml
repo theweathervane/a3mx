@@ -1,4 +1,4 @@
-# The feature form on the GitHub mirror. The launcher fills in "version" by id (src/launcher/report.cpp).
+# The feature form on GitHub, the project's home. The launcher fills in "version" by id (src/launcher/report.cpp).
 name: Request a feature
 description: An idea, and why it would help.
 title: "Feature request: "
@@ -6,7 +6,7 @@ labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
-      value: GitHub is a mirror of the project's home on [GitLab](https://gitlab.com/theweathervane-group/a3mx); requests here are read just the same. Please check the [roadmap](https://github.com/theweathervane/a3mx/blob/main/docs/ROADMAP.md) first.
+      value: GitHub is the project's home (mirrored to GitLab and Gitea, which take requests too). Please check the [roadmap](https://github.com/theweathervane/a3mx/blob/main/docs/ROADMAP.md) first.
   - type: textarea
     id: idea
     attributes:

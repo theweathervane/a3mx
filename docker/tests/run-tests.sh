@@ -10,10 +10,10 @@
 # /tests/results).
 #
 # Settings (environment variables, all optional):
-#   A3MX_GIT_URL     where to clone from     (default: the project's GitLab; any mirror works)
+#   A3MX_GIT_URL     where to clone from     (default: the project's GitHub; any mirror works)
 #   A3MX_GIT_REF     branch, tag or commit   (default: main)
-#   A3MX_GIT_TOKEN   an access token, if the repository is private (GitLab or Gitea)
-#   A3MX_GIT_USER    the user name sent with it (default: oauth2, which GitLab accepts; your user name on Gitea)
+#   A3MX_GIT_TOKEN   an access token, if the repository is private (GitHub, GitLab or Gitea)
+#   A3MX_GIT_USER    the user name sent with it (default: oauth2, which GitHub and GitLab accept; your user name on Gitea)
 #   A3MX_ISO         one ISO's path inside the container (default: every *.iso in /iso is offered to
 #                    extract_assets.py, which picks ULUS-10062 by its program's checksum)
 #   A3MX_SUITE       disc (default: every test of the headless build) | ci (disc-free only) | both
@@ -24,7 +24,7 @@
 #   A3MX_CLEAN=1     delete the build folders first
 set -uo pipefail
 
-GIT_URL=${A3MX_GIT_URL:-https://gitlab.com/theweathervane-group/a3mx.git}
+GIT_URL=${A3MX_GIT_URL:-https://github.com/theweathervane/a3mx.git}
 GIT_REF=${A3MX_GIT_REF:-main}
 GIT_TOKEN=${A3MX_GIT_TOKEN:-}
 GIT_USER=${A3MX_GIT_USER:-oauth2}
@@ -195,7 +195,7 @@ if [ "$SUITE" = disc ] || [ "$SUITE" = both ]; then
     cp -f build-headless/Testing/Temporary/LastTestsFailed.log "$out/failed-headless.txt" 2>/dev/null
 fi
 
-# --- the disc-free ci preset (what GitLab CI runs) ----------------------------------------------
+# --- the disc-free ci preset (what CI runs) -----------------------------------------------------
 if [ "$SUITE" = ci ] || [ "$SUITE" = both ]; then
     say "Configuring, building and testing (preset ci, no disc)"
     if step cmake --preset ci && step cmake --build --preset ci -j "$JOBS"; then

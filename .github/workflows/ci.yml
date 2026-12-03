@@ -1,7 +1,8 @@
-# GitHub Actions for a3mx: the same pipeline as GitLab's (.gitlab-ci.yml), for the GitHub mirror.
+# GitHub Actions for a3mx: the project's pipeline. The GitLab mirror runs the same jobs (.gitlab-ci.yml),
+# and the Gitea mirror a leaner set (.gitea/workflows/ci.yml): a change to a job here belongs there too.
 #
-# The project's home is GitLab; GitHub receives main and the tags by mirroring. This workflow builds
-# and tests there exactly what the GitLab pipeline does, so a release is made on both. No game data is
+# The project's home is GitHub; GitLab and Gitea receive main and the tags by mirroring from it. GitLab's
+# pipeline builds and tests exactly what this workflow does, so a release is made on both. No game data is
 # ever used here: the disc-free build (CMake preset "ci") compiles every hand-written file against a
 # stand-in for the generated code, builds the launcher, and runs the tests that need no disc. The
 # parity tests need the disc and run on developers' machines (docs/TESTS.md).
@@ -10,15 +11,15 @@
 # makes the GitHub release, and every night for the nightly (below). Not on pushes to main and not on
 # pull requests: committing (or mirroring) often must not mean building and releasing often.
 #
-# The nightly (GitHub only; GitLab's is switched off): at 02:47 UTC, if main has changed since the last
+# The nightly (here only; GitLab's is switched off): at 02:47 UTC, if main has changed since the last
 # nightly, main is built with VERSION stamped <VERSION>-nightly.<YYYYMMDD>+<commit> and published as
 # the rolling pre-release "nightly", replacing the previous one. It is never marked latest, so the
 # supported release stays the one players are sent to. Run it by hand with Run workflow > nightly.
-# Its tag, nightly, exists only on GitHub: the GitLab mirror must have Keep divergent refs on, or each
-# mirror push deletes that tag (and GitHub turns the release back into a draft) until the next nightly.
+# Its tag, nightly, is made here and reaches the mirrors with the other tags; GitLab's pipeline builds
+# only v<VERSION> tags, so it makes nothing of it.
 #
 # Releasing is the maintainer's choice, made in one place: he tags the commit on main as v<VERSION> and
-# pushes the tag to GitLab; the mirror brings the tag here. Nothing in this workflow creates or moves a
+# pushes the tag to GitHub; the mirrors receive it from here. Nothing in this workflow creates or moves a
 # tag. Windows and Linux must have built; macOS's downloads are added if and when its build passes.
 #
 # What each build leaves (build.yml; docs/BUILDING.md, "CI and releases"):

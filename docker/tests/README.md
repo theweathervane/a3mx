@@ -1,7 +1,7 @@
 # Running the tests in Docker
 
-A container that clones the code from a git server (by default the project's GitLab,
-`https://gitlab.com/theweathervane-group/a3mx`, or any mirror you point it at), extracts **your** disc, builds the `headless`
+A container that clones the code from a git server (by default the project's GitHub,
+`https://github.com/theweathervane/a3mx`, or any mirror you point it at), extracts **your** disc, builds the `headless`
 preset and runs every `ctest` test ([docs/TESTS.md](../../docs/TESTS.md)). Nothing from the disc is
 in the image: the ISO is mounted read-only when the container runs.
 
@@ -19,7 +19,7 @@ in the image: the ISO is mounted read-only when the container runs.
      too: the right one is picked by checksum;
    - one for the tests, mounted at `/tests`: the clone and build go in `a3mx/`, each run's results in
      `results/`.
-2. **Stacks > Add stack > Repository**: the repository URL (GitLab, or the mirror you use),
+2. **Stacks > Add stack > Repository**: the repository URL (GitHub, or the mirror you use),
    reference `refs/heads/main`, compose path `docker/tests/docker-compose.yml`. Add authentication if
    the repository is private.
 3. **Environment variables**: `A3MX_ISO_DIR` and `A3MX_TESTS_DIR`, the two folders (both required), and
@@ -44,12 +44,12 @@ about your own network ends up in the repository.
 
 | Variable | Default | |
 |---|---|---|
-| `A3MX_GIT_URL` | `https://gitlab.com/theweathervane-group/a3mx.git` | where to clone from: any mirror works |
+| `A3MX_GIT_URL` | `https://github.com/theweathervane/a3mx.git` | where to clone from: any mirror works |
 | `A3MX_GIT_REF` | `main` | branch, tag or commit |
 | `A3MX_GIT_TOKEN` | | an access token, for a private repository (sent as a header, never stored) |
-| `A3MX_GIT_USER` | `oauth2` | the user name sent with the token: GitLab accepts `oauth2`; on Gitea, your user name |
+| `A3MX_GIT_USER` | `oauth2` | the user name sent with the token: GitHub takes any name with a personal access token, GitLab accepts `oauth2`; on Gitea, your user name |
 | `A3MX_ISO` | | one ISO, as a path inside the container (`/iso/...`). By default every `.iso` in the folder is offered and `extract_assets.py` picks ULUS-10062 by its program's checksum, so other discs can sit beside it |
-| `A3MX_SUITE` | `disc` | `disc`: the headless build's tests (parity and the rest); `ci`: only the disc-free ones, as GitLab CI; `both` |
+| `A3MX_SUITE` | `disc` | `disc`: the headless build's tests (parity and the rest); `ci`: only the disc-free ones, as CI; `both` |
 | `A3MX_TESTS` / `A3MX_EXCLUDE` | | `ctest -R` / `-E` regexes |
 | `A3MX_JOBS` | every core | parallel jobs. The tests are independent; about 2½ h at 2 jobs on a 2-core machine |
 | `A3MX_REEXTRACT` | `0` | `1`: extract the disc again (after changing the analysis tools) |

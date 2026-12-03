@@ -1,4 +1,4 @@
-# The bug form on the GitHub mirror. The launcher's Report window fills in the fields by id
+# The bug form on GitHub, the project's home. The launcher's Report window fills in the fields by id
 # (details, last_run, console: src/launcher/report.cpp), so keep those ids if this changes.
 name: Report a problem
 description: Something doesn't work, or works differently from the PSP game.
@@ -8,7 +8,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        GitHub is a mirror of the project's home on [GitLab](https://gitlab.com/theweathervane-group/a3mx); issues opened here are read and handled just the same.
+        GitHub is the project's home; it is mirrored to [GitLab](https://gitlab.com/theweathervane-group/a3mx) and [Gitea](https://gitea.com/theweathervane/a3mx), and issues opened on any of the three are read and handled.
         The quickest way to report is the launcher's **bug** button: it fills this in and puts your logs in one file to drag below. What to include: [REPORTING_ISSUES.md](https://github.com/theweathervane/a3mx/blob/main/docs/REPORTING_ISSUES.md).
   - type: textarea
     id: what

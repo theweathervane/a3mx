@@ -3,14 +3,14 @@
 #include <ctime>
 
 const IssueHost ISSUE_HOSTS[HOST_COUNT] = {
-    { "gitlab", "GitLab", "the project's home", "https://gitlab.com/theweathervane-group/a3mx" },
-    { "github", "GitHub", "mirror",             "https://github.com/theweathervane/a3mx" },
+    { "github", "GitHub", "the project's home", "https://github.com/theweathervane/a3mx" },
+    { "gitlab", "GitLab", "mirror",             "https://gitlab.com/theweathervane-group/a3mx" },
     { "gitea",  "Gitea",  "mirror",             "https://gitea.com/theweathervane/a3mx" },
 };
 
 int issue_host_find(const std::string &id) {
     for (int i = 0; i < HOST_COUNT; i++) if (id == ISSUE_HOSTS[i].id) return i;
-    return HOST_GITLAB;
+    return HOST_GITHUB;
 }
 
 std::string url_encode(const std::string &s) {
@@ -55,14 +55,14 @@ static std::string url_once(int host, const IssueFields &f) {
     }
     case HOST_GITEA:
         return std::string(h.repo) + "/issues/new?title=" + url_encode(title) + "&body=" + url_encode(issue_body(f));
-    default:   /* GitLab: as .recomp.json's "Report a problem" link */
+    default:   /* GitLab: as .recomp.json's "Report a problem on the GitLab mirror" link */
         return std::string(h.repo) + "/-/work_items/new?type=Issue&initialCreationContext=list-route&issue[title]=" + url_encode(title) +
                "&issue[description]=" + url_encode(issue_body(f));
     }
 }
 
 std::string issue_url(int host, IssueFields f, size_t max_len) {
-    if (host < 0 || host >= HOST_COUNT) host = HOST_GITLAB;
+    if (host < 0 || host >= HOST_COUNT) host = HOST_GITHUB;
     std::string u = url_once(host, f);
     while (u.size() > max_len && !f.console.empty()) {       /* the oldest console lines first */
         size_t nl = f.console.find('\n');
@@ -74,12 +74,12 @@ std::string issue_url(int host, IssueFields f, size_t max_len) {
 }
 
 std::string issues_page(int host) {
-    if (host < 0 || host >= HOST_COUNT) host = HOST_GITLAB;
+    if (host < 0 || host >= HOST_COUNT) host = HOST_GITHUB;
     return std::string(ISSUE_HOSTS[host].repo) + (host == HOST_GITLAB ? "/-/issues" : "/issues");
 }
 
 std::string repo_file_page(int host, const char *path) {
-    if (host < 0 || host >= HOST_COUNT) host = HOST_GITLAB;
+    if (host < 0 || host >= HOST_COUNT) host = HOST_GITHUB;
     const char *mid = host == HOST_GITLAB ? "/-/blob/main/" : host == HOST_GITHUB ? "/blob/main/" : "/src/branch/main/";
     return std::string(ISSUE_HOSTS[host].repo) + mid + path;
 }

@@ -1,5 +1,5 @@
 <!-- The quickest way to report is the launcher's bug button: it fills this in and makes a3mx-report.zip with your logs.
-     What to include: docs/REPORTING_ISSUES.md. The project is mirrored to GitHub and Gitea, and issues there are handled too. -->
+     What to include: docs/REPORTING_ISSUES.md. GitLab is a mirror of the project's home on GitHub (https://github.com/theweathervane/a3mx), and issues opened here, there or on Gitea are all handled. -->
 
 ## What happened
 

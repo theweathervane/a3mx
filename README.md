@@ -58,7 +58,7 @@ The overall bar is the share of the program's instructions that is now hand-writ
 
 ## How to play (Quick guide)
 
-1. Download the latest release for your system from the [Releases](https://gitlab.com/theweathervane-group/a3mx/-/releases) page.
+1. Download the latest release for your system from the [Releases](https://github.com/theweathervane/a3mx/releases) page.
 2. Unzip it into a folder of your choice.
 3. Open `a3mx-launcher.exe` (Windows), `a3mx-launcher` (Linux) or `A3MX Launcher.app` (macOS).
 4. Follow the prompts, and download the build tools if asked.
@@ -70,9 +70,9 @@ guide, including building from a clone: [docs/BUILDING.md](docs/BUILDING.md).
 
 ## Where to find the project, and reporting a problem
 
-The project's home is **GitLab**: [gitlab.com/theweathervane-group/a3mx](https://gitlab.com/theweathervane-group/a3mx).
-It is mirrored to **GitHub** ([github.com/theweathervane/a3mx](https://github.com/theweathervane/a3mx)) and
-**Gitea** ([gitea.com/theweathervane/a3mx](https://gitea.com/theweathervane/a3mx)), kept up to date from GitLab.
+The project's home is **GitHub**: [github.com/theweathervane/a3mx](https://github.com/theweathervane/a3mx).
+It is mirrored to **GitLab** ([gitlab.com/theweathervane-group/a3mx](https://gitlab.com/theweathervane-group/a3mx)) and
+**Gitea** ([gitea.com/theweathervane/a3mx](https://gitea.com/theweathervane/a3mx)), kept up to date from GitHub.
 
 You can open an issue on whichever of the three you have an account on: they are all read and handled.
 The easiest way is **Report a bug** on the launcher's **About** tab, which lets you choose the site, fills the report in and
