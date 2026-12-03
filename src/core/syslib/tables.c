@@ -398,10 +398,11 @@ static void lib_fail_frame_d0(Cpu *c) {
 /* A library routine that takes its arguments and does nothing with them: they are put in its 0x20
    frame (the first as a byte) and 0 is returned. */
 SFA_FUNC(089E2794, lib_ignore_args) {
-    gaddr sp = c->r[29] - 0x20;
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3);
+    gaddr sp = frame_at(c, 0) - 0x20;
     *B(sp + 4) = (uint8_t)ARG(1);
     *W(sp + 8) = ARG(2); *W(sp + 12) = ARG(3);
-    *W(sp + 16) = c->r[8]; *W(sp + 20) = c->r[9]; *W(sp + 24) = c->r[10]; *W(sp + 28) = c->r[11];
+    *W(sp + 16) = t0; *W(sp + 20) = t1; *W(sp + 24) = t2; *W(sp + 28) = t3;
     RETURN(0);
 }
 

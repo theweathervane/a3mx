@@ -92,7 +92,7 @@ static uint32_t left_out(gaddr a, gaddr b) {
 SFA_FUNC(0881E760, camera_span_by_pair) {
     gaddr a = ARG(0), b = ARG(1), lo = ARG(2), hi = ARG(3);
     gaddr fn = *(uint32_t *)guest_ptr(0x08A09438u + left_out(a, b) * 4u);
-    ARG(0) = a; ARG(1) = b; ARG(2) = lo; ARG(3) = hi; c->r[8] = fn; c->r[9] = lo; c->r[10] = hi;
+    ARG(0) = a; ARG(1) = b; ARG(2) = lo; ARG(3) = hi; set_reg(c, R_T0, fn); set_reg(c, R_T1, lo); set_reg(c, R_T2, hi);
     rt_call_indirect(c, fn);
 }
 

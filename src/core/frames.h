@@ -132,6 +132,14 @@ static inline uint32_t set_s(Cpu *c, int n, uint32_t v) { c->r[16 + n] = v; retu
 /* sN as the caller left it (s0 - s7), to be put back with set_s() before the routine returns */
 static inline uint32_t get_s(Cpu *c, int n) { return c->r[16 + n]; }
 
+/* The scratch registers by their MIPS names. A routine that leaves a value in one for the piece of code after it
+   (the game's split routines do) keeps it there with set_reg(); its own reads use a C local that mirrors it. */
+enum { R_AT = 1, R_V1 = 3, R_T0 = 8, R_T1 = 9, R_T2 = 10, R_T3 = 11, R_T4 = 12, R_T5 = 13, R_T6 = 14, R_T7 = 15,
+       R_T8 = 24, R_T9 = 25 };
+/* register n's value as the code before left it / register n = v, v returned */
+static inline uint32_t get_reg(Cpu *c, int n) { return c->r[n]; }
+static inline uint32_t set_reg(Cpu *c, int n, uint32_t v) { c->r[n] = v; return v; }
+
 /* A frame of `size` bytes keeping s0 .. s(n-1) at +at, +at+4, ... and ra at +ra_at. Closed by frame_close(). */
 static inline void frame_open(Cpu *c, uint32_t size, uint32_t at, int n, uint32_t ra_at) {
     c->r[29] -= size;

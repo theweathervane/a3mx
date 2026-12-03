@@ -541,11 +541,13 @@ SFA_FUNC(089F3FF0, lib_vfprintf_pick) {
    frame (at +20), the arguments given in registers are put where the rest follow (+120), the
    printing runs, and the text is closed with a 0. A 0x90 frame. */
 SFA_FUNC(089F31AC, lib_sprintf) {
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3);
     gaddr to = ARG(0);
-    uint32_t ra = c->r[31];
+    uint32_t ra = return_address(c);
     gaddr sp = frame_alloc(c, 0x90);
-    *W(sp + 120) = ARG(2); *W(sp + 124) = ARG(3); *W(sp + 128) = c->r[8]; *W(sp + 132) = c->r[9];
-    *W(sp + 136) = c->r[10]; *W(sp + 140) = c->r[11];
+    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1); t2 = get_reg(c, R_T2); t3 = get_reg(c, R_T3);
+    *W(sp + 120) = ARG(2); *W(sp + 124) = ARG(3); *W(sp + 128) = t0; *W(sp + 132) = t1;
+    *W(sp + 136) = t2; *W(sp + 140) = t3;
     *W(sp + 20) = to;
     *H(sp + 32) = 0x208;
     *W(sp + 36) = to;
@@ -558,7 +560,7 @@ SFA_FUNC(089F31AC, lib_sprintf) {
     f_089F3FF0(c);
     ARG(0) = *W(sp + 20);
     *B(ARG(0)) = 0;
-    c->r[31] = ra; frame_free(c, 0x90);
+    set_return_address(c, ra); frame_free(c, 0x90);
 }
 
 

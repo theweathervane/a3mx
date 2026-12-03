@@ -222,6 +222,7 @@ void f_0880A52C(Cpu *c);
  * cell loop 0x0880A52C with colour 8, the 0x08A03B40 glyphs and the codes 0x20 / 0xA / 0x23;
  * off-screen or empty text does nothing. */
 SFA_FUNC(0880A4C8, text_cells_put) {
+    uint32_t t3 = get_reg(c, R_T3);
     ARG(2) = ARG(1);
     uint32_t x = ARG(0) & 0xFFFF, y = ARG(2) & 0xFFFF;
     ARG(1) = x;
@@ -236,14 +237,14 @@ SFA_FUNC(0880A4C8, text_cells_put) {
     ARG(0) = ARG(2) + (y << 4) + x;            /* y * 80 + x */
     RETURN((ARG(0) << 2) + 0x092DCA40u);
     ARG(0) = 0x092DCA40u;
-    c->r[10] = 0x23;
-    c->r[9] = 0xA;
-    c->r[8] = 0x20;
+    set_reg(c, R_T2, 0x23);
+    set_reg(c, R_T1, 0xA);
+    set_reg(c, R_T0, 0x20);
     ARG(2) = 8;
     ARG(0) = 0xFFFFFFFFu;
-    c->r[11] = *B(ARG(3));
+    t3 = set_reg(c, R_T3, *B(ARG(3)));
     ARG(1) = 0x08A03B40u;
-    if (c->r[11] == 0) return;
+    if (t3 == 0) return;
     f_0880A52C(c);
 }
 

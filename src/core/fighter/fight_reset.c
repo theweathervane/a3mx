@@ -163,7 +163,7 @@ SFA_FUNC(08822040, fight_reset) {
     }
     for (gaddr mark = MARKS; mark < MARKS_END; mark += 0x18) *B(mark) = 0;
     ARG(0) = MARKS_END; ARG(1) = MARKS_END; ARG(2) = 0;
-    ARG(3) = CARRIED + CARRIED_SIZE * 8; c->r[8] = 8; c->r[9] = 0; c->r[10] = w[4]; c->r[11] = w[2];
+    ARG(3) = CARRIED + CARRIED_SIZE * 8; set_reg(c, R_T0, 8); set_reg(c, R_T1, 0); set_reg(c, R_T2, w[4]); set_reg(c, R_T3, w[2]);
     f_08822144(c);
 }
 
@@ -281,37 +281,38 @@ SFA_FUNC(088221B8, set_up_fighter_list) {
  * of the byte at 0x08E75945), then the byte at 0x08A13864 for the side's one stored at 0x0950FF6C (side
  * 0) or 0x0950FF6D (leaf). */
 SFA_FUNC(0884A158, set_sides_by_386_3864) {
-    c->r[10] = ARG(0) & 0xFF;
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3);
+    t2 = set_reg(c, R_T2, ARG(0) & 0xFF);
     ARG(0) = 0x08E75910u;
     ARG(0) = (uint32_t)S8(ARG(0) + 53);
     ARG(1) = 0x092E3EA0u;
-    c->r[11] = ARG(0) & 1;
+    t3 = set_reg(c, R_T3, ARG(0) & 1);
     ARG(0) = 0x092E4338u;
-    c->r[8] = (uint32_t)S8(ARG(1) + 386);
+    t0 = set_reg(c, R_T0, (uint32_t)S8(ARG(1) + 386));
     ARG(2) = (uint32_t)S8(ARG(0) + 386);
-    c->r[9] = 0x0950FF60u;
+    t1 = set_reg(c, R_T1, 0x0950FF60u);
     ARG(0) = 0x08A13864u;
-    c->r[8] += 1;
+    t0 = set_reg(c, R_T0, t0 + 1);
     ARG(2) += 1;
     ARG(3) = 0x08B00000u;
     ARG(1) = 0x08B00000u;
-    if (c->r[11] != 0) {
-        *B(ARG(3) + 9804) = (uint8_t)c->r[8];
+    if (t3 != 0) {
+        *B(ARG(3) + 9804) = (uint8_t)t0;
         *B(ARG(1) + 9805) = (uint8_t)ARG(2);
     } else {
         *B(ARG(3) + 9804) = (uint8_t)ARG(2);
-        *B(ARG(1) + 9805) = (uint8_t)c->r[8];
+        *B(ARG(1) + 9805) = (uint8_t)t0;
     }
-    if (c->r[10] != 0) {
+    if (t2 != 0) {
         ARG(1) = *B(ARG(1) + 9805);
         ARG(0) = ARG(1) + ARG(0);
         ARG(0) = *B(ARG(0));
-        *B(c->r[9] + 13) = (uint8_t)ARG(0);
+        *B(t1 + 13) = (uint8_t)ARG(0);
     } else {
         ARG(1) = *B(ARG(3) + 9804);
         ARG(0) = ARG(1) + ARG(0);
         ARG(0) = *B(ARG(0));
-        *B(c->r[9] + 12) = (uint8_t)ARG(0);
+        *B(t1 + 12) = (uint8_t)ARG(0);
     }
 }
 

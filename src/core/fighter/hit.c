@@ -1154,16 +1154,18 @@ SFA_FUNC(08870F10, grab_check_644c) {
 /* (x, y, z): y's other grab check: y facing +697, x's +8 and +195 set, z's +19 not 2 and x's
  * +255 0 or 1 grab through 0x089B616C (y, x) with the 0x09358410 +45 flag (1); else 0. */
 SFA_FUNC(08870FA4, grab_check_616c) {
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
     frame_open(c, 0x20, 16, 1, 20);
+    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
     uint32_t s0;
     uint32_t x = ARG(0), y = ARG(1);
     ARG(3) = y;
-    c->r[8] = *B(y + 11);
-    c->r[9] = (uint32_t)S8(y + 697);
+    t0 = set_reg(c, R_T0, *B(y + 11));
+    t1 = set_reg(c, R_T1, (uint32_t)S8(y + 697));
     ARG(1) = x;
     ARG(0) = y;
     int ok = 0;
-    if (c->r[8] == c->r[9] && *B(x + 8) != 0 && *B(x + 195) != 0) {
+    if (t0 == t1 && *B(x + 8) != 0 && *B(x + 195) != 0) {
         ARG(2) = *B(ARG(2) + 19);
         ARG(3) = 2;
         if (ARG(2) != 2) {

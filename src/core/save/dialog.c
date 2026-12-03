@@ -1643,26 +1643,26 @@ SFA_FUNC_WRAPPED(08817834, save_screen_loop_7834, saves_save_task) {
     const gaddr at = 0x09523C60u;
     uint32_t sv[6];
     for (int i = 0; i < 5; i++) sv[i] = c->r[16 + i];
-    sv[5] = c->r[31];
+    sv[5] = return_address(c);
     gaddr sp = frame_alloc(c, 0x40);
     for (int i = 0; i < 5; i++) *W(sp + 32 + 4 * i) = sv[i];
-    c->r[20] = at;
+    set_s(c, 4, at);
     *B(at + 8) = (uint8_t)a;
-    c->r[19] = 0x08A077F0u; c->r[18] = 0x089FE098u; c->r[17] = 0x089FE0A4u;
+    set_s(c, 3, 0x08A077F0u); set_s(c, 2, 0x089FE098u); set_s(c, 1, 0x089FE0A4u);
     *B(at + 10) = (uint8_t)b;
-    c->r[16] = a;
+    set_s(c, 0, a);
     *W(sp + 52) = sv[5];
     do {
         f_08818CB8(c);
         f_08816AE4(c);
         uint32_t fn = *W(0x08A077F0u + ((uint32_t)(int32_t)S8(at + 2) << 2));
         ARG(1) = fn;
-        ARG(0) = at; c->r[31] = 0x088178A4u;
+        ARG(0) = at; set_return_address(c, 0x088178A4u);
         rt_call_indirect(c, fn);
         f_08887AFC(c);
         f_08837690(c);
         if (S8(at + 2) != 0) {
-            ARG(1) = 2; ARG(2) = 0x78; ARG(3) = 5; c->r[8] = 0xB;
+            ARG(1) = 2; ARG(2) = 0x78; ARG(3) = 5; set_reg(c, R_T0, 0xB);
             if (a != 0) { ARG(0) = 0x089FE098u; f_0880A6CC(c); }
             else { ARG(0) = 0x089FE0A4u; f_0880A6CC(c); }
         }
@@ -1673,7 +1673,7 @@ SFA_FUNC_WRAPPED(08817834, save_screen_loop_7834, saves_save_task) {
     } while (S8(at + 2) != 0);
     f_08816F5C(c);
     for (int i = 0; i < 5; i++) c->r[16 + i] = sv[i];
-    c->r[31] = sv[5]; frame_free(c, 0x40);
+    set_return_address(c, sv[5]); frame_free(c, 0x40);
 }
 
 /* Nothing. */

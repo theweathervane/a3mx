@@ -53,7 +53,7 @@ SFA_FUNC(08804000, module_start) {
     ARG(0) = 0x02050010u; ARG(2) = 0x02050000u; hle_sceKernelSetCompiledSdkVersion(c);
     ARG(0) = 0x00030303u; ARG(1) = 0x00030000u; hle_sceKernelSetCompilerVersion(c);
     ARG(0) = MAIN_THREAD_NAME; ARG(1) = MAIN_THREAD_ENTRY; ARG(2) = 0x20; ARG(3) = 0x00040000u;
-    c->r[8] = 0x80000000u; c->r[9] = 0; c->r[3] = 0;
+    set_reg(c, R_T0, 0x80000000u); set_reg(c, R_T1, 0); set_reg(c, R_V1, 0);
     hle_sceKernelCreateThread(c);
     ARG(0) = RESULT; ARG(1) = argc; ARG(2) = argp; hle_sceKernelStartThread(c);
     RETURN(0);
@@ -453,13 +453,14 @@ void f_089F3FF0(Cpu *c);
  * 0x7FFFFFFF) at sp + 20 for 0x089F3FF0 (reent, the FILE, fmt, the varargs at sp + 124), then
  * the end 0 written. A 0x90 frame. */
 SFA_FUNC(089F313C, sprintf_r) {
-    c->r[29] -= 0x90;
-    uint32_t sp = c->r[29];
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3);
+    frame_alloc(c, 0x90);
+    uint32_t sp = frame_at(c, 0);
     *W(sp + 124) = ARG(3);
-    *W(sp + 128) = c->r[8];
-    *W(sp + 132) = c->r[9];
-    *W(sp + 136) = c->r[10];
-    *W(sp + 140) = c->r[11];
+    *W(sp + 128) = t0;
+    *W(sp + 132) = t1;
+    *W(sp + 136) = t2;
+    *W(sp + 140) = t3;
     *W(sp + 20) = ARG(1);
     *W(sp + 36) = ARG(1);
     ARG(3) = 0x208;
@@ -472,13 +473,13 @@ SFA_FUNC(089F313C, sprintf_r) {
     ARG(0) = sp + 0x70;
     ARG(1) = ARG(2);
     ARG(2) = ARG(0) + 0xC;
-    *W(sp + 108) = c->r[31];
+    *W(sp + 108) = return_address(c);
     ARG(0) = sp + 0x14;
     call(c, f_089F3FF0, 0x089F3198u);
-    ARG(0) = *W(c->r[29] + 20);
+    ARG(0) = *W(frame_at(c, 20));
     *B(ARG(0)) = 0;
-    c->r[31] = *W(c->r[29] + 108);
-    c->r[29] += 0x90;
+    frame_take_ra(c, 108);
+    frame_free(c, 0x90);
 }
 
 

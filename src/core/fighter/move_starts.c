@@ -8340,27 +8340,28 @@ SFA_FUNC(08917678, f2004_land_e3cc_both_16ec_48) {
 /* (fighter): x (+16) by +96 its way (+11) toward the target x (+100) and +96 down by +104; once it passes
  * the target, +7 one up, x the target, +82 = 0x28 and +96 cleared (leaf). */
 SFA_FUNC(08948AD8, slide_to_100_stop_82_28) {
-    c->r[8] = *B(ARG(0) + 11);
+    uint32_t t0 = get_reg(c, R_T0);
+    t0 = set_reg(c, R_T0, *B(ARG(0) + 11));
     ARG(1) = *W(ARG(0) + 16);
     ARG(3) = *W(ARG(0) + 96);
     ARG(2) = *W(ARG(0) + 100);
-    if (c->r[8] != 0) {
+    if (t0 != 0) {
         ARG(1) += ARG(3);
-        c->r[8] = ARG(2) - ARG(1);
-        c->r[8] = (uint32_t)((int32_t)c->r[8] >> 16);
+        t0 = set_reg(c, R_T0, ARG(2) - ARG(1));
+        t0 = set_reg(c, R_T0, (uint32_t)((int32_t)t0 >> 16));
         *W(ARG(0) + 16) = ARG(1);
-        ARG(1) = (uint32_t)(int32_t)(int16_t)c->r[8];
+        ARG(1) = (uint32_t)(int32_t)(int16_t)t0;
     } else {
         ARG(1) -= ARG(3);
-        c->r[8] = ARG(2) - ARG(1);
-        c->r[8] = (uint32_t)((int32_t)c->r[8] >> 16);
-        c->r[8] = (uint32_t)(int32_t)(int16_t)c->r[8];
+        t0 = set_reg(c, R_T0, ARG(2) - ARG(1));
+        t0 = set_reg(c, R_T0, (uint32_t)((int32_t)t0 >> 16));
+        t0 = set_reg(c, R_T0, (uint32_t)(int32_t)(int16_t)t0);
         *W(ARG(0) + 16) = ARG(1);
-        ARG(1) = c->r[8] ^ 0xFFFF;
+        ARG(1) = t0 ^ 0xFFFF;
         ARG(1) = (uint32_t)(int32_t)(int16_t)ARG(1);
     }
-    c->r[8] = *W(ARG(0) + 104);
-    ARG(3) -= c->r[8];
+    t0 = set_reg(c, R_T0, *W(ARG(0) + 104));
+    ARG(3) -= t0;
     *W(ARG(0) + 96) = ARG(3);
     if ((int32_t)ARG(1) >= 0) return;
     ARG(1) = *B(ARG(0) + 7);
@@ -10482,22 +10483,23 @@ static uint32_t half_abs_below(uint32_t d, int32_t lim) {
  * (8 bytes)) and on a hit 0x0886AAE8 (fighter, target, that row) with r2 = 1; else r2 = 0 (s0..s2 kept,
  * 0x20 frame). */
 SFA_FUNC(088D32F4, grab_check_3bf0_aae8) {
-    c->r[29] -= 0x20;
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
+    frame_alloc(c, 0x20);
     ARG(3) = (uint32_t)S8(ARG(1) + 73);
-    c->r[8] = (uint32_t)S8(0x092E1228u + 14);
-    c->r[9] = (uint32_t)S8(ARG(1) + 135);
-    ARG(3) = c->r[8] | ARG(3);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[17];
-    ARG(3) |= c->r[9];
-    c->r[17] = ARG(0);
-    c->r[16] = ARG(1);
-    *W(c->r[29] + 24) = c->r[18];
-    *W(c->r[29] + 28) = c->r[31];
-    c->r[18] = ARG(2);
+    t0 = set_reg(c, R_T0, (uint32_t)S8(0x092E1228u + 14));
+    t1 = set_reg(c, R_T1, (uint32_t)S8(ARG(1) + 135));
+    ARG(3) = t0 | ARG(3);
+    frame_keep_s(c, 16, 0);
+    frame_keep_s(c, 20, 1);
+    ARG(3) |= t1;
+    gaddr s1 = set_s(c, 1, ARG(0));
+    gaddr s0 = set_s(c, 0, ARG(1));
+    frame_keep_s(c, 24, 2);
+    frame_keep_ra(c, 28);
+    gaddr s2 = set_s(c, 2, ARG(2));
     int ok = ARG(3) == 0;
     if (ok) {
-        ARG(0) = *W(c->r[16] + 256);
+        ARG(0) = *W(s0 + 256);
         ARG(1) = *B(ARG(0));
         if (ARG(1) == 0) ARG(1) = *B(ARG(0) + 1);
         if (ARG(1) == 0) ARG(1) = *B(ARG(0) + 2);
@@ -10505,21 +10507,21 @@ SFA_FUNC(088D32F4, grab_check_3bf0_aae8) {
         if (ok) { ARG(0) = *B(ARG(0) + 3); ok = ARG(0) != 0; }
     }
     if (ok) {
-        ARG(1) = *W(c->r[17] + 224);
-        ARG(3) = *W(c->r[16] + 220);
+        ARG(1) = *W(s1 + 224);
+        ARG(3) = *W(s0 + 220);
         ARG(0) <<= 2;
-        c->r[18] <<= 5;
+        s2 = set_s(c, 2, s2 << (5));
         ARG(0) += ARG(0);
-        c->r[18] = ARG(1) + c->r[18];
+        s2 = set_s(c, 2, ARG(1) + s2);
         ARG(3) += ARG(0);
-        ARG(0) = c->r[17];
-        ARG(1) = c->r[16];
-        ARG(2) = c->r[18]; call(c, f_08873BF0, 0x088D3394u);
+        ARG(0) = s1;
+        ARG(1) = s0;
+        ARG(2) = s2; call(c, f_08873BF0, 0x088D3394u);
         int hit = RESULT != 0;
-        ARG(0) = c->r[17];
+        ARG(0) = s1;
         if (hit) {
-            ARG(1) = c->r[16];
-            ARG(2) = c->r[18]; call(c, f_0886AAE8, 0x088D33A8u);
+            ARG(1) = s0;
+            ARG(2) = s2; call(c, f_0886AAE8, 0x088D33A8u);
             RETURN(1);
         } else {
             RETURN(0);
@@ -10527,11 +10529,11 @@ SFA_FUNC(088D32F4, grab_check_3bf0_aae8) {
     } else {
         RETURN(0);
     }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[18] = *W(c->r[29] + 24);
-    c->r[31] = *W(c->r[29] + 28);
-    c->r[29] += 0x20;
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_s(c, 24, 2);
+    frame_take_ra(c, 28);
+    frame_free(c, 0x20);
 }
 
 /* (fighter): until bit 7 of +75 is set 0x08861848; then with the opponent (+92) within 160 across and

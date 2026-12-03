@@ -410,15 +410,16 @@ SFA_FUNC(0881D1A8, camera_frame) {
  * halves on the first (+18, +98) and as 16.16 words on the other two (+16, +96); the second's y also goes
  * to +124 of 0x092E5F78. */
 SFA_FUNC(0881E260, layers_follow_scroll_3) {
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
     uint32_t a = 0x092E8800u, b = 0x092E88A0u, l = 0x092E8940u;
-    c->r[8] = (uint32_t)S16(0x092E1228u + 74);
+    t0 = set_reg(c, R_T0, (uint32_t)S16(0x092E1228u + 74));
     *H(a + 18) = (uint16_t)((uint32_t)S16(a + 18) + (uint32_t)S16(a + 88));
-    *H(a + 98) = (uint16_t)(0 - ((uint32_t)S16(a + 22) - c->r[8] + (uint32_t)S16(a + 90)));
-    c->r[9] = (uint32_t)S16(b + 90);
+    *H(a + 98) = (uint16_t)(0 - ((uint32_t)S16(a + 22) - t0 + (uint32_t)S16(a + 90)));
+    t1 = set_reg(c, R_T1, (uint32_t)S16(b + 90));
     *W(b + 16) = ((uint32_t)S16(b + 18) + (uint32_t)S16(b + 88)) << 16;
-    *W(b + 96) = (0 - ((uint32_t)S16(b + 22) - c->r[8] + c->r[9])) << 16;
+    *W(b + 96) = (0 - ((uint32_t)S16(b + 22) - t0 + t1)) << 16;
     *W(0x092E5F78u + 124) = *W(b + 96);
-    ARG(3) = (uint32_t)S16(l + 22) - c->r[8];
+    ARG(3) = (uint32_t)S16(l + 22) - t0;
     ARG(2) = ARG(3) + (uint32_t)S16(l + 90);
     *W(l + 16) = ((uint32_t)S16(l + 18) + (uint32_t)S16(l + 88)) << 16;
     ARG(1) = (0 - ARG(2)) << 16;

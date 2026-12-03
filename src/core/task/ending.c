@@ -2375,6 +2375,7 @@ SFA_FUNC(089DD448, look_by_73_1a64_by_k) {
  * and y (+20) the owner's whole parts plus +112 (its way) and +114 and the pair of words for the count
  * at 0x08AB6E1C (leaf). */
 SFA_FUNC(089DD960, ride_owner_by_count_82) {
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2);
     ARG(2) = ARG(0) + 0x52;
     ARG(3) = *B(ARG(2));
     ARG(3) <<= 24;
@@ -2387,22 +2388,22 @@ SFA_FUNC(089DD960, ride_owner_by_count_82) {
     ARG(2) = ARG(3) << 1;
     ARG(3) = ARG(2) << 2;
     ARG(2) = 0x08AB6E1Cu;
-    c->r[8] = *B(ARG(1) + 11);
+    t0 = set_reg(c, R_T0, *B(ARG(1) + 11));
     ARG(3) += ARG(2);
-    *B(ARG(0) + 11) = (uint8_t)c->r[8];
+    *B(ARG(0) + 11) = (uint8_t)t0;
     ARG(2) = (uint32_t)S16(ARG(0) + 112);
-    if (c->r[8] != 0) ARG(2) = 0 - ARG(2);
-    c->r[8] = *W(ARG(1) + 16);
-    c->r[9] = 0xFFFF0000u;
-    c->r[8] &= c->r[9];
+    if (t0 != 0) ARG(2) = 0 - ARG(2);
+    t0 = set_reg(c, R_T0, *W(ARG(1) + 16));
+    t1 = set_reg(c, R_T1, 0xFFFF0000u);
+    t0 = set_reg(c, R_T0, t0 & (t1));
     ARG(2) <<= 16;
-    c->r[10] = *W(ARG(3));
-    ARG(2) = c->r[8] + ARG(2);
-    ARG(2) += c->r[10];
+    t2 = set_reg(c, R_T2, *W(ARG(3)));
+    ARG(2) = t0 + ARG(2);
+    ARG(2) += t2;
     *W(ARG(0) + 16) = ARG(2);
     ARG(1) = *W(ARG(1) + 20);
     ARG(2) = (uint32_t)S16(ARG(0) + 114);
-    ARG(1) &= c->r[9];
+    ARG(1) &= t1;
     ARG(2) <<= 16;
     ARG(3) = *W(ARG(3) + 4);
     ARG(1) += ARG(2);

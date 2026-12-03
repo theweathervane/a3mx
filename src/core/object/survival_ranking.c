@@ -748,18 +748,19 @@ SFA_FUNC(088CA798, cursor_panel_look_d) { cursor_panel_look(c, 10, 64, 0x08A0726
  * cursor (+8) in that row (0x08A3C0FC / 0x08A3C118 / 0x08A3C132 / 0x08A3C14A, the 16-byte entries of
  * 0x08A07628 + 160 * half); drawn by 0x08821424 (ra kept at +16). */
 SFA_FUNC(088CB694, select_portrait_by_cursor) {
+    uint32_t t0 = get_reg(c, R_T0), t2 = get_reg(c, R_T2);
     static const uint32_t rows[4] = { 0x08A3C0FCu, 0x08A3C118u, 0x08A3C132u, 0x08A3C14Au };
-    c->r[29] -= 0x20;
+    frame_alloc(c, 0x20);
     ARG(1) = 0x08E75BA0u;
     ARG(2) = *W(ARG(1) + 12);
     ARG(1) = *W(ARG(1) + 56);
     ARG(1) = (ARG(2) | ARG(1)) & 0x100;
-    *W(c->r[29] + 16) = c->r[31];
+    frame_keep_ra(c, 16);
     if (ARG(1) != 0) {
         ARG(1) = 2;
         *B(ARG(0) + 4) = 2;
-        c->r[31] = *W(c->r[29] + 16);
-        c->r[29] += 0x20;
+        frame_take_ra(c, 16);
+        frame_free(c, 0x20);
         return;
     }
     ARG(1) = 0x08B02E4Cu;
@@ -780,20 +781,20 @@ SFA_FUNC(088CB694, select_portrait_by_cursor) {
         int32_t k = (int32_t)ARG(3);
         if (k >= 0 && k <= 3) {
             uint32_t half = ARG(2) * 160;
-            c->r[8] = ARG(1) + ARG(1) + rows[k];
-            c->r[10] = ((uint32_t)S16(c->r[8]) << 4) + half + 0x08A07628u;
-            c->r[10] = (uint32_t)S8(c->r[10] + 8);
-            ARG(1) = *B(c->r[10] + 0x08ACCC60u) + 0x80;
+            t0 = set_reg(c, R_T0, ARG(1) + ARG(1) + rows[k]);
+            t2 = set_reg(c, R_T2, ((uint32_t)S16(t0) << 4) + half + 0x08A07628u);
+            t2 = set_reg(c, R_T2, (uint32_t)S8(t2 + 8));
+            ARG(1) = *B(t2 + 0x08ACCC60u) + 0x80;
             *H(ARG(0) + 84) = (uint16_t)ARG(1);
-            ARG(1) = ((uint32_t)S16(c->r[8]) << 4) + half + 0x08A07628u;
+            ARG(1) = ((uint32_t)S16(t0) << 4) + half + 0x08A07628u;
             ARG(1) = (uint32_t)S8(ARG(1) + 8);
             ARG(1) = *B(ARG(1) + 0x08ACCC8Au);
             *B(ARG(0) + 11) = (uint8_t)ARG(1);
         }
         call(c, f_08821424, 0x088CB924u);
     }
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    frame_take_ra(c, 16);
+    frame_free(c, 0x20);
 }
 
 

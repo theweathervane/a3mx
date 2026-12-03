@@ -1267,16 +1267,17 @@ void f_0887A10C(Cpu *c);
 /* (fighter, x): 0x0887A10C (fighter, x) when its owner (+92) is in the air (+73 is 1) and rising (+100
  * no less than zero); else 0x08879C8C (fighter, x) (0x20 frame). */
 SFA_FUNC(08879328, by_owner_rising_a10c_or_9c8c) {
-    c->r[29] -= 0x20;
+    uint32_t t0 = get_reg(c, R_T0);
+    frame_alloc(c, 0x20);
     ARG(2) = *W(ARG(0) + 92);
     ARG(3) = ARG(1);
-    c->r[8] = (uint32_t)S8(ARG(2) + 73);
+    t0 = set_reg(c, R_T0, (uint32_t)S8(ARG(2) + 73));
     ARG(1) = ARG(0);
-    c->r[9] = 1;
-    *W(c->r[29] + 16) = c->r[31];
+    set_reg(c, R_T1, 1);
+    frame_keep_ra(c, 16);
     ARG(0) = ARG(3);
     uint32_t back = 0x08879384u;
-    if (c->r[8] == 1) {
+    if (t0 == 1) {
         ARG(2) = *W(ARG(2) + 100);
         int rising = (int32_t)ARG(2) >= 0;
         ARG(2) = ARG(0);
@@ -1299,16 +1300,17 @@ void f_0887A10C(Cpu *c);
 /* (fighter, x): 0x0887A10C (fighter, x) when its owner (+92) is in the air (+73 is 1) with +78 = -1;
  * else 0x08879C8C (fighter, x) (0x20 frame). */
 SFA_FUNC(08879040, by_owner_78_a10c_or_9c8c) {
-    c->r[29] -= 0x20;
+    uint32_t t0 = get_reg(c, R_T0);
+    frame_alloc(c, 0x20);
     ARG(2) = *W(ARG(0) + 92);
     ARG(3) = ARG(1);
-    c->r[8] = (uint32_t)S8(ARG(2) + 73);
+    t0 = set_reg(c, R_T0, (uint32_t)S8(ARG(2) + 73));
     ARG(1) = ARG(0);
-    c->r[9] = 1;
-    *W(c->r[29] + 16) = c->r[31];
+    set_reg(c, R_T1, 1);
+    frame_keep_ra(c, 16);
     ARG(0) = ARG(3);
     uint32_t back = 0x088790A0u;
-    if (c->r[8] == 1) {
+    if (t0 == 1) {
         ARG(2) = (uint32_t)S8(ARG(2) + 78);
         ARG(3) = 0xFFFFFFFFu;
         int other = ARG(2) != 0xFFFFFFFFu;

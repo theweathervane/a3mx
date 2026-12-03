@@ -1207,11 +1207,11 @@ SFA_FUNC(088D9CD0, lobby_match_screen) {
         f_088E3FD0(c);
         if (RESULT != 0) {
             ARG(0) = 0x6D; ARG(1) = 0x7C; ARG(2) = 0x113; ARG(3) = 0x92;
-            c->r[8] = 0xA0800080u; c->r[9] = 0x13;
+            set_reg(c, R_T0, 0xA0800080u); set_reg(c, R_T1, 0x13);
             f_0880E788(c);
-            ARG(0) = 0x08A3E9B3u; ARG(1) = 1; ARG(2) = 0xB0; ARG(3) = 0x6B; c->r[8] = 4;
+            ARG(0) = 0x08A3E9B3u; ARG(1) = 1; ARG(2) = 0xB0; ARG(3) = 0x6B; set_reg(c, R_T0, 4);
             f_088E40D8(c);
-            ARG(0) = picked + 4; ARG(1) = 0x70; ARG(2) = 0x84; ARG(3) = 0; c->r[8] = 0x13;
+            ARG(0) = picked + 4; ARG(1) = 0x70; ARG(2) = 0x84; ARG(3) = 0; set_reg(c, R_T0, 0x13);
             f_088DDC30(c);
         }
         break;
@@ -1373,40 +1373,41 @@ SFA_FUNC(088E516C, entry_by_dd124_or_398c) {
  * its eight bytes (+7 down to +0) copied into the column for it at 0x08B03F49 (seven apart), or into
  * 0x08B03F50 when that is below zero; then the byte = 1 (leaf). */
 SFA_FUNC(088E50E4, copy_entry_column_once) {
-    c->r[10] = 0x09523980u;
-    ARG(1) = *B(c->r[10] + 38);
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3);
+    t2 = set_reg(c, R_T2, 0x09523980u);
+    ARG(1) = *B(t2 + 38);
     if (ARG(1) != 0) return;
     if (ARG(0) == 0) return;
-    ARG(1) = *B(c->r[10] + 37);
+    ARG(1) = *B(t2 + 37);
     ARG(2) = (uint32_t)S8(ARG(0) + 8);
     ARG(1) -= 1;
-    c->r[9] = ARG(1) << 24;
-    c->r[9] = (uint32_t)((int32_t)c->r[9] >> 24);
-    int other = ARG(2) != c->r[9];
+    t1 = set_reg(c, R_T1, ARG(1) << 24);
+    t1 = set_reg(c, R_T1, (uint32_t)((int32_t)t1 >> 24));
+    int other = ARG(2) != t1;
     ARG(1) = 0x08B00000u;
     if (other) return;
-    ARG(2) = c->r[9] + 0x31;
+    ARG(2) = t1 + 0x31;
     ARG(1) += 0x3F18;
     ARG(2) += ARG(1);
     ARG(1) = 0x08B03F50u;
-    c->r[8] = 7;
+    t0 = set_reg(c, R_T0, 7);
     int more;
     do {
-        ARG(3) = c->r[8] + ARG(0);
-        int neg = (int32_t)c->r[9] < 0;
+        ARG(3) = t0 + ARG(0);
+        int neg = (int32_t)t1 < 0;
         ARG(3) = (uint32_t)S8(ARG(3));
         if (neg) {
-            c->r[11] = c->r[8] + ARG(1);
-            *B(c->r[11]) = (uint8_t)ARG(3);
+            t3 = set_reg(c, R_T3, t0 + ARG(1));
+            *B(t3) = (uint8_t)ARG(3);
         } else {
             *B(ARG(2)) = (uint8_t)ARG(3);
         }
-        c->r[8] -= 1;
-        more = (int32_t)c->r[8] >= 0;
+        t0 = set_reg(c, R_T0, t0 - 1);
+        more = (int32_t)t0 >= 0;
         ARG(2) -= 7;
     } while (more);
     ARG(0) = 1;
-    *B(c->r[10] + 38) = 1;
+    *B(t2 + 38) = 1;
 }
 
 

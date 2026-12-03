@@ -271,6 +271,7 @@ SFA_FUNC(0881C82C, stage_floor_bison) {
 /* (mask): the word blocks at 0x092E8A00 cleared by mask bits: bit 0 the first 0x800 words, bit 1 the
  * next 0x800, bit 2 the 0x200 after (leaf). */
 SFA_FUNC(088198F8, clear_word_blocks_by_mask) {
+    uint32_t t0 = get_reg(c, R_T0);
     ARG(1) = ARG(0) & 1;
     ARG(3) = 0;
     if (ARG(1) != 0) {
@@ -280,8 +281,8 @@ SFA_FUNC(088198F8, clear_word_blocks_by_mask) {
         do {
             *W(ARG(2)) = ARG(3);
             ARG(1) += 1;
-            c->r[8] = (int32_t)ARG(1) < 2048;
-            more = c->r[8] != 0;
+            t0 = set_reg(c, R_T0, (int32_t)ARG(1) < 2048);
+            more = t0 != 0;
             ARG(2) += 4;
         } while (more);
     }
@@ -295,8 +296,8 @@ SFA_FUNC(088198F8, clear_word_blocks_by_mask) {
         do {
             *W(ARG(2)) = ARG(3);
             ARG(1) += 1;
-            c->r[8] = (int32_t)ARG(1) < 2048;
-            more = c->r[8] != 0;
+            t0 = set_reg(c, R_T0, (int32_t)ARG(1) < 2048);
+            more = t0 != 0;
             ARG(2) += 4;
         } while (more);
     }

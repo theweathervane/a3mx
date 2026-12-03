@@ -1027,14 +1027,16 @@ SFA_FUNC(0899DC1C, fighter_692_from_be54) { fighter_692_from_s8(c, 0x08A9BE54u, 
 /* (fighter, n): unless its +657 is n already, 0x0880AEA8 (0, the word at +132 of its +416 record,
    0, its +13, 1) (0x30 frame, the return address at +32). */
 SFA_FUNC(08870100, aea8_unless_657) {
+    uint32_t t0 = get_reg(c, R_T0);
     frame_ra_in_at(c, 0x30, 32);
+    t0 = get_reg(c, R_T0);
     ARG(2) = *W(ARG(0) + 416);
     ARG(3) = (uint32_t)(int32_t)(int8_t)ARG(1);
-    c->r[8] = (uint32_t)S8(ARG(0) + 657);
+    t0 = set_reg(c, R_T0, (uint32_t)S8(ARG(0) + 657));
     ARG(1) = *W(ARG(2) + 132);
-    if (c->r[8] != ARG(3)) {
+    if (t0 != ARG(3)) {
         ARG(3) = *B(ARG(0) + 13);
-        ARG(0) = 0; ARG(2) = 0; c->r[8] = 1;
+        ARG(0) = 0; ARG(2) = 0; t0 = set_reg(c, R_T0, 1);
         call(c, f_0880AEA8, 0x08870134u);
     }
     frame_out_at(c, 0x30, 32);
@@ -1273,17 +1275,19 @@ SFA_FUNC(089CA74C, tail_3a64_by_508_56) {
 
 /* (fighter, side): unless its +657 is that side, 0x0880AEA8 (0, its record's +132 + 32 x +376, 0, +13, 1) (0x30 frame). */
 SFA_FUNC(0886F58C, aea8_by_376_unless_side) {
+    uint32_t t0 = get_reg(c, R_T0);
     frame_ra_in_at(c, 0x30, 32);
+    t0 = get_reg(c, R_T0);
     ARG(2) = *W(ARG(0) + 416);
-    c->r[8] = (uint32_t)S8(ARG(0) + 657);
+    t0 = set_reg(c, R_T0, (uint32_t)S8(ARG(0) + 657));
     ARG(3) = (uint32_t)((int32_t)(ARG(1) << 24) >> 24);
     ARG(1) = *W(ARG(2) + 132);
-    if (c->r[8] != ARG(3)) {
+    if (t0 != ARG(3)) {
         ARG(2) = (uint32_t)S8(ARG(0) + 376);
         ARG(3) = *B(ARG(0) + 13);
         ARG(0) = ARG(2) << 5;
         ARG(1) += ARG(0);
-        ARG(0) = 0; ARG(2) = 0; c->r[8] = 1;
+        ARG(0) = 0; ARG(2) = 0; t0 = set_reg(c, R_T0, 1);
         call(c, f_0880AEA8, 0x0886F5CCu);
     }
     frame_out_at(c, 0x30, 32);
@@ -1393,18 +1397,20 @@ SFA_FUNC(0899ABF8, step_2_thrown_b) {
 /* (fighter, side): unless its +657 is that side, 0x0880AEA8 (0, its record's +132 + 32 x +376 + 0xC0,
  * 0, +13 + 2, 1) (0x30 frame). */
 SFA_FUNC(0886F950, aea8_by_376_c0) {
+    uint32_t t0 = get_reg(c, R_T0);
     frame_ra_in_at(c, 0x30, 32);
+    t0 = get_reg(c, R_T0);
     ARG(2) = *W(ARG(0) + 416);
-    c->r[8] = (uint32_t)S8(ARG(0) + 657);
+    t0 = set_reg(c, R_T0, (uint32_t)S8(ARG(0) + 657));
     ARG(3) = (uint32_t)((int32_t)(ARG(1) << 24) >> 24);
     ARG(1) = *W(ARG(2) + 132);
-    if (c->r[8] != ARG(3)) {
+    if (t0 != ARG(3)) {
         ARG(2) = (uint32_t)S8(ARG(0) + 376);
         ARG(3) = *B(ARG(0) + 13);
         ARG(0) = ARG(2) << 5;
         ARG(1) += ARG(0) + 0xC0;
         ARG(3) += 2;
-        ARG(0) = 0; ARG(2) = 0; c->r[8] = 1;
+        ARG(0) = 0; ARG(2) = 0; t0 = set_reg(c, R_T0, 1);
         call(c, f_0880AEA8, 0x0886F998u);
     }
     frame_out_at(c, 0x30, 32);
@@ -1824,19 +1830,21 @@ void f_0880AEA8(Cpu *c);
 /* (fighter, k): unless its +657 is already k, 0x0880AEA8 (0, the picture at its +416's +132 +
  * ((k - 0x24 + 6 * +376 + 1) << 5), 0, its +13, 2) (0x30 frame). */
 SFA_FUNC(0886FBC8, picture_for_k_aea8) {
+    uint32_t t0 = get_reg(c, R_T0);
     frame_ra_in_at(c, 0x30, 32);
+    t0 = get_reg(c, R_T0);
     ARG(2) = *W(ARG(0) + 416);
     ARG(3) = *W(ARG(2) + 132);
     ARG(1) <<= 24;
-    c->r[8] = (uint32_t)S8(ARG(0) + 657);
+    t0 = set_reg(c, R_T0, (uint32_t)S8(ARG(0) + 657));
     ARG(2) = (uint32_t)((int32_t)ARG(1) >> 24);
-    int same = c->r[8] == ARG(2);
+    int same = t0 == ARG(2);
     ARG(1) = ARG(3);
     if (!same) {
         ARG(3) = (uint32_t)S8(ARG(0) + 376);
         ARG(2) -= 0x24;
-        c->r[8] = ARG(3) + ARG(3);
-        ARG(3) += c->r[8];
+        t0 = set_reg(c, R_T0, ARG(3) + ARG(3));
+        ARG(3) += t0;
         ARG(2) &= 0xFFFF;
         ARG(3) += ARG(3);
         ARG(2) = ARG(3) + ARG(2) + 1;
@@ -1846,7 +1854,7 @@ SFA_FUNC(0886FBC8, picture_for_k_aea8) {
         ARG(1) += ARG(2);
         ARG(0) = 0;
         ARG(2) = 0;
-        ARG(4) = 2; call(c, f_0880AEA8, 0x0886FC2Cu);
+        t0 = set_reg(c, R_T0, 2); call(c, f_0880AEA8, 0x0886FC2Cu);
     }
     frame_out_at(c, 0x30, 32);
 }

@@ -1244,40 +1244,44 @@ void f_08869734(Cpu *c);
  * 0x08867C84 (fighter, arg) is set, the counter's +2 goes up and 0x08868208 (counter); else
  * 0x08869734 (fighter, counter). */
 SFA_FUNC(088696A0, keys_or_7c84) {
-    c->r[29] -= 0x20;
-    c->r[8] = *H(ARG(0) + 764);
+    uint32_t t0 = get_reg(c, R_T0);
+    frame_alloc(c, 0x20);
+    t0 = set_reg(c, R_T0, *H(ARG(0) + 764));
     ARG(2) = *H(ARG(2));
-    c->r[8] &= 0x3F0;
-    c->r[8] &= ARG(2);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[17];
-    c->r[17] = ARG(0);
-    c->r[8] &= 0xFFFF;
-    c->r[16] = ARG(1);
-    *W(c->r[29] + 24) = c->r[31];
-    int held = c->r[8] == ARG(2);
+    t0 = set_reg(c, R_T0, t0 & 0x3F0);
+    t0 = set_reg(c, R_T0, t0 & (ARG(2)));
+    frame_keep_s(c, 16, 0);
+    frame_keep_s(c, 20, 1);
+    gaddr s1 = set_s(c, 1, ARG(0));
+    t0 = set_reg(c, R_T0, t0 & 0xFFFF);
+    gaddr s0 = set_s(c, 0, ARG(1));
+    frame_keep_ra(c, 24);
+    int held = t0 == ARG(2);
     ARG(0) = ARG(3);
-    if (held) ARG(1) = c->r[16] + 2;
+    if (held) ARG(1) = s0 + 2;
     else {
         ARG(1) = ARG(0);
-        ARG(0) = c->r[17]; call(c, f_08867C84, 0x088696E0u);
+        ARG(0) = s1; call(c, f_08867C84, 0x088696E0u);
+        t0 = get_reg(c, R_T0);
         int got = RESULT != 0;
-        ARG(1) = c->r[16] + 2;
+        ARG(1) = s0 + 2;
         if (!got) {
-            ARG(0) = c->r[17];
-            ARG(1) = c->r[16]; call(c, f_08869734, 0x088696F4u);
+            ARG(0) = s1;
+            ARG(1) = s0; call(c, f_08869734, 0x088696F4u);
+            t0 = get_reg(c, R_T0);
             goto done;
         }
     }
     ARG(2) = *H(ARG(1)) + 1;
-    ARG(0) = c->r[16];
+    ARG(0) = s0;
     *H(ARG(1)) = (uint16_t)ARG(2);
     call(c, f_08868208, 0x08869720u);
+    t0 = get_reg(c, R_T0);
 done:
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[31] = *W(c->r[29] + 24);
-    c->r[29] += 0x20;
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_ra(c, 24);
+    frame_free(c, 0x20);
 }
 
 

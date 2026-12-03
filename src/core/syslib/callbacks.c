@@ -75,12 +75,13 @@ SFA_FUNC(089E5968, table_5_clear) { ARG(0) = CALLBACKS_SECOND; ARG(1) = 0; ARG(2
 
 /* (six words): an entry of kind 1 in the first table, with the six. */
 SFA_FUNC(089E57D0, table_enter_7_kind1) {
-    c->r[10] = c->r[9]; c->r[9] = c->r[8]; c->r[8] = ARG(3);
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
+    set_reg(c, R_T2, t1); t1 = set_reg(c, R_T1, t0); t0 = set_reg(c, R_T0, ARG(3));
     ARG(3) = ARG(2); ARG(2) = ARG(1); ARG(1) = ARG(0);
     ARG(0) = 1;
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     f_089E5784(c);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 void f_089E5990(Cpu *c);   /* (kind, four words): an entry in the second table */
@@ -144,10 +145,10 @@ SFA_FUNC(089E5990, table_enter_5) { table_enter(c, CALLBACKS_SECOND, 0x14, 5); }
 /* (a): an entry of kind 2 with a in the first table (2, a and five zeros). */
 SFA_FUNC(089E5804, table_enter_7_kind2) {
     uint32_t a = ARG(0);
-    ARG(0) = 2; ARG(1) = a; ARG(2) = 0; ARG(3) = 0; c->r[8] = 0; c->r[9] = 0; c->r[10] = 0;
-    c->r[29] -= 0x30;
+    ARG(0) = 2; ARG(1) = a; ARG(2) = 0; ARG(3) = 0; set_reg(c, R_T0, 0); set_reg(c, R_T1, 0); set_reg(c, R_T2, 0);
+    frame_alloc(c, 0x30);
     f_089E5784(c);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 /* (a): an entry of kind 2 with a in the second table (2, 0, a, 0, 0). */
@@ -191,26 +192,26 @@ void f_089E5838(Cpu *c); void f_089E73F0(Cpu *c); void f_089F0E28(Cpu *c); void 
 SFA_FUNC(089E5838, sound_requests_run) {
     uint32_t sv[5];
     for (int i = 0; i < 4; i++) sv[i] = c->r[16 + i];
-    sv[4] = c->r[31];
+    sv[4] = return_address(c);
     gaddr sp = frame_alloc(c, 0x40);
     for (int i = 0; i < 4; i++) *W(sp + 32 + 4 * (uint32_t)i) = sv[i];
     *W(sp + 48) = sv[4];
-    c->r[17] = 0x7FFFFFFFu; c->r[16] = 0x40000000u;
+    set_s(c, 1, 0x7FFFFFFFu); set_s(c, 0, 0x40000000u);
     gaddr e = 0x09525E10u;
     for (uint32_t i = 0; i < 32; i++, e += 0x1C) {
-        c->r[19] = i; c->r[18] = e;
+        set_s(c, 3, i); set_s(c, 2, e);
         int32_t kind = (int32_t)*W(e);
         if (kind == 1) {
             ARG(0) = *W(e + 4); f_089ECADC(c);
             ARG(3) = 1;
             ARG(0) = *W(e + 4); ARG(1) = *W(e + 8); ARG(2) = *W(e + 12); f_089ECCAC(c);
-            ARG(3) = 0; c->r[8] = 0;
+            ARG(3) = 0; set_reg(c, R_T0, 0);
             ARG(0) = *W(e + 4); ARG(1) = *W(e + 16); ARG(2) = *W(e + 20); f_089ECBF8(c);
             ARG(1) = *W(e + 24);
             ARG(0) = *W(e + 4); f_089ECC5C(c);
-            ARG(3) = 5; c->r[8] = 5; c->r[9] = 1;
+            ARG(3) = 5; set_reg(c, R_T0, 5); set_reg(c, R_T1, 1);
             ARG(0) = *W(e + 4); ARG(1) = 0xF; ARG(2) = 0; f_089ECDC0(c);
-            ARG(3) = 0x40000000u; c->r[8] = 0x40000000u; c->r[9] = 0x7FFFFFFFu;
+            ARG(3) = 0x40000000u; set_reg(c, R_T0, 0x40000000u); set_reg(c, R_T1, 0x7FFFFFFFu);
             ARG(0) = *W(e + 4); ARG(1) = 0xF; ARG(2) = 0x7FFFFFFFu; f_089ECD54(c);
             ARG(0) = *W(e + 4); f_089ECAA0(c);
             ARG(0) = e; ARG(1) = 0; ARG(2) = 0x1C; f_089F3470(c);
@@ -220,7 +221,7 @@ SFA_FUNC(089E5838, sound_requests_run) {
         }
     }
     for (int i = 0; i < 4; i++) c->r[16 + i] = sv[i];
-    c->r[31] = sv[4]; frame_free(c, 0x40);
+    set_return_address(c, sv[4]); frame_free(c, 0x40);
 }
 
 

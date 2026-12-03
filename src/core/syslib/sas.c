@@ -512,18 +512,19 @@ SFA_FUNC(089EC14C, channel_entry_clear) {
 
 /* (ch): channel ch's (under 8) +28 word of the 0x08E72AE4 table (0x4C each), else 0x80440005. */
 SFA_FUNC(089EB0C4, channel_word28) {
+    uint32_t v1 = get_reg(c, R_V1);
     RETURN(0x80440000u);
     ARG(1) = ARG(0) < 8;
-    c->r[3] = 0x80440005u;
+    v1 = set_reg(c, R_V1, 0x80440005u);
     if (ARG(1) != 0) {
         int64_t m = (int64_t)(int32_t)ARG(0) * 0x4C;
         c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
-        c->r[3] = 0x08E72AE4u;
+        v1 = set_reg(c, R_V1, 0x08E72AE4u);
         ARG(1) = c->lo;
-        ARG(0) = ARG(1) + c->r[3];
-        c->r[3] = *W(ARG(0) + 28);
+        ARG(0) = ARG(1) + v1;
+        v1 = set_reg(c, R_V1, *W(ARG(0) + 28));
     }
-    RETURN(c->r[3]);
+    RETURN(v1);
 }
 
 
@@ -531,20 +532,21 @@ SFA_FUNC(089EB0C4, channel_word28) {
 /* (ch): channel ch (under 8) of the 0x08E72AE4 table taken (+28 1) when free: 0, else
  * 0x80440005. */
 SFA_FUNC(089EB7C0, channel_take) {
+    uint32_t v1 = get_reg(c, R_V1);
     RETURN(0x80440000u);
-    c->r[3] = ARG(0) < 8;
+    v1 = set_reg(c, R_V1, ARG(0) < 8);
     ARG(1) = 0x80440005u;
-    if (c->r[3] != 0) {
-        c->r[3] = 0x4C;
+    if (v1 != 0) {
+        v1 = set_reg(c, R_V1, 0x4C);
         int64_t m = (int64_t)(int32_t)ARG(0) * 0x4C;
         c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
         ARG(0) = 0x08E72AE4u;
         ARG(3) = c->lo;
-        c->r[3] = ARG(3) + ARG(0);
-        ARG(2) = *W(c->r[3] + 28);
+        v1 = set_reg(c, R_V1, ARG(3) + ARG(0));
+        ARG(2) = *W(v1 + 28);
         if (ARG(2) == 0) {
             ARG(1) = 0;
-            *W(c->r[3] + 28) = 1;
+            *W(v1 + 28) = 1;
         }
     }
     RETURN(ARG(1));
@@ -670,8 +672,9 @@ SFA_FUNC(089EC1A8, channel_rest_next_70) {
 }
 
 SFA_FUNC(089EC314, channel_rest_next_lo) {
+    uint32_t v1 = get_reg(c, R_V1), t1 = get_reg(c, R_T1);
     RETURN(c->lo);
-    c->r[3] = c->r[3] - c->r[9];
+    v1 = set_reg(c, R_V1, v1 - t1);
     RETURN(RESULT + ARG(0));
     f_089EC0E0(c);
 }
@@ -771,22 +774,24 @@ SFA_FUNC(089EB058, channel_played_get) {
  * 0x089EB334; a taken one sets its 0x08E72D44 twin (+8 a1, +12 a2, taken, the rest cleared) and
  * its own +24's 0x110000; then 0 (0x089EB328). */
 SFA_FUNC(089EB2D0, channel_take_twin) {
-    c->r[9] = 0x4C;
+    uint32_t t0 = get_reg(c, R_T0), t2 = get_reg(c, R_T2), t7 = get_reg(c, R_T7), t8 = get_reg(c, R_T8);
+    set_reg(c, R_T1, 0x4C);
     int64_t m = (int64_t)(int32_t)ARG(0) * 0x4C;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
-    c->r[25] = 0x08E70000u;
+    set_reg(c, R_T9, 0x08E70000u);
     ARG(0) = 0x08E72D44u;
-    c->r[24] = c->lo;
-    ARG(3) = c->r[24] + c->r[8];
-    c->r[15] = *W(ARG(3) + 28);
-    c->r[8] = c->r[24] + ARG(0);
-    if (c->r[15] == 0) { f_089EB334(c); return; }
-    uint32_t t = c->r[8], e = ARG(3);
-    c->r[10] = *W(e + 24);
+    t8 = set_reg(c, R_T8, c->lo);
+    ARG(3) = t8 + t0;
+    t7 = set_reg(c, R_T7, *W(ARG(3) + 28));
+    t0 = set_reg(c, R_T0, t8 + ARG(0));
+    if (t7 == 0) { f_089EB334(c); return; }
+    t0 = get_reg(c, R_T0); t2 = get_reg(c, R_T2);
+    uint32_t t = t0, e = ARG(3);
+    t2 = set_reg(c, R_T2, *W(e + 24));
     RETURN(0x110000);
-    c->r[11] = 1;
+    set_reg(c, R_T3, 1);
     *W(t + 8) = ARG(1);
-    ARG(1) = c->r[10] | 0x110000;
+    ARG(1) = t2 | 0x110000;
     *W(t + 28) = 1;
     *W(t + 12) = ARG(2);
     *W(t + 44) = 0;
@@ -806,31 +811,33 @@ void f_089EB2D0(Cpu *c);
  * channel already open (+0) or stopped (+24's 0x400) is taken through 0x089EB2D0, else
  * 0x80440006. */
 SFA_FUNC(089EB264, channel_take_checked) {
+    uint32_t v1 = get_reg(c, R_V1), t0 = get_reg(c, R_T0), t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3), t5 = get_reg(c, R_T5), t6 = get_reg(c, R_T6);
     RETURN(0x80440000u);
-    c->r[8] = ARG(0) < 8;
-    c->r[3] = ARG(1) < 0x1001;
+    t0 = set_reg(c, R_T0, ARG(0) < 8);
+    v1 = set_reg(c, R_V1, ARG(1) < 0x1001);
     ARG(3) = 0x80440005u;
-    if (c->r[8] == 0) { RETURN(ARG(3)); return; }
-    c->r[9] = 0x80440000u;
-    c->r[8] = ARG(2) < 0x1001;
+    if (t0 == 0) { RETURN(ARG(3)); return; }
+    set_reg(c, R_T1, 0x80440000u);
+    t0 = set_reg(c, R_T0, ARG(2) < 0x1001);
     ARG(3) = 0x8044000Au;
-    if (c->r[3] == 0) { RETURN(ARG(3)); return; }
-    c->r[3] = 0x80440000u;
+    if (v1 == 0) { RETURN(ARG(3)); return; }
+    v1 = set_reg(c, R_V1, 0x80440000u);
     RETURN(0x08E72AE4u);
-    if (c->r[8] == 0) { RETURN(ARG(3)); return; }
-    c->r[8] = 0x4C;
+    if (t0 == 0) { RETURN(ARG(3)); return; }
+    t0 = set_reg(c, R_T0, 0x4C);
     int64_t m = (int64_t)(int32_t)ARG(0) * 0x4C;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
-    c->r[12] = 0x80440000u;
-    c->r[8] = RESULT;
-    c->r[11] = c->lo;
-    c->r[3] = c->r[11] + RESULT;
-    c->r[10] = *W(c->r[3]);
+    set_reg(c, R_T4, 0x80440000u);
+    t0 = set_reg(c, R_T0, RESULT);
+    t3 = set_reg(c, R_T3, c->lo);
+    v1 = set_reg(c, R_V1, t3 + RESULT);
+    t2 = set_reg(c, R_T2, *W(v1));
     ARG(3) = 0x80440006u;
-    if (c->r[10] != 0) { f_089EB2D0(c); return; }
-    c->r[14] = *W(c->r[3] + 24);
-    c->r[13] = c->r[14] & 0x400;
-    if (c->r[13] == 0) { RETURN(ARG(3)); return; }
+    if (t2 != 0) { f_089EB2D0(c); return; }
+    v1 = get_reg(c, R_V1); t5 = get_reg(c, R_T5); t6 = get_reg(c, R_T6);
+    t6 = set_reg(c, R_T6, *W(v1 + 24));
+    t5 = set_reg(c, R_T5, t6 & 0x400);
+    if (t5 == 0) { RETURN(ARG(3)); return; }
     f_089EB2D0(c);
 }
 
@@ -843,22 +850,23 @@ void f_089EAF94(Cpu *c);
 /* (ch, pa, pb): channel ch's +8 / +12 in 32-step units into *pa / *pb (0x089EAF80 / 0x089EAF94
  * / 0x089EAF18): 0, 0x80440005 or 0x8044000A. */
 SFA_FUNC(089EAEAC, channel_steps_pair) {
+    uint32_t v1 = get_reg(c, R_V1), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3);
     RETURN(0x80440000u);
-    c->r[3] = 0x80440005u;
-    if (!(ARG(0) < 8)) { RETURN(c->r[3]); return; }
-    c->r[3] = 0x8044000Au;
-    if (ARG(1) == 0 || ARG(2) == 0) { RETURN(c->r[3]); return; }
+    v1 = set_reg(c, R_V1, 0x80440005u);
+    if (!(ARG(0) < 8)) { RETURN(v1); return; }
+    v1 = set_reg(c, R_V1, 0x8044000Au);
+    if (ARG(1) == 0 || ARG(2) == 0) { RETURN(v1); return; }
     int64_t m = (int64_t)(int32_t)ARG(0) * 0x4C;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
     ARG(3) = 0x08E70000u;
-    c->r[11] = 0x08E72AE4u;
-    c->r[10] = c->lo;
-    c->r[9] = c->r[10] + c->r[11];
-    int32_t v = (int32_t)*W(c->r[9] + 8);
-    c->r[3] = (uint32_t)v;
-    c->r[12] = v < 128;
+    t3 = set_reg(c, R_T3, 0x08E72AE4u);
+    t2 = set_reg(c, R_T2, c->lo);
+    t1 = set_reg(c, R_T1, t2 + t3);
+    int32_t v = (int32_t)*W(t1 + 8);
+    v1 = set_reg(c, R_V1, (uint32_t)v);
+    set_reg(c, R_T4, v < 128);
     if (v <= 0) { f_089EAF94(c); return; }
-    c->r[11] = (uint32_t)(v >> 31);
+    t3 = set_reg(c, R_T3, (uint32_t)(v >> 31));
     if (v < 128) { f_089EAF80(c); return; }
     int32_t w = v - 1;
     *W(ARG(1)) = (uint32_t)((w + (int32_t)((uint32_t)(w >> 31) >> 27)) >> 5);
@@ -917,33 +925,34 @@ void f_089EB3C4(Cpu *c);
 /* (ch): a taken channel ch has its 0x08E72D44 twin's state cleared and +24's 0x120000 set; a free
  * one its own state cleared; then 0 (0x089EB3C4); 0x80440005 for a bad channel. */
 SFA_FUNC(089EB35C, channel_stop) {
+    uint32_t v1 = get_reg(c, R_V1), t0 = get_reg(c, R_T0), t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3);
     ARG(1) = ARG(0);
     RETURN(0x80440000u);
-    c->r[3] = 0x80440005u;
-    if (!(ARG(0) < 8)) { RETURN(c->r[3]); return; }
+    v1 = set_reg(c, R_V1, 0x80440005u);
+    if (!(ARG(0) < 8)) { RETURN(v1); return; }
     int64_t m = (int64_t)(int32_t)ARG(1) * 0x4C;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
-    c->r[8] = 0x08E72AE4u;
+    t0 = set_reg(c, R_T0, 0x08E72AE4u);
     ARG(3) = 0x08E72D44u;
     ARG(2) = c->lo;
-    ARG(1) = ARG(2) + c->r[8];
-    c->r[3] = *W(ARG(1) + 28);
+    ARG(1) = ARG(2) + t0;
+    v1 = set_reg(c, R_V1, *W(ARG(1) + 28));
     ARG(0) = ARG(2) + ARG(3);
     uint32_t e = ARG(1), t = ARG(0);
-    if (c->r[3] == 0) {
+    if (v1 == 0) {
         *W(e + 44) = 0;
         *W(e + 32) = 0;
         *W(e + 48) = 0;
         *W(e + 52) = 0;
         *W(e + 40) = 0;
     } else {
-        c->r[11] = *W(e + 24);
-        c->r[12] = 0x120000;
+        t3 = set_reg(c, R_T3, *W(e + 24));
+        set_reg(c, R_T4, 0x120000);
         *W(t + 44) = 0;
-        c->r[10] = c->r[11] | 0x120000;
+        t2 = set_reg(c, R_T2, t3 | 0x120000);
         *W(t + 28) = 0;
         *W(t + 32) = 0;
-        *W(e + 24) = c->r[10];
+        *W(e + 24) = t2;
         *W(t + 48) = 0;
         *W(t + 52) = 0;
         *W(t + 40) = 0;
@@ -958,45 +967,46 @@ void f_089EB35C(Cpu *c);
 /* (ch, a, b): channel ch's +8 / +12 set from a / b (each under 0x80) scaled by 0x1000 / 127:
  * 0, 0x80440005 or 0x8044000A. */
 SFA_FUNC(089EAE0C, channel_range_scaled) {
-    c->r[9] = ARG(0);
+    uint32_t v1 = get_reg(c, R_V1), t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3), t4 = get_reg(c, R_T4), t6 = get_reg(c, R_T6), t7 = get_reg(c, R_T7), t8 = get_reg(c, R_T8), t9 = get_reg(c, R_T9);
+    t1 = set_reg(c, R_T1, ARG(0));
     RETURN(0x80440000u);
     ARG(0) = ARG(0) < 8;
-    c->r[3] = ARG(1) < 0x80;
+    v1 = set_reg(c, R_V1, ARG(1) < 0x80);
     ARG(3) = 0x80440005u;
     if (ARG(0) == 0) { RETURN(ARG(3)); return; }
-    c->r[8] = 0x80440000u;
+    t0 = set_reg(c, R_T0, 0x80440000u);
     ARG(0) = ARG(2) < 0x80;
     ARG(3) = 0x8044000Au;
-    if (c->r[3] == 0) { RETURN(ARG(3)); return; }
+    if (v1 == 0) { RETURN(ARG(3)); return; }
     RETURN(ARG(1) << 12);
     ARG(2) <<= 12;
-    c->r[10] = 0x80440000u;
-    c->r[3] = 0x81020409u;
-    c->r[8] = (uint32_t)((int32_t)RESULT >> 31);
+    t2 = set_reg(c, R_T2, 0x80440000u);
+    v1 = set_reg(c, R_V1, 0x81020409u);
+    t0 = set_reg(c, R_T0, (uint32_t)((int32_t)RESULT >> 31));
     ARG(1) = (uint32_t)((int32_t)ARG(2) >> 31);
     if (ARG(0) == 0) { RETURN(ARG(3)); return; }
-    int64_t m = (int64_t)(int32_t)ARG(2) * (int32_t)c->r[3];
+    int64_t m = (int64_t)(int32_t)ARG(2) * (int32_t)v1;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
-    c->r[13] = 0x08E70000u;
+    set_reg(c, R_T5, 0x08E70000u);
     ARG(3) = 0;
-    c->r[11] = c->hi;
-    m = (int64_t)(int32_t)RESULT * (int32_t)c->r[3];
+    t3 = set_reg(c, R_T3, c->hi);
+    m = (int64_t)(int32_t)RESULT * (int32_t)v1;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
-    c->r[3] = 0x4C;
-    c->r[10] = c->r[11] + ARG(2);
-    c->r[25] = (uint32_t)((int32_t)c->r[10] >> 6);
-    c->r[11] = c->r[25] - ARG(1);
-    c->r[24] = c->hi;
-    m = (int64_t)(int32_t)c->r[9] * 0x4C;
+    v1 = set_reg(c, R_V1, 0x4C);
+    t2 = set_reg(c, R_T2, t3 + ARG(2));
+    t9 = set_reg(c, R_T9, (uint32_t)((int32_t)t2 >> 6));
+    t3 = set_reg(c, R_T3, t9 - ARG(1));
+    t8 = set_reg(c, R_T8, c->hi);
+    m = (int64_t)(int32_t)t1 * 0x4C;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
-    c->r[15] = c->r[24] + RESULT;
-    c->r[14] = (uint32_t)((int32_t)c->r[15] >> 6);
+    t7 = set_reg(c, R_T7, t8 + RESULT);
+    t6 = set_reg(c, R_T6, (uint32_t)((int32_t)t7 >> 6));
     ARG(1) = 0x08E72AE4u;
-    c->r[9] = c->r[14] - c->r[8];
-    c->r[12] = c->lo;
-    ARG(2) = c->r[12] + ARG(1);
-    *W(ARG(2) + 12) = c->r[11];
-    *W(ARG(2) + 8) = c->r[9];
+    t1 = set_reg(c, R_T1, t6 - t0);
+    t4 = set_reg(c, R_T4, c->lo);
+    ARG(2) = t4 + ARG(1);
+    *W(ARG(2) + 12) = t3;
+    *W(ARG(2) + 8) = t1;
     RETURN(ARG(3));
 }
 
@@ -1029,67 +1039,69 @@ void f_089EB214(Cpu *c);
  * the twin entry's tail 0x089EB214 takes them; else the twin (0x08E72D44) is taken (+28 1, +8 a,
  * +12 b, the rest cleared), +24 gains 0x110000, and 0 is returned by 0x089EB208. */
 SFA_FUNC(089EB0F8, channel_set_levels) {
+    uint32_t v1 = get_reg(c, R_V1), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3), t4 = get_reg(c, R_T4), t5 = get_reg(c, R_T5), t6 = get_reg(c, R_T6), t8 = get_reg(c, R_T8), t9 = get_reg(c, R_T9);
     uint32_t ch = ARG(0), a = ARG(1), b = ARG(2);
     RETURN(0x80440000u);
-    c->r[8] = ch < 8;
-    c->r[3] = a < 0x80;
+    set_reg(c, R_T0, ch < 8);
+    v1 = set_reg(c, R_V1, a < 0x80);
     ARG(3) = 0x80440005u;
     if (ch >= 8) { RETURN(ARG(3)); return; }
-    c->r[9] = 0x80440000u;
-    c->r[8] = b < 0x80;
+    t1 = set_reg(c, R_T1, 0x80440000u);
+    set_reg(c, R_T0, b < 0x80);
     ARG(3) = 0x8044000Au;
     if (a >= 0x80) { RETURN(ARG(3)); return; }
-    c->r[3] = 0x80440000u;
+    v1 = set_reg(c, R_V1, 0x80440000u);
     RETURN(0x08E72AE4u);
     if (b >= 0x80) { RETURN(ARG(3)); return; }
     uint32_t off = ch * 0x4C;
     c->lo = off; c->hi = 0;
-    c->r[12] = 0x80440000u;
-    c->r[8] = 0x08E72AE4u;
-    c->r[11] = off;
+    t4 = set_reg(c, R_T4, 0x80440000u);
+    set_reg(c, R_T0, 0x08E72AE4u);
+    t3 = set_reg(c, R_T3, off);
     uint32_t entry = 0x08E72AE4u + off;
-    c->r[3] = entry;
-    c->r[10] = *W(entry);
+    v1 = set_reg(c, R_V1, entry);
+    t2 = set_reg(c, R_T2, *W(entry));
     ARG(3) = 0x80440006u;
-    if (c->r[10] == 0) {
-        c->r[14] = *W(entry + 24);
-        c->r[13] = c->r[14] & 0x400;
-        if (c->r[13] == 0) { RETURN(ARG(3)); return; }
+    if (t2 == 0) {
+        t6 = set_reg(c, R_T6, *W(entry + 24));
+        t5 = set_reg(c, R_T5, t6 & 0x400);
+        if (t5 == 0) { RETURN(ARG(3)); return; }
     }
     uint32_t a12 = a << 12, b12 = b << 12;
     uint32_t sa = (uint32_t)((int32_t)a12 >> 31), sb = (uint32_t)((int32_t)b12 >> 31);
     const uint32_t magic = 0x81020409u;             /* 1/127 as a high-word multiply */
     uint32_t twin = 0x08E72D44u + off;
-    c->r[11] = a12; c->r[10] = b12;
-    ARG(1) = sa; RETURN(off); c->r[8] = entry;
-    c->r[25] = *W(entry + 28);
-    c->r[24] = sb; ARG(0) = 0x08E72D44u; c->r[13] = magic;
-    ARG(2) = b12; c->r[14] = sa; c->r[15] = sb;
+    t3 = set_reg(c, R_T3, a12); t2 = set_reg(c, R_T2, b12);
+    ARG(1) = sa; RETURN(off); set_reg(c, R_T0, entry);
+    t9 = set_reg(c, R_T9, *W(entry + 28));
+    t8 = set_reg(c, R_T8, sb); ARG(0) = 0x08E72D44u; t5 = set_reg(c, R_T5, magic);
+    ARG(2) = b12; t6 = set_reg(c, R_T6, sa); set_reg(c, R_T7, sb);
     ARG(3) = twin;
-    if (c->r[25] == 0) { f_089EB214(c); return; }
+    if (t9 == 0) { f_089EB214(c); return; }
+    v1 = get_reg(c, R_V1); t1 = get_reg(c, R_T1); t2 = get_reg(c, R_T2); t3 = get_reg(c, R_T3); t4 = get_reg(c, R_T4); t5 = get_reg(c, R_T5); t8 = get_reg(c, R_T8); t9 = get_reg(c, R_T9);
     int64_t m = (int64_t)(int32_t)b12 * (int32_t)magic;
     uint32_t hb = (uint32_t)(m >> 32);
-    c->r[10] = *W(entry + 24);
+    t2 = set_reg(c, R_T2, *W(entry + 24));
     ARG(0) = 1;
     *W(twin + 28) = 1;
     ARG(1) = hb;
     m = (int64_t)(int32_t)a12 * (int32_t)magic;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
-    c->r[3] = hb + b12;
-    RETURN((uint32_t)((int32_t)c->r[3] >> 6));
+    v1 = set_reg(c, R_V1, hb + b12);
+    RETURN((uint32_t)((int32_t)v1 >> 6));
     ARG(2) = RESULT - sb;                         /* b scaled */
     *W(twin + 44) = 0;
-    c->r[25] = c->hi;
-    c->r[13] = c->r[25] + a12;
-    c->r[12] = (uint32_t)((int32_t)c->r[13] >> 6);
-    c->r[11] = 0x110000;
-    c->r[24] = c->r[12] - sa;                       /* a scaled */
-    c->r[9] = c->r[10] | c->r[11];
+    t9 = set_reg(c, R_T9, c->hi);
+    t5 = set_reg(c, R_T5, t9 + a12);
+    t4 = set_reg(c, R_T4, (uint32_t)((int32_t)t5 >> 6));
+    t3 = set_reg(c, R_T3, 0x110000);
+    t8 = set_reg(c, R_T8, t4 - sa);                       /* a scaled */
+    t1 = set_reg(c, R_T1, t2 | t3);
     *W(twin + 32) = 0;
     *W(twin + 48) = 0;
     *W(twin + 52) = 0;
-    *W(entry + 24) = c->r[9];
-    *W(twin + 8) = c->r[24];
+    *W(entry + 24) = t1;
+    *W(twin + 8) = t8;
     *W(twin + 12) = ARG(2);
     *W(twin + 40) = 0;
     f_089EB208(c);
@@ -1365,26 +1377,27 @@ void f_089EB8B4(Cpu *c);
 /* (n): a channel call 0x089EB8B4 for n in 8..0x77 once the library is up (0x08E71C5C 1):
  * 0x80440003 before, 0x80440012 for a bad n. */
 SFA_FUNC(089EB590, channel_call_checked) {
+    uint32_t v1 = get_reg(c, R_V1);
     ARG(2) = 0x08E70000u;
-    c->r[3] = *W(0x08E71C5Cu);
+    v1 = set_reg(c, R_V1, *W(0x08E71C5Cu));
     RETURN(0x80440000u);
-    c->r[29] -= 0x10;
+    frame_alloc(c, 0x10);
     ARG(1) = ARG(0) - 8;
     ARG(3) = 1;
     ARG(2) = 0x80440003u;
-    *W(c->r[29]) = c->r[31];
+    frame_keep_ra(c, 0);
     RETURN(ARG(1) < 0x70);
-    if (c->r[3] == ARG(3)) {
-        c->r[8] = 0x80440000u;
+    if (v1 == ARG(3)) {
+        set_reg(c, R_T0, 0x80440000u);
         ARG(2) = 0x80440012u;
         if (RESULT != 0) {
             call(c, f_089EB8B4, 0x089EB5CCu);
             ARG(2) = RESULT;
         }
     }
-    c->r[31] = *W(c->r[29]);
+    set_return_address(c, *W(frame_at(c, 0)));
     RETURN(ARG(2));
-    c->r[29] += 0x10;
+    frame_free(c, 0x10);
 }
 
 
@@ -1529,22 +1542,23 @@ void hle_sceAudioChangeChannelConfig(Cpu *c);
 /* (mode): the audio output's channel set-up for mode 0..3 (the 0x08E72FB8 table); 0x80440010
  * for another. */
 SFA_FUNC(089EB83C, audio_channel_mode) {
+    uint32_t v1 = get_reg(c, R_V1), t0 = get_reg(c, R_T0);
     uint32_t mode = ARG(0);
-    c->r[3] = 0x08E70000u;
+    v1 = set_reg(c, R_V1, 0x08E70000u);
     ARG(2) = mode << 2;
-    c->r[8] = 0x08E72FB8u;
-    c->r[29] -= 0x10;
-    c->r[3] = ARG(2) + c->r[8];
+    t0 = set_reg(c, R_T0, 0x08E72FB8u);
+    frame_alloc(c, 0x10);
+    v1 = set_reg(c, R_V1, ARG(2) + t0);
     ARG(3) = 0x80440000u;
     ARG(2) = mode < 4;
-    *W(c->r[29]) = c->r[31];
+    frame_keep_ra(c, 0);
     RETURN(0x80440010u);
     if (ARG(2) != 0) {
-        ARG(0) = *W(c->r[3]);
+        ARG(0) = *W(v1);
         call(c, hle_sceAudioChangeChannelConfig, 0x089EB86Cu);
     }
-    c->r[31] = *W(c->r[29]);
-    c->r[29] += 0x10;
+    set_return_address(c, *W(frame_at(c, 0)));
+    frame_free(c, 0x10);
 }
 
 
@@ -1555,48 +1569,50 @@ void hle___sceSasSetSL(Cpu *c);
 
 /* (voice, pause): one voice (0..31) paused or resumed; 0x80420010 for a bad voice. */
 SFA_FUNC(089ECB18, sas_pause_voice) {
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
     ARG(2) = 0x08E70000u;
-    c->r[9] = *W(0x08E73000u);
-    c->r[29] -= 0x10;
-    c->r[3] = 0x80420000u;
-    *W(c->r[29]) = c->r[31];
+    t1 = set_reg(c, R_T1, *W(0x08E73000u));
+    frame_alloc(c, 0x10);
+    set_reg(c, R_V1, 0x80420000u);
+    frame_keep_ra(c, 0);
     ARG(3) = ARG(0);
-    c->r[8] = ARG(0) < 32;
+    t0 = set_reg(c, R_T0, ARG(0) < 32);
     ARG(2) = ARG(1);
     RETURN(0x80420100u);
-    if (c->r[9] != 0) {
+    if (t1 != 0) {
         ARG(1) = 0x08E70000u;
         RETURN(1);
         ARG(0) = 0x08E73040u;
         ARG(1) = RESULT << (ARG(3) & 31);
         ARG(3) = 0x80420000u;
         RETURN(0x80420010u);
-        if (c->r[8] != 0) { call(c, hle___sceSasSetPause, 0x089ECB64u); }
+        if (t0 != 0) { call(c, hle___sceSasSetPause, 0x089ECB64u); }
     }
-    c->r[31] = *W(c->r[29]);
-    c->r[29] += 0x10;
+    set_return_address(c, *W(frame_at(c, 0)));
+    frame_free(c, 0x10);
 }
 
 /* (mask, pause): the voices of the mask paused or resumed. */
 SFA_FUNC(089ECB70, sas_pause_mask) {
+    uint32_t t0 = get_reg(c, R_T0);
     ARG(2) = 0x08E70000u;
-    c->r[8] = *W(0x08E73000u);
+    t0 = set_reg(c, R_T0, *W(0x08E73000u));
     ARG(3) = ARG(0);
-    c->r[29] -= 0x10;
-    c->r[3] = 0x80420000u;
+    frame_alloc(c, 0x10);
+    set_reg(c, R_V1, 0x80420000u);
     RETURN(0x08E70000u);
     ARG(2) = ARG(1);
-    *W(c->r[29]) = c->r[31];
+    frame_keep_ra(c, 0);
     ARG(1) = ARG(3);
     ARG(0) = 0x08E73040u;
     ARG(3) = 0x80420100u;
-    if (c->r[8] != 0) {
+    if (t0 != 0) {
         call(c, hle___sceSasSetPause, 0x089ECBA8u);
         ARG(3) = RESULT;
     }
-    c->r[31] = *W(c->r[29]);
+    set_return_address(c, *W(frame_at(c, 0)));
     RETURN(ARG(3));
-    c->r[29] += 0x10;
+    frame_free(c, 0x10);
 }
 
 /* (): the paused voices (0 before the core is up); 0x089ECBE0 pops the frame. */
@@ -1615,24 +1631,25 @@ SFA_FUNC(089ECBBC, sas_pause_flags) {
 
 /* (voice, level): a voice's sustain level. */
 SFA_FUNC(089ECE2C, sas_set_sustain) {
+    uint32_t t0 = get_reg(c, R_T0);
     ARG(2) = 0x08E70000u;
-    c->r[8] = *W(0x08E73000u);
+    t0 = set_reg(c, R_T0, *W(0x08E73000u));
     ARG(3) = ARG(0);
-    c->r[29] -= 0x10;
-    c->r[3] = 0x80420000u;
+    frame_alloc(c, 0x10);
+    set_reg(c, R_V1, 0x80420000u);
     RETURN(0x08E70000u);
     ARG(2) = ARG(1);
-    *W(c->r[29]) = c->r[31];
+    frame_keep_ra(c, 0);
     ARG(1) = ARG(3);
     ARG(0) = 0x08E73040u;
     ARG(3) = 0x80420100u;
-    if (c->r[8] != 0) {
+    if (t0 != 0) {
         call(c, hle___sceSasSetSL, 0x089ECE64u);
         ARG(3) = RESULT;
     }
-    c->r[31] = *W(c->r[29]);
+    set_return_address(c, *W(frame_at(c, 0)));
     RETURN(ARG(3));
-    c->r[29] += 0x10;
+    frame_free(c, 0x10);
 }
 
 
@@ -1643,98 +1660,102 @@ void hle_sceAudioOutputPanned(Cpu *c);
 /* (ch, left, right): an audio channel's (0..3, the 0x08E72FB8 table) volumes, each up to
  * 0x8000; 0x80440010 / 0x8044000A for bad arguments. */
 SFA_FUNC(089EB458, audio_channel_volume) {
+    uint32_t v1 = get_reg(c, R_V1), t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2);
     uint32_t ch = ARG(0);
-    c->r[29] -= 0x10;
-    c->r[9] = 0x8000;
+    frame_alloc(c, 0x10);
+    t1 = set_reg(c, R_T1, 0x8000);
     RETURN(0x80440000u);
-    c->r[10] = ch < 4;
-    *W(c->r[29]) = c->r[31];
+    t2 = set_reg(c, R_T2, ch < 4);
+    frame_keep_ra(c, 0);
     ARG(3) = 0x80440010u;
-    c->r[8] = c->r[9] < ARG(1);
-    if (c->r[10] != 0) {
-        c->r[10] = 0x80440000u;
-        c->r[9] = c->r[9] < ARG(2);
+    t0 = set_reg(c, R_T0, t1 < ARG(1));
+    if (t2 != 0) {
+        t2 = set_reg(c, R_T2, 0x80440000u);
+        t1 = set_reg(c, R_T1, t1 < ARG(2));
         ARG(3) = 0x8044000Au;
-        if (c->r[8] == 0) {
-            c->r[11] = 0x08E70000u;
+        if (t0 == 0) {
+            set_reg(c, R_T3, 0x08E70000u);
             ARG(3) = ch << 2;
-            c->r[8] = 0x08E72FB8u;
+            t0 = set_reg(c, R_T0, 0x08E72FB8u);
             ARG(0) = 0x80440000u;
-            c->r[3] = ARG(3) + c->r[8];
+            v1 = set_reg(c, R_V1, ARG(3) + t0);
             ARG(3) = 0x8044000Au;
-            if (c->r[9] == 0) {
-                ARG(0) = *W(c->r[3]);
+            if (t1 == 0) {
+                ARG(0) = *W(v1);
                 call(c, hle_sceAudioChangeChannelVolume, 0x089EB4ACu);
                 ARG(3) = RESULT;
             }
         }
     }
-    c->r[31] = *W(c->r[29]);
+    set_return_address(c, *W(frame_at(c, 0)));
     RETURN(ARG(3));
-    c->r[29] += 0x10;
+    frame_free(c, 0x10);
 }
 
 /* (ch, left, right, buffer): an audio channel's panned output, the same checks. */
 SFA_FUNC(089EB4C0, audio_output_panned) {
+    uint32_t v1 = get_reg(c, R_V1), t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3);
     uint32_t ch = ARG(0);
-    c->r[29] -= 0x10;
-    c->r[10] = 0x8000;
+    frame_alloc(c, 0x10);
+    t2 = set_reg(c, R_T2, 0x8000);
     RETURN(0x80440000u);
-    c->r[11] = ch < 4;
-    *W(c->r[29]) = c->r[31];
-    c->r[8] = 0x80440010u;
-    c->r[9] = c->r[10] < ARG(1);
-    if (c->r[11] != 0) {
-        c->r[11] = 0x80440000u;
-        c->r[10] = c->r[10] < ARG(2);
-        c->r[8] = 0x8044000Au;
-        if (c->r[9] == 0) {
-            c->r[12] = 0x08E70000u;
-            c->r[8] = ch << 2;
-            c->r[9] = 0x08E72FB8u;
+    t3 = set_reg(c, R_T3, ch < 4);
+    frame_keep_ra(c, 0);
+    t0 = set_reg(c, R_T0, 0x80440010u);
+    t1 = set_reg(c, R_T1, t2 < ARG(1));
+    if (t3 != 0) {
+        t3 = set_reg(c, R_T3, 0x80440000u);
+        t2 = set_reg(c, R_T2, t2 < ARG(2));
+        t0 = set_reg(c, R_T0, 0x8044000Au);
+        if (t1 == 0) {
+            set_reg(c, R_T4, 0x08E70000u);
+            t0 = set_reg(c, R_T0, ch << 2);
+            t1 = set_reg(c, R_T1, 0x08E72FB8u);
             ARG(0) = 0x80440000u;
-            c->r[3] = c->r[8] + c->r[9];
-            c->r[8] = 0x8044000Au;
-            if (c->r[10] == 0) {
-                ARG(0) = *W(c->r[3]);
+            v1 = set_reg(c, R_V1, t0 + t1);
+            t0 = set_reg(c, R_T0, 0x8044000Au);
+            if (t2 == 0) {
+                ARG(0) = *W(v1);
                 call(c, hle_sceAudioOutputPanned, 0x089EB514u);
-                c->r[8] = RESULT;
+                t0 = get_reg(c, R_T0);
+                t0 = set_reg(c, R_T0, RESULT);
             }
         }
     }
-    c->r[31] = *W(c->r[29]);
-    RETURN(c->r[8]);
-    c->r[29] += 0x10;
+    set_return_address(c, *W(frame_at(c, 0)));
+    RETURN(t0);
+    frame_free(c, 0x10);
 }
 
 /* (samples, buffer, volume): the SAS core mixes `samples` (a non-zero multiple of 64) into the
  * buffer; 0x80420100 before the core is up, 0x80420005 for a bad count. */
 SFA_FUNC(089EC93C, sas_core_mix) {
+    uint32_t v1 = get_reg(c, R_V1), t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
     uint32_t n = ARG(0);
     ARG(3) = 0x08E70000u;
-    c->r[9] = *W(0x08E73000u);
-    c->r[29] -= 0x10;
-    c->r[3] = 0x80420000u;
-    *W(c->r[29]) = c->r[31];
-    c->r[8] = ARG(1);
+    t1 = set_reg(c, R_T1, *W(0x08E73000u));
+    frame_alloc(c, 0x10);
+    v1 = set_reg(c, R_V1, 0x80420000u);
+    frame_keep_ra(c, 0);
+    t0 = set_reg(c, R_T0, ARG(1));
     ARG(3) = ARG(2);
     RETURN(0x80420100u);
-    if (c->r[9] != 0) {
+    if (t1 != 0) {
         ARG(1) = 0x80420000u;
-        c->r[3] = n & 0x3F;
+        v1 = set_reg(c, R_V1, n & 0x3F);
         RETURN(0x80420005u);
         if (n != 0) {
             RETURN(0x08E70000u);
-            ARG(2) = c->r[8];
-            c->r[8] = 0x80420000u;
+            ARG(2) = t0;
+            t0 = set_reg(c, R_T0, 0x80420000u);
             ARG(1) = n;
             ARG(0) = 0x08E73040u;
             RETURN(0x80420005u);
-            if (c->r[3] == 0) { call(c, hle___sceSasCoreWithMix, 0x089EC994u); }
+            if (v1 == 0) { call(c, hle___sceSasCoreWithMix, 0x089EC994u); }
         }
     }
-    c->r[31] = *W(c->r[29]);
-    c->r[29] += 0x10;
+    set_return_address(c, *W(frame_at(c, 0)));
+    frame_free(c, 0x10);
 }
 
 
@@ -1787,8 +1808,10 @@ SFA_FUNC(089EB5E0, sound_thread_stop) {
  * with its id at 0x08E72FA4 and the priority at +8, started with the 12-byte block, a 10 ms
  * wait and the state 0x08E71C5C 3; 0, or 0x80440003 when it fails. A 0x10 frame keeping s0. */
 SFA_FUNC(089EB8B4, sound_thread_start) {
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = c->r[16];
+    gaddr s0 = get_s(c, 0);
+    uint32_t v1 = get_reg(c, R_V1);
+    frame_alloc(c, 0x10);
+    *W(frame_at(c, 0)) = s0;
     uint32_t prio = ARG(0);
     ARG(1) = 0x08A00000u;
     RETURN(0x089F0000u);
@@ -1796,23 +1819,24 @@ SFA_FUNC(089EB8B4, sound_thread_start) {
     ARG(3) = 0x1000;
     ARG(1) = 0x089EB958u;
     ARG(2) = prio;
-    c->r[10] = 0x08E70000u;
-    c->r[8] = 0;
-    c->r[9] = 0;
-    *W(c->r[29] + 4) = c->r[31];
+    set_reg(c, R_T2, 0x08E70000u);
+    set_reg(c, R_T0, 0);
+    set_reg(c, R_T1, 0);
+    frame_keep_ra(c, 4);
     *W(0x08E71C60u) = 0;
     call(c, hle_sceKernelCreateThread, 0x089EB8F0u);
+    v1 = get_reg(c, R_V1);
     const uint32_t blk = 0x08E72FA4u;
     ARG(2) = 0x08E70000u;
-    c->r[3] = 0x80440000u;
+    v1 = set_reg(c, R_V1, 0x80440000u);
     ARG(3) = 0x80440003u;
-    c->r[3] = blk;
+    v1 = set_reg(c, R_V1, blk);
     *W(blk) = RESULT;
     ARG(0) = RESULT;
     ARG(1) = 0xC;
-    ARG(2) = c->r[3];
+    ARG(2) = v1;
     if ((int32_t)RESULT >= 0) {
-        *W(blk + 8) = c->r[16];
+        *W(blk + 8) = s0;
         call(c, hle_sceKernelStartThread, 0x089EB91Cu);
         ARG(2) = 0x80440000u;
         ARG(0) = 0x2710;
@@ -1824,9 +1848,9 @@ SFA_FUNC(089EB8B4, sound_thread_start) {
             ARG(3) = 0;
         }
     }
-    c->r[31] = *W(c->r[29] + 4);
+    frame_take_ra(c, 4);
     RETURN(ARG(3));
-    c->r[29] += 0x10;
+    frame_free(c, 0x10);
 }
 
 

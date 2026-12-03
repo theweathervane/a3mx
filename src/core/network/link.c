@@ -427,7 +427,7 @@ SFA_FUNC(088DFEF4, link_ptp_server_step) {
         f_088DD22C(c);
         gaddr p = RESULT;
         *H(p + 6) = SERVER_PORT;
-        ARG(0) = p; ARG(1) = *H(p + 6); ARG(2) = 0x1000; ARG(3) = 0x30D40u; c->r[8] = 0x32; c->r[9] = 1; c->r[10] = 0;
+        ARG(0) = p; ARG(1) = *H(p + 6); ARG(2) = 0x1000; ARG(3) = 0x30D40u; set_reg(c, R_T0, 0x32); set_reg(c, R_T1, 1); set_reg(c, R_T2, 0);
         hle_sceNetAdhocPtpListen(c);
         r = RESULT;
         if ((int32_t)r < 0) { how = RETRY; break; }
@@ -436,7 +436,7 @@ SFA_FUNC(088DFEF4, link_ptp_server_step) {
     }   /* fall through */
     case 2:
         ARG(0) = addr; ARG(1) = 0; ARG(2) = 0x94; f_089F3470(c);
-        ARG(0) = *W(s); ARG(1) = addr; ARG(2) = port; ARG(3) = 0; ARG(4) = 1; hle_sceNetAdhocPtpAccept(c);
+        ARG(0) = *W(s); ARG(1) = addr; ARG(2) = port; ARG(3) = 0; set_reg(c, R_T0, 1); hle_sceNetAdhocPtpAccept(c);
         r = RESULT;
         if (r == WOULD_BLOCK) {
             r = 0;
@@ -466,7 +466,7 @@ SFA_FUNC(088DFEF4, link_ptp_server_step) {
     case 4:
         *W(word) = SERVER_WORD;
         *W(length) = 4 - (uint32_t)*H(s + 12);
-        ARG(0) = *W(s); ARG(1) = word; ARG(2) = length; ARG(3) = 0; ARG(4) = 1; hle_sceNetAdhocPtpSend(c);
+        ARG(0) = *W(s); ARG(1) = word; ARG(2) = length; ARG(3) = 0; set_reg(c, R_T0, 1); hle_sceNetAdhocPtpSend(c);
         r = RESULT;
         if (r == WOULD_BLOCK) r = 0;
         else if ((int32_t)r < 0) how = RETRY;
@@ -643,8 +643,8 @@ void f_08804ECC(Cpu *c); void f_088E0CC8(Cpu *c); void f_088E0F98(Cpu *c);
    the socket's +4 and given. */
 SFA_FUNC(088DF910, link_send) {
     uint32_t id = ARG(0), data = ARG(1), len = ARG(2), peer = ARG(3);
-    c->r[29] -= 0x40;
-    gaddr length = c->r[29] + 0x20;
+    frame_alloc(c, 0x40);
+    gaddr length = frame_at(c, 0x20);
     *W(length) = len;
     ARG(0) = id; f_088DD2A8(c);
     gaddr s = RESULT;
@@ -655,14 +655,14 @@ SFA_FUNC(088DF910, link_send) {
     else {
         int32_t kind = (int32_t)*W(s + 8);
         if (kind == 1) {
-            ARG(0) = *W(s); ARG(1) = data; ARG(2) = length; ARG(3) = 0; ARG(4) = 1; hle_sceNetAdhocPtpSend(c);
+            ARG(0) = *W(s); ARG(1) = data; ARG(2) = length; ARG(3) = 0; set_reg(c, R_T0, 1); hle_sceNetAdhocPtpSend(c);
             r = RESULT;
         } else if (kind == 2) {
             gaddr mac = EVERYONE;
             if ((int32_t)peer >= 0) { ARG(0) = peer; f_088DD23C(c); mac = RESULT; }
             if (mac == 0) { r = NO_PEER; failed = 1; }
             else {
-                ARG(0) = *W(s); ARG(1) = mac; ARG(2) = *H(mac + 6); ARG(3) = data; c->r[8] = *W(length); c->r[9] = 0; c->r[10] = 1;
+                ARG(0) = *W(s); ARG(1) = mac; ARG(2) = *H(mac + 6); ARG(3) = data; set_reg(c, R_T0, *W(length)); set_reg(c, R_T1, 0); set_reg(c, R_T2, 1);
                 hle_sceNetAdhocPdpSend(c);
                 r = RESULT;
             }
@@ -674,7 +674,7 @@ SFA_FUNC(088DF910, link_send) {
         }
     }
     if (failed) *W(s + 4) = r;
-    c->r[29] += 0x40;
+    frame_free(c, 0x40);
     RETURN(r);
 }
 

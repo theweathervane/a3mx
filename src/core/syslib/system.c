@@ -155,53 +155,59 @@ void f_088082D0(Cpu *c); void f_0887C6E4(Cpu *c); void f_089E6050(Cpu *c); void 
    at 0x08A03788 is 1 while the file is open. Returns the module's number. A 0xE0 frame keeping
    s0..s6, with the path at +32 and the start's answer at +160. */
 SFA_FUNC(088082D0, module_load_start) {
-    uint32_t sv[7], ra = c->r[31];
+    gaddr s6 = get_s(c, 6);
+    gaddr s5 = get_s(c, 5);
+    gaddr s3 = get_s(c, 3);
+    gaddr s2 = get_s(c, 2);
+    gaddr s1 = get_s(c, 1);
+    gaddr s0 = get_s(c, 0);
+    uint32_t sv[7], ra = return_address(c);
     for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];
     gaddr sp = frame_alloc(c, 0xE0);
     *W(sp + 184) = sv[0]; *W(sp + 188) = sv[1]; *W(sp + 204) = sv[5];
-    c->r[16] = ARG(1);
-    c->r[17] = ARG(0);
-    c->r[21] = sp + 0xA4;
+    s0 = set_s(c, 0, ARG(1));
+    s1 = set_s(c, 1, ARG(0));
+    s5 = set_s(c, 5, sp + 0xA4);
     *W(sp + 192) = sv[2];
-    c->r[18] = 0x14;
+    s2 = set_s(c, 2, 0x14);
     *W(sp + 196) = sv[3]; *W(sp + 200) = sv[4]; *W(sp + 208) = sv[6]; *W(sp + 212) = ra;
     ARG(0) = sp + 0xA4; ARG(1) = 0; ARG(2) = 0x14;
     f_089F3470(c);
     *W(sp + 164) = 0x14;
-    *W(sp + 168) = c->r[16];
-    *W(sp + 172) = c->r[16];
-    c->r[20] = 1;
+    *W(sp + 168) = s0;
+    *W(sp + 172) = s0;
+    set_s(c, 4, 1);
     *B(sp + 180) = 0;
-    c->r[19] = sp + 0x20;
+    s3 = set_s(c, 3, sp + 0x20);
     *B(sp + 181) = 1;
-    ARG(0) = sp + 0x20; ARG(2) = c->r[17]; ARG(1) = 0x08A03763u;
+    ARG(0) = sp + 0x20; ARG(2) = s1; ARG(1) = 0x08A03763u;
     f_089F31AC(c);
-    c->r[18] = 0x02000001u;
-    c->r[17] = 0x08A00000u;
+    s2 = set_s(c, 2, 0x02000001u);
+    s1 = set_s(c, 1, 0x08A00000u);
     for (;;) {
         ARG(0) = 0x3E8; hle_sceKernelDelayThread(c);
         hle_sceUmdGetDriveStat(c);
         if ((RESULT & 0x20) == 0) continue;
-        ARG(0) = c->r[19]; ARG(1) = c->r[18]; ARG(2) = 0;
+        ARG(0) = s3; ARG(1) = s2; ARG(2) = 0;
         hle_sceIoOpen(c);
-        c->r[22] = RESULT;
-        if ((int32_t)c->r[22] < 0) continue;
+        s6 = set_s(c, 6, RESULT);
+        if ((int32_t)s6 < 0) continue;
         *W(0x08A03788u) = 1;
-        ARG(0) = c->r[22]; ARG(1) = 0; ARG(2) = c->r[21];
+        ARG(0) = s6; ARG(1) = 0; ARG(2) = s5;
         hle_sceKernelLoadModuleByID(c);
-        c->r[16] = RESULT;
+        s0 = set_s(c, 0, RESULT);
         ARG(3) = sp + 0xA0;
-        if ((int32_t)c->r[16] >= 0) break;
-        ARG(0) = c->r[22]; hle_sceIoClose(c);
+        if ((int32_t)s0 >= 0) break;
+        ARG(0) = s6; hle_sceIoClose(c);
         *W(0x08A03788u) = 0;
     }
-    ARG(0) = c->r[16]; ARG(1) = 0; ARG(2) = 0; c->r[8] = 0;
+    ARG(0) = s0; ARG(1) = 0; ARG(2) = 0; set_reg(c, R_T0, 0);
     hle_sceKernelStartModule(c);
-    ARG(0) = c->r[22]; hle_sceIoClose(c);
+    ARG(0) = s6; hle_sceIoClose(c);
     *W(0x08A03788u) = 0;
-    RETURN(c->r[16]);
+    RETURN(s0);
     for (int i = 0; i < 7; i++) c->r[16 + i] = sv[i];
-    c->r[31] = ra; frame_free(c, 0xE0);
+    set_return_address(c, ra); frame_free(c, 0xE0);
 }
 
 #include "../guest_mem.h"

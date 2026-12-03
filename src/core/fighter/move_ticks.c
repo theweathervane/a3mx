@@ -8847,22 +8847,23 @@ SFA_FUNC(0891B198, b9e0_then_if_77_cdfc) {
 /* (obj): where it will land: its flight (x +16, y +20, speeds +96 / +100, accelerations +104 / +108)
  * run on until y reaches its floor (+132); that x kept at +0x3C0. 1 returned. */
 SFA_FUNC(0893EC18, obj_landing_x) {
-    c->r[11] = *W(ARG(0) + 16);
-    c->r[10] = *W(ARG(0) + 96);
-    c->r[9] = *W(ARG(0) + 20);
-    c->r[8] = *W(ARG(0) + 100);
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3);
+    t3 = set_reg(c, R_T3, *W(ARG(0) + 16));
+    t2 = set_reg(c, R_T2, *W(ARG(0) + 96));
+    t1 = set_reg(c, R_T1, *W(ARG(0) + 20));
+    t0 = set_reg(c, R_T0, *W(ARG(0) + 100));
     ARG(3) = *W(ARG(0) + 104);
     ARG(2) = *W(ARG(0) + 108);
     ARG(1) = (uint32_t)S16(ARG(0) + 132);
     do {
-        c->r[11] += c->r[10];
-        c->r[9] += c->r[8];
-        c->r[10] += ARG(3);
-        RETURN((int32_t)c->r[9] < (int32_t)ARG(1));
-        c->r[8] += ARG(2);
+        t3 = set_reg(c, R_T3, t3 + t2);
+        t1 = set_reg(c, R_T1, t1 + t0);
+        t2 = set_reg(c, R_T2, t2 + (ARG(3)));
+        RETURN((int32_t)t1 < (int32_t)ARG(1));
+        t0 = set_reg(c, R_T0, t0 + (ARG(2)));
     } while (RESULT == 0);
     ARG(0) += 0x3B8;
-    *W(ARG(0) + 8) = c->r[11];
+    *W(ARG(0) + 8) = t3;
 }
 
 /* (fighter): the word for its move (+338) from the table at 0x08A2002C, 12 on when +192 is set and
@@ -15844,34 +15845,35 @@ SFA_FUNC(089C8764, land_36d0_16ec_by_194) {
 /* (fighter, dy): v0 = 1 when y (+22) + dy (+ the box height byte for its frame, unless at steps 1, 0, 5)
  * is below its floor (+132), else 0 (leaf). */
 SFA_FUNC(088D363C, below_floor_by_frame) {
-    c->r[8] = *B(ARG(0) + 4);
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
+    t0 = set_reg(c, R_T0, *B(ARG(0) + 4));
     ARG(3) = ARG(1) << 16;
     ARG(2) = (uint32_t)S16(ARG(0) + 22);
     ARG(3) = (uint32_t)((int32_t)ARG(3) >> 16);
     RETURN(1);
     ARG(1) = (uint32_t)S16(ARG(0) + 132);
-    int box = c->r[8] != RESULT;
+    int box = t0 != RESULT;
     if (!box) {
-        c->r[8] = *B(ARG(0) + 5);
-        box = c->r[8] != 0;
+        t0 = set_reg(c, R_T0, *B(ARG(0) + 5));
+        box = t0 != 0;
         if (!box) {
-            c->r[8] = *B(ARG(0) + 6);
-            c->r[9] = 5;
-            box = c->r[8] != c->r[9];
+            t0 = set_reg(c, R_T0, *B(ARG(0) + 6));
+            t1 = set_reg(c, R_T1, 5);
+            box = t0 != t1;
         }
     }
     if (!box) {
         ARG(3) = ARG(2) + ARG(3);
         ARG(3) = (int32_t)ARG(3) < (int32_t)ARG(1);
     } else {
-        c->r[8] = *W(ARG(0) + 28);
+        t0 = set_reg(c, R_T0, *W(ARG(0) + 28));
         ARG(0) = *W(ARG(0) + 416);
-        c->r[8] = *H(c->r[8] + 8);
+        t0 = set_reg(c, R_T0, *H(t0 + 8));
         ARG(0) = *W(ARG(0) + 16);
-        c->r[9] = c->r[8] + c->r[8];
-        c->r[8] = c->r[8] + c->r[9];
-        c->r[8] <<= 2;
-        ARG(0) += c->r[8];
+        t1 = set_reg(c, R_T1, t0 + t0);
+        t0 = set_reg(c, R_T0, t0 + t1);
+        t0 = set_reg(c, R_T0, t0 << 2);
+        ARG(0) += t0;
         ARG(0) = *B(ARG(0) + 3);
         ARG(0) += ARG(3);
         ARG(0) = (uint32_t)(int32_t)(int16_t)ARG(0);
@@ -17922,24 +17924,25 @@ SFA_FUNC(089344C0, by_77_spawn_3b_ahead) {
  * neither bit 6 nor 7 set) to the script entry (+8, 12 bytes each in the opponent's block's (+416) +16
  * list) there, 1 when that has +1 set, else 0 (leaf). */
 SFA_FUNC(089B47B4, script_flag_ahead) {
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
     ARG(2) = (uint32_t)((int32_t)(ARG(1) << 16) >> 16);
     ARG(1) = *W(ARG(0) + 92);
     ARG(0) = *W(ARG(1) + 296);
     ARG(3) = *B(ARG(0) + 1);
     RETURN(1);
     if (ARG(3) != 0) return;
-    c->r[9] = ARG(1);
-    ARG(3) = *W(c->r[9] + 28);
-    c->r[8] = (uint32_t)S8(c->r[9] + 74);
+    t1 = set_reg(c, R_T1, ARG(1));
+    ARG(3) = *W(t1 + 28);
+    t0 = set_reg(c, R_T0, (uint32_t)S8(t1 + 74));
     ARG(1) = ARG(0);
-    ARG(0) = ARG(2) - c->r[8];
-    c->r[8] = (uint32_t)((int32_t)(ARG(0) << 16) >> 16);
+    ARG(0) = ARG(2) - t0;
+    t0 = set_reg(c, R_T0, (uint32_t)((int32_t)(ARG(0) << 16) >> 16));
     ARG(0) = (uint32_t)S8(ARG(3) + 1);
-    ARG(2) = *W(c->r[9] + 416);
+    ARG(2) = *W(t1 + 416);
     ARG(0) &= 0xC0;
     for (;;) {
-        if (ARG(0) != 0) c->r[8] = 0;
-        if ((int32_t)c->r[8] <= 0) break;
+        if (ARG(0) != 0) t0 = set_reg(c, R_T0, 0);
+        if ((int32_t)t0 <= 0) break;
         ARG(0) = (uint32_t)S16(ARG(3) + 6);
         ARG(1) = ARG(0) << 3;
         ARG(1) = ARG(0) + ARG(1);
@@ -17947,14 +17950,14 @@ SFA_FUNC(089B47B4, script_flag_ahead) {
         ARG(3) += ARG(0);
         ARG(0) = *H(ARG(3) + 8);
         ARG(1) = *W(ARG(2) + 16);
-        c->r[9] = ARG(0) + ARG(0);
-        ARG(0) += c->r[9];
-        c->r[9] = *B(ARG(3));
+        t1 = set_reg(c, R_T1, ARG(0) + ARG(0));
+        ARG(0) += t1;
+        t1 = set_reg(c, R_T1, *B(ARG(3)));
         ARG(0) <<= 2;
         ARG(1) += ARG(0);
-        c->r[8] -= c->r[9];
+        t0 = set_reg(c, R_T0, t0 - (t1));
         ARG(0) = (uint32_t)S8(ARG(3) + 1);
-        c->r[8] = (uint32_t)((int32_t)(c->r[8] << 16) >> 16);
+        t0 = set_reg(c, R_T0, (uint32_t)((int32_t)(t0 << 16) >> 16));
         ARG(0) &= 0xC0;
     }
     ARG(0) = *B(ARG(1) + 1);
@@ -20439,44 +20442,50 @@ SFA_FUNC(089347E4, start_move_by_070c_290) {
  * air (+696 = 1) (0xC, 0x3D, 0) and 0x26; then the move base + side by 0x08861674 (s0..s2 kept, 0x20
  * frame). */
 SFA_FUNC(0897B3F4, start_triple_3fa8_by_192) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(1) = (uint32_t)S8(c->r[16] + 697);
-    *B(c->r[16] + 7) = (uint8_t)(*B(c->r[16] + 7) + 1);
-    *W(c->r[29] + 24) = c->r[18];
-    c->r[18] = 1;
-    *B(c->r[16] + 11) = (uint8_t)ARG(1);
-    *B(c->r[16] + 235) = 1;
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 28) = c->r[31];
-    ARG(0) = c->r[16]; call(c, f_08863114, 0x0897B430u);
-    ARG(1) = (uint32_t)S8(c->r[16] + 194);
-    ARG(0) = c->r[16]; call(c, f_0886CA2C, 0x0897B43Cu);
-    *B(c->r[16] + 696) = 0;
-    ARG(3) = (uint32_t)S8(c->r[16] + 192);
-    c->r[17] = 0x23;
+    uint32_t t0 = get_reg(c, R_T0);
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 16, 0);
+    gaddr s0 = set_s(c, 0, ARG(0));
+    ARG(1) = (uint32_t)S8(s0 + 697);
+    *B(s0 + 7) = (uint8_t)(*B(s0 + 7) + 1);
+    t0 = get_reg(c, R_T0);
+    frame_keep_s(c, 24, 2);
+    set_s(c, 2, 1);
+    *B(s0 + 11) = (uint8_t)ARG(1);
+    *B(s0 + 235) = 1;
+    frame_keep_s(c, 20, 1);
+    frame_keep_ra(c, 28);
+    ARG(0) = s0; call(c, f_08863114, 0x0897B430u);
+    t0 = get_reg(c, R_T0);
+    ARG(1) = (uint32_t)S8(s0 + 194);
+    ARG(0) = s0; call(c, f_0886CA2C, 0x0897B43Cu);
+    t0 = get_reg(c, R_T0);
+    *B(s0 + 696) = 0;
+    ARG(3) = (uint32_t)S8(s0 + 192);
+    gaddr s1 = set_s(c, 1, 0x23);
     if (ARG(3) != 0) {
-        *B(c->r[16] + 696) = 1;
-        c->r[17] = 0x26;
+        *B(s0 + 696) = 1;
+        s1 = set_s(c, 1, 0x26);
         ARG(3) = 0xC;
-        c->r[8] = 0x3D;
+        t0 = set_reg(c, R_T0, 0x3D);
     } else {
         ARG(3) = 3;
-        c->r[8] = 0x57;
+        t0 = set_reg(c, R_T0, 0x57);
     }
     *W(0x08B03FA8u) = ARG(3);
-    *W(0x08B03FACu) = c->r[8];
+    *W(0x08B03FACu) = t0;
     *W(0x08B03FB0u) = 0;
     ARG(1) = ARG(3);
-    ARG(2) = c->r[8];
+    ARG(2) = t0;
     ARG(3) = 0;
-    ARG(0) = c->r[16]; call(c, f_0897B4FC, 0x0897B4B4u);
-    ARG(1) = (c->r[17] + (uint32_t)S8(c->r[16] + 194)) & 0xFFFF;
-    ARG(0) = c->r[16]; call(c, f_08861674, 0x0897B4C8u);
-    for (int k = 0; k < 3; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
-    c->r[31] = *W(c->r[29] + 28);
-    c->r[29] += 0x20;
+    ARG(0) = s0; call(c, f_0897B4FC, 0x0897B4B4u);
+    t0 = get_reg(c, R_T0);
+    ARG(1) = (s1 + (uint32_t)S8(s0 + 194)) & 0xFFFF;
+    ARG(0) = s0; call(c, f_08861674, 0x0897B4C8u);
+    t0 = get_reg(c, R_T0);
+    for (int k = 0; k < 3; k++) c->r[16 + k] = *W(frame_at(c, 16) + 4 * k);
+    frame_take_ra(c, 28);
+    frame_free(c, 0x20);
 }
 
 /* (fighter): once bit 7 of +75 is set +7 one up, +0x334 the side's byte at 0x08A51572 and the slide
@@ -22367,40 +22376,42 @@ static void piece_axis(Cpu *c, uint32_t v, uint32_t pos, uint32_t v2, uint32_t p
  * position by the frame (0x08E75910's +66 + +59 odd for the second), counts the landing (+4) and
  * frees the piece once the shown axis has landed (s0, s1 and ra kept at +16). */
 SFA_FUNC(08929894, thrown_piece) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(0) = *B(c->r[16] + 5);
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 24) = c->r[31];
-    c->r[17] = *W(c->r[16] + 88);
+    uint32_t t0 = get_reg(c, R_T0);
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 16, 0);
+    gaddr s0 = set_s(c, 0, ARG(0));
+    ARG(0) = *B(s0 + 5);
+    frame_keep_s(c, 20, 1);
+    frame_keep_ra(c, 24);
+    gaddr s1 = set_s(c, 1, *W(s0 + 88));
     if (ARG(0) == 0) {
         ARG(0) = 1;
-        *B(c->r[16] + 5) = (uint8_t)ARG(0);
-        ARG(1) = *B(c->r[16] + 11);
+        *B(s0 + 5) = (uint8_t)ARG(0);
+        ARG(1) = *B(s0 + 11);
         ARG(0) = ARG(1) == 0 ? 0xFFFFFFF2u : 0xE;
-        ARG(1) = (uint32_t)S16(c->r[17] + 18);
-        *H(c->r[16] + 18) = (uint16_t)(ARG(1) + ARG(0));
-        ARG(0) = (uint32_t)S16(c->r[17] + 22);
+        ARG(1) = (uint32_t)S16(s1 + 18);
+        *H(s0 + 18) = (uint16_t)(ARG(1) + ARG(0));
+        ARG(0) = (uint32_t)S16(s1 + 22);
         ARG(1) = 0x08A60000u;
-        *H(c->r[16] + 22) = (uint16_t)(ARG(0) + 0xE);
+        *H(s0 + 22) = (uint16_t)(ARG(0) + 0xE);
         ARG(0) = 0x08A679B8u;
         ARG(1) = *W(ARG(0) + 92);
-        ARG(0) = c->r[16]; call(c, f_0882196C, 0x089298F8u);
+        ARG(0) = s0; call(c, f_0882196C, 0x089298F8u);
+        t0 = get_reg(c, R_T0);
         goto free_piece;
     }
     ARG(1) = 1;
     if (ARG(0) == ARG(1)) {
-        int waiting = S8(c->r[17] + 77) != 0;
+        int waiting = S8(s1 + 77) != 0;
         ARG(0) = 2;
         if (waiting) goto free_piece;
-        *B(c->r[16] + 5) = (uint8_t)ARG(0);
-        *H(c->r[16] + 20) = 0;
-        *H(c->r[16] + 16) = 0;
-        *B(c->r[16] + 7) = 0;
-        ARG(0) = *B(c->r[16] + 11);
-        *B(c->r[16] + 6) = 0;
-        ARG(1) = c->r[16] + 0x60;
+        *B(s0 + 5) = (uint8_t)ARG(0);
+        *H(s0 + 20) = 0;
+        *H(s0 + 16) = 0;
+        *B(s0 + 7) = 0;
+        ARG(0) = *B(s0 + 11);
+        *B(s0 + 6) = 0;
+        ARG(1) = s0 + 0x60;
         if (ARG(0) == 0) {
             ARG(0) = 0xFFFC0000u; *W(ARG(1) + 16) = ARG(0);
             ARG(0) = 0xFFEF0000u; ARG(2) = 0xFFFFFCC0u;
@@ -22424,66 +22435,70 @@ SFA_FUNC(08929894, thrown_piece) {
         *H(ARG(1) + 12) = (uint16_t)ARG(0);
         *H(ARG(1) + 14) = (uint16_t)ARG(0);
         ARG(0) = *W(ARG(1) + 16);
-        ARG(2) = *W(c->r[16] + 16);
+        ARG(2) = *W(s0 + 16);
         ARG(3) = *W(ARG(1) + 20);
         *W(ARG(1) + 16) = ARG(0) + ARG(2);
-        ARG(0) = *W(c->r[16] + 16);
+        ARG(0) = *W(s0 + 16);
         ARG(2) = *W(ARG(1) + 24);
         *W(ARG(1) + 20) = ARG(3) + ARG(0);
-        ARG(0) = *W(c->r[16] + 20);
+        ARG(0) = *W(s0 + 20);
         ARG(3) = 0x340000u;
         ARG(0) = ARG(0) + ARG(2) + ARG(3);
         *W(ARG(1) + 24) = ARG(0);
-        ARG(0) = *W(c->r[16] + 20);
+        ARG(0) = *W(s0 + 20);
         ARG(2) = *W(ARG(1) + 28);
         ARG(3) = 0x4D0000u;
         ARG(0) = ARG(0) + ARG(2) + ARG(3);
         *W(ARG(1) + 28) = ARG(0);
     }
-    ARG(0) = c->r[16]; call(c, f_088219B0, 0x089299F8u);
-    ARG(2) = *B(c->r[16] + 6);
-    ARG(1) = c->r[16] + 0x60;
+    ARG(0) = s0; call(c, f_088219B0, 0x089299F8u);
+    t0 = get_reg(c, R_T0);
+    ARG(2) = *B(s0 + 6);
+    ARG(1) = s0 + 0x60;
     ARG(0) = 0xFF;
     if (ARG(2) == 0) piece_axis(c, 0, 16, 4, 24, 8, 12, 6);
-    ARG(2) = *B(c->r[16] + 7);
+    t0 = get_reg(c, R_T0);
+    ARG(2) = *B(s0 + 7);
     if (ARG(2) == 0) piece_axis(c, 2, 20, 6, 28, 10, 14, 7);
+    t0 = get_reg(c, R_T0);
     ARG(2) = 0x08E75910u;
     ARG(3) = (uint32_t)S8(ARG(2) + 66);
-    c->r[8] = (uint32_t)S8(ARG(2) + 59);
-    ARG(3) = (ARG(3) + c->r[8]) & 1;
-    ARG(2) = *B(c->r[16] + 6);
+    t0 = set_reg(c, R_T0, (uint32_t)S8(ARG(2) + 59));
+    ARG(3) = (ARG(3) + t0) & 1;
+    ARG(2) = *B(s0 + 6);
     if (ARG(3) == 0) {
         ARG(3) = (uint32_t)S16(ARG(1) + 18);
-        c->r[8] = ARG(2) & 0xFF;
-        *H(c->r[16] + 18) = (uint16_t)ARG(3);
+        t0 = set_reg(c, R_T0, ARG(2) & 0xFF);
+        *H(s0 + 18) = (uint16_t)ARG(3);
         ARG(1) = (uint32_t)S16(ARG(1) + 26);
-        ARG(3) = c->r[8] << 16;
-        *H(c->r[16] + 22) = (uint16_t)ARG(1);
+        ARG(3) = t0 << 16;
+        *H(s0 + 22) = (uint16_t)ARG(1);
         ARG(1) = (uint32_t)((int32_t)ARG(3) >> 16);
     } else {
         ARG(3) = (uint32_t)S16(ARG(1) + 22);
-        c->r[8] = *B(c->r[16] + 7);
-        *H(c->r[16] + 18) = (uint16_t)ARG(3);
+        t0 = set_reg(c, R_T0, *B(s0 + 7));
+        *H(s0 + 18) = (uint16_t)ARG(3);
         ARG(1) = (uint32_t)S16(ARG(1) + 30);
-        ARG(3) = c->r[8] & 0xFF;
-        *H(c->r[16] + 22) = (uint16_t)ARG(1);
+        ARG(3) = t0 & 0xFF;
+        *H(s0 + 22) = (uint16_t)ARG(1);
         ARG(1) = (uint32_t)((int32_t)(ARG(3) << 16) >> 16);
     }
     if (ARG(2) == ARG(0)) {
-        ARG(2) = *B(c->r[16] + 7);
+        ARG(2) = *B(s0 + 7);
         if (ARG(2) == ARG(0)) {
-            ARG(0) = *B(c->r[16] + 4) + 1;
-            *B(c->r[16] + 4) = (uint8_t)ARG(0);
+            ARG(0) = *B(s0 + 4) + 1;
+            *B(s0 + 4) = (uint8_t)ARG(0);
         }
     }
     if (ARG(1) != 0) goto out;
 free_piece:
-    ARG(0) = c->r[16]; call(c, f_08821424, 0x08929B78u);
+    ARG(0) = s0; call(c, f_08821424, 0x08929B78u);
+    t0 = get_reg(c, R_T0);
 out:
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[31] = *W(c->r[29] + 24);
-    c->r[29] += 0x20;
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_ra(c, 24);
+    frame_free(c, 0x20);
 }
 
 

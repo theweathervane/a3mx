@@ -3565,16 +3565,17 @@ void f_0882B9BC(Cpu *c);
 /* (rec): its count at +18 one down; unless that reaches zero, it is set back to 2, +5 one up and the
  * three 16-byte entries from +0x40 flip (+10 inverted, +11 doubled). */
 SFA_FUNC(0888695C, count_18_flip_entries) {
+    uint32_t t0 = get_reg(c, R_T0);
     ARG(1) = ARG(0) + 0x12;
     ARG(3) = (uint32_t)S8(ARG(1)) - 1;
-    c->r[8] = ARG(3) << 24;
+    t0 = set_reg(c, R_T0, ARG(3) << 24);
     *B(ARG(1)) = (uint8_t)ARG(3);
-    ARG(3) = (uint32_t)((int32_t)c->r[8] >> 24);
+    ARG(3) = (uint32_t)((int32_t)t0 >> 24);
     int done = ARG(3) == 0;
     ARG(2) = 2;
     if (done) return;
     ARG(3) = *B(ARG(0) + 5) + 1u;
-    c->r[8] = 2;
+    t0 = set_reg(c, R_T0, 2);
     *B(ARG(0) + 5) = (uint8_t)ARG(3);
     *B(ARG(1)) = 2;
     ARG(0) += 0x40;
@@ -3713,31 +3714,32 @@ typedef struct {
  * 0x08A259BC (+16 the index): the second byte to +75, +91 and +107, the first the new timer; a negative
  * timer ends it (+65, +81, +97 and +16 cleared) and answers 0; else answers 1 (0 with +65 clear) (leaf). */
 SFA_FUNC(08886BE8, cycle_by_59bc_pairs) {
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
     ARG(2) = ARG(0) + 0x40;
     ARG(1) = *B(ARG(2) + 1);
     int off = ARG(1) == 0;
     ARG(1) = ARG(0) + 0x12;
     if (off) { RETURN(0); return; }
     ARG(3) = (uint32_t)S8(ARG(1)) - 1;
-    c->r[8] = ARG(3) << 24;
+    t0 = set_reg(c, R_T0, ARG(3) << 24);
     *B(ARG(1)) = (uint8_t)ARG(3);
-    ARG(3) = (uint32_t)((int32_t)c->r[8] >> 24);
+    ARG(3) = (uint32_t)((int32_t)t0 >> 24);
     int keep = (int32_t)ARG(3) >= 0;
     ARG(0) += 0x10;
     if (keep) { RETURN(1); return; }
     ARG(3) = (uint32_t)S8(ARG(0)) << 1;
-    c->r[8] = 0x08A259BCu;
-    ARG(3) = (uint32_t)S8(ARG(3) + c->r[8] + 1);
-    c->r[9] = ARG(2) + 0x10;
+    t0 = set_reg(c, R_T0, 0x08A259BCu);
+    ARG(3) = (uint32_t)S8(ARG(3) + t0 + 1);
+    t1 = set_reg(c, R_T1, ARG(2) + 0x10);
     *B(ARG(2) + 11) = (uint8_t)ARG(3);
-    *B(c->r[9] + 11) = (uint8_t)ARG(3);
-    c->r[9] += 0x10;
-    *B(c->r[9] + 11) = (uint8_t)ARG(3);
+    *B(t1 + 11) = (uint8_t)ARG(3);
+    t1 = set_reg(c, R_T1, t1 + 0x10);
+    *B(t1 + 11) = (uint8_t)ARG(3);
     ARG(3) = (uint32_t)S8(ARG(0));
-    c->r[9] = ARG(3) << 1;
+    t1 = set_reg(c, R_T1, ARG(3) << 1);
     ARG(3) += 1;
     *B(ARG(0)) = (uint8_t)ARG(3);
-    ARG(3) = c->r[9] + c->r[8];
+    ARG(3) = t1 + t0;
     ARG(3) = (uint32_t)S8(ARG(3));
     *B(ARG(1)) = (uint8_t)ARG(3);
     if ((int32_t)ARG(3) >= 0) { RETURN(1); return; }
@@ -3838,6 +3840,7 @@ SFA_FUNC(088B2CC0, fade_136_by_n) {
  * up and +0x12 = -0x60); the two parts from +0x20 move by it along +4 and the three from +0x40 along +2,
  * each 0x10 apart, back when its +10 is negative. */
 SFA_FUNC(08886A6C, parts_step_59ac) {
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
     ARG(1) = ARG(0) + 0x10;
     *B(ARG(1)) = (uint8_t)((uint32_t)S8(ARG(1)) + 1);
     ARG(1) = (uint32_t)S8(ARG(1));
@@ -3846,33 +3849,34 @@ SFA_FUNC(08886A6C, parts_step_59ac) {
     ARG(2) = 1;
     if (ARG(3) == 0) {
         *B(ARG(0) + 5) = (uint8_t)(*B(ARG(0) + 5) + 1);
+        t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
         ARG(1) = ARG(0) + 0x12;
         *B(ARG(1)) = 0xA0;
         ARG(2) = 1;
     }
     ARG(1) = ARG(0) + 0x20;
     do {
-        c->r[9] = (uint32_t)S8(ARG(1) + 10);
-        c->r[8] = (uint32_t)S16(ARG(1) + 4);
-        c->r[8] = (int32_t)c->r[9] < 0 ? c->r[8] - ARG(3) : c->r[8] + ARG(3);
-        *H(ARG(1) + 4) = (uint16_t)c->r[8];
-        c->r[8] = ARG(2) - 1;
-        c->r[9] = ARG(2);
-        ARG(2) = (uint32_t)(int32_t)(int16_t)c->r[8];
+        t1 = set_reg(c, R_T1, (uint32_t)S8(ARG(1) + 10));
+        t0 = set_reg(c, R_T0, (uint32_t)S16(ARG(1) + 4));
+        t0 = set_reg(c, R_T0, (int32_t)t1 < 0 ? t0 - ARG(3) : t0 + ARG(3));
+        *H(ARG(1) + 4) = (uint16_t)t0;
+        t0 = set_reg(c, R_T0, ARG(2) - 1);
+        t1 = set_reg(c, R_T1, ARG(2));
+        ARG(2) = (uint32_t)(int32_t)(int16_t)t0;
         ARG(1) += 0x10;
-    } while (c->r[9] != 0);
+    } while (t1 != 0);
     ARG(2) = 2;
     ARG(1) = ARG(0) + 0x40;
     do {
-        c->r[8] = (uint32_t)S8(ARG(1) + 10);
+        t0 = set_reg(c, R_T0, (uint32_t)S8(ARG(1) + 10));
         ARG(0) = (uint32_t)S16(ARG(1) + 2);
-        ARG(0) = (int32_t)c->r[8] < 0 ? ARG(0) - ARG(3) : ARG(0) + ARG(3);
+        ARG(0) = (int32_t)t0 < 0 ? ARG(0) - ARG(3) : ARG(0) + ARG(3);
         *H(ARG(1) + 2) = (uint16_t)ARG(0);
         ARG(0) = ARG(2) - 1;
-        c->r[8] = ARG(2);
+        t0 = set_reg(c, R_T0, ARG(2));
         ARG(2) = (uint32_t)(int32_t)(int16_t)ARG(0);
         ARG(1) += 0x10;
-    } while (c->r[8] != 0);
+    } while (t0 != 0);
 }
 
 

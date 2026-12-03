@@ -1403,20 +1403,21 @@ SFA_FUNC(08984638, check_366_set_341) {
 /* (obj): x (+16) by +96, +96 sped by +104; once +96 passes the limit +92 (either way), it is set there,
  * the pull +104 turned round and the limit turned round. */
 SFA_FUNC(089CEF6C, slide_bounce_92) {
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
     ARG(1) = *W(ARG(0) + 16);
-    c->r[8] = *W(ARG(0) + 96);
-    c->r[9] = *W(ARG(0) + 104);
-    ARG(1) += c->r[8];
+    t0 = set_reg(c, R_T0, *W(ARG(0) + 96));
+    t1 = set_reg(c, R_T1, *W(ARG(0) + 104));
+    ARG(1) += t0;
     *W(ARG(0) + 16) = ARG(1);
-    c->r[8] += c->r[9];
-    *W(ARG(0) + 96) = c->r[8];
+    t0 = set_reg(c, R_T0, t0 + (t1));
+    *W(ARG(0) + 96) = t0;
     ARG(3) = ARG(0) + 0x58;
     ARG(2) = *W(ARG(3) + 4);
     ARG(1) = ARG(2);
-    if ((int32_t)c->r[9] < 0) { c->r[8] = 0 - c->r[8]; ARG(1) = 0 - ARG(2); }
-    ARG(1) = (int32_t)c->r[8] < (int32_t)ARG(1);
+    if ((int32_t)t1 < 0) { t0 = set_reg(c, R_T0, 0 - t0); ARG(1) = 0 - ARG(2); }
+    ARG(1) = (int32_t)t0 < (int32_t)ARG(1);
     int below = ARG(1) != 0;
-    ARG(1) = 0 - c->r[9];
+    ARG(1) = 0 - t1;
     if (below) return;
     *W(ARG(0) + 96) = ARG(2);
     *W(ARG(0) + 104) = ARG(1);
@@ -1448,24 +1449,25 @@ SFA_FUNC(089D8094, fly_step_slowing_c) {
 /* (obj, t): one fine step of its flight (x +16 and y +20 by +96 and +100 >> 6); every 64th t (t & 0x3F
  * zero) the speeds sped by +104 and +108 and v0 = 1, else v0 = 0. */
 SFA_FUNC(089D84D8, fine_fly_step) {
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2);
     ARG(2) = *W(ARG(0) + 96);
     ARG(3) = *W(ARG(0) + 16);
-    c->r[8] = ARG(1) & 0xFFFF;
-    c->r[9] = (uint32_t)((int32_t)ARG(2) >> 6);
+    t0 = set_reg(c, R_T0, ARG(1) & 0xFFFF);
+    t1 = set_reg(c, R_T1, (uint32_t)((int32_t)ARG(2) >> 6));
     ARG(1) = *W(ARG(0) + 100);
-    c->r[10] = *W(ARG(0) + 20);
-    ARG(3) += c->r[9];
+    t2 = set_reg(c, R_T2, *W(ARG(0) + 20));
+    ARG(3) += t1;
     *W(ARG(0) + 16) = ARG(3);
     ARG(3) = (uint32_t)((int32_t)ARG(1) >> 6);
-    ARG(3) = c->r[10] + ARG(3);
+    ARG(3) = t2 + ARG(3);
     *W(ARG(0) + 20) = ARG(3);
-    ARG(3) = c->r[8] & 0x3F;
+    ARG(3) = t0 & 0x3F;
     if (ARG(3) != 0) { RETURN(0); return; }
     ARG(3) = *W(ARG(0) + 104);
-    c->r[8] = *W(ARG(0) + 108);
+    t0 = set_reg(c, R_T0, *W(ARG(0) + 108));
     ARG(2) += ARG(3);
     *W(ARG(0) + 96) = ARG(2);
-    ARG(1) += c->r[8];
+    ARG(1) += t0;
     *W(ARG(0) + 100) = ARG(1);
     RETURN(1);
 }
@@ -1913,8 +1915,9 @@ void f_089D8C40(Cpu *c);
  * sign of +96); v0 = 0 until it gets there, then x = +112 and the bit cleared (also when it does not
  * move); v0 = 1 (leaf). */
 SFA_FUNC(089CF024, move_x_to_112_bit78) {
-    c->r[8] = (uint32_t)S8(ARG(0) + 78);
-    ARG(1) = c->r[8] & 1;
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
+    t0 = set_reg(c, R_T0, (uint32_t)S8(ARG(0) + 78));
+    ARG(1) = t0 & 1;
     if (ARG(1) == 0) { RETURN(1); return; }
     ARG(1) = *W(ARG(0) + 96);
     ARG(2) = *W(ARG(0) + 104);
@@ -1922,9 +1925,9 @@ SFA_FUNC(089CF024, move_x_to_112_bit78) {
     if (ARG(2) != 0) {
         ARG(3) = (uint32_t)S16(ARG(0) + 18);
         ARG(2) = (uint32_t)S16(ARG(0) + 112);
-        c->r[9] = ARG(1);
+        t1 = set_reg(c, R_T1, ARG(1));
         ARG(1) = ARG(2);
-        if ((int32_t)c->r[9] < 0) {
+        if ((int32_t)t1 < 0) {
             ARG(1) = 0 - ARG(3);
             ARG(3) = ARG(1) << 16;
             ARG(1) = 0 - ARG(2);
@@ -1937,7 +1940,7 @@ SFA_FUNC(089CF024, move_x_to_112_bit78) {
         *H(ARG(0) + 18) = (uint16_t)ARG(2);
     }
     ARG(1) = 0xFFFFFFFEu;
-    ARG(1) = c->r[8] & ARG(1);
+    ARG(1) = t0 & ARG(1);
     *B(ARG(0) + 78) = (uint8_t)ARG(1);
     RETURN(1);
 }
@@ -2017,26 +2020,27 @@ SFA_FUNC(089D7DF4, by_119_15c4_1aa8_handler_68f0) {
  * bit a's +337 of the half at 0x08E7591A is set; else a when bit 0 of b's +424 is set, b when bit 0 of
  * a's +424 is, and otherwise a with the byte at 0x08E759D5 = 0x80 (leaf). */
 SFA_FUNC(088A1790, pick_824_by_mode_424) {
+    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
     ARG(2) = 0x092E0000u;
     ARG(3) = ARG(2) + 0x1228;
     ARG(3) = (uint32_t)S8(ARG(3) + 79);
-    c->r[8] = 4;
-    int mode = ARG(3) == c->r[8];
+    t0 = set_reg(c, R_T0, 4);
+    int mode = ARG(3) == t0;
     ARG(2) = 1;
     if (!mode) {
-        c->r[8] = 5;
-        if (ARG(3) != c->r[8]) { *W(ARG(0) + 824) = 1; return; }
+        t0 = set_reg(c, R_T0, 5);
+        if (ARG(3) != t0) { *W(ARG(0) + 824) = 1; return; }
     }
     ARG(3) = 0x08E75910u;
-    c->r[8] = (uint32_t)S8(ARG(0) + 337);
-    c->r[9] = *H(ARG(3) + 10);
-    c->r[8] = ARG(2) << (c->r[8] & 31);
-    c->r[8] = c->r[9] & c->r[8];
-    if (c->r[8] != 0) { *W(ARG(1) + 824) = 1; *W(ARG(0) + 824) = 0; return; }
-    c->r[8] = (uint32_t)S16(ARG(1) + 424) & 1;
-    if (c->r[8] != 0) { *W(ARG(1) + 824) = 0; *W(ARG(0) + 824) = 1; return; }
-    c->r[8] = (uint32_t)S16(ARG(0) + 424) & 1;
-    int set = c->r[8] != 0;
+    t0 = set_reg(c, R_T0, (uint32_t)S8(ARG(0) + 337));
+    t1 = set_reg(c, R_T1, *H(ARG(3) + 10));
+    t0 = set_reg(c, R_T0, ARG(2) << (t0 & 31));
+    t0 = set_reg(c, R_T0, t1 & t0);
+    if (t0 != 0) { *W(ARG(1) + 824) = 1; *W(ARG(0) + 824) = 0; return; }
+    t0 = set_reg(c, R_T0, (uint32_t)S16(ARG(1) + 424) & 1);
+    if (t0 != 0) { *W(ARG(1) + 824) = 0; *W(ARG(0) + 824) = 1; return; }
+    t0 = set_reg(c, R_T0, (uint32_t)S16(ARG(0) + 424) & 1);
+    int set = t0 != 0;
     if (set) { *W(ARG(1) + 824) = 1; *W(ARG(0) + 824) = 0; return; }
     *B(ARG(3) + 197) = 0x80;
     *W(ARG(1) + 824) = 0;

@@ -6,6 +6,7 @@
  *   - strcmp compares bytes as unsigned and returns their difference, not just the sign.
  */
 #include "../decomp.h"
+#include "frames.h"
 
 static gaddr copy_bytes(gaddr dst, gaddr src, uint32_t count) {
     uint8_t *to = guest_ptr(dst);
@@ -111,18 +112,19 @@ void f_0880986C(Cpu *c); void f_089E6288(Cpu *c); void f_089F8E84(Cpu *c);
        at; with no string that state is cleared and 1 returned.
    A 0x30 frame keeping s0..s5. */
 SFA_FUNC(089F8E84, mbtowc_reent) {
+    uint32_t t0 = get_reg(c, R_T0);
     uint32_t sv[7];
     for (int i = 0; i < 6; i++) sv[i] = c->r[16 + i];
-    sv[6] = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    sv[6] = return_address(c);
+    frame_alloc(c, 0x30);
+    gaddr sp = frame_at(c, 0);
     *W(sp + 20) = sv[0]; *W(sp + 24) = sv[1]; *W(sp + 28) = sv[2]; *W(sp + 32) = sv[3];
     *W(sp + 36) = sv[4]; *W(sp + 40) = sv[5];
-    gaddr r = ARG(0), to = ARG(1), s = ARG(2), state = c->r[8];
+    gaddr r = ARG(0), to = ARG(1), s = ARG(2), state = t0;
     uint32_t n = ARG(3);
-    c->r[21] = s; c->r[16] = r; c->r[17] = to; c->r[18] = s; c->r[19] = n; c->r[20] = state;
+    set_s(c, 5, s); set_s(c, 0, r); set_s(c, 1, to); set_s(c, 2, s); set_s(c, 3, n); set_s(c, 4, state);
     *W(sp + 44) = sv[6];
-    if (to == 0) { to = sp + 0x10; c->r[17] = to; }
+    if (to == 0) { to = sp + 0x10; set_s(c, 1, to); }
     uint32_t answer;
     do {
         if (s != 0 && n == 0) { answer = 0xFFFFFFFFu; break; }
@@ -131,6 +133,7 @@ SFA_FUNC(089F8E84, mbtowc_reent) {
         int plain = locale == 0;
         if (!plain) {
             f_089F351C(c);
+            t0 = get_reg(c, R_T0);
             ARG(0) = (int32_t)RESULT < 2;
             ARG(1) = 0x08A00000u;
             plain = (int32_t)RESULT < 2;
@@ -138,6 +141,7 @@ SFA_FUNC(089F8E84, mbtowc_reent) {
         if (!plain) {
             ARG(0) = *W(r + 52); ARG(1) = 0x08A02D70u;
             f_089F34A4(c);
+            t0 = get_reg(c, R_T0);
             ARG(1) = 0x08A00000u;
             if (RESULT == 0) {
                 if (s == 0) { answer = 0; break; }
@@ -145,7 +149,7 @@ SFA_FUNC(089F8E84, mbtowc_reent) {
                 ARG(0) = (uint32_t)ch;
                 if ((ch >= 129 && ch < 160) || (ch >= 224 && ch < 240)) {
                     int32_t second = *B(s + 1);
-                    c->r[21] = (uint32_t)second;
+                    set_s(c, 5, (uint32_t)second);
                     if (n < 2) { answer = 0xFFFFFFFFu; break; }
                     if ((second >= 64 && second < 127) || (second >= 128 && second < 253)) {
                         ARG(0) = (uint32_t)((ch << 8) + second);
@@ -160,6 +164,7 @@ SFA_FUNC(089F8E84, mbtowc_reent) {
         if (!plain) {
             ARG(0) = *W(r + 52); ARG(1) = 0x08A02D78u;
             f_089F34A4(c);
+            t0 = get_reg(c, R_T0);
             ARG(1) = 0x08A00000u;
             if (RESULT == 0) {
                 if (s == 0) { answer = 0; break; }
@@ -167,7 +172,7 @@ SFA_FUNC(089F8E84, mbtowc_reent) {
                 ARG(0) = (uint32_t)ch;
                 if (ch >= 161 && ch < 255) {
                     int32_t second = *B(s + 1);
-                    c->r[21] = (uint32_t)second;
+                    set_s(c, 5, (uint32_t)second);
                     if (n < 2) { answer = 0xFFFFFFFFu; break; }
                     if (second >= 161 && second < 255) {
                         ARG(0) = (uint32_t)((ch << 8) + second);
@@ -182,6 +187,7 @@ SFA_FUNC(089F8E84, mbtowc_reent) {
         if (!plain) {
             ARG(0) = *W(r + 52); ARG(1) = 0x08A02D80u;
             f_089F34A4(c);
+            t0 = get_reg(c, R_T0);
             if (RESULT == 0) {
                 if (s == 0) { *W(state) = 0; answer = 1; break; }
                 uint32_t st = *W(state) == 0 ? 0 : 3;
@@ -213,11 +219,13 @@ SFA_FUNC(089F8E84, mbtowc_reent) {
                     case 1:
                         *W(state) = 0;
                         *H(to) = (uint16_t)((*B(from) << 8) + *B(from + 1));
+                        t0 = get_reg(c, R_T0);
                         answer = i + 1;
                         break;
                     case 2:
                         *W(state) = 1;
                         *H(to) = (uint16_t)((*B(from) << 8) + *B(from + 1));
+                        t0 = get_reg(c, R_T0);
                         answer = from - s + 2;
                         break;
                     case 3: case 4:
@@ -249,7 +257,7 @@ SFA_FUNC(089F8E84, mbtowc_reent) {
     } while (0);
     RETURN(answer);
     for (int i = 0; i < 6; i++) c->r[16 + i] = sv[i];
-    c->r[31] = sv[6]; c->r[29] += 0x30;
+    set_return_address(c, sv[6]); frame_free(c, 0x30);
 }
 
 

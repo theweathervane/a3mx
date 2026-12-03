@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.281.0
+### For players
+- **The third readability pass at 95.72%:** 3,867 of the 4,040 routines left to rewrite now read without register code; readable code overall 94.05%. Nothing plays or looks different.
+
+### Technical
+- The scratch registers (at, v1, t0 - t9) written as C locals that mirror them (`t0 = set_reg(c, R_T0, x)`, read as `t0`; `get_reg` / `set_reg` and the R_ names in frames.h). The registers end every routine exactly as before, so the split piece after it still finds them: 70 routines that call nothing, and 159 that do, where the local is read again from the register after each call the routine reads it after.
+- Each change passed the strict snapshot test (50 cases, against the baseline); parity identical in 38 scenarios.
+- Left: 173 routines (calls inside conditions, registers kept in loops over the frame, s-registers handed to split pieces); hand rewrites.
+
 ## 0.280.0
 ### For players
 - **SURVIVAL MODE's squares stand level from the first frame:** with ORIGINAL TILES OFF (our lettered tiles, any language) the game's staggered layout no longer shows for a moment as the screen opens. A square in the bottom row also no longer moves up when the cursor reaches it and stays there, which left VARIABILE (the one not yet highlighted) looking out of line. ORIGINAL TILES ON keeps the game's own layout.
