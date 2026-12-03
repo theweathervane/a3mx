@@ -414,8 +414,10 @@ int saves_entry_menu(Cpu *c, uint32_t arg, int after) {
     int tab = (int16_t)RH(GAME_G + 6);
     if ((int16_t)RH(GAME_G + 4) != 0)        /* a page runs */
         return deleting ? delete_page(c, arg, after) : 0;
-    if (after) return 0;
+    /* the page over: the tab put back at once, in the same frame (Dan, 2026-12-03: O out of DELETE showed
+       MANAGE's help box for a frame) */
     if (lit_tab >= 0) { WH(GAME_G + 6, (uint32_t)lit_tab); lit_tab = -1; deleting = 0; return 0; }
+    if (after) return 0;
     if (box_open == BOX_ENTRY) {
         int pick = box_keys(c);
         if (pick < 0) return 1;
@@ -513,6 +515,7 @@ void rt_hold_display(int frames);           /* main.c: the last frame kept on sc
 #define EDIT_STATE   0x09517A78u             /* +858 the ISM-PLUS bits, +868 six words */
 #define REC_ISM_PLUS 37
 #define REC_WORDS    60
+#define REC_EDITED_MARK 58                   /* s8: made or changed in EDIT MODE (chartags.c's icon) */
 #define G_ENTRY      144                     /* s8: the entry last played as */
 #define FILE_OBJ     0x08B01FA3u             /* EDIT MODE's file object: +1 its step, +5 the slot */
 static int edit_entry = -1;                  /* the ENTRY slot EDIT MODE is editing, or -1 (below) */
@@ -622,6 +625,9 @@ int saves_edit_save(Cpu *c, uint32_t m, int after) {
         uint32_t side = (RB(GAME_G + 53) & 1) ? 0x092E3EA0u : 0x092E4338u, block = RW(side + 784);
         WB(block + REC_ISM_PLUS, RB(EDIT_STATE + 858));
         for (uint32_t i = 0; i < 6; i++) WW(block + REC_WORDS + 4 * i, RW(EDIT_STATE + 868 + 4 * i));
+        /* a World Tour character edited stays one (Dan, 2026-12-03): the edit's mark (+58, set by 0x088D4A38
+           as EDIT MODE keeps the stats) as the slot had it */
+        WB(block + REC_EDITED_MARK, RB(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE + REC_EDITED_MARK));
         int origin = entry_link_of(edit_entry);   /* (before the slot changes: an old one is found by its record) */
         memcpy(HOST(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE), HOST(block), REC_SIZE);
         if (wt_listing == SLOTS_ENTRY) memcpy(HOST(WT_RECORDS + (uint32_t)edit_entry * REC_SIZE), HOST(block), REC_SIZE);

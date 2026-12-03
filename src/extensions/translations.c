@@ -414,6 +414,9 @@ int translations_text(Cpu *c, uint32_t a0, int after) {
     /* (ENTRY MODE's list, 0x08A000C8 "DATA" then the number at x 47, " 1" to " 7" from 0x088CF218: the
        number moved to where DATA began) */
     if (c->r[31] == 0x088CF218u && a0 >= 0x08A3C700u && a0 < 0x08A3C800u && FEATURE(SAVES)) { c->r[6] -= 20; return 0; }
+    /* (the save screens' slots: the number, " 1" at x 39 / 40 from 0x0884715C and 0x08845020, moved left
+       into DATA's place, Dan 2026-12-03) */
+    if ((c->r[31] == 0x0884715Cu || c->r[31] == 0x08845020u) && FEATURE(SAVES)) { c->r[6] -= 26; return 0; }
     uint32_t t = translations_string(a0);
     /* ENTRY MODE's list title, CHARACTER DATA with Enhanced saves (saves.c, in place of the 15 letters of
        WORLD TOUR DATA): centred by its own length in English too */

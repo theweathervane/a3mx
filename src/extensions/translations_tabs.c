@@ -30,7 +30,7 @@ int saves_entry_tab_lit(int tab);          /* saves.c: the tab lit while its pag
 #define TEX_W         128
 #define TAB_MAX_W     68                    /* a tab's name at most this wide (grid pixels) */
 /* the middle tabs moved apart a little, so MANAGE (GESTISCI) and DELETE fit side by side */
-static const int nudge[7] = { 0, 0, -5, 5, 0, 0, 0 };
+static const int nudge[7] = { 0, -8, -5, 5, 0, 0, 0 };
 #define ROW_H         8                     /* a name: 5 rows of letter in a 1-pixel outline, a row spare */
 #define TABS          7                     /* the five tabs, then EDIT MODE's SAVE and EXIT */
 #define ENTRY_TABS    5

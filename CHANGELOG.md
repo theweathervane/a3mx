@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.293.3
+### For players
+- **World Tour LOAD and SAVE (and EDIT MODE's SAVE):** the slot numbers sit at the left of their bar, where DATA used to be.
+- **ENTRY MODE:** the VIEW (VEDI) tab moved a little left, so the five tabs are evenly spaced. MANAGE's REMOVE ENTRY asks "Would you like to remove this entry?" (Italian "Vuoi rimuovere questa iscrizione?"). Backing out of DELETE with O no longer shows MANAGE's help box for a frame.
+- **EDIT MODE keeps a World Tour character a World Tour character:** editing and saving one no longer marks it as an EDIT MODE character (globe icon kept).
+
+### Technical
+- src/extensions/translations.c: the save screens' slot number (0x0884715C, 0x08845020) moved 26 left with Enhanced saves.
+- src/extensions/translations_tabs.c: VIEW nudged 8 left. translations_menu.c: entry_mode.ask_delete shown as ask_remove_entry with Enhanced saves (tools/data/pictures.txt, italiano.txt).
+- src/extensions/saves.c: the lit tab put back in the frame the page ends; EDIT MODE's save-back keeps the ENTRY slot's +58 (EDIT MODE mark).
+- Checked: frame dumps (World Tour LOAD, EDIT MODE SAVE, ENTRY tabs, DELETE then O frame by frame); parity save_load, mode_tour, arcade_ending, quit_to_menu, boot_to_menu.
+
 ## 0.293.2
 ### For players
 - Nothing changes in the game or the launcher yet. Once the prebuilt FILTER library (librashader) is published on GitHub, **Get librashader...** in the launcher and the build download it from there instead of compiling it with Rust.

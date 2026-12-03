@@ -455,6 +455,7 @@ static int cap_make(int s, int k) {
         const char *name = captions[k].name;
         if (FEATURE(SAVES) && !strcmp(name, "load") && !strcmp(captions[k].section, "entry_mode")) name = "load_character_data";   /* (no choice: saves.c) */
         if (FEATURE(SAVES) && !strcmp(name, "delete") && !strcmp(captions[k].section, "entry_mode")) name = "delete_character_data";   /* (for good: saves.c) */
+        if (FEATURE(SAVES) && !strcmp(name, "ask_delete") && !strcmp(captions[k].section, "entry_mode")) name = "ask_remove_entry";   /* (MANAGE's REMOVE ENTRY asks it) */
         /* the save screens' slots hold World Tour's and EDIT MODE's characters both: CHARACTER DATA when
            saving (Dan, 2026-12-03; World Tour's LOAD keeps WORLD TOUR DATA) */
         if (FEATURE(SAVES) && !strcmp(captions[k].section, "save_messages") && (!strcmp(name, "msg_039") || !strcmp(name, "msg_066") || !strcmp(name, "msg_067"))) {
