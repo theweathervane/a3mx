@@ -1419,56 +1419,56 @@ void f_088DD380(Cpu *c);
  * 0x08B03F50 and the 7-byte rows of 0x08B03EE0 at round +37 - 1) scored into the 0x08B03F18 rows: a
  * 0x088DD380 result 4 is a win (1 / -1), 5 a loss (-1 / 1) (s0..s7, fp and ra kept at +20, 0x40 frame). */
 SFA_FUNC(088E4CF0, league_score_round) {
-    c->r[29] -= 0x40;
-    for (int k = 0; k < 8; k++) *W(c->r[29] + 20 + 4 * k) = c->r[16 + k];
-    *W(c->r[29] + 52) = c->r[30];
-    *W(c->r[29] + 56) = c->r[31];
-    c->r[16] = ARG(0);
+    frame_alloc(c, 0x40);
+    for (int k = 0; k < 8; k++) *W(frame_at(c, 20) + 4 * k) = get_s(c, k);
+    *W(frame_at(c, 52)) = get_reg(c, R_S8);
+    frame_keep_ra(c, 56);
+    set_s(c, 0, ARG(0));
     call(c, f_088DD114, 0x088E4D24u);
-    c->r[19] = *B(c->r[16] + 37) - 1;
-    c->r[17] = RESULT;
-    if ((int32_t)c->r[17] >= 0) {
-        *W(c->r[29] + 16) = 0x08B03EE0u;
-        c->r[20] = 0x08B03F18u;
-        c->r[18] = c->r[17] * 7 + c->r[19] + c->r[20];
-        c->r[16] = 0x08B03F50u;
-        c->r[30] = 4;
-        c->r[22] = 1;
-        c->r[21] = 0xFFFFFFFFu;
-        c->r[23] = 5;
+    set_s(c, 3, *B(get_s(c, 0) + 37) - 1);
+    set_s(c, 1, RESULT);
+    if ((int32_t)get_s(c, 1) >= 0) {
+        *W(frame_at(c, 16)) = 0x08B03EE0u;
+        set_s(c, 4, 0x08B03F18u);
+        set_s(c, 2, get_s(c, 1) * 7 + get_s(c, 3) + get_s(c, 4));
+        set_s(c, 0, 0x08B03F50u);
+        set_reg(c, R_S8, 4);
+        set_s(c, 6, 1);
+        set_s(c, 5, 0xFFFFFFFFu);
+        set_s(c, 7, 5);
         do {
-            ARG(0) = c->r[17];
+            ARG(0) = get_s(c, 1);
             call(c, f_088DD380, 0x088E4D78u);
-            ARG(1) = (uint32_t)S8(c->r[17] + c->r[16]);
-            ARG(1) = (uint32_t)S8(ARG(1) * 7 + c->r[19] + *W(c->r[29] + 16));
+            ARG(1) = (uint32_t)S8(get_s(c, 1) + get_s(c, 0));
+            ARG(1) = (uint32_t)S8(ARG(1) * 7 + get_s(c, 3) + *W(frame_at(c, 16)));
             ARG(0) = RESULT;
             for (ARG(2) = 7; ; ) {
-                ARG(3) = (uint32_t)S8(ARG(2) + c->r[16]);
+                ARG(3) = (uint32_t)S8(ARG(2) + get_s(c, 0));
                 if (ARG(3) == ARG(1)) break;
                 ARG(2) -= 1;
                 if ((int32_t)ARG(2) < 0) { ARG(2) = 0; break; }
             }
             if (ARG(0) != 0) {
                 ARG(0) = *B(ARG(0) + 2);
-                uint32_t other = ARG(2) * 7 + c->r[19] + c->r[20];
-                if (ARG(0) == c->r[30]) {
-                    *B(c->r[18]) = (uint8_t)c->r[22];
-                    *B(other) = (uint8_t)c->r[21];
-                } else if (ARG(0) == c->r[23]) {
-                    *B(c->r[18]) = (uint8_t)c->r[21];
-                    *B(other) = (uint8_t)c->r[22];
+                uint32_t other = ARG(2) * 7 + get_s(c, 3) + get_s(c, 4);
+                if (ARG(0) == get_reg(c, R_S8)) {
+                    *B(get_s(c, 2)) = (uint8_t)get_s(c, 6);
+                    *B(other) = (uint8_t)get_s(c, 5);
+                } else if (ARG(0) == get_s(c, 7)) {
+                    *B(get_s(c, 2)) = (uint8_t)get_s(c, 5);
+                    *B(other) = (uint8_t)get_s(c, 6);
                 } else {
                     ARG(0) = ARG(2) << 3;
                 }
             }
-            c->r[17] -= 1;
-            c->r[18] -= 7;
-        } while ((int32_t)c->r[17] >= 0);
+            set_s(c, 1, get_s(c, 1) - (1));
+            set_s(c, 2, get_s(c, 2) - (7));
+        } while ((int32_t)get_s(c, 1) >= 0);
     }
-    for (int k = 0; k < 8; k++) c->r[16 + k] = *W(c->r[29] + 20 + 4 * k);
-    c->r[30] = *W(c->r[29] + 52);
-    c->r[31] = *W(c->r[29] + 56);
-    c->r[29] += 0x40;
+    for (int k = 0; k < 8; k++) set_s(c, k, *W(frame_at(c, 20) + 4 * k));
+    set_reg(c, R_S8, *W(frame_at(c, 52)));
+    frame_take_ra(c, 56);
+    frame_free(c, 0x40);
 }
 
 
@@ -1796,25 +1796,25 @@ void f_088E4B08(Cpu *c);
 /* (a): from 0x088DD114's count + 1 up to 7, each slot's 0x088E4B08 (a, n) into 0x088DDDA0 (n,
  * it). */
 SFA_FUNC(088E4C80, slots_from_count) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 24) = c->r[18];
-    *W(c->r[29] + 28) = c->r[31];
-    c->r[16] = ARG(0);
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 16, 0);
+    frame_keep_s(c, 20, 1);
+    frame_keep_s(c, 24, 2);
+    frame_keep_ra(c, 28);
+    set_s(c, 0, ARG(0));
     call(c, f_088DD114, 0x088E4C9Cu);
-    for (c->r[17] = RESULT + 1; (int32_t)c->r[17] < 8; c->r[17]++) {
-        c->r[18] = c->r[17] & 0xFF;
-        ARG(0) = c->r[16]; ARG(1) = c->r[17];
+    for (set_s(c, 1, RESULT + 1); (int32_t)get_s(c, 1) < 8; set_s(c, 1, get_s(c, 1) + 1)) {
+        set_s(c, 2, get_s(c, 1) & 0xFF);
+        ARG(0) = get_s(c, 0); ARG(1) = get_s(c, 1);
         call(c, f_088E4B08, 0x088E4CBCu);
-        ARG(0) = c->r[18]; ARG(1) = RESULT;
+        ARG(0) = get_s(c, 2); ARG(1) = RESULT;
         call(c, f_088DDDA0, 0x088E4CC8u);
     }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[18] = *W(c->r[29] + 24);
-    c->r[31] = *W(c->r[29] + 28);
-    c->r[29] += 0x20;
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_s(c, 24, 2);
+    frame_take_ra(c, 28);
+    frame_free(c, 0x20);
 }
 
 

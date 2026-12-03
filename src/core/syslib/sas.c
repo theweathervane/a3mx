@@ -175,32 +175,32 @@ void f_089ECA14(Cpu *c); void hle___sceSasInit(Cpu *c);
 SFA_FUNC(089EC9A0, sound_core_start) {
     uint32_t a = ARG(0);
     gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 4) = c->r[17];
-    c->r[17] = 0x08E70000u;
+    *W(sp + 4) = get_s(c, 1);
+    set_s(c, 1, 0x08E70000u);
     ARG(2) = *W(SAS_UP);
-    *W(sp + 16) = c->r[31];
+    *W(sp + 16) = return_address(c);
     ARG(1) = a;
-    c->r[3] = 0x80420101u;
-    *W(sp + 12) = c->r[19]; *W(sp + 8) = c->r[18]; *W(sp) = c->r[16];
+    set_reg(c, R_V1, 0x80420101u);
+    *W(sp + 12) = get_s(c, 3); *W(sp + 8) = get_s(c, 2); *W(sp) = get_s(c, 0);
     if (ARG(2) == 0) {
-        c->r[18] = 0x08E70000u;
-        ARG(0) = SAS; ARG(2) = 0x20; ARG(3) = 0; c->r[8] = 0xAC44;
+        set_s(c, 2, 0x08E70000u);
+        ARG(0) = SAS; ARG(2) = 0x20; ARG(3) = 0; ARG(4) = 0xAC44;
         hle___sceSasInit(c);
-        c->r[3] = RESULT;
+        set_reg(c, R_V1, RESULT);
         if (RESULT == 0) {
-            c->r[16] = 0;
-            c->r[19] = c->r[17];
+            set_s(c, 0, 0);
+            set_s(c, 3, get_s(c, 1));
             ARG(0) = 1;
             f_089ECA14(c);
             return;
         }
     }
-    c->r[31] = *W(sp + 16);
-    c->r[19] = *W(sp + 12);
-    c->r[18] = *W(sp + 8);
-    c->r[17] = *W(sp + 4);
-    c->r[16] = *W(sp);
-    RETURN(c->r[3]);
+    set_return_address(c, *W(sp + 16));
+    set_s(c, 3, *W(sp + 12));
+    set_s(c, 2, *W(sp + 8));
+    set_s(c, 1, *W(sp + 4));
+    set_s(c, 0, *W(sp));
+    RETURN(get_reg(c, R_V1));
     frame_free(c, 0x20);
 }
 
@@ -1115,39 +1115,39 @@ SFA_FUNC(089EB0F8, channel_set_levels) {
  * s0..s4. */
 SFA_FUNC(089EBC5C, adpcm_decode_block) {
     gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 16) = c->r[20];
-    *W(sp + 12) = c->r[19];
-    *W(sp + 8) = c->r[18];
-    *W(sp + 4) = c->r[17];
-    *W(sp) = c->r[16];
+    *W(sp + 16) = get_s(c, 4);
+    *W(sp + 12) = get_s(c, 3);
+    *W(sp + 8) = get_s(c, 2);
+    *W(sp + 4) = get_s(c, 1);
+    *W(sp) = get_s(c, 0);
     uint32_t out = ARG(0), in = ARG(1), h1p = ARG(2), h2p = ARG(3);
-    c->r[15] = in; c->r[19] = h1p; c->r[20] = h2p;
+    set_reg(c, R_T7, in); set_s(c, 3, h1p); set_s(c, 4, h2p);
     RETURN(0x08A02878u);
-    c->r[12] = 2;
+    set_reg(c, R_T4, 2);
     uint32_t head = *B(in);
-    c->r[17] = *B(in + 1);
-    c->r[10] = *W(h2p);
-    c->r[9] = *W(h1p);
-    c->r[8] = (uint32_t)((int32_t)head >> 4) + 0x08A02878u;
+    set_s(c, 1, *B(in + 1));
+    set_reg(c, R_T2, *W(h2p));
+    set_reg(c, R_T1, *W(h1p));
+    set_reg(c, R_T0, (uint32_t)((int32_t)head >> 4) + 0x08A02878u);
     ARG(2) = 7;
     ARG(1) = head & 0xF;
-    c->r[14] = (uint32_t)S8(c->r[8] + 5);
-    c->r[13] = (uint32_t)S8(c->r[8]);
-    c->r[3] = 7;
-    if (c->r[17] != 7) {
+    set_reg(c, R_T6, (uint32_t)S8(get_reg(c, R_T0) + 5));
+    set_reg(c, R_T5, (uint32_t)S8(get_reg(c, R_T0)));
+    set_reg(c, R_V1, 7);
+    if (get_s(c, 1) != 7) {
         uint32_t shift = ARG(1);
-        int32_t k0 = (int32_t)c->r[13], k1 = (int32_t)c->r[14];
-        c->r[16] = 14 - shift;
-        c->r[24] = shift + 10;
-        c->r[25] = 0x7FFF;
-        c->r[18] = 0xFFFFFFF0u;
-        int32_t h1 = (int32_t)c->r[9], h2 = (int32_t)c->r[10];
+        int32_t k0 = (int32_t)get_reg(c, R_T5), k1 = (int32_t)get_reg(c, R_T6);
+        set_s(c, 0, 14 - shift);
+        set_reg(c, R_T8, shift + 10);
+        set_reg(c, R_T9, 0x7FFF);
+        set_s(c, 2, 0xFFFFFFF0u);
+        int32_t h1 = (int32_t)get_reg(c, R_T1), h2 = (int32_t)get_reg(c, R_T2);
         int64_t last = 0;
         uint32_t o = out;
         for (int k = 0; k < 14; k++) {
             int32_t b = S8(in + 2 + k);
-            int32_t lo = (int32_t)((uint32_t)b << 28) >> (c->r[24] & 31);
-            int32_t hi = (int32_t)((uint32_t)(b & -16) << (c->r[16] & 31));
+            int32_t lo = (int32_t)((uint32_t)b << 28) >> (get_reg(c, R_T8) & 31);
+            int32_t hi = (int32_t)((uint32_t)(b & -16) << (get_s(c, 0) & 31));
             int32_t s1 = (int32_t)((uint32_t)lo + (uint32_t)(h1 * k0) + (uint32_t)(h2 * k1)) >> 6;
             if (s1 > 0x7FFF) s1 = 0x7FFF;
             if (s1 < -32768) s1 = -32768;
@@ -1162,20 +1162,20 @@ SFA_FUNC(089EBC5C, adpcm_decode_block) {
             h1 = s2;
         }
         c->lo = (uint32_t)last; c->hi = (uint32_t)(last >> 32);
-        ARG(0) = (uint32_t)h1; c->r[9] = (uint32_t)h1;
-        ARG(1) = (uint32_t)h2; c->r[10] = (uint32_t)h2;
+        ARG(0) = (uint32_t)h1; set_reg(c, R_T1, (uint32_t)h1);
+        ARG(1) = (uint32_t)h2; set_reg(c, R_T2, (uint32_t)h2);
         ARG(2) = 0x7FFF; ARG(3) = 0xFFFF8000u;
-        c->r[8] = o; c->r[11] = 0xFFFFFFFFu; c->r[12] = 16;
+        set_reg(c, R_T0, o); set_reg(c, R_T3, 0xFFFFFFFFu); set_reg(c, R_T4, 16);
         *W(h1p) = (uint32_t)h1;
-        c->r[3] = c->r[17];
+        set_reg(c, R_V1, get_s(c, 1));
         *W(h2p) = (uint32_t)h2;
     }
-    c->r[20] = *W(sp + 16);
-    c->r[19] = *W(sp + 12);
-    c->r[18] = *W(sp + 8);
-    c->r[17] = *W(sp + 4);
-    c->r[16] = *W(sp);
-    RETURN(c->r[3]);
+    set_s(c, 4, *W(sp + 16));
+    set_s(c, 3, *W(sp + 12));
+    set_s(c, 2, *W(sp + 8));
+    set_s(c, 1, *W(sp + 4));
+    set_s(c, 0, *W(sp));
+    RETURN(get_reg(c, R_V1));
     frame_free(c, 0x20);
 }
 
@@ -1362,11 +1362,12 @@ void f_089EC5BC(Cpu *c);
 /* A voice loop's body: 0x089EC5BC (s1, s5, the voice's +12212 word), s1 on, then the loop
  * test 0x089EBAF0. */
 SFA_FUNC(089EBB5C, voice_loop_body) {
-    ARG(2) = *W(c->r[3] + 12212);
-    ARG(0) = c->r[17];
-    ARG(1) = c->r[21];
+    /* a piece of a loop: v1, s1 (the count) and s5 come from the code before it */
+    ARG(2) = *W(get_reg(c, R_V1) + 12212);
+    ARG(0) = get_s(c, 1);
+    ARG(1) = get_s(c, 5);
     call(c, f_089EC5BC, 0x089EBB6Cu);
-    c->r[17]++;
+    set_s(c, 1, get_s(c, 1) + 1);
     f_089EBAF0(c);
 }
 
@@ -1770,24 +1771,24 @@ void hle_sceKernelWaitThreadEnd(Cpu *c);
  * the thread told to end (0x08E71C60 1), waited for and deleted, the state back to 1; 0, or
  * 0x80440004 when it was not running. A 0x20 frame keeping s0..s3. */
 SFA_FUNC(089EB5E0, sound_thread_stop) {
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 12) = c->r[19];
-    c->r[3] = 0x80440000u;
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 12, 3);
+    set_reg(c, R_V1, 0x80440000u);
     RETURN(*W(0x08E71C5Cu));
     ARG(1) = 3;
-    *W(sp + 16) = c->r[31];
+    frame_keep_ra(c, 16);
     ARG(0) = 0x80440004u;
-    *W(sp + 8) = c->r[18];
-    *W(sp + 4) = c->r[17];
-    *W(sp) = c->r[16];
+    frame_keep_s(c, 8, 2);
+    frame_keep_s(c, 4, 1);
+    frame_keep_s(c, 0, 0);
     if (RESULT == ARG(1)) {
         ARG(0) = 0;
         do {
-            c->r[16]++;
+            set_s(c, 0, get_s(c, 0) + 1);   /* s0: the thread counted, as the code before left it */
             call(c, f_089EB35C, 0x089EB620u);
-            ARG(0) = (int32_t)c->r[16] < 8;
-            if (ARG(0) != 0) ARG(0) = c->r[16];
-        } while ((int32_t)c->r[16] < 8);
+            ARG(0) = (int32_t)get_s(c, 0) < 8;
+            if (ARG(0) != 0) ARG(0) = get_s(c, 0);
+        } while ((int32_t)get_s(c, 0) < 8);
         ARG(0) = *W(0x08E72FA4u);
         ARG(1) = 0;
         *W(0x08E71C60u) = 1;
@@ -1796,9 +1797,9 @@ SFA_FUNC(089EB5E0, sound_thread_stop) {
         call(c, hle_sceKernelDeleteThread, 0x089EB650u);
         *W(0x08E71C60u) = 0;
         ARG(0) = 0;
-        *W(0x08E71C5Cu) = c->r[18];
+        *W(0x08E71C5Cu) = get_s(c, 2);
     }
-    c->r[31] = *W(sp + 16);
+    frame_take_ra(c, 16);
 
     RETURN(ARG(0));
     frame_free(c, 0x20);
@@ -1868,55 +1869,55 @@ void hle_sceKernelExitThread(Cpu *c);
  * 0x30 frame (s0..s7, fp, ra) the loop keeps. */
 SFA_FUNC(089EB958, sound_thread_pass) {
     gaddr sp = frame_alloc(c, 0x30);
-    *W(sp + 28) = c->r[23];
-    c->r[3] = *W(0x08E71C60u);
-    *W(sp + 20) = c->r[21];
-    *W(sp + 12) = c->r[19];
-    *W(sp + 36) = c->r[31];
+    *W(sp + 28) = get_s(c, 7);
+    set_reg(c, R_V1, *W(0x08E71C60u));
+    *W(sp + 20) = get_s(c, 5);
+    *W(sp + 12) = get_s(c, 3);
+    *W(sp + 36) = return_address(c);
     *W(sp + 32) = c->r[30];
-    *W(sp + 24) = c->r[22];
-    *W(sp + 16) = c->r[20];
-    *W(sp + 8) = c->r[18];
-    *W(sp + 4) = c->r[17];
-    *W(sp) = c->r[16];
-    if (c->r[3] != 0) {
-        ARG(0) = *W(c->r[21] + 4); ARG(1) = 0; ARG(2) = 0;
+    *W(sp + 24) = get_s(c, 6);
+    *W(sp + 16) = get_s(c, 4);
+    *W(sp + 8) = get_s(c, 2);
+    *W(sp + 4) = get_s(c, 1);
+    *W(sp) = get_s(c, 0);
+    if (get_reg(c, R_V1) != 0) {
+        ARG(0) = *W(get_s(c, 5) + 4); ARG(1) = 0; ARG(2) = 0;
         call(c, hle_sceAudioOutputBlocking, 0x089EBA28u);
         ARG(0) = 0; call(c, hle_sceKernelExitThread, 0x089EBA30u);
-        c->r[31] = *W(sp + 36);
+        set_return_address(c, *W(sp + 36));
 
         RETURN(0);
         frame_free(c, 0x30);
         return;
     }
     const uint32_t bufs = 0x08E71CE4u;
-    c->r[3] = 0x08E70000u;
-    ARG(1) = c->r[19] << 3;
-    ARG(0) = ARG(1) - c->r[19];
+    set_reg(c, R_V1, 0x08E70000u);
+    ARG(1) = get_s(c, 3) << 3;
+    ARG(0) = ARG(1) - get_s(c, 3);
     /* the buffer's offset, 0x700 each */
-    ARG(0) = c->r[16] + c->r[22];
+    ARG(0) = get_s(c, 0) + get_s(c, 6);
     call(c, f_089EBA74, 0x089EB9B8u);
     if (RESULT == 0) {
         ARG(0) = 0x2710; call(c, hle_sceKernelDelayThread, 0x089EBA6Cu);
         f_089EBA0C(c);
         return;
     }
-    ARG(2) = c->r[16] + c->r[20];
+    ARG(2) = get_s(c, 0) + get_s(c, 4);
     do {
-        ARG(0) = c->r[16];
-        c->r[17]--;
+        ARG(0) = get_s(c, 0);
+        set_s(c, 1, get_s(c, 1) - 1);
         call(c, f_089EBA74, 0x089EB9DCu);
-        c->r[16] += 0x70;
-    } while ((int32_t)c->r[17] >= 0);
-    ARG(0) = *W(c->r[21] + 4);
-    ARG(2) = c->r[18] + c->r[20];
+        set_s(c, 0, get_s(c, 0) + (0x70));
+    } while ((int32_t)get_s(c, 1) >= 0);
+    ARG(0) = *W(get_s(c, 5) + 4);
+    ARG(2) = get_s(c, 2) + get_s(c, 4);
     ARG(1) = 0x8000;
     call(c, hle_sceAudioOutputBlocking, 0x089EB9F4u);
-    ARG(3) = c->r[19] + 1;
-    c->r[10] = ARG(3) >> 31;
-    c->r[9] = ARG(3) + c->r[10];
-    c->r[8] = (uint32_t)((int32_t)c->r[9] >> 1);
-    RETURN(c->r[8] << 1);
+    ARG(3) = get_s(c, 3) + 1;
+    set_reg(c, R_T2, ARG(3) >> 31);
+    set_reg(c, R_T1, ARG(3) + get_reg(c, R_T2));
+    set_reg(c, R_T0, (uint32_t)((int32_t)get_reg(c, R_T1) >> 1));
+    RETURN(get_reg(c, R_T0) << 1);
     /* the other buffer next */
     f_089EBA0C(c);
 }
@@ -1936,50 +1937,50 @@ SFA_FUNC(089EACB4, channel_setup) {
     gaddr sp = frame_alloc(c, 0x20);
     RETURN(0x80440000u);
     uint32_t ch = ARG(0);
-    c->r[8] = ch < 8;
-    *W(sp + 12) = c->r[19];
-    c->r[3] = 0x80440005u;
-    c->r[19] = ARG(3);
-    *W(sp + 8) = c->r[18];
-    c->r[18] = ARG(1);
-    *W(sp + 4) = c->r[17];
-    c->r[17] = ch;
-    *W(sp) = c->r[16];
-    c->r[16] = ARG(2);
-    *W(sp + 16) = c->r[31];
-    if (c->r[8] == 0) goto fail;
-    c->r[3] = 0x01800000u;
-    ARG(1) = c->r[3] < ARG(2);
+    set_reg(c, R_T0, ch < 8);
+    *W(sp + 12) = get_s(c, 3);
+    set_reg(c, R_V1, 0x80440005u);
+    set_s(c, 3, ARG(3));
+    *W(sp + 8) = get_s(c, 2);
+    set_s(c, 2, ARG(1));
+    *W(sp + 4) = get_s(c, 1);
+    set_s(c, 1, ch);
+    *W(sp) = get_s(c, 0);
+    set_s(c, 0, ARG(2));
+    *W(sp + 16) = return_address(c);
+    if (get_reg(c, R_T0) == 0) goto fail;
+    set_reg(c, R_V1, 0x01800000u);
+    ARG(1) = get_reg(c, R_V1) < ARG(2);
     ARG(2) = 0x80440000u;
-    c->r[3] = 0x80440007u;
+    set_reg(c, R_V1, 0x80440007u);
     if (ARG(1) != 0) goto fail;
     call(c, f_089EB0C4, 0x089EAD08u);
     ARG(0) = 0x80440000u;
-    c->r[3] = 0x80440009u;
+    set_reg(c, R_V1, 0x80440009u);
     if (RESULT != 0) goto fail;
-    ARG(3) = c->r[19] & 0x400;
-    c->r[15] = 0x80440000u;
+    ARG(3) = get_s(c, 3) & 0x400;
+    set_reg(c, R_T7, 0x80440000u);
     if (ARG(3) != 0) { f_089EADBC(c); return; }
-    c->r[8] = 0x80440000u;
-    c->r[3] = 0x80440006u;
-    if (c->r[18] == 0) goto fail;
-    c->r[9] = 0x80440000u;
-    c->r[3] = 0x80440007u;
-    if (c->r[16] == 0) goto fail;
+    set_reg(c, R_T0, 0x80440000u);
+    set_reg(c, R_V1, 0x80440006u);
+    if (get_s(c, 2) == 0) goto fail;
+    set_reg(c, R_T1, 0x80440000u);
+    set_reg(c, R_V1, 0x80440007u);
+    if (get_s(c, 0) == 0) goto fail;
     {
-        c->r[14] = 0x4C;
-        int64_t m = (int64_t)(int32_t)c->r[17] * 0x4C;
+        set_reg(c, R_T6, 0x4C);
+        int64_t m = (int64_t)(int32_t)get_s(c, 1) * 0x4C;
         c->lo = (uint32_t)m; c->hi = (uint32_t)((uint64_t)m >> 32);
-        c->r[13] = 0x08E70000u;
-        c->r[12] = 0x08E72AE4u;
+        set_reg(c, R_T5, 0x08E70000u);
+        set_reg(c, R_T4, 0x08E72AE4u);
         ARG(0) = 0x1000;
-        c->r[10] = 0x70;
-        c->r[11] = c->lo;
-        uint32_t e = c->r[11] + c->r[12];
-        c->r[3] = e;
-        *W(e) = c->r[18];
-        *W(e + 4) = c->r[16];
-        *W(e + 24) = c->r[19];
+        set_reg(c, R_T2, 0x70);
+        set_reg(c, R_T3, c->lo);
+        uint32_t e = get_reg(c, R_T3) + get_reg(c, R_T4);
+        set_reg(c, R_V1, e);
+        *W(e) = get_s(c, 2);
+        *W(e + 4) = get_s(c, 0);
+        *W(e + 24) = get_s(c, 3);
         *W(e + 12) = 0x1000;
         *W(e + 60) = 0x70;
         *W(e + 64) = 0;
@@ -1987,12 +1988,12 @@ SFA_FUNC(089EACB4, channel_setup) {
         return;
     }
 fail:
-    c->r[31] = *W(sp + 16);
-    c->r[19] = *W(sp + 12);
-    c->r[18] = *W(sp + 8);
-    c->r[17] = *W(sp + 4);
-    c->r[16] = *W(sp);
-    RETURN(c->r[3]);
+    set_return_address(c, *W(sp + 16));
+    set_s(c, 3, *W(sp + 12));
+    set_s(c, 2, *W(sp + 8));
+    set_s(c, 1, *W(sp + 4));
+    set_s(c, 0, *W(sp));
+    RETURN(get_reg(c, R_V1));
     frame_free(c, 0x20);
 }
 
@@ -2463,33 +2464,33 @@ static void stream_offset(Cpu *c) {
  * or for a stream shorter than a block what there is (0x089EC378 / 0x089EC540 fill the rest).
  * The copies keep the original's registers, the next steps read them. */
 SFA_FUNC(089EC04C, stream_block_fetch) {
-    c->r[8] = ARG(0);
+    set_reg(c, R_T0, ARG(0));
     ARG(0) = 0x4C;
     stream_offset(c);
-    c->r[10] = 0x08E70000u;
+    set_reg(c, R_T2, 0x08E70000u);
     ARG(2) = STREAMS;
-    c->r[11] = ARG(1);
-    c->r[3] = c->lo;
-    uint32_t s = c->r[3] + STREAMS;
+    set_reg(c, R_T3, ARG(1));
+    set_reg(c, R_V1, c->lo);
+    uint32_t s = get_reg(c, R_V1) + STREAMS;
     ARG(0) = s;
-    c->r[3] = *W(s + 24);
-    ARG(1) = c->r[3] & 1;
-    c->r[12] = *W(s);
+    set_reg(c, R_V1, *W(s + 24));
+    ARG(1) = get_reg(c, R_V1) & 1;
+    set_reg(c, R_T4, *W(s));
     if (ARG(1) == 0) {
         /* a stream played once */
-        ARG(1) = c->r[3] & 0x200;
+        ARG(1) = get_reg(c, R_V1) & 0x200;
         int wide = ARG(1) != 0;
         ARG(1) = *W(s + 32);
         uint32_t block = wide ? 0x70 : 0x38;
-        c->r[wide ? 14 : 9] = *W(s + 4);
+        set_reg(c, wide ? 14 : 9, *W(s + 4));
         ARG(2) = 0;
-        c->r[wide ? 15 : 13] = ARG(1) + block;
-        ARG(3) = (int32_t)c->r[wide ? 14 : 9] < (int32_t)c->r[wide ? 15 : 13];
-        ARG(0) = c->r[11];
+        set_reg(c, wide ? 15 : 13, ARG(1) + block);
+        ARG(3) = (int32_t)get_reg(c, wide ? 14 : 9) < (int32_t)get_reg(c, wide ? 15 : 13);
+        ARG(0) = get_reg(c, R_T3);
         if (ARG(3) == 0) {
             /* a whole block */
-            ARG(0) = c->r[12] + ARG(1);
-            ARG(1) = c->r[11];
+            ARG(0) = get_reg(c, R_T4) + ARG(1);
+            ARG(1) = get_reg(c, R_T3);
             byte_loop(c, 4, 5, 6, 11, 12, block);
             ARG(0) = 0x4C;
             if (wide) f_089EC1A8(c); else f_089EC0C8(c);
@@ -2497,57 +2498,57 @@ SFA_FUNC(089EC04C, stream_block_fetch) {
         }
         /* the tail: zeroes first, then what is left */
         zero_loop(c, 4, 6, wide ? 25 : 14, 0x70);
-        if (wide) ARG(3) = 0x4C; else c->r[3] = 0x4C;
+        if (wide) ARG(3) = 0x4C; else set_reg(c, R_V1, 0x4C);
         stream_offset(c);
         RETURN(STREAMS);
-        ARG(1) = c->r[11];
+        ARG(1) = get_reg(c, R_T3);
         ARG(3) = 0;
-        uint32_t s2 = (wide ? (c->r[3] = c->lo) : (ARG(2) = c->lo)) + STREAMS;
+        uint32_t s2 = (wide ? (set_reg(c, R_V1, c->lo)) : (ARG(2) = c->lo)) + STREAMS;
         int pr = wide ? 13 : 24, sz = wide ? 9 : 15;
-        if (wide) ARG(2) = s2; else c->r[25] = s2;
-        c->r[pr] = *W(s2 + 32);
-        c->r[sz] = *W(s2 + 4);
-        ARG(0) = c->r[sz] - c->r[pr];
-        ARG(2) = c->r[12] + c->r[pr];
+        if (wide) ARG(2) = s2; else set_reg(c, R_T9, s2);
+        set_reg(c, pr, *W(s2 + 32));
+        set_reg(c, sz, *W(s2 + 4));
+        ARG(0) = get_reg(c, sz) - get_reg(c, pr);
+        ARG(2) = get_reg(c, R_T4) + get_reg(c, pr);
         if (ARG(0) != 0) byte_loop(c, 6, 5, 7, wide ? 14 : 9, wide ? 15 : 13, ARG(0));
         ARG(1) = 0x4C;
         f_089EC14C(c);
         return;
     }
     /* a looping stream */
-    c->r[24] = c->r[3] & 0x200;
+    set_reg(c, R_T8, get_reg(c, R_V1) & 0x200);
     ARG(2) = 0x4C;
-    if (c->r[24] == 0) {
-        c->r[3] = *W(s + 4);
-        c->r[25] = (int32_t)c->r[3] < 56;
-        if (c->r[25] != 0) {
+    if (get_reg(c, R_T8) == 0) {
+        set_reg(c, R_V1, *W(s + 4));
+        set_reg(c, R_T9, (int32_t)get_reg(c, R_V1) < 56);
+        if (get_reg(c, R_T9) != 0) {
             /* shorter than a block: all of it */
-            c->r[9] = *W(s + 32);
-            ARG(2) = c->r[11];
+            set_reg(c, R_T1, *W(s + 32));
+            ARG(2) = get_reg(c, R_T3);
             ARG(3) = 0;
-            ARG(1) = c->r[3] - c->r[9];
-            ARG(0) = c->r[12] + c->r[9];
+            ARG(1) = get_reg(c, R_V1) - get_reg(c, R_T1);
+            ARG(0) = get_reg(c, R_T4) + get_reg(c, R_T1);
             if (ARG(1) != 0) byte_loop(c, 4, 6, 7, 14, 15, ARG(1));
-            c->r[25] = 0x4C;
+            set_reg(c, R_T9, 0x4C);
             stream_offset(c);
-            c->r[24] = STREAMS;
+            set_reg(c, R_T8, STREAMS);
             ARG(0) = 0x38;
-            c->r[10] = ARG(0) - ARG(1);
+            set_reg(c, R_T2, ARG(0) - ARG(1));
             ARG(2) = c->lo;
-            c->r[8] = ARG(2) + STREAMS;
-            *W(c->r[8] + 32) = 0;
-            ARG(0) = c->r[8];
+            set_reg(c, R_T0, ARG(2) + STREAMS);
+            *W(get_reg(c, R_T0) + 32) = 0;
+            ARG(0) = get_reg(c, R_T0);
             f_089EC378(c);
             return;
         }
         ARG(0) = *W(s + 32);
-        c->r[13] = ARG(0) + 0x38;
-        c->r[9] = (int32_t)c->r[13] < (int32_t)c->r[3];
-        int whole = c->r[9] != 0;
-        c->r[9] = c->r[3] - ARG(0);
+        set_reg(c, R_T5, ARG(0) + 0x38);
+        set_reg(c, R_T1, (int32_t)get_reg(c, R_T5) < (int32_t)get_reg(c, R_V1));
+        int whole = get_reg(c, R_T1) != 0;
+        set_reg(c, R_T1, get_reg(c, R_V1) - ARG(0));
         if (whole) {
-            ARG(0) = c->r[12] + ARG(0);
-            ARG(1) = c->r[11];
+            ARG(0) = get_reg(c, R_T4) + ARG(0);
+            ARG(1) = get_reg(c, R_T3);
             ARG(2) = 0;
             byte_loop(c, 4, 5, 6, 7, 3, 0x38);
             ARG(0) = 0x4C;
@@ -2555,87 +2556,87 @@ SFA_FUNC(089EC04C, stream_block_fetch) {
             return;
         }
         /* the wrap: what is left, then from the start */
-        ARG(2) = c->r[12] + ARG(0);
+        ARG(2) = get_reg(c, R_T4) + ARG(0);
         ARG(3) = 0;
-        ARG(0) = c->r[11];
-        if (c->r[9] != 0) byte_loop(c, 6, 4, 7, 15, 5, c->r[9]);
-        c->r[13] = 0x4C;
+        ARG(0) = get_reg(c, R_T3);
+        if (get_reg(c, R_T1) != 0) byte_loop(c, 6, 4, 7, 15, 5, get_reg(c, R_T1));
+        set_reg(c, R_T5, 0x4C);
         stream_offset(c);
         RETURN(STREAMS);
-        c->r[25] = 0x38;
-        ARG(1) = c->r[11] + c->r[9];
-        ARG(3) = c->r[25] - c->r[9];
-        c->r[24] = c->lo;
-        c->r[11] = c->r[24] + STREAMS;
-        *W(c->r[11] + 32) = 0;
-        ARG(0) = c->r[12];
+        set_reg(c, R_T9, 0x38);
+        ARG(1) = get_reg(c, R_T3) + get_reg(c, R_T1);
+        ARG(3) = get_reg(c, R_T9) - get_reg(c, R_T1);
+        set_reg(c, R_T8, c->lo);
+        set_reg(c, R_T3, get_reg(c, R_T8) + STREAMS);
+        *W(get_reg(c, R_T3) + 32) = 0;
+        ARG(0) = get_reg(c, R_T4);
         ARG(2) = 0;
         if (ARG(3) != 0) byte_loop(c, 4, 5, 6, 12, 3, ARG(3));
         ARG(3) = 0x4C;
         stream_offset(c);
         ARG(0) = STREAMS;
-        c->r[3] = 0x38;
+        set_reg(c, R_V1, 0x38);
         f_089EC314(c);
         return;
     }
     /* a looping stream of 0x70-byte blocks */
     stream_offset(c);
-    c->r[9] = STREAMS;
-    c->r[15] = c->lo;
-    c->r[3] = c->r[15] + STREAMS;
-    ARG(0) = *W(c->r[3] + 4);
+    set_reg(c, R_T1, STREAMS);
+    set_reg(c, R_T7, c->lo);
+    set_reg(c, R_V1, get_reg(c, R_T7) + STREAMS);
+    ARG(0) = *W(get_reg(c, R_V1) + 4);
     ARG(1) = (int32_t)ARG(0) < 112;
     if (ARG(1) != 0) {
-        c->r[9] = *W(c->r[3] + 32);
-        ARG(2) = c->r[11];
+        set_reg(c, R_T1, *W(get_reg(c, R_V1) + 32));
+        ARG(2) = get_reg(c, R_T3);
         ARG(3) = 0;
-        ARG(1) = ARG(0) - c->r[9];
-        ARG(0) = c->r[12] + c->r[9];
+        ARG(1) = ARG(0) - get_reg(c, R_T1);
+        ARG(0) = get_reg(c, R_T4) + get_reg(c, R_T1);
         if (ARG(1) != 0) byte_loop(c, 4, 6, 7, 25, 13, ARG(1));
-        c->r[3] = 0x4C;
+        set_reg(c, R_V1, 0x4C);
         stream_offset(c);
-        c->r[15] = STREAMS;
+        set_reg(c, R_T7, STREAMS);
         RETURN(0x70);
-        c->r[10] = RESULT - ARG(1);
-        c->r[14] = c->lo;
-        c->r[8] = c->r[14] + STREAMS;
-        *W(c->r[8] + 32) = 0;
-        ARG(0) = c->r[8];
+        set_reg(c, R_T2, RESULT - ARG(1));
+        set_reg(c, R_T6, c->lo);
+        set_reg(c, R_T0, get_reg(c, R_T6) + STREAMS);
+        *W(get_reg(c, R_T0) + 32) = 0;
+        ARG(0) = get_reg(c, R_T0);
         f_089EC540(c);
         return;
     }
-    c->r[3] = *W(c->r[3] + 32);
-    c->r[25] = c->r[3] + 0x70;
-    c->r[24] = (int32_t)c->r[25] < (int32_t)ARG(0);
-    c->r[9] = ARG(0) - c->r[3];
-    if (c->r[24] != 0) {
-        ARG(0) = c->r[12] + c->r[3];
-        ARG(1) = c->r[11];
+    set_reg(c, R_V1, *W(get_reg(c, R_V1) + 32));
+    set_reg(c, R_T9, get_reg(c, R_V1) + 0x70);
+    set_reg(c, R_T8, (int32_t)get_reg(c, R_T9) < (int32_t)ARG(0));
+    set_reg(c, R_T1, ARG(0) - get_reg(c, R_V1));
+    if (get_reg(c, R_T8) != 0) {
+        ARG(0) = get_reg(c, R_T4) + get_reg(c, R_V1);
+        ARG(1) = get_reg(c, R_T3);
         ARG(2) = 0;
         byte_loop(c, 4, 5, 6, 13, 14, 0x70);
         ARG(0) = 0x4C;
         f_089EC1A8(c);
         return;
     }
-    ARG(2) = c->r[12] + c->r[3];
-    ARG(0) = c->r[11];
+    ARG(2) = get_reg(c, R_T4) + get_reg(c, R_V1);
+    ARG(0) = get_reg(c, R_T3);
     ARG(3) = 0;
-    if (c->r[9] != 0) byte_loop(c, 6, 4, 7, 5, 3, c->r[9]);
+    if (get_reg(c, R_T1) != 0) byte_loop(c, 6, 4, 7, 5, 3, get_reg(c, R_T1));
     ARG(3) = 0x4C;
     stream_offset(c);
     ARG(0) = 0x70;
     RETURN(STREAMS);
-    ARG(3) = ARG(0) - c->r[9];
-    ARG(1) = c->r[11] + c->r[9];
-    c->r[15] = c->lo;
-    c->r[11] = c->r[15] + STREAMS;
-    *W(c->r[11] + 32) = 0;
-    ARG(0) = c->r[12];
+    ARG(3) = ARG(0) - get_reg(c, R_T1);
+    ARG(1) = get_reg(c, R_T3) + get_reg(c, R_T1);
+    set_reg(c, R_T7, c->lo);
+    set_reg(c, R_T3, get_reg(c, R_T7) + STREAMS);
+    *W(get_reg(c, R_T3) + 32) = 0;
+    ARG(0) = get_reg(c, R_T4);
     ARG(2) = 0;
     if (ARG(3) != 0) byte_loop(c, 4, 5, 6, 12, 24, ARG(3));
     ARG(2) = 0x4C;
     stream_offset(c);
     ARG(0) = STREAMS;
-    c->r[3] = 0x70;
+    set_reg(c, R_V1, 0x70);
     f_089EC314(c);
 }

@@ -2247,37 +2247,37 @@ void f_088A8E64(Cpu *c);
 /* (obj, arg): the state (+4) on, +148 / +82 cleared, +86 8, 0x088A8664 (0), 0x088A8540 (arg), the
  * +22 timer 180 (179 with +160 0x80 when +10 has 0x10). */
 SFA_FUNC(088A8488, setup_8664_8540) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(0) = *B(c->r[16] + 4) + 1;
-    *B(c->r[16] + 4) = (uint8_t)ARG(0);
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 16, 0);
+    set_s(c, 0, ARG(0));
+    ARG(0) = *B(get_s(c, 0) + 4) + 1;
+    *B(get_s(c, 0) + 4) = (uint8_t)ARG(0);
     ARG(0) = 8;
-    *W(c->r[16] + 148) = 0;
-    *H(c->r[16] + 86) = (uint16_t)ARG(0);
-    *W(c->r[29] + 20) = c->r[17];
-    c->r[17] = ARG(1);
-    *H(c->r[16] + 82) = 0;
-    ARG(0) = c->r[16];
-    *W(c->r[29] + 24) = c->r[31];
+    *W(get_s(c, 0) + 148) = 0;
+    *H(get_s(c, 0) + 86) = (uint16_t)ARG(0);
+    frame_keep_s(c, 20, 1);
+    set_s(c, 1, ARG(1));
+    *H(get_s(c, 0) + 82) = 0;
+    ARG(0) = get_s(c, 0);
+    frame_keep_ra(c, 24);
     ARG(1) = 0; call(c, f_088A8664, 0x088A84C8u);
-    ARG(0) = c->r[16];
-    ARG(1) = c->r[17]; call(c, f_088A8540, 0x088A84D4u);
+    ARG(0) = get_s(c, 0);
+    ARG(1) = get_s(c, 1); call(c, f_088A8540, 0x088A84D4u);
     ARG(0) = 0xB4;
-    ARG(1) = *B(c->r[16] + 10);
-    *H(c->r[16] + 22) = (uint16_t)ARG(0);
+    ARG(1) = *B(get_s(c, 0) + 10);
+    *H(get_s(c, 0) + 22) = (uint16_t)ARG(0);
     ARG(0) = ARG(1) & 0x10;
     if (ARG(0) != 0) {
-        ARG(0) = (uint32_t)S16(c->r[16] + 22);
+        ARG(0) = (uint32_t)S16(get_s(c, 0) + 22);
         ARG(1) = 0x80;
-        *B(c->r[16] + 160) = (uint8_t)ARG(1);
+        *B(get_s(c, 0) + 160) = (uint8_t)ARG(1);
         ARG(0) -= 1;
-        *H(c->r[16] + 22) = (uint16_t)ARG(0);
+        *H(get_s(c, 0) + 22) = (uint16_t)ARG(0);
     }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[31] = *W(c->r[29] + 24);
-    c->r[29] += 0x20;
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_ra(c, 24);
+    frame_free(c, 0x20);
 }
 
 /* (obj): the state (+4) on, set up as a layer-1 sprite (look 7, +86 10, colours cleared), 0x08E75926

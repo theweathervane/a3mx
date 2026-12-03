@@ -863,7 +863,7 @@ SFA_FUNC(088E02C0, link_connect_step) {
         *H(to + 6) = PEER_PORT;
         f_088DD22C(c);
         ARG(0) = RESULT; ARG(1) = 0; ARG(2) = to; ARG(3) = *H(to + 6);
-        c->r[8] = 0x1000; c->r[9] = 0x30D40; c->r[10] = 0x32; c->r[11] = 0;
+        set_reg(c, R_T0, 0x1000); set_reg(c, R_T1, 0x30D40); set_reg(c, R_T2, 0x32); ARG(7) = 0;
         hle_sceNetAdhocPtpOpen(c);
         res = RESULT;
         if ((int32_t)res < 0) goto retry;

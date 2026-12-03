@@ -654,34 +654,34 @@ void f_0880A6CC(Cpu *c);
  * 0x0880A6CC (0x08A3F7A4, 1, 0xC0, the byte at +10 of the 11-byte record for 0x095239AF at 0x08A3EA34,
  * 0xB) (0x30 frame). */
 SFA_FUNC(088ED144, draw_two_digits_a6cc) {
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     ARG(0) = 0x09520000u;
-    c->r[10] = ARG(0) + 0x3980;
-    ARG(0) = (uint32_t)S8(c->r[10] + 266);
-    c->r[9] = 0xA;
-    DIV(c, ARG(0), c->r[9]);
-    ARG(0) = (uint32_t)S8(c->r[10] + 47);
+    set_reg(c, R_T2, ARG(0) + 0x3980);
+    ARG(0) = (uint32_t)S8(get_reg(c, R_T2) + 266);
+    ARG(5) = 0xA;
+    DIV(c, ARG(0), get_reg(c, R_T1));
+    ARG(0) = (uint32_t)S8(get_reg(c, R_T2) + 47);
     ARG(1) = ARG(0) << 3;
     ARG(1) = ARG(0) + ARG(1);
     ARG(1) = ARG(0) + ARG(1);
     ARG(0) += ARG(1);
     ARG(1) = 0x08A3EA34u;
     ARG(0) += ARG(1);
-    c->r[11] = 0x08A40000u;
+    set_reg(c, R_T3, 0x08A40000u);
     ARG(3) = *B(ARG(0) + 10);
     RETURN(c->lo + 0x30);
-    *B(c->r[11] - 2140) = (uint8_t)RESULT;
-    c->r[10] = (uint32_t)S8(c->r[10] + 266);
-    DIV(c, c->r[10], c->r[9]);
-    ARG(0) = c->r[11] - 0x85C;
+    *B(get_reg(c, R_T3) - 2140) = (uint8_t)RESULT;
+    ARG(6) = (uint32_t)S8(get_reg(c, R_T2) + 266);
+    DIV(c, get_reg(c, R_T2), get_reg(c, R_T1));
+    ARG(0) = get_reg(c, R_T3) - 0x85C;
     ARG(1) = 1;
     ARG(2) = 0xC0;
-    c->r[8] = 0xB;
-    *W(c->r[29] + 32) = c->r[31];
-    c->r[9] = c->hi + 0x30;
-    *B(ARG(0) + 1) = (uint8_t)c->r[9]; call(c, f_0880A6CC, 0x088ED1BCu);
-    c->r[31] = *W(c->r[29] + 32);
-    c->r[29] += 0x30;
+    set_reg(c, R_T0, 0xB);
+    frame_keep_ra(c, 32);
+    set_reg(c, R_T1, c->hi + 0x30);
+    *B(ARG(0) + 1) = (uint8_t)get_reg(c, R_T1); call(c, f_0880A6CC, 0x088ED1BCu);
+    frame_take_ra(c, 32);
+    frame_free(c, 0x30);
 }
 
 

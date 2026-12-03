@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.282.0
+### For players
+- **The third readability pass is complete:** all 4,040 routines it set out to rewrite now read without register code; readable code overall 95.22%. Nothing plays or looks different.
+
+### Technical
+- Arguments 5 - 8 set on the line before a call written ARG(4) - ARG(7); scratch registers a routine only writes (values for the code it calls or returns to) written `set_reg(c, R_T0, x)`, also inside an expression; loops saving and restoring s0 - s(n-1) written get_s / set_s. The same code.
+- round_results_start rewritten by hand (frame_open / frame_close, set_s, set_reg): the first of the hand rewrites.
+- Each change passed the strict snapshot test (50 cases); parity identical in 38 scenarios.
+- 19 routines rewritten by hand (sound engine, fighter frame, menu screen, room, voices, SAS and others).
+- The last 153 routines hand values to other pieces of split code in registers, so their registers cannot become C variables without breaking the piece that reads them next. They are written with the named register steps of frames.h, one step for one: frame_alloc / frame_free / frame_reset / frame_at / frame_keep_* / frame_take_* for the stack, return_address / set_return_address, get_s / set_s for s0 - s7, get_reg / set_reg with R_AT, R_V1, R_T0 - R_T9 and R_S8 for the others, RESULT for v0. The same code.
+- frames.h: frame_reset (the stack pointer set back to a kept value) and R_S8.
+
 ## 0.281.1
 ### For players
 - **launcher.cmd and build.cmd work again in a folder built before the tools moved:** a `build-launcher/` (or `build/`) set up while the tools were in the checkout's own `.tools/` kept looking for `.tools/ninja/ninja.exe` there after they moved to `A3MX_TOOLS_DIR` (0.255.0) or `.tools/` was deleted, and the build stopped. Such a folder now starts its CMake cache fresh and finds the tools where they are.

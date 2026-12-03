@@ -398,31 +398,31 @@ void f_089E7064(Cpu *c); void hle_sceKernelCpuSuspendIntr(Cpu *c); void hle_sceD
    interrupts off the list (number at the state's +12, 252 bytes each from +76) hands over to the
    one it names at +324, or to none. */
 SFA_FUNC(089E7008, tail_list_finish) {
-    c->r[16] = c->r[16] + 0xFFFF9300u;
-    gaddr st = c->r[16];
-    c->r[14] = *W(st + 72);
-    ARG(0) = *W(c->r[14] + 8);
-    c->r[13] = *W(c->r[14] + 4);
-    c->r[17] = ARG(0) - c->r[13];
+    set_s(c, 0, get_s(c, 0) + 0xFFFF9300u);
+    gaddr st = get_s(c, 0);
+    set_reg(c, R_T6, *W(st + 72));
+    ARG(0) = *W(get_reg(c, R_T6) + 8);
+    set_reg(c, R_T5, *W(get_reg(c, R_T6) + 4));
+    set_s(c, 1, ARG(0) - get_reg(c, R_T5));
     hle_sceKernelCpuSuspendIntr(c);
-    c->r[12] = *W(st + 12);
-    c->r[10] = 0xFFFFFFFFu;
+    set_reg(c, R_T4, *W(st + 12));
+    set_reg(c, R_T2, 0xFFFFFFFFu);
     ARG(0) = RESULT;
-    ARG(3) = c->r[12] << 6;
-    c->r[11] = ARG(3) - c->r[12];
-    c->r[3] = c->r[11] << 2;
-    c->r[9] = c->r[3] + st;
-    ARG(1) = *W(c->r[9] + 324);
-    *W(c->r[9] + 324) = 0xFFFFFFFFu;
+    ARG(3) = get_reg(c, R_T4) << 6;
+    set_reg(c, R_T3, ARG(3) - get_reg(c, R_T4));
+    set_reg(c, R_V1, get_reg(c, R_T3) << 2);
+    set_reg(c, R_T1, get_reg(c, R_V1) + st);
+    ARG(1) = *W(get_reg(c, R_T1) + 324);
+    *W(get_reg(c, R_T1) + 324) = 0xFFFFFFFFu;
     *W(st + 12) = ARG(1);
     if ((int32_t)ARG(1) < 0) *W(st + 72) = 0;
     else {
-        c->r[8] = ARG(1) << 6;
-        ARG(2) = c->r[8] - ARG(1);
-        c->r[24] = ARG(2) << 2;
-        c->r[25] = st + 0x4C;
-        c->r[15] = c->r[24] + c->r[25];
-        *W(st + 72) = c->r[15];
+        set_reg(c, R_T0, ARG(1) << 6);
+        ARG(2) = get_reg(c, R_T0) - ARG(1);
+        set_reg(c, R_T8, ARG(2) << 2);
+        set_reg(c, R_T9, st + 0x4C);
+        set_reg(c, R_T7, get_reg(c, R_T8) + get_reg(c, R_T9));
+        *W(st + 72) = get_reg(c, R_T7);
     }
     f_089E7064(c);
 }
@@ -1760,7 +1760,7 @@ SFA_FUNC(089E85D8, list_colour_all_end) {
 SFA_FUNC(089E8648, list_shade_model) {
     c->r[9] = 0x08E70000u;
     ARG(3) = ARG(0) & 1;
-    c->r[8] = 0x5E000000u;
+    ARG(4) = 0x5E000000u;
     list_put_tails532(c, 6, 5, ARG(3) | c->r[8]);
 }
 
@@ -1794,7 +1794,7 @@ SFA_FUNC(089E8B58, list_depth_mask) {
 SFA_FUNC(089E8C30, list_logic_op) {
     c->r[9] = 0x08E70000u;
     ARG(3) = ARG(0) & 0xF;
-    c->r[8] = 0xE6000000u;
+    ARG(4) = 0xE6000000u;
     list_put_tails532(c, 6, 5, ARG(3) | c->r[8]);
 }
 
@@ -2786,66 +2786,66 @@ SFA_FUNC(089E8FBC, list_draw_array_n) {
  * 0xB2 / 0xB3 and its position 0xEB, the destination 0xB4 / 0xB5 and its position 0xEC, the size
  * 0xEE and the transfer 0xEA (1 for the 32-bit format 3). Stack arguments at sp + 16..28. */
 SFA_FUNC(089E93B4, list_copy_image) {
-    c->r[29] -= 0x10;
-    *W(c->r[29] + 4) = c->r[17];
-    c->r[14] = 0xFF0000u;
-    c->r[15] = c->r[11] >> 24;
-    c->r[17] = *W(c->r[29] + 28);
-    c->r[13] = *W(ARG(0) + 8);
-    *W(c->r[29]) = c->r[16];
-    RETURN(c->r[17] >> 24);
-    c->r[16] = 0xFFFFFFu;
-    c->r[24] = c->r[11] & 0xFFFFFF;
-    c->r[12] = RESULT & 0xF;
+    frame_alloc(c, 0x10);
+    frame_keep_s(c, 4, 1);
+    set_reg(c, R_T6, 0xFF0000u);
+    set_reg(c, R_T7, get_reg(c, R_T3) >> 24);
+    frame_take_s(c, 28, 1);
+    set_reg(c, R_T5, *W(ARG(0) + 8));
+    frame_keep_s(c, 0, 0);
+    RETURN(get_s(c, 1) >> 24);
+    set_s(c, 0, 0xFFFFFFu);
+    set_reg(c, R_T8, get_reg(c, R_T3) & 0xFFFFFF);
+    set_reg(c, R_T4, RESULT & 0xF);
     RETURN(0xB2000000u);
-    c->r[25] = c->r[24] | 0xB2000000u;
-    c->r[3] = c->r[15] & 0xF;
-    c->r[24] = c->r[3] << 16;
-    c->r[3] = c->r[12] << 16;
-    c->r[12] = *W(c->r[29] + 20);
-    *W(c->r[13]) = c->r[25];
-    c->r[25] = c->r[24] | c->r[10];
+    set_reg(c, R_T9, get_reg(c, R_T8) | 0xB2000000u);
+    set_reg(c, R_V1, get_reg(c, R_T7) & 0xF);
+    set_reg(c, R_T8, get_reg(c, R_V1) << 16);
+    set_reg(c, R_V1, get_reg(c, R_T4) << 16);
+    set_reg(c, R_T4, *W(frame_at(c, 20)));
+    *W(get_reg(c, R_T5)) = get_reg(c, R_T9);
+    set_reg(c, R_T9, get_reg(c, R_T8) | get_reg(c, R_T2));
     RETURN(ARG(3) << 10);
-    c->r[10] = *W(c->r[29] + 24);
-    c->r[24] = RESULT | ARG(2);
-    c->r[9] -= 1;
-    ARG(2) = *W(c->r[29] + 16);
-    c->r[11] = c->r[3] | c->r[10];
-    c->r[8] -= 1;
-    c->r[3] = 0xB3000000u;
+    set_reg(c, R_T2, *W(frame_at(c, 24)));
+    set_reg(c, R_T8, RESULT | ARG(2));
+    set_reg(c, R_T1, get_reg(c, R_T1) - (1));
+    ARG(2) = *W(frame_at(c, 16));
+    set_reg(c, R_T3, get_reg(c, R_V1) | get_reg(c, R_T2));
+    set_reg(c, R_T0, get_reg(c, R_T0) - (1));
+    set_reg(c, R_V1, 0xB3000000u);
     RETURN(0xEB000000u);
-    c->r[9] <<= 10;
-    c->r[14] = c->r[25] | 0xB3000000u;
-    c->r[9] |= c->r[8];
-    c->r[25] = c->r[24] | 0xEB000000u;
-    c->r[8] = c->r[17] & 0xFFFFFF;
-    c->r[12] <<= 10;
-    c->r[16] = 0xB4000000u;
+    set_reg(c, R_T1, get_reg(c, R_T1) << (10));
+    set_reg(c, R_T6, get_reg(c, R_T9) | 0xB3000000u);
+    set_reg(c, R_T1, get_reg(c, R_T1) | (get_reg(c, R_T0)));
+    set_reg(c, R_T9, get_reg(c, R_T8) | 0xEB000000u);
+    set_reg(c, R_T0, get_s(c, 1) & 0xFFFFFF);
+    set_reg(c, R_T4, get_reg(c, R_T4) << (10));
+    set_s(c, 0, 0xB4000000u);
     RETURN(0xB5000000u);
-    c->r[10] = c->r[12] | ARG(2);
-    c->r[24] = c->r[8] | 0xB4000000u;
-    ARG(2) = c->r[13] + 4;
-    c->r[16] = c->r[11] | 0xB5000000u;
-    c->r[3] = 0xEC000000u;
-    *W(ARG(2) + 12) = c->r[16];
+    set_reg(c, R_T2, get_reg(c, R_T4) | ARG(2));
+    set_reg(c, R_T8, get_reg(c, R_T0) | 0xB4000000u);
+    ARG(2) = get_reg(c, R_T5) + 4;
+    set_s(c, 0, get_reg(c, R_T3) | 0xB5000000u);
+    set_reg(c, R_V1, 0xEC000000u);
+    *W(ARG(2) + 12) = get_s(c, 0);
     ARG(1) ^= 3;
-    c->r[11] = c->r[10] | 0xEC000000u;
-    c->r[17] = *W(c->r[29] + 4);
-    c->r[16] = *W(c->r[29]);
+    set_reg(c, R_T3, get_reg(c, R_T2) | 0xEC000000u);
+    frame_take_s(c, 4, 1);
+    frame_take_s(c, 0, 0);
     ARG(1) = ARG(1) < 1;
-    c->r[8] = 0xEE000000u;
-    c->r[3] = 0xEA000000u;
-    c->r[10] = c->r[9] | 0xEE000000u;
+    set_reg(c, R_T0, 0xEE000000u);
+    set_reg(c, R_V1, 0xEA000000u);
+    set_reg(c, R_T2, get_reg(c, R_T1) | 0xEE000000u);
     RETURN(ARG(2) + 0x1C);
-    c->r[8] = ARG(1) | 0xEA000000u;
+    set_reg(c, R_T0, ARG(1) | 0xEA000000u);
     *W(ARG(0) + 8) = RESULT;
-    *W(ARG(2)) = c->r[14];
-    *W(ARG(2) + 4) = c->r[25];
-    *W(ARG(2) + 8) = c->r[24];
-    *W(ARG(2) + 16) = c->r[11];
-    *W(ARG(2) + 20) = c->r[10];
-    *W(ARG(2) + 24) = c->r[8];
-    c->r[29] += 0x10;
+    *W(ARG(2)) = get_reg(c, R_T6);
+    *W(ARG(2) + 4) = get_reg(c, R_T9);
+    *W(ARG(2) + 8) = get_reg(c, R_T8);
+    *W(ARG(2) + 16) = get_reg(c, R_T3);
+    *W(ARG(2) + 20) = get_reg(c, R_T2);
+    *W(ARG(2) + 24) = get_reg(c, R_T0);
+    frame_free(c, 0x10);
 }
 
 /* Tail of a sprite draw (s2 the context, s0..s4 / the frame's +36..+44 its fields): the 0xD3
@@ -4266,35 +4266,35 @@ SFA_FUNC(089E9AB4, list_fog) {
  * 0x089EA37C), or the ambient + diffuse or diffuse + specular pair. */
 SFA_FUNC(089EA344, list_light_colour) {
     uint32_t kind = ARG(2);
-    c->r[3] = kind < 7;
-    c->r[8] = ARG(0);
-    if (c->r[3] == 0) return;
-    c->r[9] = kind << 2;
+    set_reg(c, R_V1, kind < 7);
+    set_reg(c, R_T0, ARG(0));
+    if (get_reg(c, R_V1) == 0) return;
+    set_reg(c, R_T1, kind << 2);
     ARG(2) = 0x08A00000u;
     RETURN(0x08A02540u);
-    ARG(0) = c->r[9] + RESULT;
-    c->r[3] = *W(ARG(0));
+    ARG(0) = get_reg(c, R_T1) + RESULT;
+    set_reg(c, R_V1, *W(ARG(0)));
     uint32_t n = ARG(1);
-    switch (c->r[3]) {
+    switch (get_reg(c, R_V1)) {
     case 0x089EA36Cu:
-        c->r[11] = n << 1; c->r[10] = c->r[11] + n;
-        c->r[3] = 0xFF0000; RETURN(c->r[10] + 0x8F);
+        set_reg(c, R_T3, n << 1); set_reg(c, R_T2, get_reg(c, R_T3) + n);
+        set_reg(c, R_V1, 0xFF0000); RETURN(get_reg(c, R_T2) + 0x8F);
         f_089EA37C(c);
         return;
     case 0x089EA3A0u:
-        c->r[13] = n << 1; c->r[12] = c->r[13] + n;
-        c->r[3] = 0xFF0000; RETURN(c->r[12] + 0x90);
+        set_reg(c, R_T5, n << 1); set_reg(c, R_T4, get_reg(c, R_T5) + n);
+        set_reg(c, R_V1, 0xFF0000); RETURN(get_reg(c, R_T4) + 0x90);
         f_089EA37C(c);
         return;
     case 0x089EA3B4u: light_colour_pair(c, 0x8F); return;
     case 0x089EA3FCu:
-        c->r[3] = n << 1; ARG(0) = c->r[3] + n;
-        RETURN(ARG(0) + 0x91); c->r[3] = 0xFF0000;
+        set_reg(c, R_V1, n << 1); ARG(0) = get_reg(c, R_V1) + n;
+        RETURN(ARG(0) + 0x91); set_reg(c, R_V1, 0xFF0000);
         f_089EA37C(c);
         return;
     case 0x089EA410u: return;
     case 0x089EA418u: light_colour_pair(c, 0x90); return;
-    default: rt_bad_jump(c, c->r[3], 0x089EA364u); return;
+    default: rt_bad_jump(c, get_reg(c, R_V1), 0x089EA364u); return;
     }
 }
 

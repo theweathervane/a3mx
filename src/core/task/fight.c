@@ -13,6 +13,7 @@
  */
 #include <string.h>
 #include "../decomp.h"
+#include "frames.h"
 #include "../select/slot_tables.h"
 #include "task.h"
 
@@ -1536,9 +1537,9 @@ SFA_FUNC(08821080, game_add_score_team) {
 SFA_FUNC(0882FC2C, game_round_pick) {
     gaddr g = ARG(0), b = ARG(1), f = ARG(2);
     uint32_t n = ARG(3);
-    gaddr s[3] = { c->r[16], c->r[17], c->r[18] };
-    c->r[29] -= 0x20;
-    c->r[16] = b; c->r[17] = f; c->r[18] = g;
+    gaddr s[3] = { get_s(c, 0), get_s(c, 1), get_s(c, 2) };
+    frame_alloc(c, 0x20);
+    set_s(c, 0, b); set_s(c, 1, f); set_s(c, 2, g);
     *H(b + 98) = *H(b);
     if (S8(g + 186) != 0) {
         if (S8(b + 90) != 0) *H(b + 100) = (uint16_t)CALL1(f_0883021C, n);
@@ -1562,8 +1563,8 @@ SFA_FUNC(0882FC2C, game_round_pick) {
             if (v >= 0) { *H(b + 100) = (uint16_t)v; *B(b + 17) = 0xFF; }
         }
     }
-    c->r[29] += 0x20;
-    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2];
+    frame_free(c, 0x20);
+    set_s(c, 0, s[0]); set_s(c, 1, s[1]); set_s(c, 2, s[2]);
 }
 
 /* (game, battle): which sides have lost every fighter (health + 112 negative): bit 0 the second side,

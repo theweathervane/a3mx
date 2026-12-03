@@ -192,25 +192,25 @@ void f_089E11E4(Cpu *c);
 SFA_FUNC(0880AF14, entry_list_release) {
     gaddr sp = frame_alloc(c, 0x40);
     static const int keep[] = { 16, 17, 18, 19, 20, 21, 22, 23, 30, 31 };
-    for (int k = 0; k < 10; k++) *W(sp + 16 + 4 * k) = c->r[keep[k]];
+    for (int k = 0; k < 10; k++) *W(sp + 16 + 4 * k) = get_reg(c, keep[k]);
     uint32_t list = ARG(0);
     int32_t n = (int32_t)*W(list + 4);
-    c->r[17] = (uint32_t)n;
-    c->r[16] = list;
+    set_s(c, 1, (uint32_t)n);
+    set_s(c, 0, list);
     if (n == 0) { RETURN(0xFFFFFFFFu); goto out; }
-    c->r[18] = 0;
+    set_s(c, 2, 0);
     ARG(0) = 0 < n;
-    c->r[21] = 2;
+    set_s(c, 5, 2);
     if (n > 0) {
-        c->r[22] = 1;
-        c->r[30] = 0xFFFFFFFFu;
-        c->r[19] = 0;
-        c->r[23] = 0x092E0000u;
+        set_s(c, 6, 1);
+        set_reg(c, R_S8, 0xFFFFFFFFu);
+        set_s(c, 3, 0);
+        set_s(c, 7, 0x092E0000u);
         do {
-            uint32_t e = *W(list) + c->r[19];
+            uint32_t e = *W(list) + get_s(c, 3);
             ARG(0) = e;
             uint32_t ob = *W(e + 8);
-            c->r[20] = ob;
+            set_s(c, 4, ob);
             int take = 0;
             if ((ARG(1) = ob & 3) == 0 && (ARG(1) = *W(ob + 16)) == 2 && (ARG(1) = *H(ob + 64)) == 1
                 && (ARG(1) = *W(ob + 8)) != 0 && (ARG(1) = *W(ob + 12)) != 0) {
@@ -229,14 +229,14 @@ SFA_FUNC(0880AF14, entry_list_release) {
                 *W(ob + 16) = 0;
                 *H(ob + 64) = 0;
             }
-            c->r[18]++;
-            ARG(0) = (int32_t)c->r[18] < n;
-            c->r[19] += 0xC;
-        } while ((int32_t)c->r[18] < n);
+            set_s(c, 2, get_s(c, 2) + 1);
+            ARG(0) = (int32_t)get_s(c, 2) < n;
+            set_s(c, 3, get_s(c, 3) + (0xC));
+        } while ((int32_t)get_s(c, 2) < n);
     }
     RETURN(0);
 out:
-    for (int k = 0; k < 10; k++) c->r[keep[k]] = *W(sp + 16 + 4 * k);
+    for (int k = 0; k < 10; k++) set_reg(c, keep[k], *W(sp + 16 + 4 * k));
     frame_free(c, 0x40);
 }
 

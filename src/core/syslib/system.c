@@ -247,57 +247,57 @@ void f_089E5D04(Cpu *c); void f_089E68A4(Cpu *c);
    keeping s0..s8, with the path at +24 and the read's result at +16. */
 SFA_FUNC(089E5D04, file_read_blocking) {
     uint32_t sv[10];
-    for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
-    sv[8] = c->r[30]; sv[9] = c->r[31];
+    for (int i = 0; i < 8; i++) sv[i] = get_s(c, i);
+    sv[8] = get_reg(c, R_S8); sv[9] = return_address(c);
     gaddr sp = frame_alloc(c, 0x50);
     *W(sp + 24) = ARG(0);
     *W(sp + 40) = sv[3]; *W(sp + 48) = sv[5];
-    c->r[21] = *W(0x08AD80CCu);
+    set_s(c, 5, *W(0x08AD80CCu));
     *W(sp + 32) = sv[1]; *W(sp + 36) = sv[2]; *W(sp + 44) = sv[4]; *W(sp + 52) = sv[6];
     *W(sp + 56) = sv[7]; *W(sp + 60) = sv[8];
-    c->r[17] = sp + 0x10;
-    c->r[18] = 1;
-    c->r[30] = ARG(1);
-    c->r[23] = ARG(2);
-    c->r[19] = 0x020F0001u;
-    c->r[20] = *W(0x08AD80C8u);
-    c->r[22] = 0x08AE0000u;
+    set_s(c, 1, sp + 0x10);
+    set_s(c, 2, 1);
+    set_reg(c, R_S8, ARG(1));
+    set_s(c, 7, ARG(2));
+    set_s(c, 3, 0x020F0001u);
+    set_s(c, 4, *W(0x08AD80C8u));
+    set_s(c, 6, 0x08AE0000u);
     *W(sp + 28) = sv[0]; *W(sp + 64) = sv[9];
     uint32_t answer;
     for (;;) {
         ARG(0) = 0; f_08808418(c);
-        if (*B(0x08AD80C2u) != 0) { answer = c->r[18]; break; }
+        if (*B(0x08AD80C2u) != 0) { answer = get_s(c, 2); break; }
         ARG(0) = 0x3E8; hle_sceKernelDelayThread(c);
         hle_sceUmdGetDriveStat(c);
         if ((RESULT & 0x20) == 0) continue;
         ARG(2) = 0;
-        ARG(0) = *W(sp + 24); ARG(1) = c->r[19]; hle_sceIoOpen(c);
-        c->r[16] = RESULT;
-        if ((int32_t)c->r[16] < 0) continue;
+        ARG(0) = *W(sp + 24); ARG(1) = get_s(c, 3); hle_sceIoOpen(c);
+        set_s(c, 0, RESULT);
+        if ((int32_t)get_s(c, 0) < 0) continue;
         ARG(0) = 1; f_08808418(c);
-        ARG(2) = c->r[23];
-        ARG(0) = c->r[16]; ARG(1) = c->r[30]; hle_sceIoReadAsync(c);
-        if (RESULT != 0) { ARG(0) = c->r[16]; hle_sceIoClose(c); continue; }
+        ARG(2) = get_s(c, 7);
+        ARG(0) = get_s(c, 0); ARG(1) = get_reg(c, R_S8); hle_sceIoReadAsync(c);
+        if (RESULT != 0) { ARG(0) = get_s(c, 0); hle_sceIoClose(c); continue; }
         for (;;) {
-            ARG(0) = c->r[16]; ARG(1) = c->r[17]; hle_sceIoPollAsync(c);
-            if (RESULT != c->r[18]) break;
+            ARG(0) = get_s(c, 0); ARG(1) = get_s(c, 1); hle_sceIoPollAsync(c);
+            if (RESULT != get_s(c, 2)) break;
             ARG(0) = 0x3E8; hle_sceKernelDelayThread(c);
         }
-        if (RESULT != 0) { ARG(0) = c->r[16]; hle_sceIoClose(c); continue; }
+        if (RESULT != 0) { ARG(0) = get_s(c, 0); hle_sceIoClose(c); continue; }
         uint32_t hi = *W(sp + 20), lo = *W(sp + 16);
-        if ((hi == c->r[21] && lo < c->r[20]) || (int32_t)hi < (int32_t)c->r[21]) {
-            ARG(0) = c->r[16]; hle_sceIoClose(c);
+        if ((hi == get_s(c, 5) && lo < get_s(c, 4)) || (int32_t)hi < (int32_t)get_s(c, 5)) {
+            ARG(0) = get_s(c, 0); hle_sceIoClose(c);
             continue;
         }
-        ARG(0) = c->r[30]; ARG(1) = c->r[23]; hle_sceKernelDcacheWritebackRange(c);
-        ARG(0) = c->r[16]; hle_sceIoClose(c);
+        ARG(0) = get_reg(c, R_S8); ARG(1) = get_s(c, 7); hle_sceKernelDcacheWritebackRange(c);
+        ARG(0) = get_s(c, 0); hle_sceIoClose(c);
         ARG(0) = 0; f_08808418(c);
         answer = 0;
         break;
     }
     RETURN(answer);
-    for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
-    c->r[30] = sv[8]; c->r[31] = sv[9];
+    for (int i = 0; i < 8; i++) set_s(c, i, sv[i]);
+    set_reg(c, R_S8, sv[8]); set_return_address(c, sv[9]);
     frame_free(c, 0x50);
 }
 
@@ -548,8 +548,8 @@ SFA_FUNC(089E4D8C, words_draw) {
     gaddr buf = ARG(0), text = ARG(1);
     uint32_t w = ARG(2), h = ARG(3);
     uint32_t sv[10];
-    for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
-    sv[8] = c->r[30]; sv[9] = c->r[31];
+    for (int i = 0; i < 8; i++) sv[i] = get_s(c, i);
+    sv[8] = get_reg(c, R_S8); sv[9] = return_address(c);
     gaddr sp = frame_alloc(c, 0xB0);
     int64_t m = (int64_t)(int32_t)h * (int32_t)w;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
@@ -558,7 +558,7 @@ SFA_FUNC(089E4D8C, words_draw) {
     *W(sp + 116) = buf;
     *W(sp + 120) = half;
     *W(sp + 156) = sv[8]; *W(sp + 160) = sv[9];
-    c->r[20] = h; c->r[19] = w; c->r[16] = text; c->r[17] = buf;
+    set_s(c, 4, h); set_s(c, 3, w); set_s(c, 0, text); set_s(c, 1, buf);
     ARG(0) = buf; ARG(1) = 0; ARG(2) = half; f_089F3470(c);
     *W(sp + 32) = 0;
     *H(sp + 44) = (uint16_t)w;
@@ -570,22 +570,22 @@ SFA_FUNC(089E4D8C, words_draw) {
     uint32_t x = 0;
     uint32_t ch = *H(text);
     int failed = 0;
-    c->r[18] = line; c->r[17] = 0;
+    set_s(c, 2, line); set_s(c, 1, 0);
     if (ch != 0) {
-        c->r[21] = w - 2; c->r[30] = 0xA; c->r[23] = sp + 0x38; c->r[22] = sp + 0x20;
-        c->r[20] = h - 2; c->r[19] = 0x08E60000u;
+        set_s(c, 5, w - 2); set_reg(c, R_S8, 0xA); set_s(c, 7, sp + 0x38); set_s(c, 6, sp + 0x20);
+        set_s(c, 4, h - 2); set_s(c, 3, 0x08E60000u);
         while (ch != 0) {
             if (ch == 0xD && *H(text + 2) == 0xA) {
                 text += 4;
                 x = 0;
                 line += 0x578;
             } else {
-                c->r[16] = text; c->r[17] = x; c->r[18] = line;
+                set_s(c, 0, text); set_s(c, 1, x); set_s(c, 2, line);
                 ARG(0) = *W(0x08E65C6Cu); ARG(1) = ch; ARG(2) = sp + 0x38; hle_sceFontGetCharInfo(c);
                 if (RESULT != 0) { failed = 1; break; }
                 *W(sp + 36) = x + (*W(sp + 64) << 6);
                 *W(sp + 40) = line - (*W(sp + 68) << 6);
-                ARG(3) = 0; c->r[8] = 0; c->r[9] = w - 2; c->r[10] = h - 2;
+                ARG(3) = 0; set_reg(c, R_T0, 0); set_reg(c, R_T1, w - 2); set_reg(c, R_T2, h - 2);
                 ARG(0) = *W(0x08E65C6Cu); ARG(1) = *H(text); ARG(2) = sp + 0x20; hle_sceFontGetCharGlyphImage_Clip(c);
                 if (RESULT != 0) { failed = 1; break; }
                 text += 2;
@@ -595,8 +595,8 @@ SFA_FUNC(089E4D8C, words_draw) {
         }
     }
     if (!failed) { ARG(0) = *W(sp + 116); ARG(1) = *W(sp + 120); hle_sceKernelDcacheWritebackRange(c); }
-    for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
-    c->r[30] = sv[8]; c->r[31] = sv[9]; frame_free(c, 0xB0);
+    for (int i = 0; i < 8; i++) set_s(c, i, sv[i]);
+    set_reg(c, R_S8, sv[8]); set_return_address(c, sv[9]); frame_free(c, 0xB0);
 }
 
 /* (buffer, text): the text's name drawn into the buffer as a strip of 256 by 32. Nothing without

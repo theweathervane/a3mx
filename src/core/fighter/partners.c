@@ -354,7 +354,7 @@ void f_0887C6E4(Cpu *c);
  * it and the two 0x092E47D0/0x092E4C68 slots, b's +66 from the 0x08A0F508 table by +338 and
  * 0x0887C6E4 (0x10A), or 0x08824AA0 when that is -1. */
 SFA_FUNC(08824C2C, side_flag_select) {
-    c->r[29] -= 0x20;
+    frame_alloc(c, 0x20);
     ARG(2) = *H(ARG(0) + 8);
     *B(ARG(0) + 72) = 0;
     ARG(2) += 1;
@@ -362,39 +362,39 @@ SFA_FUNC(08824C2C, side_flag_select) {
     *B(ARG(1) + 15) = 0;
     ARG(2) = (uint32_t)S8(ARG(0) + 57);
     *B(ARG(0) + 43) = 0;
-    c->r[10] = 0x092E47D0u;
+    set_reg(c, R_T2, 0x092E47D0u);
     ARG(2) &= 1;
-    *W(c->r[29] + 16) = c->r[31];
-    c->r[9] = 0x092E4C68u;
-    c->r[8] = ARG(2) != 0 ? 0x092E3EA0u : 0x092E4338u;
-    ARG(3) = (uint32_t)S8(c->r[8] + 411);
+    frame_keep_ra(c, 16);
+    set_reg(c, R_T1, 0x092E4C68u);
+    set_reg(c, R_T0, ARG(2) != 0 ? 0x092E3EA0u : 0x092E4338u);
+    ARG(3) = (uint32_t)S8(get_reg(c, R_T0) + 411);
     ARG(2) = ARG(3) & 0x20;
     {
         int set = ARG(2) != 0;
         ARG(2) = ARG(3) | 0x20;
         if (set) { call(c, f_08824AA0, 0x08824C9Cu); goto done; }
     }
-    *B(c->r[8] + 411) = (uint8_t)ARG(2);
+    *B(get_reg(c, R_T0) + 411) = (uint8_t)ARG(2);
     ARG(2) = 0x1E;
-    *B(c->r[10] + 338) = (uint8_t)ARG(2);
+    *B(get_reg(c, R_T2) + 338) = (uint8_t)ARG(2);
     ARG(2) = 0x1F;
-    *B(c->r[9] + 338) = (uint8_t)ARG(2);
-    *B(c->r[10] + 386) = 0;
-    *B(c->r[9] + 386) = 0;
+    *B(get_reg(c, R_T1) + 338) = (uint8_t)ARG(2);
+    *B(get_reg(c, R_T2) + 386) = 0;
+    *B(get_reg(c, R_T1) + 386) = 0;
     ARG(2) = 0xFFFFFFFFu;
-    *B(c->r[8] + 415) = (uint8_t)ARG(2);
-    *B(c->r[10] + 415) = (uint8_t)ARG(2);
-    *B(c->r[9] + 415) = (uint8_t)ARG(2);
-    ARG(3) = (uint32_t)S8(c->r[8] + 338);
-    c->r[8] = 0x08A0F508u;
-    ARG(3) += c->r[8];
+    *B(get_reg(c, R_T0) + 415) = (uint8_t)ARG(2);
+    *B(get_reg(c, R_T2) + 415) = (uint8_t)ARG(2);
+    *B(get_reg(c, R_T1) + 415) = (uint8_t)ARG(2);
+    ARG(3) = (uint32_t)S8(get_reg(c, R_T0) + 338);
+    set_reg(c, R_T0, 0x08A0F508u);
+    ARG(3) += get_reg(c, R_T0);
     ARG(3) = (uint32_t)S8(ARG(3));
     *B(ARG(1) + 66) = (uint8_t)ARG(3);
     if (ARG(3) == ARG(2)) { call(c, f_08824AA0, 0x08824D0Cu); }
     else { ARG(0) = 0x10A; call(c, f_0887C6E4, 0x08824CF8u); }
 done:
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    frame_take_ra(c, 16);
+    frame_free(c, 0x20);
 }
 
 

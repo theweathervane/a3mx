@@ -837,28 +837,28 @@ static void count_digits(Cpu *c) {
  * 0x08E75910's +32 has 0x40; otherwise the score (+352) as up to seven digits (spaces before the
  * first, '0' when none) in 0x08A25A84's text, drawn the same (s0 and ra kept at +32, 0x30 frame). */
 SFA_FUNC(08887798, corner_count) {
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     ARG(3) = 0x092E1228u;
     ARG(2) = (uint32_t)S8(ARG(3) + 36);
     ARG(1) <<= 16;
-    *W(c->r[29] + 32) = c->r[16];
-    *W(c->r[29] + 36) = c->r[31];
+    frame_keep_s(c, 32, 0);
+    frame_keep_ra(c, 36);
     ARG(1) = (uint32_t)((int32_t)ARG(1) >> 16);
     if (ARG(2) != 0) goto out;
-    c->r[8] = 0x08E75910u;
-    c->r[10] = (uint32_t)S8(c->r[8] + 114);
-    c->r[9] = 0;
-    c->r[3] = 7;
+    set_reg(c, R_T0, 0x08E75910u);
+    set_reg(c, R_T2, (uint32_t)S8(get_reg(c, R_T0) + 114));
+    set_reg(c, R_T1, 0);
+    set_reg(c, R_V1, 7);
     ARG(2) = (uint32_t)S8(ARG(3) + 16);
     int cpu_side = 0;
-    if (c->r[10] == c->r[3]) {
+    if (get_reg(c, R_T2) == get_reg(c, R_V1)) {
         RETURN((uint32_t)S8(ARG(3) + 79));
-        c->r[11] = 4;
-        int k4 = RESULT == c->r[11];
-        c->r[11] = 5;
-        if (k4 || RESULT == c->r[11]) {
-            c->r[11] = (uint32_t)S8(ARG(0) + 373);
-            if (c->r[11] == 0 && ARG(2) != 0) { c->r[9] = 1; cpu_side = 1; }
+        set_reg(c, R_T3, 4);
+        int k4 = RESULT == get_reg(c, R_T3);
+        set_reg(c, R_T3, 5);
+        if (k4 || RESULT == get_reg(c, R_T3)) {
+            set_reg(c, R_T3, (uint32_t)S8(ARG(0) + 373));
+            if (get_reg(c, R_T3) == 0 && ARG(2) != 0) { set_reg(c, R_T1, 1); cpu_side = 1; }
         }
     }
     if (!cpu_side) {
@@ -866,30 +866,30 @@ SFA_FUNC(08887798, corner_count) {
         ARG(2) = (uint32_t)S8(ARG(0) + 373);
         if (ARG(2) != 0) goto out;
     }
-    c->r[11] = 0x08A20000u;
-    if (c->r[10] != c->r[3]) goto score;
+    set_reg(c, R_T3, 0x08A20000u);
+    if (get_reg(c, R_T2) != get_reg(c, R_V1)) goto score;
     ARG(2) = ((uint32_t)S16(ARG(3) + 20) + 1) & 0xFFFF;
     RETURN((uint32_t)S8(ARG(3) + 79));
     if (ARG(2) == 0 && RESULT == 0) goto no_count;
-    c->r[10] = 0x08A20000u;
-    c->r[12] = (int32_t)RESULT < 7;
-    c->r[11] = 0xA;
-    c->r[10] = 0x08A25A96u;
-    if (c->r[12] != 0) {
+    set_reg(c, R_T2, 0x08A20000u);
+    set_reg(c, R_T4, (int32_t)RESULT < 7);
+    set_reg(c, R_T3, 0xA);
+    set_reg(c, R_T2, 0x08A25A96u);
+    if (get_reg(c, R_T4) != 0) {
         ARG(3) = 0x08A20000u;
-        c->r[3] = *W(ARG(3) + 23168);
+        set_reg(c, R_V1, *W(ARG(3) + 23168));
         RETURN(0x08A20000u);
-        c->r[12] = (int32_t)ARG(2) < 1000;
-        ARG(3) = c->r[3] + 5;
+        set_reg(c, R_T4, (int32_t)ARG(2) < 1000);
+        ARG(3) = get_reg(c, R_V1) + 5;
         RETURN(0x08A25A8Cu);
-        if (c->r[12] == 0) ARG(2) = 999;
+        if (get_reg(c, R_T4) == 0) ARG(2) = 999;
         count_digits(c);
     } else {
-        int k7 = RESULT == c->r[3];
-        c->r[3] = 8;
-        if (k7 || RESULT == c->r[3]) {
+        int k7 = RESULT == get_reg(c, R_V1);
+        set_reg(c, R_V1, 8);
+        if (k7 || RESULT == get_reg(c, R_V1)) {
             ARG(2) = 0x08A25A80u;
-            c->r[3] = *W(ARG(2) + 8);
+            set_reg(c, R_V1, *W(ARG(2) + 8));
             ARG(2) = (uint32_t)S8(ARG(3) + 108);
             ARG(3) = (uint32_t)S16(0x095179E0u + 10);
             RETURN(0x08A20000u);
@@ -897,69 +897,69 @@ SFA_FUNC(08887798, corner_count) {
             ARG(3) = (int32_t)ARG(2) < 1000;
             RETURN(0x08A25A8Cu);
             if (ARG(3) == 0) ARG(2) = 999;
-            ARG(3) = c->r[3];
+            ARG(3) = get_reg(c, R_V1);
             count_digits(c);
         }
     }
-    DIV(c, ARG(2), c->r[11]);
-    ARG(2) = (uint32_t)S8(c->hi + c->r[10]);
+    DIV(c, ARG(2), get_reg(c, R_T3));
+    ARG(2) = (uint32_t)S8(c->hi + get_reg(c, R_T2));
     *B(ARG(3)) = (uint8_t)ARG(2);
-    *B(c->r[3] + 8) = 0;
-    if (c->r[9] == 0) {
-        ARG(2) = *B(c->r[8] + 32) & 0x40;
+    *B(get_reg(c, R_V1) + 8) = 0;
+    if (get_reg(c, R_T1) == 0) {
+        ARG(2) = *B(get_reg(c, R_T0) + 32) & 0x40;
         if (ARG(2) != 0) goto no_count;
     }
     ARG(2) = ARG(1);
-    c->r[16] = 1;
-    ARG(0) = c->r[3];
-    ARG(1) = 1; ARG(3) = 0; c->r[8] = 5;
+    set_s(c, 0, 1);
+    ARG(0) = get_reg(c, R_V1);
+    ARG(1) = 1; ARG(3) = 0; ARG(4) = 5;
     call(c, f_0880A6CC, 0x08887A04u);
     ARG(0) = 7;
     *B(RESULT + 3) = (uint8_t)ARG(0);
-    *B(RESULT + 12) = (uint8_t)c->r[16];
+    *B(RESULT + 12) = (uint8_t)get_s(c, 0);
     goto out;
 no_count:
-    if (c->r[9] != 0) goto out;
-    c->r[11] = 0x08A20000u;
+    if (get_reg(c, R_T1) != 0) goto out;
+    set_reg(c, R_T3, 0x08A20000u);
 score:
-    c->r[11] += 0x5A80;
-    ARG(3) = *W(c->r[11] + 4);
-    c->r[9] = *W(ARG(0) + 352);
-    c->r[10] = 1000000;
-    RETURN(0); ARG(2) = 0; c->r[8] = 0x20; ARG(0) = 0xA;
+    set_reg(c, R_T3, get_reg(c, R_T3) + (0x5A80));
+    ARG(3) = *W(get_reg(c, R_T3) + 4);
+    set_reg(c, R_T1, *W(ARG(0) + 352));
+    set_reg(c, R_T2, 1000000);
+    RETURN(0); ARG(2) = 0; set_reg(c, R_T0, 0x20); ARG(0) = 0xA;
     do {
-        DIVU(c, c->r[9], c->r[10]);
-        c->r[12] = c->lo | RESULT;
-        c->r[3] = ARG(3) + 1;
-        if (c->r[12] == 0) {
-            *B(ARG(3)) = (uint8_t)c->r[8];
+        DIVU(c, get_reg(c, R_T1), get_reg(c, R_T2));
+        set_reg(c, R_T4, c->lo | RESULT);
+        set_reg(c, R_V1, ARG(3) + 1);
+        if (get_reg(c, R_T4) == 0) {
+            *B(ARG(3)) = (uint8_t)get_reg(c, R_T0);
         } else {
-            DIVU(c, c->r[9], c->r[10]);
+            DIVU(c, get_reg(c, R_T1), get_reg(c, R_T2));
             RETURN(1);
-            c->r[12] = c->lo + 0x30;
-            *B(ARG(3)) = (uint8_t)c->r[12];
+            set_reg(c, R_T4, c->lo + 0x30);
+            *B(ARG(3)) = (uint8_t)get_reg(c, R_T4);
         }
-        ARG(3) = c->r[3];
-        DIVU(c, c->r[9], c->r[10]);
+        ARG(3) = get_reg(c, R_V1);
+        DIVU(c, get_reg(c, R_T1), get_reg(c, R_T2));
         ARG(2) = (ARG(2) + 1) & 0xFFFF;
-        c->r[3] = (int32_t)ARG(2) < 7;
-        c->r[9] = c->hi;
-        DIVU(c, c->r[10], ARG(0));
-        c->r[10] = c->lo;
-    } while (c->r[3] != 0);
+        set_reg(c, R_V1, (int32_t)ARG(2) < 7);
+        ARG(5) = c->hi;
+        DIVU(c, get_reg(c, R_T2), ARG(0));
+        set_reg(c, R_T2, c->lo);
+    } while (get_reg(c, R_V1) != 0);
     ARG(2) = ARG(1);
     if (RESULT == 0) { ARG(0) = 0x30; *B(ARG(3) - 1) = (uint8_t)ARG(0); }
     *B(ARG(3)) = 0;
-    ARG(0) = *W(c->r[11] + 4);
-    c->r[16] = 1; ARG(1) = 1; ARG(3) = 0; c->r[8] = 5;
+    ARG(0) = *W(get_reg(c, R_T3) + 4);
+    set_s(c, 0, 1); ARG(1) = 1; ARG(3) = 0; ARG(4) = 5;
     call(c, f_0880A6CC, 0x08887AE0u);
     ARG(0) = 7;
     *B(RESULT + 3) = (uint8_t)ARG(0);
-    *B(RESULT + 12) = (uint8_t)c->r[16];
+    *B(RESULT + 12) = (uint8_t)get_s(c, 0);
 out:
-    c->r[16] = *W(c->r[29] + 32);
-    c->r[31] = *W(c->r[29] + 36);
-    c->r[29] += 0x30;
+    frame_take_s(c, 32, 0);
+    frame_take_ra(c, 36);
+    frame_free(c, 0x30);
 }
 
 

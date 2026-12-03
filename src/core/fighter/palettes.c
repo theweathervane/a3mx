@@ -3069,51 +3069,51 @@ SFA_FUNC(0899A9B8, attack_by_ad7e) {
  * 16 halves on the stack (the first 0) and loaded by 0x0880AEA8 at +13 + slot (0x50 frame, ra at
  * +64). */
 SFA_FUNC(08870198, lighten_palette_row) {
-    c->r[29] -= 0x50;
+    frame_alloc(c, 0x50);
     ARG(3) = (uint32_t)S8(ARG(0) + 337) << 2;
-    c->r[9] = (uint32_t)S8(ARG(0) + 338);
-    c->r[8] = *W(ARG(3) + 0x092D9E00u);
+    set_reg(c, R_T1, (uint32_t)S8(ARG(0) + 338));
+    set_reg(c, R_T0, *W(ARG(3) + 0x092D9E00u));
     ARG(2) &= 0xFF;
     ARG(3) = (uint32_t)S8(ARG(0) + 376);
     ARG(1) &= 0xFF;
-    c->r[10] = 0x29;
+    set_reg(c, R_T2, 0x29);
     ARG(2) <<= 5;
-    *W(c->r[29] + 64) = c->r[31];
+    frame_keep_ra(c, 64);
     ARG(0) = *B(ARG(0) + 13);
-    if (c->r[9] == c->r[10]) ARG(2) = c->r[8] + (ARG(3) << 8) + ARG(2);
-    else ARG(2) = c->r[8] + (ARG(3) << 7) + (ARG(3) << 5) + ARG(2);
-    c->r[10] = ARG(2) + 2;
-    *H(c->r[29] + 32) = 0;
-    ARG(2) = c->r[10];
-    ARG(3) = c->r[29] + 2;
-    for (c->r[9] = 1; (int32_t)c->r[9] < 16; c->r[9]++) {
-        c->r[8] = *H(c->r[10]);
-        c->r[10] = ARG(2) + 2;
-        c->r[11] = (((c->r[8] & 0x7C00) >> 10) & 0xFFFF) + 4;
-        ARG(2) = c->r[10];
-        c->r[3] = (int32_t)c->r[11] < 31;
-        RETURN(c->r[3] != 0 ? c->r[11] & 0xFFFF : 0x1F);
-        c->r[3] = (((c->r[8] & 0x3E0) >> 5) & 0xFFFF) + 4;
+    if (get_reg(c, R_T1) == get_reg(c, R_T2)) ARG(2) = get_reg(c, R_T0) + (ARG(3) << 8) + ARG(2);
+    else ARG(2) = get_reg(c, R_T0) + (ARG(3) << 7) + (ARG(3) << 5) + ARG(2);
+    set_reg(c, R_T2, ARG(2) + 2);
+    *H(frame_at(c, 32)) = 0;
+    ARG(2) = get_reg(c, R_T2);
+    ARG(3) = frame_at(c, 2);
+    for (set_reg(c, R_T1, 1); (int32_t)get_reg(c, R_T1) < 16; set_reg(c, R_T1, get_reg(c, R_T1) + 1)) {
+        set_reg(c, R_T0, *H(get_reg(c, R_T2)));
+        set_reg(c, R_T2, ARG(2) + 2);
+        set_reg(c, R_T3, (((get_reg(c, R_T0) & 0x7C00) >> 10) & 0xFFFF) + 4);
+        ARG(2) = get_reg(c, R_T2);
+        set_reg(c, R_V1, (int32_t)get_reg(c, R_T3) < 31);
+        RETURN(get_reg(c, R_V1) != 0 ? get_reg(c, R_T3) & 0xFFFF : 0x1F);
+        set_reg(c, R_V1, (((get_reg(c, R_T0) & 0x3E0) >> 5) & 0xFFFF) + 4);
         RETURN((RESULT << 10) & 0xFFFF);
-        c->r[12] = (int32_t)c->r[3] < 31;
-        c->r[11] = c->r[12] != 0 ? c->r[3] & 0xFFFF : 0x1F;
-        c->r[8] = (c->r[8] & 0x1F) + 4;
-        c->r[3] = (c->r[11] << 5) & 0xFFFF;
-        c->r[12] = (int32_t)c->r[8] < 31;
-        c->r[11] = c->r[12] != 0 ? c->r[8] & 0xFFFF : 0x1F;
-        c->r[8] = c->r[3] | c->r[11];
-        c->r[11] = RESULT | 0x8000;
-        c->r[8] |= c->r[11];
-        *H(ARG(3) + 32) = (uint16_t)c->r[8];
+        set_reg(c, R_T4, (int32_t)get_reg(c, R_V1) < 31);
+        set_reg(c, R_T3, get_reg(c, R_T4) != 0 ? get_reg(c, R_V1) & 0xFFFF : 0x1F);
+        set_reg(c, R_T0, (get_reg(c, R_T0) & 0x1F) + 4);
+        set_reg(c, R_V1, (get_reg(c, R_T3) << 5) & 0xFFFF);
+        set_reg(c, R_T4, (int32_t)get_reg(c, R_T0) < 31);
+        set_reg(c, R_T3, get_reg(c, R_T4) != 0 ? get_reg(c, R_T0) & 0xFFFF : 0x1F);
+        set_reg(c, R_T0, get_reg(c, R_V1) | get_reg(c, R_T3));
+        set_reg(c, R_T3, RESULT | 0x8000);
+        set_reg(c, R_T0, get_reg(c, R_T0) | (get_reg(c, R_T3)));
+        *H(ARG(3) + 32) = (uint16_t)get_reg(c, R_T0);
         ARG(3) += 2;
     }
-    c->r[8] = 0;
+    set_reg(c, R_T0, 0);
     ARG(3) = ARG(0) + ARG(1);
-    ARG(1) = c->r[29] + 0x20;
-    ARG(0) = 0; ARG(2) = 0; c->r[8] = 1;
+    ARG(1) = frame_at(c, 0x20);
+    ARG(0) = 0; ARG(2) = 0; ARG(4) = 1;
     call(c, f_0880AEA8, 0x088702BCu);
-    c->r[31] = *W(c->r[29] + 64);
-    c->r[29] += 0x50;
+    frame_take_ra(c, 64);
+    frame_free(c, 0x50);
 }
 
 /* (fighter): faces right when +238 is 1; by +194 (0: the next step with 0x1D; 1 and 2: 0x088D34F4 (4)
@@ -3467,70 +3467,70 @@ static void fighter_palette(Cpu *c, uint32_t pal, uint32_t slot, uint32_t n, uin
  * 23 the pair at +0x2E0, 28 at +0x4A0, and 41 four single palettes at +0x600 / +0x780 (slots + 4..7)
  * (by the table at 0x089FEE48; s0..s2 and ra kept at +32, 0x30 frame). */
 SFA_FUNC(08870550, fighter_palettes) {
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     ARG(2) = *W(ARG(0) + 416);
-    *W(c->r[29] + 36) = c->r[17];
-    c->r[17] = *W(ARG(2) + 128);
+    frame_keep_s(c, 36, 1);
+    set_s(c, 1, *W(ARG(2) + 128));
     ARG(1) <<= 24;
     ARG(2) = (uint32_t)S8(ARG(0) + 657);
     ARG(1) = (uint32_t)((int32_t)ARG(1) >> 24);
-    *W(c->r[29] + 32) = c->r[16];
-    *W(c->r[29] + 40) = c->r[18];
-    *W(c->r[29] + 44) = c->r[31];
-    c->r[16] = ARG(0);
+    frame_keep_s(c, 32, 0);
+    frame_keep_s(c, 40, 2);
+    frame_keep_ra(c, 44);
+    set_s(c, 0, ARG(0));
     if (ARG(2) == ARG(1)) goto out;
-    ARG(1) = (uint32_t)S8(c->r[16] + 338);
+    ARG(1) = (uint32_t)S8(get_s(c, 0) + 338);
     ARG(2) = (int32_t)ARG(1) < 20;
-    ARG(0) = (uint32_t)S8(c->r[16] + 376);
+    ARG(0) = (uint32_t)S8(get_s(c, 0) + 376);
     if (ARG(2) != 0) goto usual;
     ARG(2) = (int32_t)ARG(1) < 42;
     ARG(1) -= 20;
     if (ARG(2) == 0) goto usual;
     ARG(1) <<= 2;
-    c->r[1] = *W(0x08A00000u + ARG(1) - 4536);
-    switch (c->r[1]) {
+    set_reg(c, R_AT, *W(0x08A00000u + ARG(1) - 4536));
+    switch (get_reg(c, R_AT)) {
     case 0x088705B4u: {
         ARG(0) <<= 5;
-        ARG(3) = (uint32_t)S8(c->r[16] + 337);
-        c->r[17] += 0x480;
-        fighter_palette(c, c->r[17] + ARG(0) * 3, ARG(3) + 0x1B, 1, 0x088705E0u);
-        ARG(0) = (uint32_t)S8(c->r[16] + 376) << 5;
-        ARG(3) = *B(c->r[16] + 13);
+        ARG(3) = (uint32_t)S8(get_s(c, 0) + 337);
+        set_s(c, 1, get_s(c, 1) + (0x480));
+        fighter_palette(c, get_s(c, 1) + ARG(0) * 3, ARG(3) + 0x1B, 1, 0x088705E0u);
+        ARG(0) = (uint32_t)S8(get_s(c, 0) + 376) << 5;
+        ARG(3) = *B(get_s(c, 0) + 13);
         ARG(0) = ARG(0) * 3;
-        fighter_palette(c, ARG(0) + c->r[17] + 0x20, ARG(3) + 3, 2, 0x08870610u);
+        fighter_palette(c, ARG(0) + get_s(c, 1) + 0x20, ARG(3) + 3, 2, 0x08870610u);
         goto out;
     }
     case 0x08870618u:
-        fighter_palette(c, c->r[17] + 0x4A0 + (ARG(0) << 6), *B(c->r[16] + 13) + 3, 2, 0x0887063Cu);
+        fighter_palette(c, get_s(c, 1) + 0x4A0 + (ARG(0) << 6), *B(get_s(c, 0) + 13) + 3, 2, 0x0887063Cu);
         goto out;
     case 0x08870644u:
-        fighter_palette(c, c->r[17] + 0x2E0 + (ARG(0) << 6), *B(c->r[16] + 13) + 3, 2, 0x08870668u);
+        fighter_palette(c, get_s(c, 1) + 0x2E0 + (ARG(0) << 6), *B(get_s(c, 0) + 13) + 3, 2, 0x08870668u);
         goto out;
     case 0x08870670u:
-        c->r[18] = c->r[17] + 0x600;
-        fighter_palette(c, c->r[18] + (ARG(0) << 6), *B(c->r[16] + 13) + 4, 1, 0x08870694u);
-        ARG(0) = (uint32_t)S8(c->r[16] + 376) << 6;
-        fighter_palette(c, c->r[18] + ARG(0) + 0x20, *B(c->r[16] + 13) + 6, 1, 0x088706BCu);
-        ARG(0) = (uint32_t)S8(c->r[16] + 376);
-        c->r[17] += 0x780;
+        set_s(c, 2, get_s(c, 1) + 0x600);
+        fighter_palette(c, get_s(c, 2) + (ARG(0) << 6), *B(get_s(c, 0) + 13) + 4, 1, 0x08870694u);
+        ARG(0) = (uint32_t)S8(get_s(c, 0) + 376) << 6;
+        fighter_palette(c, get_s(c, 2) + ARG(0) + 0x20, *B(get_s(c, 0) + 13) + 6, 1, 0x088706BCu);
+        ARG(0) = (uint32_t)S8(get_s(c, 0) + 376);
+        set_s(c, 1, get_s(c, 1) + (0x780));
         ARG(0) <<= 6;
-        fighter_palette(c, c->r[17] + ARG(0), *B(c->r[16] + 13) + 5, 1, 0x088706E4u);
-        ARG(0) = (uint32_t)S8(c->r[16] + 376) << 6;
-        fighter_palette(c, c->r[17] + ARG(0) + 0x20, *B(c->r[16] + 13) + 7, 1, 0x0887070Cu);
+        fighter_palette(c, get_s(c, 1) + ARG(0), *B(get_s(c, 0) + 13) + 5, 1, 0x088706E4u);
+        ARG(0) = (uint32_t)S8(get_s(c, 0) + 376) << 6;
+        fighter_palette(c, get_s(c, 1) + ARG(0) + 0x20, *B(get_s(c, 0) + 13) + 7, 1, 0x0887070Cu);
         goto out;
     case 0x08870714u:
         goto usual;
     default:
-        rt_bad_jump(c, c->r[1], 0x088705ACu); return;
+        rt_bad_jump(c, get_reg(c, R_AT), 0x088705ACu); return;
     }
 usual:
-    fighter_palette(c, c->r[17] + 0x300 + (ARG(0) << 6), *B(c->r[16] + 13) + 3, 2, 0x08870738u);
+    fighter_palette(c, get_s(c, 1) + 0x300 + (ARG(0) << 6), *B(get_s(c, 0) + 13) + 3, 2, 0x08870738u);
 out:
-    c->r[16] = *W(c->r[29] + 32);
-    c->r[17] = *W(c->r[29] + 36);
-    c->r[18] = *W(c->r[29] + 40);
-    c->r[31] = *W(c->r[29] + 44);
-    c->r[29] += 0x30;
+    frame_take_s(c, 32, 0);
+    frame_take_s(c, 36, 1);
+    frame_take_s(c, 40, 2);
+    frame_take_ra(c, 44);
+    frame_free(c, 0x30);
 }
 
 

@@ -4040,53 +4040,53 @@ void f_08978D00(Cpu *c);
  * set state 3, +77 cleared, the owner nudged 1 toward its facing, 0x08978D00 and 0x08861A14 (owner's
  * +696 set, 0); without +77 0x08861848. */
 SFA_FUNC(089753D8, push_owner_1a14) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 24) = c->r[31];
-    c->r[17] = *W(c->r[16] + 92);
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 16, 0);
+    set_s(c, 0, ARG(0));
+    frame_keep_s(c, 20, 1);
+    frame_keep_ra(c, 24);
+    set_s(c, 1, *W(get_s(c, 0) + 92));
     call(c, f_08862004, 0x089753F4u);
-    ARG(0) = (uint32_t)S8(c->r[16] + 77);
-    if (ARG(0) == 0) { ARG(0) = c->r[16]; call(c, f_08861848, 0x08975408u); goto done; }
-    ARG(0) = *W(c->r[16] + 100);
+    ARG(0) = (uint32_t)S8(get_s(c, 0) + 77);
+    if (ARG(0) == 0) { ARG(0) = get_s(c, 0); call(c, f_08861848, 0x08975408u); goto done; }
+    ARG(0) = *W(get_s(c, 0) + 100);
     ARG(1) = 0x80000000u;
     ARG(0) &= ARG(1);
     {
         int fall = ARG(0) != 0;
         ARG(0) = 2;
         if (fall) {
-            *B(c->r[16] + 7) = (uint8_t)ARG(0);
-            ARG(0) = c->r[16];
+            *B(get_s(c, 0) + 7) = (uint8_t)ARG(0);
+            ARG(0) = get_s(c, 0);
             ARG(1) = 0x28; call(c, f_088616EC, 0x0897548Cu);
             goto done;
         }
     }
-    ARG(0) = c->r[16];
+    ARG(0) = get_s(c, 0);
     ARG(1) = 0x2E; call(c, f_0886A6D4, 0x0897542Cu);
     {
         int none = RESULT == 0;
         ARG(0) = 3;
         if (none) goto done;
     }
-    *B(c->r[16] + 7) = (uint8_t)ARG(0);
-    *B(c->r[16] + 77) = 0;
-    ARG(1) = (uint32_t)S16(c->r[17] + 18);
-    ARG(2) = *B(c->r[16] + 11);
+    *B(get_s(c, 0) + 7) = (uint8_t)ARG(0);
+    *B(get_s(c, 0) + 77) = 0;
+    ARG(1) = (uint32_t)S16(get_s(c, 1) + 18);
+    ARG(2) = *B(get_s(c, 0) + 11);
     ARG(0) = 1;
     if (ARG(2) != 0) ARG(0) = 0xFFFFFFFFu;
     ARG(0) = ARG(1) + ARG(0);
-    *H(c->r[17] + 18) = (uint16_t)ARG(0);
-    ARG(0) = c->r[16]; call(c, f_08978D00, 0x08975460u);
-    ARG(1) = (uint32_t)S8(c->r[17] + 696);
-    ARG(0) = c->r[16];
+    *H(get_s(c, 1) + 18) = (uint16_t)ARG(0);
+    ARG(0) = get_s(c, 0); call(c, f_08978D00, 0x08975460u);
+    ARG(1) = (uint32_t)S8(get_s(c, 1) + 696);
+    ARG(0) = get_s(c, 0);
     ARG(1) = 0 < ARG(1);
     ARG(2) = 0; call(c, f_08861A14, 0x08975474u);
 done:
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[31] = *W(c->r[29] + 24);
-    c->r[29] += 0x20;
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_ra(c, 24);
+    frame_free(c, 0x20);
 }
 
 /* (fighter): by its +236 kind (0x08A017B0 table): 0..2 and 9 yes; 3 / 4 yes unless +386 is negative;

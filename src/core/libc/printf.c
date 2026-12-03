@@ -447,56 +447,56 @@ SFA_FUNC(088047B4, file_write) {
    n). With flush at 1 the line is written out as it is, and the write's answer returned. A 0x30
    frame keeping s0..s6. */
 SFA_FUNC(089F569C, file_put) {
-    uint32_t sv[7], ra = c->r[31];
-    for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];
+    uint32_t sv[7], ra = return_address(c);
+    for (int i = 0; i < 7; i++) sv[i] = get_s(c, i);
     gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 20) = sv[1]; *W(sp + 24) = sv[2];
-    c->r[8] = 1;
-    c->r[18] = ARG(0);
-    c->r[17] = ARG(1);
+    set_reg(c, R_T0, 1);
+    set_s(c, 2, ARG(0));
+    set_s(c, 1, ARG(1));
     *W(sp + 16) = sv[0]; *W(sp + 28) = sv[3]; *W(sp + 32) = sv[4]; *W(sp + 36) = sv[5];
     *W(sp + 40) = sv[6]; *W(sp + 44) = ra;
-    c->r[16] = ARG(2);
+    set_s(c, 0, ARG(2));
     uint32_t answer;
     if (ARG(3) == 1) {
-        c->r[16] = 0x08AE0000u;
-        c->r[17] = LINE;
+        set_s(c, 0, 0x08AE0000u);
+        set_s(c, 1, LINE);
         ARG(2) = *W(LINE_N);
-        ARG(0) = c->r[18]; ARG(1) = LINE;
+        ARG(0) = get_s(c, 2); ARG(1) = LINE;
         f_088047B4(c);
         *W(LINE_N) = 0;
         *W(LINE_AT) = LINE;
         answer = RESULT;
     } else {
-        gaddr bytes = c->r[17];
-        uint32_t n = c->r[16];
-        c->r[19] = 0;
-        c->r[22] = 0x08E70000u;
+        gaddr bytes = get_s(c, 1);
+        uint32_t n = get_s(c, 0);
+        set_s(c, 3, 0);
+        set_s(c, 6, 0x08E70000u);
         answer = 0;
         if (n != 0) {
-            c->r[22] = LINE;
-            c->r[20] = 0x08AE0000u; c->r[21] = 0x08AE0000u;
+            set_s(c, 6, LINE);
+            set_s(c, 4, 0x08AE0000u); set_s(c, 5, 0x08AE0000u);
             int stopped = 0;
             do {
-                *B(*W(LINE_AT)) = *B(bytes + c->r[19]);
+                *B(*W(LINE_AT)) = *B(bytes + get_s(c, 3));
                 *W(LINE_AT) = *W(LINE_AT) + 1;
                 uint32_t held = *W(LINE_N) + 1;
                 *W(LINE_N) = held;
                 if ((int32_t)held >= 128) {
-                    ARG(2) = held; ARG(0) = c->r[18]; ARG(1) = LINE;
+                    ARG(2) = held; ARG(0) = get_s(c, 2); ARG(1) = LINE;
                     f_088047B4(c);
                     *W(LINE_AT) = LINE;
                     *W(LINE_N) = 0;
                     if (RESULT == 0) { stopped = 1; break; }
                 }
-                c->r[19]++;
-            } while (c->r[19] < n);
-            answer = stopped ? 0 : c->r[19];
+                set_s(c, 3, get_s(c, 3) + 1);
+            } while (get_s(c, 3) < n);
+            answer = stopped ? 0 : get_s(c, 3);
         }
     }
     RETURN(answer);
-    for (int i = 0; i < 7; i++) c->r[16 + i] = sv[i];
-    c->r[31] = ra; frame_free(c, 0x30);
+    for (int i = 0; i < 7; i++) set_s(c, i, sv[i]);
+    set_return_address(c, ra); frame_free(c, 0x30);
 }
 
 SFA_FUNC(089F5820, lib_vfiprintf) { vfiprintf_run(c, VFI_START); }
@@ -656,93 +656,93 @@ void f_089F3430(Cpu *c);
  * touched and begin is returned; missing arguments return 0; else dst. An fp frame of 0x30
  * with the buffer below it, keeping s0..s2. */
 SFA_FUNC(089F54CC, number_group_digits) {
-    c->r[29] -= 0x30;
-    uint32_t fp = c->r[29];
-    *W(fp + 36) = c->r[30];
-    c->r[30] = fp;
-    *W(fp + 24) = c->r[16];
+    frame_alloc(c, 0x30);
+    uint32_t fp = frame_at(c, 0);
+    *W(fp + 36) = get_reg(c, R_S8);
+    set_reg(c, R_S8, fp);
+    *W(fp + 24) = get_s(c, 0);
     uint32_t dst = ARG(0), begin = ARG(1), end = ARG(2);
-    c->r[16] = dst;
+    set_s(c, 0, dst);
     uint32_t len = end - begin + 10;
     ARG(0) = len;
-    *W(fp + 28) = c->r[17];
-    c->r[8] = len + 15;
-    c->r[9] = 0xFFFFFFF0u;
-    c->r[17] = ARG(3);
-    ARG(3) = c->r[8] & c->r[9];
-    *W(fp + 32) = c->r[18];
-    *W(fp + 40) = c->r[31];
-    c->r[29] -= ARG(3);
-    uint32_t w = c->r[29] + 0x10 + len - 1;      /* the buffer is filled from its end */
+    *W(fp + 28) = get_s(c, 1);
+    set_reg(c, R_T0, len + 15);
+    set_reg(c, R_T1, 0xFFFFFFF0u);
+    set_s(c, 1, ARG(3));
+    ARG(3) = get_reg(c, R_T0) & get_reg(c, R_T1);
+    *W(fp + 32) = get_s(c, 2);
+    *W(fp + 40) = return_address(c);
+    frame_alloc(c, ARG(3));
+    uint32_t w = frame_at(c, 0x10) + len - 1;      /* the buffer is filled from its end */
     ARG(3) = w;
-    c->r[8] = 0;
+    set_reg(c, R_T0, 0);
     if (dst == 0 || begin == 0 || end == 0) { RETURN(0); goto out; }
 
     /* Find the decimal point and any exponent. */
     *W(fp + 16) = 0;
-    c->r[13] = begin;
+    set_reg(c, R_T5, begin);
     *W(fp + 20) = end;
-    c->r[11] = 2;
-    RETURN('e'); c->r[3] = 'E'; c->r[12] = '.';
-    c->r[9] = 0;                                  /* 0 none yet, 1 a point, 2 an exponent */
-    c->r[14] = end;                               /* where the point is */
-    c->r[10] = end < c->r[13];
-    while (c->r[10] == 0 && c->r[9] != 2) {
-        c->r[10] = (uint32_t)S8(c->r[13]);
-        if (c->r[10] == 'e' || c->r[10] == 'E') c->r[9] = 2;
-        else if (c->r[10] == '.') {
-            c->r[14] = c->r[13];
-            if (c->r[9] == 0) c->r[9] = 1;
+    set_reg(c, R_T3, 2);
+    RETURN('e'); set_reg(c, R_V1, 'E'); set_reg(c, R_T4, '.');
+    set_reg(c, R_T1, 0);                                  /* 0 none yet, 1 a point, 2 an exponent */
+    set_reg(c, R_T6, end);                               /* where the point is */
+    set_reg(c, R_T2, end < get_reg(c, R_T5));
+    while (get_reg(c, R_T2) == 0 && get_reg(c, R_T1) != 2) {
+        set_reg(c, R_T2, (uint32_t)S8(get_reg(c, R_T5)));
+        if (get_reg(c, R_T2) == 'e' || get_reg(c, R_T2) == 'E') set_reg(c, R_T1, 2);
+        else if (get_reg(c, R_T2) == '.') {
+            set_reg(c, R_T6, get_reg(c, R_T5));
+            if (get_reg(c, R_T1) == 0) set_reg(c, R_T1, 1);
         }
-        c->r[13]++;
-        c->r[10] = end < c->r[13];
+        set_reg(c, R_T5, get_reg(c, R_T5) + 1);
+        set_reg(c, R_T2, end < get_reg(c, R_T5));
     }
-    *W(fp + 16) = c->r[9];
-    *W(fp + 20) = c->r[14];
-    c->r[9] = *W(fp + 16);
-    c->r[10] = begin < end;
-    if (c->r[9] == 2) { RETURN(begin); goto out; }
-    c->r[9] = (uint32_t)S8(end);
-    if (c->r[10] != 0) {
+    *W(fp + 16) = get_reg(c, R_T1);
+    *W(fp + 20) = get_reg(c, R_T6);
+    set_reg(c, R_T1, *W(fp + 16));
+    set_reg(c, R_T2, begin < end);
+    if (get_reg(c, R_T1) == 2) { RETURN(begin); goto out; }
+    set_reg(c, R_T1, (uint32_t)S8(end));
+    if (get_reg(c, R_T2) != 0) {
         /* Copy backwards, a comma before every third digit left of the point. */
-        c->r[10] = *W(fp + 20);
-        c->r[11] = 3;
+        set_reg(c, R_T2, *W(fp + 20));
+        set_reg(c, R_T3, 3);
         RETURN(',');
         uint32_t pos = end;
         do {
-            *B(ARG(3)) = (uint8_t)c->r[9];
-            c->r[9] = c->r[10] < pos;
+            *B(ARG(3)) = (uint8_t)get_reg(c, R_T1);
+            set_reg(c, R_T1, get_reg(c, R_T2) < pos);
             ARG(3)--;
-            if (c->r[9] == 0) {
-                DIV(c, c->r[8], c->r[11]);
-                c->r[9] = c->hi;
-                if (c->r[9] == 0 && c->r[8] != 0) {
+            if (get_reg(c, R_T1) == 0) {
+                DIV(c, get_reg(c, R_T0), get_reg(c, R_T3));
+                set_reg(c, R_T1, c->hi);
+                if (get_reg(c, R_T1) == 0 && get_reg(c, R_T0) != 0) {
                     *B(ARG(3)) = ',';
                     ARG(3)--;
                     ARG(0)++;
                 }
-                c->r[8]++;
+                set_reg(c, R_T0, get_reg(c, R_T0) + 1);
             }
             pos--;
             ARG(2) = pos;
-            c->r[3] = begin < pos;
-            c->r[9] = (uint32_t)S8(pos);
-        } while (c->r[3] != 0);
+            set_reg(c, R_V1, begin < pos);
+            set_reg(c, R_T1, (uint32_t)S8(pos));
+        } while (get_reg(c, R_V1) != 0);
     }
-    c->r[18] = ARG(0) - 10;
-    *B(ARG(3)) = (uint8_t)c->r[9];
-    ARG(0) = dst; ARG(1) = ARG(3); ARG(2) = c->r[18];
+    set_s(c, 2, ARG(0) - 10);
+    *B(ARG(3)) = (uint8_t)get_reg(c, R_T1);
+    ARG(0) = dst; ARG(1) = ARG(3); ARG(2) = get_s(c, 2);
     call(c, f_089F3430, 0x089F5674u);
-    *W(c->r[17]) = c->r[18];
-    RETURN(c->r[16]);
+    *W(get_s(c, 1)) = get_s(c, 2);
+    RETURN(get_s(c, 0));
 out:
-    c->r[29] = c->r[30];
-    c->r[16] = *W(c->r[29] + 24);
-    c->r[17] = *W(c->r[29] + 28);
-    c->r[18] = *W(c->r[29] + 32);
-    c->r[30] = *W(c->r[29] + 36);
-    c->r[31] = *W(c->r[29] + 40);
-    c->r[29] += 0x30;
+    frame_reset(c, get_reg(c, R_S8));
+    frame_take_s(c, 24, 0);
+    frame_take_s(c, 28, 1);
+    frame_take_s(c, 32, 2);
+    set_reg(c, R_S8, *W(frame_at(c, 36)));
+    frame_take_ra(c, 40);
+    frame_free(c, 0x30);
 }
 
 

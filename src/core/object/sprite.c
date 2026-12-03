@@ -346,8 +346,8 @@ void f_089E1618(Cpu *c);
 SFA_FUNC(0880E788, rect_draw) {
     int32_t x0 = (int16_t)ARG(0), y0 = (int16_t)ARG(1), x1 = (int16_t)ARG(2), y1 = (int16_t)ARG(3);
     uint32_t colour = c->r[8], depth = c->r[9];
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
+    uint32_t ra = return_address(c);
+    frame_alloc(c, 0x20);
     c->f[12] = (uint32_t)x0; c->f[13] = (uint32_t)x1;
     FSET(c, 12, (float)(int32_t)c->f[12]);
     FSET(c, 13, (float)(int32_t)c->f[13]);
@@ -383,10 +383,10 @@ SFA_FUNC(0880E788, rect_draw) {
     *H(v + 14) = sy1;
     FSET(c, 12, (float)(int32_t)c->f[12]);
     *H(v + 10) = sy1;
-    ARG(3) = v; c->r[10] = col;
-    *W(c->r[29] + 16) = ra;
+    ARG(3) = v; set_reg(c, R_T2, col);
+    *W(frame_at(c, 16)) = ra;
     ARG(0) = 0x08AD9378u; ARG(1) = 4; ARG(2) = 0x60;
     f_089E1618(c);
-    c->r[31] = ra;
-    c->r[29] += 0x20;
+    set_return_address(c, ra);
+    frame_free(c, 0x20);
 }

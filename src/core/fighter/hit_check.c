@@ -1354,64 +1354,64 @@ void f_08877258(Cpu *c);
  * its +760 keys: direction keys 3 off, buttons (0x3F0) 1 more, each marking +670 8 / +669 / +605 2) and
  * the hold counts one down, over below 0 (s0, s1 and ra kept at +16). */
 SFA_FUNC(0886B954, hold_struggle) {
-    c->r[29] -= 0x20;
+    frame_alloc(c, 0x20);
     ARG(1) = 0x092E0000u;
-    *W(c->r[29] + 20) = c->r[17];
-    c->r[17] = *W(ARG(0) + 92);
+    frame_keep_s(c, 20, 1);
+    set_s(c, 1, *W(ARG(0) + 92));
     ARG(1) = (uint32_t)S8(0x092E1228u + 13);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 24) = c->r[31];
-    c->r[16] = ARG(0);
+    frame_keep_s(c, 16, 0);
+    frame_keep_ra(c, 24);
+    set_s(c, 0, ARG(0));
     int over = 0;
     if (ARG(1) != 0) {
-        *H(c->r[16] + 240) = 0;
+        *H(get_s(c, 0) + 240) = 0;
         over = 1;
         goto out;
     }
-    ARG(0) = (uint32_t)S8(c->r[17] + 373);
+    ARG(0) = (uint32_t)S8(get_s(c, 1) + 373);
     if (ARG(0) == 0) {
-        ARG(0) = *H(c->r[17] + 760);
+        ARG(0) = *H(get_s(c, 1) + 760);
         ARG(1) = 8;
         if (ARG(0) != 0) {
             ARG(2) = 2;
-            *B(c->r[17] + 670) = 8;
-            *B(c->r[17] + 669) = 2;
+            *B(get_s(c, 1) + 670) = 8;
+            *B(get_s(c, 1) + 669) = 2;
             ARG(0) &= 0xF;
-            *B(c->r[17] + 605) = 2;
+            *B(get_s(c, 1) + 605) = 2;
             if (ARG(0) != 0) {
-                ARG(0) = (uint32_t)S16(c->r[16] + 240) - 3;
+                ARG(0) = (uint32_t)S16(get_s(c, 0) + 240) - 3;
                 ARG(1) = ARG(0) << 16;
-                *H(c->r[16] + 240) = (uint16_t)ARG(0);
-                if ((int32_t)ARG(1) < 0) { *H(c->r[16] + 240) = 0; over = 1; goto out; }
+                *H(get_s(c, 0) + 240) = (uint16_t)ARG(0);
+                if ((int32_t)ARG(1) < 0) { *H(get_s(c, 0) + 240) = 0; over = 1; goto out; }
             }
-            ARG(0) = *H(c->r[17] + 760) & 0x3F0;
+            ARG(0) = *H(get_s(c, 1) + 760) & 0x3F0;
             if (ARG(0) != 0) {
-                ARG(0) = (uint32_t)S16(c->r[16] + 240) - 1;
+                ARG(0) = (uint32_t)S16(get_s(c, 0) + 240) - 1;
                 ARG(1) = ARG(0) << 16;
-                *H(c->r[16] + 240) = (uint16_t)ARG(0);
-                if ((int32_t)ARG(1) < 0) { *H(c->r[16] + 240) = 0; over = 1; goto out; }
+                *H(get_s(c, 0) + 240) = (uint16_t)ARG(0);
+                if ((int32_t)ARG(1) < 0) { *H(get_s(c, 0) + 240) = 0; over = 1; goto out; }
             }
         }
     } else {
-        ARG(0) = c->r[16]; ARG(1) = 0x08A22920u;
+        ARG(0) = get_s(c, 0); ARG(1) = 0x08A22920u;
         call(c, f_08877258, 0x0886BAA8u);
         ARG(0) = 8;
         if (RESULT != 0) {
             ARG(1) = 2;
-            *B(c->r[17] + 670) = 8;
-            *B(c->r[17] + 669) = 2;
-            *B(c->r[17] + 605) = 2;
-            ARG(0) = (uint32_t)S16(c->r[16] + 240) - 1;
+            *B(get_s(c, 1) + 670) = 8;
+            *B(get_s(c, 1) + 669) = 2;
+            *B(get_s(c, 1) + 605) = 2;
+            ARG(0) = (uint32_t)S16(get_s(c, 0) + 240) - 1;
             ARG(1) = ARG(0) << 16;
-            *H(c->r[16] + 240) = (uint16_t)ARG(0);
-            if ((int32_t)ARG(1) < 0) { *H(c->r[16] + 240) = 0; over = 1; goto out; }
+            *H(get_s(c, 0) + 240) = (uint16_t)ARG(0);
+            if ((int32_t)ARG(1) < 0) { *H(get_s(c, 0) + 240) = 0; over = 1; goto out; }
         }
     }
-    ARG(0) = (uint32_t)S16(c->r[16] + 240) - 1;
+    ARG(0) = (uint32_t)S16(get_s(c, 0) + 240) - 1;
     ARG(1) = ARG(0) << 16;
-    *H(c->r[16] + 240) = (uint16_t)ARG(0);
+    *H(get_s(c, 0) + 240) = (uint16_t)ARG(0);
     ARG(0) = (uint32_t)((int32_t)ARG(1) >> 16);
-    if ((int32_t)ARG(0) < 0) { *H(c->r[16] + 240) = 0; over = 1; }
+    if ((int32_t)ARG(0) < 0) { *H(get_s(c, 0) + 240) = 0; over = 1; }
 out:
     RETURN(over ? 1 : 0);
     tail_s0_s1(c);

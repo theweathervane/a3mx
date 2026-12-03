@@ -89,17 +89,17 @@ SFA_FUNC(08809C00, sound_request_do) {
    sound engine's state for the sounds' own number (their +28) is read, and one word of it kept
    at their +124. A 0x50 frame keeping s0..s6, with that state at +16. */
 SFA_FUNC(08809A4C, sound_queue_serve) {
-    uint32_t sv[7], ra = c->r[31];
-    for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];
+    uint32_t sv[7], ra = return_address(c);
+    for (int i = 0; i < 7; i++) sv[i] = get_s(c, i);
     gaddr sp = frame_alloc(c, 0x50);
     *W(sp + 44) = sv[0];
-    c->r[16] = 0x092E0000u;
+    set_s(c, 0, 0x092E0000u);
     *W(sp + 48) = sv[1]; *W(sp + 52) = sv[2]; *W(sp + 68) = sv[6];
-    c->r[17] = 0x092E0000u;
+    set_s(c, 1, 0x092E0000u);
     *W(sp + 56) = sv[3]; *W(sp + 60) = sv[4]; *W(sp + 64) = sv[5];
-    c->r[19] = 0x100; c->r[20] = 0x400; c->r[21] = 0xFFFFFFFFu;
-    c->r[18] = QUEUE;
-    c->r[22] = SOUNDS;
+    set_s(c, 3, 0x100); set_s(c, 4, 0x400); set_s(c, 5, 0xFFFFFFFFu);
+    set_s(c, 2, QUEUE);
+    set_s(c, 6, SOUNDS);
     *W(sp + 72) = ra;
     for (;;) {
         uint32_t rd = *B(QUEUE_RD);
@@ -130,15 +130,15 @@ SFA_FUNC(08809A4C, sound_queue_serve) {
             break;
         }
     }
-    c->r[16] = *W(SOUNDS + 28);
-    ARG(1) = sp + 0x10; ARG(0) = c->r[16];
+    set_s(c, 0, *W(SOUNDS + 28));
+    ARG(1) = sp + 0x10; ARG(0) = get_s(c, 0);
     call(c, f_089E203C, 0x08809B90u);
     if (RESULT == 0) {
         ARG(0) = *W(sp + 40);
         *W(SOUNDS + 124) = ARG(0);
     }
-    for (int i = 0; i < 7; i++) c->r[16 + i] = sv[i];
-    c->r[31] = ra; frame_free(c, 0x50);
+    for (int i = 0; i < 7; i++) set_s(c, i, sv[i]);
+    set_return_address(c, ra); frame_free(c, 0x50);
 }
 
 /* ---- the sound's thread and its memory ---- */
@@ -159,36 +159,36 @@ void hle_sceKernelDelayThread(Cpu *c); void hle_sceKernelExitDeleteThread(Cpu *c
    and the other buffer is used. When the sound stops the output is waited for and the thread
    ends and is deleted. A 0x40 frame keeping s0..s7. */
 SFA_FUNC(089E5BEC, sound_thread) {
-    uint32_t sv[8], ra = c->r[31];
-    for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
+    uint32_t sv[8], ra = return_address(c);
+    for (int i = 0; i < 8; i++) sv[i] = get_s(c, i);
     gaddr sp = frame_alloc(c, 0x40);
     *W(sp + 36) = sv[5];
-    c->r[21] = 0x08E70000u;
+    set_s(c, 5, 0x08E70000u);
     *W(sp + 44) = sv[7];
-    c->r[23] = 0;
+    set_s(c, 7, 0);
     *W(sp + 16) = sv[0]; *W(sp + 20) = sv[1]; *W(sp + 24) = sv[2]; *W(sp + 28) = sv[3];
     *W(sp + 32) = sv[4]; *W(sp + 40) = sv[6]; *W(sp + 48) = ra;
-    c->r[22] = 0;
+    set_s(c, 6, 0);
     if (*W(0x08E692B0u) != 0) {
-        c->r[19] = 0x08E67200u;
-        c->r[18] = 4;
-        c->r[16] = 0xF;
-        c->r[17] = 0x08AE0000u;
+        set_s(c, 3, 0x08E67200u);
+        set_s(c, 2, 4);
+        set_s(c, 0, 0xF);
+        set_s(c, 1, 0x08AE0000u);
         do {
             call(c, f_089E5838, 0x089E5C44u);
             call(c, f_089E5A2C, 0x089E5C4Cu);
-            c->r[20] = c->r[22] << 12;
-            call1(c, c->r[20] + (c->r[23] << 10) + c->r[19], f_089EDC8C, 0x089E5C68u);
-            c->r[23]++;
-            if (c->r[23] == c->r[18]) {
-                DIV(c, (uint32_t)*B(0x08AD80C0u) << 15, c->r[16]);
-                c->r[23] = 0;
-                ARG(3) = c->r[20] + c->r[19];
+            set_s(c, 4, get_s(c, 6) << 12);
+            call1(c, get_s(c, 4) + (get_s(c, 7) << 10) + get_s(c, 3), f_089EDC8C, 0x089E5C68u);
+            set_s(c, 7, get_s(c, 7) + 1);
+            if (get_s(c, 7) == get_s(c, 2)) {
+                DIV(c, (uint32_t)*B(0x08AD80C0u) << 15, get_s(c, 0));
+                set_s(c, 7, 0);
+                ARG(3) = get_s(c, 4) + get_s(c, 3);
                 ARG(0) = 0;
                 ARG(1) = c->lo;
                 ARG(2) = c->lo;
                 call(c, f_089EB528, 0x089E5C9Cu);
-                c->r[22] ^= 1;
+                set_s(c, 6, get_s(c, 6) ^ (1));
             }
         } while (*W(0x08E692B0u) != 0);
     }
@@ -199,8 +199,8 @@ SFA_FUNC(089E5BEC, sound_thread) {
     }
     call1(c, 0, hle_sceKernelExitDeleteThread, 0x089E5CD4u);
     RETURN(0);
-    for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
-    c->r[31] = ra; frame_free(c, 0x40);
+    for (int i = 0; i < 8; i++) set_s(c, i, sv[i]);
+    set_return_address(c, ra); frame_free(c, 0x40);
 }
 
 /* (bank, sequence, size): memory for a sequence's file: the sequence's slot (0 to 127) in the

@@ -639,24 +639,24 @@ static void send_block(Cpu *c, gaddr stream, uint32_t n, uint32_t divisor, uint3
 SFA_FUNC(089E68A4, music_stream_thread) {
     gaddr stream = ARG(0);
     uint32_t sv[10];
-    for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
-    sv[8] = c->r[30]; sv[9] = c->r[31];
-    c->r[1] = 0x9A20;
+    for (int i = 0; i < 8; i++) sv[i] = get_s(c, i);
+    sv[8] = get_reg(c, R_S8); sv[9] = return_address(c);
+    set_reg(c, R_AT, 0x9A20);
     gaddr sp = frame_alloc(c, 0x9A20);
     *W(sp + 40) = sv[1]; *W(sp + 52) = sv[4]; *W(sp + 64) = sv[7];
-    c->r[17] = stream;
+    set_s(c, 1, stream);
     gaddr buf = (sp + 0x1A1C) & 0xFFFFFFC0u;
-    c->r[23] = 0xFFFFFFC0u;
+    set_s(c, 7, 0xFFFFFFC0u);
     *W(sp + 44) = sv[2]; *W(sp + 48) = sv[3]; *W(sp + 60) = sv[6];
     gaddr remain = sp + 0x19D4;
-    c->r[22] = remain;
-    c->r[18] = 0; c->r[19] = 0;
-    c->r[20] = buf;
+    set_s(c, 6, remain);
+    set_s(c, 2, 0); set_s(c, 3, 0);
+    set_s(c, 4, buf);
     *W(sp + 36) = sv[0]; *W(sp + 56) = sv[5]; *W(sp + 68) = sv[8]; *W(sp + 72) = sv[9];
     ARG(0) = *W(stream); ARG(1) = remain; hle_sceAtracGetRemainFrame(c);
-    c->r[16] = SOUND;
-    c->r[30] = 0x80630023u;
-    c->r[21] = 0x8000;
+    set_s(c, 0, SOUND);
+    set_reg(c, R_S8, 0x80630023u);
+    set_s(c, 5, 0x8000);
     uint32_t volume;
     for (;;) {
         if (requested(c, stream, 0x40, 0x089E691Cu)) {
@@ -680,32 +680,32 @@ SFA_FUNC(089E68A4, music_stream_thread) {
             ARG(0) = 0x683; hle_sceKernelDelayThread(c);
         } else {
             ARG(0) = *W(stream);
-            ARG(1) = buf + (c->r[18] << 2);
+            ARG(1) = buf + (get_s(c, 2) << 2);
             ARG(2) = sp + 0x19D8;
             ARG(3) = sp + 0x19D0;
-            c->r[8] = remain;
+            ARG(4) = remain;
             hle_sceAtracDecodeData(c);
-            if ((int32_t)RESULT < 0 && RESULT != c->r[30]) {
+            if ((int32_t)RESULT < 0 && RESULT != get_reg(c, R_S8)) {
                 ARG(0) = *W(stream); ARG(1) = sp + 0x19DC; hle_sceAtracGetInternalErrorInfo(c);
                 volume = *W(SOUND + 156);
                 break;
             }
-            c->r[18] += *W(sp + 0x19D8);
-            uint32_t waiting = c->r[18] - c->r[19];
+            set_s(c, 2, get_s(c, 2) + (*W(sp + 0x19D8)));
+            uint32_t waiting = get_s(c, 2) - get_s(c, 3);
             if (waiting >= 0x800) {
-                *W(sp + 32) = c->r[30];
-                c->r[30] = waiting & 0xFFFFFFC0u;
-                send_block(c, stream, c->r[30], 0xF, 0x089E6A30u, 0x089E6A6Cu);
-                c->r[19] += c->r[30];
-                c->r[30] = *W(sp + 32);
+                *W(sp + 32) = get_reg(c, R_S8);
+                set_reg(c, R_S8, waiting & 0xFFFFFFC0u);
+                send_block(c, stream, get_reg(c, R_S8), 0xF, 0x089E6A30u, 0x089E6A6Cu);
+                set_s(c, 3, get_s(c, 3) + (get_reg(c, R_S8)));
+                set_reg(c, R_S8, *W(sp + 32));
             }
-            if (c->r[18] >= 0x1800) {
-                c->r[18] -= c->r[19];
-                ARG(1) = buf + (c->r[19] << 2);
-                ARG(2) = c->r[18] << 2;
+            if (get_s(c, 2) >= 0x1800) {
+                set_s(c, 2, get_s(c, 2) - (get_s(c, 3)));
+                ARG(1) = buf + (get_s(c, 3) << 2);
+                ARG(2) = get_s(c, 2) << 2;
                 ARG(0) = buf;
                 f_089F3430(c);
-                c->r[19] = 0;
+                set_s(c, 3, 0);
             }
         }
         if (requested(c, stream, 8, 0x089E6AB8u)) {
@@ -716,14 +716,14 @@ SFA_FUNC(089E68A4, music_stream_thread) {
         }
         if (*W(sp + 0x19D0) != 0) { volume = *W(SOUND + 156); break; }
     }
-    if (volume != 0 && c->r[19] < c->r[18]) {
-        uint32_t waiting = c->r[18] - c->r[19];
-        c->r[21] = 0xF;
-        ARG(0) = buf + (c->r[18] << 2);
+    if (volume != 0 && get_s(c, 3) < get_s(c, 2)) {
+        uint32_t waiting = get_s(c, 2) - get_s(c, 3);
+        set_s(c, 5, 0xF);
+        ARG(0) = buf + (get_s(c, 2) << 2);
         ARG(2) = (0x800 - waiting) << 2;
         ARG(1) = 0;
         f_089F3470(c);
-        send_block(c, stream, 0x800, c->r[21], 0x089E6B1Cu, 0x089E6B54u);
+        send_block(c, stream, 0x800, get_s(c, 5), 0x089E6B1Cu, 0x089E6B54u);
     }
     for (;;) {
         ARG(0) = *W(stream + 8);
@@ -732,9 +732,9 @@ SFA_FUNC(089E68A4, music_stream_thread) {
         ARG(0) = 0x3E8; hle_sceKernelDelayThread(c);
     }
     ARG(0) = stream; f_089E5BC4(c);
-    for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
-    c->r[30] = sv[8]; c->r[31] = sv[9];
-    c->r[1] = 0x9A20;
+    for (int i = 0; i < 8; i++) set_s(c, i, sv[i]);
+    set_reg(c, R_S8, sv[8]); set_return_address(c, sv[9]);
+    set_reg(c, R_AT, 0x9A20);
     frame_free(c, 0x9A20);
 }
 

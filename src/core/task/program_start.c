@@ -589,18 +589,18 @@ SFA_FUNC(08804428, boot_write_fd) {
  * for the write at 0x088044B0 (a2 = s2). */
 SFA_FUNC(0880448C, boot_fd_handle) {
     int32_t fd = (int32_t)ARG(0);
-    c->r[9] = 1;
-    c->r[10] = fd < 2;
+    set_reg(c, R_T1, 1);
+    set_reg(c, R_T2, fd < 2);
     if (fd == 1) { call(c, hle_sceKernelStdout, 0x08804508u); }
     else {
-        c->r[11] = 2;
+        set_reg(c, R_T3, 2);
         if (fd < 2) {
             if (fd != 0) RETURN((uint32_t)fd);
             else { call(c, hle_sceKernelStdin, 0x088044F8u); }
         } else if (fd == 2) { call(c, hle_sceKernelStderr, 0x088044E0u); }
         else RETURN((uint32_t)fd);
     }
-    ARG(2) = c->r[18];
+    ARG(2) = get_s(c, 2);
     f_088044B0(c);
 }
 
@@ -774,35 +774,35 @@ SFA_FUNC(0880741C, file_load_whole) {
  * state is the library's own 0x08AD84DC. A 0x30 frame keeping s0..s3. */
 SFA_FUNC(089F30A0, libc_run_exit_handlers) {
     gaddr sp = frame_alloc(c, 0x30);
-    *W(sp + 16) = c->r[16];
-    *W(sp + 20) = c->r[17];
-    *W(sp + 24) = c->r[18];
-    *W(sp + 28) = c->r[19];
-    *W(sp + 32) = c->r[31];
-    c->r[16] = ARG(0);
-    if (ARG(0) == 0) { ARG(0) = 0x08AE0000u; c->r[16] = *W(0x08AD84DCu); }
-    uint32_t st = c->r[16];
-    for (c->r[19] = *W(st + 328); c->r[19] != 0; c->r[19] = *W(c->r[19])) {
-        c->r[18] = *W(c->r[19] + 4);
-        c->r[18]--;
-        c->r[17] = c->r[18] << 2;
-        if ((int32_t)c->r[18] < 0) continue;
-        c->r[17] += c->r[19];
+    *W(sp + 16) = get_s(c, 0);
+    *W(sp + 20) = get_s(c, 1);
+    *W(sp + 24) = get_s(c, 2);
+    *W(sp + 28) = get_s(c, 3);
+    *W(sp + 32) = return_address(c);
+    set_s(c, 0, ARG(0));
+    if (ARG(0) == 0) { ARG(0) = 0x08AE0000u; set_s(c, 0, *W(0x08AD84DCu)); }
+    uint32_t st = get_s(c, 0);
+    for (set_s(c, 3, *W(st + 328)); get_s(c, 3) != 0; set_s(c, 3, *W(get_s(c, 3)))) {
+        set_s(c, 2, *W(get_s(c, 3) + 4));
+        set_s(c, 2, get_s(c, 2) - 1);
+        set_s(c, 1, get_s(c, 2) << 2);
+        if ((int32_t)get_s(c, 2) < 0) continue;
+        set_s(c, 1, get_s(c, 1) + (get_s(c, 3)));
         do {
-            ARG(0) = *W(c->r[17] + 8);
+            ARG(0) = *W(get_s(c, 1) + 8);
             rt_call_indirect(c, ARG(0));
-            c->r[18]--;
-            c->r[17] -= 4;
-        } while ((int32_t)c->r[18] >= 0);
+            set_s(c, 2, get_s(c, 2) - 1);
+            set_s(c, 1, get_s(c, 1) - (4));
+        } while ((int32_t)get_s(c, 2) >= 0);
     }
     ARG(0) = *W(st + 60);
     ARG(1) = ARG(0);
     if (ARG(0) != 0) { ARG(0) = st; rt_call_indirect(c, ARG(1)); }
-    c->r[16] = *W(sp + 16);
-    c->r[17] = *W(sp + 20);
-    c->r[18] = *W(sp + 24);
-    c->r[19] = *W(sp + 28);
-    c->r[31] = *W(sp + 32);
+    set_s(c, 0, *W(sp + 16));
+    set_s(c, 1, *W(sp + 20));
+    set_s(c, 2, *W(sp + 24));
+    set_s(c, 3, *W(sp + 28));
+    set_return_address(c, *W(sp + 32));
     frame_free(c, 0x30);
 }
 

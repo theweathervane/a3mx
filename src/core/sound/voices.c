@@ -1587,12 +1587,12 @@ SFA_FUNC(089EEAD0, bank_instrument_report) {
     uint32_t n = ARG(0);
     gaddr out = ARG(2);
     gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 20) = c->r[17];
+    *W(sp + 20) = get_s(c, 1);
     gaddr slot = 0x08E73E80u + (n << 2);
-    *W(sp + 16) = c->r[16];
-    c->r[17] = slot;
-    *W(sp + 24) = c->r[31];
-    c->r[16] = out;
+    *W(sp + 16) = get_s(c, 0);
+    set_s(c, 1, slot);
+    *W(sp + 24) = return_address(c);
+    set_s(c, 0, out);
     ARG(2) = sp;
     ARG(0) = *W(*W(slot));
     f_089EEEC4(c);
@@ -1601,7 +1601,7 @@ SFA_FUNC(089EEAD0, bank_instrument_report) {
         gaddr inst = *W(sp);
         ARG(3) = inst;
         uint32_t sample = *W(inst);
-        c->r[9] = sample;
+        set_reg(c, R_T1, sample);
         if (sample == 0xFFFFFFFFu) {
             *W(out) = 1;
             *B(out + 12) = *B(inst + 12);
@@ -1615,24 +1615,24 @@ SFA_FUNC(089EEAD0, bank_instrument_report) {
         if (!failed) {
             *W(out) = 0;
             gaddr entry = *W(sp + 4);
-            c->r[14] = entry;
-            c->r[25] = *W(slot);
+            set_reg(c, R_T6, entry);
+            set_reg(c, R_T9, *W(slot));
             ARG(3) = *W(sp);
-            c->r[24] = *W(entry + 8);
-            c->r[17] = *W(entry);
-            c->r[15] = *W(c->r[25] + 4);
-            *W(out + 8) = c->r[24];
-            c->r[13] = c->r[15] + c->r[17];
-            c->r[12] = *W(entry + 4);
-            *W(out + 4) = c->r[13];
-            *W(out + 16) = c->r[12];
+            set_reg(c, R_T8, *W(entry + 8));
+            set_s(c, 1, *W(entry));
+            set_reg(c, R_T7, *W(get_reg(c, R_T9) + 4));
+            *W(out + 8) = get_reg(c, R_T8);
+            set_reg(c, R_T5, get_reg(c, R_T7) + get_s(c, 1));
+            set_reg(c, R_T4, *W(entry + 4));
+            *W(out + 4) = get_reg(c, R_T5);
+            *W(out + 16) = get_reg(c, R_T4);
             f_089EEB70(c);
             return;
         }
     }
-    c->r[31] = *W(sp + 24);
-    c->r[17] = *W(sp + 20);
-    c->r[16] = *W(sp + 16);
+    set_return_address(c, *W(sp + 24));
+    set_s(c, 1, *W(sp + 20));
+    set_s(c, 0, *W(sp + 16));
     RETURN(0x80540005u);
     frame_free(c, 0x20);
 }
@@ -1818,50 +1818,50 @@ SFA_FUNC(089F0E28, voices_setup) {
 /* (pair, owner): the bits of the voices in a taken state that play the two bytes at `pair` for
    the owner. 0 before the voices are set up or without a pair. */
 SFA_FUNC(089F224C, voices_playing_pair) {
-    c->r[11] = 0;
+    set_reg(c, R_T3, 0);
     ARG(2) = 0;
     if (!voices_ready(c) || ARG(0) == 0 || *W(VOICE_COUNT) == 0) { RETURN(0); return; }
-    c->r[10] = *W(VOICE_COUNT);
+    set_reg(c, R_T2, *W(VOICE_COUNT));
     ARG(3) = VOICES - 0x68;
-    c->r[8] = 0; c->r[9] = 1;
-    c->r[12] = 7; c->r[13] = 8; c->r[14] = 9; c->r[15] = 1;
+    set_reg(c, R_T0, 0); set_reg(c, R_T1, 1);
+    set_reg(c, R_T4, 7); set_reg(c, R_T5, 8); set_reg(c, R_T6, 9); set_reg(c, R_T7, 1);
     f_089F22D4(c);
 }
 
 /* (owner): the bits of the voices in a taken state that play for the owner. */
 SFA_FUNC(089F2324, voices_playing_for) {
-    c->r[10] = 0;
+    set_reg(c, R_T2, 0);
     ARG(1) = 0;
     if (!voices_ready(c) || *W(VOICE_COUNT) == 0) { RETURN(0); return; }
-    c->r[9] = *W(VOICE_COUNT);
+    set_reg(c, R_T1, *W(VOICE_COUNT));
     ARG(2) = VOICES - 0x68;
-    c->r[8] = 0; ARG(3) = 1;
-    c->r[11] = 7; c->r[12] = 8; c->r[14] = 9; c->r[13] = 1;
+    set_reg(c, R_T0, 0); ARG(3) = 1;
+    set_reg(c, R_T3, 7); set_reg(c, R_T4, 8); set_reg(c, R_T6, 9); set_reg(c, R_T5, 1);
     f_089F23A4(c);
 }
 
 /* (channel, owner): the bits of the voices in a taken state that play on the channel (below 16)
    for the owner. */
 SFA_FUNC(089F23D4, voices_playing_on) {
-    c->r[11] = 0;
+    set_reg(c, R_T3, 0);
     ARG(2) = 0;
     if (!voices_ready(c) || !(ARG(0) < 0x10) || *W(VOICE_COUNT) == 0) { RETURN(0); return; }
-    c->r[10] = *W(VOICE_COUNT);
+    set_reg(c, R_T2, *W(VOICE_COUNT));
     ARG(3) = VOICES - 0x68;
-    c->r[9] = 0; c->r[8] = 1;
-    c->r[12] = 7; c->r[13] = 8; c->r[14] = 9; c->r[15] = 1;
+    set_reg(c, R_T1, 0); set_reg(c, R_T0, 1);
+    set_reg(c, R_T4, 7); set_reg(c, R_T5, 8); set_reg(c, R_T6, 9); set_reg(c, R_T7, 1);
     f_089F2460(c);
 }
 
 /* (channel, owner): the same with the state 5 taken as well. */
 SFA_FUNC(089F249C, voices_playing_on_5) {
-    c->r[11] = 0;
+    set_reg(c, R_T3, 0);
     ARG(2) = 0;
     if (!voices_ready(c) || !(ARG(0) < 0x10) || *W(VOICE_COUNT) == 0) { RETURN(0); return; }
-    c->r[10] = *W(VOICE_COUNT);
+    set_reg(c, R_T2, *W(VOICE_COUNT));
     ARG(3) = VOICES - 0x68;
-    c->r[9] = 0; c->r[8] = 1;
-    c->r[12] = 7; c->r[13] = 8; c->r[14] = 9; c->r[15] = 5; c->r[24] = 1;
+    set_reg(c, R_T1, 0); set_reg(c, R_T0, 1);
+    set_reg(c, R_T4, 7); set_reg(c, R_T5, 8); set_reg(c, R_T6, 9); set_reg(c, R_T7, 5); set_reg(c, R_T8, 1);
     f_089F2534(c);
 }
 
@@ -2057,11 +2057,11 @@ SFA_FUNC(089EDAC0, sequence_load_for_bank) {
 SFA_FUNC(089F1FB8, voice_take_or_free) {
     uint32_t v = ARG(0), on = ARG(1);
     ARG(3) = *W(0x08AD81ECu);
-    gaddr sp = frame_alloc(c, 0x10);
-    c->r[8] = v;
-    *W(sp) = c->r[16];
-    c->r[16] = on;
-    *W(sp + 4) = c->r[31];
+    frame_alloc(c, 0x10);
+    set_reg(c, R_T0, v);
+    frame_keep_s(c, 0, 0);
+    set_s(c, 0, on);
+    frame_keep_ra(c, 4);
     uint32_t answer;
     if (ARG(3) == 0xFFFFFFFFu) answer = 0x80450001u;
     else if (!(v < *W(0x08E74508u))) answer = 0x80540011u;
@@ -2075,11 +2075,11 @@ SFA_FUNC(089F1FB8, voice_take_or_free) {
             else {
                 ARG(0) = 0x08E7450Cu; ARG(1) = 0x08E75234u; ARG(2) = 0x08E74510u; ARG(3) = 0x08E752B4u;
                 f_089F2928(c);
-                *B(RESULT + 1) = (uint8_t)c->r[16];
+                *B(RESULT + 1) = (uint8_t)get_s(c, 0);
                 answer = 0;
             }
         } else {
-            c->r[16] = voice;
+            set_s(c, 0, voice);
             if (state == 0) answer = 0x8054000Eu;
             else if (!((uint32_t)state < 10)) answer = 0;
             else {
@@ -2090,8 +2090,8 @@ SFA_FUNC(089F1FB8, voice_take_or_free) {
             }
         }
     }
-    c->r[31] = *W(sp + 4);
-    c->r[16] = *W(sp);
+    frame_take_ra(c, 4);
+    frame_take_s(c, 0, 0);
     RETURN(answer);
     frame_free(c, 0x10);
 }
@@ -2104,19 +2104,19 @@ SFA_FUNC(089F1FB8, voice_take_or_free) {
    bank that is not entered, or the report's error. A 0x30 frame keeping s0..s7. */
 SFA_FUNC(089EE8E4, note_ready) {
     uint32_t n = ARG(0), key = ARG(3);
-    c->r[13] = *W(0x08AD80D0u);
+    set_reg(c, R_T5, *W(0x08AD80D0u));
     gaddr sp = frame_alloc(c, 0x30);
-    *W(sp + 8) = c->r[18]; *W(sp + 28) = c->r[23]; *W(sp + 24) = c->r[22]; *W(sp + 20) = c->r[21];
-    *W(sp + 16) = c->r[20]; *W(sp + 12) = c->r[19]; *W(sp + 4) = c->r[17]; *W(sp) = c->r[16];
-    *W(sp + 32) = c->r[31];
-    c->r[18] = n; c->r[23] = c->r[10]; c->r[22] = c->r[9]; c->r[21] = c->r[8];
-    c->r[20] = ARG(2); c->r[19] = c->r[11]; c->r[16] = key;
+    *W(sp + 8) = get_s(c, 2); *W(sp + 28) = get_s(c, 7); *W(sp + 24) = get_s(c, 6); *W(sp + 20) = get_s(c, 5);
+    *W(sp + 16) = get_s(c, 4); *W(sp + 12) = get_s(c, 3); *W(sp + 4) = get_s(c, 1); *W(sp) = get_s(c, 0);
+    *W(sp + 32) = return_address(c);
+    set_s(c, 2, n); set_s(c, 7, get_reg(c, R_T2)); set_s(c, 6, get_reg(c, R_T1)); set_s(c, 5, get_reg(c, R_T0));
+    set_s(c, 4, ARG(2)); set_s(c, 3, get_reg(c, R_T3)); set_s(c, 0, key);
     gaddr rec = *W(sp + 48);
-    c->r[17] = rec;
+    set_s(c, 1, rec);
     uint32_t error = 0;
-    if (c->r[13] == 0xFFFFFFFFu) error = 0x80450001u;
+    if (get_reg(c, R_T5) == 0xFFFFFFFFu) error = 0x80450001u;
     else if (!(key < 0x80) && key != 0xFF) error = 0x8054000Au;
-    else if (!(c->r[22] < 2)) error = 0x8054000Au;
+    else if (!(get_s(c, 6) < 2)) error = 0x8054000Au;
     else if (!(n < 0x81) || *W(0x08E73E80u + (n << 2)) == 0) error = 0x80450002u;
     else {
         ARG(2) = rec + 0xC;
@@ -2125,34 +2125,34 @@ SFA_FUNC(089EE8E4, note_ready) {
         error = RESULT;
     }
     if (error != 0) {
-        c->r[31] = *W(sp + 32);
-        for (int i = 7; i >= 0; i--) c->r[16 + i] = *W(sp + 4 * (uint32_t)i);
+        set_return_address(c, *W(sp + 32));
+        for (int i = 7; i >= 0; i--) set_s(c, i, *W(sp + 4 * (uint32_t)i));
         RETURN(error);
         frame_free(c, 0x30);
         return;
     }
-    c->r[9] = key & 0xFF;
-    *B(rec + 76) = (uint8_t)c->r[20];
+    set_reg(c, R_T1, key & 0xFF);
+    *B(rec + 76) = (uint8_t)get_s(c, 4);
     *B(rec + 77) = (uint8_t)key;
     int32_t pitch;
-    if (c->r[9] == 0xFF) pitch = (int32_t)(c->r[21] + *W(c->r[19] + 4));
+    if (get_reg(c, R_T1) == 0xFF) pitch = (int32_t)(get_s(c, 5) + *W(get_s(c, 3) + 4));
     else {
         int32_t a = S8(rec + 60) * 127, b = S8(rec + 62) * 127;
-        c->r[21] = 0x51EB851Fu;
+        set_s(c, 5, 0x51EB851Fu);
         int64_t ma = (int64_t)a * 0x51EB851F, mb = (int64_t)b * 0x51EB851F;
         c->lo = (uint32_t)mb; c->hi = (uint32_t)(mb >> 32);
         ARG(0) = *B(rec + 61);
-        ARG(2) = c->r[9];
+        ARG(2) = get_reg(c, R_T1);
         ARG(3) = (uint32_t)(int32_t)(int16_t)(((int32_t)(ma >> 32) >> 5) - (a >> 31));
         ARG(1) = (uint32_t)(int32_t)(int16_t)(((int32_t)(mb >> 32) >> 5) - (b >> 31));
         f_089EEC08(c);
         int64_t m = (int64_t)(int32_t)*W(rec + 28) * (int32_t)RESULT;
         uint64_t u = (uint64_t)(uint32_t)m * 0xBE37C63Bu;
         c->lo = (uint32_t)u; c->hi = (uint32_t)(u >> 32);
-        pitch = (int32_t)((c->hi >> 15) + *W(c->r[19] + 4));
+        pitch = (int32_t)((c->hi >> 15) + *W(get_s(c, 3) + 4));
     }
     pitch = MIN(pitch, 0x4000);
-    c->r[8] = (uint32_t)MAX(pitch, 1);
+    ARG(4) = (uint32_t)MAX(pitch, 1);
     f_089EEA60(c);
 }
 
@@ -2200,7 +2200,7 @@ SFA_FUNC(089ED490, bank_enter) {
             for (; i < 0x80; i++, slot += 4) {
                 if (*W(slot) == 0) { found = 1; break; }
             }
-            c->r[8] = slot;
+            set_reg(c, R_T0, slot);
             ARG(3) = i;
             if (found) {
                 *W(bank + 4) = b;
@@ -2469,24 +2469,24 @@ void f_089F2794(Cpu *c);
 /* (a, n): while the voice state at 0x08AD80D0 is set and n is under 0x4000, 0x089F2794 (a,
  * 0x089ED0A8 (a, n)); else 0x80450001 / 0x8054000A. */
 SFA_FUNC(089EE00C, voice_size_call) {
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = c->r[16];
-    *W(c->r[29] + 4) = c->r[31];
-    c->r[16] = ARG(0);
+    frame_alloc(c, 0x10);
+    frame_keep_s(c, 0, 0);
+    frame_keep_ra(c, 4);
+    set_s(c, 0, ARG(0));
     ARG(2) = 0x80450001u;
     if (*W(0x08AD80D0u) != 0xFFFFFFFFu) {
         ARG(2) = 0x8054000Au;
         if (ARG(1) < 0x4000) {
             call(c, f_089ED0A8, 0x089EE04Cu);
             ARG(1) = RESULT;
-            ARG(0) = c->r[16]; call(c, f_089F2794, 0x089EE058u);
+            ARG(0) = get_s(c, 0); call(c, f_089F2794, 0x089EE058u);
             ARG(2) = RESULT;
         }
     }
-    c->r[31] = *W(c->r[29] + 4);
-    c->r[16] = *W(c->r[29]);
+    frame_take_ra(c, 4);
+    frame_take_s(c, 0, 0);
     RETURN(ARG(2));
-    c->r[29] += 0x10;
+    frame_free(c, 0x10);
 }
 
 /* (): every one of the 32 voices stopped (0x089ED9B0 (v, 0), 0x089F1C68 (v)): 0, or 0x80450001
@@ -2605,20 +2605,20 @@ SFA_FUNC(089EE33C, checked_seq_set20) { checked_inline(c, 6, f_089EFF00, 0x089EE
 
 /* (v): a checked voice call keeping v in s0: 0x089ECECC (-1), then its end 0x089EE17C. */
 SFA_FUNC(089EE14C, checked_voice_cecc) {
-    c->r[3] = 0x08AE0000u;
+    set_reg(c, R_V1, 0x08AE0000u);
     uint32_t st = *W(VOICE_STATE);
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = c->r[16];
+    frame_alloc(c, 0x10);
+    frame_keep_s(c, 0, 0);
     RETURN(0x80450000u);
-    c->r[16] = ARG(0);
+    set_s(c, 0, ARG(0));
     ARG(0) = 0xFFFFFFFFu;
-    *W(c->r[29] + 4) = c->r[31];
+    frame_keep_ra(c, 4);
     ARG(1) = 0x80450001u;
     if (st == 0xFFFFFFFFu) {
-        c->r[31] = *W(c->r[29] + 4);
-        c->r[16] = *W(c->r[29]);
+        frame_take_ra(c, 4);
+        frame_take_s(c, 0, 0);
         RETURN(ARG(1));
-        c->r[29] += 0x10;
+        frame_free(c, 0x10);
         return;
     }
     call(c, f_089ECECC, 0x089EE17Cu);
@@ -2986,26 +2986,26 @@ void f_089F2188(Cpu *c);
  * the end goes on at 0x089EE850. A 0x80 frame keeping s0..s2. */
 SFA_FUNC(089EE7E0, voice_sound_start) {
     gaddr sp = frame_alloc(c, 0x80);
-    *W(sp + 116) = c->r[17];
-    c->r[13] = 0x80540000u;
-    c->r[12] = *W(0x08E74080u);
-    *W(sp + 112) = c->r[16];
-    c->r[3] = ARG(1) < c->r[12];
-    *W(sp + 124) = c->r[31];
+    *W(sp + 116) = get_s(c, 1);
+    set_reg(c, R_T5, 0x80540000u);
+    set_reg(c, R_T4, *W(0x08E74080u));
+    *W(sp + 112) = get_s(c, 0);
+    set_reg(c, R_V1, ARG(1) < get_reg(c, R_T4));
+    *W(sp + 124) = return_address(c);
     ARG(1) = ARG(2);
-    c->r[12] = 0x80540011u;
+    set_reg(c, R_T4, 0x80540011u);
     ARG(2) = ARG(3);
-    *W(sp + 120) = c->r[18];
-    ARG(3) = c->r[8];
-    c->r[8] = c->r[9];
-    c->r[9] = c->r[10];
-    c->r[10] = c->r[11];
-    if (c->r[3] == 0) goto fail;
-    c->r[11] = *W(sp + 128);
-    c->r[3] = sp + 0x10;
-    *W(sp) = c->r[3];
+    *W(sp + 120) = get_s(c, 2);
+    ARG(3) = get_reg(c, R_T0);
+    set_reg(c, R_T0, get_reg(c, R_T1));
+    set_reg(c, R_T1, get_reg(c, R_T2));
+    set_reg(c, R_T2, get_reg(c, R_T3));
+    if (get_reg(c, R_V1) == 0) goto fail;
+    set_reg(c, R_T3, *W(sp + 128));
+    set_reg(c, R_V1, sp + 0x10);
+    *W(sp) = get_reg(c, R_V1);
     call(c, f_089EE8E4, 0x089EE838u);
-    c->r[12] = RESULT;
+    set_reg(c, R_T4, RESULT);
     if (RESULT != 0) goto fail;
     ARG(0) = *W(sp + 84);
     if (ARG(0) != 0) {
@@ -3014,26 +3014,26 @@ SFA_FUNC(089EE7E0, voice_sound_start) {
         if (RESULT != 0) {
             ARG(1) = *W(0x08E74080u);
             if (ARG(1) != 0) {
-                ARG(3) = c->r[18];
+                ARG(3) = get_s(c, 2);
                 ARG(2) = ARG(3) & 1;
                 ARG(0) = 0;
                 ARG(1) = 0;
                 if (ARG(2) != 0) {
                     call(c, f_089ED9B0, 0x089EE8D4u);
-                    ARG(0) = c->r[16];
+                    ARG(0) = get_s(c, 0);
                     call(c, f_089F1C68, 0x089EE8DCu);
                 }
-                c->r[9] = *W(0x08E74080u);
+                ARG(5) = *W(0x08E74080u);
                 f_089EE8B4(c);
                 return;
             }
         }
     }
-    ARG(0) = c->r[16];
+    ARG(0) = get_s(c, 0);
     f_089EE850(c);
     return;
 fail:
-    c->r[31] = *W(sp + 124);
-    RETURN(c->r[12]);
+    set_return_address(c, *W(sp + 124));
+    RETURN(get_reg(c, R_T4));
     frame_free(c, 0x80);
 }

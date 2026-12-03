@@ -168,8 +168,8 @@ SFA_FUNC(0881FDD0, stage_setup_dan) {                                  /* 0x0D *
 }
 
 SFA_FUNC(0881FE28, stage_setup_rolento) {                              /* 0x0E */
-    c->r[29] -= 0x20;
-    ARG(0) = 0x092DF980u + 0x400; ARG(1) = SOURCE; ARG(2) = 0xC0; c->r[31] = 0x0881FE58;
+    frame_alloc(c, 0x20);
+    ARG(0) = 0x092DF980u + 0x400; ARG(1) = SOURCE; ARG(2) = 0xC0; set_return_address(c, 0x0881FE58);
     f_089E11C8(c);
     gaddr a = make(c, f_08823074, 0x0881FE60);
     if (a != 0) {                                     /* palette slots rotating (0x0881F5D4) */
@@ -182,7 +182,7 @@ SFA_FUNC(0881FE28, stage_setup_rolento) {                              /* 0x0E *
     }
     palette_animator(c, 0x08A0A6D8u, 0x08A0A6F0u, SOURCE, CYCLE_WAIT, (Back){ 0x0881FEB4, 0x0881FEE8 });
     pal(c, 0xBD, 0x3A, 0x0881FEF4);
-    c->r[29] += 0x20;
+    frame_free(c, 0x20);
 }
 
 SFA_FUNC(0881FF04, stage_setup_dhalsim) {                              /* 0x0F */

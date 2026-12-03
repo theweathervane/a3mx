@@ -2136,27 +2136,27 @@ static uint32_t mul_lo(Cpu *c, uint32_t a, uint32_t b) {
  * +439 and +430 clear, +376 and +449 from the entry's +3, and +386 from its +2 (or -1 with +431 in mode 6
  * of 0x08E75910's +114, or 0x10 with 0x092E1228's +159 at 2); the entry kept at +144 of 0x08E75910. */
 SFA_FUNC(088A2ED8, load_fighter_block) {
-    c->r[10] = (uint32_t)S8(ARG(0) + 127) - 1;
-    c->r[12] = mul_lo(c, (uint32_t)S8(ARG(0) + 337), 0x354) + 0x09358528u;
-    c->r[9] = mul_lo(c, (uint32_t)(int32_t)(int16_t)c->r[10], 0x354) + 0x09519588u;
-    for (uint32_t k = 0; k < 0x354; k += 4) *W(c->r[12] + k) = *W(c->r[9] + k);
-    RETURN(0); c->r[3] = 0x350;
-    c->r[11] = c->r[9] + 0x350;
-    c->r[8] = *W(c->r[11]);
-    ARG(3) = (uint32_t)S8(c->r[9] + 3);
+    set_reg(c, R_T2, (uint32_t)S8(ARG(0) + 127) - 1);
+    set_reg(c, R_T4, mul_lo(c, (uint32_t)S8(ARG(0) + 337), 0x354) + 0x09358528u);
+    set_reg(c, R_T1, mul_lo(c, (uint32_t)(int32_t)(int16_t)get_reg(c, R_T2), 0x354) + 0x09519588u);
+    for (uint32_t k = 0; k < 0x354; k += 4) *W(get_reg(c, R_T4) + k) = *W(get_reg(c, R_T1) + k);
+    RETURN(0); set_reg(c, R_V1, 0x350);
+    set_reg(c, R_T3, get_reg(c, R_T1) + 0x350);
+    set_reg(c, R_T0, *W(get_reg(c, R_T3)));
+    ARG(3) = (uint32_t)S8(get_reg(c, R_T1) + 3);
     *B(ARG(0) + 439) = 0;
     *B(ARG(0) + 376) = (uint8_t)ARG(3);
     *B(ARG(0) + 449) = (uint8_t)ARG(3);
     *B(ARG(0) + 430) = 0;
     ARG(2) = 0x08E75910u;
-    c->r[8] = (uint32_t)S8(ARG(2) + 114);
-    int special = c->r[8] == 6;
-    if (!special && c->r[8] == 0x10) special = S8(0x092E1228u + 159) == 2;
+    set_reg(c, R_T0, (uint32_t)S8(ARG(2) + 114));
+    int special = get_reg(c, R_T0) == 6;
+    if (!special && get_reg(c, R_T0) == 0x10) special = S8(0x092E1228u + 159) == 2;
     ARG(1) = (uint32_t)S8(ARG(0) + 431);
     if (special && ARG(1) != 0) ARG(1) = 0xFFFFFFFFu;
-    else ARG(1) = (uint32_t)S8(c->r[9] + 2);
+    else ARG(1) = (uint32_t)S8(get_reg(c, R_T1) + 2);
     *B(ARG(0) + 386) = (uint8_t)ARG(1);
-    *B(ARG(2) + 144) = (uint8_t)c->r[10];
+    *B(ARG(2) + 144) = (uint8_t)get_reg(c, R_T2);
 }
 
 

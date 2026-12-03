@@ -1184,36 +1184,36 @@ void f_0887C6E4(Cpu *c);
  * table by b's +59 (42 each) and the side's +338: set gives 0x0887C6E4 (0x10A), 0x088222C4 and
  * 0x0882235C; -1 gives 0x08826EC4 with b's +59 cleared. */
 SFA_FUNC(08826F88, side_flag_select_b) {
-    c->r[29] -= 0x20;
+    frame_alloc(c, 0x20);
     ARG(2) = (uint32_t)S8(ARG(1) + 59);
     ARG(3) = (uint32_t)S8(ARG(0) + 57);
     ARG(3) &= 2;
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[8] = ARG(3) != 0 ? 0x092E4338u : 0x092E3EA0u;
-    c->r[9] = ARG(2);
+    frame_keep_ra(c, 20);
+    set_reg(c, R_T0, ARG(3) != 0 ? 0x092E4338u : 0x092E3EA0u);
+    set_reg(c, R_T1, ARG(2));
     ARG(3) = 0x10;
-    c->r[10] = 4;
-    ARG(2) = (uint32_t)S8(c->r[8] + 411);
-    if (c->r[9] == c->r[10]) ARG(3) = 4;
-    c->r[9] = ARG(2) & ARG(3);
+    set_reg(c, R_T2, 4);
+    ARG(2) = (uint32_t)S8(get_reg(c, R_T0) + 411);
+    if (get_reg(c, R_T1) == get_reg(c, R_T2)) ARG(3) = 4;
+    set_reg(c, R_T1, ARG(2) & ARG(3));
     {
-        int set = c->r[9] != 0;
+        int set = get_reg(c, R_T1) != 0;
         ARG(2) |= ARG(3);
         if (set) { f_08826EC4(c); goto done; }
     }
-    *B(c->r[8] + 411) = (uint8_t)ARG(2);
+    *B(get_reg(c, R_T0) + 411) = (uint8_t)ARG(2);
     ARG(2) = *H(ARG(0) + 8) + 1;
     *H(ARG(0) + 8) = (uint16_t)ARG(2);
     *B(ARG(1) + 15) = 0;
     *B(ARG(0) + 43) = 0;
     *B(ARG(0) + 72) = 0;
     ARG(2) = (uint32_t)S8(ARG(1) + 59);
-    ARG(3) = (uint32_t)S8(c->r[8] + 338);
-    c->r[8] = ARG(2) + ARG(2);
-    ARG(2) += c->r[8];
+    ARG(3) = (uint32_t)S8(get_reg(c, R_T0) + 338);
+    set_reg(c, R_T0, ARG(2) + ARG(2));
+    ARG(2) += get_reg(c, R_T0);
     ARG(2) += ARG(2);
-    c->r[8] = ARG(2) << 3;
-    ARG(2) = c->r[8] - ARG(2);
+    set_reg(c, R_T0, ARG(2) << 3);
+    ARG(2) = get_reg(c, R_T0) - ARG(2);
     ARG(2) += ARG(3);
     ARG(3) = 0x08A0F5B0u;
     ARG(2) += ARG(3);
@@ -1225,13 +1225,13 @@ SFA_FUNC(08826F88, side_flag_select_b) {
         f_088222C4(c);
         f_0882235C(c);
     } else {
-        *W(c->r[29] + 16) = ARG(1); f_08826EC4(c);
-        ARG(0) = *W(c->r[29] + 16);
+        *W(frame_at(c, 16)) = ARG(1); f_08826EC4(c);
+        ARG(0) = *W(frame_at(c, 16));
         *B(ARG(0) + 59) = 0;
     }
 done:
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+    frame_take_ra(c, 20);
+    frame_free(c, 0x20);
 }
 
 

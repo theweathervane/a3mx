@@ -5,6 +5,7 @@
  * registers it leaves are part of how it works.
  */
 #include "../decomp.h"
+#include "frames.h"
 #include "../guest_mem.h"
 
 void f_08804660(Cpu *c);   /* heap_grow's other part: the system's block asked for, then the rest */
@@ -18,19 +19,19 @@ void f_08804660(Cpu *c);   /* heap_grow's other part: the system's block asked f
    (no block yet) goes on into 0x08804660 with the block's size in s1. */
 SFA_FUNC(08804618, heap_grow) {
     uint32_t n = ARG(0);
-    c->r[29] -= 0x10;
-    gaddr frame = c->r[29];
-    *W(frame) = c->r[16]; c->r[16] = 0x08AE0000u;
-    c->r[3] = *W(HEAP_START);
-    *W(frame + 8) = c->r[18]; c->r[18] = n;
-    *W(frame + 12) = c->r[31];
-    *W(frame + 4) = c->r[17];
-    if (c->r[3] == 0) {
-        c->r[3] = 0x08A00000u;
+    frame_alloc(c, 0x10);
+    gaddr frame = frame_at(c, 0);
+    *W(frame) = get_s(c, 0); set_s(c, 0, 0x08AE0000u);
+    set_reg(c, R_V1, *W(HEAP_START));
+    *W(frame + 8) = get_s(c, 2); set_s(c, 2, n);
+    *W(frame + 12) = return_address(c);
+    *W(frame + 4) = get_s(c, 1);
+    if (get_reg(c, R_V1) == 0) {
+        set_reg(c, R_V1, 0x08A00000u);
         ARG(0) = HEAP_KB;
         RETURN(*W(HEAP_KB));
-        c->r[17] = RESULT != 0 ? RESULT << 10 : 0x10000;
-        if (c->r[17] != 0) {
+        set_s(c, 1, RESULT != 0 ? RESULT << 10 : 0x10000);
+        if (get_s(c, 1) != 0) {
             RETURN(0x08A00000u);
             f_08804660(c);   /* it finishes this call: the frame above is its */
             return;
@@ -42,14 +43,14 @@ SFA_FUNC(08804618, heap_grow) {
         ARG(2) = 0x08AE0000u;
         uint32_t next = *W(HEAP_NEXT), after = next + n;
         ARG(1) = next; ARG(0) = after;
-        c->r[8] = after < start;
+        set_reg(c, R_T0, after < start);
         if (after >= start) {
-            c->r[11] = 0x08AE0000u;
-            c->r[10] = *W(HEAP_END);
-            c->r[9] = c->r[10] < after;
-            if (c->r[9] == 0) { RETURN(next); *W(HEAP_NEXT) = after; }
+            set_reg(c, R_T3, 0x08AE0000u);
+            set_reg(c, R_T2, *W(HEAP_END));
+            set_reg(c, R_T1, get_reg(c, R_T2) < after);
+            if (get_reg(c, R_T1) == 0) { RETURN(next); *W(HEAP_NEXT) = after; }
         }
     }
-    c->r[31] = *W(frame + 12); c->r[18] = *W(frame + 8); c->r[17] = *W(frame + 4); c->r[16] = *W(frame);
-    c->r[29] += 0x10;
+    set_return_address(c, *W(frame + 12)); set_s(c, 2, *W(frame + 8)); set_s(c, 1, *W(frame + 4)); set_s(c, 0, *W(frame));
+    frame_free(c, 0x10);
 }

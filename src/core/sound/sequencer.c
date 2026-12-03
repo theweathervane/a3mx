@@ -218,30 +218,30 @@ SFA_FUNC(089F0DE4, pitch_bend_voices_rest) {
    0x3FFF), which is kept for the channel and given to every voice sounding for its group.
    Returns 0. A 0x10 frame keeping s0..s2. */
 SFA_FUNC(089F0D78, sequence_pitch_bend) {
-    c->r[9] = ARG(2) & 0xFF;
+    set_reg(c, R_T1, ARG(2) & 0xFF);
     gaddr sp = frame_alloc(c, 0x10);
-    c->r[8] = ARG(1) & 0xFF;
-    c->r[3] = c->r[9] << 7;
+    set_reg(c, R_T0, ARG(1) & 0xFF);
+    set_reg(c, R_V1, get_reg(c, R_T1) << 7);
     ARG(0) &= 0xF;
-    *W(sp + 8) = c->r[18];
+    *W(sp + 8) = get_s(c, 2);
     gaddr ch = ARG(3) + (ARG(0) << 4);
     ARG(2) = ch;
-    *W(sp + 4) = c->r[17];
-    c->r[17] = c->r[3] | c->r[8];
+    *W(sp + 4) = get_s(c, 1);
+    set_s(c, 1, get_reg(c, R_V1) | get_reg(c, R_T0));
     ARG(3) = 0x3FFF;
-    if (c->r[17] >= 0x4000) c->r[17] = 0x3FFF;
-    *W(sp + 12) = c->r[31];
-    *W(sp) = c->r[16];
-    *W(ch + 76) = c->r[17];
+    if (get_s(c, 1) >= 0x4000) set_s(c, 1, 0x3FFF);
+    *W(sp + 12) = return_address(c);
+    *W(sp) = get_s(c, 0);
+    *W(ch + 76) = get_s(c, 1);
     ARG(1) = *W(ch + 72);
     call(c, f_089EDE14, 0x089F0DC0u);
-    c->r[18] = RESULT;
-    c->r[16] = 0;
+    set_s(c, 2, RESULT);
+    set_s(c, 0, 0);
     if (RESULT == 0) {
-        c->r[31] = *W(sp + 12);
-        c->r[18] = *W(sp + 8);
-        c->r[17] = *W(sp + 4);
-        c->r[16] = *W(sp);
+        set_return_address(c, *W(sp + 12));
+        set_s(c, 2, *W(sp + 8));
+        set_s(c, 1, *W(sp + 4));
+        set_s(c, 0, *W(sp));
         RETURN(0);
         frame_free(c, 0x10);
         return;
@@ -771,22 +771,22 @@ SFA_FUNC(089EF448, sequences_tick_event) { sequences_tick(c, 2); }
 /* (output): one tick of the sound engine: the sequences, then the voices into the output.
    0x80450001 before the sequences are ready, else 0. A 0x10 frame keeping s0. */
 SFA_FUNC(089EDC8C, sound_engine_tick) {
-    uint32_t s0 = c->r[16], ra = c->r[31];
+    uint32_t s0 = get_s(c, 0), ra = return_address(c);
     ARG(2) = *W(SEQ_READY);
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = s0;
-    c->r[16] = ARG(0);
+    frame_alloc(c, 0x10);
+    frame_keep_s(c, 0, 0);
+    set_s(c, 0, ARG(0));
     ARG(0) = 0xFFFFFFFFu;
-    *W(c->r[29] + 4) = ra;
+    frame_keep_ra(c, 4);
     ARG(1) = 0x80450001u;
     if (ARG(2) != 0xFFFFFFFFu) {
         call(c, f_089EF358, 0x089EDCBCu);
-        ARG(0) = c->r[16];
+        ARG(0) = get_s(c, 0);
         call(c, f_089F0EEC, 0x089EDCC4u);
         ARG(1) = 0;
     }
     RETURN(ARG(1));
-    c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x10;
+    set_s(c, 0, s0); set_return_address(c, ra); frame_free(c, 0x10);
 }
 
 /* ---- the sequences' list ---- */
@@ -1579,29 +1579,30 @@ void f_089F0E28(Cpu *c);
  * done the voice tables cleared (0x08E73E80, 128 words; 0x08E74084, 32 words of 0x7F), s1 kept at
  * 0x08E74080 and the voice state 0x08AD80D0 0; the end 0x089ED40C returns 0 or the error. */
 SFA_FUNC(089ED424, voice_tables_reset) {
-    ARG(0) = c->r[16]; call(c, f_089EFE9C, 0x089ED42Cu);
-    ARG(0) = c->r[17]; call(c, f_089F0E28, 0x089ED434u);
-    c->r[3] = RESULT;
+    /* a piece: s0 and s1 come from the code before it */
+    ARG(0) = get_s(c, 0); call(c, f_089EFE9C, 0x089ED42Cu);
+    ARG(0) = get_s(c, 1); call(c, f_089F0E28, 0x089ED434u);
+    uint32_t v1 = set_reg(c, R_V1, RESULT);
     if (RESULT != 0) { f_089ED40C(c); return; }
     RETURN(0x08E73E80u);
-    for (c->r[3] = 0x7F; ; ) {
-        c->r[3] -= 1;
+    for (v1 = set_reg(c, R_V1, 0x7F); ; ) {
+        v1 = set_reg(c, R_V1, v1 - 1);
         *W(RESULT) = 0;
-        c->r[2] += 4;
-        if ((int32_t)c->r[3] < 0) break;
+        RESULT += 4;
+        if ((int32_t)v1 < 0) break;
     }
     RETURN(0x08E74084u);
     ARG(0) = 0x7F;
-    for (c->r[3] = 0x1F; ; ) {
-        c->r[3] -= 1;
+    for (v1 = set_reg(c, R_V1, 0x1F); ; ) {
+        v1 = set_reg(c, R_V1, v1 - 1);
         *W(RESULT) = 0x7F;
-        c->r[2] += 4;
-        if ((int32_t)c->r[3] < 0) break;
+        RESULT += 4;
+        if ((int32_t)v1 < 0) break;
     }
     ARG(1) = 0x08E70000u;
     ARG(0) = 0x08AE0000u;
-    *W(0x08E74080u) = c->r[17];
-    c->r[3] = 0;
+    *W(0x08E74080u) = get_s(c, 1);
+    set_reg(c, R_V1, 0);
     *W(0x08AD80D0u) = 0;
     f_089ED40C(c);
 }
@@ -1635,45 +1636,45 @@ void f_089ED8F4(Cpu *c);
  * voice), 0x089ED8F4 (voice)) and moves to state 2: 0, 0x80540007 or 0x8054000B. A 0x10 frame
  * keeping s0..s2. */
 SFA_FUNC(089EF5C0, seq_slot_release) {
-    c->r[29] -= 0x10;
+    frame_alloc(c, 0x10);
     RETURN(0x80540000u);
-    c->r[3] = ARG(0) < 0x81;
-    *W(c->r[29] + 12) = c->r[31];
+    set_reg(c, R_V1, ARG(0) < 0x81);
+    frame_keep_ra(c, 12);
     ARG(1) = 0x80540007u;
-    *W(c->r[29] + 8) = c->r[18];
-    *W(c->r[29] + 4) = c->r[17];
-    *W(c->r[29]) = c->r[16];
-    if (c->r[3] != 0) {
+    frame_keep_s(c, 8, 2);
+    frame_keep_s(c, 4, 1);
+    frame_keep_s(c, 0, 0);
+    if (get_reg(c, R_V1) != 0) {
         uint32_t ent = 0x08E74308u + (ARG(0) << 2);
         RETURN(*W(ent));
         if (RESULT != 0) {
             ARG(1) = 0x8054000Bu;
             if (*B(RESULT) == 1) {
-                c->r[14] = *W(c->r[18]);
+                set_reg(c, R_T6, *W(get_s(c, 2)));
                 for (;;) {
-                    ARG(0) = c->r[17];
-                    c->r[13] = c->r[16] + c->r[14];
-                    ARG(2) = *W(c->r[13] + 72);
+                    ARG(0) = get_s(c, 1);
+                    set_reg(c, R_T5, get_s(c, 0) + get_reg(c, R_T6));
+                    ARG(2) = *W(get_reg(c, R_T5) + 72);
                     ARG(1) = 0;
-                    c->r[17] += 1;
+                    set_s(c, 1, get_s(c, 1) + (1));
                     call(c, f_089ED808, 0x089EF640u);
-                    c->r[12] = *W(c->r[18]);
-                    c->r[11] = c->r[16] + c->r[12];
-                    ARG(0) = *W(c->r[11] + 72);
+                    set_reg(c, R_T4, *W(get_s(c, 2)));
+                    set_reg(c, R_T3, get_s(c, 0) + get_reg(c, R_T4));
+                    ARG(0) = *W(get_reg(c, R_T3) + 72);
                     call(c, f_089ED8F4, 0x089EF650u);
-                    c->r[10] = c->r[17] < 16;
-                    if (c->r[10] == 0) break;
-                    c->r[14] = *W(c->r[18]);
+                    set_reg(c, R_T2, get_s(c, 1) < 16);
+                    if (get_reg(c, R_T2) == 0) break;
+                    set_reg(c, R_T6, *W(get_s(c, 2)));
                 }
-                c->r[15] = *W(c->r[18]);
+                set_reg(c, R_T7, *W(get_s(c, 2)));
                 ARG(1) = 0;
-                *B(c->r[15]) = 2;
+                *B(get_reg(c, R_T7)) = 2;
             }
         }
     }
-    c->r[31] = *W(c->r[29] + 12);
+    frame_take_ra(c, 12);
     RETURN(ARG(1));
-    c->r[29] += 0x10;
+    frame_free(c, 0x10);
 }
 
 
@@ -2098,234 +2099,234 @@ void f_089F2BC8(Cpu *c);
  * state 5 / 3 / 7 moving to its list's end (0x089F15D8), the rest on to the next (0x089F1584).
  * With no voices it returns 0. A 0x30 frame keeping s0..s7, fp and ra. */
 SFA_FUNC(089F1280, voices_update) {
-    c->r[3] = 0x08AE0000u;
+    set_reg(c, R_V1, 0x08AE0000u);
     ARG(3) = *W(0x08AD81ECu);
     gaddr sp = frame_alloc(c, 0x30);
-    *W(sp + 28) = c->r[23];
-    c->r[23] = ARG(1);
+    *W(sp + 28) = get_s(c, 7);
+    set_s(c, 7, ARG(1));
     ARG(1) = 0xFFFFFFFFu;
-    *W(sp + 32) = c->r[30];
-    c->r[30] = ARG(2);
-    *W(sp + 24) = c->r[22];
-    c->r[22] = ARG(0);
+    *W(sp + 32) = get_reg(c, R_S8);
+    set_reg(c, R_S8, ARG(2));
+    *W(sp + 24) = get_s(c, 6);
+    set_s(c, 6, ARG(0));
     ARG(0) = 0xFFFFFFFFu;
-    *W(sp + 36) = c->r[31];
-    *W(sp + 20) = c->r[21];
-    *W(sp + 16) = c->r[20];
-    *W(sp + 12) = c->r[19];
-    *W(sp + 8) = c->r[18];
-    *W(sp + 4) = c->r[17];
-    *W(sp) = c->r[16];
+    *W(sp + 36) = return_address(c);
+    *W(sp + 20) = get_s(c, 5);
+    *W(sp + 16) = get_s(c, 4);
+    *W(sp + 12) = get_s(c, 3);
+    *W(sp + 8) = get_s(c, 2);
+    *W(sp + 4) = get_s(c, 1);
+    *W(sp) = get_s(c, 0);
     if (ARG(3) == ARG(1)) goto out;
 
     /* list 2 -> list 3, keyed off */
-    c->r[19] = VBASE;
+    set_s(c, 3, VBASE);
     ARG(0) = *W(VBASE + 17692);
-    c->r[17] = 0;
+    set_s(c, 1, 0);
     if (ARG(0) != 0) {
         ARG(1) = VBASE; RETURN(VBASE);
-        c->r[21] = VBASE + 0x54B4;
-        c->r[16] = VBASE + 0x5434;
-        c->r[18] = VBASE;
-        c->r[20] = 5;
+        set_s(c, 5, VBASE + 0x54B4);
+        set_s(c, 0, VBASE + 0x5434);
+        set_s(c, 2, VBASE);
+        set_s(c, 4, 5);
         do {
-            c->r[14] = *W(c->r[16]);
-            c->r[17]++;
-            ARG(0) = *B(c->r[14]); call(c, f_089ECADC, 0x089F1304u);
-            c->r[12] = *W(c->r[18] + 17696);
-            c->r[9] = *W(c->r[16]);
-            c->r[13] = c->r[12] << 2;
-            c->r[11] = c->r[13] + c->r[21];
-            c->r[10] = c->r[12] + 1;
-            *W(c->r[11]) = c->r[9];
-            *W(c->r[18] + 17696) = c->r[10];
-            *B(c->r[9] + 1) = (uint8_t)c->r[20];
-            c->r[8] = *W(c->r[19] + 17692);
-            ARG(2) = c->r[17] < c->r[8];
-            c->r[16] += 4;
+            set_reg(c, R_T6, *W(get_s(c, 0)));
+            set_s(c, 1, get_s(c, 1) + 1);
+            ARG(0) = *B(get_reg(c, R_T6)); call(c, f_089ECADC, 0x089F1304u);
+            set_reg(c, R_T4, *W(get_s(c, 2) + 17696));
+            set_reg(c, R_T1, *W(get_s(c, 0)));
+            set_reg(c, R_T5, get_reg(c, R_T4) << 2);
+            set_reg(c, R_T3, get_reg(c, R_T5) + get_s(c, 5));
+            set_reg(c, R_T2, get_reg(c, R_T4) + 1);
+            *W(get_reg(c, R_T3)) = get_reg(c, R_T1);
+            *W(get_s(c, 2) + 17696) = get_reg(c, R_T2);
+            *B(get_reg(c, R_T1) + 1) = (uint8_t)get_s(c, 4);
+            set_reg(c, R_T0, *W(get_s(c, 3) + 17692));
+            ARG(2) = get_s(c, 1) < get_reg(c, R_T0);
+            set_s(c, 0, get_s(c, 0) + (4));
         } while (ARG(2) != 0);
     }
     /* list 4 -> list 1, keyed off and let go */
-    c->r[20] = VBASE;
-    c->r[15] = *W(VBASE + 17700);
-    *W(c->r[19] + 17692) = 0;
-    c->r[17] = 0;
-    if (c->r[15] != 0) {
-        c->r[16] = VBASE; c->r[18] = VBASE;
-        c->r[21] = VBASE + 0x53B4;
-        c->r[19] = 3;
-        c->r[16] = VBASE + 0x5534;
+    set_s(c, 4, VBASE);
+    set_reg(c, R_T7, *W(VBASE + 17700));
+    *W(get_s(c, 3) + 17692) = 0;
+    set_s(c, 1, 0);
+    if (get_reg(c, R_T7) != 0) {
+        set_s(c, 0, VBASE); set_s(c, 2, VBASE);
+        set_s(c, 5, VBASE + 0x53B4);
+        set_s(c, 3, 3);
+        set_s(c, 0, VBASE + 0x5534);
         do {
-            c->r[8] = *W(c->r[16]);
-            c->r[17]++;
-            ARG(0) = *B(c->r[8]); call(c, f_089ECADC, 0x089F1370u);
-            ARG(0) = *W(c->r[16]); call(c, f_089F29C0, 0x089F1378u);
-            ARG(2) = *W(c->r[18] + 17688);
-            ARG(3) = *W(c->r[16]);
-            c->r[3] = ARG(2) << 2;
-            ARG(1) = c->r[3] + c->r[21];
+            set_reg(c, R_T0, *W(get_s(c, 0)));
+            set_s(c, 1, get_s(c, 1) + 1);
+            ARG(0) = *B(get_reg(c, R_T0)); call(c, f_089ECADC, 0x089F1370u);
+            ARG(0) = *W(get_s(c, 0)); call(c, f_089F29C0, 0x089F1378u);
+            ARG(2) = *W(get_s(c, 2) + 17688);
+            ARG(3) = *W(get_s(c, 0));
+            set_reg(c, R_V1, ARG(2) << 2);
+            ARG(1) = get_reg(c, R_V1) + get_s(c, 5);
             ARG(0) = ARG(2) + 1;
             *W(ARG(1)) = ARG(3);
-            *W(c->r[18] + 17688) = ARG(0);
-            *B(ARG(3) + 1) = (uint8_t)c->r[19];
-            c->r[25] = *W(c->r[20] + 17700);
-            c->r[24] = c->r[17] < c->r[25];
-            c->r[16] += 4;
-        } while (c->r[24] != 0);
+            *W(get_s(c, 2) + 17688) = ARG(0);
+            *B(ARG(3) + 1) = (uint8_t)get_s(c, 3);
+            set_reg(c, R_T9, *W(get_s(c, 4) + 17700));
+            set_reg(c, R_T8, get_s(c, 1) < get_reg(c, R_T9));
+            set_s(c, 0, get_s(c, 0) + (4));
+        } while (get_reg(c, R_T8) != 0);
     }
     /* list 6 -> list 5, keyed off and let go */
-    c->r[18] = VBASE;
-    c->r[19] = *W(VBASE + 17708);
-    *W(c->r[20] + 17700) = 0;
-    c->r[17] = 0;
-    if (c->r[19] != 0) {
-        c->r[20] = VBASE; c->r[9] = VBASE;
-        c->r[16] = VBASE + 0x5634;
-        c->r[21] = VBASE + 0x55B4;
-        c->r[19] = VBASE;
-        c->r[20] = 7;
+    set_s(c, 2, VBASE);
+    set_s(c, 3, *W(VBASE + 17708));
+    *W(get_s(c, 4) + 17700) = 0;
+    set_s(c, 1, 0);
+    if (get_s(c, 3) != 0) {
+        set_s(c, 4, VBASE); set_reg(c, R_T1, VBASE);
+        set_s(c, 0, VBASE + 0x5634);
+        set_s(c, 5, VBASE + 0x55B4);
+        set_s(c, 3, VBASE);
+        set_s(c, 4, 7);
         do {
-            c->r[25] = *W(c->r[16]);
-            c->r[17]++;
-            ARG(0) = *B(c->r[25]); call(c, f_089ECADC, 0x089F13E4u);
-            ARG(0) = *W(c->r[16]); call(c, f_089F29C0, 0x089F13ECu);
-            c->r[15] = *W(c->r[19] + 17704);
-            c->r[12] = *W(c->r[16]);
-            c->r[24] = c->r[15] << 2;
-            c->r[14] = c->r[24] + c->r[21];
-            c->r[13] = c->r[15] + 1;
-            *W(c->r[14]) = c->r[12];
-            *W(c->r[19] + 17704) = c->r[13];
-            *B(c->r[12] + 1) = (uint8_t)c->r[20];
-            c->r[11] = *W(c->r[18] + 17708);
-            c->r[10] = c->r[17] < c->r[11];
-            c->r[16] += 4;
-        } while (c->r[10] != 0);
+            set_reg(c, R_T9, *W(get_s(c, 0)));
+            set_s(c, 1, get_s(c, 1) + 1);
+            ARG(0) = *B(get_reg(c, R_T9)); call(c, f_089ECADC, 0x089F13E4u);
+            ARG(0) = *W(get_s(c, 0)); call(c, f_089F29C0, 0x089F13ECu);
+            set_reg(c, R_T7, *W(get_s(c, 3) + 17704));
+            set_reg(c, R_T4, *W(get_s(c, 0)));
+            set_reg(c, R_T8, get_reg(c, R_T7) << 2);
+            set_reg(c, R_T6, get_reg(c, R_T8) + get_s(c, 5));
+            set_reg(c, R_T5, get_reg(c, R_T7) + 1);
+            *W(get_reg(c, R_T6)) = get_reg(c, R_T4);
+            *W(get_s(c, 3) + 17704) = get_reg(c, R_T5);
+            *B(get_reg(c, R_T4) + 1) = (uint8_t)get_s(c, 4);
+            set_reg(c, R_T3, *W(get_s(c, 2) + 17708));
+            set_reg(c, R_T2, get_s(c, 1) < get_reg(c, R_T3));
+            set_s(c, 0, get_s(c, 0) + (4));
+        } while (get_reg(c, R_T2) != 0);
     }
     /* list 0 -> list 1, let go */
-    c->r[19] = VBASE;
-    c->r[21] = *W(VBASE + 17684);
-    *W(c->r[18] + 17708) = 0;
-    c->r[17] = 0;
-    if (c->r[21] != 0) {
-        c->r[18] = VBASE; RETURN(VBASE);
-        c->r[21] = VBASE + 0x53B4;
-        c->r[16] = VBASE + 0x5334;
-        c->r[20] = 3;
+    set_s(c, 3, VBASE);
+    set_s(c, 5, *W(VBASE + 17684));
+    *W(get_s(c, 2) + 17708) = 0;
+    set_s(c, 1, 0);
+    if (get_s(c, 5) != 0) {
+        set_s(c, 2, VBASE); RETURN(VBASE);
+        set_s(c, 5, VBASE + 0x53B4);
+        set_s(c, 0, VBASE + 0x5334);
+        set_s(c, 4, 3);
         do {
-            ARG(0) = *W(c->r[16]);
-            c->r[17]++;
+            ARG(0) = *W(get_s(c, 0));
+            set_s(c, 1, get_s(c, 1) + 1);
             call(c, f_089F29C0, 0x089F1454u);
-            c->r[9] = *W(c->r[18] + 17688);
-            ARG(1) = *W(c->r[16]);
-            c->r[3] = c->r[9] << 2;
-            c->r[8] = c->r[3] + c->r[21];
-            ARG(2) = c->r[9] + 1;
-            *W(c->r[8]) = ARG(1);
-            *W(c->r[18] + 17688) = ARG(2);
-            *B(ARG(1) + 1) = (uint8_t)c->r[20];
-            ARG(0) = *W(c->r[19] + 17684);
-            ARG(3) = c->r[17] < ARG(0);
-            c->r[16] += 4;
+            set_reg(c, R_T1, *W(get_s(c, 2) + 17688));
+            ARG(1) = *W(get_s(c, 0));
+            set_reg(c, R_V1, get_reg(c, R_T1) << 2);
+            set_reg(c, R_T0, get_reg(c, R_V1) + get_s(c, 5));
+            ARG(2) = get_reg(c, R_T1) + 1;
+            *W(get_reg(c, R_T0)) = ARG(1);
+            *W(get_s(c, 2) + 17688) = ARG(2);
+            *B(ARG(1) + 1) = (uint8_t)get_s(c, 4);
+            ARG(0) = *W(get_s(c, 3) + 17684);
+            ARG(3) = get_s(c, 1) < ARG(0);
+            set_s(c, 0, get_s(c, 0) + (4));
         } while (ARG(3) != 0);
     }
     /* list 7 -> list 5, let go */
-    c->r[18] = VBASE;
-    c->r[16] = *W(VBASE + 17712);
-    *W(c->r[19] + 17684) = 0;
-    c->r[17] = 0;
-    if (c->r[16] != 0) {
-        c->r[20] = VBASE;
-        c->r[21] = VBASE + 0x55B4;
-        c->r[16] = VBASE + 0x56B4;
-        c->r[20] = 7;
-        c->r[19] = VBASE;
+    set_s(c, 2, VBASE);
+    set_s(c, 0, *W(VBASE + 17712));
+    *W(get_s(c, 3) + 17684) = 0;
+    set_s(c, 1, 0);
+    if (get_s(c, 0) != 0) {
+        set_s(c, 4, VBASE);
+        set_s(c, 5, VBASE + 0x55B4);
+        set_s(c, 0, VBASE + 0x56B4);
+        set_s(c, 4, 7);
+        set_s(c, 3, VBASE);
         do {
-            ARG(0) = *W(c->r[16]);
-            c->r[17]++;
+            ARG(0) = *W(get_s(c, 0));
+            set_s(c, 1, get_s(c, 1) + 1);
             call(c, f_089F29C0, 0x089F14BCu);
-            c->r[15] = *W(c->r[19] + 17704);
-            c->r[12] = *W(c->r[16]);
-            c->r[24] = c->r[15] << 2;
-            c->r[14] = c->r[24] + c->r[21];
-            c->r[13] = c->r[15] + 1;
-            *W(c->r[14]) = c->r[12];
-            *W(c->r[19] + 17704) = c->r[13];
-            *B(c->r[12] + 1) = (uint8_t)c->r[20];
-            c->r[11] = *W(c->r[18] + 17712);
-            c->r[10] = c->r[17] < c->r[11];
-            c->r[16] += 4;
-        } while (c->r[10] != 0);
+            set_reg(c, R_T7, *W(get_s(c, 3) + 17704));
+            set_reg(c, R_T4, *W(get_s(c, 0)));
+            set_reg(c, R_T8, get_reg(c, R_T7) << 2);
+            set_reg(c, R_T6, get_reg(c, R_T8) + get_s(c, 5));
+            set_reg(c, R_T5, get_reg(c, R_T7) + 1);
+            *W(get_reg(c, R_T6)) = get_reg(c, R_T4);
+            *W(get_s(c, 3) + 17704) = get_reg(c, R_T5);
+            *B(get_reg(c, R_T4) + 1) = (uint8_t)get_s(c, 4);
+            set_reg(c, R_T3, *W(get_s(c, 2) + 17712));
+            set_reg(c, R_T2, get_s(c, 1) < get_reg(c, R_T3));
+            set_s(c, 0, get_s(c, 0) + (4));
+        } while (get_reg(c, R_T2) != 0);
     }
-    *W(c->r[18] + 17712) = 0;
+    *W(get_s(c, 2) + 17712) = 0;
     call(c, f_089F2BC8, 0x089F14F4u);
-    ARG(0) = c->r[22]; ARG(1) = c->r[23]; ARG(2) = c->r[30];
+    ARG(0) = get_s(c, 6); ARG(1) = get_s(c, 7); ARG(2) = get_reg(c, R_S8);
     call(c, f_089EC93C, 0x089F1504u);
     {
         int failed = (int32_t)RESULT < 0;
         ARG(0) = 0xFFFFFFFFu;
         if (failed) goto out;
     }
-    c->r[19] = VBASE;
+    set_s(c, 3, VBASE);
     call(c, f_089ECECC, 0x089F1514u);
-    c->r[22] = *W(VBASE + 17672);
-    c->r[18] = RESULT;
-    c->r[17] = 0;
-    if (c->r[22] == 0) { ARG(0) = 0; goto out; }
+    set_s(c, 6, *W(VBASE + 17672));
+    set_s(c, 2, RESULT);
+    set_s(c, 1, 0);
+    if (get_s(c, 6) == 0) { ARG(0) = 0; goto out; }
 
     /* the first playing voice, the rest in 0x089F1584's loop */
-    c->r[23] = VBASE;
-    c->r[16] = VBASE + 0x4534;
-    c->r[20] = 5;
-    c->r[23] = VBASE;
-    c->r[22] = VBASE;
-    c->r[21] = 1;
-    c->r[30] = 7;
-    ARG(0) = *B(c->r[16]); call(c, f_089ECF08, 0x089F1548u);
-    ARG(3) = *B(c->r[16]);
-    *W(c->r[16] + 4) = RESULT;
-    RETURN(c->r[18] >> (ARG(3) & 31));
-    c->r[25] = RESULT & 1;
-    c->r[13] = *W(c->r[19] + 17672);
-    if (c->r[25] == 0) { f_089F1584(c); return; }
-    c->r[3] = (uint32_t)S8(c->r[16] + 1);
-    if (c->r[3] == c->r[20]) {
+    set_s(c, 7, VBASE);
+    set_s(c, 0, VBASE + 0x4534);
+    set_s(c, 4, 5);
+    set_s(c, 7, VBASE);
+    set_s(c, 6, VBASE);
+    set_s(c, 5, 1);
+    set_reg(c, R_S8, 7);
+    ARG(0) = *B(get_s(c, 0)); call(c, f_089ECF08, 0x089F1548u);
+    ARG(3) = *B(get_s(c, 0));
+    *W(get_s(c, 0) + 4) = RESULT;
+    RETURN(get_s(c, 2) >> (ARG(3) & 31));
+    set_reg(c, R_T9, RESULT & 1);
+    set_reg(c, R_T5, *W(get_s(c, 3) + 17672));
+    if (get_reg(c, R_T9) == 0) { f_089F1584(c); return; }
+    set_reg(c, R_V1, (uint32_t)S8(get_s(c, 0) + 1));
+    if (get_reg(c, R_V1) == get_s(c, 4)) {
         /* state 5: to list 3 */
-        c->r[3] = VBASE;
-        c->r[9] = VBASE;
+        set_reg(c, R_V1, VBASE);
+        set_reg(c, R_T1, VBASE);
         ARG(0) = VBASE + 0x4520; ARG(1) = VBASE + 0x54B4;
         f_089F15D8(c); return;
     }
-    ARG(0) = (int32_t)c->r[3] < 6;
+    ARG(0) = (int32_t)get_reg(c, R_V1) < 6;
     ARG(1) = 3;
     if (ARG(0) == 0) {
-        if (c->r[3] != c->r[30]) { c->r[13] = *W(c->r[19] + 17672); f_089F1584(c); return; }
+        if (get_reg(c, R_V1) != get_reg(c, R_S8)) { set_reg(c, R_T5, *W(get_s(c, 3) + 17672)); f_089F1584(c); return; }
         /* state 7: to list 5 */
-        c->r[11] = VBASE; c->r[10] = VBASE;
+        set_reg(c, R_T3, VBASE); set_reg(c, R_T2, VBASE);
         ARG(0) = VBASE + 0x4528; ARG(1) = VBASE + 0x55B4;
         f_089F15D8(c); return;
     }
-    c->r[8] = VBASE;
-    if (c->r[3] == ARG(1)) {
+    set_reg(c, R_T0, VBASE);
+    if (get_reg(c, R_V1) == ARG(1)) {
         /* state 3: to list 1 */
         ARG(2) = VBASE;
         ARG(0) = VBASE + 0x4518; ARG(1) = VBASE + 0x53B4;
         f_089F15D8(c); return;
     }
-    c->r[13] = *W(c->r[19] + 17672);
+    set_reg(c, R_T5, *W(get_s(c, 3) + 17672));
     f_089F1584(c);
     return;
 out:
-    c->r[31] = *W(sp + 36);
-    c->r[30] = *W(sp + 32);
-    c->r[23] = *W(sp + 28);
-    c->r[22] = *W(sp + 24);
-    c->r[21] = *W(sp + 20);
-    c->r[20] = *W(sp + 16);
-    c->r[19] = *W(sp + 12);
-    c->r[18] = *W(sp + 8);
-    c->r[17] = *W(sp + 4);
-    c->r[16] = *W(sp);
+    set_return_address(c, *W(sp + 36));
+    set_reg(c, R_S8, *W(sp + 32));
+    set_s(c, 7, *W(sp + 28));
+    set_s(c, 6, *W(sp + 24));
+    set_s(c, 5, *W(sp + 20));
+    set_s(c, 4, *W(sp + 16));
+    set_s(c, 3, *W(sp + 12));
+    set_s(c, 2, *W(sp + 8));
+    set_s(c, 1, *W(sp + 4));
+    set_s(c, 0, *W(sp));
     RETURN(ARG(0));
     frame_free(c, 0x30);
 }

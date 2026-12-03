@@ -1971,48 +1971,48 @@ SFA_FUNC_WRAPPED(0881725C, auto_save, saves_auto_save) {
    load is made directly instead (saves_boot_load, src/extensions/saves.c). */
 SFA_FUNC_WRAPPED(08816BBC, boot_load, saves_boot_load) {
     uint32_t sv[6];
-    for (int i = 0; i < 5; i++) sv[i] = c->r[16 + i];
-    sv[5] = c->r[31];
+    for (int i = 0; i < 5; i++) sv[i] = get_s(c, i);
+    sv[5] = return_address(c);
     gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 24) = sv[2];
-    c->r[18] = 1;
+    set_s(c, 2, 1);
     *W(sp + 16) = sv[0]; *W(sp + 20) = sv[1]; *W(sp + 28) = sv[3]; *W(sp + 32) = sv[4];
     *W(sp + 36) = sv[5];
     uint32_t answer;
     do {
         ARG(0) = 1; ARG(1) = 0; f_08816FBC(c);
         ARG(0) = 0; f_089E3D08(c);
-        c->r[16] = 0x08A00000u;
+        set_s(c, 0, 0x08A00000u);
         answer = 9;
         if (RESULT == 0) break;
-        c->r[16] = CARD_NAMES;
+        set_s(c, 0, CARD_NAMES);
         ARG(0) = CARD_NAMES; f_089E37EC(c);
-        c->r[17] = 0xFFFFFFFFu;
+        set_s(c, 1, 0xFFFFFFFFu);
         frames_until(c, 0x08816C38u, 1, f_089E32CC);
         f_089E3838(c);
         uint32_t first = RESULT;
-        c->r[20] = first;
+        set_s(c, 4, first);
         ARG(0) = CARD_NAMES + 0x10; f_089E37EC(c);
         frames_until(c, 0x08816C84u, 1, f_089E32CC);
         f_089E3838(c);
         uint32_t second = RESULT;
-        c->r[19] = second;
+        set_s(c, 3, second);
         f_089E352C(c);
         frames_until(c, 0x08816CCCu, 1, f_089E32CC);
         f_089E358C(c);
         int32_t space = (int32_t)RESULT;
-        c->r[16] = (uint32_t)space;
+        set_s(c, 0, (uint32_t)space);
         if (space < 0) break;
         ARG(0) = 0;
         if (first == 0) {
             ARG(0) = 0; ARG(1) = 0; f_08816A78(c);
-            c->r[16] = 2;
+            set_s(c, 0, 2);
             uint32_t r = frames_until(c, 0x08816DECu, 1, f_08816FC4);
             if (r == 0) { ARG(0) = 2; ARG(1) = 0; f_08816FBC(c); answer = 1; }
             else { ARG(0) = 3; ARG(1) = 0; f_08816FBC(c); answer = 2; }
             break;
         }
-        c->r[17] = 0x08A00000u;
+        set_s(c, 1, 0x08A00000u);
         ARG(0) = *W(FILE_SIZES) << 9;
         if (second == 0) {
             f_089E39B8(c);
@@ -2020,16 +2020,16 @@ SFA_FUNC_WRAPPED(08816BBC, boot_load, saves_boot_load) {
             answer = ARG(0) ? 0xB : 0x10;
         } else {
             f_089E39B8(c);
-            c->r[17] = RESULT;
+            set_s(c, 1, RESULT);
             ARG(0) = *W(FILE_SIZES + 4) << 9;
             f_089E39B8(c);
-            ARG(0) = space < (int32_t)(c->r[17] + RESULT);
+            ARG(0) = space < (int32_t)(get_s(c, 1) + RESULT);
             answer = ARG(0) ? 0xC : 0x11;
         }
     } while (0);
     RETURN(answer);
-    for (int i = 0; i < 5; i++) c->r[16 + i] = sv[i];
-    c->r[31] = sv[5]; frame_free(c, 0x30);
+    for (int i = 0; i < 5; i++) set_s(c, i, sv[i]);
+    set_return_address(c, sv[5]); frame_free(c, 0x30);
 }
 
 

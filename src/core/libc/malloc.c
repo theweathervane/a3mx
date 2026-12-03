@@ -711,105 +711,105 @@ SFA_FUNC(089F7C44, floor_d) {
     gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 4) = ARG(1);
     *W(sp) = ARG(0);
-    *W(sp + 16) = c->r[16];
+    *W(sp + 16) = get_s(c, 0);
     uint32_t hi = *W(sp + 4);
-    c->r[16] = hi;
-    *W(sp + 24) = c->r[18];
+    set_s(c, 0, hi);
+    *W(sp + 24) = get_s(c, 2);
     int32_t j0 = (int32_t)(((uint32_t)((int32_t)hi >> 20) & 0x7FF) + 0xFFFFFC01u);
     ARG(2) = (uint32_t)((int32_t)hi >> 20);
-    c->r[18] = (uint32_t)j0;
-    *W(sp + 20) = c->r[17];
+    set_s(c, 2, (uint32_t)j0);
+    *W(sp + 20) = get_s(c, 1);
     uint32_t lo = *W(sp);
-    c->r[17] = lo;
-    c->r[3] = ARG(1);
+    set_s(c, 1, lo);
+    set_reg(c, R_V1, ARG(1));
     ARG(2) = j0 < 20;
-    *W(sp + 28) = c->r[19];
-    *W(sp + 32) = c->r[31];
+    *W(sp + 28) = get_s(c, 3);
+    *W(sp + 32) = return_address(c);
     RETURN(ARG(0));
     const uint32_t huge = 0x08AD8A18u, zero = 0x08AD8A88u;
     /* huge + x > 0 */
 #undef INEXACT   /* the one above is the same steps written with ARG(n) */
 #define INEXACT(ra1, ra2) do { \
-        ARG(3) = *W(huge + 4); ARG(2) = *W(huge); ARG(1) = c->r[3]; ARG(0) = RESULT; \
+        ARG(3) = *W(huge + 4); ARG(2) = *W(huge); ARG(1) = get_reg(c, R_V1); ARG(0) = RESULT; \
         call(c, f_089FB254, ra1); \
-        ARG(3) = *W(zero + 4); ARG(2) = *W(zero); ARG(1) = c->r[3]; ARG(0) = RESULT; \
+        ARG(3) = *W(zero + 4); ARG(2) = *W(zero); ARG(1) = get_reg(c, R_V1); ARG(0) = RESULT; \
         call(c, f_089FB8CC, ra2); \
     } while (0)
     if (j0 < 20) {
         ARG(0) = 0x100000;
         if (j0 < 0) {
             INEXACT(0x089F7CA8u, 0x089F7CC0u);
-            if ((int32_t)RESULT <= 0) { *W(sp + 12) = c->r[16]; goto store_lo; }
+            if ((int32_t)RESULT <= 0) { *W(sp + 12) = get_s(c, 0); goto store_lo; }
             ARG(0) = 0x80000000u;
-            if ((int32_t)c->r[16] >= 0) { c->r[17] = 0; c->r[16] = 0; goto store; }
-            ARG(0) = (c->r[16] & 0x7FFFFFFFu) | c->r[17];
-            if (ARG(0) == 0) { *W(sp + 12) = c->r[16]; goto store_lo; }
-            c->r[17] = 0; c->r[16] = 0xBFF00000u;
+            if ((int32_t)get_s(c, 0) >= 0) { set_s(c, 1, 0); set_s(c, 0, 0); goto store; }
+            ARG(0) = (get_s(c, 0) & 0x7FFFFFFFu) | get_s(c, 1);
+            if (ARG(0) == 0) { *W(sp + 12) = get_s(c, 0); goto store_lo; }
+            set_s(c, 1, 0); set_s(c, 0, 0xBFF00000u);
             goto store;
         }
-        c->r[19] = (uint32_t)((int32_t)(0x100000 - 1) >> (j0 & 31));
-        ARG(0) = (c->r[16] & c->r[19]) | c->r[17];
+        set_s(c, 3, (uint32_t)((int32_t)(0x100000 - 1) >> (j0 & 31)));
+        ARG(0) = (get_s(c, 0) & get_s(c, 3)) | get_s(c, 1);
         if (ARG(0) == 0) { ARG(0) = 0x08AE0000u; goto whole; }
         INEXACT(0x089F7D28u, 0x089F7D40u);
-        if ((int32_t)RESULT <= 0) { *W(sp + 12) = c->r[16]; goto store_lo; }
-        uint32_t keep = ~c->r[19];
-        if ((int32_t)c->r[16] < 0) { ARG(0) = (uint32_t)((int32_t)0x100000 >> (j0 & 31)); c->r[16] += ARG(0); }
-        c->r[19] = keep;
-        c->r[16] &= c->r[19];
-        c->r[17] = 0;
+        if ((int32_t)RESULT <= 0) { *W(sp + 12) = get_s(c, 0); goto store_lo; }
+        uint32_t keep = ~get_s(c, 3);
+        if ((int32_t)get_s(c, 0) < 0) { ARG(0) = (uint32_t)((int32_t)0x100000 >> (j0 & 31)); set_s(c, 0, get_s(c, 0) + (ARG(0))); }
+        set_s(c, 3, keep);
+        set_s(c, 0, get_s(c, 0) & (get_s(c, 3)));
+        set_s(c, 1, 0);
         goto store;
     }
     ARG(0) = j0 < 52;
-    c->r[19] = (uint32_t)j0 - 20;
+    set_s(c, 3, (uint32_t)j0 - 20);
     if (ARG(0) == 0) {
-        ARG(1) = c->r[3];
+        ARG(1) = get_reg(c, R_V1);
         ARG(2) = 0x400;
         ARG(0) = RESULT;
         if ((uint32_t)j0 == 0x400) {
-            ARG(3) = c->r[3]; ARG(2) = RESULT;
+            ARG(3) = get_reg(c, R_V1); ARG(2) = RESULT;
             f_089FB254(c);
-            ARG(1) = c->r[3];
+            ARG(1) = get_reg(c, R_V1);
             ARG(0) = RESULT;
         }
-        c->r[3] = ARG(1);
+        set_reg(c, R_V1, ARG(1));
         RETURN(ARG(0));
         goto restore;
     }
-    c->r[19] = 0xFFFFFFFFu >> (c->r[19] & 31);
-    ARG(0) = c->r[17] & c->r[19];
+    set_s(c, 3, 0xFFFFFFFFu >> (get_s(c, 3) & 31));
+    ARG(0) = get_s(c, 1) & get_s(c, 3);
     if (ARG(0) == 0) { ARG(0) = 0x08AE0000u; goto whole; }
     INEXACT(0x089F7DECu, 0x089F7E04u);
-    if ((int32_t)RESULT <= 0) { *W(sp + 12) = c->r[16]; goto store_lo; }
-    c->r[19] = ~c->r[19];
-    if ((int32_t)c->r[16] < 0) {
+    if ((int32_t)RESULT <= 0) { *W(sp + 12) = get_s(c, 0); goto store_lo; }
+    set_s(c, 3, ~get_s(c, 3));
+    if ((int32_t)get_s(c, 0) < 0) {
         ARG(0) = 0x34;
-        if ((uint32_t)j0 == 20) c->r[16] += 1;
+        if ((uint32_t)j0 == 20) set_s(c, 0, get_s(c, 0) + (1));
         else {
-            ARG(1) = c->r[17];
+            ARG(1) = get_s(c, 1);
             ARG(0) = ARG(0) - (uint32_t)j0;
             ARG(2) = 1;
-            c->r[17] = ARG(1) + (ARG(2) << (ARG(0) & 31));
-            ARG(0) = c->r[17] < ARG(1);
-            if (ARG(0) != 0) c->r[16] += 1;
+            set_s(c, 1, ARG(1) + (ARG(2) << (ARG(0) & 31)));
+            ARG(0) = get_s(c, 1) < ARG(1);
+            if (ARG(0) != 0) set_s(c, 0, get_s(c, 0) + (1));
         }
     }
-    c->r[17] &= c->r[19];
+    set_s(c, 1, get_s(c, 1) & (get_s(c, 3)));
 #undef INEXACT
 store:
-    *W(sp + 12) = c->r[16];
+    *W(sp + 12) = get_s(c, 0);
 store_lo:
-    *W(sp + 8) = c->r[17];
-    c->r[3] = *W(sp + 12);
+    *W(sp + 8) = get_s(c, 1);
+    set_reg(c, R_V1, *W(sp + 12));
     RETURN(*W(sp + 8));
     goto restore;
 whole:
     /* x is already whole: v0 / v1 still hold it. */
 restore:
-    c->r[16] = *W(sp + 16);
-    c->r[17] = *W(sp + 20);
-    c->r[18] = *W(sp + 24);
-    c->r[19] = *W(sp + 28);
-    c->r[31] = *W(sp + 32);
+    set_s(c, 0, *W(sp + 16));
+    set_s(c, 1, *W(sp + 20));
+    set_s(c, 2, *W(sp + 24));
+    set_s(c, 3, *W(sp + 28));
+    set_return_address(c, *W(sp + 32));
     frame_free(c, 0x30);
 }
 

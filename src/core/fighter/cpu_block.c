@@ -105,40 +105,40 @@ static int near_foe_in(Cpu *c, uint32_t base) {
  * of its four +263 checks of 0x08A17F88 takes by 0x08876EA0; else 0 (s0..s3 and ra kept at +16, 0x30
  * frame). */
 SFA_FUNC(08876D3C, foe_near_check) {
-    c->r[29] -= 0x30;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(1) = (uint32_t)S8(c->r[16] + 121);
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 24) = c->r[18];
-    c->r[18] = 0;
-    c->r[17] = 1;
-    ARG(0) = (uint32_t)S16(c->r[16] + 18);
-    *W(c->r[29] + 28) = c->r[19];
-    *W(c->r[29] + 32) = c->r[31];
+    frame_alloc(c, 0x30);
+    frame_keep_s(c, 16, 0);
+    set_s(c, 0, ARG(0));
+    ARG(1) = (uint32_t)S8(get_s(c, 0) + 121);
+    frame_keep_s(c, 20, 1);
+    frame_keep_s(c, 24, 2);
+    set_s(c, 2, 0);
+    set_s(c, 1, 1);
+    ARG(0) = (uint32_t)S16(get_s(c, 0) + 18);
+    frame_keep_s(c, 28, 3);
+    frame_keep_ra(c, 32);
     int hit = near_foe_in(c, 0x0950FFB0u) || near_foe_in(c, 0x09511090u);
     if (!hit) {
-        c->r[19] = 0x08A17F88u;
-        for (c->r[18] = 0; (int32_t)c->r[18] < 4; c->r[19] += 4) {
-            ARG(0) = (uint32_t)S8(c->r[16] + 263);
-            ARG(1) = c->r[17] << (c->r[18] & 31);
+        set_s(c, 3, 0x08A17F88u);
+        for (set_s(c, 2, 0); (int32_t)get_s(c, 2) < 4; set_s(c, 3, get_s(c, 3) + (4))) {
+            ARG(0) = (uint32_t)S8(get_s(c, 0) + 263);
+            ARG(1) = get_s(c, 1) << (get_s(c, 2) & 31);
             ARG(0) &= ARG(1);
             if (ARG(0) != 0) {
-                ARG(1) = *W(c->r[19]);
-                ARG(0) = c->r[16]; call(c, f_08876EA0, 0x08876E48u);
+                ARG(1) = *W(get_s(c, 3));
+                ARG(0) = get_s(c, 0); call(c, f_08876EA0, 0x08876E48u);
                 if (RESULT != 0) { hit = 1; break; }
             }
-            c->r[18] += 1;
-            ARG(0) = (int32_t)c->r[18] < 4;
+            set_s(c, 2, get_s(c, 2) + (1));
+            ARG(0) = (int32_t)get_s(c, 2) < 4;
         }
     }
-    RETURN(hit ? c->r[17] : 0);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[18] = *W(c->r[29] + 24);
-    c->r[19] = *W(c->r[29] + 28);
-    c->r[31] = *W(c->r[29] + 32);
-    c->r[29] += 0x30;
+    RETURN(hit ? get_s(c, 1) : 0);
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_s(c, 24, 2);
+    frame_take_s(c, 28, 3);
+    frame_take_ra(c, 32);
+    frame_free(c, 0x30);
 }
 
 #include "../object/step.h"

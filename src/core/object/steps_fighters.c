@@ -3363,39 +3363,39 @@ static int spawn_child_e(Cpu *c, uint32_t ra_spawn, uint32_t ra_setup) {
  * then the next step with +77 clear and 2 at +0x53; then 0x08861848 (s0..s4 and ra kept at +16, 0x30
  * frame). */
 SFA_FUNC(08935C5C, spawn_children_e) {
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     ARG(1) = (uint32_t)S8(ARG(0) + 77);
     ARG(2) = 1;
-    for (int k = 0; k < 5; k++) *W(c->r[29] + 16 + 4 * k) = c->r[16 + k];
-    *W(c->r[29] + 36) = c->r[31];
-    c->r[16] = ARG(0);
+    for (int k = 0; k < 5; k++) *W(frame_at(c, 16) + 4 * k) = get_s(c, k);
+    frame_keep_ra(c, 36);
+    set_s(c, 0, ARG(0));
     if (ARG(1) == ARG(2)) {
-        c->r[18] = 2;
+        set_s(c, 2, 2);
         if (spawn_child_e(c, 0x08935C98u, 0x08935CB0u)) {
-            c->r[19] = 0xC;
-            *B(c->r[20] + 260) = 0xC;
-            c->r[17] = 8;
-            *B(c->r[20] + 311) = 2;
-            *B(c->r[20] + 312) = 8;
-            if (S8(c->r[16] + 251) != 0
-                && !((int32_t)((uint32_t)S16(c->r[16] + 286) & 0xFFFF) < (int32_t)((uint32_t)S16(c->r[16] + 662) & 0xFFFF))
+            set_s(c, 3, 0xC);
+            *B(get_s(c, 4) + 260) = 0xC;
+            set_s(c, 1, 8);
+            *B(get_s(c, 4) + 311) = 2;
+            *B(get_s(c, 4) + 312) = 8;
+            if (S8(get_s(c, 0) + 251) != 0
+                && !((int32_t)((uint32_t)S16(get_s(c, 0) + 286) & 0xFFFF) < (int32_t)((uint32_t)S16(get_s(c, 0) + 662) & 0xFFFF))
                 && spawn_child_e(c, 0x08935D24u, 0x08935D38u)) {
-                ARG(1) = (uint32_t)S16(c->r[16] + 662);
-                *B(c->r[20] + 280) = (uint8_t)(ARG(1) & 0xFF);
-                *B(c->r[20] + 260) = (uint8_t)c->r[19];
-                *B(c->r[20] + 311) = (uint8_t)c->r[18];
-                *B(c->r[20] + 312) = (uint8_t)c->r[17];
+                ARG(1) = (uint32_t)S16(get_s(c, 0) + 662);
+                *B(get_s(c, 4) + 280) = (uint8_t)(ARG(1) & 0xFF);
+                *B(get_s(c, 4) + 260) = (uint8_t)get_s(c, 3);
+                *B(get_s(c, 4) + 311) = (uint8_t)get_s(c, 2);
+                *B(get_s(c, 4) + 312) = (uint8_t)get_s(c, 1);
             }
         }
-        *B(c->r[16] + 7) = (uint8_t)(*B(c->r[16] + 7) + 1);
-        *B(c->r[16] + 77) = 0;
-        ARG(1) = c->r[16] + 0x52;
-        *B(ARG(1) + 1) = (uint8_t)c->r[18];
+        *B(get_s(c, 0) + 7) = (uint8_t)(*B(get_s(c, 0) + 7) + 1);
+        *B(get_s(c, 0) + 77) = 0;
+        ARG(1) = get_s(c, 0) + 0x52;
+        *B(ARG(1) + 1) = (uint8_t)get_s(c, 2);
     }
-    ARG(0) = c->r[16]; call(c, f_08861848, 0x08935DA0u);
-    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
-    c->r[31] = *W(c->r[29] + 36);
-    c->r[29] += 0x30;
+    ARG(0) = get_s(c, 0); call(c, f_08861848, 0x08935DA0u);
+    for (int k = 0; k < 5; k++) set_s(c, k, *W(frame_at(c, 16) + 4 * k));
+    frame_take_ra(c, 36);
+    frame_free(c, 0x30);
 }
 
 
