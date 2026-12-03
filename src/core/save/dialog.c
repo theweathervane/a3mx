@@ -1456,72 +1456,41 @@ SFA_FUNC_WRAPPED(08817C10, save_result_wait, sysdata_result_shown) {
     *B(t + 9) = 0xFF;
 }
 
-/* (q): a Yes / No question's cursor (q +9: 1 Yes, -1 No), with its sounds (0x0887C4CC): 0x8 to
- * Yes, 0x4 to No; 0x100 cancels (-1), 0x8080 answers with the cursor (0 when none). The cursor
- * is cleared after. sysdata.c answers the load questions Yes by itself. A 0x20 frame keeping
- * s0..s2 and ra. */
+/* (q): a Yes / No question's cursor (q +9: 1 Yes, -1 No, 0 none yet), with its sounds (0x0887C4CC):
+ * up (0x8) to Yes and down (0x4) to No, each with sound 0x38 when it moves; back (0x100) cancels with
+ * sound 0x2F (-1); OK (0x8080) answers with the cursor, sound 0x39 (0 when there is none yet). The
+ * cursor is cleared once answered or cancelled; 0 while there is no answer. sysdata.c answers the
+ * load questions Yes by itself.
+ * (0.293.1: the plain-C pass of 0.279.0 lost the 1 and -1 the cursor moves to, writing whatever the
+ * caller had in s2, so PSP original's questions (SAVE / LOAD, the boot's) could not be answered.) */
+#define Q_CURSOR 9
+#define Q_YES    1
+#define Q_NO     (-1)
+static void question_sound(Cpu *c, uint32_t sound) { ARG(0) = 0; ARG(1) = sound; ARG(2) = 0xC0; f_0887C4CC(c); }
 SFA_FUNC_WRAPPED(08818BA4, yes_no_question, sysdata_question) {
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 16) = get_s(c, 0);
-    *W(sp + 20) = get_s(c, 1);
-    uint32_t q = ARG(0);
-    ARG(0) = *W(PRESSED);
-    *W(sp + 24) = get_s(c, 2);
-    ARG(1) = ARG(0) & 0x8;
-    *W(sp + 28) = c->r[31];
-    {
-        int yes = ARG(1) != 0;
-        ARG(1) = ARG(0) & 0x4;
-        if (yes) {
-            ARG(1) = (uint32_t)S8(q + 9);
-            int there = ARG(1) == get_s(c, 2);
-            ARG(1) = ARG(0) & 0x4;
-            if (!there) {
-                ARG(0) = 0; ARG(1) = 0x38; ARG(2) = 0xC0;
-                call(c, f_0887C4CC, 0x08818BF0u);
-                *B(q + 9) = (uint8_t)get_s(c, 2);
-                ARG(0) = *W(PRESSED);
-                ARG(1) = ARG(0) & 0x4;
-            }
-        }
+    gaddr q = ARG(0);
+    uint32_t pressed = *W(PRESSED);
+    if ((pressed & 0x8) && S8(q + Q_CURSOR) != Q_YES) {
+        question_sound(c, 0x38);
+        *B(q + Q_CURSOR) = (uint8_t)Q_YES;
+        pressed = *W(PRESSED);
     }
-    {
-        int no = ARG(1) != 0;
-        ARG(1) = ARG(0) & 0x100;
-        if (no) {
-            ARG(1) = (uint32_t)S8(q + 9);
-            int there = ARG(1) == get_s(c, 2);
-            ARG(1) = ARG(0) & 0x100;
-            if (!there) {
-                ARG(0) = 0; ARG(1) = 0x38; ARG(2) = 0xC0;
-                call(c, f_0887C4CC, 0x08818C24u);
-                *B(q + 9) = (uint8_t)get_s(c, 2);
-                ARG(0) = *W(PRESSED);
-                ARG(1) = ARG(0) & 0x100;
-            }
-        }
+    if ((pressed & 0x4) && S8(q + Q_CURSOR) != Q_NO) {
+        question_sound(c, 0x38);
+        *B(q + Q_CURSOR) = (uint8_t)Q_NO;
+        pressed = *W(PRESSED);
     }
-    {
-        int cancel = ARG(1) != 0;
-        ARG(0) &= 0x8080;
-        if (cancel) {
-            ARG(0) = 0; ARG(1) = 0x2F; ARG(2) = 0xC0;
-            call(c, f_0887C4CC, 0x08818C7Cu);
-            *B(q + 9) = 0;
-            RETURN(0xFFFFFFFFu);
-        } else {
-            int answer = ARG(0) != 0;
-            ARG(0) = 0;
-            if (answer) {
-                ARG(1) = 0x39; ARG(2) = 0xC0;
-                call(c, f_0887C4CC, 0x08818C4Cu);
-                RETURN((uint32_t)S8(q + 9));
-                *B(q + 9) = 0;
-            } else RETURN(0);
-        }
+    if (pressed & 0x100) {
+        question_sound(c, 0x2F);
+        *B(q + Q_CURSOR) = 0;
+        RETURN(0xFFFFFFFFu);
+        return;
     }
-    c->r[31] = *W(sp + 28);
-    frame_free(c, 0x20);
+    if (!(pressed & 0x8080)) { RETURN(0); return; }
+    question_sound(c, 0x39);
+    int32_t answer = S8(q + Q_CURSOR);
+    *B(q + Q_CURSOR) = 0;
+    RETURN((uint32_t)answer);
 }
 
 

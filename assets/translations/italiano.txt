@@ -606,13 +606,19 @@ msg_075_2                    = "il caricamento automatico?"
 msg_076_1                    = "Vuoi continuare a giocare senza"
 msg_076_2                    = "il salvataggio automatico?"
 msg_081_1                    = "Dati del WORLD TOUR danneggiati."
+msg_039_cd_1                 = "Scegli uno slot in cui"
+msg_039_cd_2                 = "salvare i DATI PERSONAGGIO."
+msg_066_cd_1                 = "Vuoi salvare i DATI PERSONAGGIO"
+msg_066_cd_2                 = "di Street Fighter Alpha 3 Max?"
+msg_067_cd_1                 = "Vuoi sovrascrivere i DATI"
+msg_067_cd_2                 = "PERSONAGGIO salvati in precedenza?"
 data_saved_1                 = "Dati salvati"
 
 # The ENTRY screen's tabs (pictures in English: translations_tabs.c, about 7 letters).
 [entry_tabs]
 load                         = "CARICA"
-data                         = "DATI"
-entry                        = "ISCRIVI"
+data                         = "VEDI"
+entry                        = "GESTISCI"
 delete                       = "ELIMINA"
 exit                         = "ESCI"
 

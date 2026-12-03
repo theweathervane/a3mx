@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.293.1
+### For players
+- **Fixed: Yes / No questions in Original PSP mode** (SAVE / LOAD, the boot's auto-load question). The cursor could not settle on Yes or No, so SAVE and LOAD never ran. Broken since 0.279.0. SAVE, LOAD and the boot's "Auto-load completed." work again. (Original PSP mode reads its own save files, not a3mx.dat, so a save made with Enhanced saves is not seen there.)
+- **SAVE DATA screens:** the "Please select a slot", question and "Data Saved" boxes and the Yes / No box are see-through like ENTRY MODE's notes box, and the Yes / No highlight is as long as its box, for longer words in other languages.
+- **SAVE DATA shows what is being saved:** a globe (World Tour) or a notepad (EDIT MODE) on the character in the top row, and the help line says CHARACTER DATA (World Tour's LOAD keeps its own wording).
+- **ENTRY MODE tabs renamed:** DATA is now VIEW and ENTRY is now MANAGE (Italian VEDI and GESTISCI), all five drawn in the game's own two-colour tab letter.
+- **Character slots show just their number** (7, not DATA7), in every language.
+- **DELETE also clears an ENTRY slot made from the deleted character**, and saves at once.
+- ENTRY MODE's ADD ENTRY / REMOVE ENTRY and DELETE boxes: no border, see-through, longer highlights.
+
+### Technical
+- src/core/save/dialog.c `yes_no_question` (0x08818BA4): rewritten in plain C. 0.279.0's pass dropped the original's `s2 = 1` / `s2 = -1`, so the cursor was set to whatever the caller had in s2.
+- src/extensions/chartags.c `save_boxes`: the SAVE DATA screen's kind-0x17 boxes are drawn twice by the game, so at half alpha they came out solid; alpha 0x4E gives one half-alpha pass's look. The Yes / No bar as wide as its box less 4 each side. The top-row icon (0x08846CFC row 0).
+- src/extensions/translations.c: the slots' "DATA" (0x089FEA60, 0x089FEA98, 0x08A000C8) not drawn with Enhanced saves; ENTRY MODE's list numbers moved into its place.
+- src/extensions/translations_tabs.c: VIEW / MANAGE in English with Enhanced saves, two colours, the middle tabs 5 apart more, names at most 68 wide.
+- src/extensions/saves.c `world_tour_delete`: linked ENTRY slots cleared (entry_delete_check unlinks and saves).
+- Checked: frame dumps in English and Italian; Original PSP mode SAVE, LOAD and boot auto-load (trace shows the save written and read); parity save_load, mode_tour, arcade_ending, quit_to_menu, boot_to_menu.
+
 ## 0.293.0
 ### For players
 - **Fixed: SAVE in EDIT MODE (and World Tour's SAVE) stuck on a blue screen in 0.292.0.** It shows the save slots again and saves.

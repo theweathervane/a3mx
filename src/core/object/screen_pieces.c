@@ -2806,8 +2806,9 @@ SFA_FUNC(089D4164, if_77_keep_y_x_back_40) {
 SFA_FUNC(089D36E4, reached_120_8c40_0) { reached_120_8c40_0_at(c, 0x089D3720u, 0x089D3734u); }
 
 /* (obj): shown (+1) only while the +58 of the 0x354-byte record for its +78 at 0x09524AF0 is set, then
- * at its owner's (+88) place moved by (0xF6, 0x15). */
-SFA_FUNC(08846CFC, shown_by_record_78) {
+ * at its owner's (+88) place moved by (0xF6, 0x15). The save screens' slot rows.
+ * (Enhanced saves: a globe or a notepad icon in its place, src/extensions/chartags.c) */
+SFA_FUNC_WRAPPED(08846CFC, shown_by_record_78, saves_tag_save_row) {
     ARG(1) = (uint32_t)S8(ARG(0) + 78);
     ARG(2) = 0x354;
     { int64_t m = (int64_t)(int32_t)ARG(1) * (int32_t)ARG(2); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }

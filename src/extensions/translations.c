@@ -407,6 +407,13 @@ static void start_menu_highlight(void) {
 int translations_text(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
     text_log("game_text", a0, c->r[31], (int)c->r[5], (int16_t)c->r[6]);
+    /* the character slots' "DATA" before their number (the two record panels' titles, 0x089FEA60 and
+       0x089FEA98, and ENTRY MODE's list's, 0x08A000C8): with Enhanced saves only the number shows (Dan, 2026-12-03: "DATA7 > 7"; in Italian
+       DATI7 read as 17). The text is still queued, as its end: the game marks the record it gets back. */
+    if ((a0 == 0x089FEA60u || a0 == 0x089FEA98u || a0 == 0x08A000C8u) && FEATURE(SAVES)) { c->r[4] = a0 + (uint32_t)strnlen((const char *)HOST(a0), 8); return 0; }
+    /* (ENTRY MODE's list, 0x08A000C8 "DATA" then the number at x 47, " 1" to " 7" from 0x088CF218: the
+       number moved to where DATA began) */
+    if (c->r[31] == 0x088CF218u && a0 >= 0x08A3C700u && a0 < 0x08A3C800u && FEATURE(SAVES)) { c->r[6] -= 20; return 0; }
     uint32_t t = translations_string(a0);
     /* ENTRY MODE's list title, CHARACTER DATA with Enhanced saves (saves.c, in place of the 15 letters of
        WORLD TOUR DATA): centred by its own length in English too */

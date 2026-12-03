@@ -7,6 +7,7 @@
  * beside assets/<region>, drawn a texel a pixel). The star's three objects are the game's:
  *
  *   0x08847E80  ENTRY's list of the seven (rows at 0x09524AF0, by +78), 0x2D right and 15 down of its owner
+ *   0x08846CFC  the save screens' slot rows (0x09524AF0 by +78), 246 right and 21 up of its owner
  *   0x08847F90  the list of the seven (rows at 0x09524AF0, by +78), 246 right and 65 up of its owner
  *   0x08847F2C  the six ENTRY slots (0x09519588), at the table 0x08A133F0 by slot, 4 right and 4 up
  *   0x08848050  the ENTRY slots at the fighters' points (0x08A13408), 4 right and 4 up
@@ -36,6 +37,7 @@ extern char rt_assets_root[1024];
 #define TEX_H         16
 #define TAG_U         16                    /* the second icon's column in the texture */
 #define TAGS_MAX      24
+#define MODE_EDIT     14                    /* the game's mode (0x08E75910 +114); 3 World Tour */
 
 enum { TAG_WORLD_TOUR, TAG_EDIT_MODE };
 static const char *const files[2] = { "extensions/saves/tag_world_tour.png", "extensions/saves/tag_edit_mode.png" };
@@ -105,6 +107,23 @@ int saves_tag_owner_mark(Cpu *c, uint32_t o, int after) {         /* 0x08847E80:
     tag(o, LIST_ROWS + (uint32_t)((int8_t)RB(o + 78)) * REC_SIZE, (int16_t)RH(own + 18) + 0x2D, (int16_t)RH(own + 22) - 15);
     return 0;
 }
+#define TOP_ROW_DX  (-12)                   /* the top row's portrait corner from the first slot row's owner */
+#define TOP_ROW_DY  59
+int saves_tag_save_row(Cpu *c, uint32_t o, int after) {           /* 0x08846CFC: the save screens' slots */
+    (void)c;
+    if (!after) return 0;
+    uint32_t own = RW(o + 88);
+    int k = (int8_t)RB(o + 78);
+    tag(o, LIST_ROWS + (uint32_t)k * REC_SIZE, (int16_t)RH(own + 18) + 0xF6, (int16_t)RH(own + 22) + 0x15);
+    /* the character being saved, in the row above the slots, by what is saving it: EDIT MODE's SAVE or
+       World Tour's (Dan, 2026-12-03), at its portrait's top left */
+    if (k == 0 && loaded == 1 && ntags < TAGS_MAX) {
+        tags[ntags].x = (int16_t)((int16_t)RH(own + 18) + TOP_ROW_DX); tags[ntags].y = (int16_t)((int16_t)RH(own + 22) + TOP_ROW_DY);
+        tags[ntags].kind = (int8_t)RB(0x08E75910u + 114) == MODE_EDIT ? TAG_EDIT_MODE : TAG_WORLD_TOUR;
+        ntags++;
+    }
+    return 0;
+}
 int saves_tag_entry_slot(Cpu *c, uint32_t o, int after) {         /* 0x08847F2C */
     (void)c;
     if (!after) return 0;
@@ -145,7 +164,39 @@ static void quad(Cpu *c, int k, int x, int y) {
 }
 
 /* selectscreen.c, at the end of the text pass: the icons noted since the last time */
+/* The SAVE DATA screens' boxes (third-list pieces of kind 0x17: the help / message box type 7 and the
+ * Yes / No box type 8, purple, and the Yes / No highlight bar): the game draws these boxes twice over, so
+ * at its half alpha they come out solid purple; at 0x4B the two passes give ENTRY MODE's notes box's
+ * one pass at half, see-through alike. The bar as long as the box less 4 each side, for longer words
+ * in other languages (Dan, 2026-12-03). */
+#define PIECES        0x092E2B88u           /* the third list: 32 of 0x94 bytes */
+#define P_X           6
+#define P_W           14
+#define P_COLOUR      36                    /* red by corner; the box's purple has 0x80 in each */
+#define P_ALPHA       136
+#define SAVE_SCREEN   0x17
+#define BOX_RED       0x80808080u
+#define BAR_RED       0x76767676u
+#define TWICE_HALF    0x4E                  /* 1 - (1 - a)^2 = 1/2 */
+static void save_boxes(void) {
+    uint32_t yes_no = 0, bar = 0;
+    for (uint32_t i = 0; i < 32; i++) {
+        uint32_t p = PIECES + 0x94u * i;
+        if (!RB(p + 90) || RB(p + 91) != SAVE_SCREEN) continue;
+        int type = RB(p + 92);
+        if (RW(p + P_COLOUR) == BOX_RED && (type == 7 || type == 8)) {
+            if (RB(p + P_ALPHA) == 0x80) WB(p + P_ALPHA, TWICE_HALF);
+            if (type == 8) yes_no = p;
+        }
+        if (type == 8 && RW(p + P_COLOUR) == BAR_RED) bar = p;
+    }
+    if (yes_no && bar) {
+        int bx = (int16_t)RH(yes_no + P_X), bw = (int16_t)RH(yes_no + P_W);
+        WH(bar + P_X, (uint32_t)(uint16_t)(bx + 4)); WH(bar + P_W, (uint32_t)(bw - 8));
+    }
+}
 void saves_tags_draw(Cpu *c) {
+    save_boxes();
     int n = ntags;
     ntags = 0;
     if (!n || loaded != 1) return;

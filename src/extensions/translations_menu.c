@@ -455,6 +455,11 @@ static int cap_make(int s, int k) {
         const char *name = captions[k].name;
         if (FEATURE(SAVES) && !strcmp(name, "load") && !strcmp(captions[k].section, "entry_mode")) name = "load_character_data";   /* (no choice: saves.c) */
         if (FEATURE(SAVES) && !strcmp(name, "delete") && !strcmp(captions[k].section, "entry_mode")) name = "delete_character_data";   /* (for good: saves.c) */
+        /* the save screens' slots hold World Tour's and EDIT MODE's characters both: CHARACTER DATA when
+           saving (Dan, 2026-12-03; World Tour's LOAD keeps WORLD TOUR DATA) */
+        if (FEATURE(SAVES) && !strcmp(captions[k].section, "save_messages") && (!strcmp(name, "msg_039") || !strcmp(name, "msg_066") || !strcmp(name, "msg_067"))) {
+            static char cd[24]; snprintf(cd, sizeof cd, "%s_cd", captions[k].name); name = cd;
+        }
         snprintf(id, sizeof id, "%s.%s_%d", captions[k].section, name, j + 1);
         line[j] = captions[k].en ? translations_id(id) : translations_id_own(id);   /* (en: the English as text too) */
     }
@@ -507,6 +512,7 @@ static int shown_picture(uint32_t o, int kind) {
     return a >= 0x08800000u && a < 0x0A000000u ? (int)RH(a + 4) : -1;
 }
 
+int saves_entry_box_open(void);             /* saves.c: ENTRY MODE's ADD / REMOVE box over the help box */
 int saves_edit_saving(void);                /* saves.c: EDIT MODE's SAVE, while the icon shows */
 int saves_edit_saved(void);                 /* saves.c: EDIT MODE's SAVE, done */
 /* Sprite set 28's pictures are the save screens' messages, one a picture (msg_NNN is picture NNN). The
@@ -558,6 +564,7 @@ void translations_captions_draw(Cpu *c) {
         int16_t y = (int16_t)RH(o + 22);
         if (kind == 0x88 && set == 28 && (saves_edit_saving() || (FEATURE(SAVES) && memory_stick_pic(o)))) { away(o + 22, 1); continue; }   /* (the box empty while the icon shows; no memory stick text) */
         if (k < N_CAPTIONS && pic == 14 && set == 28 && saves_edit_saved()) k = data_saved_k();
+        if (k < N_CAPTIONS && FEATURE(SAVES) && !strcmp(captions[k].section, "entry_mode") && saves_entry_box_open()) { away(o + 22, 1); continue; }   /* (saves.c's box in its place) */
         if (k == N_CAPTIONS || !RB(o + 1)) { if (y >= AWAY / 2) away(o + 22, 0); continue; }
         on[n].o = o; on[n].k = k; n++;
     }

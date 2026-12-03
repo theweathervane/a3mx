@@ -28,6 +28,9 @@ int saves_entry_tab_lit(int tab);          /* saves.c: the tab lit while its pag
 #define LAYER         22
 #define AWAY          0x4000
 #define TEX_W         128
+#define TAB_MAX_W     68                    /* a tab's name at most this wide (grid pixels) */
+/* the middle tabs moved apart a little, so MANAGE (GESTISCI) and DELETE fit side by side */
+static const int nudge[7] = { 0, 0, -5, 5, 0, 0, 0 };
 #define ROW_H         8                     /* a name: 5 rows of letter in a 1-pixel outline, a row spare */
 #define TABS          7                     /* the five tabs, then EDIT MODE's SAVE and EXIT */
 #define ENTRY_TABS    5
@@ -95,8 +98,13 @@ static int build(void) {
 }
 
 /* tab k's name in the language into its row of the texture (0 if the language hasn't it) */
+/* With Enhanced saves the DATA tab views the characters and ENTRY manages the ENTRY slots (ADD / REMOVE
+   ENTRY), so they are VIEW and MANAGE (Dan, 2026-12-03); in English all five are then drawn in our
+   letter, so the row matches. */
+static const char *const enhanced_english[ENTRY_TABS] = { "LOAD", "VIEW", "MANAGE", "DELETE", "EXIT" };
 static int make(int k) {
     const char *name = translations_id_own(tab_name[k]);
+    if (!name && k < ENTRY_TABS && FEATURE(SAVES)) name = enhanced_english[k];
     uint32_t row = tex + (uint32_t)(k * ROW_H * TEX_W * 2);
     memset(HOST(row), 0, ROW_H * TEX_W * 2);
     if (!name) return 0;
@@ -112,12 +120,12 @@ static int make(int k) {
         x += w + 1;                                  /* (one pixel between: the outlines meet) */
     }
     width[k] = x;                                    /* (the last letter's outline column included) */
-    /* the fill white at the top to light blue at the foot, as the game's; the outline its blue */
-    static const uint8_t shade[5][3] = { { 247, 247, 247 }, { 247, 247, 247 }, { 214, 214, 222 }, { 181, 189, 231 }, { 181, 189, 231 } };
-    uint16_t outline = rgb(66, 99, 198);
+    /* two colours, as the game's own tab pictures (sampled from the English ones): the letter blue inside
+       a white outline (Dan, 2026-12-03: "simple two colours") */
+    uint16_t inside = rgb(66, 99, 198), outline = rgb(247, 247, 247);
     for (int y = 0; y < ROW_H; y++) for (int i = 0; i < TEX_W; i++) {
         uint16_t p = 0;
-        if (fill[y][i]) p = rgb(shade[y - 1][0], shade[y - 1][1], shade[y - 1][2]);
+        if (fill[y][i]) p = inside;
         else
             for (int dy = -1; dy <= 1 && !p; dy++) for (int dx = -1; dx <= 1; dx++) {
                 int yy = y + dy, xx = i + dx;
@@ -134,7 +142,9 @@ static float ffrom(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 /* tab k's name centred on (mid_x, mid_y) of the text grid, a texel a grid pixel */
 static void quad(Cpu *c, int k, float mid_x, float mid_y) {
     float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
-    float w = (float)width[k] + 1, h = 7, x = mid_x - w / 2, y = mid_y - h / 2;
+    float w = (float)width[k] + 1, h = 7;
+    if (w > TAB_MAX_W) w = TAB_MAX_W;               /* (a long name narrowed, so it keeps clear of the next) */
+    float x = mid_x - w / 2, y = mid_y - h / 2;
     uint32_t xy = prim + 0x10, col = xy + 0x10, uv = col + 0x10;
     int x0 = (int)(x * sx + ox + 0.5f), y0 = (int)(y * sy + oy + 0.5f);
     int x1 = (int)((x + w) * sx + ox + 0.5f), y1 = (int)((y + h) * sy + oy + 0.5f);
@@ -196,7 +206,7 @@ void translations_tabs_draw(Cpu *c) {
             c->r[4] = list; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
             drawn = 1;
         }
-        quad(c, k, (float)x, (float)(240 - y));      /* (the picture's middle: 240 - y less its +8, 8, and half its 16 rows) */
+        quad(c, k, (float)(x + nudge[k]), (float)(240 - y));      /* (the picture's middle: 240 - y less its +8, 8, and half its 16 rows) */
     }
     if (drawn) {
         c->r[4] = TEXT_TEXTURES; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
@@ -217,7 +227,7 @@ void translations_tabs_draw(Cpu *c) {
         { int lit = saves_entry_tab_lit(best); if (lit >= 0 && lit < ENTRY_TABS && tab[lit]) best = lit; }   /* (REMOVE ENTRY runs as DELETE, DELETE as ENTRY) */
         int want = have[best] ? width[best] + 1 + 8 : 64;
         if (want < 64) want = 64;
-        int tx = (int16_t)RH(tab[best] + 18);
+        int tx = (int16_t)RH(tab[best] + 18) + (have[best] ? nudge[best] : 0);
         WH(p + 14, (uint32_t)want); WH(p + 6, (uint32_t)(uint16_t)(tx - want / 2));
     }
 }

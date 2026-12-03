@@ -327,8 +327,8 @@ void rt_call_indirect(Cpu *c, uint32_t addr);
 enum { BOX_NONE, BOX_ENTRY, BOX_DELETE };
 enum { W_ADD, W_REMOVE, W_ASK, W_LOST, W_YES, W_NO, BOX_WORDS };
 static const char *const box_words[BOX_WORDS] = { "ADD ENTRY", "REMOVE ENTRY", "DELETE THIS CHARACTER?", "IT WILL BE LOST FOR GOOD.", "YES", "NO" };
-static const uint32_t box_colours[3] = { 0x420056, 0x9C00AD, 0x8C5AA5 };   /* the help box's purple, the tab's pink, the edge */
 static int box_open, box_cursor;
+int saves_entry_box_open(void) { return box_open == BOX_ENTRY && (int8_t)RB(0x08E75910u + 114) == ENTRY_MODE; }
 
 static void sound(Cpu *c, int n) {
     uint32_t keep[8]; memcpy(keep, &c->r[2], sizeof keep);
@@ -373,7 +373,10 @@ static void world_tour_delete(int r) {
     uint8_t *rec = store_wt_record(r);
     if (rec) memset(rec, 0, ENTRY_REC_SIZE);
     memset(HOST(CHARACTER_RECORDS + (uint32_t)r * ENTRY_REC_SIZE), 0, ENTRY_REC_SIZE);
-    for (int k = 0; k < 6; k++) if (store_entry_links[k] == r) entry_link_set(k, -1);
+    /* an ENTRY slot made from it goes too (Dan, 2026-12-03: "if we delete the underlying character the
+       assignment of that slot should also be removed"): cleared here, entry_delete_check unlinks it and
+       saves the system data next frame */
+    for (int k = 0; k < 6; k++) if (store_entry_links[k] == r) memset(HOST(ENTRY_RECORDS + (uint32_t)k * ENTRY_REC_SIZE), 0, ENTRY_REC_SIZE);
     show(SHOW_SAVING);
     if (store_write()) rt_log("saves: World Tour slot %d deleted", r + 1);
     else rt_warn("saves: World Tour slot %d deleted, not written", r + 1);
@@ -768,7 +771,7 @@ int translations_generation(void);
 
 static const char *const words[] = { "SAVING...", "LOADING..." };   /* without the icon, by SHOW_ - 1, v = GLYPH_H * i */
 static int word_w[4 + BOX_WORDS];            /* (2, 3: loaded_words, at v = GLYPH_H * (2 + i); 4 on: box_words) */
-#define COLOURS_V  (GLYPH_H * 15)            /* the box's colours, 8 x 8 each, along this row */
+
 
 static uint16_t c5551(uint32_t rgb) { return (uint16_t)(0x8000 | ((rgb >> 19) & 31) | (((rgb >> 11) & 31) << 5) | (((rgb >> 3) & 31) << 10)); }
 static void texel(uint32_t m, int u, int v, uint16_t px) { if (u >= 0 && u < TEX_W && v >= 0 && v < TEX_H) WH(m + (uint32_t)((v * TEX_W + u) * 2), px); }
@@ -821,7 +824,6 @@ static int make(void) {
         for (int i = 0; i < 2; i++) ok &= (word_w[i] = word(tex, words[i], GLYPH_H * i)) > 0;
         for (int i = 0; i < 2; i++) ok &= (word_w[2 + i] = word(tex, loaded_words[i], GLYPH_H * (2 + i))) > 0;
         for (int i = 0; i < BOX_WORDS; i++) ok &= (word_w[4 + i] = word(tex, box_words[i], GLYPH_H * (4 + i))) > 0;
-        for (int k = 0; k < 3; k++) for (int v = 0; v < 8; v++) for (int u = 0; u < 8; u++) texel(tex, k * 8 + u, COLOURS_V + v, c5551(box_colours[k]));
         if (ok) words_for = gen;
     }
     return 1;
@@ -846,14 +848,23 @@ static void quad(Cpu *c, int x0, int y0, int dw, int dh, int u0, int v0, int w, 
    1.13 pixels down): a purple box with a pink edge, its words in rows, the answer chosen on pink */
 #define BOX_MID_X  192
 #define BOX_MID_Y  151
-#define BOX_MIN_W  300
-#define BOX_MIN_H  96
+#define BOX_MIN_W  296
+#define BOX_MIN_H  91
 #define BOX_ROW    20                        /* a row of words, in the 2D library's units */
 #define BOX_PAD    12
-static void solid(Cpu *c, float sx, float sy, float ox, float oy, int x, int y, int w, int h, int colour) {
+/* a plain quad in one colour (ABGR, its alpha see-through), untextured */
+static void solid(Cpu *c, float sx, float sy, float ox, float oy, int x, int y, int w, int h, uint32_t abgr) {
     int X0 = (int)(x * sx + ox + 0.5f), Y0 = (int)(y * sy + oy + 0.5f), X1 = (int)((x + w) * sx + ox + 0.5f), Y1 = (int)((y + h) * sy + oy + 0.5f);
-    quad(c, X0, Y0, X1 - X0, Y1 - Y0, colour * 8 + 2, COLOURS_V + 2, 4, 4);
+    uint32_t xy = prim + 0x10, col = xy + 0x10, uv = col + 0x10;
+    WH(xy + 0, X0); WH(xy + 2, Y0); WH(xy + 4, X1); WH(xy + 6, Y0); WH(xy + 8, X1); WH(xy + 0xA, Y1); WH(xy + 0xC, X0); WH(xy + 0xE, Y1);
+    for (int i = 0; i < 4; i++) { WW(col + 4u * (uint32_t)i, abgr); WW(uv + 4u * (uint32_t)i, 0); }
+    WW(prim, xy); WW(prim + 4, col); WW(prim + 8, uv); WW(prim + 0xC, 4);
+    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x00000060u; c->f[12] = fbits(LAYER);
+    c->r[31] = 0x0880B0E8; f_089E1618(c);
 }
+#define BOX_FILL   0x80840084u               /* ABGR: the help boxes' purple, half see-through as theirs */
+#define BOX_LIT    0xFFAD009Cu               /* the chosen tab's pink */
+#define BAR_EDGE   24                        /* a list answer's bar: the box's width less this each side */
 /* word i centred at (mx, my) in the 2D library's units */
 static void box_word(Cpu *c, float sx, float sy, float ox, float oy, int i, int mx, int my) {
     int ww = word_w[4 + i];
@@ -869,21 +880,23 @@ static void box_draw(Cpu *c, float sx, float sy, float ox, float oy) {
     for (int i = 0; i < n; i++) if (units(word_w[4 + lines[i]], sx) > widest) widest = units(word_w[4 + lines[i]], sx);
     int aw = 0;
     for (int i = 0; i < 2; i++) if (units(word_w[4 + answers[i]], sx) > aw) aw = units(word_w[4 + answers[i]], sx);
-    aw += 16;                                          /* the pink bar's width */
+    aw += 16;
     if ((side ? aw * 2 + 16 : aw) > widest) widest = side ? aw * 2 + 16 : aw;
     int rows = n + (side ? 1 : 2) + (n ? 1 : 0);       /* a gap row between the question and the answers */
     int w = widest + BOX_PAD * 2, h = rows * BOX_ROW + BOX_PAD * 2;
     if (w < BOX_MIN_W) w = BOX_MIN_W;
     if (h < BOX_MIN_H) h = BOX_MIN_H;
     int x = BOX_MID_X - w / 2, y = BOX_MID_Y - h / 2;
-    solid(c, sx, sy, ox, oy, x - 2, y - 2, w + 4, h + 4, 2);
-    solid(c, sx, sy, ox, oy, x, y, w, h, 0);
+    if (box_open != BOX_ENTRY) solid(c, sx, sy, ox, oy, x, y, w, h, BOX_FILL);   /* (ENTRY's sits on the help box itself, its words hidden) */
+    /* the pink bars long enough for any language's words (Dan, 2026-12-03) */
+    int bar = side ? (w - BAR_EDGE * 2 - 16) / 2 : w - BAR_EDGE * 2;
+    if (bar > aw) aw = bar;
     int row_y = BOX_MID_Y - (rows * BOX_ROW) / 2 + BOX_ROW / 2;
     for (int i = 0; i < n; i++, row_y += BOX_ROW) box_word(c, sx, sy, ox, oy, lines[i], BOX_MID_X, row_y);
     if (n) row_y += BOX_ROW;
     for (int i = 0; i < 2; i++) {
         int mx = side ? BOX_MID_X + (i ? 1 : -1) * (aw / 2 + 8) : BOX_MID_X, my = side ? row_y : row_y + i * BOX_ROW;
-        if (i == box_cursor) solid(c, sx, sy, ox, oy, mx - aw / 2, my - BOX_ROW / 2 + 1, aw, BOX_ROW - 2, 1);
+        if (i == box_cursor) solid(c, sx, sy, ox, oy, mx - aw / 2, my - BOX_ROW / 2 + 1, aw, BOX_ROW - 2, BOX_LIT);
         box_word(c, sx, sy, ox, oy, answers[i], mx, my);
     }
 }
