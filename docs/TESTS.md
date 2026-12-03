@@ -113,8 +113,11 @@ ctest --preset release --rerun-failed --output-on-failure
 
 | Build | What it is | Needs your disc | Tests |
 |---|---|---|---|
-| `ci` preset (`build-ci/`) | every hand-written file compiled against a stand-in for the generated code; this is what CI builds (GitHub, and the GitLab mirror) | no | `pacing_rules`, `png_cases`, `png_decoder`, `launcher_strings` |
-| `headless` or `release` preset | the real game | yes (`work/`) | everything below |
+| `ci` or `player` preset (`build-ci/`, `build-player/`) | the [player build](BUILDING.md#the-player-build): the game from `src/` alone, no originals; `ci` is what CI builds (GitHub, and the GitLab and Gitea mirrors) | no (to build) | `pacing_rules`, `png_cases`, `png_decoder`, `launcher_strings`, `nid_table` |
+| `headless` or `release` preset | the game with the translated originals | yes (`work/`) | everything below |
+
+The player build has no originals, so it runs no parity test of its own. It is checked against the
+release build instead: the `player` tests below, and `tests/parity.py --player` (below the scenarios).
 
 The times in the tables below are from a 2-core cloud machine with `--fast` (the game not waiting for
 the clock).
@@ -144,6 +147,7 @@ screen; it must never change the fight. What it draws is checked by eye.
 | `launcher_strings` | the launcher's translations (`assets/translations/launcher/`) against its source (`tests/launcher_strings_test.py`): every English line is one the launcher still shows, and each translation keeps its `%s` / `%d` | a string changed in `launcher.cpp` would otherwise fall back to English without anyone noticing | under 1 s |
 | `png_cases` | writes PNGs the way image editors do (every colour type, interlaced, odd sizes) | the fixture for the two tests below | 1 s |
 | `png_decoder` (`ci` only) | the project's PNG reader on those files | edited assets come back as PNGs from many programs | 1 s |
+| `nid_table` | `src/platform/nid_table.c` is what `tools/recomp/nid_table.py` writes from `tools/data/nids.json` | the player build finds the OS functions by these NIDs | under 1 s |
 
 ## Tests that need the disc
 
@@ -154,6 +158,14 @@ screen; it must never change the fight. What it draws is checked by eye.
 | `pac_roundtrip` | every `.pac` unpacked and packed again is identical | the archive format is understood completely | 1 min |
 | `assets_in_game` | the game run from `assets/` matches the run from the disc, frame for frame | loading from folders must not change the game | 5 to 10 min |
 | `stage_strips` | with WIDE NATIVE and Stage Extensions on, the stage's edge is not black | the strips once silently stopped drawing after a merge | 4 min |
+
+| `player_image` | the program image and OS imports the player build makes from BOOT.BIN (`src/platform/psp_image.c`) are `work/analysis.image.bin` and `work/imports.json`, byte for byte (`tests/psp_image_test.c`) | the player build loads the game this way instead | under 1 s |
+| `player_functions` | `src/core` has an `SFA_FUNC` for every function the translation finds in the program, and none that isn't one (`tools/recomp/player_tables.py --check-dispatch`) | the player build's function table comes from `src/core` alone: a missing one would stop a player's game | 1 s |
+
+**The player build against this one, playing:** `python tests/parity.py --exe build/a3mx --player
+build-player/a3mx --work work --scenario tests/scenarios/NAME.txt --out build/player_parity` plays the
+scenario with both and compares memory and picture on every frame, as a parity test does (a `wide`
+scenario plays WIDE NATIVE in both).
 
 `asset_pac`, `assets_in_game` and `stage_strips` need `assets/us` extracted (`python tools/extract_assets.py`).
 

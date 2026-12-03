@@ -22,8 +22,9 @@ The launcher (a3mx-launcher, src/launcher/) is a window over these same options:
 ./launcher.sh builds it (--launcher: no disc or Python tools needed for that) and opens it.
 
 Options:
-  --preset release|debug|watch|headless   which build (default release: build/; watch: build-watch/,
-                      with memory watchpoints for --watch / --watch-pc)
+  --preset release|player|debug|watch|headless   which build (default release: build/; watch: build-watch/,
+                      with memory watchpoints for --watch / --watch-pc; player: build-player/, the game from
+                      src/ alone with no translation step and no parity tools, docs/BUILDING.md)
   --iso PATH          your ISO, if it is not in imports/psp/ (extracted again only if it is not the
                       one already in work/)
   --extract           extract the disc again (after changing the analysis tools)
@@ -430,7 +431,7 @@ def dxc_beside(out):
 
 def main():
     ap = argparse.ArgumentParser(description='Build A3MX from your disc.')
-    ap.add_argument('--preset', default='release', choices=['release', 'debug', 'watch', 'headless'])
+    ap.add_argument('--preset', default='release', choices=['release', 'player', 'debug', 'watch', 'headless'])
     ap.add_argument('--iso'); ap.add_argument('--extract', action='store_true')
     ap.add_argument('--no-extensions', action='store_true')
     ap.add_argument('--test', action='store_true'); ap.add_argument('--run', action='store_true')
@@ -482,7 +483,7 @@ def main():
     if a.anthology_iso: anthology_import(a.anthology_iso, env)
 
     future_dates()
-    out = {'release': 'build', 'debug': 'build-debug', 'watch': 'build-watch', 'headless': 'build-headless'}[a.preset]
+    out = {'release': 'build', 'player': 'build-player', 'debug': 'build-debug', 'watch': 'build-watch', 'headless': 'build-headless'}[a.preset]
     if a.no_extensions:
         out += '-noext'
         step('Configure and build (preset %s, no extensions: %s/)' % (a.preset, out))

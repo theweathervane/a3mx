@@ -11,6 +11,10 @@
 # Without the disc (CI): cmake --preset ci compiles every hand-written file and runs the tests that
 # need no game data (A3MX_DISC_FREE).
 #
+# The player build (A3MX_PLAYER, cmake --preset player): the game from src/ alone, built without the disc.
+# Every function is hand-written now, so nothing is translated; the game makes its program image from your
+# disc's BOOT.BIN when it starts (src/platform/psp_image.c). It has no originals, so no parity tools.
+#
 # The program is built from two kinds of code:
 #   src/core/          hand-written C, one game function at a time (SFA_FUNC, src/core/decomp.h)
 #   build/generated/   everything not decompiled yet, translated from the PSP program by
@@ -48,6 +52,10 @@ option(A3MX_WATCH "Debug: memory watchpoints (--watch); slower" OFF)
 option(A3MX_TESTS "Parity tests (ctest)" ON)
 option(A3MX_EXTENSIONS "The extensions carried over from the static recomp (src/extensions/). OFF: the PSP program alone (also --no-extensions at run time)" ON)
 option(A3MX_DISC_FREE "No disc: compile the hand-written code (not linked into a game) and run the tests that need no game data (CI)" OFF)
+option(A3MX_PLAYER "The player build: the game from src/ alone, no disc needed to build it (it reads your disc when it runs); no parity tools" OFF)
+if(A3MX_PLAYER AND A3MX_DISC_FREE)
+  message(FATAL_ERROR "A3MX_PLAYER and A3MX_DISC_FREE are two different builds: choose one (cmake --preset player, or --preset ci)")
+endif()
 
 if(MSVC)
   message(FATAL_ERROR "Build with Clang (LLVM-MinGW on Windows): python tools/build.py, or cmake --preset release (docs/BUILDING.md)")
@@ -75,7 +83,7 @@ if(A3MX_LAUNCHER_ONLY)
 endif()
 
 find_package(Python3 3.9 COMPONENTS Interpreter REQUIRED)
-if(NOT A3MX_DISC_FREE)
+if(NOT A3MX_DISC_FREE AND NOT A3MX_PLAYER)
   foreach(f boot.elf analysis.json imports.json analysis.image.bin)
     if(NOT EXISTS "${A3MX_WORK_DIR}/${f}")
       message(FATAL_ERROR "${A3MX_WORK_DIR}/${f} is missing. Put your ISO in imports/psp/ (or A3MX_IMPORTS_DIR's psp/) and run: python tools/build.py (or python tools/extract_assets.py)")
@@ -94,6 +102,20 @@ if(A3MX_DISC_FREE)
     message(FATAL_ERROR "tools/recomp/stub_funcs.py failed")
   endif()
   set(GEN_SRC "")
+elseif(A3MX_PLAYER)
+  # nothing to translate: the function table and the decompiled functions' list from src/core's SFA_FUNC
+  # lines, and funcs.h with the names the code uses (tools/recomp/player_tables.py)
+  list(REMOVE_ITEM CORE_SRC "${CMAKE_SOURCE_DIR}/src/core/difftest.c" "${CMAKE_SOURCE_DIR}/src/core/snaptest.c")   # need the originals
+  set(GEN_SRC "${GEN_DIR}/dispatch.c" "${GEN_DIR}/decomp_table.c")
+  file(GLOB_RECURSE PLAYER_SCAN CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/platform/*.c" "${CMAKE_SOURCE_DIR}/src/platform/*.h"
+       "${CMAKE_SOURCE_DIR}/src/extensions/*.c" "${CMAKE_SOURCE_DIR}/src/extensions/*.h" "${CMAKE_SOURCE_DIR}/src/core/*.h")
+  add_custom_command(
+    OUTPUT ${GEN_SRC} "${GEN_DIR}/funcs.h"
+    COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_SOURCE_DIR}/tools/recomp/player_tables.py" "${CMAKE_SOURCE_DIR}/src" "${GEN_DIR}"
+    DEPENDS "${CMAKE_SOURCE_DIR}/tools/recomp/player_tables.py" "${CMAKE_SOURCE_DIR}/tools/recomp/stub_funcs.py"
+            "${CMAKE_SOURCE_DIR}/tools/data/hooks.txt" ${CORE_SRC} ${PLAYER_SCAN}
+    COMMENT "Listing the hand-written functions (player build)"
+    VERBATIM)
 else()
 set(GEN_FILES 40)
 set(GEN_SRC "${GEN_DIR}/dispatch.c" "${GEN_DIR}/decomp_table.c")
@@ -172,6 +194,10 @@ source_group("platform" FILES ${PLATFORM_SRC})
 source_group("extensions" FILES ${EXT_SRC})
 source_group("generated (translated)" FILES ${GEN_SRC})
 
+if(A3MX_PLAYER)
+  target_compile_definitions(${GAME} PRIVATE A3MX_PLAYER)
+  message(STATUS "a3mx: the player build (no disc needed to build; no parity tools)")
+endif()
 if(NOT A3MX_EXTENSIONS)
   target_compile_definitions(${GAME} PRIVATE A3MX_NO_EXTENSIONS)
   message(STATUS "a3mx: built without the extensions (A3MX_EXTENSIONS=OFF)")
@@ -241,10 +267,23 @@ if(A3MX_TESTS)
   # the launcher's translations (assets/translations/launcher/) against its English (src/launcher/lang.h)
   add_test(NAME launcher_strings COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/launcher_strings_test.py")
   set_tests_properties(launcher_strings PROPERTIES TIMEOUT 60 LABELS launcher)
-  if(A3MX_DISC_FREE)
+  # the player build's NID table (src/platform/nid_table.c) against tools/data/nids.json
+  add_test(NAME nid_table COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/recomp/nid_table.py" --check)
+  set_tests_properties(nid_table PROPERTIES TIMEOUT 60 LABELS player)
+  if(A3MX_DISC_FREE OR A3MX_PLAYER)
     add_test(NAME png_decoder COMMAND asset_pac_test --png-only "${CMAKE_BINARY_DIR}/png_cases" WORKING_DIRECTORY "${CMAKE_BINARY_DIR}")
     set_tests_properties(png_decoder PROPERTIES TIMEOUT 120 LABELS assets FIXTURES_REQUIRED png_cases)
   else()
+    # the player build against this one, without running the game: the program image it makes from BOOT.BIN is
+    # analysis.image.bin and its imports are imports.json (psp_image_test.c), and src/core has every function
+    # of the program, as the translation finds them (player_tables.py). tests/parity.py --player plays them.
+    add_executable(psp_image_test tests/psp_image_test.c src/platform/psp_image.c)
+    target_include_directories(psp_image_test PRIVATE "${CMAKE_SOURCE_DIR}/src/platform")
+    add_test(NAME player_image COMMAND psp_image_test "${A3MX_WORK_DIR}")
+    set_tests_properties(player_image PROPERTIES TIMEOUT 120 LABELS player)
+    add_test(NAME player_functions COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/recomp/player_tables.py"
+             "${CMAKE_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/player_check" --check-dispatch "${GEN_DIR}/dispatch.c")
+    set_tests_properties(player_functions PROPERTIES TIMEOUT 120 LABELS player)
     add_test(NAME difftest COMMAND a3mx --work "${A3MX_WORK_DIR}" --headless --log "${CMAKE_BINARY_DIR}/difftest.log" --difftest 20000)
     set_tests_properties(difftest PROPERTIES TIMEOUT 300 LABELS difftest)
     # the archives built from assets/ (src/platform/asset_pac.c) against the disc's

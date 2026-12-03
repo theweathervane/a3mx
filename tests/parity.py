@@ -14,7 +14,12 @@ A scenario with a `wide` line checks WIDE NATIVE instead: it is played twice by 
 and the four fighters (0x092E3EA0 - 0x092E5100) must be the same in every frame: WIDE NATIVE only
 shows more of the screen, it must never change the fight. (Its drawing is checked by eye.)
 
-Usage: parity.py --exe build/a3mx --work work --scenario tests/scenarios/NAME.txt [--out DIR]
+With --player EXE (a player build: CMake preset player) the scenario is played once by --exe's
+hand-written code and once by the player build, which has no originals, and the two must match the same
+way: the player build makes the program image from BOOT.BIN itself and has no translated code, so this
+shows it plays exactly as the normal build does.
+
+Usage: parity.py --exe build/a3mx --work work --scenario tests/scenarios/NAME.txt [--out DIR] [--player EXE]
 
 A scenario file:
     # comment
@@ -63,7 +68,7 @@ def read_scenario(path):
     return sc
 
 
-def start(exe, work, sc, out, mode, extra):
+def start(exe, work, sc, out, mode, extra):   # mode: the run's folder under out
     d = os.path.join(out, mode)
     shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
     config = sc['config'] + screen_lines(sc, mode == 'wide')
@@ -108,15 +113,43 @@ def wide_check(a, sc, name, out, t0):
     print('WIDE NATIVE OK: %s, the fighters identical in all %d frames (%.0fs)' % (name, len(nar), time.time() - t0))
     return 0
 
+def player_check(a, sc, name, out, t0):
+    """--player: the normal build's hand-written code against the player build, frame by frame (a wide
+    scenario plays WIDE NATIVE in both)"""
+    mode = 'wide' if sc['wide'] else 'decomp'
+    runs = {'normal': start(a.exe, a.work, sc, os.path.join(out, 'normal'), mode, []),
+            'player': start(a.player, a.work, sc, os.path.join(out, 'player'), mode, [])}
+    for m, (cmd, p) in runs.items():
+        if p.wait() != 0:
+            print('%s run failed (exit %d): %s\n  log: %s' % (m, p.returncode, ' '.join(cmd), os.path.join(out, m, mode, 'run.log')))
+            return 1
+    nor, ply = (load(os.path.join(out, m, mode, 'hashes.txt')) for m in ('normal', 'player'))
+    if len(nor) < sc['frames'] - 5:
+        print('normal run stopped early: %d of %d frames' % (len(nor), sc['frames'])); return 1
+    for r, d in zip(nor, ply):
+        if r != d:
+            what = ' and '.join(w for w, x, y in (('memory', r[1], d[1]), ('picture', r[2], d[2])) if x != y)
+            print('PLAYER BUILD FAIL in %s at frame %d: %s differ from the normal build.' % (name, r[0], what))
+            return 1
+    if len(nor) != len(ply):
+        print('PLAYER BUILD FAIL in %s: %d frames against %d' % (name, len(ply), len(nor))); return 1
+    print('player build OK: %s, %d frames identical to the normal build (%.0fs)' % (name, len(nor), time.time() - t0))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--exe', required=True); ap.add_argument('--work', required=True)
     ap.add_argument('--scenario', required=True); ap.add_argument('--out', default='parity')
+    ap.add_argument('--player', help='a player build: compare it with --exe instead of the originals')
     a = ap.parse_args()
     sc = read_scenario(a.scenario)
     name = os.path.splitext(os.path.basename(a.scenario))[0]
     out = os.path.join(a.out, name)
     t0 = time.time()
+    if a.player:
+        a.exe, a.player = os.path.abspath(a.exe), os.path.abspath(a.player)   # Windows won't start build/a3mx.exe as given
+        return player_check(a, sc, name, out, t0)
     if sc['wide']: return wide_check(a, sc, name, out, t0)
     report = os.path.join(out, 'decomp', 'decomp_report.txt')
     runs = {m: start(a.exe, a.work, sc, out, m, extra) for m, extra in

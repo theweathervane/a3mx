@@ -24,12 +24,12 @@ flag = "it"
 
 [build / run]
 "Show advanced settings" = "Mostra impostazioni avanzate"
-"The presets for debugging and recording, the build's own choices and more game options.\nOff (as at every start), Run builds Release and starts the game with the settings shown." = "I preset per il debug e la registrazione, le scelte della compilazione e altre opzioni del gioco.\nDisattivato (come a ogni avvio), Avvia compila Release e avvia il gioco con le impostazioni mostrate."
+"The presets for debugging and recording, the build's own choices and more game options.\nOff (as at every start), Run builds Player and starts the game with the settings shown." = "I preset per il debug e la registrazione, le scelte della compilazione e altre opzioni del gioco.\nDisattivato (come a ogni avvio), Avvia compila Player e avvia il gioco con le impostazioni mostrate."
 "Build" = "Compila"
 "Run" = "Avvia"
 "Preset" = "Preset"
 "Show advanced settings for the other presets" = "Mostra le impostazioni avanzate per gli altri preset"
-"Release: build/   Debug: build-debug/ (debug info, unoptimised)\nRecord Output: build-watch/, records the session and the addresses you choose (slower)\nPlay Output: build-watch/, plays a recorded session back" = "Release: build/   Debug: build-debug/ (informazioni di debug, non ottimizzato)\nRecord Output: build-watch/, registra la sessione e gli indirizzi scelti (più lento)\nPlay Output: build-watch/, riproduce una sessione registrata"
+"Player: build-player/, the game from the project's code alone   Debug: build-debug/ (debug info, unoptimised)\nRecord Output: build-watch/, records the session and the addresses you choose (slower)\nPlay Output: build-watch/, plays a recorded session back\nRelease (parity tests): build/, with the originals the parity tests compare against" = "Player: build-player/, il gioco dal solo codice del progetto   Debug: build-debug/ (informazioni di debug, non ottimizzato)\nRecord Output: build-watch/, registra la sessione e gli indirizzi scelti (più lento)\nPlay Output: build-watch/, riproduce una sessione registrata\nRelease (parity tests): build/, con gli originali a cui si confrontano i test di parità"
 "Extract the disc again" = "Estrai di nuovo il disco"
 "--extract: for this Run or Build only. A different ISO is extracted again by itself." = "--extract: solo per questo Avvia o Compila. Un'ISO diversa viene estratta di nuovo da sola."
 "Build art pack (experimental)" = "Crea il pacchetto grafico (sperimentale)"
@@ -88,6 +88,8 @@ flag = "it"
 "Closes this list" = "Chiude questo elenco"
 
 [record / play output]
+"Player" = "Player"
+"Release (parity tests)" = "Release (test di parità)"
 "Record Output" = "Record Output"
 "Play Output" = "Play Output"
 "Recording" = "Registrazione"

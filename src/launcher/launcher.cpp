@@ -211,11 +211,14 @@ static std::string file_url(const std::string &dir) {
 static const char *const LOG_LEVELS[] = { "OFF", "ERROR", "WARN", "INFO", "DEBUG", "VERBOSE" };
 static const char *const LOG_ARGS[]   = { "off", "error", "warn", "info", "debug", "verbose" };
 /* Record Output and Play Output build build-watch/ (the watch preset: memory watchpoints) and run it:
-   recording a session, or playing one back, with the addresses to log (record.c, main.c) */
-static const char *const PRESETS[]    = { "Release", "Debug", "Record Output", "Play Output" };
-static const char *const PRESET_ARGS[] = { "release", "debug", "watch", "watch" };
-static const char *const PRESET_DIRS[] = { "build", "build-debug", "build-watch", "build-watch" };
-enum { PRESET_RELEASE, PRESET_DEBUG, PRESET_RECORD, PRESET_PLAY, PRESET_COUNT };
+   recording a session, or playing one back, with the addresses to log (record.c, main.c).
+   Player (0.290.0, the default) is the player build: the game from src/ alone, no translation step
+   (docs/BUILDING.md, "The player build"); Release (parity tests) is the build with the originals the
+   parity tests compare against. New presets go at the end: a3mx-launcher.cfg keeps the number. */
+static const char *const PRESETS[]    = { "Player", "Debug", "Record Output", "Play Output", "Release (parity tests)" };
+static const char *const PRESET_ARGS[] = { "player", "debug", "watch", "watch", "release" };
+static const char *const PRESET_DIRS[] = { "build-player", "build-debug", "build-watch", "build-watch", "build" };
+enum { PRESET_PLAYER, PRESET_DEBUG, PRESET_RECORD, PRESET_PLAY, PRESET_PARITY, PRESET_COUNT };
 /* The renderers the game's --renderer takes: OpenGL (the default), the software one, and SDL3's GPU API
  * with Vulkan, DirectX 12 (Windows) or Metal (macOS: built, not yet tried on a Mac) since 0.174.0. If the
  * API can't be had on this PC, the game uses OpenGL and its log says why. */
@@ -547,7 +550,7 @@ struct App {
     std::vector<char> anthology_buf = std::vector<char>(4096, 0);
     std::vector<char> extra_buf = std::vector<char>(1024, 0);
     /* Show advanced settings: off at every start, never saved. Off, the Build / Run tab has only the
-       simplest settings and Run uses plain defaults (Release, run after building, no extra options) */
+       simplest settings and Run uses plain defaults (Player, run after building, no extra options) */
     bool advanced = false;
     /* Record Output / Play Output: the addresses and instructions to log, and the recording to play.
        Never saved: entered again each time the launcher is opened */
@@ -689,7 +692,7 @@ struct App {
     }
 
     /* ---- what Run does: with advanced settings off, the plain defaults */
-    int preset_now() const { return !root.empty() && advanced ? set.preset : PRESET_RELEASE; }
+    int preset_now() const { return !root.empty() && advanced ? set.preset : PRESET_PLAYER; }
     bool run_now() const { return root.empty() || !advanced || set.run; }
     bool recording_now() const { return preset_now() == PRESET_RECORD; }
     bool playing_now() const { return preset_now() == PRESET_PLAY; }
@@ -2663,7 +2666,7 @@ struct App {
         ImGui::SeparatorText(tr("Build / Run"));
         ImGui::Checkbox(tr("Show advanced settings"), &advanced);
         ImGui::SetItemTooltip(tr("The presets for debugging and recording, the build's own choices and more game options.\n"
-                              "Off (as at every start), Run builds Release and starts the game with the settings shown."));
+                              "Off (as at every start), Run builds Player and starts the game with the settings shown."));
         if (ImGui::BeginTable("options", 2, ImGuiTableFlags_SizingStretchSame)) {
             ImGui::TableNextColumn();
             ImGui::SeparatorText(tr("Build"));
@@ -2672,11 +2675,12 @@ struct App {
             ImGui::SetNextItemWidth(-em);
             if (advanced) {
                 if (ImGui::Combo("##preset", &set.preset, tr_list(PRESETS, PRESET_COUNT), PRESET_COUNT)) settings_save(set, settings_path);
-                ImGui::SetItemTooltip(tr("Release: build/   Debug: build-debug/ (debug info, unoptimised)\n"
+                ImGui::SetItemTooltip(tr("Player: build-player/, the game from the project's code alone   Debug: build-debug/ (debug info, unoptimised)\n"
                                       "Record Output: build-watch/, records the session and the addresses you choose (slower)\n"
-                                      "Play Output: build-watch/, plays a recorded session back"));
+                                      "Play Output: build-watch/, plays a recorded session back\n"
+                                      "Release (parity tests): build/, with the originals the parity tests compare against"));
             } else {
-                int release = PRESET_RELEASE;
+                int release = PRESET_PLAYER;
                 ImGui::BeginDisabled(true);
                 ImGui::Combo("##preset_simple", &release, tr_list(PRESETS, 1), 1);
                 ImGui::EndDisabled();

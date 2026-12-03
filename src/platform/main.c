@@ -78,6 +78,8 @@
  *   --decomp-report FILE how many times each decompiled function ran (tests/parity.py)
  *   --reference          run the translated original of every decompiled function (src/core) instead
  *   --reference-only A,B just these decompiled functions run as the original (hex addresses)
+ *                        (--difftest, --snaptest, --reference and --reference-only need the originals: not in
+ *                        the player build, CMake preset player)
  */
 #include "rt.h"
 #include <string.h>
@@ -92,6 +94,8 @@
 #include "ext_features.h"
 #include "shader.h"
 #include "overlay.h"
+#include "psp_image.h"
+#include "nid_table.h"
 
 #ifdef _WIN32
 /* Laptops with two GPUs: these exports ask the NVIDIA (Optimus) and AMD (PowerXpress) drivers to run
@@ -143,7 +147,11 @@ static int parse_log_level(const char *s) {
     return -1;
 }
 #include <setjmp.h>
+#ifdef A3MX_PLAYER
+static jmp_buf *rt_fatal_trap;   /* never set: the player build has no snaptest */
+#else
 extern jmp_buf *rt_fatal_trap;   /* core/snaptest.c: while set, a stop goes back to the test */
+#endif
 void rt_fatal(const char *fmt, ...) {
     if (rt_fatal_trap) longjmp(*rt_fatal_trap, 1);
     va_list ap; char buf[2048];
@@ -157,8 +165,10 @@ void rt_fatal(const char *fmt, ...) {
 /* ---------------------------------------------------------------- translated-code services */
 extern const FuncEntry rt_func_table[];
 extern const unsigned rt_func_count;
-extern const StubEntry rt_stub_table[];
-extern const unsigned rt_stub_count;
+/* The OS import stubs, for calls through a pointer: the generated table in a normal build, or the stubs
+   found in BOOT.BIN at start-up in the player build (load_program). */
+static const StubEntry *stub_table;
+static unsigned stub_count;
 
 static GuestFn lookup(uint32_t addr) {
     unsigned lo = 0, hi = rt_func_count;
@@ -168,7 +178,7 @@ static GuestFn lookup(uint32_t addr) {
     }
     if (lo < rt_func_count && rt_func_table[lo].addr == addr) return rt_func_table[lo].fn;
     if (rt_fatal_trap) return NULL;   /* --snaptest: no calls into the OS */
-    for (unsigned i = 0; i < rt_stub_count; i++) if (rt_stub_table[i].addr == addr) return rt_stub_table[i].fn;
+    for (unsigned i = 0; i < stub_count; i++) if (stub_table[i].addr == addr) return stub_table[i].fn;
     return NULL;
 }
 void rt_call_indirect(Cpu *c, uint32_t addr) {
@@ -649,6 +659,57 @@ void rt_report(void) {
 
 static long file_size(const char *p) { struct stat s; return stat(p, &s) == 0 ? (long)s.st_size : -1; }
 
+/* The program image at 0x08804000. A normal build reads the one tools/extract_assets.py made
+   (work/analysis.image.bin) and has its stub table generated with the code; the player build makes both
+   from work/boot.elf (psp_image.c), so it needs nothing the translation step writes. Returns the size. */
+static long load_program(const char *work) {
+    char path[1100];
+#ifdef A3MX_PLAYER
+    static StubEntry *stubs;
+    char err[256];
+    PspImage img;
+    snprintf(path, sizeof path, "%s/boot.elf", work);
+    if (!psp_image_load(path, &img, err, sizeof err))
+        rt_fatal("%s: %s. Extract your disc again (the launcher, or python tools/extract_assets.py)", path, err);
+    memcpy(HOST(PSP_IMAGE_BASE), img.image, img.size);
+    stubs = calloc(img.n_imports ? img.n_imports : 1, sizeof *stubs);
+    if (!stubs) rt_fatal("out of memory");
+    unsigned missing = 0;
+    for (unsigned i = 0; i < img.n_imports; i++) {
+        const PspImport *imp = &img.imports[i];
+        unsigned lo = 0, hi = nid_count;           /* nid_table is sorted by NID */
+        while (lo < hi) { unsigned mid = (lo + hi) / 2; if (nid_table[mid].nid < imp->nid) lo = mid + 1; else hi = mid; }
+        if (lo == nid_count || nid_table[lo].nid != imp->nid) {
+            rt_warn("program: %s NID %08X (stub %08X) has no stand-in here", imp->module, imp->nid, imp->addr);
+            missing++;
+            continue;
+        }
+        char *module = malloc(strlen(imp->module) + 1);
+        if (!module) rt_fatal("out of memory");
+        strcpy(module, imp->module);
+        stubs[stub_count++] = (StubEntry){ imp->addr, nid_table[lo].fn, module, nid_table[lo].name };
+    }
+    stub_table = stubs;
+    long n = (long)img.size;
+    psp_image_free(&img);
+    rt_log("made program image from %s: %ld bytes at %08X, %u OS imports%s", path, n, PSP_IMAGE_BASE, stub_count, missing ? " (some unknown: see above)" : "");
+    return n;
+#else
+    extern const StubEntry rt_stub_table[];
+    extern const unsigned rt_stub_count;
+    stub_table = rt_stub_table;
+    stub_count = rt_stub_count;
+    snprintf(path, sizeof path, "%s/analysis.image.bin", work);
+    long n = file_size(path);
+    FILE *f = fopen(path, "rb");
+    if (!f || n <= 0) rt_fatal("%s not found: run tools/prepare.py first", path);
+    if (fread(HOST(PSP_IMAGE_BASE), 1, (size_t)n, f) != (size_t)n) rt_fatal("short read on %s", path);
+    fclose(f);
+    rt_log("loaded program image: %ld bytes at 08804000", n);
+    return n;
+#endif
+}
+
 /* the folder that holds DIR, with its trailing slash ("" for a bare name): work -> "", C:/x/work -> C:/x/ */
 static void parent_of(const char *dir, char *out, size_t n) {
     snprintf(out, n, "%s", dir);
@@ -748,14 +809,21 @@ int main(int argc, char **argv) {
                 s += used; if (*s == ',') s++;
             }
         }
+#ifdef A3MX_PLAYER
+        else if (!strcmp(argv[i], "--snaptest") || !strcmp(argv[i], "--difftest") || !strcmp(argv[i], "--reference") || !strcmp(argv[i], "--reference-only"))
+            rt_fatal("%s needs the original functions, which the player build does not have: build with the release preset", argv[i]);
+#else
         else if (!strcmp(argv[i], "--snaptest") && i + 2 < argc) {
             snaptest_snap = argv[++i]; snaptest_list = argv[++i];
             if (i + 1 < argc && argv[i + 1][0] != '-') snaptest_n = atoi(argv[++i]);
         }
         else if (!strcmp(argv[i], "--difftest")) difftest_n = (i + 1 < argc && argv[i + 1][0] != '-') ? atoi(argv[++i]) : 20000;
+#endif
         else if (!strcmp(argv[i], "--hash-log") && i + 1 < argc) { hash_log = fopen(argv[++i], "w"); if (!hash_log) rt_fatal("cannot write %s", argv[i]); }
+#ifndef A3MX_PLAYER
         else if (!strcmp(argv[i], "--reference")) { void decomp_set_reference(void); decomp_set_reference(); }
         else if (!strcmp(argv[i], "--reference-only") && i + 1 < argc) { int decomp_set_reference_only(const char *); if (!decomp_set_reference_only(argv[++i])) rt_fatal("--reference-only: hex addresses, comma-separated"); }
+#endif
         else if (!strcmp(argv[i], "--net-hub") && i + 1 < argc) net_hub_port = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--net-join") && i + 2 < argc) { net_join_port = atoi(argv[++i]); net_node = atoi(argv[++i]); }
         else if (!strcmp(argv[i], "--log") && i + 1 < argc) log_path = argv[++i];
@@ -951,13 +1019,7 @@ int main(int argc, char **argv) {
         rt_filter_cli = found;
     }
     if (!rt_mem_init()) rt_fatal("could not reserve guest memory");
-    snprintf(path, sizeof path, "%s/analysis.image.bin", work);
-    long n = file_size(path);
-    FILE *f = fopen(path, "rb");
-    if (!f || n <= 0) rt_fatal("%s not found: run tools/prepare.py first", path);
-    if (fread(HOST(0x08804000), 1, (size_t)n, f) != (size_t)n) rt_fatal("short read on %s", path);
-    fclose(f);
-    rt_log("loaded program image: %ld bytes at 08804000", n);
+    long n = load_program(work);
     image_end = 0x08804000u + (uint32_t)n;
     { unsigned decomp_function_count(void); rt_log("decompiled functions: %u (src/core)", decomp_function_count()); }
     rt_reserve(USER_LO, (0x08804000u + (uint32_t)n + 0xFFFF) & ~0xFFFFu, "program");
@@ -995,8 +1057,10 @@ int main(int argc, char **argv) {
         perf_set_renderer(name, ge_backend->gpu_name(), ge_backend->scale(), ge_backend->scale_reason());
     }
     else perf_set_renderer(want_soft ? "software" : "software (GPU unavailable)", "", 1, "");
+#ifndef A3MX_PLAYER
     if (snaptest_snap) { int decomp_snaptest(const char *, const char *, int); int failed = decomp_snaptest(snaptest_snap, snaptest_list, snaptest_n); fflush(stdout); return failed ? 1 : 0; }
     if (difftest_n > 0) { int decomp_difftest(int); int failed = decomp_difftest(difftest_n); fflush(stdout); return failed ? 1 : 0; }
+#endif
     rt_kernel_init(); rt_io_init(); rt_ge_init();
     rt_net_init();
     if (FEATURE(MULTIPLAYER)) { void netplay_init(void); netplay_init(); }

@@ -23,6 +23,13 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
+      "name": "player",
+      "displayName": "Player: the game from src/ alone, no disc needed to build (it reads your disc in work/ when it runs); no parity tools",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build-player",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "A3MX_PLAYER": "ON" }
+    },
+    {
       "name": "debug",
       "displayName": "Debug: the game with debug info, unoptimised",
       "inherits": "base",
@@ -52,14 +59,15 @@
     },
     {
       "name": "ci",
-      "displayName": "CI: no disc; compile every hand-written file, run the tests that need no game data",
+      "displayName": "CI: no disc; the player build (the whole game linked from src/), and the tests that need no game data",
       "inherits": "base",
       "binaryDir": "${sourceDir}/build-ci",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "A3MX_DISC_FREE": "ON" }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "A3MX_PLAYER": "ON" }
     }
   ],
   "buildPresets": [
     { "name": "release", "configurePreset": "release" },
+    { "name": "player", "configurePreset": "player" },
     { "name": "debug", "configurePreset": "debug" },
     { "name": "watch", "configurePreset": "watch" },
     { "name": "headless", "configurePreset": "headless" },
@@ -68,6 +76,7 @@
   ],
   "testPresets": [
     { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true } },
+    { "name": "player", "configurePreset": "player", "output": { "outputOnFailure": true } },
     { "name": "headless", "configurePreset": "headless", "output": { "outputOnFailure": true } },
     { "name": "ci", "configurePreset": "ci", "output": { "outputOnFailure": true } }
   ]

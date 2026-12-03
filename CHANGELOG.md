@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.290.0
+### For players
+- **The player build:** `build.cmd --preset player` (or `cmake --preset player`) builds the game from the project's own code alone. Now that every function is hand-written, nothing has to be translated from your disc first, so building needs no disc and is quicker; the game still plays only from your own disc, which it reads when it starts. It plays exactly as the normal build does. The normal build stays as it is, with the parity tools.
+- **The launcher's Run builds the player build** (`build-player/`). The build with the parity tools is still there, as **Release (parity tests)** under Show advanced settings.
+
+### Technical
+- src/platform/psp_image.c: the program image made from `work/boot.elf` at start-up, as the PSP's loader makes it (sections at their addresses, the PRX relocations for a load at 0x08804000), and the OS imports from `.lib.stub`. The C form of `psp_elf.relocate` and `psp_imports.py`. src/platform/nid_table.c (written by tools/recomp/nid_table.py from tools/data/nids.json) matches the imports to the `hle_` functions by NID.
+- `A3MX_PLAYER` (preset `player`, `build-player/`): tools/recomp/player_tables.py writes `dispatch.c`, `decomp_table.c` and `funcs.h` from `src/core`'s SFA_FUNC lines; no psp_recomp.py, no `build/generated/code_*.c`. SFA_FUNC calls the hand-written function alone (`DECOMP_ORIGINAL` in decomp.h); `--reference`, `--reference-only`, `--difftest` and `--snaptest` stop with a message, and difftest.c / snaptest.c aren't built.
+- src/launcher: preset 0 is Player (`--preset player`, `build-player/`); Release (parity tests) is added at the end, so a saved Debug / Record Output / Play Output keeps its number. librashader is looked for beside `build-player/`'s game too. Italian strings updated.
+- The `ci` preset is the player build now, so CI compiles and links the whole game on Windows, Linux and macOS (the game is never uploaded). `A3MX_DISC_FREE` stays as an option.
+- New tests in the release build, label `player`: `player_image` (the image and imports are `analysis.image.bin` and `imports.json` byte for byte), `player_functions` (src/core has every function the translation finds, and only those), `nid_table`. `tests/parity.py --player EXE` plays a scenario with both builds and compares every frame.
+- Checked: boot_to_select, arcade_fight, save_load, wide_fight and no_extensions identical frame for frame between the player and release builds (and the two without the extensions); parity boot_to_select, arcade_fight and difftest pass.
+
 ## 0.289.0
 ### For players
 - **World Tour's SAVE without the PSP's memory stick text:** SAVE on the World Tour map now goes as EDIT MODE's SAVE does: the slot list comes up at once (no "Checking Memory Stick Duo..."), and after Yes the save icon pulses while it saves (no "Saving data... Please do not turn off the PSP"), then the purple box says **Data Saved** (Italian: Dati salvati) until X, which takes you back to the World Tour map.

@@ -98,7 +98,7 @@ shortcut unless you ask. Nothing compiled is committed to the repository.
 libraries, which come from your package manager). Anything missing is listed with its address, its SHA-256 and the folder it goes into, and nothing is downloaded until you agree, with the button at the top (asked again only if the pinned list changes). **Consent**, at the bottom, says what has been agreed and holds the FILTER setting's shaders and library, each its own agreement, only if you want them. Run or Build with something missing sends you here first. ![Dependencies](images/launcher-dependencies.png) |
 | **Inputs** | Bring your own device: **Current** (the MODE MENU's bubbles now), then under **Configuration** for each of four players the pad icon, a **Control Type** (Keyboard, Controller, Keyboard/Controller, None, Automatic; player 1 Keyboard and the rest None to start), and **Configure**: a window, resizable, with **Test input** (**Test** shows the pad icon beside each button pressed and colours what pressed it) and **Configuration** (the keys and controller buttons, with **Default All** and **Unset All** under each column) ([INPUTS.md](INPUTS.md)). ![Inputs](images/launcher-inputs.png) ![Configure](images/launcher-inputs-configure.png) |
 | **Extensions** | PSP original (no extension at all) and Local multiplayer (`--features`, [below](#without-the-extensions)). Enhanced saves and Extra menus are always on since 0.258.0 (`--features -saves` / `-menus` still turn them off, for tests). Every other extension is switched in the game: OPTION MODE > EX. SETTING's EX. GAME and EX. DISPLAY pages, and SCREEN SETTING's SCREEN SIZE (WIDE NATIVE) and FILTER. ![Extensions](images/launcher-extensions.png) |
-| **Build / Run** | the preset (Release / Debug), Extract the disc again (`--extract`), Run the tests (`--test`), Run after building; Full screen, Logging (`--log-level`), Renderer, Resolution (`--scale`), GPU, Language, extra options. **Language** (English with the US flag, Italiano (beta) with the Italian one; each file in `assets/translations/launcher/`) switches the launcher's own text at once and is passed to the game as `--language`, the same setting as EX. SETTING > EX. DISPLAY > LANGUAGE (kept in `a3mx.cfg`; one chosen in the game shows here after it closes): [TRANSLATIONS.md](TRANSLATIONS.md#the-launcher). **Run** builds what changed and starts the game (F5); unchecked **Run after building**, it says **Build**. **Stop** ends a build or a download. |
+| **Build / Run** | the preset: **Player** by default ([the player build](#the-player-build), `build-player/`), or with **Show advanced settings** Debug, Record Output, Play Output and **Release (parity tests)** (`build/`, the build the parity tests need), Extract the disc again (`--extract`), Run the tests (`--test`), Run after building; Full screen, Logging (`--log-level`), Renderer, Resolution (`--scale`), GPU, Language, extra options. **Language** (English with the US flag, Italiano (beta) with the Italian one; each file in `assets/translations/launcher/`) switches the launcher's own text at once and is passed to the game as `--language`, the same setting as EX. SETTING > EX. DISPLAY > LANGUAGE (kept in `a3mx.cfg`; one chosen in the game shows here after it closes): [TRANSLATIONS.md](TRANSLATIONS.md#the-launcher). **Run** builds what changed and starts the game (F5); unchecked **Run after building**, it says **Build**. **Stop** ends a build or a download. |
 | **About** | the version (`VERSION`, the one EX. SETTING shows), **Report a bug** (a new issue on GitHub, GitLab or Gitea, filled in: [below](#reporting-a-problem-from-the-launcher)), **Request a feature**, the project's pages and mirrors, and the licences. ![About](images/launcher-about.png) |
 | **Console** | in its own frame at the bottom on every tab: `build.py`'s and the game's output as it comes, whichever tab started it. Drag the orange bar above it to resize. Everything is also written to `logs/launcher.log` (the previous session's is `launcher.log.1`). **Log folder**, **Copy** and **Clear** are in the bottom right corner. |
 
@@ -166,19 +166,45 @@ with `--work work` and the Game options: a start for the download-and-run releas
 
 | Preset | Folder | |
 |---|---|---|
-| `release` | `build/` | the game |
+| `release` | `build/` | the game, with the translated originals the parity tests compare against |
+| `player` | `build-player/` | the game from `src/` alone (`A3MX_PLAYER`): no disc needed to build it, no translation step, no parity tools ([below](#the-player-build)) |
 | `debug` | `build-debug/` | with debug info, unoptimised |
 | `watch` | `build-watch/` | with memory watchpoints (`A3MX_WATCH`) for `--watch` / `--watch-pc`; slower, no tests. The launcher's Record Output and Play Output build it |
 | `headless` | `build-headless/` | no window or sound (`A3MX_SDL=OFF`): tests, and machines without SDL's libraries |
 | `launcher` | `build-launcher/` | only the launcher (`A3MX_LAUNCHER_ONLY`): no disc or Python needed |
-| `ci` | `build-ci/` | no disc (`A3MX_DISC_FREE`): compiles every hand-written file against a stand-in for the generated code and runs the tests that need no game data; what CI runs |
+| `ci` | `build-ci/` | no disc: the player build (`A3MX_PLAYER`), so the whole game is compiled and linked, and the tests that need no game data; what CI runs |
+
+### The player build
+
+Every function of the program is hand-written C now (`SFA_FUNC` in `src/core`), so the game no longer needs
+anything translated from the disc. The `release` build still translates the whole program into
+`build/generated/` (about 23 MB of C), only to keep the originals for the parity tests (`--reference`,
+`--difftest`, `--snaptest`). The `player` preset leaves that out:
+
+- `tools/recomp/player_tables.py` writes the function table (`dispatch.c`) and the list of hand-written
+  functions from `src/core`'s `SFA_FUNC` lines. Building it needs no disc and no `work/` folder.
+- When the game starts, it makes the program image from your disc's BOOT.BIN (`work/boot.elf`) the way the
+  PSP's loader does, and finds the OS functions it imports there (`src/platform/psp_image.c`, matched by NID
+  through `src/platform/nid_table.c`). `analysis.json`, `imports.json` and `analysis.image.bin` aren't used.
+- It still plays only from your disc: `work/` as `tools/extract_assets.py` writes it.
+- `--reference`, `--reference-only`, `--difftest` and `--snaptest` say they need the release build.
+
+Three tests in the release build keep the two the same without running the game (label `player`):
+`player_image` (the image and imports made from BOOT.BIN are `analysis.image.bin` and `imports.json`, byte for
+byte), `player_functions` (`src/core` has every function the translation finds, and only those) and `nid_table`
+(`nid_table.c` is up to date with `tools/data/nids.json`). To play scenarios through both builds and compare them
+frame by frame:
+
+```
+python tests/parity.py --exe build/a3mx --player build-player/a3mx --work work --scenario tests/scenarios/arcade_fight.txt --out build/player_parity
+```
 
 ## `build.cmd` / `build.sh` (tools/build.py)
 
 | Option | What it does |
 |---|---|
 | `--run` | start the game after building |
-| `--preset release\|debug\|watch\|headless` | which build (default `release`) |
+| `--preset release\|player\|debug\|watch\|headless` | which build (default `release`; `player`: [the player build](#the-player-build)) |
 | `--iso PATH` | your ISO, if it is not in `imports/psp/` (or `A3MX_IMPORTS_DIR`'s `psp/`, [above](#several-checkouts-shared-discs-and-tools)); extracted again only if it is not the disc already in `work/` |
 | `--extract` | extract the disc again (after changing the analysis tools) |
 | `--no-extensions` | build without the extensions (the PSP program alone) into `<preset folder>-noext/`, e.g. `build-noext/` ([below](#without-the-extensions)) |
@@ -193,8 +219,9 @@ with `--work work` and the Game options: a start for the download-and-run releas
 ## CI and releases
 
 The pipeline is GitHub's (`.github/workflows/ci.yml`, with `build.yml` for one system's build); the GitLab
-mirror runs the same jobs from `.gitlab-ci.yml` (below). It has no disc, so it builds the disc-free `ci` preset
-(every hand-written file compiled, the tests that need no game data run) and the launcher, on
+mirror runs the same jobs from `.gitlab-ci.yml` (below). It has no disc, so it builds the `ci` preset, the
+[player build](#the-player-build) (the whole game compiled and linked from `src/`, the tests that need no game data
+run; the game itself is never uploaded), and the launcher, on
 Windows, Linux and macOS. The parity tests need the disc, so they stay on developers' machines: run
 them (`ctest`, or `build.sh --test`) before committing.
 
@@ -355,7 +382,8 @@ How to decompile a function, and what to do when parity fails: [DECOMPILING.md](
 | `A3MX_EXTENSIONS` | ON | the extensions from the static recomp (`src/extensions/`). OFF: the PSP program alone ([below](#without-the-extensions)) |
 | `A3MX_LAUNCHER` | ON | the launcher (`a3mx-launcher`) beside the game, when `A3MX_SDL` is ON |
 | `A3MX_LAUNCHER_ONLY` | OFF | only the launcher: no disc, no Python (the `launcher` preset) |
-| `A3MX_DISC_FREE` | OFF | no disc: compile the hand-written code (not linked) and run the disc-free tests (the `ci` preset) |
+| `A3MX_PLAYER` | OFF | [the player build](#the-player-build): the game from `src/` alone, nothing translated, no parity tools (the `player` and `ci` presets) |
+| `A3MX_DISC_FREE` | OFF | no disc: compile the hand-written code without linking it, and run the disc-free tests (the `ci` preset before 0.290.0) |
 
 ## Command line (the game)
 

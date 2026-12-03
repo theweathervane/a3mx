@@ -1,0 +1,370 @@
+/* The OS functions the game imports, by NID, and the hle_ function for each. Written by
+   tools/recomp/nid_table.py from tools/data/nids.json: run it again after adding a NID there. */
+#include "nid_table.h"
+
+void hle___sceSasSetADSR(Cpu *c);
+void hle_sceGeListSync(Cpu *c);
+void hle_scePowerRegisterCallback(Cpu *c);
+void hle_sceKernelExitGame(Cpu *c);
+void hle_sceGeUnsetCallback(Cpu *c);
+void hle_sceNetAdhocctlScan(Cpu *c);
+void hle_sceKernelPowerTick(Cpu *c);
+void hle_sceKernelCpuSuspendIntr(Cpu *c);
+void hle_sceFontFindOptimumFont(Cpu *c);
+void hle_sceNetAdhocctlConnect(Cpu *c);
+void hle_sceNetGetLocalEtherAddr(Cpu *c);
+void hle_sceFontGetFontInfo(Cpu *c);
+void hle_sceDisplaySetMode(Cpu *c);
+void hle_sceIoOpen(Cpu *c);
+void hle_sceAudioOutputBlocking(Cpu *c);
+void hle_sceKernelPrintf(Cpu *c);
+void hle_sceAudioOutputPannedBlocking(Cpu *c);
+void hle_sceUtilityLoadNetModule(Cpu *c);
+void hle_sceNetAdhocPtpClose(Cpu *c);
+void hle_sceKernelStdin(Cpu *c);
+void hle_sceGeListEnQueueHead(Cpu *c);
+void hle_sceCtrlSetSamplingMode(Cpu *c);
+void hle_sceCtrlReadBufferPositive(Cpu *c);
+void hle_sceKernelSetEventFlag(Cpu *c);
+void hle_sceNetAdhocctlAddHandler(Cpu *c);
+void hle_sceKernelAllocPartitionMemory(Cpu *c);
+void hle___sceSasRevParam(Cpu *c);
+void hle_sceKernelWaitThreadEnd(Cpu *c);
+void hle_sceKernelLibcTime(Cpu *c);
+void hle_sceIoLseek(Cpu *c);
+void hle_sceFontGetNumFontList(Cpu *c);
+void hle_sceNetTerm(Cpu *c);
+void hle_sceDisplaySetFrameBuf(Cpu *c);
+void hle_sceKernelDeleteSema(Cpu *c);
+void hle_sceKernelGetThreadId(Cpu *c);
+void hle_sceNetAdhocMatchingInit(Cpu *c);
+void hle___sceSasGetPauseFlag(Cpu *c);
+void hle_sceKernelUnloadModule(Cpu *c);
+void hle_sceKernelPollEventFlag(Cpu *c);
+void hle_sceIoPollAsync(Cpu *c);
+void hle_sceNetAdhocMatchingStop(Cpu *c);
+void hle___sceSasRevType(Cpu *c);
+void hle_sceNetAdhocctlDisconnect(Cpu *c);
+void hle_sceUtilityGetSystemParamString(Cpu *c);
+void hle_sceDisplayWaitVblank(Cpu *c);
+void hle_sceKernelTerminateDeleteThread(Cpu *c);
+void hle_sceNetInit(Cpu *c);
+void hle_sceFontClose(Cpu *c);
+void hle_sceKernelPowerUnlock(Cpu *c);
+void hle_sceKernelDcacheWritebackRange(Cpu *c);
+void hle_sceKernelSignalSema(Cpu *c);
+void hle_sceKernelWaitEventFlag(Cpu *c);
+void hle___sceSasInit(Cpu *c);
+void hle_sceIoWrite(Cpu *c);
+void hle___sceSasSetVolume(Cpu *c);
+void hle_sceKernelCreateThread(Cpu *c);
+void hle_sceUmdCheckMedium(Cpu *c);
+void hle_sceKernelRegisterExitCallback(Cpu *c);
+void hle_sceGeContinue(Cpu *c);
+void hle_sceNetAdhocPtpSend(Cpu *c);
+void hle_sceKernelWaitSema(Cpu *c);
+void hle_sceNetFreeThreadinfo(Cpu *c);
+void hle___sceSasCoreWithMix(Cpu *c);
+void hle_sceUtilitySavedataInitStart(Cpu *c);
+void hle_sceKernelStartModule(Cpu *c);
+void hle_sceIoDevctl(Cpu *c);
+void hle_sceKernelCreateEventFlag(Cpu *c);
+void hle_sceFontDoneLib(Cpu *c);
+void hle_sceNetAdhocMatchingSelectTarget(Cpu *c);
+void hle_sceAudioChReserve(Cpu *c);
+void hle_sceKernelCpuResumeIntr(Cpu *c);
+void hle___sceSasSetSL(Cpu *c);
+void hle_sceKernelTerminateThread(Cpu *c);
+void hle_sceDmacMemcpy(Cpu *c);
+void hle_sceAtracReleaseAtracID(Cpu *c);
+void hle_sceNetAdhocctlDelHandler(Cpu *c);
+void hle_sceFontNewLib(Cpu *c);
+void hle___sceSasGetEndFlag(Cpu *c);
+void hle_sceKernelDelayThreadCB(Cpu *c);
+void hle_sceIoRead(Cpu *c);
+void hle_sceAtracDecodeData(Cpu *c);
+void hle_sceUmdGetDriveStat(Cpu *c);
+void hle_sceNetAdhocPdpCreate(Cpu *c);
+void hle_sceAudioChRelease(Cpu *c);
+void hle_sceKernelLibcGettimeofday(Cpu *c);
+void hle___sceSasGetEnvelopeHeight(Cpu *c);
+void hle_sceKernelSetCompiledSdkVersion(Cpu *c);
+void hle_sceNetAdhocctlGetState(Cpu *c);
+void hle___sceSasSetKeyOn(Cpu *c);
+void hle_sceDisplayGetCurrentHcount(Cpu *c);
+void hle_sceIoRename(Cpu *c);
+void hle___sceSasSetPause(Cpu *c);
+void hle_sceNetAdhocMatchingTerm(Cpu *c);
+void hle_sceKernelDcacheWritebackAll(Cpu *c);
+void hle_sceAtracSetDataAndGetID(Cpu *c);
+void hle_sceNetAdhocPdpDelete(Cpu *c);
+void hle_sceKernelExitDeleteThread(Cpu *c);
+void hle_sceIoClose(Cpu *c);
+void hle_sceKernelClearEventFlag(Cpu *c);
+void hle_sceNetAdhocctlGetScanInfo(Cpu *c);
+void hle_sceAtracGetSecondBufferInfo(Cpu *c);
+void hle_sceAtracSetLoopNum(Cpu *c);
+void hle_sceNetAdhocPtpOpen(Cpu *c);
+void hle_sceUtilitySavedataGetStatus(Cpu *c);
+void hle_sceNetAdhocctlGetNameByAddr(Cpu *c);
+void hle_sceNetAdhocPtpRecv(Cpu *c);
+void hle_sceUmdWaitDriveStat(Cpu *c);
+void hle_sceKernelLibcClock(Cpu *c);
+void hle_sceNetAdhocMatchingStart(Cpu *c);
+void hle_sceAudioChangeChannelConfig(Cpu *c);
+void hle_sceUtilitySavedataShutdownStart(Cpu *c);
+void hle_sceDisplayWaitVblankStart(Cpu *c);
+void hle___sceSasSetVoice(Cpu *c);
+void hle_sceNetAdhocPtpFlush(Cpu *c);
+void hle_sceKernelSleepThread(Cpu *c);
+void hle_sceAtracGetRemainFrame(Cpu *c);
+void hle_sceDisplayGetVcount(Cpu *c);
+void hle_sceNetAdhocctlTerm(Cpu *c);
+void hle_sceKernelGetBlockHeadAddr(Cpu *c);
+void hle_sceNetAdhocPtpAccept(Cpu *c);
+void hle___sceSasSetADSRmode(Cpu *c);
+void hle_sceKernelDeleteThread(Cpu *c);
+void hle_sceIoReadAsync(Cpu *c);
+void hle___sceSasSetKeyOff(Cpu *c);
+void hle_sceAtracGetSoundSample(Cpu *c);
+void hle___sceSasCore(Cpu *c);
+void hle_sceGeSetCallback(Cpu *c);
+void hle_sceNetAdhocTerm(Cpu *c);
+void hle_sceKernelStdout(Cpu *c);
+void hle_sceFontOpen(Cpu *c);
+void hle_sceKernelExitThread(Cpu *c);
+void hle_sceGeListEnQueue(Cpu *c);
+void hle_sceNetAdhocPdpSend(Cpu *c);
+void hle_sceIoGetstat(Cpu *c);
+void hle___sceSasSetPitch(Cpu *c);
+void hle_sceAudioGetChannelRestLength(Cpu *c);
+void hle_sceGeDrawSync(Cpu *c);
+void hle_sceGeBreak(Cpu *c);
+void hle_sceKernelFreePartitionMemory(Cpu *c);
+void hle___sceSasSetNoise(Cpu *c);
+void hle_sceAudioChangeChannelVolume(Cpu *c);
+void hle_sceKernelLoadModuleByID(Cpu *c);
+void hle_sceFontGetFontList(Cpu *c);
+void hle_sceKernelDcacheInvalidateRange(Cpu *c);
+void hle_sceUmdActivate(Cpu *c);
+void hle_sceFontGetCharGlyphImage_Clip(Cpu *c);
+void hle_sceNetAdhocMatchingCreate(Cpu *c);
+void hle_sceAudioSetChannelDataLen(Cpu *c);
+void hle___sceSasSetSimpleADSR(Cpu *c);
+void hle_sceKernelDelayThread(Cpu *c);
+void hle_sceKernelStopModule(Cpu *c);
+void hle_sceUtilitySavedataUpdate(Cpu *c);
+void hle_sceKernelWakeupThread(Cpu *c);
+void hle___sceSasRevEVOL(Cpu *c);
+void hle_sceKernelSelfStopUnloadModule(Cpu *c);
+void hle_sceKernelCreateSema(Cpu *c);
+void hle_sceKernelGetModuleIdByAddress(Cpu *c);
+void hle_sceFontGetCharInfo(Cpu *c);
+void hle_sceNetAdhocctlGetParameter(Cpu *c);
+void hle_scePowerUnregisterCallback(Cpu *c);
+void hle_sceNetAdhocPdpRecv(Cpu *c);
+void hle_sceNetAdhocPtpListen(Cpu *c);
+void hle_sceGeListUpdateStallAddr(Cpu *c);
+void hle_sceNetAdhocInit(Cpu *c);
+void hle_sceNetAdhocctlInit(Cpu *c);
+void hle_sceAudioOutputPanned(Cpu *c);
+void hle_sceGeEdramGetAddr(Cpu *c);
+void hle_sceKernelCreateCallback(Cpu *c);
+void hle_sceAtracGetInternalErrorInfo(Cpu *c);
+void hle_sceNetAdhocMatchingCancelTarget(Cpu *c);
+void hle_sceKernelPowerLock(Cpu *c);
+void hle_sceKernelDeleteCallback(Cpu *c);
+void hle_sceKernelDeleteEventFlag(Cpu *c);
+void hle_sceKernelGetModuleId(Cpu *c);
+void hle_sceNetAdhocMatchingDelete(Cpu *c);
+void hle_sceKernelStartThread(Cpu *c);
+void hle_sceKernelSetCompilerVersion(Cpu *c);
+void hle_sceKernelStderr(Cpu *c);
+void hle___sceSasRevVON(Cpu *c);
+void hle_sceNetAdhocPtpConnect(Cpu *c);
+void hle_sceKernelCancelWakeupThread(Cpu *c);
+
+const NidEntry nid_table[] = {
+    {0x019B25EB, "__sceSasSetADSR", hle___sceSasSetADSR},
+    {0x03444EB4, "sceGeListSync", hle_sceGeListSync},
+    {0x04B7766E, "scePowerRegisterCallback", hle_scePowerRegisterCallback},
+    {0x05572A5F, "sceKernelExitGame", hle_sceKernelExitGame},
+    {0x05DB22CE, "sceGeUnsetCallback", hle_sceGeUnsetCallback},
+    {0x08FFF7A0, "sceNetAdhocctlScan", hle_sceNetAdhocctlScan},
+    {0x090CCB3F, "sceKernelPowerTick", hle_sceKernelPowerTick},
+    {0x092968F4, "sceKernelCpuSuspendIntr", hle_sceKernelCpuSuspendIntr},
+    {0x099EF33C, "sceFontFindOptimumFont", hle_sceFontFindOptimumFont},
+    {0x0AD043ED, "sceNetAdhocctlConnect", hle_sceNetAdhocctlConnect},
+    {0x0BF0A3AE, "sceNetGetLocalEtherAddr", hle_sceNetGetLocalEtherAddr},
+    {0x0DA7535E, "sceFontGetFontInfo", hle_sceFontGetFontInfo},
+    {0x0E20F177, "sceDisplaySetMode", hle_sceDisplaySetMode},
+    {0x109F50BC, "sceIoOpen", hle_sceIoOpen},
+    {0x136CAF51, "sceAudioOutputBlocking", hle_sceAudioOutputBlocking},
+    {0x13A5ABEF, "sceKernelPrintf", hle_sceKernelPrintf},
+    {0x13F592BC, "sceAudioOutputPannedBlocking", hle_sceAudioOutputPannedBlocking},
+    {0x1579A159, "sceUtilityLoadNetModule", hle_sceUtilityLoadNetModule},
+    {0x157E6225, "sceNetAdhocPtpClose", hle_sceNetAdhocPtpClose},
+    {0x172D316E, "sceKernelStdin", hle_sceKernelStdin},
+    {0x1C0D95A6, "sceGeListEnQueueHead", hle_sceGeListEnQueueHead},
+    {0x1F4011E6, "sceCtrlSetSamplingMode", hle_sceCtrlSetSamplingMode},
+    {0x1F803938, "sceCtrlReadBufferPositive", hle_sceCtrlReadBufferPositive},
+    {0x1FB15A32, "sceKernelSetEventFlag", hle_sceKernelSetEventFlag},
+    {0x20B317A0, "sceNetAdhocctlAddHandler", hle_sceNetAdhocctlAddHandler},
+    {0x237DBD4F, "sceKernelAllocPartitionMemory", hle_sceKernelAllocPartitionMemory},
+    {0x267A6DD2, "__sceSasRevParam", hle___sceSasRevParam},
+    {0x278C0DF5, "sceKernelWaitThreadEnd", hle_sceKernelWaitThreadEnd},
+    {0x27CC57F0, "sceKernelLibcTime", hle_sceKernelLibcTime},
+    {0x27EB27B8, "sceIoLseek", hle_sceIoLseek},
+    {0x27F6E642, "sceFontGetNumFontList", hle_sceFontGetNumFontList},
+    {0x281928A9, "sceNetTerm", hle_sceNetTerm},
+    {0x289D82FE, "sceDisplaySetFrameBuf", hle_sceDisplaySetFrameBuf},
+    {0x28B6489C, "sceKernelDeleteSema", hle_sceKernelDeleteSema},
+    {0x293B45B8, "sceKernelGetThreadId", hle_sceKernelGetThreadId},
+    {0x2A2A1E07, "sceNetAdhocMatchingInit", hle_sceNetAdhocMatchingInit},
+    {0x2C8E6AB3, "__sceSasGetPauseFlag", hle___sceSasGetPauseFlag},
+    {0x2E0911AA, "sceKernelUnloadModule", hle_sceKernelUnloadModule},
+    {0x30FD48F0, "sceKernelPollEventFlag", hle_sceKernelPollEventFlag},
+    {0x3251EA56, "sceIoPollAsync", hle_sceIoPollAsync},
+    {0x32B156B3, "sceNetAdhocMatchingStop", hle_sceNetAdhocMatchingStop},
+    {0x33D4AB37, "__sceSasRevType", hle___sceSasRevType},
+    {0x34401D65, "sceNetAdhocctlDisconnect", hle_sceNetAdhocctlDisconnect},
+    {0x34B78343, "sceUtilityGetSystemParamString", hle_sceUtilityGetSystemParamString},
+    {0x36CDFADE, "sceDisplayWaitVblank", hle_sceDisplayWaitVblank},
+    {0x383F7BCC, "sceKernelTerminateDeleteThread", hle_sceKernelTerminateDeleteThread},
+    {0x39AF39A6, "sceNetInit", hle_sceNetInit},
+    {0x3AEA8CB6, "sceFontClose", hle_sceFontClose},
+    {0x3AEE7261, "sceKernelPowerUnlock", hle_sceKernelPowerUnlock},
+    {0x3EE30821, "sceKernelDcacheWritebackRange", hle_sceKernelDcacheWritebackRange},
+    {0x3F53E640, "sceKernelSignalSema", hle_sceKernelSignalSema},
+    {0x402FCF22, "sceKernelWaitEventFlag", hle_sceKernelWaitEventFlag},
+    {0x42778A9F, "__sceSasInit", hle___sceSasInit},
+    {0x42EC03AC, "sceIoWrite", hle_sceIoWrite},
+    {0x440CA7D8, "__sceSasSetVolume", hle___sceSasSetVolume},
+    {0x446D8DE6, "sceKernelCreateThread", hle_sceKernelCreateThread},
+    {0x46EBB729, "sceUmdCheckMedium", hle_sceUmdCheckMedium},
+    {0x4AC57943, "sceKernelRegisterExitCallback", hle_sceKernelRegisterExitCallback},
+    {0x4C06E472, "sceGeContinue", hle_sceGeContinue},
+    {0x4DA4C788, "sceNetAdhocPtpSend", hle_sceNetAdhocPtpSend},
+    {0x4E3A1105, "sceKernelWaitSema", hle_sceKernelWaitSema},
+    {0x50647530, "sceNetFreeThreadinfo", hle_sceNetFreeThreadinfo},
+    {0x50A14DFC, "__sceSasCoreWithMix", hle___sceSasCoreWithMix},
+    {0x50C4CD57, "sceUtilitySavedataInitStart", hle_sceUtilitySavedataInitStart},
+    {0x50F0C1EC, "sceKernelStartModule", hle_sceKernelStartModule},
+    {0x54F5FB11, "sceIoDevctl", hle_sceIoDevctl},
+    {0x55C20A00, "sceKernelCreateEventFlag", hle_sceKernelCreateEventFlag},
+    {0x574B6FBC, "sceFontDoneLib", hle_sceFontDoneLib},
+    {0x5E3D4B79, "sceNetAdhocMatchingSelectTarget", hle_sceNetAdhocMatchingSelectTarget},
+    {0x5EC81C55, "sceAudioChReserve", hle_sceAudioChReserve},
+    {0x5F10D406, "sceKernelCpuResumeIntr", hle_sceKernelCpuResumeIntr},
+    {0x5F9529F6, "__sceSasSetSL", hle___sceSasSetSL},
+    {0x616403BA, "sceKernelTerminateThread", hle_sceKernelTerminateThread},
+    {0x617F3FE6, "sceDmacMemcpy", hle_sceDmacMemcpy},
+    {0x61EB33F5, "sceAtracReleaseAtracID", hle_sceAtracReleaseAtracID},
+    {0x6402490B, "sceNetAdhocctlDelHandler", hle_sceNetAdhocctlDelHandler},
+    {0x67F17ED7, "sceFontNewLib", hle_sceFontNewLib},
+    {0x68A46B95, "__sceSasGetEndFlag", hle___sceSasGetEndFlag},
+    {0x68DA9E36, "sceKernelDelayThreadCB", hle_sceKernelDelayThreadCB},
+    {0x6A638D83, "sceIoRead", hle_sceIoRead},
+    {0x6A8C3CD5, "sceAtracDecodeData", hle_sceAtracDecodeData},
+    {0x6B4A146C, "sceUmdGetDriveStat", hle_sceUmdGetDriveStat},
+    {0x6F92741B, "sceNetAdhocPdpCreate", hle_sceNetAdhocPdpCreate},
+    {0x6FC46853, "sceAudioChRelease", hle_sceAudioChRelease},
+    {0x71EC4271, "sceKernelLibcGettimeofday", hle_sceKernelLibcGettimeofday},
+    {0x74AE582A, "__sceSasGetEnvelopeHeight", hle___sceSasGetEnvelopeHeight},
+    {0x7591C7DB, "sceKernelSetCompiledSdkVersion", hle_sceKernelSetCompiledSdkVersion},
+    {0x75ECD386, "sceNetAdhocctlGetState", hle_sceNetAdhocctlGetState},
+    {0x76F01ACA, "__sceSasSetKeyOn", hle___sceSasSetKeyOn},
+    {0x773DD3A3, "sceDisplayGetCurrentHcount", hle_sceDisplayGetCurrentHcount},
+    {0x779103A0, "sceIoRename", hle_sceIoRename},
+    {0x787D04D5, "__sceSasSetPause", hle___sceSasSetPause},
+    {0x7945ECDA, "sceNetAdhocMatchingTerm", hle_sceNetAdhocMatchingTerm},
+    {0x79D1C3FA, "sceKernelDcacheWritebackAll", hle_sceKernelDcacheWritebackAll},
+    {0x7A20E7AF, "sceAtracSetDataAndGetID", hle_sceAtracSetDataAndGetID},
+    {0x7F27BB5E, "sceNetAdhocPdpDelete", hle_sceNetAdhocPdpDelete},
+    {0x809CE29B, "sceKernelExitDeleteThread", hle_sceKernelExitDeleteThread},
+    {0x810C4BC3, "sceIoClose", hle_sceIoClose},
+    {0x812346E4, "sceKernelClearEventFlag", hle_sceKernelClearEventFlag},
+    {0x81AEE1BE, "sceNetAdhocctlGetScanInfo", hle_sceNetAdhocctlGetScanInfo},
+    {0x83E85EA0, "sceAtracGetSecondBufferInfo", hle_sceAtracGetSecondBufferInfo},
+    {0x868120B5, "sceAtracSetLoopNum", hle_sceAtracSetLoopNum},
+    {0x877F6D66, "sceNetAdhocPtpOpen", hle_sceNetAdhocPtpOpen},
+    {0x8874DBE0, "sceUtilitySavedataGetStatus", hle_sceUtilitySavedataGetStatus},
+    {0x8916C003, "sceNetAdhocctlGetNameByAddr", hle_sceNetAdhocctlGetNameByAddr},
+    {0x8BEA2B3E, "sceNetAdhocPtpRecv", hle_sceNetAdhocPtpRecv},
+    {0x8EF08FCE, "sceUmdWaitDriveStat", hle_sceUmdWaitDriveStat},
+    {0x91E4F6A7, "sceKernelLibcClock", hle_sceKernelLibcClock},
+    {0x93EF3843, "sceNetAdhocMatchingStart", hle_sceNetAdhocMatchingStart},
+    {0x95FD0C2D, "sceAudioChangeChannelConfig", hle_sceAudioChangeChannelConfig},
+    {0x9790B33C, "sceUtilitySavedataShutdownStart", hle_sceUtilitySavedataShutdownStart},
+    {0x984C27E7, "sceDisplayWaitVblankStart", hle_sceDisplayWaitVblankStart},
+    {0x99944089, "__sceSasSetVoice", hle___sceSasSetVoice},
+    {0x9AC2EEAC, "sceNetAdhocPtpFlush", hle_sceNetAdhocPtpFlush},
+    {0x9ACE131E, "sceKernelSleepThread", hle_sceKernelSleepThread},
+    {0x9AE849A7, "sceAtracGetRemainFrame", hle_sceAtracGetRemainFrame},
+    {0x9C6EAAD7, "sceDisplayGetVcount", hle_sceDisplayGetVcount},
+    {0x9D689E13, "sceNetAdhocctlTerm", hle_sceNetAdhocctlTerm},
+    {0x9D9A5BA1, "sceKernelGetBlockHeadAddr", hle_sceKernelGetBlockHeadAddr},
+    {0x9DF81198, "sceNetAdhocPtpAccept", hle_sceNetAdhocPtpAccept},
+    {0x9EC3676A, "__sceSasSetADSRmode", hle___sceSasSetADSRmode},
+    {0x9FA03CD3, "sceKernelDeleteThread", hle_sceKernelDeleteThread},
+    {0xA0B5A7C2, "sceIoReadAsync", hle_sceIoReadAsync},
+    {0xA0CF2FA4, "__sceSasSetKeyOff", hle___sceSasSetKeyOff},
+    {0xA2BBA8BE, "sceAtracGetSoundSample", hle_sceAtracGetSoundSample},
+    {0xA3589D81, "__sceSasCore", hle___sceSasCore},
+    {0xA4FC06A4, "sceGeSetCallback", hle_sceGeSetCallback},
+    {0xA62C6F57, "sceNetAdhocTerm", hle_sceNetAdhocTerm},
+    {0xA6BAB2E9, "sceKernelStdout", hle_sceKernelStdout},
+    {0xA834319D, "sceFontOpen", hle_sceFontOpen},
+    {0xAA73C935, "sceKernelExitThread", hle_sceKernelExitThread},
+    {0xAB49E76A, "sceGeListEnQueue", hle_sceGeListEnQueue},
+    {0xABED3790, "sceNetAdhocPdpSend", hle_sceNetAdhocPdpSend},
+    {0xACE946E8, "sceIoGetstat", hle_sceIoGetstat},
+    {0xAD84D37F, "__sceSasSetPitch", hle___sceSasSetPitch},
+    {0xB011922F, "sceAudioGetChannelRestLength", hle_sceAudioGetChannelRestLength},
+    {0xB287BD61, "sceGeDrawSync", hle_sceGeDrawSync},
+    {0xB448EC0D, "sceGeBreak", hle_sceGeBreak},
+    {0xB6D61D02, "sceKernelFreePartitionMemory", hle_sceKernelFreePartitionMemory},
+    {0xB7660A23, "__sceSasSetNoise", hle___sceSasSetNoise},
+    {0xB7E1D8E7, "sceAudioChangeChannelVolume", hle_sceAudioChangeChannelVolume},
+    {0xB7F46618, "sceKernelLoadModuleByID", hle_sceKernelLoadModuleByID},
+    {0xBC75D85B, "sceFontGetFontList", hle_sceFontGetFontList},
+    {0xBFA98062, "sceKernelDcacheInvalidateRange", hle_sceKernelDcacheInvalidateRange},
+    {0xC6183D47, "sceUmdActivate", hle_sceUmdActivate},
+    {0xCA1E6945, "sceFontGetCharGlyphImage_Clip", hle_sceFontGetCharGlyphImage_Clip},
+    {0xCA5EDA6F, "sceNetAdhocMatchingCreate", hle_sceNetAdhocMatchingCreate},
+    {0xCB2E439E, "sceAudioSetChannelDataLen", hle_sceAudioSetChannelDataLen},
+    {0xCBCD4F79, "__sceSasSetSimpleADSR", hle___sceSasSetSimpleADSR},
+    {0xCEADEB47, "sceKernelDelayThread", hle_sceKernelDelayThread},
+    {0xD1FF982A, "sceKernelStopModule", hle_sceKernelStopModule},
+    {0xD4B95FFB, "sceUtilitySavedataUpdate", hle_sceUtilitySavedataUpdate},
+    {0xD59EAD2F, "sceKernelWakeupThread", hle_sceKernelWakeupThread},
+    {0xD5A229C9, "__sceSasRevEVOL", hle___sceSasRevEVOL},
+    {0xD675EBB8, "sceKernelSelfStopUnloadModule", hle_sceKernelSelfStopUnloadModule},
+    {0xD6DA4BA1, "sceKernelCreateSema", hle_sceKernelCreateSema},
+    {0xD8B73127, "sceKernelGetModuleIdByAddress", hle_sceKernelGetModuleIdByAddress},
+    {0xDCC80C2F, "sceFontGetCharInfo", hle_sceFontGetCharInfo},
+    {0xDED9D28E, "sceNetAdhocctlGetParameter", hle_sceNetAdhocctlGetParameter},
+    {0xDFA8BAF8, "scePowerUnregisterCallback", hle_scePowerUnregisterCallback},
+    {0xDFE53E03, "sceNetAdhocPdpRecv", hle_sceNetAdhocPdpRecv},
+    {0xE08BDAC1, "sceNetAdhocPtpListen", hle_sceNetAdhocPtpListen},
+    {0xE0D68148, "sceGeListUpdateStallAddr", hle_sceGeListUpdateStallAddr},
+    {0xE1D621D7, "sceNetAdhocInit", hle_sceNetAdhocInit},
+    {0xE26F226E, "sceNetAdhocctlInit", hle_sceNetAdhocctlInit},
+    {0xE2D56B2D, "sceAudioOutputPanned", hle_sceAudioOutputPanned},
+    {0xE47E40E4, "sceGeEdramGetAddr", hle_sceGeEdramGetAddr},
+    {0xE81CAF8F, "sceKernelCreateCallback", hle_sceKernelCreateCallback},
+    {0xE88F759B, "sceAtracGetInternalErrorInfo", hle_sceAtracGetInternalErrorInfo},
+    {0xEA3C6108, "sceNetAdhocMatchingCancelTarget", hle_sceNetAdhocMatchingCancelTarget},
+    {0xEADB1BD7, "sceKernelPowerLock", hle_sceKernelPowerLock},
+    {0xEDBA5844, "sceKernelDeleteCallback", hle_sceKernelDeleteCallback},
+    {0xEF9E4C70, "sceKernelDeleteEventFlag", hle_sceKernelDeleteEventFlag},
+    {0xF0A26395, "sceKernelGetModuleId", hle_sceKernelGetModuleId},
+    {0xF16EAF4F, "sceNetAdhocMatchingDelete", hle_sceNetAdhocMatchingDelete},
+    {0xF475845D, "sceKernelStartThread", hle_sceKernelStartThread},
+    {0xF77D77CB, "sceKernelSetCompilerVersion", hle_sceKernelSetCompilerVersion},
+    {0xF78BA90A, "sceKernelStderr", hle_sceKernelStderr},
+    {0xF983B186, "__sceSasRevVON", hle___sceSasRevVON},
+    {0xFC6FC07B, "sceNetAdhocPtpConnect", hle_sceNetAdhocPtpConnect},
+    {0xFCCFAD26, "sceKernelCancelWakeupThread", hle_sceKernelCancelWakeupThread},
+};
+const unsigned nid_count = 181;

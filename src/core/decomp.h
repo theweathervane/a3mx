@@ -13,12 +13,22 @@
  * The original stays callable for checking: --reference runs every original instead of the
  * hand-written code, and --reference-only ADDR[,ADDR...] just the ones listed (bisecting a parity
  * failure). tests/parity.py compares the two runs frame by frame.
+ *
+ * The player build (A3MX_PLAYER, CMake preset player) has no originals: nothing is translated, and the
+ * macros call the hand-written function alone. --reference, difftest and snaptest are not in it.
  */
 #pragma once
 #include "cpu.h"
 #include "guest.h"
 
+/* Runs the original instead when this run asks for it (--reference, --reference-only, snaptest). The player
+   build has no originals: the hand-written function is always the one that runs. */
+#ifdef A3MX_PLAYER
+#define DECOMP_ORIGINAL(addr, c)
+#else
 int decomp_use_original(uint32_t addr);   /* decomp.c: --reference / --reference-only */
+#define DECOMP_ORIGINAL(addr, c) if (decomp_use_original(0x##addr##u)) orig_f_##addr(c); else
+#endif
 
 /* decomp_calls_ADDR counts calls, so the parity tests can tell which decompiled functions a scenario
    actually ran (--decomp-report). */
@@ -28,7 +38,7 @@ int decomp_use_original(uint32_t addr);   /* decomp.c: --reference / --reference
     uint64_t decomp_calls_##addr;                                                              \
     void f_##addr(Cpu *c) {                                                                    \
         decomp_calls_##addr++;                                                                 \
-        if (decomp_use_original(0x##addr##u)) orig_f_##addr(c); else name(c);                  \
+        DECOMP_ORIGINAL(addr, c) name(c);                                                      \
     }                                                                                          \
     static void name(Cpu *c)
 
@@ -52,7 +62,7 @@ const unsigned char *feature_flag(const char *ext_name);
     void orig_f_##addr(Cpu *c);                                                                \
     uint64_t decomp_calls_##addr;                                                              \
     void inner_f_##addr(Cpu *c) {                                                              \
-        if (decomp_use_original(0x##addr##u)) orig_f_##addr(c); else name(c);                  \
+        DECOMP_ORIGINAL(addr, c) name(c);                                                      \
     }                                                                                          \
     void f_##addr(Cpu *c) {                                                                    \
         decomp_calls_##addr++;                                                                 \
@@ -67,7 +77,7 @@ const unsigned char *feature_flag(const char *ext_name);
     int ext(Cpu *c, uint32_t a0, int after);                                                   \
     uint64_t decomp_calls_##addr;                                                              \
     void inner_f_##addr(Cpu *c) {                                                              \
-        if (decomp_use_original(0x##addr##u)) orig_f_##addr(c); else name(c);                  \
+        DECOMP_ORIGINAL(addr, c) name(c);                                                      \
     }                                                                                          \
     void f_##addr(Cpu *c) {                                                                    \
         static const unsigned char *on_;       /* the extension's feature (platform/ext_features.c) */ \

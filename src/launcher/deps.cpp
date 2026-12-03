@@ -128,7 +128,8 @@ std::vector<std::string> librashader_places(const std::string &root, const std::
     std::vector<std::string> p = { join(join(tools, "librashader"), LIBRASHADER), join(tools, LIBRASHADER) };
     if (!root.empty()) {
         p.push_back(join(root, LIBRASHADER));
-        p.push_back(join(join(root, "build"), LIBRASHADER));            /* beside the game a build makes */
+        p.push_back(join(join(root, "build-player"), LIBRASHADER));     /* beside the game a build makes */
+        p.push_back(join(join(root, "build"), LIBRASHADER));
         p.push_back(join(join(root, "build-launcher"), LIBRASHADER));
     }
     const char *base = SDL_GetBasePath();                                 /* beside this launcher (a release's) */
