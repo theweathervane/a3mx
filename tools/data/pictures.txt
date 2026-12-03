@@ -114,7 +114,8 @@ choose_2        = "TOUR DATA to load."
 # The save questions and messages (0.280.0): the PSP-styled pictures of sprite set 28 (kind-0x88
 # objects, the picture at +84), drawn as text in both languages, in the ENTRY MODE's font (Dan: "not
 # translated, replace with another font"; translations_menu.c's captions). Pictures 8 and 9 are the
-# Yes / No answers. The ones only the PSP's memory stick could show are left out.
+# Yes / No answers. The ones only the PSP's memory stick could show are left out (and hidden: translations_menu.c),
+# and no line names the memory stick (Dan, 2026-12-03).
 [save_messages]
 msg_002_1       = "Save failed."
 msg_003_1       = "Auto-load completed."
@@ -142,10 +143,8 @@ msg_037_2       = "unsaved SYSTEM DATA will be lost."
 msg_037_3       = "Save SYSTEM DATA now?"
 msg_039_1       = "Please select a slot to"
 msg_039_2       = "save WORLD TOUR DATA."
-msg_045_1       = "No SYSTEM DATA found on"
-msg_045_2       = "Memory Stick Duo."
-msg_047_1       = "There is no WORLD TOUR DATA"
-msg_047_2       = "on your Memory Stick Duo."
+msg_045_1       = "No SYSTEM DATA found."
+msg_047_1       = "There is no WORLD TOUR DATA."
 msg_049_1       = "Would you like to overwrite"
 msg_049_2       = "previously saved SYSTEM DATA?"
 msg_064_1       = "Would you like to load SYSTEM DATA?"

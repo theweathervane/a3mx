@@ -191,9 +191,12 @@ int saves_save_task(Cpu *c, uint32_t saving, int after) {
  * Memory Stick Duo..." / "Loading data..."), the slot list and its Yes / No (0x0883EE34), then the save
  * (0x0883E2AC: "Saving data...", "Save completed." until a press). Here the load and the save are made
  * directly (Dan, 2026-12-02: the transition seamless): the slot list follows the edit screen at once, and
- * after Yes the corner shows the save while the game goes on as after "Save completed.". PSP original
- * keeps every screen. */
+ * after Yes the corner shows the save while the game goes on as after "Save completed.". World Tour's
+ * SAVE (the game's mode 3, between fights) runs the same file object and goes the same way (0.289.0,
+ * Dan: no memory stick text there either), except that X on "Data Saved" goes back to World Tour as the
+ * game does, not to the MODE MENU. PSP original keeps every screen. */
 #define GAME_G       0x08E75910u    /* +10 the file flag (cleared: no card), +114 the mode */
+#define MODE_WORLD_TOUR 3
 #define MODE_EDIT    14
 #define WT_RECORDS   0x09517E38u    /* the World Tour data's characters, 0x354 bytes each */
 #define REC_SIZE     0x354u
@@ -205,8 +208,10 @@ void f_08823304(Cpu *c);
 void rt_hold_display(int frames);           /* main.c: the last frame kept on screen */
 #define EDIT_HOLD    3                       /* frames: the screen the game draws before the next one is up */
 static int in_edit_mode(void) { return (int8_t)RB(GAME_G + 114) == MODE_EDIT; }
+/* the modes whose SAVE runs the file object: EDIT MODE's card and World Tour's SAVE */
+static int in_file_save(void) { int m = (int8_t)RB(GAME_G + 114); return m == MODE_EDIT || m == MODE_WORLD_TOUR; }
 
-/* around the dialog loop 0x08818094 (src/core/save/dialog.c): in EDIT MODE the World Tour data loaded
+/* around the dialog loop 0x08818094 (src/core/save/dialog.c): in EDIT MODE and World Tour the World Tour data loaded
    now, the loop's end calls made as it makes them, and its answer 1, "loaded": the file object goes
    straight to the slot list (0x0883E120). An answer of 0 is the PSP's "no data", whose next step
    (0x0883E258) clears the seven records, so the slot list showed NO DATA for every slot and the next
@@ -214,7 +219,7 @@ static int in_edit_mode(void) { return (int8_t)RB(GAME_G + 114) == MODE_EDIT; }
    defaults are loaded, which are those cleared records. */
 int saves_edit_check(Cpu *c, uint32_t a0, int after) {
     (void)a0;
-    if (after || !in_edit_mode()) return 0;
+    if (after || !in_file_save()) return 0;
     if (load_kind(c, KIND_WORLD_TOUR) != 1) return 0;   /* (the game's own, as on the PSP) */
     WB(JOB + 2, 0); WB(JOB + 11, 1);
     rt_hold_display(EDIT_HOLD);              /* (the edit screen until the slot list is drawn) */
@@ -243,18 +248,18 @@ enum { EDIT_IDLE, EDIT_SAVING, EDIT_SAVED };
 static int edit_phase;
 static uint64_t edit_saved_from;
 void sysdata_edit_back(void);                /* sysdata.c: the held picture fades to black, then the MODE MENU */
-int saves_edit_saved(void) { return edit_phase == EDIT_SAVED && in_edit_mode(); }
+int saves_edit_saved(void) { return edit_phase == EDIT_SAVED && in_file_save(); }
 
 /* translations_menu.c: the box kept empty while the icon shows (the game's "Saving data... Please do
    not turn off the PSP..." is the memory stick's, and its "Save completed." comes too soon) */
-int saves_edit_saving(void) { return edit_phase == EDIT_SAVING && in_edit_mode(); }
+int saves_edit_saving(void) { return edit_phase == EDIT_SAVING && in_file_save(); }
 
 int saves_edit_save(Cpu *c, uint32_t m, int after) {
     (void)c;
-    if (!in_edit_mode()) { edit_phase = EDIT_IDLE; return 0; }
+    if (!in_file_save()) { edit_phase = EDIT_IDLE; return 0; }
     int step = (int8_t)RB(m + 2);
     if (after) {
-        if (edit_phase == EDIT_SAVED && (int8_t)RB(m + 1) == 6) { edit_phase = EDIT_IDLE; sysdata_edit_back(); }
+        if (edit_phase == EDIT_SAVED && (int8_t)RB(m + 1) == 6) { edit_phase = EDIT_IDLE; if (in_edit_mode()) sysdata_edit_back(); }
         return 0;
     }
     if (step == 0) {

@@ -506,6 +506,26 @@ static int shown_picture(uint32_t o, int kind) {
 
 int saves_edit_saving(void);                /* saves.c: EDIT MODE's SAVE, while the icon shows */
 int saves_edit_saved(void);                 /* saves.c: EDIT MODE's SAVE, done */
+/* Sprite set 28's pictures are the save screens' messages, one a picture (msg_NNN is picture NNN). The
+   captions table has every one but those only the PSP's memory stick shows ("Checking Memory Stick
+   Duo...", "Saving data... Please do not turn off the PSP...", "Loading data..." and the rest): with
+   Enhanced saves these are never shown, in any mode (Dan, 2026-12-03: no references to memory cards,
+   only our icon). The box stays empty while the save or load happens. */
+static int is_caption_pic(int kind, int set, int pic) {
+    for (int k = 0; k < N_CAPTIONS; k++) if (captions[k].kind == kind && captions[k].set == set && captions[k].pic == pic) return 1;
+    return 0;
+}
+static int memory_stick_pic(uint32_t o) {
+    return RB(o + 2) == 0x88 && RH(o + 86) == 28 && !is_caption_pic(0x88, 28, shown_picture(o, 0x88));
+}
+/* selectscreen.c, with Enhanced saves and translations off (with them on, translations_captions_draw
+   does the same) */
+void translations_memory_stick_hide(void) {
+    for (uint32_t i = 0; i < 32 + 16; i++) {
+        uint32_t o = i < 32 ? SPRITES + 0xC0u * i : SPRITES2 + 0xC0u * (i - 32);
+        if (RB(o) && memory_stick_pic(o)) away(o + 22, 1);
+    }
+}
 static int data_saved_k(void) {
     for (int k = 0; k < N_CAPTIONS; k++) if (!strcmp(captions[k].name, "data_saved")) return k;
     return N_CAPTIONS;
@@ -524,7 +544,7 @@ void translations_captions_draw(Cpu *c) {
         k = 0;
         while (k < N_CAPTIONS && (captions[k].kind != kind || captions[k].set != set || captions[k].pic != pic)) k++;
         int16_t y = (int16_t)RH(o + 22);
-        if (kind == 0x88 && set == 28 && saves_edit_saving()) { away(o + 22, 1); continue; }   /* (the box empty while the icon shows) */
+        if (kind == 0x88 && set == 28 && (saves_edit_saving() || (FEATURE(SAVES) && memory_stick_pic(o)))) { away(o + 22, 1); continue; }   /* (the box empty while the icon shows; no memory stick text) */
         if (k < N_CAPTIONS && pic == 14 && set == 28 && saves_edit_saved()) k = data_saved_k();
         if (k == N_CAPTIONS || !RB(o + 1)) { if (y >= AWAY / 2) away(o + 22, 0); continue; }
         on[n].o = o; on[n].k = k; n++;

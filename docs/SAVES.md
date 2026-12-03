@@ -125,13 +125,15 @@ EDIT MODE's SAVE loads the World Tour data first, so its slot list shows what is
 writing over it). After the Yes the purple box stays empty while the icon shows (no "Saving data...
 Please do not turn off the PSP"), then says "Data Saved" (`save_messages.data_saved_1`) until X, which
 goes back to the MODE MENU: the SAVE DATA screen fades to black and the MODE MENU follows, with no frame
-of the screen's background between. Quitting a mode from the pause menu (QUIT GAME? YES) fades the
+of the screen's background between. World Tour's SAVE (on the World Tour map) runs the same screens
+and goes the same way, except that X on "Data Saved" goes back to the World Tour map. Quitting a mode from the pause menu (QUIT GAME? YES) fades the
 fight to black the same way, the icon over the black while the system data is saved. ENTRY MODE's LOAD shows
 WORLD TOUR DATA LOADED or ENTRY CHARACTER DATA LOADED under the purple box for a second.
 
 The few save questions the game still asks (EDIT MODE's slot list and its Yes / No, ENTRY MODE's) show
 as text in ENTRY MODE's font, in the language chosen (`[save_messages]` in `assets/translations`), in
-place of the PSP-styled pictures of sprite set 28.
+place of the PSP-styled pictures of sprite set 28. The messages only the PSP's memory stick shows ("Checking Memory Stick Duo...", "Saving data... Please
+do not turn off the PSP", "Loading data...") are never shown, in any mode: the box stays empty while the icon shows.
 
 A load with nothing saved yet takes the game's defaults, as Enhanced saves always has: ENTRY MODE's
 WORLD TOUR DATA with no World Tour save just goes back to ENTRY MODE. Still the game's own, kept off

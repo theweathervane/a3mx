@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.289.0
+### For players
+- **World Tour's SAVE without the PSP's memory stick text:** SAVE on the World Tour map now goes as EDIT MODE's SAVE does: the slot list comes up at once (no "Checking Memory Stick Duo..."), and after Yes the save icon pulses while it saves (no "Saving data... Please do not turn off the PSP"), then the purple box says **Data Saved** (Italian: Dati salvati) until X, which takes you back to the World Tour map.
+- **EDIT MODE's SAVE:** the single frame of "Saving data..." right after Yes is gone too.
+- **No memory stick text anywhere:** every message only the PSP's memory stick shows ("Checking Memory Stick Duo...", "Saving data... Please do not turn off the PSP...", "Loading data..." and the rest) is kept out of the save screens in every mode; the purple box stays empty while our icon shows. "No SYSTEM DATA found." and "There is no WORLD TOUR DATA." no longer name the Memory Stick Duo.
+
+### Technical
+- src/extensions/saves.c: `saves_edit_check` and `saves_edit_save` run in World Tour (the game's mode 3) as well as EDIT MODE (14), since World Tour's SAVE runs the same file object (the sub-page handler from 0x08A123F0: dialog loop 0x08818094, slot list 0x0883EE34, save 0x0883E2AC). Only EDIT MODE fades back to the MODE MENU after X (`sysdata_edit_back`); World Tour goes on as the game does.
+- src/extensions/translations_menu.c: with Enhanced saves, every sprite-set-28 message picture that is not in the captions table (the memory stick's own: picture 13 "Saving data..." and the others) is moved out of sight as it is drawn, in every mode (`memory_stick_pic`; `translations_memory_stick_hide` from selectscreen.c when translations are off). This also covers the frame between the slot list's Yes (0x0883EE34 step 2, 0x0883E530) and the save step. tools/data/pictures.txt and italiano.txt: msg_045 / msg_047 one line each, without the memory stick.
+
 ## 0.288.0
 ### For players
 - **EDIT MODE's SAVE keeps your earlier saves:** the SAVE DATA list now shows the characters already saved (a Ryu saved in DATA 1 is there the next time), and saving a second character no longer wipes the first. Saving over a slot asks "Would you like to overwrite previously saved WORLD TOUR DATA?" as on the PSP.
