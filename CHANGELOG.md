@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.288.0
+### For players
+- **EDIT MODE's SAVE keeps your earlier saves:** the SAVE DATA list now shows the characters already saved (a Ryu saved in DATA 1 is there the next time), and saving a second character no longer wipes the first. Saving over a slot asks "Would you like to overwrite previously saved WORLD TOUR DATA?" as on the PSP.
+
+### Technical
+- src/extensions/saves.c: `saves_edit_check` answers 1 ("loaded") for the World Tour data it loads, so the file object goes straight to the slot list (0x0883E120). It answered 0, the PSP's "no data", whose next step (0x0883E258) clears the seven World Tour records, so every slot showed NO DATA and the save that followed wrote the new character over the others.
+
 ## 0.287.0
 ### For players
 - **The fourth readability pass, continued:** the 25 routines held back in 0.284.0 now use ordinary C variables too (83 of the 134 routines in all). Nothing plays or looks different.

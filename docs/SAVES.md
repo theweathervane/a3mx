@@ -121,7 +121,8 @@ a warning in place of NOW LOADING... ("THE GAME IS LOADING OR SAVING WHEN YOU SE
 with the icon pulsing in the middle of the screen below it) for two seconds; not with Boot to the MODE
 MENU. The icon is 16 x 16 pixel art, each pixel stored 4 wide and 5 high (64 x 80), as it is shown.
 
-EDIT MODE's SAVE: after the Yes the purple box stays empty while the icon shows (no "Saving data...
+EDIT MODE's SAVE loads the World Tour data first, so its slot list shows what is saved (and asks before
+writing over it). After the Yes the purple box stays empty while the icon shows (no "Saving data...
 Please do not turn off the PSP"), then says "Data Saved" (`save_messages.data_saved_1`) until X, which
 goes back to the MODE MENU: the SAVE DATA screen fades to black and the MODE MENU follows, with no frame
 of the screen's background between. Quitting a mode from the pause menu (QUIT GAME? YES) fades the

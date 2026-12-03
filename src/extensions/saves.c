@@ -207,19 +207,23 @@ void rt_hold_display(int frames);           /* main.c: the last frame kept on sc
 static int in_edit_mode(void) { return (int8_t)RB(GAME_G + 114) == MODE_EDIT; }
 
 /* around the dialog loop 0x08818094 (src/core/save/dialog.c): in EDIT MODE the World Tour data loaded
-   now, the loop's end calls made as it makes them, and its answer 0 (go on to the slot list) */
+   now, the loop's end calls made as it makes them, and its answer 1, "loaded": the file object goes
+   straight to the slot list (0x0883E120). An answer of 0 is the PSP's "no data", whose next step
+   (0x0883E258) clears the seven records, so the slot list showed NO DATA for every slot and the next
+   save wrote over the earlier ones (Dan, 2026-12-03, SAVE-ISSUE.mp4). With no save, savestore.c's
+   defaults are loaded, which are those cleared records. */
 int saves_edit_check(Cpu *c, uint32_t a0, int after) {
     (void)a0;
     if (after || !in_edit_mode()) return 0;
     if (load_kind(c, KIND_WORLD_TOUR) != 1) return 0;   /* (the game's own, as on the PSP) */
-    WB(JOB + 2, 0); WB(JOB + 11, 0);
+    WB(JOB + 2, 0); WB(JOB + 11, 1);
     rt_hold_display(EDIT_HOLD);              /* (the edit screen until the slot list is drawn) */
     uint32_t keep[32], f12 = c->f[12]; memcpy(keep, c->r, sizeof keep);
     c->r[31] = 0x08818150u; f_0880A39C(c);
     c->r[31] = 0x08818158u; f_08822934(c);
     c->r[31] = 0x08818160u; f_08823304(c);
     memcpy(c->r, keep, sizeof keep); c->f[12] = f12;
-    c->r[2] = 0;
+    c->r[2] = 1;
     return 1;
 }
 
