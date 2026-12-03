@@ -6970,40 +6970,41 @@ SFA_FUNC(08842ED0, sprite_setup_a0_82) {
 /* (fighter): the state (+7) on, facing from +697, +235 set, 0x08863114; then 0x0897B6EC when the
  * +836 flag is set (and, without +373, 0x0897B72C is set), else 0x0897B680 (always with +193). */
 SFA_FUNC(0897B5A4, pick_b680_b6ec) {
+    uint32_t s0;
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
-    set_s(c, 0, ARG(0));
-    ARG(0) = *B(get_s(c, 0) + 7);
-    ARG(1) = (uint32_t)S8(get_s(c, 0) + 697);
+    s0 = ARG(0);
+    ARG(0) = *B(s0 + 7);
+    ARG(1) = (uint32_t)S8(s0 + 697);
     ARG(0) += 1;
-    *B(get_s(c, 0) + 7) = (uint8_t)ARG(0);
+    *B(s0 + 7) = (uint8_t)ARG(0);
     ARG(0) = 1;
-    *B(get_s(c, 0) + 11) = (uint8_t)ARG(1);
-    *B(get_s(c, 0) + 235) = (uint8_t)ARG(0);
+    *B(s0 + 11) = (uint8_t)ARG(1);
+    *B(s0 + 235) = (uint8_t)ARG(0);
     frame_keep_ra(c, 20);
-    ARG(0) = get_s(c, 0); call(c, f_08863114, 0x0897B5D8u);
-    ARG(0) = (uint32_t)S8(get_s(c, 0) + 193);
-    if (ARG(0) != 0) { ARG(0) = get_s(c, 0); call(c, f_0897B680, 0x0897B670u); goto done; }
-    ARG(0) = (uint32_t)S8(get_s(c, 0) + 373);
+    ARG(0) = s0; call(c, f_08863114, 0x0897B5D8u);
+    ARG(0) = (uint32_t)S8(s0 + 193);
+    if (ARG(0) != 0) { ARG(0) = s0; call(c, f_0897B680, 0x0897B670u); goto done; }
+    ARG(0) = (uint32_t)S8(s0 + 373);
     {
         int set = ARG(0) != 0;
-        ARG(0) = get_s(c, 0) + 0x334;
+        ARG(0) = s0 + 0x334;
         if (set) {
             ARG(0) = (uint32_t)S8(ARG(0) + 8);
-            if (ARG(0) != 0) { ARG(0) = get_s(c, 0); call(c, f_0897B6EC, 0x0897B660u); }
-            else { ARG(0) = get_s(c, 0); call(c, f_0897B680, 0x0897B650u); }
+            if (ARG(0) != 0) { ARG(0) = s0; call(c, f_0897B6EC, 0x0897B660u); }
+            else { ARG(0) = s0; call(c, f_0897B680, 0x0897B650u); }
             goto done;
         }
     }
-    ARG(0) = get_s(c, 0); call(c, f_0897B72C, 0x0897B5F8u);
+    ARG(0) = s0; call(c, f_0897B72C, 0x0897B5F8u);
     {
         int none = RESULT == 0;
-        ARG(0) = get_s(c, 0) + 0x334;
-        if (none) { ARG(0) = get_s(c, 0); call(c, f_0897B680, 0x0897B634u); goto done; }
+        ARG(0) = s0 + 0x334;
+        if (none) { ARG(0) = s0; call(c, f_0897B680, 0x0897B634u); goto done; }
     }
     ARG(0) = (uint32_t)S8(ARG(0) + 8);
-    if (ARG(0) != 0) { ARG(0) = get_s(c, 0); call(c, f_0897B6EC, 0x0897B624u); }
-    else { ARG(0) = get_s(c, 0); call(c, f_0897B680, 0x0897B614u); }
+    if (ARG(0) != 0) { ARG(0) = s0; call(c, f_0897B6EC, 0x0897B624u); }
+    else { ARG(0) = s0; call(c, f_0897B680, 0x0897B614u); }
 done:
     frame_take_s(c, 16, 0);
     frame_take_ra(c, 20);

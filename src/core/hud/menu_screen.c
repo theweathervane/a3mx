@@ -3030,40 +3030,42 @@ static void highlight_target_124_at(Cpu *c, uint32_t dx, uint32_t dy) {
  * 0x0887C4CC (6, _, 0xC0); then 0x08848654 (0x08A13570, 3) and +13 of 0x08A13560 = 0x9C (s0, s1 kept,
  * 0x20 frame). */
 SFA_FUNC(0884850C, toggle_by_buttons_c4cc) {
+    uint32_t s1;
+    uint32_t s0;
     frame_alloc(c, 0x20);
     frame_keep_s(c, 20, 1);
-    set_s(c, 1, ARG(1) & 0xFFFF);
-    ARG(1) = get_s(c, 1) & 0xC;
+    s1 = ARG(1) & 0xFFFF;
+    ARG(1) = s1 & 0xC;
     frame_keep_s(c, 16, 0);
     frame_keep_ra(c, 24);
-    set_s(c, 0, ARG(0));
+    s0 = ARG(0);
     if (ARG(1) != 0) {
-        ARG(1) = *B(get_s(c, 0) + 3) ^ 1;
+        ARG(1) = *B(s0 + 3) ^ 1;
         ARG(0) = 6;
-        *B(get_s(c, 0) + 3) = (uint8_t)ARG(1);
+        *B(s0 + 3) = (uint8_t)ARG(1);
         ARG(1) = 0x38;
         ARG(2) = 0xC0; call(c, f_0887C4CC, 0x08848548u);
     }
-    ARG(0) = get_s(c, 1) & 0x100;
+    ARG(0) = s1 & 0x100;
     if (ARG(0) != 0) {
-        *B(get_s(c, 0) + 1) = 0;
-        *B(get_s(c, 0) + 2) = 0;
-        *B(get_s(c, 0) + 3) = 0;
+        *B(s0 + 1) = 0;
+        *B(s0 + 2) = 0;
+        *B(s0 + 3) = 0;
         ARG(0) = 6;
         ARG(1) = 0x2F;
         ARG(2) = 0xC0; call(c, f_0887C4CC, 0x08848570u);
     } else {
-        ARG(0) = get_s(c, 1) & 0x80;
+        ARG(0) = s1 & 0x80;
         int pick = ARG(0) != 0;
-        ARG(0) = get_s(c, 1) & 0x8000;
+        ARG(0) = s1 & 0x8000;
         if (!pick) pick = ARG(0) != 0;
         if (pick) {
-            ARG(0) = *B(get_s(c, 0) + 3);
+            ARG(0) = *B(s0 + 3);
             int zero = ARG(0) == 0;
             ARG(0) = 4;
-            *B(get_s(c, 0) + 1) = zero ? 4 : 0;
-            *B(get_s(c, 0) + 2) = 0;
-            *B(get_s(c, 0) + 3) = 0;
+            *B(s0 + 1) = zero ? 4 : 0;
+            *B(s0 + 2) = 0;
+            *B(s0 + 3) = 0;
             ARG(0) = 6;
             ARG(1) = 0x39;
             ARG(2) = 0xC0; call(c, f_0887C4CC, 0x088485C4u);
@@ -3726,12 +3728,13 @@ static void tmenu_set_action(Cpu *c) {
  * (0x08848654 (0x08A13690, 7)) and the four rows' values drawn at x 0xB0 (s0..s2 and ra kept at +32,
  * 0x30 frame). */
 SFA_FUNC(08849370, training_options) {
+    uint32_t s2;
     frame_alloc(c, 0x30);
     frame_keep_s(c, 36, 1);
     frame_keep_s(c, 40, 2);
-    set_s(c, 2, ARG(1) & 0xFFFF);
+    s2 = ARG(1) & 0xFFFF;
     set_s(c, 1, 0x08E75910u);
-    ARG(1) = get_s(c, 2) & 8;
+    ARG(1) = s2 & 8;
     frame_keep_s(c, 32, 0);
     frame_keep_ra(c, 44);
     set_s(c, 0, ARG(0));
@@ -3744,11 +3747,11 @@ SFA_FUNC(08849370, training_options) {
         ARG(0) = 6;
         ARG(1) = 0x38; ARG(2) = 0xC0;
         call(c, f_0887C4CC, 0x088493D0u);
-        ARG(0) = get_s(c, 2) & 0x100;
+        ARG(0) = s2 & 0x100;
     } else {
-        ARG(0) = get_s(c, 2) & 4;
+        ARG(0) = s2 & 4;
         int down = ARG(0) != 0;
-        ARG(0) = get_s(c, 2) & 0x100;
+        ARG(0) = s2 & 0x100;
         if (down) {
             ARG(0) = *B(get_s(c, 0) + 22) + 1;
             ARG(1) = 6;
@@ -3756,7 +3759,7 @@ SFA_FUNC(08849370, training_options) {
             ARG(0) &= 0xFF;
             if (ARG(0) == ARG(1)) *B(get_s(c, 0) + 22) = 0;
             tmenu_sound(c, 0x38, 0x08849410u);
-            ARG(0) = get_s(c, 2) & 0x100;
+            ARG(0) = s2 & 0x100;
         }
     }
     if (ARG(0) != 0) {
@@ -3764,20 +3767,20 @@ SFA_FUNC(08849370, training_options) {
         tmenu_sound(c, 0x2F, 0x08849438u);
         goto draw;
     }
-    ARG(0) = get_s(c, 2) & 0x80;
+    ARG(0) = s2 & 0x80;
     int ok = ARG(0) != 0;
-    ARG(0) = get_s(c, 2) & 0x8000;
+    ARG(0) = s2 & 0x8000;
     if (ok || ARG(0) != 0) {
-        set_s(c, 2, *B(get_s(c, 0) + 22));
+        s2 = *B(get_s(c, 0) + 22);
         ARG(0) = 5;
-        int leave = get_s(c, 2) == ARG(0);
+        int leave = s2 == ARG(0);
         ARG(0) = 4;
         if (leave) {
             tmenu_clear(c);
             tmenu_sound(c, 0x39, 0x08849480u);
             goto draw;
         }
-        int reset = get_s(c, 2) == ARG(0);
+        int reset = s2 == ARG(0);
         ARG(0) = 0x08A10000u;
         if (!reset) goto draw;
         ARG(0) = *B(get_s(c, 0) + 20);
@@ -3799,16 +3802,16 @@ SFA_FUNC(08849370, training_options) {
         tmenu_set_action(c);
         goto draw;
     }
-    ARG(0) = get_s(c, 2) & 3;
+    ARG(0) = s2 & 3;
     int lr = ARG(0) != 0;
     ARG(0) = 0x08A10000u;
     if (!lr) goto draw;
-    ARG(1) = get_s(c, 2) & 2;
+    ARG(1) = s2 & 2;
     ARG(0) = 1;
-    set_s(c, 2, *B(get_s(c, 0) + 22));
+    s2 = *B(get_s(c, 0) + 22);
     if (ARG(1) != 0) ARG(0) = 0xFFFFFFFFu;
     ARG(1) = 2;
-    int row2 = get_s(c, 2) == ARG(1);
+    int row2 = s2 == ARG(1);
     ARG(1) = 3;
     if (row2) {
         ARG(1) = (uint32_t)S8(get_s(c, 1) + 46);
@@ -3821,7 +3824,7 @@ SFA_FUNC(08849370, training_options) {
         tmenu_sound(c, 0x38, 0x0884955Cu);
         goto draw;
     }
-    if (get_s(c, 2) == ARG(1)) {
+    if (s2 == ARG(1)) {
         ARG(1) = (uint32_t)S8(get_s(c, 0) + 27);
         ARG(2) = 0xFFFFFFFFu;
         ARG(0) = ARG(1) + ARG(0);
@@ -3842,7 +3845,7 @@ SFA_FUNC(08849370, training_options) {
         goto draw;
     }
     ARG(1) = 1;
-    if (get_s(c, 2) == 0) {
+    if (s2 == 0) {
         ARG(1) = *B(get_s(c, 0) + 20) ^ 1;
         ARG(0) = 6;
         *B(get_s(c, 0) + 20) = (uint8_t)ARG(1);
@@ -3850,7 +3853,7 @@ SFA_FUNC(08849370, training_options) {
         call(c, f_0887C4CC, 0x0884961Cu);
         goto draw;
     }
-    if (get_s(c, 2) != ARG(1)) { ARG(0) = 0x08A10000u; goto draw; }
+    if (s2 != ARG(1)) { ARG(0) = 0x08A10000u; goto draw; }
     ARG(1) = (uint32_t)S8(get_s(c, 1) + 45);
     ARG(0) = ARG(1) + ARG(0);
     *B(get_s(c, 1) + 45) = (uint8_t)ARG(0);

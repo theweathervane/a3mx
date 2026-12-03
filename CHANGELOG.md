@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.287.0
+### For players
+- **The fourth readability pass, continued:** the 25 routines held back in 0.284.0 now use ordinary C variables too (83 of the 134 routines in all). Nothing plays or looks different.
+
+### Technical
+- 49 saved registers (s0 - s7) in 25 routines: `set_s` / `get_s` became locals, as in 0.284.0. They pass the liveness check and the ordinary snapshot test (200 cases, none worse); in the strict test only the dead stack below sp differs, since their callees now keep the caller's sN in their frames where they kept the routine's. Accepted as it is: nothing reads that stack.
+- Parity identical in 38 scenarios.
+
 ## 0.286.0
 ### For players
 - **ENTRY MODE's LOAD says what it loaded:** WORLD TOUR DATA LOADED or ENTRY CHARACTER DATA LOADED shows for a second under the purple box (Italian: DATI DEL WORLD TOUR CARICATI / PERSONAGGI ISCRITTI CARICATI).

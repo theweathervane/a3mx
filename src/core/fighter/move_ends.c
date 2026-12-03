@@ -2156,45 +2156,46 @@ void f_0886A6D4(Cpu *c);
  * when beyond its x + 0xC0 (with +373 set) or by bits 0..1 of +362 (bit 1 clear faces right), and the
  * move 0x1A (0x1B with +193 set) (s0 kept, 0x20 frame). */
 SFA_FUNC(089B6FE0, special_34_35_face_1a_1b) {
+    uint32_t s0;
     frame_alloc(c, 0x20);
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
     frame_keep_s(c, 16, 0);
     frame_keep_ra(c, 20);
-    set_s(c, 0, ARG(0));
+    s0 = ARG(0);
     if ((int32_t)ARG(1) >= 0) {
-        ARG(0) = get_s(c, 0); call(c, f_08861848, 0x089B7000u);
+        ARG(0) = s0; call(c, f_08861848, 0x089B7000u);
         frame_s0_out(c); return;
     }
-    ARG(1) = S8(get_s(c, 0) + 193) != 0 ? 0x35 : 0x34;
-    ARG(0) = get_s(c, 0); call(c, f_0886A6D4, 0x089B7024u);
+    ARG(1) = S8(s0 + 193) != 0 ? 0x35 : 0x34;
+    ARG(0) = s0; call(c, f_0886A6D4, 0x089B7024u);
     if (RESULT == 0) {
-        *B(get_s(c, 0) + 7) = 3;
-        ARG(0) = get_s(c, 0);
+        *B(s0 + 7) = 3;
+        ARG(0) = s0;
         ARG(1) = 0x2E; call(c, f_088616EC, 0x089B703Cu);
         frame_s0_out(c); return;
     }
-    ARG(0) = *B(get_s(c, 0) + 7) + 1;
-    ARG(1) = (uint32_t)S8(get_s(c, 0) + 373);
-    *B(get_s(c, 0) + 7) = (uint8_t)ARG(0);
+    ARG(0) = *B(s0 + 7) + 1;
+    ARG(1) = (uint32_t)S8(s0 + 373);
+    *B(s0 + 7) = (uint8_t)ARG(0);
     if (ARG(1) != 0) {
-        ARG(0) = get_s(c, 0); call(c, f_08821330, 0x089B7060u);
-        ARG(1) = (uint32_t)S16(get_s(c, 0) + 18);
+        ARG(0) = s0; call(c, f_08821330, 0x089B7060u);
+        ARG(1) = (uint32_t)S16(s0 + 18);
         ARG(0) = (int32_t)((uint32_t)S16(RESULT + 18) + 0xC0) < (int32_t)ARG(1);
-        ARG(1) = (uint32_t)S8(get_s(c, 0) + 193);
-        if (ARG(0) != 0) { ARG(0) = 1; *B(get_s(c, 0) + 11) = 1; }
-        else *B(get_s(c, 0) + 11) = 0;
+        ARG(1) = (uint32_t)S8(s0 + 193);
+        if (ARG(0) != 0) { ARG(0) = 1; *B(s0 + 11) = 1; }
+        else *B(s0 + 11) = 0;
     } else {
-        ARG(0) = *H(get_s(c, 0) + 362);
+        ARG(0) = *H(s0 + 362);
         ARG(2) = ARG(0) & 3;
-        ARG(1) = (uint32_t)S8(get_s(c, 0) + 193);
+        ARG(1) = (uint32_t)S8(s0 + 193);
         if (ARG(2) != 0) {
             int right = (ARG(0) & 2) == 0;
             ARG(0) = 1;
-            *B(get_s(c, 0) + 11) = right ? 1 : 0;
+            *B(s0 + 11) = right ? 1 : 0;
         }
     }
     int air = ARG(1) != 0;
-    ARG(0) = get_s(c, 0);
+    ARG(0) = s0;
     ARG(1) = air ? 0x1B : 0x1A; call(c, f_088616EC, air ? 0x089B70D8u : 0x089B70C8u);
     frame_s0_out(c);
 }

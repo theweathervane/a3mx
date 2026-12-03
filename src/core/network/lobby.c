@@ -1796,18 +1796,21 @@ void f_088E4B08(Cpu *c);
 /* (a): from 0x088DD114's count + 1 up to 7, each slot's 0x088E4B08 (a, n) into 0x088DDDA0 (n,
  * it). */
 SFA_FUNC(088E4C80, slots_from_count) {
+    uint32_t s2;
+    uint32_t s1;
+    uint32_t s0;
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
     frame_keep_s(c, 20, 1);
     frame_keep_s(c, 24, 2);
     frame_keep_ra(c, 28);
-    set_s(c, 0, ARG(0));
+    s0 = ARG(0);
     call(c, f_088DD114, 0x088E4C9Cu);
-    for (set_s(c, 1, RESULT + 1); (int32_t)get_s(c, 1) < 8; set_s(c, 1, get_s(c, 1) + 1)) {
-        set_s(c, 2, get_s(c, 1) & 0xFF);
-        ARG(0) = get_s(c, 0); ARG(1) = get_s(c, 1);
+    for ((s1 = RESULT + 1); (int32_t)s1 < 8; (s1 = s1 + 1)) {
+        s2 = s1 & 0xFF;
+        ARG(0) = s0; ARG(1) = s1;
         call(c, f_088E4B08, 0x088E4CBCu);
-        ARG(0) = get_s(c, 2); ARG(1) = RESULT;
+        ARG(0) = s2; ARG(1) = RESULT;
         call(c, f_088DDDA0, 0x088E4CC8u);
     }
     frame_take_s(c, 16, 0);

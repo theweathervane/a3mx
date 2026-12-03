@@ -950,14 +950,22 @@ static void team_line(Cpu *c, uint32_t text, uint32_t x, uint32_t y, uint32_t ra
  * three member lines (0x08A01400/08/0C/14 with their 0x08A3F28F names); then the 0x0880E788
  * frame under it and 0x088E4B5C for 0x088DD124's team. */
 SFA_FUNC(088E701C, team_card_draw) {
+    uint32_t s7;
+    uint32_t s6;
+    uint32_t s5;
+    uint32_t s4;
+    uint32_t s3;
+    uint32_t s2;
+    uint32_t s1;
+    uint32_t s0;
     frame_alloc(c, 0x50);
     frame_keep_s(c, 32, 0);
-    set_s(c, 0, ARG(0));
+    s0 = ARG(0);
     frame_keep_s(c, 56, 6);
-    set_s(c, 6, (uint32_t)(int32_t)(int8_t)ARG(1));
-    ARG(0) = *B(get_s(c, 0) + 43);
+    s6 = (uint32_t)(int32_t)(int8_t)ARG(1);
+    ARG(0) = *B(s0 + 43);
     frame_keep_s(c, 36, 1);
-    set_s(c, 1, 0x10);
+    s1 = 0x10;
     ARG(1) = 4;
     frame_keep_s(c, 40, 2);
     frame_keep_s(c, 44, 3);
@@ -965,23 +973,23 @@ SFA_FUNC(088E701C, team_card_draw) {
     frame_keep_s(c, 52, 5);
     frame_keep_s(c, 60, 7);
     frame_keep_ra(c, 64);
-    set_s(c, 2, 0x30);
+    s2 = 0x30;
     if (ARG(0) == ARG(1) || (ARG(1) = 5, ARG(0) == ARG(1))) {
-        set_s(c, 3, 3);
+        s3 = 3;
     } else {
         call(c, f_088DD114, 0x088E7080u);
         ARG(0) = RESULT;
         ARG(1) = (int32_t)ARG(0) < 4;
-        set_s(c, 3, 3);
+        s3 = 3;
         if (ARG(1) == 0) {
-            set_s(c, 3, 7);
+            s3 = 7;
             ARG(0) = (int32_t)ARG(0) < 6;
-            if (ARG(0) != 0) set_s(c, 3, 5);
+            if (ARG(0) != 0) s3 = 5;
         }
-        set_s(c, 3, (uint32_t)(int32_t)(int16_t)get_s(c, 3));
+        s3 = (uint32_t)(int32_t)(int16_t)s3;
     }
-    set_s(c, 4, get_s(c, 3));
-    ARG(0) = get_s(c, 0); call(c, f_088E586C, 0x088E70B4u);
+    s4 = s3;
+    ARG(0) = s0; call(c, f_088E586C, 0x088E70B4u);
     ARG(0) = 0xC;
     ARG(1) = 0x2C;
     ARG(2) = 0xA4;
@@ -989,32 +997,32 @@ SFA_FUNC(088E701C, team_card_draw) {
     set_reg(c, R_T1, 0xE);
     ARG(4) = 0xA0F0F0B0u; call(c, f_0880E788, 0x088E70D4u);
     ARG(0) = 0;
-    ARG(1) = get_s(c, 4) + 1;
+    ARG(1) = s4 + 1;
     ARG(2) = (int32_t)ARG(0) < (int32_t)ARG(1);
-    set_s(c, 3, 0);
+    s3 = 0;
     if (ARG(2) == 0) goto frame;
     ARG(2) = 0x08B03F78u;
-    set_s(c, 5, 0x08B03F58u);
+    s5 = 0x08B03F58u;
     set_reg(c, R_T0, ARG(0) + ARG(2));
     for (;;) {
         set_reg(c, R_T0, (uint32_t)S8(get_reg(c, R_T0)));
-        set_s(c, 4, (uint32_t)(int32_t)(int8_t)get_reg(c, R_T0));
+        s4 = (uint32_t)(int32_t)(int8_t)get_reg(c, R_T0);
         if ((int32_t)ARG(0) > 0) {
-            set_reg(c, R_T0, (get_s(c, 4) << 2) + get_s(c, 5));
-            ARG(3) = (ARG(3) << 2) + get_s(c, 5);
+            set_reg(c, R_T0, (s4 << 2) + s5);
+            ARG(3) = (ARG(3) << 2) + s5;
             set_reg(c, R_T1, (uint32_t)S8(get_reg(c, R_T0) + 3));
             set_reg(c, R_T2, (uint32_t)S8(ARG(3) + 3));
             if (get_reg(c, R_T1) != get_reg(c, R_T2)) {
-                set_s(c, 3, ARG(0));
+                s3 = ARG(0);
             } else {
                 set_reg(c, R_T0, (uint32_t)S8(get_reg(c, R_T0)));
                 ARG(3) = (uint32_t)S8(ARG(3));
-                if (get_reg(c, R_T0) != ARG(3)) set_s(c, 3, ARG(0));
+                if (get_reg(c, R_T0) != ARG(3)) s3 = ARG(0);
             }
         }
-        ARG(3) = get_s(c, 4);
+        ARG(3) = s4;
         {
-            int other = ARG(3) != get_s(c, 6);
+            int other = ARG(3) != s6;
             ARG(0) += 1;
             if (!other) break;
         }
@@ -1024,52 +1032,52 @@ SFA_FUNC(088E701C, team_card_draw) {
         set_reg(c, R_T0, ARG(0) + ARG(2));
         if (!more) goto frame;
     }
-    set_s(c, 6, 0x08A3F28Fu);
-    team_line(c, get_s(c, 4) + get_s(c, 4) + get_s(c, 6) + 2, get_s(c, 1), get_s(c, 2), 0x088E7174u);
-    team_line(c, 0x08A013F8u, 0x18, get_s(c, 2), 0x088E7190u);
-    set_s(c, 2, 0x40);
-    set_s(c, 7, 0); call(c, f_088DD124, 0x088E719Cu);
-    ARG(0) = get_s(c, 4) << 2;
-    set_s(c, 5, ARG(0) + get_s(c, 5));
-    if (get_s(c, 4) == RESULT) set_s(c, 7, 0xA);
-    ARG(0) = get_s(c, 0);
-    ARG(1) = get_s(c, 4);
-    ARG(2) = get_s(c, 1);
-    ARG(3) = get_s(c, 2);
+    s6 = 0x08A3F28Fu;
+    team_line(c, s4 + s4 + s6 + 2, s1, s2, 0x088E7174u);
+    team_line(c, 0x08A013F8u, 0x18, s2, 0x088E7190u);
+    s2 = 0x40;
+    s7 = 0; call(c, f_088DD124, 0x088E719Cu);
+    ARG(0) = s4 << 2;
+    s5 = ARG(0) + s5;
+    if (s4 == RESULT) s7 = 0xA;
+    ARG(0) = s0;
+    ARG(1) = s4;
+    ARG(2) = s1;
+    ARG(3) = s2;
     set_reg(c, R_T0, 0x10);
-    ARG(5) = get_s(c, 7); call(c, f_088E4B5C, 0x088E71C8u);
-    set_s(c, 2, 0x50);
-    team_line(c, 0x08A01400u, get_s(c, 1), get_s(c, 2), 0x088E71E8u);
+    ARG(5) = s7; call(c, f_088E4B5C, 0x088E71C8u);
+    s2 = 0x50;
+    team_line(c, 0x08A01400u, s1, s2, 0x088E71E8u);
     ARG(1) = 0x08A3F26Fu;
-    ARG(0) = get_s(c, 3) << 2;
-    set_s(c, 3, 0x40);
-    team_line(c, ARG(0) + ARG(1), get_s(c, 3), get_s(c, 2), 0x088E7210u);
+    ARG(0) = s3 << 2;
+    s3 = 0x40;
+    team_line(c, ARG(0) + ARG(1), s3, s2, 0x088E7210u);
     {
         static const uint16_t yy[3] = { 0x68, 0x78, 0x88 };
         static const uint16_t lab[3] = { 0x1408, 0x140C, 0x1414 };
         for (int i = 0; i < 3; i++) {
-            set_s(c, 2, yy[i]);
-            team_line(c, 0x08A00000u + lab[i], get_s(c, 1), get_s(c, 2), 0x088E7230u + 0x40 * i);
-            ARG(0) = (uint32_t)S8(get_s(c, 5) + i);
-            team_line(c, ARG(0) + ARG(0) + get_s(c, 6), get_s(c, 3), get_s(c, 2), 0x088E7250u + 0x40 * i);
+            s2 = yy[i];
+            team_line(c, 0x08A00000u + lab[i], s1, s2, 0x088E7230u + 0x40 * i);
+            ARG(0) = (uint32_t)S8(s5 + i);
+            team_line(c, ARG(0) + ARG(0) + s6, s3, s2, 0x088E7250u + 0x40 * i);
         }
     }
 frame:
     call(c, f_088DD124, 0x088E72F4u);
-    ARG(0) = (get_s(c, 2) + 0x20) << 16;
+    ARG(0) = (s2 + 0x20) << 16;
     ARG(1) = RESULT << 16;
-    set_s(c, 2, (uint32_t)((int32_t)ARG(0) >> 16));
-    set_s(c, 3, (uint32_t)((int32_t)ARG(1) >> 16));
-    ARG(1) = (uint32_t)((int32_t)((get_s(c, 2) - 1) << 16) >> 16);
-    ARG(3) = (uint32_t)((int32_t)((get_s(c, 2) + 0x11) << 16) >> 16);
+    s2 = (uint32_t)((int32_t)ARG(0) >> 16);
+    s3 = (uint32_t)((int32_t)ARG(1) >> 16);
+    ARG(1) = (uint32_t)((int32_t)((s2 - 1) << 16) >> 16);
+    ARG(3) = (uint32_t)((int32_t)((s2 + 0x11) << 16) >> 16);
     ARG(0) = 0xD;
     ARG(2) = 0xA3;
     set_reg(c, R_T1, 0xE);
     ARG(4) = 0xA0800080u; call(c, f_0880E788, 0x088E7338u);
-    ARG(0) = get_s(c, 0);
-    ARG(1) = get_s(c, 3);
-    ARG(2) = get_s(c, 1);
-    ARG(3) = get_s(c, 2);
+    ARG(0) = s0;
+    ARG(1) = s3;
+    ARG(2) = s1;
+    ARG(3) = s2;
     set_reg(c, R_T0, 0x10);
     ARG(5) = 0; call(c, f_088E4B5C, 0x088E7354u);
     frame_take_s(c, 32, 0);
@@ -1092,16 +1100,18 @@ frame:
  * two places, else 0xB), the team name (0x088E4B5C, 0xA for 0x088DD124's team) and its three
  * 0x08A3F244 members. */
 SFA_FUNC(088E7BD4, team_ranking_draw) {
+    uint32_t s1;
+    uint32_t s0;
     frame_alloc(c, 0x90);
     frame_keep_s(c, 96, 0);
-    set_s(c, 0, ARG(0));
-    ARG(0) = *B(get_s(c, 0) + 43);
+    s0 = ARG(0);
+    ARG(0) = *B(s0 + 43);
     frame_keep_s(c, 100, 1);
     ARG(1) = 4;
     for (int k = 0; k < 6; k++) *W(frame_at(c, 104) + 4 * k) = get_reg(c, 18 + k);
     *W(frame_at(c, 128)) = get_reg(c, R_S8);
     frame_keep_ra(c, 132);
-    set_s(c, 1, 0x08A3F2B4u);
+    s1 = 0x08A3F2B4u;
     if (ARG(0) == ARG(1) || (ARG(1) = 5, ARG(0) == ARG(1))) {
         set_s(c, 7, 3);
     } else {
@@ -1117,24 +1127,24 @@ SFA_FUNC(088E7BD4, team_ranking_draw) {
         set_s(c, 7, (uint32_t)(int32_t)(int16_t)get_s(c, 7));
     }
     ARG(0) = get_s(c, 7) + 1;
-    frame_keep_s(c, 40, 1);
-    frame_keep_s(c, 84, 0);
+    *W(frame_at(c, 40)) = s1;
+    *W(frame_at(c, 84)) = s0;
     set_s(c, 2, (uint32_t)(int32_t)(int16_t)ARG(0));
-    ARG(0) = get_s(c, 0);
+    ARG(0) = s0;
     frame_keep_s(c, 64, 2); call(c, f_088E586C, 0x088E7C7Cu);
     ARG(3) = 0x18;
     ARG(1) = 2;
     ARG(2) = 0x90;
     set_reg(c, R_T0, 9);
     ARG(0) = 0x08A01424u; call(c, f_0880A6CC, 0x088E7C98u);
-    set_s(c, 0, 0x28);
+    s0 = 0x28;
     set_s(c, 7, 0x38);
     {
         static const uint16_t head[3] = { 0x142C, 0x1430, 0x1434 };
         for (int i = 0; i < 3; i++) {
-            ARG(2) = (uint32_t)S16(get_s(c, 1) + 4 + 2 * i);
+            ARG(2) = (uint32_t)S16(s1 + 4 + 2 * i);
             ARG(1) = 2;
-            ARG(3) = get_s(c, 0);
+            ARG(3) = s0;
             set_reg(c, R_T0, 1);
             ARG(0) = 0x08A00000u + head[i]; call(c, f_0880A6CC, 0x088E7CBCu + 0x1C * i);
         }
@@ -1171,14 +1181,14 @@ SFA_FUNC(088E7BD4, team_ranking_draw) {
         set_s(c, 2, ARG(0) << 16);
         ARG(2) = (uint32_t)S16(0x08A3F2B4u);
         ARG(0) = get_s(c, 7) + 0x10;
-        set_s(c, 0, ARG(0) << 16);
+        s0 = ARG(0) << 16;
         ARG(0) = ARG(2) + 0xFFFFFFF0u;
         ARG(1) = get_s(c, 7) + 0x12;
         RETURN(ARG(0) << 16);
         ARG(0) = (uint32_t)((int32_t)(ARG(1) << 16) >> 16);
         set_s(c, 2, (uint32_t)((int32_t)get_s(c, 2) >> 16));
         RETURN((uint32_t)((int32_t)RESULT >> 16));
-        set_s(c, 0, (uint32_t)((int32_t)get_s(c, 0) >> 16));
+        s0 = (uint32_t)((int32_t)s0 >> 16);
         *W(frame_at(c, 52)) = ARG(0);
         if ((int32_t)get_reg(c, R_T1) > 0) {
             ARG(0) = (uint32_t)S16(frame_at(c, 56));
@@ -1225,7 +1235,7 @@ SFA_FUNC(088E7BD4, team_ranking_draw) {
             ARG(0) = RESULT;
             ARG(1) = get_s(c, 7);
             ARG(2) = get_s(c, 2);
-            ARG(3) = get_s(c, 0);
+            ARG(3) = s0;
             set_reg(c, R_T0, get_reg(c, R_T2));
             ARG(5) = 0xE; f_0880E788(c);
             ARG(0) = *W(frame_at(c, 40));
@@ -1236,7 +1246,7 @@ SFA_FUNC(088E7BD4, team_ranking_draw) {
         }
         ARG(3) = *W(frame_at(c, 52));
         ARG(0) = RESULT;
-        ARG(1) = get_s(c, 0);
+        ARG(1) = s0;
         ARG(2) = get_s(c, 2);
         set_reg(c, R_T1, 0xE);
         ARG(4) = 0xC000FF00u; f_0880E788(c);
@@ -1245,16 +1255,16 @@ SFA_FUNC(088E7BD4, team_ranking_draw) {
         ARG(3) = 1;
         if (ARG(0) != 0) {
             set_s(c, 3, 2);
-            set_s(c, 1, ARG(3));
+            s1 = ARG(3);
             if (get_reg(c, R_S8) != 0) {
                 ARG(0) = get_reg(c, R_S8) == ARG(3) ? 4 : 3;
-                set_s(c, 1, ARG(0));
+                s1 = ARG(0);
             }
-            set_s(c, 0, get_s(c, 4));
+            s0 = get_s(c, 4);
         } else {
             set_s(c, 3, ARG(3));
-            set_s(c, 1, 0xB);
-            set_s(c, 0, 8);
+            s1 = 0xB;
+            s0 = 8;
         }
         ARG(0) = *W(frame_at(c, 72));
         ARG(1) = get_reg(c, R_S8) + get_reg(c, R_S8);
@@ -1262,29 +1272,29 @@ SFA_FUNC(088E7BD4, team_ranking_draw) {
         ARG(1) = get_s(c, 3);
         ARG(2) = get_s(c, 2);
         ARG(3) = get_s(c, 7);
-        ARG(4) = get_s(c, 1); call(c, f_0880A6CC, 0x088E7F74u);
+        ARG(4) = s1; call(c, f_0880A6CC, 0x088E7F74u);
         ARG(0) = *W(frame_at(c, 68));
         ARG(1) = get_reg(c, R_S8) + get_reg(c, R_S8);
         ARG(1) = get_reg(c, R_S8) + ARG(1);
         ARG(2) = (uint32_t)S16(0x08A3F2B4u);
         ARG(0) = ARG(1) + ARG(0);
-        ARG(2) += get_s(c, 0);
+        ARG(2) += s0;
         ARG(1) = 1;
         ARG(3) = get_s(c, 7);
-        ARG(4) = get_s(c, 1); f_0880A6CC(c);
+        ARG(4) = s1; f_0880A6CC(c);
         frame_take_s(c, 40, 2);
-        set_s(c, 0, 0);
+        s0 = 0;
         set_s(c, 2, (uint32_t)S16(get_s(c, 2) + 2)); call(c, f_088DD124, 0x088E7F84u);
         ARG(0) = (uint32_t)S16(frame_at(c, 38));
-        if (ARG(0) == RESULT) set_s(c, 0, 0xA);
+        if (ARG(0) == RESULT) s0 = 0xA;
         ARG(0) = *W(frame_at(c, 84));
         ARG(1) = (uint32_t)S16(frame_at(c, 38));
         ARG(2) = get_s(c, 2);
         ARG(3) = get_s(c, 7);
         set_reg(c, R_T0, 0x10);
-        ARG(5) = get_s(c, 0); call(c, f_088E4B5C, 0x088E7FACu);
+        ARG(5) = s0; call(c, f_088E4B5C, 0x088E7FACu);
         ARG(0) = *W(frame_at(c, 44));
-        set_s(c, 0, ARG(0) != 0 ? 0 : 4);
+        s0 = ARG(0) != 0 ? 0 : 4;
         frame_keep_s(c, 92, 5);
         frame_keep_s(c, 88, 4);
         frame_take_s(c, 32, 2);
@@ -1294,10 +1304,10 @@ SFA_FUNC(088E7BD4, team_ranking_draw) {
             ARG(0) = (uint32_t)S8(get_s(c, 2) + m);
             ARG(2) = (uint32_t)S16(get_s(c, 4) + 4 + 2 * m);
             ARG(0) = ARG(0) + ARG(0) + get_s(c, 5);
-            ARG(2) += get_s(c, 0);
+            ARG(2) += s0;
             ARG(1) = get_s(c, 3);
             ARG(3) = get_s(c, 7);
-            ARG(4) = get_s(c, 1); call(c, f_0880A6CC, 0x088E7FF4u + 0x24 * m);
+            ARG(4) = s1; call(c, f_0880A6CC, 0x088E7FF4u + 0x24 * m);
         }
         ARG(0) = (uint32_t)S16(frame_at(c, 36));
         frame_take_s(c, 52, 7);

@@ -273,27 +273,29 @@ void f_088D5E44(Cpu *c);
 /* (rec, x): v0 = 0x0882BB68 (rec, x) when 0x088D5E44 says so or the rec's +57 is 3, else 0x0882B8EC
  * (rec, x) (s0, s1 kept, 0x20 frame). */
 SFA_FUNC(0882BA8C, by_5e44_or_57_bb68_or_b8ec) {
+    uint32_t s1;
+    uint32_t s0;
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
-    set_s(c, 0, ARG(1));
+    s0 = ARG(1);
     frame_keep_s(c, 20, 1);
     frame_keep_ra(c, 24);
-    set_s(c, 1, ARG(0)); call(c, f_088D5E44, 0x0882BAA8u);
+    s1 = ARG(0); call(c, f_088D5E44, 0x0882BAA8u);
     int yes = RESULT != 0;
     ARG(2) = 0x83F0;
     if (yes) {
-        ARG(0) = get_s(c, 1); ARG(1) = get_s(c, 0); call(c, f_0882BB68, 0x0882BABCu);
+        ARG(0) = s1; ARG(1) = s0; call(c, f_0882BB68, 0x0882BABCu);
         tail_s0_s1(c);
         return;
     }
-    ARG(0) = (uint32_t)S8(get_s(c, 1) + 57);
+    ARG(0) = (uint32_t)S8(s1 + 57);
     ARG(1) = 3;
     int three = ARG(0) == 3;
     ARG(2) = 0x83F0;
-    if (three) { ARG(0) = get_s(c, 1); ARG(1) = get_s(c, 0); call(c, f_0882BB68, 0x0882BAF4u); }
-    else { ARG(0) = get_s(c, 1); ARG(1) = get_s(c, 0); call(c, f_0882B8EC, 0x0882BAE0u); }
-    set_s(c, 1, RESULT);
-    RETURN(get_s(c, 1));
+    if (three) { ARG(0) = s1; ARG(1) = s0; call(c, f_0882BB68, 0x0882BAF4u); }
+    else { ARG(0) = s1; ARG(1) = s0; call(c, f_0882B8EC, 0x0882BAE0u); }
+    s1 = RESULT;
+    RETURN(s1);
     tail_s0_s1(c);
 }
 

@@ -24016,64 +24016,65 @@ static void pair_spark(Cpu *c, gaddr p, uint32_t x, int second) {
  * more than 0xC0 past it) or for a player by the +362 pad (bits 1 / 2 by +193) the step 3 / 0x1D or
  * 5 / 0x1E; else 0x08861848 (s0 and ra kept at +16). */
 SFA_FUNC(0897FE1C, hit_turn_and_step) {
+    uint32_t s0;
     frame_alloc(c, 0x20);
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
     frame_keep_s(c, 16, 0);
-    set_s(c, 0, ARG(0));
+    s0 = ARG(0);
     ARG(0) = ARG(1) & 0x80;
     frame_keep_ra(c, 20);
     if (ARG(0) == 0) {
-        ARG(0) = get_s(c, 0); call(c, f_08861848, 0x0897FE44u);
+        ARG(0) = s0; call(c, f_08861848, 0x0897FE44u);
         goto out;
     }
-    ARG(1) = (uint32_t)S8(get_s(c, 0) + 193);
+    ARG(1) = (uint32_t)S8(s0 + 193);
     ARG(0) = ARG(1) != 0 ? 0x22 : 0x21;
     ARG(1) = ARG(0);
-    ARG(0) = get_s(c, 0); call(c, f_0886A6D4, 0x0897FE64u);
+    ARG(0) = s0; call(c, f_0886A6D4, 0x0897FE64u);
     if (RESULT == 0) {
-        ARG(1) = *B(get_s(c, 0) + 7) + 1;
-        ARG(0) = get_s(c, 0);
-        *B(get_s(c, 0) + 7) = (uint8_t)ARG(1);
+        ARG(1) = *B(s0 + 7) + 1;
+        ARG(0) = s0;
+        *B(s0 + 7) = (uint8_t)ARG(1);
         ARG(1) = 1;
         call(c, f_088616EC, 0x0897FE84u);
         goto out;
     }
-    ARG(0) = (uint32_t)S8(get_s(c, 0) + 373);
+    ARG(0) = (uint32_t)S8(s0 + 373);
     uint32_t back;
     if (ARG(0) != 0) {
-        ARG(0) = get_s(c, 0); call(c, f_08821330, 0x0897FE9Cu);
-        *B(get_s(c, 0) + 193) = 0;
+        ARG(0) = s0; call(c, f_08821330, 0x0897FE9Cu);
+        *B(s0 + 193) = 0;
         ARG(3) = 0;
-        ARG(0) = (uint32_t)S8(get_s(c, 0) + 193);
+        ARG(0) = (uint32_t)S8(s0 + 193);
         ARG(2) = RESULT;
-        ARG(1) = (uint32_t)S16(get_s(c, 0) + 18);
+        ARG(1) = (uint32_t)S16(s0 + 18);
         ARG(3) = 1;
-        *B(get_s(c, 0) + 11) = 1;
+        *B(s0 + 11) = 1;
         ARG(2) = (uint32_t)S16(ARG(2) + 18) + 0xC0;
         ARG(1) = (int32_t)ARG(2) < (int32_t)ARG(1);
         if (ARG(1) != 0) {
-            ARG(1) = *B(get_s(c, 0) + 11) ^ 1;
-            *B(get_s(c, 0) + 11) = (uint8_t)ARG(1);
+            ARG(1) = *B(s0 + 11) ^ 1;
+            *B(s0 + 11) = (uint8_t)ARG(1);
         }
         back = 0x0897FF20u;
     } else {
-        ARG(1) = *H(get_s(c, 0) + 362);
+        ARG(1) = *H(s0 + 362);
         ARG(2) = ARG(1) & 3;
-        ARG(0) = (uint32_t)S8(get_s(c, 0) + 193);
+        ARG(0) = (uint32_t)S8(s0 + 193);
         if (ARG(2) != 0) {
-            *B(get_s(c, 0) + 11) = 0;
+            *B(s0 + 11) = 0;
             ARG(1) = ARG(0) != 0 ? (ARG(1) ^ 3) & 2 : ARG(1) & 2;
             if (ARG(1) != 0) {
-                ARG(1) = *B(get_s(c, 0) + 11) ^ 1;
-                *B(get_s(c, 0) + 11) = (uint8_t)ARG(1);
+                ARG(1) = *B(s0 + 11) ^ 1;
+                *B(s0 + 11) = (uint8_t)ARG(1);
             }
         }
         back = 0x0897FFA0u;
     }
-    if (ARG(0) != 0) { *B(get_s(c, 0) + 7) = 5; ARG(0) = 0x1E; }
-    else { *B(get_s(c, 0) + 7) = 3; ARG(0) = 0x1D; }
+    if (ARG(0) != 0) { *B(s0 + 7) = 5; ARG(0) = 0x1E; }
+    else { *B(s0 + 7) = 3; ARG(0) = 0x1D; }
     ARG(1) = ARG(0);
-    ARG(0) = get_s(c, 0); call(c, f_088616EC, back);
+    ARG(0) = s0; call(c, f_088616EC, back);
 out:
     frame_take_s(c, 16, 0);
     frame_take_ra(c, 20);

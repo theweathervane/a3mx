@@ -3389,6 +3389,7 @@ static int grid_hold(Cpu *c, uint32_t back) {
  * a press at once and a hold after the repeat delay; one move a frame, in that order (s0, s1 and ra
  * kept at +104, 0x80 frame). */
 SFA_FUNC(088CD490, grid_cursor) {
+    uint32_t s0;
     frame_alloc(c, 0x80);
     ARG(2) = *W(ARG(0));
     ARG(3) = *W(ARG(0) + 4);
@@ -3416,8 +3417,8 @@ SFA_FUNC(088CD490, grid_cursor) {
     frame_keep_s(c, 104, 0);
     frame_keep_s(c, 108, 1);
     frame_keep_ra(c, 112);
-    set_s(c, 0, ARG(1));
-    uint32_t row = get_s(c, 0) + 7, col = get_s(c, 0) + 8;
+    s0 = ARG(1);
+    uint32_t row = s0 + 7, col = s0 + 8;
     ARG(2) = ARG(0) & 2;
     if (ARG(2) != 0) { grid_press(c, 0x088CD518u); grid_back(c, row, 1); goto out; }
     ARG(1) = ARG(0) & 1;

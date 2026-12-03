@@ -3390,20 +3390,21 @@ static void on77_d903c(Cpu *c, uint32_t a1, uint32_t a2, uint32_t b1, uint32_t b
 /* (obj, arg): the state (+4) on, +38 / +14 cleared, 0x089DD3E0, 0x089DD448 (obj, +116) and
  * 0x089DC488 (obj, arg). */
 SFA_FUNC(089DC364, step4_d3e0_d448) {
+    uint32_t s0;
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
-    set_s(c, 0, ARG(0));
-    ARG(0) = *B(get_s(c, 0) + 4) + 1;
-    *B(get_s(c, 0) + 4) = (uint8_t)ARG(0);
-    *H(get_s(c, 0) + 38) = 0;
+    s0 = ARG(0);
+    ARG(0) = *B(s0 + 4) + 1;
+    *B(s0 + 4) = (uint8_t)ARG(0);
+    *H(s0 + 38) = 0;
     frame_keep_s(c, 20, 1);
     set_s(c, 1, ARG(1));
-    *B(get_s(c, 0) + 14) = 0;
+    *B(s0 + 14) = 0;
     frame_keep_ra(c, 24);
-    ARG(0) = get_s(c, 0); call(c, f_089DD3E0, 0x089DC398u);
-    ARG(1) = *B(get_s(c, 0) + 116);
-    ARG(0) = get_s(c, 0); call(c, f_089DD448, 0x089DC3A4u);
-    ARG(0) = get_s(c, 0);
+    ARG(0) = s0; call(c, f_089DD3E0, 0x089DC398u);
+    ARG(1) = *B(s0 + 116);
+    ARG(0) = s0; call(c, f_089DD448, 0x089DC3A4u);
+    ARG(0) = s0;
     ARG(1) = get_s(c, 1); call(c, f_089DC488, 0x089DC3B0u);
     frame_take_s(c, 16, 0);
     frame_take_s(c, 20, 1);

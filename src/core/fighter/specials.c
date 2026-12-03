@@ -4040,46 +4040,48 @@ void f_08978D00(Cpu *c);
  * set state 3, +77 cleared, the owner nudged 1 toward its facing, 0x08978D00 and 0x08861A14 (owner's
  * +696 set, 0); without +77 0x08861848. */
 SFA_FUNC(089753D8, push_owner_1a14) {
+    uint32_t s1;
+    uint32_t s0;
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
-    set_s(c, 0, ARG(0));
+    s0 = ARG(0);
     frame_keep_s(c, 20, 1);
     frame_keep_ra(c, 24);
-    set_s(c, 1, *W(get_s(c, 0) + 92));
+    s1 = *W(s0 + 92);
     call(c, f_08862004, 0x089753F4u);
-    ARG(0) = (uint32_t)S8(get_s(c, 0) + 77);
-    if (ARG(0) == 0) { ARG(0) = get_s(c, 0); call(c, f_08861848, 0x08975408u); goto done; }
-    ARG(0) = *W(get_s(c, 0) + 100);
+    ARG(0) = (uint32_t)S8(s0 + 77);
+    if (ARG(0) == 0) { ARG(0) = s0; call(c, f_08861848, 0x08975408u); goto done; }
+    ARG(0) = *W(s0 + 100);
     ARG(1) = 0x80000000u;
     ARG(0) &= ARG(1);
     {
         int fall = ARG(0) != 0;
         ARG(0) = 2;
         if (fall) {
-            *B(get_s(c, 0) + 7) = (uint8_t)ARG(0);
-            ARG(0) = get_s(c, 0);
+            *B(s0 + 7) = (uint8_t)ARG(0);
+            ARG(0) = s0;
             ARG(1) = 0x28; call(c, f_088616EC, 0x0897548Cu);
             goto done;
         }
     }
-    ARG(0) = get_s(c, 0);
+    ARG(0) = s0;
     ARG(1) = 0x2E; call(c, f_0886A6D4, 0x0897542Cu);
     {
         int none = RESULT == 0;
         ARG(0) = 3;
         if (none) goto done;
     }
-    *B(get_s(c, 0) + 7) = (uint8_t)ARG(0);
-    *B(get_s(c, 0) + 77) = 0;
-    ARG(1) = (uint32_t)S16(get_s(c, 1) + 18);
-    ARG(2) = *B(get_s(c, 0) + 11);
+    *B(s0 + 7) = (uint8_t)ARG(0);
+    *B(s0 + 77) = 0;
+    ARG(1) = (uint32_t)S16(s1 + 18);
+    ARG(2) = *B(s0 + 11);
     ARG(0) = 1;
     if (ARG(2) != 0) ARG(0) = 0xFFFFFFFFu;
     ARG(0) = ARG(1) + ARG(0);
-    *H(get_s(c, 1) + 18) = (uint16_t)ARG(0);
-    ARG(0) = get_s(c, 0); call(c, f_08978D00, 0x08975460u);
-    ARG(1) = (uint32_t)S8(get_s(c, 1) + 696);
-    ARG(0) = get_s(c, 0);
+    *H(s1 + 18) = (uint16_t)ARG(0);
+    ARG(0) = s0; call(c, f_08978D00, 0x08975460u);
+    ARG(1) = (uint32_t)S8(s1 + 696);
+    ARG(0) = s0;
     ARG(1) = 0 < ARG(1);
     ARG(2) = 0; call(c, f_08861A14, 0x08975474u);
 done:

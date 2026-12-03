@@ -3603,69 +3603,71 @@ void f_089CCEC0(Cpu *c);
  * +338 (0x088616EC), +78 / +1 / +235 set, +6 on, 0x08863114 and +373 clear (s0, s1 and ra kept at
  * +16). */
 SFA_FUNC(088613C8, knockback_fall_start) {
+    uint32_t s1;
+    uint32_t s0;
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
-    set_s(c, 0, ARG(0));
-    *B(get_s(c, 0) + 266) = 0;
+    s0 = ARG(0);
+    *B(s0 + 266) = 0;
     ARG(0) = 5;
-    *B(get_s(c, 0) + 696) = 0;
-    *B(get_s(c, 0) + 543) = 5;
-    *B(get_s(c, 0) + 579) = 0;
+    *B(s0 + 696) = 0;
+    *B(s0 + 543) = 5;
+    *B(s0 + 579) = 0;
     ARG(0) = 0x20;
-    *B(get_s(c, 0) + 270) = 0;
+    *B(s0 + 270) = 0;
     frame_keep_s(c, 20, 1);
-    set_s(c, 1, 1);
-    *B(get_s(c, 0) + 573) = 0x20;
-    *B(get_s(c, 0) + 73) = 1;
-    ARG(3) = *B(get_s(c, 0) + 7);
-    *B(get_s(c, 0) + 591) = 1;
+    s1 = 1;
+    *B(s0 + 573) = 0x20;
+    *B(s0 + 73) = 1;
+    ARG(3) = *B(s0 + 7);
+    *B(s0 + 591) = 1;
     ARG(2) = 0x092E88A0u;
     ARG(0) = 0x500;
-    ARG(1) = *B(get_s(c, 0) + 11);
+    ARG(1) = *B(s0 + 11);
     frame_keep_ra(c, 24);
     ARG(3) = ARG(3) != 0 ? 1 : 0;
     if (ARG(3) != 0) {
         ARG(3) = ARG(0);
         ARG(0) = 0xFFF70000u;
-        *W(get_s(c, 0) + 96) = ARG(0);
+        *W(s0 + 96) = ARG(0);
         set_reg(c, R_T0, 0x68000);
-        *W(get_s(c, 0) + 100) = get_reg(c, R_T0);
+        *W(s0 + 100) = get_reg(c, R_T0);
         set_reg(c, R_T0, 0xFFFFC000u);
-        *W(get_s(c, 0) + 104) = ARG(3);
-        *W(get_s(c, 0) + 108) = get_reg(c, R_T0);
-        *B(get_s(c, 0) + 7) = 0;
+        *W(s0 + 104) = ARG(3);
+        *W(s0 + 108) = get_reg(c, R_T0);
+        *B(s0 + 7) = 0;
         set_reg(c, R_T1, 0xFFF98000u);
     } else {
         ARG(3) = ARG(0);
         ARG(0) = 0xFFF98000u;
-        *W(get_s(c, 0) + 96) = ARG(0);
+        *W(s0 + 96) = ARG(0);
         set_reg(c, R_T0, 0x64000);
-        *W(get_s(c, 0) + 100) = get_reg(c, R_T0);
+        *W(s0 + 100) = get_reg(c, R_T0);
         set_reg(c, R_T0, 0xFFFFB000u);
-        *W(get_s(c, 0) + 104) = ARG(3);
-        *W(get_s(c, 0) + 108) = get_reg(c, R_T0);
+        *W(s0 + 104) = ARG(3);
+        *W(s0 + 108) = get_reg(c, R_T0);
         set_reg(c, R_T1, 0xFFF9C000u);
     }
     if (ARG(1) != 0) {
         ARG(0) = 0 - ARG(0);
         ARG(3) = 0 - ARG(3);
-        *W(get_s(c, 0) + 96) = ARG(0);
-        *W(get_s(c, 0) + 104) = ARG(3);
+        *W(s0 + 96) = ARG(0);
+        *W(s0 + 104) = ARG(3);
     }
     ARG(2) = *W(ARG(2) + 16);
     if (ARG(1) == 0) {
         ARG(1) = 0x1800000;
         ARG(2) += ARG(1);
     }
-    *W(get_s(c, 0) + 16) = ARG(2);
+    *W(s0 + 16) = ARG(2);
     DIV(c, get_reg(c, R_T1), get_reg(c, R_T0));
     ARG(1) = ARG(0);
-    ARG(0) = (uint32_t)S8(get_s(c, 0) + 338);
+    ARG(0) = (uint32_t)S8(s0 + 338);
     set_reg(c, R_T0, 1);
-    *B(get_s(c, 0) + 78) = (uint8_t)get_s(c, 1);
-    *B(get_s(c, 0) + 1) = 1;
+    *B(s0 + 78) = (uint8_t)s1;
+    *B(s0 + 1) = 1;
     set_reg(c, R_T0, ARG(0) + ARG(0) + 0x08A18F6Cu);
-    ARG(0) = get_s(c, 0);
+    ARG(0) = s0;
     set_reg(c, R_T1, c->lo);
     { int64_t m = (int64_t)(int32_t)ARG(3) * (int32_t)get_reg(c, R_T1); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
     ARG(3) = c->lo;
@@ -3673,15 +3675,15 @@ SFA_FUNC(088613C8, knockback_fall_start) {
     { int64_t m = (int64_t)(int32_t)get_reg(c, R_T1) * (int32_t)ARG(1); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
     ARG(1) = c->lo;
     ARG(1) = ARG(2) - ARG(1);
-    *W(get_s(c, 0) + 16) = ARG(1);
+    *W(s0 + 16) = ARG(1);
     ARG(1) = *H(get_reg(c, R_T0));
     call(c, f_088616EC, 0x08861518u);
-    ARG(0) = *B(get_s(c, 0) + 6);
-    *B(get_s(c, 0) + 235) = (uint8_t)get_s(c, 1);
+    ARG(0) = *B(s0 + 6);
+    *B(s0 + 235) = (uint8_t)s1;
     ARG(0) += 1;
-    *B(get_s(c, 0) + 6) = (uint8_t)ARG(0);
-    ARG(0) = get_s(c, 0); call(c, f_08863114, 0x08861530u);
-    *B(get_s(c, 0) + 373) = 0;
+    *B(s0 + 6) = (uint8_t)ARG(0);
+    ARG(0) = s0; call(c, f_08863114, 0x08861530u);
+    *B(s0 + 373) = 0;
     frame_take_s(c, 16, 0);
     frame_take_s(c, 20, 1);
     frame_take_ra(c, 24);

@@ -5579,6 +5579,8 @@ static void label_draw(Cpu *c, uint32_t ra_a, uint32_t ra_b) {
  * 0x088E4B5C (a, the name, x, b + 0x75, 0x13 or 0x10 with b, 0xA / 0); the 0x08A013F4 line at
  * b + 0x73; +56 b + 0x12 and +57 the row. */
 SFA_FUNC(088E5DC8, name_labels_draw) {
+    uint32_t s7;
+    uint32_t s6;
     frame_alloc(c, 0x60);
     frame_keep_s(c, 68, 5);
     set_s(c, 5, ARG(1));
@@ -5603,11 +5605,11 @@ SFA_FUNC(088E5DC8, name_labels_draw) {
     *W(frame_at(c, 40)) = ARG(0);
     set_s(c, 1, 0x08A3F118u);
     set_reg(c, R_S8, 0x08B03F50u);
-    set_s(c, 6, 0x08A3F137u);
+    s6 = 0x08A3F137u;
     set_s(c, 3, ARG(1) != 0 ? 0xD8 : 8);
     *W(frame_at(c, 44)) = ARG(2);
     set_s(c, 0, get_s(c, 3) + 0x34);
-    set_s(c, 7, get_s(c, 5) != 0 ? 0x10 : 0x13);
+    s7 = get_s(c, 5) != 0 ? 0x10 : 0x13;
     call(c, f_088DD124, 0x088E5E70u);
     ARG(0) = RESULT + get_reg(c, R_S8);
     ARG(2) = (uint32_t)S8(ARG(0)) + 1;
@@ -5624,7 +5626,7 @@ SFA_FUNC(088E5DC8, name_labels_draw) {
     ARG(0) = get_s(c, 2);
     ARG(1) = RESULT;
     ARG(2) = get_s(c, 3);
-    set_reg(c, R_T0, get_s(c, 7));
+    set_reg(c, R_T0, s7);
     ARG(5) = 0xA; call(c, f_088E4B5C, 0x088E5EE8u);
     ARG(0) = *B(get_s(c, 2) + 32);
     set_s(c, 3, *W(get_s(c, 2) + 12));
@@ -5633,9 +5635,9 @@ SFA_FUNC(088E5DC8, name_labels_draw) {
     ARG(0) = get_s(c, 3) + get_reg(c, R_S8);
     ARG(2) = (uint32_t)S8(ARG(0)) + 1;
     ARG(1) = *W(frame_at(c, 32));
-    ARG(0) = get_s(c, 6); call(c, f_089F31AC, 0x088E5F18u);
+    ARG(0) = s6; call(c, f_089F31AC, 0x088E5F18u);
     set_reg(c, R_S8, get_s(c, 0) + 0x34);
-    ARG(0) = get_s(c, 6);
+    ARG(0) = s6;
     ARG(1) = 1;
     ARG(2) = get_reg(c, R_S8);
     ARG(3) = get_s(c, 4);
@@ -5646,7 +5648,7 @@ SFA_FUNC(088E5DC8, name_labels_draw) {
     ARG(0) = get_s(c, 2);
     ARG(1) = get_reg(c, R_S8);
     ARG(2) = get_s(c, 0);
-    set_reg(c, R_T0, get_s(c, 7));
+    set_reg(c, R_T0, s7);
     ARG(5) = 0; call(c, f_088E4B5C, 0x088E5F78u);
     ARG(0) = *W(frame_at(c, 44));
     ARG(1) = 2;
@@ -5656,7 +5658,7 @@ SFA_FUNC(088E5DC8, name_labels_draw) {
     label_draw(c, 0x088E5F98u, 0x088E5FB8u);
     ARG(0) = get_s(c, 5) + 0x12;
     *B(get_s(c, 2) + 56) = (uint8_t)ARG(0);
-    *B(get_s(c, 2) + 57) = (uint8_t)get_s(c, 7);
+    *B(get_s(c, 2) + 57) = (uint8_t)s7;
     frame_take_s(c, 48, 0);
     frame_take_s(c, 52, 1);
     frame_take_s(c, 56, 2);
