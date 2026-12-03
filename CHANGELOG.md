@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.294.0
+### For players
+- **EDIT MODE can change a World Tour character's ISM-PLUS:** pick a World Tour character from its ENTRY slot in EDIT MODE and its ISM-PLUS can be switched on and off, then saved, without going back into World Tour. Only the ISM-PLUS it has earned in World Tour are offered, and they cost no points. Its stats stay as World Tour made them, and it keeps its globe icon. EDIT MODE characters work as before.
+
+### Technical
+- src/extensions/saves.c: an ENTRY slot without EDIT MODE's mark (+58) is a World Tour character. The stat editor (0x088D4430) starts with the floors at its stats and no points; saves_edit_ism_grid (new, around the ISM-PLUS grid 0x088D5310, now SFA_FUNC_WRAPPED in src/core/object/steps.c) lets its earned cells (record +24 or +28) switch on and off without points or the limit of 12. The save-back keeps its stats and puts every earned bit in +28, while +24 holds the chosen setup.
+- Not yet checked in a run (built only): to test, edit a World Tour ENTRY character's ISM-PLUS, save, reload, then play it in World Tour and in another mode.
+
 ## 0.293.3
 ### For players
 - **World Tour LOAD and SAVE (and EDIT MODE's SAVE):** the slot numbers sit at the left of their bar, where DATA used to be.

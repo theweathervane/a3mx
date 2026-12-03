@@ -2823,7 +2823,8 @@ void f_088D4870(Cpu *c);
  * moved; a 0x088331E4 confirm buys (0x39) or sells back (0x2F) the cell's 0x08A3E850 upgrade
  * (cost 0x08A3E810, points +4, owned +12; buying needs the points and fewer than 12 at +44),
  * then 0x088D4870; else 0x08833220 cancels (+6 0, 0x2F). */
-SFA_FUNC(088D5310, stat_cursor_buy) {
+/* (a World Tour character in EDIT MODE switches its earned ISM-PLUS on and off: saves_edit_ism_grid) */
+SFA_FUNC_WRAPPED(088D5310, stat_cursor_buy, saves_edit_ism_grid) {
     uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2);
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);

@@ -516,6 +516,8 @@ void rt_hold_display(int frames);           /* main.c: the last frame kept on sc
 #define REC_ISM_PLUS 37
 #define REC_WORDS    60
 #define REC_EDITED_MARK 58                   /* s8: made or changed in EDIT MODE (chartags.c's icon) */
+#define REC_STATS    38                      /* five s16 */
+#define REC_ISM_OWNED 24                     /* u32: the ISM-PLUS bits bought (and again at +28), from the editor's +12 (0x088D4A38) */
 #define G_ENTRY      144                     /* s8: the entry last played as */
 #define FILE_OBJ     0x08B01FA3u             /* EDIT MODE's file object: +1 its step, +5 the slot */
 static int edit_entry = -1;                  /* the ENTRY slot EDIT MODE is editing, or -1 (below) */
@@ -603,6 +605,8 @@ int saves_edit_check(Cpu *c, uint32_t a0, int after) {
         and fades to black until the MODE MENU is up (sysdata_edit_back), so the background behind the
         file screen is never seen.
    A failure goes to the log, and on as the game's failure goes (its file flag cleared at the press). */
+static int edit_wt_character(void);
+static uint32_t edit_wt_earned(void);
 enum { EDIT_IDLE, EDIT_SAVING, EDIT_SAVED };
 static int edit_phase;
 static uint64_t edit_saved_from;
@@ -628,6 +632,11 @@ int saves_edit_save(Cpu *c, uint32_t m, int after) {
         /* a World Tour character edited stays one (Dan, 2026-12-03): the edit's mark (+58, set by 0x088D4A38
            as EDIT MODE keeps the stats) as the slot had it */
         WB(block + REC_EDITED_MARK, RB(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE + REC_EDITED_MARK));
+        if (edit_wt_character()) {           /* its stats as they were, and what it earned kept in +28 */
+            memcpy(HOST(block + REC_STATS), HOST(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE + REC_STATS), 10);
+            WW(block + REC_ISM_OWNED + 4, edit_wt_earned());
+            rt_log("saves: World Tour character's ISM-PLUS %08X of %08X", RW(block + REC_ISM_OWNED), edit_wt_earned());
+        }
         int origin = entry_link_of(edit_entry);   /* (before the slot changes: an old one is found by its record) */
         memcpy(HOST(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE), HOST(block), REC_SIZE);
         if (wt_listing == SLOTS_ENTRY) memcpy(HOST(WT_RECORDS + (uint32_t)edit_entry * REC_SIZE), HOST(block), REC_SIZE);
@@ -706,12 +715,45 @@ int saves_edit_side_pick(Cpu *c, uint32_t g, int after) {
    left are those the entry had and lowering a stat gives them back. The ISM-PLUS bought (record +24,
    the editor's +12 and its count +44) come back too, their costs taken off the points the same way. */
 #define STAT_EDITOR  0x09525DA0u
-#define REC_STATS    38
-#define REC_ISM_OWNED 24                     /* u32: the ISM-PLUS bits bought (and again at +28), from the editor's +12 (0x088D4A38) */
 #define ISM_CELLS    26                      /* the ISM-PLUS grid's cells (0x088D5310) */
 #define ISM_CELL_BITS  0x08A3E850u           /* u8 by cell: its bit */
 #define ISM_CELL_COSTS 0x08A3E810u           /* s16 by cell: its cost */
 static uint32_t stat_cost(int v) { return v < 101 ? 2 : v < 121 ? 3 : 4; }
+static int bit_count(uint32_t v) { int n = 0; for (; v; v &= v - 1) n++; return n; }
+
+/* A World Tour character in EDIT MODE (Dan, 2026-12-03: 0.294.0): only its ISM-PLUS setup changes, so
+   it need not go back into World Tour to change it. It is an ENTRY slot without EDIT MODE's mark (+58).
+   Its stats stay (the stat editor's floors at them and no points), and the ISM-PLUS grid offers only the
+   ISM-PLUS it has earned (record +24, and +28), free: switched off ones stay earned in +28, which the
+   save keeps (saves_edit_save), while +24 is the setup it fights with. */
+static int edit_wt_character(void) {
+    return edit_entry >= 0 && in_edit_mode() && RB(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE) &&
+           !RB(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE + REC_EDITED_MARK);
+}
+static uint32_t edit_wt_earned(void) {
+    uint32_t e = ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE;
+    return RW(e + REC_ISM_OWNED) | RW(e + REC_ISM_OWNED + 4);
+}
+
+/* around the ISM-PLUS grid (0x088D5310): for a World Tour character a cell switches on or off without
+   points or the grid's limit of 12 (the points it had and the count put back after), and only its
+   earned cells can be on */
+int saves_edit_ism_grid(Cpu *c, uint32_t a0, int after) {
+    (void)c; (void)a0;
+    static uint32_t points;
+    if (!edit_wt_character()) return 0;
+    if (!after) {
+        points = RW(STAT_EDITOR + 4);
+        WW(STAT_EDITOR + 4, 0x7FFFFFFFu);
+        WB(STAT_EDITOR + 44, 0);
+        return 0;
+    }
+    uint32_t owned = RW(STAT_EDITOR + 12) & edit_wt_earned();
+    WW(STAT_EDITOR + 12, owned);
+    WB(STAT_EDITOR + 44, (uint8_t)bit_count(owned));
+    WW(STAT_EDITOR + 4, points);
+    return 0;
+}
 int saves_edit_stats(Cpu *c, uint32_t a0, int after) {
     (void)c;
     static int first;
@@ -722,10 +764,20 @@ int saves_edit_stats(Cpu *c, uint32_t a0, int after) {
     int32_t points = (int32_t)RW(STAT_EDITOR + 4);
     for (uint32_t i = 0; i < 5; i++) {
         int v = (int16_t)RH(e + REC_STATS + 2 * i), floor = (int16_t)RH(STAT_EDITOR + 30 + 2 * i);
-        if (v < floor) v = floor;
+        if (v < floor && !edit_wt_character()) v = floor;
         for (int s = floor + 1; s <= v; s++) points -= (int32_t)stat_cost(s);
         WH(STAT_EDITOR + 20 + 2 * i, (uint16_t)v);
         WH(block + REC_STATS + 2 * i, (uint16_t)v);
+    }
+    if (edit_wt_character()) {               /* a World Tour character: stats as World Tour made them, no points */
+        for (uint32_t i = 0; i < 5; i++) WH(STAT_EDITOR + 30 + 2 * i, RH(STAT_EDITOR + 20 + 2 * i));
+        uint32_t owned = RW(e + REC_ISM_OWNED);
+        WW(STAT_EDITOR + 12, owned);
+        WW(STAT_EDITOR + 16, edit_wt_earned());             /* the grid offers only what it has earned */
+        WB(STAT_EDITOR + 44, (uint8_t)bit_count(owned));
+        WW(STAT_EDITOR + 4, 0);
+        rt_log("saves: EDIT MODE: ENTRY slot %d is a World Tour character (ISM-PLUS only)", edit_entry + 1);
+        return 0;
     }
     uint32_t owned = RW(e + REC_ISM_OWNED), counted = 0;   /* the ISM-PLUS cells bought, paid as 0x088D5310 does */
     int n = 0;
