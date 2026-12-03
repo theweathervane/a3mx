@@ -606,6 +606,7 @@ msg_075_2                    = "il caricamento automatico?"
 msg_076_1                    = "Vuoi continuare a giocare senza"
 msg_076_2                    = "il salvataggio automatico?"
 msg_081_1                    = "Dati del WORLD TOUR danneggiati."
+data_saved_1                 = "Dati salvati"
 
 # The ENTRY screen's tabs (pictures in English: translations_tabs.c, about 7 letters).
 [entry_tabs]

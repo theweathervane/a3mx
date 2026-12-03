@@ -327,9 +327,12 @@ static void next_fight(Cpu *c) {
 /* The pause's YES (the game's question on its last row, which reads the screen the preview came from:
    pausefilter.c) calls 0x088325DC, which leaves the mode for the MODE MENU (mode_menu.c, around it):
    in the preview, the screen it came from instead (6). F2 (quitkey.c, quitkey_nosave set) still goes
-   to the MODE MENU; PLAYER CONFIG's pad's config goes back first. */
+   to the MODE MENU; PLAYER CONFIG's pad's config goes back first. Outside the preview, the pause's YES
+   fades the fight out to the MODE MENU (sysdata_pause_quit). */
+void sysdata_pause_quit(void);              /* sysdata.c */
 int preview_back_to_mode_menu(Cpu *c, uint32_t a0, int after) {
     (void)a0;
+    if (!after && phase == P_OFF && pause_menu_yes && !quitkey_nosave && FEATURE(SAVES)) sysdata_pause_quit();
     if (after || phase == P_OFF) return 0;
     if (quitkey_nosave || RW(CUR_TASK) != TASK0 || !pause_menu_yes) {
         rt_log("preview: off (the MODE MENU)");

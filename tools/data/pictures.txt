@@ -164,6 +164,8 @@ msg_075_2       = "without auto-loading?"
 msg_076_1       = "Do you wish to continue the"
 msg_076_2       = "game without auto-saving?"
 msg_081_1       = "WORLD TOUR DATA is corrupted."
+# not a picture: EDIT MODE's SAVE shows it in place of msg_014 (0.285.0, Dan; translations_menu.c)
+data_saved_1    = "Data Saved"
 
 # The ENTRY screen's tabs: sprite set 18, pictures 0 - 4 (src/extensions/translations_tabs.c).
 [entry_tabs]

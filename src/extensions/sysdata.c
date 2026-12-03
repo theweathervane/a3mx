@@ -131,8 +131,18 @@ static void boot_load_done(void) {
 #define EDIT_FADE_FRAMES 30
 #define STEP_LEAVING    6                   /* GAME +2 in a mode: on the way out */
 void rt_hold_display_fade(int frames);     /* main.c */
+static void back_release(void);
+static int holding, until_leaving;           /* held; held from saves.c, before the mode's step 6 */
+/* saves.c: X on EDIT MODE's "Data Saved" closes the file screen; the game then draws the screen's
+   background alone for a few frames before it leaves. From that press the picture on screen (the SAVE
+   DATA screen) is held and fades to black until the MODE MENU is up (Dan, 2026-12-03: a black screen,
+   not the background for a frame). */
+void sysdata_edit_back(void) {
+    if (holding) return;
+    rt_hold_display_paced(600); rt_hold_display_fade(EDIT_FADE_FRAMES); holding = 1; until_leaving = 1;
+}
 static void edit_back_seamless(void) {
-    static int was = -1, was_step = -1, holding;
+    static int was = -1, was_step = -1;
     int screen = RH(GAME), step = RH(GAME + 2), mode = (int8_t)RB(GAME + 0x72);
     /* from the step that leaves (6), a frame before the task restarts: that frame already draws the edit
        screen as it starts again (STATUS EDIT lit) into the picture that would be kept */
@@ -143,7 +153,8 @@ static void edit_back_seamless(void) {
         rt_hold_display_paced(600); rt_hold_display_fade(EDIT_FADE_FRAMES); holding = 1;
     }
     if (holding && screen == SCREEN_MENU && RH(GAME + 2) >= 1 && (int8_t)RB(GAME + 0x5D) == 0) { holding = 0; rt_hold_display_set(3); }
-    if (holding && screen == SCREEN_MODE && step != STEP_LEAVING) { holding = 0; rt_hold_display_set(0); }   /* (left some other way) */
+    if (step == STEP_LEAVING || screen != SCREEN_MODE) until_leaving = 0;
+    if (holding && !until_leaving && screen == SCREEN_MODE && step != STEP_LEAVING) { holding = 0; rt_hold_display_set(0); }   /* (left some other way) */
     was = screen; was_step = step;
 }
 void widescreen_frame(void);               /* widescreen.c */
@@ -152,7 +163,7 @@ void sysdata_frame(void) {              /* once a frame, while any feature is on
     extern int rt_widescreen;
     if (FEATURE(WIDESCREEN)) widescreen_frame(); else rt_widescreen = 0;   /* (a saved WIDE NATIVE is not used) */
     if (FEATURE(MENUS)) exsetting_frame();
-    if (FEATURE(SAVES)) { boot_load_done(); hide_load_save(); edit_back_seamless(); }
+    if (FEATURE(SAVES)) { boot_load_done(); hide_load_save(); edit_back_seamless(); back_release(); }
     /* from a moment after the system data is in. Unlocks without Silent saves: the game may have no
        save to load at all (an empty memory stick), so then from 15 seconds in */
     int ready = loaded_at >= 0 && (long)rt_vblank_count() >= loaded_at + 30;
@@ -228,14 +239,36 @@ static void save_pictures_off(void) {
     }
 }
 int sysdata_save_questions;                                    /* main.c: --save-questions */
+/* preview.c: the pause's YES (QUIT GAME?) leaves the mode at once (0x088325DC): the game then shows
+   about 70 black frames while the MODE MENU's task starts, and the black screen above before the MODE
+   MENU. From the YES the picture on screen (the fight under the pause menu) is held and fades to black
+   instead, the icon over it once the save starts, until the MODE MENU is up (Dan, 2026-12-03: the QUIT
+   from ARCADE less jarring). sysdata_back_from_mode lets it go. */
+#define QUIT_FADE_FRAMES 30
+static int quit_holding;
+static int back_holding;                                       /* sysdata_back_from_mode: held until the MODE MENU is up */
+static int saved_now;                                          /* saved on this way back: the corner over the MODE MENU */
+void sysdata_pause_quit(void) {
+    if (sysdata_save_questions) return;
+    rt_hold_display_paced(600); rt_hold_display_fade(QUIT_FADE_FRAMES); quit_holding = 1;
+}
 void f_0880AA74(Cpu *c);                                       /* the screen's fade out */
 #define SAVE_FAILED(r) ((r) == 6 || ((r) >= 8 && (r) != 0x10))
+/* every frame (sysdata_frame): the hold let go once the MODE MENU is drawn and its fade in is over, as
+   EDIT MODE's way back. Until 0.285.0 it went as the MODE MENU's screen started: its first frames are
+   only the wallpaper (SCREEN SIZE NORMAL) around black, and one of them showed between the held black
+   ones (Dan, 2026-12-03: "loads the borders twice"). */
+static void back_release(void) {
+    if (!(back_holding || quit_holding) || RH(GAME + G_SCREEN_OF) != SCREEN_MENU || RH(GAME + 2) < 1 || (int8_t)RB(GAME + G_FADE) != 0) return;
+    back_holding = 0; quit_holding = 0;
+    rt_hold_display_set(3);
+    rt_log("sysdata: back on the MODE MENU%s", saved_now ? " (saved)" : "");
+    if (saved_now) { void saves_show_saving_soon(void); saves_show_saving_soon(); saved_now = 0; }   /* the corner's half second from there */
+}
 int sysdata_back_from_mode(Cpu *c, uint32_t t, int after) {
     extern int quitkey_nosave;                                 /* quitkey.c: F2, back without saving */
     int st = RH(t + 4), r = RB(SAVE_RESULT);
     int silent_fail = !sysdata_save_questions && SAVE_FAILED(r);
-    static int saved_now;                                      /* saved on this way back: the corner over the MODE MENU */
-    static int holding;                                        /* the display is held until the MODE MENU is up */
     if (!after) {
         if (quitkey_nosave && (st == 0 || st == 1)) { WH(t + 4, 4); st = 4; }
         if (st == 4) quitkey_nosave = 0;
@@ -249,7 +282,7 @@ int sysdata_back_from_mode(Cpu *c, uint32_t t, int after) {
         }
         /* the frames from the mode's fade to the MODE MENU's first are held (the last picture stays up,
            paced only while the back / cancel sound plays: main.c), so the MODE MENU follows at once */
-        if (!sysdata_save_questions && (st == 0 || st == 4)) { rt_hold_display_paced(600); holding = 1; }
+        if (!sysdata_save_questions && (st == 0 || st == 4) && RH(t + G_SCREEN_OF) == SCREEN_BACK) { rt_hold_display_paced(600); back_holding = 1; }
         /* the save is on its way (state 0 saves once the fade is over): the icon from the black screen
            on, over the held frames (overlay.h), so it covers the whole way back (Dan, 2026-12-02) */
         if (!sysdata_save_questions && st == 0) { void saves_show_saving_soon(void); saves_show_saving_soon(); }
@@ -265,11 +298,5 @@ int sysdata_back_from_mode(Cpu *c, uint32_t t, int after) {
         return 0;
     }
     if (st <= 2) save_pictures_off();                           /* (state 0 has just made them) */
-    if (holding && RH(t + G_SCREEN_OF) != SCREEN_BACK) {        /* state 4 has set the MODE MENU up: shown in a few frames */
-        holding = 0;
-        rt_hold_display_set(3);
-        rt_log("sysdata: back on the MODE MENU%s", saved_now ? " (saved)" : "");
-        if (saved_now) { void saves_show_saving(void); saves_show_saving(); saved_now = 0; }   /* the corner's half second from there */
-    }
     return 0;
 }

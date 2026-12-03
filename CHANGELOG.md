@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.285.0
+### For players
+- **EDIT MODE's SAVE:** after you answer Yes, the purple box no longer shows the PSP's memory stick text: the save icon pulses while it saves, then the box says **Data Saved** (Italian: Dati salvati) until you press X, which takes you back to the MODE MENU. The SAVE DATA screen fades to black on the way, with no flash of the blue background.
+- **QUIT GAME from the pause menu:** the fight fades to black and the MODE MENU follows, with the save icon over the black while it saves, in place of a sudden cut to a long black screen.
+- **The save icon** is redrawn from the original picture: the stray red pixel between the fingers is gone.
+- **The save warning at start** sits higher and centred, with the icon in the middle of the screen below it (English and Italian).
+- **Back to the MODE MENU with SCREEN SIZE NORMAL and a wallpaper:** the wallpaper no longer shows alone around black for a frame before the MODE MENU (it looked as if the borders loaded twice).
+- **World Tour's LOAD DATA:** its help line ("Please choose the WORLD TOUR DATA to load.") is text in our font in English too, not the PSP-styled picture.
+
+### Technical
+- src/extensions/saves.c: `saves_edit_save` (around 0x0883E2AC) saves at step 0 and holds step 1 for the icon's half second (`SHOW_FRAMES`) with the box empty (`saves_edit_saving`), then copies the slot's records and leaves step 2 to the game, which waits for X; `saves_edit_saved` makes translations_menu.c draw the new `data_saved` caption in place of msg_014. The X that closes the file (+1 6) starts `sysdata_edit_back`.
+- src/extensions/sysdata.c: `sysdata_edit_back` (the held picture fades to black until the MODE MENU is up, kept through the edit screen's steps before 6) and `sysdata_pause_quit` (preview.c calls it on the pause's YES outside the preview: the same fade, let go by `sysdata_back_from_mode` once the MODE MENU is set up).
+- src/extensions/sysdata.c: `back_release` (every frame) lets the hold on the way back to the MODE MENU go once the menu is drawn and its fade in is over (screen 2, step 1 or more, no fade), in place of the first frame the MODE MENU's screen started, which showed one frame of the wallpaper alone; state 0 / 4 hold only while the screen is still the way back.
+- src/extensions/translations_menu.c: the World Tour LOAD DATA caption has `en` set.
+- src/extensions/bootmsg.c: the warning's first line at 0x40 on the 384 x 224 grid, the icon centred at 240, 136.
+- assets/extensions/saves/save_icon.png: 64 x 80, the 16 x 16 art at 4 x 5 per pixel. tools/data/pictures.txt and assets/translations/italiano.txt: `save_messages.data_saved_1`.
+
 ## 0.284.0
 ### For players
 - **A fourth readability pass:** in 58 of the 134 routines the third pass left in named register steps, the values that nothing else reads are now ordinary C variables. Nothing plays or looks different.

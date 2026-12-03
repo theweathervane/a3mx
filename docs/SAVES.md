@@ -117,8 +117,15 @@ gently, for at least half a second. It is drawn over the frame as it is shown, n
 stays up through fades, black screens and held frames (`src/platform/overlay.c`). If the picture can't
 be read, the corner says SAVING... or LOADING... instead, in the game's font and the language chosen
 (`[saves]` in `assets/translations`). A save that fails is only written to the log. Every start shows
-a warning in place of NOW LOADING... ("THE GAME IS LOADING OR SAVING WHEN YOU SEE THIS ICON", with the
-icon pulsing to its left) for two seconds; not with Boot to the MODE MENU.
+a warning in place of NOW LOADING... ("THE GAME IS LOADING OR SAVING WHEN YOU SEE THIS ICON", centred,
+with the icon pulsing in the middle of the screen below it) for two seconds; not with Boot to the MODE
+MENU. The icon is 16 x 16 pixel art, each pixel stored 4 wide and 5 high (64 x 80), as it is shown.
+
+EDIT MODE's SAVE: after the Yes the purple box stays empty while the icon shows (no "Saving data...
+Please do not turn off the PSP"), then says "Data Saved" (`save_messages.data_saved_1`) until X, which
+goes back to the MODE MENU: the SAVE DATA screen fades to black and the MODE MENU follows, with no frame
+of the screen's background between. Quitting a mode from the pause menu (QUIT GAME? YES) fades the
+fight to black the same way, the icon over the black while the system data is saved.
 
 The few save questions the game still asks (EDIT MODE's slot list and its Yes / No, ENTRY MODE's) show
 as text in ENTRY MODE's font, in the language chosen (`[save_messages]` in `assets/translations`), in

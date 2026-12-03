@@ -344,8 +344,8 @@ static const struct { uint8_t kind, set, pic, place; const char *section, *name;
     { 0x7E, 29, 100, ON_SCREEN, "entry_data", "no_ism_plus", 0 },
     /* WORLD TOUR's LOAD DATA (from the START MENU's LOAD GAME): its help line, kind 0x8C in set 33, the
        picture at +84; the lines are left-aligned in the picture, so ours are centred 8 left of its middle,
-       on the purple box */
-    { 0x8C, 33, 87, ON_GRID, "world_tour_load", "choose", -8 },
+       on the purple box; text in English too (0.285.0, Dan: no PSP save font in English either) */
+    { 0x8C, 33, 87, ON_GRID, "world_tour_load", "choose", -8, 0, 0, 1 },
     /* The save questions and messages, Yes / No among them (0.280.0): the PSP-styled pictures of sprite
        set 28 (kind-0x88 objects, the picture at +84), text in English too (Dan: "replace with another
        font for both languages"), as the ENTRY MODE's two questions above */
@@ -386,6 +386,9 @@ static const struct { uint8_t kind, set, pic, place; const char *section, *name;
     { 0x88, 28, 75, ON_GRID, "save_messages", "msg_075", 0, 0, 0, 1 },
     { 0x88, 28, 76, ON_GRID, "save_messages", "msg_076", 0, 0, 0, 1 },
     { 0x88, 28, 81, ON_GRID, "save_messages", "msg_081", 0, 0, 0, 1 },
+    /* EDIT MODE's SAVE: "Data Saved" in place of "Save completed." (0.285.0, Dan), chosen below by
+       saves_edit_saved (the table's first match is msg_014) */
+    { 0x88, 28, 14, ON_GRID, "save_messages", "data_saved", 0, 0, 0, 1 },
     /* EDIT MODE's ISM PLUS descriptions (kind-0x9B objects, the picture at +84): three lines, small */
     { 0x9B, 29, 66, ON_SCREEN, "ism_plus", "desc_66", 0, 58, -16 },
     { 0x9B, 29, 67, ON_SCREEN, "ism_plus", "desc_67", 0, 58, -16 },
@@ -500,6 +503,13 @@ static int shown_picture(uint32_t o, int kind) {
     return a >= 0x08800000u && a < 0x0A000000u ? (int)RH(a + 4) : -1;
 }
 
+int saves_edit_saving(void);                /* saves.c: EDIT MODE's SAVE, while the icon shows */
+int saves_edit_saved(void);                 /* saves.c: EDIT MODE's SAVE, done */
+static int data_saved_k(void) {
+    for (int k = 0; k < N_CAPTIONS; k++) if (!strcmp(captions[k].name, "data_saved")) return k;
+    return N_CAPTIONS;
+}
+
 /* selectscreen.c, at the end of the text pass (after the MODE MENU's) */
 void translations_captions_draw(Cpu *c) {
     struct { uint32_t o; int k; } on[CAP_SLOTS]; int n = 0;
@@ -513,6 +523,8 @@ void translations_captions_draw(Cpu *c) {
         k = 0;
         while (k < N_CAPTIONS && (captions[k].kind != kind || captions[k].set != set || captions[k].pic != pic)) k++;
         int16_t y = (int16_t)RH(o + 22);
+        if (kind == 0x88 && set == 28 && saves_edit_saving()) { away(o + 22, 1); continue; }   /* (the box empty while the icon shows) */
+        if (k < N_CAPTIONS && pic == 14 && set == 28 && saves_edit_saved()) k = data_saved_k();
         if (k == N_CAPTIONS || !RB(o + 1)) { if (y >= AWAY / 2) away(o + 22, 0); continue; }
         on[n].o = o; on[n].k = k; n++;
     }

@@ -48,8 +48,9 @@ static void messages_off(void) {
 }
 
 /* The save warning (0.266.0; every start since 0.280.0, Dan: "it should replace the NOW LOADING"): in
- * place of the boot's NOW LOADING..., what the save icon means, in yellow, with the icon pulsing to its
- * left (saves.c, drawn over the frame: overlay.h), for two seconds (bootmsg_now_loading, below).
+ * place of the boot's NOW LOADING..., what the save icon means, in yellow, centred above the icon, which
+ * pulses in the middle of the screen (0.285.0, Dan's picture; saves.c, drawn over the frame: overlay.h),
+ * for two seconds (bootmsg_now_loading, below).
  * Skipped with Boot to the MODE MENU (Dan), and not in test runs (--frames), whose timings it would
  * move, unless A3MX_SAVE_NOTICE is set. (a3mx.cfg's save_notice_seen is still written, no longer read
  * here.) */
@@ -65,17 +66,18 @@ static const char *const notice_lines[] = {
     "WHEN YOU SEE THIS ICON",
 };
 #define NOTICE_N   (int)(sizeof notice_lines / sizeof *notice_lines)
-#define NOTICE_Y   0x68                     /* where NOW LOADING... was (task.c), one line every 12 */
+#define NOTICE_Y   0x40                     /* the first line (the 2D library's 384 x 224), one line every 12:
+                                               above the icon, with a gap (NOW LOADING... was at 0x68) */
 #define NOTICE_COLOUR 3                     /* font 0's yellow: a warning, not an error (Dan) */
 #define LOADING_TEXT 0x089FD0F0u            /* NOW LOADING... (task.c draws it on screens 0 - 4) */
-#define ICON_GAP   6                        /* between the icon and the text, on the 480 x 272 screen */
 #define ICON_H     28.0f
+#define ICON_MID_X 240.0f                   /* the icon's centre: the middle of the 480 x 272 screen */
+#define ICON_MID_Y 136.0f
 #define FADE_LEVEL 0x08E75B9Cu              /* float (fade.c) */
 static uint32_t notice_str[NOTICE_N];
 static int notice_on;                       /* this start shows it */
 static uint8_t loading_first;               /* NOW LOADING...'s first letter, while it is made empty */
 static void notice_draw(Cpu *c) {
-    int widest = 0;
     for (int i = 0; i < NOTICE_N; i++) {
         if (!notice_str[i]) {
             size_t n = strlen(notice_lines[i]) + 1;
@@ -83,21 +85,17 @@ static void notice_draw(Cpu *c) {
             if (!notice_str[i]) return;
             memcpy(HOST(notice_str[i]), notice_lines[i], n);
         }
-        int len = (int)strlen(notice_lines[i]), tr = (int)strlen(translations_text_of(notice_lines[i]));
-        if (tr > widest) widest = tr;
+        int len = (int)strlen(notice_lines[i]);
         uint32_t keep[32]; memcpy(keep, c->r, sizeof keep);
         c->r[4] = notice_str[i]; c->r[5] = 0; c->r[6] = (uint32_t)(192 - 4 * len); c->r[7] = (uint32_t)(NOTICE_Y + 12 * i); c->r[8] = NOTICE_COLOUR;
         f_0880A6CC(c);                      /* (translations.c puts it in the language, centred as the English) */
         memcpy(c->r, keep, sizeof keep);
     }
-    /* the icon left of the widest line, level with the two lines (the 2D library's 384 x 224 is the
-       screen's 480 x 272 scaled: 1.25 across, 272 / 224 down) */
-    float left = (192.0f - 4.0f * (float)widest) * 1.25f;
-    float mid = ((float)NOTICE_Y + 12.0f * (float)NOTICE_N / 2.0f + 2.0f) * 272.0f / 224.0f;
-    /* faded with the text: the screen's fade level (fade.c: 1 black, 0 clear) */
+    /* the icon in the middle of the screen, faded with the text: the screen's fade level (fade.c: 1
+       black, 0 clear) */
     float fade; uint32_t u = RW(FADE_LEVEL); memcpy(&fade, &u, 4);
     float alpha = fade < 0.0f ? 1.0f : fade > 1.0f ? 0.0f : 1.0f - fade;
-    saves_icon_place(left - ICON_GAP - ICON_H * 0.8f / 2.0f, mid, ICON_H, alpha, 2);
+    saves_icon_place(ICON_MID_X, ICON_MID_Y, ICON_H, alpha, 2);
     saves_show_loading();
 }
 static void now_loading_hidden(int hidden) {

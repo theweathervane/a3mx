@@ -188,7 +188,6 @@ void f_0880A39C(Cpu *c);
 void f_08822934(Cpu *c);
 void f_08823304(Cpu *c);
 void rt_hold_display(int frames);           /* main.c: the last frame kept on screen */
-#define EDIT_BACK_FRAMES 45                  /* the held frames on the way back to the MODE MENU (sysdata.c) */
 #define EDIT_HOLD    3                       /* frames: the screen the game draws before the next one is up */
 static int in_edit_mode(void) { return (int8_t)RB(GAME_G + 114) == MODE_EDIT; }
 
@@ -209,26 +208,56 @@ int saves_edit_check(Cpu *c, uint32_t a0, int after) {
     return 1;
 }
 
-/* around the save step 0x0883E2AC (src/core/task/fight_round.c), a0 the file object (+2 its step, +5
-   the slot, +12 the result): at its first step in EDIT MODE the slot's first record marked (as the step
-   does), the World Tour data saved, the slot's three records copied for the slot list (as a save that
-   worked leaves them), and on at once as after "Save completed." and a press (+1 6). A failure goes to
-   the log, and on as the game's failure goes (its file flag cleared). */
+/* around the save step 0x0883E2AC (src/core/task/fight_round.c), a0 the file object (+1 its step, +2
+   the save's own step, +5 the slot, +12 the result). In EDIT MODE (0.285.0, Dan: no memory stick text,
+   the icon while it saves, then "Data Saved" in the purple box until X, then back to the MODE MENU):
+     0  the slot's first record marked (as the step does), the World Tour data saved, the corner shown;
+        on to 1 with the box empty (saves_edit_saving, for translations_menu.c)
+     1  waits while the icon shows (SHOW_FRAMES), then the slot's three records copied for the slot list
+        (as a save that worked leaves them) and on to 2, the result 1 ("Data Saved": the box's caption,
+        saves_edit_saved for translations_menu.c)
+     2  the game's own: X (0x80) closes the file (+1 6); from that frame the picture on screen is held
+        and fades to black until the MODE MENU is up (sysdata_edit_back), so the background behind the
+        file screen is never seen.
+   A failure goes to the log, and on as the game's failure goes (its file flag cleared at the press). */
+enum { EDIT_IDLE, EDIT_SAVING, EDIT_SAVED };
+static int edit_phase;
+static uint64_t edit_saved_from;
+void sysdata_edit_back(void);                /* sysdata.c: the held picture fades to black, then the MODE MENU */
+int saves_edit_saved(void) { return edit_phase == EDIT_SAVED && in_edit_mode(); }
+
+/* translations_menu.c: the box kept empty while the icon shows (the game's "Saving data... Please do
+   not turn off the PSP..." is the memory stick's, and its "Save completed." comes too soon) */
+int saves_edit_saving(void) { return edit_phase == EDIT_SAVING && in_edit_mode(); }
+
 int saves_edit_save(Cpu *c, uint32_t m, int after) {
     (void)c;
-    if (after || !in_edit_mode() || (int8_t)RB(m + 2) != 0) return 0;
-    int slot = (int8_t)RB(m + 5);
-    WB(WT_RECORDS + (uint32_t)(int8_t)RB(SLOT_SETS + (uint32_t)slot * 3) * REC_SIZE, 1);
-    int ok = save_kind(KIND_WORLD_TOUR);
-    rt_hold_display(EDIT_HOLD);              /* (the slot list, not the step's "Saving data..." frame) */
-    show_until += EDIT_BACK_FRAMES;          /* (the corner up on the MODE MENU too, after the held frames: sysdata.c) */
-    WB(m + 12, ok ? 1 : 0xFF);
-    WB(m + 2, 2);
-    if (!ok) { WH(GAME_G + 10, 0); return 1; }
-    for (uint32_t k = 0; k < 3; k++)
-        memcpy(HOST(SLOT_COPY + k * REC_SIZE), HOST(WT_RECORDS + (uint32_t)(int8_t)RB(SLOT_SETS + (uint32_t)slot * 3 + k) * REC_SIZE), REC_SIZE);
-    WB(m + 1, 6);
-    return 1;
+    if (!in_edit_mode()) { edit_phase = EDIT_IDLE; return 0; }
+    int step = (int8_t)RB(m + 2);
+    if (after) {
+        if (edit_phase == EDIT_SAVED && (int8_t)RB(m + 1) == 6) { edit_phase = EDIT_IDLE; sysdata_edit_back(); }
+        return 0;
+    }
+    if (step == 0) {
+        int slot = (int8_t)RB(m + 5);
+        WB(WT_RECORDS + (uint32_t)(int8_t)RB(SLOT_SETS + (uint32_t)slot * 3) * REC_SIZE, 1);
+        int ok = save_kind(KIND_WORLD_TOUR);
+        edit_saved_from = rt_vblank_count();
+        WB(m + 12, ok ? 1 : 0xFF);
+        WB(m + 2, ok ? 1 : 2);
+        edit_phase = ok ? EDIT_SAVING : EDIT_SAVED;
+        return 1;
+    }
+    if (step == 1 && edit_phase == EDIT_SAVING) {
+        if (rt_vblank_count() < edit_saved_from + SHOW_FRAMES) return 1;
+        int slot = (int8_t)RB(m + 5);
+        for (uint32_t k = 0; k < 3; k++)
+            memcpy(HOST(SLOT_COPY + k * REC_SIZE), HOST(WT_RECORDS + (uint32_t)(int8_t)RB(SLOT_SETS + (uint32_t)slot * 3 + k) * REC_SIZE), REC_SIZE);
+        WB(m + 2, 2);
+        edit_phase = EDIT_SAVED;
+        return 1;
+    }
+    return 0;
 }
 
 /* ---------------------------------------------------------------- drawing the corner
@@ -345,8 +374,9 @@ void saves_indicator_draw(Cpu *c) {
 
 /* ---------------------------------------------------------------- the icon, as an overlay
  * The save / load icon is Dan's gold V-sign hand (0.280.0, in place of the fight's V win mark, which the
- * game uses everywhere): assets/extensions/saves/save_icon.png, beside assets/<region>, at its own
- * pixel size (16 x 20). It is drawn by the platform over each frame as it is shown (overlay.h), not by
+ * game uses everywhere): assets/extensions/saves/save_icon.png, beside assets/<region>: Dan's 16 x 16
+ * pixel art, each pixel 4 wide and 5 high (64 x 80), as he shows it (0.285.0: redone from his picture,
+ * without the stray red pixel the first one had between the fingers). It is drawn by the platform over each frame as it is shown (overlay.h), not by
  * the game, so it stays up through fades, black screens and held frames while a save or a load
  * happens. Growing a little and back once a second. Without the picture the corner shows the words. */
 #define ICON_FILE  "extensions/saves/save_icon.png"
