@@ -1022,8 +1022,10 @@ void f_088D2B5C(Cpu *c);
 
 /* The 0x09523C60 dialog loop: +8 / +10 set, then each frame its +2 step handler (0x08A07820 table)
  * with the frame's usual calls and the 0x089FE098 message, until the step is 0; 0x0880A39C,
- * 0x08822934, 0x08823304 and its +11 returned. */
-SFA_FUNC(08818094, dialog_loop_7820) {
+ * 0x08822934, 0x08823304 and its +11 returned. EDIT MODE's SAVE checks the memory stick and loads the
+ * World Tour data through it; with Enhanced saves the load is made directly, with no screens
+ * (saves_edit_check, src/extensions/saves.c). */
+SFA_FUNC_WRAPPED(08818094, dialog_loop_7820, saves_edit_check) {
     frame_alloc(c, 0x30);
     frame_keep_s(c, 40, 2);
     gaddr s2 = set_s(c, 2, 0x09523C60u);

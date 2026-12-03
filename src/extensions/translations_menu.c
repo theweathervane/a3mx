@@ -27,6 +27,7 @@ const char *translations_id(const char *id);   /* translations.c: an id's transl
 int translations_generation(void);          /* translations.c: changes with each language loaded */
 
 #define SPRITES       0x09512770u           /* the first object list: 32 of 0xC0 bytes, +0 in use, +2 kind */
+#define SPRITES2      0x09514B70u           /* the second: 16 of 0xC0 bytes, the same fields */
 #define WORDS_KIND    0x82                  /* the bar's words: +22 y, +84 picture, +86 its sprite set */
 #define PICTURE_BASE  0x18                  /* the descriptions are pictures 0x18 + n */
 #define N_DESC        20                    /* (0 - 14 the MODE MENU's, 15 - 18 NETWORK's own menu's) */
@@ -315,7 +316,7 @@ void translations_mode_menu_draw(Cpu *c) {
 
 /* ---- the ENTRY screen's words, and the ENTRY DATA view's (0.260.0) ----
  * More of the game's words that are pictures, drawn as text in a language that has their lines (ids
- * <section>.<name>_1 / _2, tools/data/pictures.txt); in English the pictures stay. The picture's object
+ * <section>.<name>_1 / _2, tools/data/pictures.txt); in English the pictures stay (those marked en, the save questions and their Yes / No, are text in English too). The picture's object
  * (the first list) is moved out of sight and the lines drawn in its place, each centred, in font 1:
  *  - the ENTRY MODE's help lines and questions ("This loads the WORLD TOUR / or the ENTRY CHARACTER
  *    DATA."): the menus' sprite set (18), kind-0x85 objects, the picture the one their animation (+28)
@@ -329,46 +330,88 @@ void translations_mode_menu_draw(Cpu *c) {
 const char *translations_id_own(const char *id);     /* translations.c: an id's line in the language, or NULL */
 
 #define CAP_TEX_W     512
-#define CAP_TEX_H     64                    /* (a slot: three lines of 16, a power of two) */
+#define CAP_TEX_H     64                    /* (a slot: four lines of 16) */
+#define CAP_LINES     4
+#define CAP_FIT_W     288                   /* a line wider than this on the grid is drawn smaller (the save boxes) */
 #define CAP_SLOTS     4
 enum { ON_GRID, ON_SCREEN };
-static const struct { uint8_t kind, set, pic, place; const char *section, *name; int8_t dx; uint8_t scale; int8_t dy; } captions[] = {
+static const struct { uint8_t kind, set, pic, place; const char *section, *name; int8_t dx; uint8_t scale; int8_t dy; uint8_t en; } captions[] = {
     { 0x85, 18, 9, ON_GRID, "entry_mode", "load", 0 }, { 0x85, 18, 10, ON_GRID, "entry_mode", "entry", 0 },
     { 0x85, 18, 11, ON_GRID, "entry_mode", "view", 0 }, { 0x85, 18, 12, ON_GRID, "entry_mode", "delete", 0 },
     { 0x85, 18, 13, ON_GRID, "entry_mode", "exit", 0 }, { 0x85, 18, 14, ON_GRID, "entry_mode", "data", 0 },
-    { 0x85, 18, 15, ON_GRID, "entry_mode", "kinds", 0 }, { 0x85, 18, 21, ON_GRID, "entry_mode", "ask_delete", 0 },
-    { 0x85, 18, 22, ON_GRID, "entry_mode", "overwrite", 0 }, { 0x85, 18, 23, ON_GRID, "entry_mode", "network", 0 },
+    { 0x85, 18, 15, ON_GRID, "entry_mode", "kinds", -7 }, { 0x85, 18, 21, ON_GRID, "entry_mode", "ask_delete", 0, 0, 0, 1 },
+    { 0x85, 18, 22, ON_GRID, "entry_mode", "overwrite", 0, 0, 0, 1 }, { 0x85, 18, 23, ON_GRID, "entry_mode", "network", 0 },
     { 0x7E, 29, 100, ON_SCREEN, "entry_data", "no_ism_plus", 0 },
     /* WORLD TOUR's LOAD DATA (from the START MENU's LOAD GAME): its help line, kind 0x8C in set 33, the
        picture at +84; the lines are left-aligned in the picture, so ours are centred 8 left of its middle,
        on the purple box */
     { 0x8C, 33, 87, ON_GRID, "world_tour_load", "choose", -8 },
+    /* The save questions and messages, Yes / No among them (0.280.0): the PSP-styled pictures of sprite
+       set 28 (kind-0x88 objects, the picture at +84), text in English too (Dan: "replace with another
+       font for both languages"), as the ENTRY MODE's two questions above */
+    { 0x88, 28, 2, ON_GRID, "save_messages", "msg_002", 0, 0, 0, 1 },
+    { 0x88, 28, 3, ON_GRID, "save_messages", "msg_003", 0, 0, 0, 1 },
+    { 0x88, 28, 4, ON_GRID, "save_messages", "msg_004", 0, 0, 0, 1 },
+    { 0x88, 28, 5, ON_GRID, "save_messages", "msg_005", 0, 0, 0, 1 },
+    { 0x88, 28, 6, ON_GRID, "save_messages", "msg_006", 0, 0, 0, 1 },
+    { 0x88, 28, 7, ON_GRID, "save_messages", "msg_007", 0, 0, 0, 1 },
+    { 0x88, 28, 8, ON_GRID, "save_messages", "msg_008", 0, 0, 0, 1 },
+    { 0x88, 28, 9, ON_GRID, "save_messages", "msg_009", 0, 0, 0, 1 },
+    /* ENTRY MODE's questions (DELETE, overwrite) put the same Yes / No up in the second object list */
+    { 0x7D, 28, 8, ON_GRID, "save_messages", "msg_008", 0, 0, 0, 1 },
+    { 0x7D, 28, 9, ON_GRID, "save_messages", "msg_009", 0, 0, 0, 1 },
+    { 0x88, 28, 14, ON_GRID, "save_messages", "msg_014", 0, 0, 0, 1 },
+    { 0x88, 28, 15, ON_GRID, "save_messages", "msg_015", 0, 0, 0, 1 },
+    { 0x88, 28, 17, ON_GRID, "save_messages", "msg_017", 0, 0, 0, 1 },
+    { 0x88, 28, 18, ON_GRID, "save_messages", "msg_018", 0, 0, 0, 1 },
+    { 0x88, 28, 20, ON_GRID, "save_messages", "msg_020", 0, 0, 0, 1 },
+    { 0x88, 28, 21, ON_GRID, "save_messages", "msg_021", 0, 0, 0, 1 },
+    { 0x88, 28, 22, ON_GRID, "save_messages", "msg_022", 0, 0, 0, 1 },
+    { 0x88, 28, 23, ON_GRID, "save_messages", "msg_023", 0, 0, 0, 1 },
+    { 0x88, 28, 24, ON_GRID, "save_messages", "msg_024", 0, 0, 0, 1 },
+    { 0x88, 28, 25, ON_GRID, "save_messages", "msg_025", 0, 0, 0, 1 },
+    { 0x88, 28, 37, ON_GRID, "save_messages", "msg_037", 0, 0, 0, 1 },
+    { 0x88, 28, 39, ON_GRID, "save_messages", "msg_039", 0, 0, 0, 1 },
+    { 0x88, 28, 45, ON_GRID, "save_messages", "msg_045", 0, 0, 0, 1 },
+    { 0x88, 28, 47, ON_GRID, "save_messages", "msg_047", 0, 0, 0, 1 },
+    { 0x88, 28, 49, ON_GRID, "save_messages", "msg_049", 0, 0, 0, 1 },
+    { 0x88, 28, 64, ON_GRID, "save_messages", "msg_064", 0, 0, 0, 1 },
+    { 0x88, 28, 65, ON_GRID, "save_messages", "msg_065", 0, 0, 0, 1 },
+    { 0x88, 28, 66, ON_GRID, "save_messages", "msg_066", 0, 0, 0, 1 },
+    { 0x88, 28, 67, ON_GRID, "save_messages", "msg_067", 0, 0, 0, 1 },
+    { 0x88, 28, 71, ON_GRID, "save_messages", "msg_071", 0, 0, 0, 1 },
+    { 0x88, 28, 72, ON_GRID, "save_messages", "msg_072", 0, 0, 0, 1 },
+    { 0x88, 28, 73, ON_GRID, "save_messages", "msg_073", 0, 0, 0, 1 },
+    { 0x88, 28, 74, ON_GRID, "save_messages", "msg_074", 0, 0, 0, 1 },
+    { 0x88, 28, 75, ON_GRID, "save_messages", "msg_075", 0, 0, 0, 1 },
+    { 0x88, 28, 76, ON_GRID, "save_messages", "msg_076", 0, 0, 0, 1 },
+    { 0x88, 28, 81, ON_GRID, "save_messages", "msg_081", 0, 0, 0, 1 },
     /* EDIT MODE's ISM PLUS descriptions (kind-0x9B objects, the picture at +84): three lines, small */
-    { 0x9B, 29, 66, ON_SCREEN, "ism_plus", "desc_66", 0, 58, -12 },
-    { 0x9B, 29, 67, ON_SCREEN, "ism_plus", "desc_67", 0, 58, -12 },
-    { 0x9B, 29, 68, ON_SCREEN, "ism_plus", "desc_68", 0, 58, -12 },
-    { 0x9B, 29, 69, ON_SCREEN, "ism_plus", "desc_69", 0, 58, -12 },
-    { 0x9B, 29, 70, ON_SCREEN, "ism_plus", "desc_70", 0, 58, -12 },
-    { 0x9B, 29, 71, ON_SCREEN, "ism_plus", "desc_71", 0, 58, -12 },
-    { 0x9B, 29, 72, ON_SCREEN, "ism_plus", "desc_72", 0, 58, -12 },
-    { 0x9B, 29, 73, ON_SCREEN, "ism_plus", "desc_73", 0, 58, -12 },
-    { 0x9B, 29, 74, ON_SCREEN, "ism_plus", "desc_74", 0, 58, -12 },
-    { 0x9B, 29, 75, ON_SCREEN, "ism_plus", "desc_75", 0, 58, -12 },
-    { 0x9B, 29, 76, ON_SCREEN, "ism_plus", "desc_76", 0, 58, -12 },
-    { 0x9B, 29, 77, ON_SCREEN, "ism_plus", "desc_77", 0, 58, -12 },
-    { 0x9B, 29, 78, ON_SCREEN, "ism_plus", "desc_78", 0, 58, -12 },
-    { 0x9B, 29, 79, ON_SCREEN, "ism_plus", "desc_79", 0, 58, -12 },
-    { 0x9B, 29, 80, ON_SCREEN, "ism_plus", "desc_80", 0, 58, -12 },
-    { 0x9B, 29, 81, ON_SCREEN, "ism_plus", "desc_81", 0, 58, -12 },
-    { 0x9B, 29, 82, ON_SCREEN, "ism_plus", "desc_82", 0, 58, -12 },
-    { 0x9B, 29, 83, ON_SCREEN, "ism_plus", "desc_83", 0, 58, -12 },
-    { 0x9B, 29, 84, ON_SCREEN, "ism_plus", "desc_84", 0, 58, -12 },
-    { 0x9B, 29, 85, ON_SCREEN, "ism_plus", "desc_85", 0, 58, -12 },
-    { 0x9B, 29, 86, ON_SCREEN, "ism_plus", "desc_86", 0, 58, -12 },
-    { 0x9B, 29, 87, ON_SCREEN, "ism_plus", "desc_87", 0, 58, -12 },
-    { 0x9B, 29, 88, ON_SCREEN, "ism_plus", "desc_88", 0, 58, -12 },
-    { 0x9B, 29, 89, ON_SCREEN, "ism_plus", "desc_89", 0, 58, -12 },
-    { 0x9B, 29, 90, ON_SCREEN, "ism_plus", "desc_90", 0, 58, -12 },
+    { 0x9B, 29, 66, ON_SCREEN, "ism_plus", "desc_66", 0, 58, -16 },
+    { 0x9B, 29, 67, ON_SCREEN, "ism_plus", "desc_67", 0, 58, -16 },
+    { 0x9B, 29, 68, ON_SCREEN, "ism_plus", "desc_68", 0, 58, -16 },
+    { 0x9B, 29, 69, ON_SCREEN, "ism_plus", "desc_69", 0, 58, -16 },
+    { 0x9B, 29, 70, ON_SCREEN, "ism_plus", "desc_70", 0, 58, -16 },
+    { 0x9B, 29, 71, ON_SCREEN, "ism_plus", "desc_71", 0, 58, -16 },
+    { 0x9B, 29, 72, ON_SCREEN, "ism_plus", "desc_72", 0, 58, -16 },
+    { 0x9B, 29, 73, ON_SCREEN, "ism_plus", "desc_73", 0, 58, -16 },
+    { 0x9B, 29, 74, ON_SCREEN, "ism_plus", "desc_74", 0, 58, -16 },
+    { 0x9B, 29, 75, ON_SCREEN, "ism_plus", "desc_75", 0, 58, -16 },
+    { 0x9B, 29, 76, ON_SCREEN, "ism_plus", "desc_76", 0, 58, -16 },
+    { 0x9B, 29, 77, ON_SCREEN, "ism_plus", "desc_77", 0, 58, -16 },
+    { 0x9B, 29, 78, ON_SCREEN, "ism_plus", "desc_78", 0, 58, -16 },
+    { 0x9B, 29, 79, ON_SCREEN, "ism_plus", "desc_79", 0, 58, -16 },
+    { 0x9B, 29, 80, ON_SCREEN, "ism_plus", "desc_80", 0, 58, -16 },
+    { 0x9B, 29, 81, ON_SCREEN, "ism_plus", "desc_81", 0, 58, -16 },
+    { 0x9B, 29, 82, ON_SCREEN, "ism_plus", "desc_82", 0, 58, -16 },
+    { 0x9B, 29, 83, ON_SCREEN, "ism_plus", "desc_83", 0, 58, -16 },
+    { 0x9B, 29, 84, ON_SCREEN, "ism_plus", "desc_84", 0, 58, -16 },
+    { 0x9B, 29, 85, ON_SCREEN, "ism_plus", "desc_85", 0, 58, -16 },
+    { 0x9B, 29, 86, ON_SCREEN, "ism_plus", "desc_86", 0, 58, -16 },
+    { 0x9B, 29, 87, ON_SCREEN, "ism_plus", "desc_87", 0, 58, -16 },
+    { 0x9B, 29, 88, ON_SCREEN, "ism_plus", "desc_88", 0, 58, -16 },
+    { 0x9B, 29, 89, ON_SCREEN, "ism_plus", "desc_89", 0, 58, -16 },
+    { 0x9B, 29, 90, ON_SCREEN, "ism_plus", "desc_90", 0, 58, -16 },
 };
 #define N_CAPTIONS (int)(sizeof captions / sizeof *captions)
 #define SCREEN_SCALE  0.8f                  /* (ON_SCREEN: the picture's letters are smaller than font 1's) */
@@ -403,16 +446,16 @@ static uint16_t cap_fill(int k, int y) {
 /* caption k's lines in the language into slot s; 0 if the language hasn't its first */
 static int cap_make(int s, int k) {
     char id[64];
-    const char *line[3] = { 0, 0, 0 };
-    for (int j = 0; j < 3; j++) {
+    const char *line[CAP_LINES] = { 0 };
+    for (int j = 0; j < CAP_LINES; j++) {
         snprintf(id, sizeof id, "%s.%s_%d", captions[k].section, captions[k].name, j + 1);
-        line[j] = translations_id_own(id);
+        line[j] = captions[k].en ? translations_id(id) : translations_id_own(id);   /* (en: the English as text too) */
     }
     if (!line[0]) return 0;
     uint32_t base = cap_tex + (uint32_t)(s * CAP_TEX_W * CAP_TEX_H * 2);
     memset(HOST(base), 0, CAP_TEX_W * CAP_TEX_H * 2);
     slot[s].width = 0; slot[s].lines = 1;
-    while (slot[s].lines < 3 && line[slot[s].lines] && line[slot[s].lines][0]) slot[s].lines++;
+    while (slot[s].lines < CAP_LINES && line[slot[s].lines] && line[slot[s].lines][0]) slot[s].lines++;
     for (int j = 0; j < slot[s].lines; j++) {                /* the longest line: each centred on it */
         int len = (int)strlen(line[j]);
         if (len > CAP_TEX_W / GLYPH_W) len = CAP_TEX_W / GLYPH_W;
@@ -460,8 +503,8 @@ static int shown_picture(uint32_t o, int kind) {
 /* selectscreen.c, at the end of the text pass (after the MODE MENU's) */
 void translations_captions_draw(Cpu *c) {
     struct { uint32_t o; int k; } on[CAP_SLOTS]; int n = 0;
-    for (uint32_t i = 0; i < 32 && n < CAP_SLOTS; i++) {
-        uint32_t o = SPRITES + 0xC0u * i;
+    for (uint32_t i = 0; i < 32 + 16 && n < CAP_SLOTS; i++) {   /* the first object list, then the second */
+        uint32_t o = i < 32 ? SPRITES + 0xC0u * i : SPRITES2 + 0xC0u * (i - 32);
         if (!RB(o)) continue;
         int kind = RB(o + 2), set = (int)RH(o + 86), k = 0;
         while (k < N_CAPTIONS && (captions[k].kind != kind || captions[k].set != set)) k++;
@@ -498,7 +541,10 @@ void translations_captions_draw(Cpu *c) {
             c->r[4] = cap_list; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
             drawn = 1;
         }
-        if (captions[k].place == ON_GRID) cap_quad(c, j, (float)(x - ax + cols * 8 + captions[k].dx), (float)(240 - y - ay + rows * 8), 1.0f);
+        if (captions[k].place == ON_GRID) {
+            float fit = slot[j].width * GLYPH_W > CAP_FIT_W ? (float)CAP_FIT_W / (float)(slot[j].width * GLYPH_W) : 1.0f;
+            cap_quad(c, j, (float)(x - ax + cols * 8 + captions[k].dx), (float)(240 - y - ay + rows * 8), fit);
+        }
         else {
             float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
             float px = (float)(x - ax - 5 + cols * 8), py = (float)(y - ay - 50 + rows * 8 + captions[k].dy);   /* (where its letters sit) */

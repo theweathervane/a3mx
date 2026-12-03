@@ -10104,8 +10104,10 @@ void f_08818680(Cpu *c);
  * the 0x354-byte records at 0x09517E38) and starts the load (0x08818658); 1 polls it
  * (0x08818680 into +12): failed steps on, done copies the three records of the set into
  * 0x09524AF0 and steps on; 2 waits for the 0x80 press to clear the 0x08E75910 +10 flag (on a
- * failure) or close (+1 6). A 0x40 frame keeping s0 / s1. */
-SFA_FUNC(0883E2AC, card_load_steps) {
+ * failure) or close (+1 6). A 0x40 frame keeping s0 / s1. EDIT MODE's save of the World Tour data;
+ * with Enhanced saves it is made at once, with no "Saving data..." / "Save completed." screens
+ * (saves_edit_save, src/extensions/saves.c). */
+SFA_FUNC_WRAPPED(0883E2AC, card_load_steps, saves_edit_save) {
     gaddr sp = frame_alloc(c, 0x40);
     *W(sp + 44) = c->r[16];
     uint32_t m = ARG(0);

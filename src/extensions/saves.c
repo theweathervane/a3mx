@@ -14,9 +14,11 @@
  * language, AUTO SAVE). No memory stick, no questions, no frames of their own. What the callers read
  * afterwards is set as a finished save or load would leave it.
  *
- * While a save or a load happens, the bottom right corner says so (saves_indicator_draw, called after
- * the text pass by selectscreen.c): the fight's V win mark, growing a little and back once a second,
- * for at least half a second (the words SAVING... / LOADING... instead if the picture can't be read).
+ * While a save or a load happens, the bottom right corner says so for at least half a second: Dan's
+ * save icon, growing a little and back once a second, drawn over the frame as it is shown (overlay.h,
+ * the end of this file), so it stays up through fades and held frames; the words SAVING... /
+ * LOADING... instead if the picture can't be read (saves_indicator_draw, after the text pass by
+ * selectscreen.c).
  *
  * Not here: the EDIT MODE file screens' own loops (0x08818094, 0x088186F8): they still run as the
  * game's, kept off screen by sysdata.c. PSP original (--no-extensions, or --features -saves) is the game's own flow throughout.
@@ -24,6 +26,7 @@
 #include "rt.h"
 #include "ext_features.h"
 #include "png_decode.h"
+#include "overlay.h"
 #include <string.h>
 #include <stdio.h>
 #include <math.h>
@@ -68,8 +71,10 @@ enum { SHOW_NONE, SHOW_SAVING, SHOW_LOADING };
 #define MENU_SETUP_FRAMES 25
 static int show_what;
 static uint64_t show_from, show_until;
+static void overlay_start(void);
 static void show(int what) {
     uint64_t now = rt_vblank_count();
+    overlay_start();
     if (show_what != what || now > show_until) show_from = now;
     show_what = what;
     show_until = now + SHOW_FRAMES;
@@ -80,6 +85,8 @@ void saves_show_loading_on_menu(int after) { show(SHOW_LOADING); show_until += (
 /* sysdata.c: again as the MODE MENU is set up; it fades in for about 20 frames first, so the corner
    is given those too, and is up on the menu itself for its half second */
 void saves_show_saving(void) { show(SHOW_SAVING); show_until += MENU_SETUP_FRAMES; }
+void saves_show_saving_soon(void) { show(SHOW_SAVING); }
+void saves_show_end(void) { show_what = SHOW_NONE; }       /* bootmsg.c: the warning's icon gone with it */   /* sysdata.c: a save about to happen, on the way back */
 int rt_save_notice_seen;                                  /* a3mx.cfg save_notice_seen (settings.c) */
 
 /* ---------------------------------------------------------------- a save */
@@ -163,6 +170,67 @@ int saves_save_task(Cpu *c, uint32_t saving, int after) {
     return 1;
 }
 
+/* ---------------------------------------------------------------- EDIT MODE's SAVE
+ * EDIT MODE's SAVE card (the game's mode 14) runs a file object of its own (steps from 0x08A123F0): the
+ * memory stick checked and the World Tour data loaded through the dialog loop 0x08818094 ("Checking
+ * Memory Stick Duo..." / "Loading data..."), the slot list and its Yes / No (0x0883EE34), then the save
+ * (0x0883E2AC: "Saving data...", "Save completed." until a press). Here the load and the save are made
+ * directly (Dan, 2026-12-02: the transition seamless): the slot list follows the edit screen at once, and
+ * after Yes the corner shows the save while the game goes on as after "Save completed.". PSP original
+ * keeps every screen. */
+#define GAME_G       0x08E75910u    /* +10 the file flag (cleared: no card), +114 the mode */
+#define MODE_EDIT    14
+#define WT_RECORDS   0x09517E38u    /* the World Tour data's characters, 0x354 bytes each */
+#define REC_SIZE     0x354u
+#define SLOT_SETS    0x08A123D8u    /* a slot's three records, by the slot (+5) */
+#define SLOT_COPY    0x09524AF0u    /* the slot's three records, as the slot list shows them */
+void f_0880A39C(Cpu *c);
+void f_08822934(Cpu *c);
+void f_08823304(Cpu *c);
+void rt_hold_display(int frames);           /* main.c: the last frame kept on screen */
+#define EDIT_BACK_FRAMES 45                  /* the held frames on the way back to the MODE MENU (sysdata.c) */
+#define EDIT_HOLD    3                       /* frames: the screen the game draws before the next one is up */
+static int in_edit_mode(void) { return (int8_t)RB(GAME_G + 114) == MODE_EDIT; }
+
+/* around the dialog loop 0x08818094 (src/core/save/dialog.c): in EDIT MODE the World Tour data loaded
+   now, the loop's end calls made as it makes them, and its answer 0 (go on to the slot list) */
+int saves_edit_check(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    if (after || !in_edit_mode()) return 0;
+    if (load_kind(c, KIND_WORLD_TOUR) != 1) return 0;   /* (the game's own, as on the PSP) */
+    WB(JOB + 2, 0); WB(JOB + 11, 0);
+    rt_hold_display(EDIT_HOLD);              /* (the edit screen until the slot list is drawn) */
+    uint32_t keep[32], f12 = c->f[12]; memcpy(keep, c->r, sizeof keep);
+    c->r[31] = 0x08818150u; f_0880A39C(c);
+    c->r[31] = 0x08818158u; f_08822934(c);
+    c->r[31] = 0x08818160u; f_08823304(c);
+    memcpy(c->r, keep, sizeof keep); c->f[12] = f12;
+    c->r[2] = 0;
+    return 1;
+}
+
+/* around the save step 0x0883E2AC (src/core/task/fight_round.c), a0 the file object (+2 its step, +5
+   the slot, +12 the result): at its first step in EDIT MODE the slot's first record marked (as the step
+   does), the World Tour data saved, the slot's three records copied for the slot list (as a save that
+   worked leaves them), and on at once as after "Save completed." and a press (+1 6). A failure goes to
+   the log, and on as the game's failure goes (its file flag cleared). */
+int saves_edit_save(Cpu *c, uint32_t m, int after) {
+    (void)c;
+    if (after || !in_edit_mode() || (int8_t)RB(m + 2) != 0) return 0;
+    int slot = (int8_t)RB(m + 5);
+    WB(WT_RECORDS + (uint32_t)(int8_t)RB(SLOT_SETS + (uint32_t)slot * 3) * REC_SIZE, 1);
+    int ok = save_kind(KIND_WORLD_TOUR);
+    rt_hold_display(EDIT_HOLD);              /* (the slot list, not the step's "Saving data..." frame) */
+    show_until += EDIT_BACK_FRAMES;          /* (the corner up on the MODE MENU too, after the held frames: sysdata.c) */
+    WB(m + 12, ok ? 1 : 0xFF);
+    WB(m + 2, 2);
+    if (!ok) { WH(GAME_G + 10, 0); return 1; }
+    for (uint32_t k = 0; k < 3; k++)
+        memcpy(HOST(SLOT_COPY + k * REC_SIZE), HOST(WT_RECORDS + (uint32_t)(int8_t)RB(SLOT_SETS + (uint32_t)slot * 3 + k) * REC_SIZE), REC_SIZE);
+    WB(m + 1, 6);
+    return 1;
+}
+
 /* ---------------------------------------------------------------- drawing the corner
  * Textured quads through the game's 2D library, as padicons.c draws the MODE MENU's: our 16-bit
  * texture on page 0x3B only while drawing, layer 22. The words are in the game's own font (font 1, as
@@ -182,25 +250,10 @@ int translations_generation(void);
 #define GLYPH_H    16
 #define FONT_SET_H 144                       /* font 1's sheet: a colour set every 144 rows; colour 9's shapes */
 #define FONT1_Y    32
-#define WORD_MAX   ((ICON_U) / GLYPH_W)      /* letters a word can have */
-#define ICON       32                        /* the icon: up to 32 x 32 at u 192, v 0 */
-#define ICON_U     192
+#define WORD_MAX   (TEX_W / GLYPH_W)         /* letters a word can have */
 #define EDGE       4                         /* from the bottom right, in the 2D library's units */
 #define GRID_W     384
 #define GRID_H     224
-#define PULSE      0.15f                     /* the icon grows and shrinks by this much, once a second */
-
-/* The icon: the fight's V win mark (Dan's choice), from the extracted game graphics. The HUD draws it
-   from its shared texture page (texture 0 of the list at 0x08A04D40, the cell 0xBE of picture 0xCE in
-   list 9: u 224, v 176), which the fight loads from pit_u.pac's texture 4 (16-bit, 32-byte header,
-   unswizzled): screens/pit/textures/04_texture_10000100.png. Without it the corner shows the words. */
-#define ICON_STEM  "pit_u"
-#define ICON_FILE  "04_texture_10000100.png"
-#define ICON_X     224
-#define ICON_Y     176
-#define ICON_W     16
-#define ICON_H     16
-#define ICON_SHOWN 24                        /* drawn this size (before the pulse) */
 
 static const char *const words[] = { "SAVING...", "LOADING..." };   /* without the icon, by SHOW_ - 1, v = GLYPH_H * i */
 static int word_w[2];
@@ -222,7 +275,7 @@ static int word(uint32_t m, const char *english, int v) {
     const char *w = translations_text_of(english);
     int n = (int)strlen(w);
     if (n > WORD_MAX) n = WORD_MAX;
-    for (int y = 0; y < GLYPH_H; y++) for (int u = 0; u < ICON_U; u++) texel(m, u, v + y, 0);
+    for (int y = 0; y < GLYPH_H; y++) for (int u = 0; u < TEX_W; u++) texel(m, u, v + y, 0);
     int drawn = 0;
     for (int i = 0; i < n; i++) for (int y = 0; y < GLYPH_H; y++) for (int x = 0; x < GLYPH_W; x++) {
         uint16_t p = font1((unsigned char)w[i], x, y);
@@ -234,35 +287,13 @@ static int word(uint32_t m, const char *english, int v) {
     return drawn ? n * GLYPH_W : 0;
 }
 
-extern char rt_assets_root[1024];
-int asset_index_folder(const char *root, const char *stem, char *out, size_t outn);
-/* the V from the extracted graphics into the texture at ICON_U, 0: 1 when it is there */
-static int icon(uint32_t m) {
-    const char *stem = ICON_STEM;
-    if (!rt_assets_root[0]) return 0;
-    char folder[1100], path[1300], err[128];
-    if (asset_index_folder(rt_assets_root, stem, folder, sizeof folder) != 0) return 0;
-    snprintf(path, sizeof path, "%s/textures/%s", folder, ICON_FILE);
-    PngImage img;
-    if (png_decode_file(path, &img, err, sizeof err) != 0) { rt_log("saves: the V: %s: %s", path, err); return 0; }
-    int ok = img.w >= ICON_X + ICON_W && img.h >= ICON_Y + ICON_H && ICON_W <= ICON && ICON_H <= ICON;
-    for (int y = 0; ok && y < ICON_H; y++) for (int x = 0; x < ICON_W; x++) {
-        const uint8_t *p = img.rgba + ((ICON_Y + y) * img.w + ICON_X + x) * 4;
-        texel(m, ICON_U + x, y, p[3] >= 128 ? c5551((uint32_t)p[0] << 16 | (uint32_t)p[1] << 8 | p[2]) : 0);
-    }
-    png_free(&img);
-    return ok;
-}
-
 static uint32_t tex, desc, list, prim;
-static int have_icon, words_for = -1;        /* the language generation the words were made in */
+static int words_for = -1;        /* the language generation the words were made in */
 static int make(void) {
     if (!tex) {
         uint32_t m = rt_alloc_ext(TEX_W * TEX_H * 2 + 0x100, 256, "save corner");
         if (!m) return 0;
         memset(HOST(m), 0, TEX_W * TEX_H * 2);
-        have_icon = icon(m);
-        if (!have_icon) rt_log("saves: no V for the corner: the words instead");
         tex = m;
         desc = m + TEX_W * TEX_H * 2;
         list = desc + 0x48; prim = list + 0x18;
@@ -297,7 +328,7 @@ static void quad(Cpu *c, int x0, int y0, int dw, int dh, int u0, int v0, int w, 
 
 /* selectscreen.c, after the text pass, every frame: the corner while a save or a load is showing */
 void saves_indicator_draw(Cpu *c) {
-    if (!saves_showing() || !make()) return;
+    if (rt_overlay_has_picture() || !saves_showing() || !make()) return;   /* the icon: the overlay, below */
     uint32_t keep_r[32], keep_f12 = c->f[12]; memcpy(keep_r, c->r, sizeof keep_r);
     uint32_t e = PAGES + 0x18u * OUR_PAGE, keep_page[6];
     for (int i = 0; i < 6; i++) keep_page[i] = RW(e + 4u * (uint32_t)i);
@@ -305,17 +336,62 @@ void saves_indicator_draw(Cpu *c) {
     c->r[4] = list; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
     int right = (int)((GRID_W - EDGE) * sx + ox + 0.5f), bottom = (int)((GRID_H - EDGE) * sy + oy + 0.5f);   /* the 2D library's 384 x 224, as padicons.c */
-    if (have_icon) {                         /* the V alone (Dan), growing a little and back once a second */
-        float t = (float)(rt_vblank_count() - show_from) / 60.0f;
-        float s = 1.0f + PULSE * 0.5f * (1.0f - cosf(t * 6.2831853f));   /* from its own size, never smaller */
-        int dw = (int)(ICON_SHOWN * s + 0.5f), dh = (int)(ICON_SHOWN * s + 0.5f);
-        int cx = right - ICON_SHOWN * 2 / 3, cy = bottom - ICON_SHOWN * 2 / 3;   /* room for it to grow */
-        quad(c, cx - dw / 2, cy - dh / 2, dw, dh, ICON_U, 0, ICON_W, ICON_H);
-    } else {
-        int i = show_what - 1, ww = word_w[i];
-        quad(c, right - ww, bottom - GLYPH_H, ww, GLYPH_H, 0, GLYPH_H * i, ww, GLYPH_H);
-    }
+    int i = show_what - 1, ww = word_w[i];
+    quad(c, right - ww, bottom - GLYPH_H, ww, GLYPH_H, 0, GLYPH_H * i, ww, GLYPH_H);
     c->r[4] = TEXT_TEXTURES; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     for (int k = 0; k < 6; k++) WW(e + 4u * (uint32_t)k, keep_page[k]);
     memcpy(c->r, keep_r, sizeof keep_r); c->f[12] = keep_f12;
+}
+
+/* ---------------------------------------------------------------- the icon, as an overlay
+ * The save / load icon is Dan's gold V-sign hand (0.280.0, in place of the fight's V win mark, which the
+ * game uses everywhere): assets/extensions/saves/save_icon.png, beside assets/<region>, at its own
+ * pixel size (16 x 20). It is drawn by the platform over each frame as it is shown (overlay.h), not by
+ * the game, so it stays up through fades, black screens and held frames while a save or a load
+ * happens. Growing a little and back once a second. Without the picture the corner shows the words. */
+#define ICON_FILE  "extensions/saves/save_icon.png"
+#define ICON_SIZE  28.0f                     /* its height on the 480 x 272 screen, before the pulse */
+#define ICON_PULSE 0.15f                     /* it grows by this much and back, once a second */
+#define ICON_X     (480.0f - 17.0f)          /* its centre, bottom right, with room to grow */
+#define ICON_Y     (272.0f - 18.0f)
+extern char rt_assets_root[1024];
+
+static float place_x, place_y, place_size, place_alpha;   /* saves_icon_place: elsewhere for a while (bootmsg.c) */
+static uint64_t place_until;
+
+static int overlay_state(RtOverlay *o) {
+    if (!FEATURE(SAVES) || !saves_showing()) return 0;
+    float t = (float)(rt_vblank_count() - show_from) / 60.0f;
+    float s = 1.0f + ICON_PULSE * 0.5f * (1.0f - cosf(t * 6.2831853f));   /* from its own size, never smaller */
+    int placed = rt_vblank_count() <= place_until;
+    o->x = placed ? place_x : ICON_X;
+    o->y = placed ? place_y : ICON_Y;
+    o->size = (placed ? place_size : ICON_SIZE) * s;
+    o->alpha = placed ? place_alpha : 1.0f;
+    return 1;
+}
+
+static void overlay_start(void) {
+    static int tried;
+    if (tried || !rt_assets_root[0]) return;
+    tried = 1;
+    char base[1024], path[1200], err[128];
+    snprintf(base, sizeof base, "%s", rt_assets_root);
+    char *slash = strrchr(base, '/'), *back = strrchr(base, '\\');
+    if (back > slash) slash = back;
+    if (!slash) return;
+    *slash = 0;                                                       /* assets/ */
+    snprintf(path, sizeof path, "%s/%s", base, ICON_FILE);
+    PngImage img;
+    if (png_decode_file(path, &img, err, sizeof err) != 0) { rt_log("saves: no icon (%s: %s): the words instead", path, err); return; }
+    rt_overlay_picture(img.rgba, img.w, img.h);
+    png_free(&img);
+    rt_overlay_source(overlay_state);
+}
+
+/* bootmsg.c: the icon at X, Y (its centre on the 480 x 272 screen), SIZE high, ALPHA solid, for FRAMES */
+void saves_icon_place(float x, float y, float size, float alpha, int frames) {
+    overlay_start();
+    place_x = x; place_y = y; place_size = size; place_alpha = alpha;
+    place_until = rt_vblank_count() + (uint64_t)frames;
 }

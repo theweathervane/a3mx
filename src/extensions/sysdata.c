@@ -119,13 +119,40 @@ static void boot_load_done(void) {
     if (RH(GAME + 2) == BOOT_STATE && RB(SAVE_RESULT) == LOAD_OK && (int16_t)RH(GAME + 0xE) > 1) WH(GAME + 0xE, 1);
     if ((long)rt_vblank_count() > loaded_at + 10) boot_loads = 2;
 }
+/* EDIT MODE back to the MODE MENU (QUIT MODE? YES, or after its SAVE): the game restarts the MODE MENU
+ * task (GAME +0 the task's screen: 1 the mode's, 0 starting, 2 the menu; +2 its step), with about 20
+ * black frames and a fade in first. Those are held (the last picture stays up, paced while the confirm
+ * sound plays) until the menu is up, so it follows at once (Dan, 2026-12-02: the transition seamless).
+ * OPTION MODE and the other modes come back through sysdata_back_from_mode. */
+#define MODE_EDIT       14
+#define SCREEN_MODE     1                   /* GAME +0: in a mode */
+#define SCREEN_STARTING 0
+#define SCREEN_MENU     2
+#define EDIT_FADE_FRAMES 30
+#define STEP_LEAVING    6                   /* GAME +2 in a mode: on the way out */
+void rt_hold_display_fade(int frames);     /* main.c */
+static void edit_back_seamless(void) {
+    static int was = -1, was_step = -1, holding;
+    int screen = RH(GAME), step = RH(GAME + 2), mode = (int8_t)RB(GAME + 0x72);
+    /* from the step that leaves (6), a frame before the task restarts: that frame already draws the edit
+       screen as it starts again (STATUS EDIT lit) into the picture that would be kept */
+    int leaving = screen == SCREEN_MODE && step == STEP_LEAVING && was_step != STEP_LEAVING;
+    if (mode == MODE_EDIT && !holding && (leaving || (was == SCREEN_MODE && screen == SCREEN_STARTING))) {
+        /* the last picture (EXIT still lit) fades out as the other modes' do, then the MODE MENU (Dan,
+           2026-12-02: no frame of the edit screen with STATUS EDIT lit again) */
+        rt_hold_display_paced(600); rt_hold_display_fade(EDIT_FADE_FRAMES); holding = 1;
+    }
+    if (holding && screen == SCREEN_MENU && RH(GAME + 2) >= 1 && (int8_t)RB(GAME + 0x5D) == 0) { holding = 0; rt_hold_display_set(3); }
+    if (holding && screen == SCREEN_MODE && step != STEP_LEAVING) { holding = 0; rt_hold_display_set(0); }   /* (left some other way) */
+    was = screen; was_step = step;
+}
 void widescreen_frame(void);               /* widescreen.c */
 void cheats_unlocks_frame(int ready);      /* cheats_unlocks.c: the cheats, and the unlocks once READY */
 void sysdata_frame(void) {              /* once a frame, while any feature is on: each part by its own (ext_features.h) */
     extern int rt_widescreen;
     if (FEATURE(WIDESCREEN)) widescreen_frame(); else rt_widescreen = 0;   /* (a saved WIDE NATIVE is not used) */
     if (FEATURE(MENUS)) exsetting_frame();
-    if (FEATURE(SAVES)) { boot_load_done(); hide_load_save(); }
+    if (FEATURE(SAVES)) { boot_load_done(); hide_load_save(); edit_back_seamless(); }
     /* from a moment after the system data is in. Unlocks without Silent saves: the game may have no
        save to load at all (an empty memory stick), so then from 15 seconds in */
     int ready = loaded_at >= 0 && (long)rt_vblank_count() >= loaded_at + 30;
@@ -223,6 +250,9 @@ int sysdata_back_from_mode(Cpu *c, uint32_t t, int after) {
         /* the frames from the mode's fade to the MODE MENU's first are held (the last picture stays up,
            paced only while the back / cancel sound plays: main.c), so the MODE MENU follows at once */
         if (!sysdata_save_questions && (st == 0 || st == 4)) { rt_hold_display_paced(600); holding = 1; }
+        /* the save is on its way (state 0 saves once the fade is over): the icon from the black screen
+           on, over the held frames (overlay.h), so it covers the whole way back (Dan, 2026-12-02) */
+        if (!sysdata_save_questions && st == 0) { void saves_show_saving_soon(void); saves_show_saving_soon(); }
         if (st <= 2) save_pictures_off();
         if (st == 2 && (int16_t)RH(t + 0x10) > SHOWN_FRAMES) WH(t + 0x10, SHOWN_FRAMES);   /* "Auto-save completed.": the corner's time */
         if (st == 2 && silent_fail && (int16_t)RH(t + 0x10) <= 1) {   /* as Yes: state 4, the fade */

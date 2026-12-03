@@ -199,7 +199,7 @@ touches nothing the hashes cover.
 | `option_tour` | every OPTION MODE submenu with the extensions | the option screens and our additions | 6 min |
 | `option_tour_original` | the same with `--no-extensions` | the game's own option screens | 5 min |
 | `screen_setting` | SCREEN SETTING's rows, VSYNC and FRAME TIMING included | our rows behave as the game's do | 3 min |
-| `save_load` | SAVE LOAD: DELETE, IMPORT and EXPORT | the direct save path (saves.c) | 4 min |
+| `save_load` | SAVE LOAD: IMPORT and EXPORT | the direct save path (saves.c) | 4 min |
 | `pause_config`, `pause_config_original`, `pause_config_players` | the pause menu's BUTTON CONFIG, with and without extensions, for players 2 and 3 | per-player button config | 5 min each |
 | `wide_fight` | Arcade's first fight, WIDE NATIVE off and on (`wide`) | widescreen changes nothing about the fight | 7 min |
 | `wide_walls` | Free Battle, WIDE NATIVE off and on (`wide`), Blanka against Blanka, player 1 at the left wall then walking right | a fighter at the wall plays the same while drawn into the left margin (the cell drawers' left limit; the drawing by eye) | 7 min |

@@ -1405,7 +1405,7 @@ SFA_FUNC(088BABFC, game_option_restart)         { FRAME(0x20, (c->r[31] = 0x088B
 SFA_FUNC(088BAC18, game_option_pulse)           { pulse(ARG(0)); }
 SFA_FUNC(088BAC84, game_option_item_start)      { item_start(ARG(0)); }
 SFA_FUNC(088BAF94, game_option_kind9_start)     { kind9_start(ARG(0)); }
-SFA_FUNC(088BE7DC, game_option_sub_step)        { FRAME(0x20, run_step(c, SUB_STEPS)); }
+SFA_FUNC_WRAPPED(088BE7DC, game_option_sub_step, translations_survival_square) { FRAME(0x20, run_step(c, SUB_STEPS)); }
 SFA_FUNC(088BE810, game_option_sub_start)       { FRAME(0x40, sub_picture_start(c, ARG(0))); }
 SFA_FUNC(088BE970, game_option_sub_title)       { FRAME(0x20, sub_title(c, ARG(0))); }
 SFA_FUNC(088BEA0C, game_option_sub_line)        { FRAME(0x20, sub_line(c, ARG(0))); }

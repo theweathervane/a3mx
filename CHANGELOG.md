@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.280.0
+### For players
+- **SURVIVAL MODE's squares stand level from the first frame:** with ORIGINAL TILES OFF (our lettered tiles, any language) the game's staggered layout no longer shows for a moment as the screen opens. A square in the bottom row also no longer moves up when the cursor reaches it and stays there, which left VARIABILE (the one not yet highlighted) looking out of line. ORIGINAL TILES ON keeps the game's own layout.
+- **EDIT MODE's SAVE is seamless:** SAVE goes straight from the edit screen to the slot list, with no "Checking Memory Stick Duo" or "Loading data..." screens. After Yes the data is saved at once, with no "Saving data..." or "Save completed." screens and no wait for a button, and the MODE MENU follows straight away with the save icon in the corner.
+- **Leaving EDIT MODE is seamless:** QUIT MODE? YES keeps the screen as it was (EXIT still lit) and fades it out, then the MODE MENU, with no frame of the edit screen with STATUS EDIT lit again and no black wait.
+- **A new save icon:** a gold V-sign hand in the bottom right corner, pulsing gently while the game saves or loads. It is drawn over the picture, so it stays up through fades and black screens: leaving OPTION MODE, or a mode such as ARCADE, shows it from the black screen onto the MODE MENU.
+- **The save warning on every start:** in place of NOW LOADING..., "THE GAME IS LOADING OR SAVING WHEN YOU SEE THIS ICON" with the icon pulsing beside it, fading with the screen.
+- **SAVE LOAD has no DELETE any more:** to start from the defaults, close the game and delete (or move away) `a3mx.dat` and `a3mx.cfg` in your a3mx folder's `saves/` and `configs/` ([SAVES.md](docs/SAVES.md)).
+- **The save questions in our font:** EDIT MODE's slot list and its Yes / No, and ENTRY MODE's questions and their Yes / No (DELETE, overwrite), are text in ENTRY MODE's font, in English and Italian, in place of the PSP-styled pictures.
+- **Italian:** EDIT MODE's ISM PLUS descriptions sit higher in their box, as the English ones do; ENTRY MODE's load list (DATI WORLD TOUR, PERSONAGGI ISCRITTI) is centred.
+
+### Technical
+- tiles.c: SURVIVAL's squares are levelled by their y alone (96 to 104, 240 to 232). A chosen square only grows taller (+26: 112 to 120) and keeps its y, so the old "chosen is 8 higher" rule lifted a middle bottom square to 224 for good. They are levelled around each square's step too (`translations_survival_square`, wrapping 0x088BE7DC, the third list's kind-14 step: the step that sets a square up gives it its y), not only after the text pass, so the first frame is level. Only kind-14 pieces of types 1 - 8 that are 112 - 120 high (kind 14 is also the VS screen's).
+- saves.c: EDIT MODE (mode 14) with Enhanced saves. `saves_edit_check` wraps the dialog loop 0x08818094: the World Tour data is loaded directly and the loop answers 0. `saves_edit_save` wraps the save step 0x0883E2AC: the slot's first record is marked, the World Tour data saved, the slot's three records copied to 0x09524AF0, and the file object moves on (+1 6) as after "Save completed." and a press. A failure goes to the log only. Short display holds cover the frame the game draws before the next screen.
+- sysdata.c: `edit_back_seamless`. When EDIT MODE restarts the MODE MENU task (GAME +0 from 1 to 0), the display is held (paced) until the menu is set up (+0 2, +2 1 or more, no fade running).
+- sysdata.c: the hold starts a frame earlier, at the step that leaves (GAME +2 6), because the next frame already draws the edit screen as it starts again; `rt_hold_display_fade` (main.c) fades the kept frame to black over 30 frames.
+- src/platform/overlay.c / .h: a picture drawn over the frame as it is presented (read back from the GPU, or the software renderer's 480 x 272), and again over the kept frame while the display is held (once every 15 ms). Frame dumps include it. saves.c hands it the icon and where it shows; the old icon cut from the HUD texture is gone.
+- bootmsg.c: boot screens 1, 2 and 4 (0x088057F0, 0x08805828, 0x08805920) are wrapped (`bootmsg_warning`) so NOW LOADING... never shows; LOADING_TEXT (0x089FD0F0) is blanked while the warning is up and put back after. `A3MX_SAVE_NOTICE=1` shows it in test runs.
+- exsetting.c, savestore.c: the DELETE row and `store_delete_sys` removed; save_load scenario updated.
+- translations_menu.c: 34 captions over sprite set 28's pictures (kind 0x88): `[save_messages]` in tools/data/pictures.txt (English) and the translations; a caption can be text in English too (`en`), and a wide one is scaled to fit. Captions are matched in the second object list (0x09514B70) too: ENTRY MODE's Yes / No is set 28's picture there (kind 0x7D). The DELETE row's Italian strings removed. ISM PLUS captions dy -16 (was -12); ENTRY's "kinds" dx -7.
+- PSP original (`--no-extensions` or `--features -saves,-translations`) keeps every screen.
+- Checked by scripted runs, with frames dumped: SURVIVAL in ENGLISH and ITALIANO (first frame, the cursor over every bottom square), ORIGINAL TILES ON unchanged, EDIT MODE SAVE (Yes on DATA 1, saved, MODE MENU with SAVING... in the corner) and QUIT MODE YES.
+
 ## 0.279.0
 ### For players
 - **The third readability pass at 90.05%:** 3,638 of the 4,040 routines left to rewrite now read without register code; readable code overall 92.51%. Nothing plays or looks different.

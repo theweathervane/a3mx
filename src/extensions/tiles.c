@@ -505,25 +505,40 @@ static int icons_of(uint16_t t[RT_H][RT_W], int w, int h, int y0, uint16_t icons
 
 /* SURVIVAL's squares stand level (Dan, 2026-12-02): the game draws the first and fourth of each row 4
    higher (top row) or lower (bottom row) than the middle two; while they are lettered, they are put in
-   line with the middle ones (kind-14 pieces of the third list, +10 their y in half pixels: 96 / 104 and
-   240 / 232; a chosen one is 8 higher and taller). */
-static int survival_lettered;
+   line with the middle ones (kind-14 pieces of the third list, types 1 - 8, +10 their y in half pixels:
+   96 / 104 and 240 / 232). A chosen square is only made taller (+26: 112 to 120), its y kept, so the
+   y alone says where a square stands (before 0.278.0 a chosen one was taken as 8 higher, and a middle
+   square of the bottom row was lifted 8 when the cursor reached it and stayed there).
+   Levelled around each square's step (translations_survival_square, before and after 0x088BE7DC: the
+   step that sets a square up gives it its y), so a square
+   is level the first frame it is drawn, and again once a frame (translations_menu.c). */
+#define SURVIVAL_PAGE 0x32
+static int survival_lettered(void) {
+    return !rt_original_tiles && RW(PAGE(SURVIVAL_PAGE) + 4) && translations_id("mode_menu_tiles.survival_arcade");
+}
+static void survival_square_level(uint32_t p) {
+    if (!RB(p + 90) || RB(p + 91) != 14 || RB(p + 92) < 1 || RB(p + 92) > 8) return;
+    if ((int16_t)RH(p + 26) < 112 || (int16_t)RH(p + 26) > 120) return;   /* (a square: 112 high, 120 chosen; kind 14 is also the VS screen's) */
+    int y = (int16_t)RH(p + 10);
+    if (y == 96) WH(p + 10, 104);
+    else if (y == 240) WH(p + 10, 232);
+}
 void tiles_survival_level(void) {
-    if (!survival_lettered) return;
-    for (uint32_t i = 0; i < 32; i++) {
-        uint32_t p = 0x092E2B88u + 0x94u * i;
-        if (!RB(p + 90) || RB(p + 91) != 14 || RB(p + 92) < 1 || RB(p + 92) > 8) continue;
-        int chosen = (int16_t)RH(p + 26) == 120, y = (int16_t)RH(p + 10) + (chosen ? 8 : 0);
-        if (y == 96) WH(p + 10, (uint32_t)(104 - (chosen ? 8 : 0)));
-        else if (y == 240) WH(p + 10, (uint32_t)(232 - (chosen ? 8 : 0)));
-    }
+    if (!survival_lettered()) return;
+    for (uint32_t i = 0; i < 32; i++) survival_square_level(0x092E2B88u + 0x94u * i);
+}
+/* around the third list's kind-14 step (0x088BE7DC, core/task/option_mode.c), a0 the piece */
+int translations_survival_square(Cpu *c, uint32_t a0, int after) {
+    (void)c;
+    (void)after;
+    if (a0 >= 0x092E2B88u && a0 < 0x092E2B88u + 0x94u * 32 && survival_lettered()) survival_square_level(a0);
+    return 0;
 }
 
 /* each frame (translations_menu.c): the tiles in the language as chosen */
 void tiles_retitle_frame(void) {
     static int checked_generation = -1;
     int gen = translations_generation();
-    survival_lettered = 0;
     for (int i = 0; i < N_RETITLES; i++) {
         uint32_t pc = RW(PAGE(retitles[i].page) + 4);
         if (!pc) { lettered_at[i] = 0; continue; }
@@ -535,7 +550,6 @@ void tiles_retitle_frame(void) {
             if (lettered_at[i]) { put(i, pc, game_tile[i]); lettered_at[i] = 0; }
             continue;
         }
-        if (retitles[i].page == 0x32) survival_lettered = 1;
         if (lettered_at[i] && gen == checked_generation) continue;
         if (!font_ready && !build_font()) return;            /* (from the game's letters: none lettered yet, or kept) */
         if (!lettered_at[i])

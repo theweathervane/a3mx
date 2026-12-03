@@ -1106,7 +1106,8 @@ int exsetting_green_bar(Cpu *c, uint32_t a0, int after) {
 /* The game's SAVE LOAD submenu (logic 0x088B70F8, drawing 0x088B7AE8; row in the option context's +7)
  * had SAVE, LOAD, DELETE, AUTO SAVE and EXIT. Since the saves rework (saves.c) the game saves by itself
  * whenever it would on the PSP, with nothing to answer, so SAVE, LOAD and AUTO SAVE are gone (AUTO SAVE
- * is a PSP setting: always on here). DELETE and EXIT stay, with two more rows before EXIT:
+ * is a PSP setting: always on here). DELETE went in 0.280.0 (Dan: the saves are cleared by hand now, in
+ * the save folder). EXIT stays, with two more rows before it:
  *   IMPORT  reads the PSP saves (system data and World Tour) in <work>/import (savestore.c), keeps
  *           them in a3mx.dat / a3mx.cfg (the previous ones are copied to .bak first) and gives
  *           them to the game at once
@@ -1118,7 +1119,7 @@ void f_088B73B8(Cpu *c);                    /* SAVE LOAD's LOAD row: on confirm,
 int store_import(const char *dir);
 int store_export_dir(const char *dir);
 void store_path(char *out, size_t n, const char *name);
-enum { SL_DELETE, SL_IMPORT, SL_EXPORT, SL_EXIT, SL_ROWS };
+enum { SL_IMPORT, SL_EXPORT, SL_EXIT, SL_ROWS };
 #define GAME_ROW_LOAD 1                     /* the game's own LOAD row, for its LOAD (0x088B73B8) */
 static char sl_msg[2][48];
 static long sl_msg_until;
@@ -1143,7 +1144,6 @@ static void sl_leave(Cpu *c, int snd) {
 }
 /* the game's own LOAD (0x088B73B8, as if chosen): it reads the save (saves.c, directly) and puts the
    settings in effect (with its confirm sound) */
-int store_delete_sys(void);
 static void sl_game_load(Cpu *c) {
     uint32_t keep[8], ra = c->r[31], k0 = RW(SLOTS + 0xC); memcpy(keep, &c->r[4], sizeof keep);
     WW(SLOTS + 0xC, k0 | B_CONFIRM);
@@ -1176,12 +1176,6 @@ int exsetting_save_load(Cpu *c, uint32_t a0, int after) {
     int r = (int8_t)RB(OPT + 7);
     uint32_t p = pressed();
     if (r != start) return 1;
-    if (r == SL_DELETE && (p & B_CONFIRM)) {                  /* DELETE: the system data back to the defaults (World Tour kept) */
-        backup("a3mx.dat"); backup("a3mx.cfg");
-        if (store_delete_sys()) { sl_game_load(c); WB(OPT + 7, SL_DELETE); sl_say("SYSTEM DATA DELETED", NULL); }
-        else { sl_say("DELETE FAILED", NULL); sound(c, 0x2F); }
-        return 1;
-    }
     if (p & B_BACK) { sl_leave(c, 0x2F); return 1; }
     if (!(p & B_CONFIRM)) return 1;
     char dir[1100];
@@ -1208,9 +1202,8 @@ int exsetting_save_load(Cpu *c, uint32_t a0, int after) {
     return 1;
 }
 /* each row's description under the list (0.253.0: menulist.c's, as EX. SETTING's); a message after
-   DELETE, IMPORT or EXPORT shows in its place for five seconds */
+   IMPORT or EXPORT shows in its place for five seconds */
 static const char *const sl_what[SL_ROWS][2] = {
-    { "THE SYSTEM DATA BACK TO NEW.", "WORLD TOUR KEPT, OLD AS .BAK." },
     { "THE PSP SAVES IN THE IMPORT", "FOLDER. OLD SAVES KEPT AS .BAK." },
     { "THE SAVES TO THE EXPORT FOLDER,", "AS A PSP OR PPSSPP KEEPS THEM." },
     { "BACK TO OPTION MODE.", "" } };
@@ -1221,7 +1214,7 @@ int exsetting_save_load_text(Cpu *c, uint32_t a0, int after) {
         if (!sl_strings) { inner_f_088B7AE8(c); return 1; }
         strcpy((char *)HOST(sl_strings), "IMPORT"); strcpy((char *)HOST(sl_strings + 0x10), "EXPORT");
     }
-    static const uint32_t game_str[SL_ROWS] = { 0x089FF924u, 0, 0, 0x089FF8ACu };   /* DELETE, (IMPORT, EXPORT), EXIT */
+    static const uint32_t game_str[SL_ROWS] = { 0, 0, 0x089FF8ACu };   /* (IMPORT, EXPORT), EXIT */
     int r = (int8_t)RB(OPT + 7);
     menu_gtitle(c, 0x089FF938u);                              /* SAVE LOAD */
     MenuRow mr[SL_ROWS];

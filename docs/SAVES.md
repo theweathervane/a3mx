@@ -64,13 +64,13 @@ the log says so.
 ## OPTION MODE > SAVE LOAD
 
 Under the rows, the row's description in the small font (0.253.0, as EX. SETTING's); a message after
-DELETE, IMPORT or EXPORT shows in its place for five seconds. The game's own SAVE, LOAD and AUTO SAVE
+IMPORT or EXPORT shows in its place for five seconds. The game's own SAVE, LOAD and AUTO SAVE
 rows are gone (the saves rework): the game saves by itself whenever it would on a PSP, and AUTO SAVE
-was the PSP's switch for that.
+was the PSP's switch for that. DELETE went in 0.280.0: to start again from the defaults, close the game
+and delete (or move away) `a3mx.dat` and `a3mx.cfg` in the save folder.
 
 | Row | What it does |
 |---|---|
-| DELETE | puts the system data (options, button configs, rankings, Entry characters ...) and the project's own settings (EX. SETTING's every page too) back to the defaults; the World Tour data is kept. The old `a3mx.dat` / `a3mx.cfg` are copied to `.bak` first. SYSTEM DATA DELETED shows at the bottom |
 | IMPORT | reads the PSP saves in `saves/import` and uses them from now on. The current `a3mx.dat` and `a3mx.cfg` are copied to `a3mx.dat.bak` / `a3mx.cfg.bak` first |
 | EXPORT | writes the saves to `saves/export`, as a PSP keeps them |
 
@@ -109,15 +109,20 @@ that runs: `src/extensions/saves.c` makes the save or the load directly (the sam
 |---|---|---|
 | 0x08816BBC | the boot's auto-load (`src/core/task/title.c`) | the system data read and put in effect (with no save yet, the game's defaults) |
 | 0x0881725C | the auto-save on the way back to the MODE MENU (`src/core/task/mode_menu.c`) | the system data written; the screen stays black for half a second |
-| 0x08817834 | the save task: World Tour, ENTRY and EDIT MODE, NETWORK, the continue screen, DELETE / IMPORT | a save (system data or World Tour), or a load of a save that is there, as the task leaves it when done |
+| 0x08817834 | the save task: World Tour, ENTRY and EDIT MODE, NETWORK, the continue screen, IMPORT | a save (system data or World Tour), or a load of a save that is there, as the task leaves it when done |
 
-While it saves or loads, the bottom right corner shows the fight's V win mark, growing a little and
-back once a second, for at least half a second. The picture is the HUD's, from your disc
-(`screens/pit/textures/04_texture_10000100.png`, pit_u.pac's texture 4, the cell at 224, 176); if it
-can't be read, the corner says SAVING... or LOADING... instead, in the game's font and the language
-chosen (`[saves]` in `assets/translations`). A save that fails is only written to the log. On the
-first start the NOW LOADING... screen explains it for two seconds ("THE GAME IS LOADING OR SAVING WHEN
-YOU SEE THIS ICON"), once (`save_notice_seen` in `a3mx.cfg`; not with Boot to the MODE MENU).
+While it saves or loads, the bottom right corner shows the save icon, a gold V-sign hand
+(`assets/extensions/saves/save_icon.png`, beside `assets/us`: replace it to change the icon), pulsing
+gently, for at least half a second. It is drawn over the frame as it is shown, not by the game, so it
+stays up through fades, black screens and held frames (`src/platform/overlay.c`). If the picture can't
+be read, the corner says SAVING... or LOADING... instead, in the game's font and the language chosen
+(`[saves]` in `assets/translations`). A save that fails is only written to the log. Every start shows
+a warning in place of NOW LOADING... ("THE GAME IS LOADING OR SAVING WHEN YOU SEE THIS ICON", with the
+icon pulsing to its left) for two seconds; not with Boot to the MODE MENU.
+
+The few save questions the game still asks (EDIT MODE's slot list and its Yes / No, ENTRY MODE's) show
+as text in ENTRY MODE's font, in the language chosen (`[save_messages]` in `assets/translations`), in
+place of the PSP-styled pictures of sprite set 28.
 
 A load with nothing saved yet takes the game's defaults, as Enhanced saves always has: ENTRY MODE's
 WORLD TOUR DATA with no World Tour save just goes back to ENTRY MODE. Still the game's own, kept off

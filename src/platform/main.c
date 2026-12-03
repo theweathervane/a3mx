@@ -91,6 +91,7 @@
 #include "userdir.h"
 #include "ext_features.h"
 #include "shader.h"
+#include "overlay.h"
 
 #ifdef _WIN32
 /* Laptops with two GPUs: these exports ask the NVIDIA (Optimus) and AMD (PowerXpress) drivers to run
@@ -391,6 +392,53 @@ static void hash_frame(uint64_t f) {
     fprintf(hash_log, "%llu %016llx %016llx %016llx\n", (unsigned long long)f, (unsigned long long)state, (unsigned long long)fb,
             (unsigned long long)fighters);
 }
+/* The save / load overlay's frames (overlay.h): the frame read back (the GPU's at full size, the
+ * software renderer's 480 x 272), with the picture drawn over it. */
+static uint8_t *kept, *ovl;                 /* the frame kept for a hold; the frame with the overlay */
+static int kept_w, kept_h;
+#define OVL_MAX ((size_t)480 * 8 * 272 * 8 * 4)
+static int overlay_read(uint32_t fb, int have_gl, uint8_t *out, int *w, int *h) {
+    if (!fb) return 0;
+    if (have_gl && ge_use_gl && ge_backend->read(fb, out, w, h)) return 1;
+    ge_fb_to_rgba(fb, (int)rt_fb_width(), (int)rt_fb_format(), 480, 272, out);
+    *w = 480; *h = 272;
+    return 1;
+}
+static void overlay_keep(uint32_t fb, int have_gl) {
+    if (!kept) kept = (uint8_t *)malloc(OVL_MAX);
+    if (kept && !overlay_read(fb, have_gl, kept, &kept_w, &kept_h)) { free(kept); kept = NULL; }
+}
+/* A held display can fade the frame it keeps to black (rt_hold_display_fade: EDIT MODE's way back to
+   the MODE MENU, as the other modes fade theirs out): 1 the frame as it was, 0 black */
+static long hold_fade_from = -1;
+static int hold_fade_frames;
+void rt_hold_display_fade(int frames) { hold_fade_from = (long)rt_vblank_count(); hold_fade_frames = frames > 0 ? frames : 1; }
+static float hold_fade_level(void) {
+    if (hold_fade_from < 0) return 1.0f;
+    long d = (long)rt_vblank_count() - hold_fade_from;
+    return d >= hold_fade_frames ? 0.0f : 1.0f - (float)d / (float)hold_fade_frames;
+}
+static int hold_fading(void) { return hold_fade_from >= 0 && (long)rt_vblank_count() - hold_fade_from <= hold_fade_frames; }
+/* the frame to show with the overlay (and, held, the kept frame at its fade); NULL: the usual one */
+static uint8_t *overlay_frame(int held, int have_gl, int *w, int *h) {
+    RtOverlay o;
+    int over = rt_overlay_now(&o), fade = held && hold_fade_from >= 0;
+    if (!over && !fade) return NULL;
+    if (!ovl) ovl = (uint8_t *)malloc(OVL_MAX);
+    if (!ovl) return NULL;
+    if (held) {
+        if (!kept) return NULL;
+        size_t n = (size_t)kept_w * (size_t)kept_h * 4;
+        memcpy(ovl, kept, n); *w = kept_w; *h = kept_h;
+        if (fade) {
+            int k = (int)(hold_fade_level() * 256.0f);
+            for (size_t i = 0; i < n; i += 4) { ovl[i] = (uint8_t)(ovl[i] * k >> 8); ovl[i + 1] = (uint8_t)(ovl[i + 1] * k >> 8); ovl[i + 2] = (uint8_t)(ovl[i + 2] * k >> 8); }
+        }
+    } else if (!overlay_read(rt_fb_addr(), have_gl, ovl, w, h)) return NULL;
+    if (over) rt_overlay_draw(ovl, *w, *h, &o);
+    return ovl;
+}
+
 /* Screens the runtime answers by itself (sysdata.c) are kept off screen: while held, the window keeps
  * showing the last frame presented. */
 static long display_hold_until = -1;
@@ -516,12 +564,33 @@ void rt_display_vblank(void) {
     int have_gl = renderer_gl_ready;
     int held = (long)f < display_hold_until;          /* the last frame stays on screen */
     uint64_t present_t0 = perf_now_us();
-    if (!headless && !held) {
+    /* the save / load overlay (overlay.h): drawn over the frame as it is shown. While the display is held
+       the frame that stays on screen (read back once, as the hold starts) is shown again under it, about
+       once a monitor frame, so the icon keeps pulsing through a held black screen */
+    RtOverlay ov;
+    int over = rt_overlay_now(&ov), again = 0;
+    static uint32_t shown_fb;
+    static int was_held;
+    if (held && !was_held && (!headless || dump_dir)) overlay_keep(shown_fb, have_gl);
+    if (!held) hold_fade_from = -1;
+    was_held = held;
+    int fading = held && hold_fading();
+    if (held && (over || fading) && !headless && kept) {
+        static uint64_t again_us;
+        uint64_t now = perf_now_us();
+        if (now - again_us >= 15000) { again = 1; again_us = now; }
+    }
+    if (!headless && (!held || again)) {
         static uint8_t rgba[480 * 272 * 4];
         int ww, wh;
         host_window_size(&ww, &wh);
         uint64_t swap_t0 = 0;
-        if (have_gl && ge_use_gl && ge_backend->present(rt_fb_addr(), ww, wh)) {
+        uint8_t *ofr = NULL; int ow = 0, oh = 0;
+        if (over || fading) ofr = overlay_frame(held, have_gl, &ow, &oh);
+        if (ofr) {
+            if (have_gl) { ge_backend->present_rgba(ofr, ow, oh, ww, wh); swap_t0 = perf_now_us(); host_gl_swap(); }
+            else { swap_t0 = perf_now_us(); host_present(ofr, 480, 272); }
+        } else if (have_gl && ge_use_gl && ge_backend->present(rt_fb_addr(), ww, wh)) {
             swap_t0 = perf_now_us(); host_gl_swap();
         } else {
             if (rt_fb_addr()) ge_fb_to_rgba(rt_fb_addr(), (int)rt_fb_width(), (int)rt_fb_format(), 480, 272, rgba);
@@ -534,24 +603,30 @@ void rt_display_vblank(void) {
         present_t0 += perf_take_swap_in_present();    /* (the SDL GPU renderer's wait for the monitor: swap, perf.h) */
         perf_shown();
     }
+    if (!held) shown_fb = rt_fb_addr();
     { void pacing_frame(int presented, int frame); pacing_frame(!headless && !held, (int)f); }
     if (have_gl) ge_backend->frame_end();
     perf_add(PERF_PRESENT, perf_now_us() - present_t0);
     if (f <= 5 || f % 60 == 0)
         rt_log("frame %llu: %llu display lists, framebuffer %08X, %llu prims so far", (unsigned long long)f,
                (unsigned long long)n, rt_fb_addr(), (unsigned long long)ge_prims_drawn);
-    if (dump_dir && !held && rt_fb_addr() && (long)f >= dump_from && f % (uint64_t)dump_every == 0) {
+    if (dump_dir && (!held || ((over || fading) && kept)) && rt_fb_addr() && (long)f >= dump_from && f % (uint64_t)dump_every == 0) {
         static uint8_t *big;
         char p[1200];
         int w = 480, h = 272;
         if (!big) big = (uint8_t *)malloc((size_t)480 * 8 * 272 * 8 * 4);
         snprintf(p, sizeof p, "%s/frame_%05llu.png", dump_dir, (unsigned long long)f);
+        if (over || fading) {                         /* the overlay / fade as it shows (a held frame: the one kept) */
+            uint8_t *ofr = overlay_frame(held, have_gl, &w, &h);
+            if (ofr) { png_write(p, ofr, w, h); goto dumped; }
+        }
         int ge_sdlgpu_read_filtered(uint8_t *rgba, int max_w, int max_h, int *w, int *h);
         if (!(dump_filtered && (shader_gl_read(big, 480 * 8, 272 * 8, &w, &h) || ge_sdlgpu_read_filtered(big, 480 * 8, 272 * 8, &w, &h))) &&
             !(ge_use_gl && ge_backend->read(rt_fb_addr(), big, &w, &h)))
             ge_fb_to_rgba(rt_fb_addr(), (int)rt_fb_width(), (int)rt_fb_format(), 480, 272, big);
         png_write(p, big, w, h);
     }
+dumped:
     if (hash_log) hash_frame(f);
     lazy_update(f);
     if (fast_until && (long)f >= fast_until) { rt_realtime = 1; fast_until = 0; }

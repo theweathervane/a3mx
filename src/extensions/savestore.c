@@ -295,19 +295,11 @@ void store_load_files(void) {
 long sysdata_default(const char *file, uint32_t buf, uint32_t cap);   /* sysdata.c */
 
 /* a load of FILE into BUF (room CAP): its size, or -1 (no such save) */
-static uint8_t default_sys[SYS_SIZE];                /* the game's own defaults, for DELETE */
-static int have_default;
-extern int sysdata_quiet;
 long store_load(const char *file, uint32_t buf, uint32_t cap) {
     int sys = is_sys(file);
     uint8_t *img = sys ? store_sys : store_wtr; uint32_t size = sys ? SYS_SIZE : WTR_SIZE;
     int have = sys ? store_have_sys : store_have_wtr;
     if (cap < size || buf < USER_LO || buf + size > USER_HI) return -1;
-    if (sys && !have_default) {                       /* the first load: the game's memory still holds its defaults */
-        sysdata_quiet = 1;
-        if (sysdata_default(file, buf, cap) == (long)size) { memcpy(default_sys, HOST(buf), size); have_default = 1; }
-        sysdata_quiet = 0;
-    }
     if (!have) {
         long n = sysdata_default(file, buf, cap);   /* first start: the game's defaults */
         if (n != (long)size) return -1;
@@ -345,26 +337,6 @@ int store_exists(const char *name) {
     if (l >= 4 && !strcmp(name + l - 4, "0000")) return store_have_sys;
     if (l >= 4 && !strcmp(name + l - 4, "0001")) return store_have_wtr;
     return -1;                                       /* not one of ours */
-}
-
-/* SAVE LOAD > DELETE: the system data back to the game's defaults (World Tour kept), and the project's own
-   settings too; the game then LOADs it (exsetting.c) */
-extern int rt_join_in[3], rt_virtual_psps, rt_l2[4], rt_r2[4];
-extern uint8_t rt_p4_config[20];
-extern const uint8_t pcfg_default[20];
-int store_delete_sys(void) {
-    if (!have_default) return 0;
-    memcpy(store_sys, default_sys, SYS_SIZE); store_have_sys = 1;
-    rt_join_in[0] = rt_join_in[1] = rt_join_in[2] = 0; rt_virtual_psps = 1;
-    { extern int rt_hawk_walkback, rt_alpha_select, rt_sism_select, rt_sism_presentation, rt_alpha_presentation; rt_hawk_walkback = rt_alpha_select = rt_sism_select = rt_sism_presentation = 0; rt_alpha_presentation = 1; }
-    { void cheats_unlocks_default_unlocks(void), cheats_unlocks_default_fighters(int from, int to), cheats_unlocks_default_entries(void);
-      cheats_unlocks_default_unlocks(); cheats_unlocks_default_fighters(0, 2); cheats_unlocks_default_entries(); }
-    for (int p = 0; p < 4; p++) { rt_l2[p] = 6; rt_r2[p] = 7; }
-    memcpy(rt_p4_config, pcfg_default, sizeof rt_p4_config);
-    int ok = dat_write();
-    settings_write();
-    rt_log("store: system data deleted (back to the defaults)");
-    return ok;
 }
 
 /* the program is closing: keep the settings as they are now */
