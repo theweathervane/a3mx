@@ -132,6 +132,8 @@ static void boot_load_done(void) {
 #define STEP_LEAVING    6                   /* GAME +2 in a mode: on the way out */
 void rt_hold_display_fade(int frames);     /* main.c */
 static void back_release(void);
+static void back_start(void);
+static void entry_leave_save(void);
 static int holding, until_leaving;           /* held; held from saves.c, before the mode's step 6 */
 /* saves.c: X on EDIT MODE's "Data Saved" closes the file screen; the game then draws the screen's
    background alone for a few frames before it leaves. From that press the picture on screen (the SAVE
@@ -158,12 +160,13 @@ static void edit_back_seamless(void) {
     was = screen; was_step = step;
 }
 void widescreen_frame(void);               /* widescreen.c */
+void saves_entry_frame(void);              /* saves.c: ENTRY MODE's LOAD kept off screen until loaded */
 void cheats_unlocks_frame(int ready);      /* cheats_unlocks.c: the cheats, and the unlocks once READY */
 void sysdata_frame(void) {              /* once a frame, while any feature is on: each part by its own (ext_features.h) */
     extern int rt_widescreen;
     if (FEATURE(WIDESCREEN)) widescreen_frame(); else rt_widescreen = 0;   /* (a saved WIDE NATIVE is not used) */
     if (FEATURE(MENUS)) exsetting_frame();
-    if (FEATURE(SAVES)) { boot_load_done(); hide_load_save(); edit_back_seamless(); back_release(); }
+    if (FEATURE(SAVES)) { boot_load_done(); hide_load_save(); edit_back_seamless(); back_release(); back_start(); entry_leave_save(); saves_entry_frame(); }
     /* from a moment after the system data is in. Unlocks without Silent saves: the game may have no
        save to load at all (an empty memory stick), so then from 15 seconds in */
     int ready = loaded_at >= 0 && (long)rt_vblank_count() >= loaded_at + 30;
@@ -264,6 +267,39 @@ static void back_release(void) {
     rt_hold_display_set(3);
     rt_log("sysdata: back on the MODE MENU%s", saved_now ? " (saved)" : "");
     if (saved_now) { void saves_show_saving_soon(void); saves_show_saving_soon(); saved_now = 0; }   /* the corner's half second from there */
+}
+/* every frame: a mode left for the MODE MENU some other way than the pause's QUIT or EDIT MODE's (an
+   ending: ARCADE's GAME OVER, F2) restarts the MODE MENU's task (GAME +0 0, its step 1), and the game
+   shows about 70 black frames before sysdata_back_from_mode's screen. From that frame the picture on
+   screen is held and fades to black as the QUIT's does, the icon over it once the save starts, until
+   the MODE MENU is up (Dan, 2026-12-03: saves after a mode's end seamless). */
+static void back_start(void) {
+    static int was, before = -1;
+    int screen = RH(GAME + G_SCREEN_OF);
+    int starting = screen == SCREEN_STARTING && RH(GAME + 2) == 1;
+    /* (from the MODE MENU itself, 2, it is a mode starting: ENTRY MODE's way in goes so too) */
+    if (starting && !was && before != SCREEN_MENU && !sysdata_save_questions && !quit_holding && !back_holding && !holding && (int8_t)RB(GAME + 0x72) != MODE_EDIT) {
+        rt_hold_display_paced(600); rt_hold_display_fade(QUIT_FADE_FRAMES); back_holding = 1;
+    }
+    if (screen != SCREEN_STARTING) before = screen;
+    was = starting;
+}
+/* every frame: ENTRY MODE goes back to the MODE MENU by a way of its own (GAME +0 0, its step 1 the
+   mode, 2 leaving), with no auto-save, so the characters registered there were kept only until the
+   next mode's way back saved (or lost on closing the game). Its way out saves the system data now, the
+   icon over the MODE MENU as it comes up (Dan, 2026-12-03: saves seamless). F2 still leaves unsaved. */
+#define STEP_ENTRY_LEAVING 2
+static void entry_leave_save(void) {
+    extern int quitkey_nosave;
+    static int was;
+    int leaving = (int8_t)RB(GAME + 0x72) == MODE_ENTRY && RH(GAME + G_SCREEN_OF) == SCREEN_STARTING && RH(GAME + 2) == STEP_ENTRY_LEAVING;
+    if (leaving && !was && !quitkey_nosave) {
+        int saves_save_system(void);
+        void saves_show_saving(void);
+        if (!saves_save_system()) rt_warn("sysdata: ENTRY MODE's characters could not be saved");
+        saves_show_saving();
+    }
+    was = leaving;
 }
 int sysdata_back_from_mode(Cpu *c, uint32_t t, int after) {
     extern int quitkey_nosave;                                 /* quitkey.c: F2, back without saving */

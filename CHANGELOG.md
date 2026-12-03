@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.291.0
+### For players
+- **ENTRY MODE's LOAD loads the World Tour data at once:** the WORLD TOUR DATA / ENTRY CHARACTER DATA choice is gone. LOAD loads your World Tour data straight away and shows WORLD TOUR DATA LOADED (Italian too). The help line under LOAD says "This loads the WORLD TOUR DATA." (Italian: "Carica i dati del WORLD TOUR.").
+- **EDIT MODE edits your ENTRY characters:** EDIT MODE's character select now shows the six ENTRY boxes. Pick a filled one and the edit screen opens with that character's own stats and ISM-PLUS (points already spent are taken off, and lowering a stat gives them back). SAVE writes it back into the same ENTRY slot: no slot list, the save icon pulses, **Data Saved** shows, and X goes back to the MODE MENU. Picking an ordinary character works as before (saved to the World Tour data).
+- **Leaving ENTRY MODE saves:** characters you register in ENTRY MODE are saved as you leave (the save icon over the MODE MENU). Before, they were lost if you closed the game before another mode saved. F2 still leaves without saving.
+- **Back to the MODE MENU after a mode's ending:** after ARCADE's ending and GAME OVER (and when you leave a mode with F2), the black wait before the MODE MENU is skipped with a fade, as QUIT does, and the save icon shows over it. No PSP or memory stick text anywhere on the way.
+- The original PSP mode (Enhanced saves off) is unchanged.
+
+### Technical
+- src/extensions/saves.c `saves_entry_load_choice` (around 0x088CC8F4, option_mode.c): in ENTRY MODE, step 0 sets the LOAD choice word (0x08A05898) to 0 and makes the choice's end calls itself, then goes to step 1 so the game loads the World Tour data; `saves_entry_frame` holds the picture from the frame before the choice box until the menu is rebuilt. translations_menu.c gives ENTRY MODE's LOAD the caption `load_world_tour` (tools/data/pictures.txt, assets/translations/italiano.txt).
+- src/extensions/saves.c, EDIT MODE and the ENTRY slots: `saves_edit_entries_shown` (0x088A06D8) shows the entry boxes in EDIT MODE; `saves_edit_side_pick` (0x088A2134) keeps an entry picked (GAME +144) as it is and puts its ISM-PLUS in the edit state (0x09517A78 +858, +868); `saves_edit_stats` (0x088D4430, steps.c) puts the entry's five stats back in the stat editor (0x09525DA0 +20) after its first frame and charges them as 0x088D465C does (2 / 3 / 4 points a step); `saves_edit_check` skips the World Tour load, `saves_edit_slot_list` (0x0883EE34) goes straight to the save step (file step 4, 0x0883E2AC), and `saves_edit_save` writes the block into ENTRY slot +k*0x354 (0x09519588) and saves the system data.
+- src/extensions/sysdata.c: `entry_leave_save` saves the system data on ENTRY MODE's way out (GAME screen 0, step 2) unless F2; `back_start` holds and fades the black frames on a mode's way back (GAME screen 0 step 1, not from the MODE MENU itself, not in EDIT MODE). `save_kind` logs each save that worked.
+- tests/scenarios/arcade_ending.txt reaches the ending again: Cross through both rounds, round 2's health poke at 5150 (it revived the KO'd fighter at 5100), 9600 frames.
+- Checked: frame dumps of ENTRY LOAD (English and Italian), ARCADE's ending to the MODE MENU, ENTRY MODE register and leave, and EDIT MODE picking ENTRY 1, raising ATTACK, SAVE, and opening it again (ATTACK and points kept). Parity save_load, arcade_ending, mode_tour, quit_to_menu and boot_to_menu identical.
+
 ## 0.290.1
 ### For players
 - **EX. DISPLAY:** LANGUAGE and ORIGINAL TILES are now the first two rows, above MODE MENU ICONS; the other rows keep their order, then DEFAULT and EXIT. Your saved choices are kept: a3mx.cfg stores each setting by its name, not its row.

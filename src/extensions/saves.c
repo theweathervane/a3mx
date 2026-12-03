@@ -102,6 +102,7 @@ static int save_kind(int kind) {
     else { build(sys_pieces, sizeof sys_pieces / sizeof *sys_pieces); WB(SAVE_WRITTEN, 1); ok = store_save(SYS_FILE, SAVE_DATA, SYS_SIZE); }
     show(SHOW_SAVING);                       /* (a failure goes to the log only: Dan, a tiny file) */
     if (!ok) rt_warn("saves: the %s could not be written", kind == KIND_WORLD_TOUR ? "World Tour data" : "system data");
+    else rt_log("saves: %s saved", kind == KIND_WORLD_TOUR ? "World Tour data" : "system data");
     return ok;
 }
 
@@ -139,6 +140,48 @@ static void entry_loaded(int kind) {
     if ((int8_t)RB(0x08E75910u + 114) != ENTRY_MODE) return;
     loaded_what = kind == KIND_WORLD_TOUR ? 0 : 1;
     loaded_until = rt_vblank_count() + LOADED_FRAMES;
+}
+
+/* ENTRY MODE's LOAD (the screen's steps 0x088CC8F4, src/core/task/option_mode.c; a0 the screen, +1 its
+ * step): the PSP asks WORLD TOUR DATA or ENTRY CHARACTER DATA. The ENTRY characters are in the system
+ * data, loaded at start and saved on every way back to the MODE MENU, so loading them again only reads
+ * back what is in memory (Dan, 2026-12-03: the choice removed). The choice's step 0 is made as its
+ * confirm on WORLD TOUR DATA makes it (the choice 0x08A05898 cleared, pools 6 and 5 reset, the save
+ * task's steps cleared) and the game's step 1 loads at once; WORLD TOUR DATA LOADED follows
+ * (entry_loaded). The frame on screen is held while the choice's box would show. */
+#define LOAD_CHOICE  0x08A05898u             /* u32: 0 WORLD TOUR DATA, else ENTRY CHARACTER DATA */
+void f_0882222C(Cpu *c);
+void f_08822444(Cpu *c);
+void f_0881781C(Cpu *c);
+void rt_hold_display(int frames);           /* main.c: the last frame kept on screen */
+#define ENTRY_HOLD   4                       /* frames: the ENTRY menu is drawn again by then */
+static int entry_loading;
+#define ENTRY_SCREEN 0x08E75914u             /* s16: ENTRY MODE's screen (1 LOAD's), 0 its menu */
+/* sysdata.c, each frame before it is shown: the frame LOAD's screen starts is the one that would first
+   show the choice's box, so the hold starts there, with the menu as it was kept on screen */
+void saves_entry_frame(void) {
+    static int was;
+    int on = (int8_t)RB(0x08E75910u + 114) == ENTRY_MODE && (int16_t)RH(ENTRY_SCREEN) == 1;
+    if (on && !was) rt_hold_display(ENTRY_HOLD);
+    was = on;
+}
+int saves_entry_load_choice(Cpu *c, uint32_t s, int after) {
+    int step = (int8_t)RB(s + 1);
+    if (entry_loading) {                     /* held through the load and until the menu is set up again */
+        rt_hold_display(ENTRY_HOLD);
+        if (after && step == 0) entry_loading = 0;
+    }
+    if (after || step != 0 || (int8_t)RB(0x08E75910u + 114) != ENTRY_MODE) return 0;
+    WW(LOAD_CHOICE, 0);
+    uint32_t keep[32], f12 = c->f[12]; memcpy(keep, c->r, sizeof keep);
+    c->r[31] = 0x088CC9ACu; f_0882222C(c);
+    c->r[31] = 0x088CC9B4u; f_08822444(c);
+    c->r[31] = 0x088CC9BCu; f_0881781C(c);
+    memcpy(c->r, keep, sizeof keep); c->f[12] = f12;
+    WB(s + 1, 1);
+    entry_loading = 1;
+    rt_hold_display(ENTRY_HOLD);
+    return 0;                                /* (the game's step 1 now: the load) */
 }
 
 /* ---------------------------------------------------------------- the three entry points */
@@ -207,6 +250,12 @@ void f_08822934(Cpu *c);
 void f_08823304(Cpu *c);
 void rt_hold_display(int frames);           /* main.c: the last frame kept on screen */
 #define EDIT_HOLD    3                       /* frames: the screen the game draws before the next one is up */
+#define ENTRY_SLOTS  0x09519588u             /* six 0x354-byte entries (+0 in use, +1 the character) */
+#define EDIT_STATE   0x09517A78u             /* +858 the ISM-PLUS bits, +868 six words */
+#define REC_ISM_PLUS 37
+#define REC_WORDS    60
+#define G_ENTRY      144                     /* s8: the entry last played as */
+static int edit_entry = -1;                  /* the ENTRY slot EDIT MODE is editing, or -1 (below) */
 static int in_edit_mode(void) { return (int8_t)RB(GAME_G + 114) == MODE_EDIT; }
 /* the modes whose SAVE runs the file object: EDIT MODE's card and World Tour's SAVE */
 static int in_file_save(void) { int m = (int8_t)RB(GAME_G + 114); return m == MODE_EDIT || m == MODE_WORLD_TOUR; }
@@ -220,6 +269,12 @@ static int in_file_save(void) { int m = (int8_t)RB(GAME_G + 114); return m == MO
 int saves_edit_check(Cpu *c, uint32_t a0, int after) {
     (void)a0;
     if (after || !in_file_save()) return 0;
+    if (edit_entry >= 0 && in_edit_mode()) {            /* an ENTRY slot: nothing to load (saves_edit_slot_list) */
+        WB(JOB + 2, 0); WB(JOB + 11, 1);
+        rt_hold_display(EDIT_HOLD);
+        c->r[2] = 1;
+        return 1;
+    }
     if (load_kind(c, KIND_WORLD_TOUR) != 1) return 0;   /* (the game's own, as on the PSP) */
     WB(JOB + 2, 0); WB(JOB + 11, 1);
     rt_hold_display(EDIT_HOLD);              /* (the edit screen until the slot list is drawn) */
@@ -262,6 +317,19 @@ int saves_edit_save(Cpu *c, uint32_t m, int after) {
         if (edit_phase == EDIT_SAVED && (int8_t)RB(m + 1) == 6) { edit_phase = EDIT_IDLE; if (in_edit_mode()) sysdata_edit_back(); }
         return 0;
     }
+    if (step == 0 && edit_entry >= 0 && in_edit_mode()) {   /* the edited entry back into its ENTRY slot */
+        uint32_t side = (RB(GAME_G + 53) & 1) ? 0x092E3EA0u : 0x092E4338u, block = RW(side + 784);
+        WB(block + REC_ISM_PLUS, RB(EDIT_STATE + 858));
+        for (uint32_t i = 0; i < 6; i++) WW(block + REC_WORDS + 4 * i, RW(EDIT_STATE + 868 + 4 * i));
+        memcpy(HOST(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE), HOST(block), REC_SIZE);
+        int ok = save_kind(KIND_SYSTEM);
+        rt_log("saves: EDIT MODE saved ENTRY slot %d", edit_entry + 1);
+        edit_saved_from = rt_vblank_count();
+        WB(m + 12, ok ? 1 : 0xFF);
+        WB(m + 2, ok ? 1 : 2);
+        edit_phase = ok ? EDIT_SAVING : EDIT_SAVED;
+        return 1;
+    }
     if (step == 0) {
         int slot = (int8_t)RB(m + 5);
         WB(WT_RECORDS + (uint32_t)(int8_t)RB(SLOT_SETS + (uint32_t)slot * 3) * REC_SIZE, 1);
@@ -275,6 +343,10 @@ int saves_edit_save(Cpu *c, uint32_t m, int after) {
     if (step == 1 && edit_phase == EDIT_SAVING) {
         if (rt_vblank_count() < edit_saved_from + SHOW_FRAMES) return 1;
         int slot = (int8_t)RB(m + 5);
+        if (edit_entry >= 0 && in_edit_mode()) {          /* the rows: the entry saved, alone */
+            memset(HOST(SLOT_COPY), 0, 3 * REC_SIZE);
+            memcpy(HOST(SLOT_COPY), HOST(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE), REC_SIZE);
+        } else
         for (uint32_t k = 0; k < 3; k++)
             memcpy(HOST(SLOT_COPY + k * REC_SIZE), HOST(WT_RECORDS + (uint32_t)(int8_t)RB(SLOT_SETS + (uint32_t)slot * 3 + k) * REC_SIZE), REC_SIZE);
         WB(m + 2, 2);
@@ -282,6 +354,76 @@ int saves_edit_save(Cpu *c, uint32_t m, int after) {
         return 1;
     }
     return 0;
+}
+
+/* ---------------------------------------------------------------- EDIT MODE and the ENTRY slots
+ * (Dan, 2026-12-03: option 1) EDIT MODE's select shows the six ENTRY boxes as the other selects do
+ * (row 6: the game hides them in EDIT MODE and World Tour, 0x088A06D8). Picking a filled one copies the
+ * entry into the side's block and keeps its number at GAME +144 (0x088A2ED8, as everywhere); the
+ * select's end (0x088A2134) would then put the ISM's starting stats back into the block, so for an
+ * entry the block is the entry again afterwards, and its ISM-PLUS (+37, six words from +60) is what
+ * the edit screen starts from (0x09517A78 +858, +868, as World Tour's load sets them). SAVE then writes
+ * the block back into that same ENTRY slot and saves the system data (edit_entry). */
+int saves_edit_entries_shown(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    if (after || !in_edit_mode()) return 0;
+    c->r[2] = 1;
+    return 1;
+}
+int saves_edit_side_pick(Cpu *c, uint32_t g, int after) {
+    (void)g;
+    static int k = -1;
+    if (!in_edit_mode()) { edit_entry = -1; return 0; }
+    uint32_t side = (RB(GAME_G + 53) & 1) ? 0x092E3EA0u : 0x092E4338u, block = RW(side + 784);
+    if (!after) {
+        k = (int8_t)RB(GAME_G + G_ENTRY);
+        uint32_t e = ENTRY_SLOTS + (uint32_t)k * REC_SIZE;
+        if (k < 0 || k > 5 || !block || !RB(e) || memcmp(HOST(block), HOST(e), REC_SIZE)) k = -1;
+        return 0;
+    }
+    edit_entry = k;
+    if (k < 0) return 0;
+    memcpy(HOST(block), HOST(ENTRY_SLOTS + (uint32_t)k * REC_SIZE), REC_SIZE);
+    WB(EDIT_STATE + 858, RB(block + REC_ISM_PLUS));
+    for (uint32_t i = 0; i < 6; i++) WW(EDIT_STATE + 868 + 4 * i, RW(block + REC_WORDS + 4 * i));
+    rt_log("saves: EDIT MODE edits ENTRY slot %d", k + 1);
+    return 0;
+}
+/* around the stat editor's start (0x088D4430, a0 its object: +6 0 on its first frame). Its first frame
+   puts the ISM's starting stats in the editor (0x09525DA0: +20 the five stats, +30 their floor, +4 the
+   points) and in the block (+38). For an ENTRY slot the entry's own stats go back on top, paid for as
+   the editor charges a raise (2 points a step to 100, 3 to 120, 4 above: 0x088D465C), so the points
+   left are those the entry had and lowering a stat gives them back. */
+#define STAT_EDITOR  0x09525DA0u
+#define REC_STATS    38
+static uint32_t stat_cost(int v) { return v < 101 ? 2 : v < 121 ? 3 : 4; }
+int saves_edit_stats(Cpu *c, uint32_t a0, int after) {
+    (void)c;
+    static int first;
+    if (!after) { first = RH(a0 + 6) == 0; return 0; }
+    if (!first || edit_entry < 0 || !in_edit_mode()) return 0;
+    uint32_t side = (RB(GAME_G + 53) & 1) ? 0x092E3EA0u : 0x092E4338u, block = RW(side + 784);
+    uint32_t e = ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE;
+    int32_t points = (int32_t)RW(STAT_EDITOR + 4);
+    for (uint32_t i = 0; i < 5; i++) {
+        int v = (int16_t)RH(e + REC_STATS + 2 * i), floor = (int16_t)RH(STAT_EDITOR + 30 + 2 * i);
+        if (v < floor) v = floor;
+        for (int s = floor + 1; s <= v; s++) points -= (int32_t)stat_cost(s);
+        WH(STAT_EDITOR + 20 + 2 * i, (uint16_t)v);
+        WH(block + REC_STATS + 2 * i, (uint16_t)v);
+    }
+    WW(STAT_EDITOR + 4, (uint32_t)(points < 0 ? 0 : points));
+    return 0;
+}
+
+/* EDIT MODE's slot list (0x0883EE34, a0 the file object: +1 its step, +2 the list's): editing an ENTRY
+   slot there is nothing to pick, so the file goes on to its save step (4, 0x0883E2AC) at once */
+int saves_edit_slot_list(Cpu *c, uint32_t o, int after) {
+    (void)c;
+    if (after || edit_entry < 0 || !in_edit_mode()) return 0;
+    WB(o + 1, 4); WB(o + 2, 0);
+    rt_hold_display(EDIT_HOLD);
+    return 1;
 }
 
 /* ---------------------------------------------------------------- drawing the corner

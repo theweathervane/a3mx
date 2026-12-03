@@ -541,6 +541,7 @@ two_x_dramatic_2             = "in un drammatico 2 contro 2!"
 [entry_mode]
 load_1                       = "Carica i dati del WORLD TOUR"
 load_2                       = "o dei PERSONAGGI ISCRITTI."
+load_world_tour_1            = "Carica i dati del WORLD TOUR."
 entry_1                      = "Iscrivi i DATI PERSONAGGIO"
 entry_2                      = "per le altre modalita'."
 view_1                       = "Vedi i DATI PERSONAGGIO"

@@ -2614,7 +2614,8 @@ void f_089E0B64(Cpu *c);
  * and +30..+38) and r's +38..+46, the column +42, 1000 points, the rest cleared, the editor's
  * record r, 0x088D43BC, +8 and +16 from 0x08A05AA0; after it the page on, the fade by r's +2
  * (0x089E0B64) and 0x08821F9C, 0x088D4DE8. */
-SFA_FUNC(088D4430, stat_edit_start) {
+/* (EDIT MODE editing an ENTRY slot starts from the entry's stats: saves_edit_stats) */
+SFA_FUNC_WRAPPED(088D4430, stat_edit_start, saves_edit_stats) {
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
     gaddr s0 = set_s(c, 0, ARG(0));

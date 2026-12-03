@@ -55,6 +55,8 @@ two_x_dramatic_2 = "this dramatic 2-on-2 battle !"
 [entry_mode]
 load_1          = "This loads the WORLD TOUR"
 load_2          = "or the ENTRY CHARACTER DATA."
+# (with Enhanced saves LOAD loads the World Tour data at once: the choice is not asked)
+load_world_tour_1 = "This loads the WORLD TOUR DATA."
 entry_1         = "Register your CHARACTER DATA for use"
 entry_2         = "in other modes."
 view_1          = "View CHARACTER DATA"

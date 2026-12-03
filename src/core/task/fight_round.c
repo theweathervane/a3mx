@@ -10428,7 +10428,8 @@ void f_0887C4CC(Cpu *c);
  * goes back (0); a 0x100 back (sound 0x2F, 0); 2 saves (0x0883E530, +1 on, +2 0); 3 is the
  * leave prompt: yes refuses (sound 0x2F, +1 5), no or back returns to 0. A 0x50 frame keeping
  * s0 / s1. */
-SFA_FUNC(0883EE34, card_save_menu) {
+/* (EDIT MODE editing an ENTRY slot saves it back there, with no slot list: saves_edit_slot_list) */
+SFA_FUNC_WRAPPED(0883EE34, card_save_menu, saves_edit_slot_list) {
     gaddr s1 = get_s(c, 1);
     gaddr s0 = get_s(c, 0);
     uint32_t t4 = get_reg(c, R_T4);

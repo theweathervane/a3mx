@@ -4138,8 +4138,9 @@ done:
 /* (screen): by its step (+1): 0 the 0x08A05898 choice stepped on both pads (0x088CD2D8, 1) and on
  * confirm 0x0887C4CC (0x39), the step on, 0x0882222C, 0x08822444 and 0x0881781C, on cancel
  * 0x0887C4CC (0x2F) and 0x08E75914 / step cleared; 1 on with 0x08817834 (0, 1 or 4 by the choice);
- * 2 0x08822934, 0x08823304, 0x088CD7E4 and cleared. */
-SFA_FUNC(088CC8F4, choice_screen_steps) {
+ * 2 0x08822934, 0x08823304, 0x088CD7E4 and cleared. ENTRY MODE's LOAD: with Enhanced saves the choice
+ * is not asked, the World Tour data is loaded at once (saves_entry_load_choice, src/extensions/saves.c). */
+SFA_FUNC_WRAPPED(088CC8F4, choice_screen_steps, saves_entry_load_choice) {
     gaddr s2 = get_s(c, 2);
     gaddr s1 = get_s(c, 1);
     gaddr s0 = get_s(c, 0);

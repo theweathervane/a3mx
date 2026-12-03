@@ -452,7 +452,9 @@ static int cap_make(int s, int k) {
     char id[64];
     const char *line[CAP_LINES] = { 0 };
     for (int j = 0; j < CAP_LINES; j++) {
-        snprintf(id, sizeof id, "%s.%s_%d", captions[k].section, captions[k].name, j + 1);
+        const char *name = captions[k].name;
+        if (FEATURE(SAVES) && !strcmp(name, "load") && !strcmp(captions[k].section, "entry_mode")) name = "load_world_tour";   /* (no choice: saves.c) */
+        snprintf(id, sizeof id, "%s.%s_%d", captions[k].section, name, j + 1);
         line[j] = captions[k].en ? translations_id(id) : translations_id_own(id);   /* (en: the English as text too) */
     }
     if (!line[0]) return 0;

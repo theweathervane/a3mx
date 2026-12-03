@@ -1574,7 +1574,8 @@ SFA_FUNC(088A5B38, game_bselect_frame)       { SELECT_FRAME(0x50, screen_frame(c
 SFA_FUNC(088A14B0, game_bselect_title)       { SELECT_FRAME(0x30, title(c, ARG(0))); }
 SFA_FUNC_WRAPPED(088A1548, game_bselect_speed, selectscreen_speed) { SELECT_FRAME(0x30, speed_line(c, ARG(0))); }
 SFA_FUNC(088A160C, game_bselect_stage_line)  { SELECT_FRAME(0x30, stage_line(c, ARG(0))); }
-SFA_FUNC(088A06D8, game_bselect_names_shown) { RETURN(names_shown()); }
+/* (EDIT MODE shows the entries too with Enhanced saves, to edit one and save it back: saves_edit_entries_shown) */
+SFA_FUNC_WRAPPED(088A06D8, game_bselect_names_shown, saves_edit_entries_shown) { RETURN(names_shown()); }
 SFA_FUNC(088A167C, game_bselect_entry_names) { SELECT_FRAME(0x40, entry_names(c)); }
 SFA_FUNC(088A1D30, game_bselect_expected) {
     int32_t r;
@@ -2776,8 +2777,9 @@ void f_08839308(Cpu *c);
 
 /* (menu, slot): the chosen side's record (0x092E3EA0, or 0x092E4338 with +53 odd) copies its
  * character, colour and +386 into its +784 entry and goes to 0x08839308; the slot's +17 cleared and
- * page 5 (+4) with +6 cleared. */
-SFA_FUNC(088A2134, side_pick_page5) {
+ * page 5 (+4) with +6 cleared.
+ * EDIT MODE with an entry picked keeps the entry as it is (saves_edit_side_pick, src/extensions/saves.c). */
+SFA_FUNC_WRAPPED(088A2134, side_pick_page5, saves_edit_side_pick) {
     frame_alloc(c, 0x20);
     ARG(2) = (uint32_t)S8(ARG(0) + 53);
     frame_keep_s(c, 20, 1);
