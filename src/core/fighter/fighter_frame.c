@@ -379,7 +379,7 @@ static void dizzy_try(Cpu *c, gaddr o, gaddr other, uint32_t back) {
     int32_t left = S8(o + 628) - 1;
     *B(o + 628) = (uint8_t)left;
     if ((int8_t)left >= 0) *B(o + 629) = (uint8_t)S8(o + 639);
-    else call2(c, o, other, f_08859B44, back);
+    else run_at2(c, o, other, f_08859B44, back);
 }
 
 /* (fighter): the dizzy wait (+629), one frame: not while the fight is held (GAME + 38, BATTLE + 13 /
@@ -634,14 +634,12 @@ SFA_FUNC(08859964, fighter_running) {
 /* (fighter): a fighter object's frame: a player's pad (0x08859650), then the round start while +4
    is 0, else the running frame; 0x0886EDA8 last. */
 SFA_FUNC(08859750, fighter_frame) {
-    gaddr o = ARG(0); uint32_t sv[2];
-    int32_t cpu = S8(o + 373);
-    enter(c, o, sv);
-    if (cpu == 0) call1(c, o, f_08859650, 0x08859770u);
-    if (*B(o + 4) == 0) call1(c, o, f_08865290, 0x08859784u);
-    else call1(c, o, f_08859964, 0x08859794u);
-    call1(c, o, f_0886EDA8, 0x0885979Cu);
-    leave(c, sv);
+    gaddr o = ARG(0); int32_t cpu = S8(o + 373);
+    
+    if (cpu == 0) run_at1(c, o, f_08859650, 0x08859770u);
+    if (*B(o + 4) == 0) run_at1(c, o, f_08865290, 0x08859784u);
+    else run_at1(c, o, f_08859964, 0x08859794u);
+    run_at1(c, o, f_0886EDA8, 0x0885979Cu);
 }
 
 /* ---- dizzy: getting up ------------------------------------------------------------------------ */
@@ -701,7 +699,7 @@ void f_0882D998(Cpu *c); void f_0881DF10(Cpu *c); void f_088377A8(Cpu *c); void 
 void f_08837690(Cpu *c); void f_0883771C(Cpu *c); void f_08886E18(Cpu *c); void f_088379B8(Cpu *c);
 void f_08887AFC(Cpu *c); void f_08870750(Cpu *c); void f_0880B6CC(Cpu *c);
 
-static void call0(Cpu *c, void (*fn)(Cpu *), uint32_t back) { c->r[31] = back; fn(c); }
+static void call0(Cpu *c, void (*fn)(Cpu *), uint32_t back) { run_at(c, fn, back); }
 
 /* The fighters' frame, unless the game's +39 or the battle's +78 holds it: each fighter in use
    has its first routine run; each one's +73 is copied to its +712; the buttons are read (in the
@@ -920,7 +918,7 @@ SFA_FUNC(088BE018, fight_wait_with_message) {
         *H(F1 + 114) = 0x90;
         *H(F2 + 112) = 0x90;
         *H(F1 + 112) = 0x90;
-        ARG(0) = 0x089FFDA0u; ARG(1) = 1; ARG(2) = 0x68; ARG(3) = 0xC8; c->r[8] = 4;
+        ARG(0) = 0x089FFDA0u; ARG(1) = 1; ARG(2) = 0x68; ARG(3) = 0xC8; ARG(4) = 4;
         call(c, f_0880A6CC, 0x088BE088u);
         call2(c, a, b, f_088BE574, 0x088BE094u);
     }
@@ -1237,7 +1235,7 @@ SFA_FUNC(0884A908, tail_menu_clear_players_calls) {
         ARG(1) = 0;
         ARG(2) = 0x78;
         ARG(3) = 0x5A;
-        c->r[8] = 9;
+        ARG(4) = 9;
         ARG(0) -= 0x1208; call(c, f_0880A6CC, 0x0884A94Cu);
     }
     ARG(0) = (uint32_t)S8(c->r[18] + 40);
@@ -1332,17 +1330,17 @@ SFA_FUNC(0884A690, state_44_6_tail) {
         ARG(0) = 1;
         *H(c->r[18] + 44) = 0;
         *H(c->r[18] + 46) = 1;
-        c->r[8] = (uint32_t)S8(0x08E75910u + 53) & 1;
+        ARG(4) = (uint32_t)S8(0x08E75910u + 53) & 1;
         ARG(0) = 0x08A058A0u;
         ARG(1) = 0x09520000u;
         ARG(2) = 0x09520000u;
         ARG(3) = 0x09520000u;
-        uint32_t off = c->r[8] != 0 ? 16 : 36;
-        c->r[8] = (uint32_t)S8(ARG(0) + off);
-        c->r[9] = (uint32_t)S8(ARG(0) + off + 1);
-        *B(ARG(1) + 23960) = (uint8_t)c->r[8];
+        uint32_t off = ARG(4) != 0 ? 16 : 36;
+        ARG(4) = (uint32_t)S8(ARG(0) + off);
+        ARG(5) = (uint32_t)S8(ARG(0) + off + 1);
+        *B(ARG(1) + 23960) = (uint8_t)ARG(4);
         ARG(0) = (uint32_t)S8(ARG(0) + off + 2);
-        *B(ARG(2) + 23961) = (uint8_t)c->r[9];
+        *B(ARG(2) + 23961) = (uint8_t)ARG(5);
         *B(ARG(3) + 23962) = (uint8_t)ARG(0);
     }
     ARG(0) = (uint32_t)S8(c->r[18] + 40);
@@ -1394,7 +1392,7 @@ SFA_FUNC(0884A674, round_intro_tail) {
             }
         }
         if (*W(0x08E75C58u) & 8) {
-            ARG(0) = 0x089FEDF8u; ARG(1) = 0; ARG(2) = 0x78; ARG(3) = 0x5A; c->r[8] = 9;
+            ARG(0) = 0x089FEDF8u; ARG(1) = 0; ARG(2) = 0x78; ARG(3) = 0x5A; ARG(4) = 9;
             call(c, f_0880A6CC, ra);
         }
     }
@@ -1573,7 +1571,7 @@ SFA_FUNC(0884A2D0, shortcut_buttons) {
     static const uint16_t from[8] = { 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x4000, 0x8000 };
     uint32_t pressed = 0;
     for (int i = 0; i < 8; i++) if (buttons & from[i]) pressed |= 1u << i;
-    c->r[9] = pressed;
+    ARG(5) = pressed;
     uint32_t out = 0;
     for (uint32_t i = 0; i < 8; i++) {
         if ((pressed & (1u << i)) == 0) continue;
@@ -1592,7 +1590,7 @@ SFA_FUNC(0884A2D0, shortcut_buttons) {
         out &= 0xFFFF;
         *H(f + 2 * i + 1150) = (uint16_t)set;
     }
-    c->r[8] = out;
+    ARG(4) = out;
     ARG(0) = (buttons & 0xF) | out;
     *H(f + 752) = (uint16_t)ARG(0);
     *H(f + 764) = *H(f + 752);
@@ -1646,7 +1644,7 @@ SFA_FUNC(0884AB58, self_acting_marks) {
     gaddr side = a + (ARG(3) & 0xFF);
     ARG(3) = *B(side + 4);
     *W(sp + 20) = s1;
-    c->r[8] = 6;
+    ARG(4) = 6;
     c->r[17] = f;
     *W(sp + 24) = s2; *W(sp + 28) = s3; *W(sp + 32) = ra;
     c->r[18] = ARG(2);
@@ -1724,13 +1722,13 @@ void f_0884AB58(Cpu *c);
 void f_08864DFC(Cpu *c);
 
 static void call4(Cpu *c, uint32_t a, uint32_t b, uint32_t d, uint32_t e, void (*fn)(Cpu *), uint32_t back) {
-    ARG(0) = a; ARG(1) = b; ARG(2) = d; ARG(3) = e; c->r[31] = back; fn(c);
+    ARG(0) = a; ARG(1) = b; ARG(2) = d; ARG(3) = e; run_at(c, fn, back);
 }
 
 static void buttons_clear(gaddr f) { *H(f + 362) = 0; *H(f + 752) = 0; *H(f + 764) = 0; }
 
 static void text(Cpu *c, gaddr s, uint32_t x, uint32_t back) {
-    c->r[8] = 9;
+    ARG(4) = 9;
     call4(c, s, 0, x, 0x5A, f_0880A6CC, back);
 }
 

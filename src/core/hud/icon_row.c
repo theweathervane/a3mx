@@ -231,7 +231,6 @@ void f_088215C4(Cpu *c);
 /* (obj): while its +78 is below 2, every 4th frame (+82 counting to 4) its picture index +84 goes round
  * 0..5; then 0x088215C4 (0x20 frame). */
 SFA_FUNC(088D1034, anim_84_every_4) {
-    frame_ra_in(c);
     ARG(1) = (uint32_t)S8(ARG(0) + 78);
     ARG(1) = (int32_t)ARG(1) < 2;
     if (ARG(1) != 0) {
@@ -250,8 +249,7 @@ SFA_FUNC(088D1034, anim_84_every_4) {
             *H(ARG(0) + 82) = 0;
         }
     }
-    call(c, f_088215C4, 0x088D1094u);
-    frame_out(c);
+    run_at(c, f_088215C4, 0x088D1094u);
 }
 
 
@@ -451,11 +449,11 @@ SFA_FUNC(088D0F88, effect_setup_by_78_cd50) {
     ARG(1) = (uint32_t)S8(ARG(0) + 78);
     ARG(3) = 1;
     *H(ARG(0) + 24) = 7;
-    c->r[8] = 0x08A3CD50u;
+    ARG(4) = 0x08A3CD50u;
     *B(ARG(0) + 72) = 1;
     ARG(2) = ARG(1) + ARG(1);
     *B(ARG(0) + 168) = 1;
-    ARG(2) = (uint32_t)S16(ARG(2) + c->r[8]);
+    ARG(2) = (uint32_t)S16(ARG(2) + ARG(4));
     *B(ARG(0) + 11) = 0;
     *H(ARG(0) + 84) = (uint16_t)ARG(2);
     if (ARG(1) == ARG(3)) {
@@ -476,7 +474,6 @@ SFA_FUNC(088D0F88, effect_setup_by_78_cd50) {
 /* (effect): it animates (+84) every fourth frame (+82): with +76 = 0 through 6..11 (back to 6), with
  * +76 = 1 through 12..17 (back to 12); then 0x088215C4 (0x20 frame). */
 SFA_FUNC(088D1468, animate_84_by_76) {
-    frame_ra_in(c);
     ARG(1) = (uint32_t)S8(ARG(0) + 76);
     ARG(2) = 1;
     uint32_t top = 0, back = 0;
@@ -499,8 +496,7 @@ SFA_FUNC(088D1468, animate_84_by_76) {
             *H(ARG(0) + 82) = 0;
         }
     }
-    call(c, f_088215C4, 0x088D1518u);
-    frame_out(c);
+    run_at(c, f_088215C4, 0x088D1518u);
 }
 
 
@@ -509,7 +505,6 @@ SFA_FUNC(088D1468, animate_84_by_76) {
  * table 0x09358410) of the slot picked from 0x08A3D23A by the round's +56 and the +337 of the fighter
  * +76 from 0x08A17F88; then the handler for +3 from the list at 0x08A3D24C (0x20 frame). */
 SFA_FUNC(088D0E84, slot_state_86_then_d24c) {
-    frame_ra_in(c);
     ARG(1) = *B(ARG(0) + 3);
     ARG(2) = 3;
     int three = ARG(1) == ARG(2);
@@ -521,12 +516,12 @@ SFA_FUNC(088D0E84, slot_state_86_then_d24c) {
         ARG(2) = (uint32_t)S8(ARG(3) + ARG(2) + 0x08A3D23Au);
         ARG(3) = (ARG(2) << 2) + 0x09358410u;
         ARG(2) = *W(ARG(3) + 1984);
-        c->r[8] = 1;
+        ARG(4) = 1;
         if (ARG(2) == 0) {
             *H(ARG(0) + 86) = 0x1E;
             ARG(2) = *W(ARG(3) + 1984);
         }
-        if (ARG(2) == c->r[8]) {
+        if (ARG(2) == ARG(4)) {
             *H(ARG(0) + 86) = 0x1F;
             ARG(2) = *W(ARG(3) + 1984);
         }
@@ -538,7 +533,6 @@ SFA_FUNC(088D0E84, slot_state_86_then_d24c) {
     ARG(1) = *W((ARG(1) << 2) + 0x08A3D24Cu);
     ARG(2) = 0x08A3D24Cu;
     rt_call_indirect(c, ARG(1));
-    frame_out(c);
 }
 
 
@@ -606,18 +600,13 @@ void f_088356E8(Cpu *c);
 /* (obj): 0x088356E8 (0x09510000) gives a row; the step (+4) on, +1 set, +148 10, flags cleared,
  * +24 7, +72/+168 set and +84 from the 0x08A3CF70 table as in 0x088D11D8. */
 SFA_FUNC(088D10D4, row_table_init) {
-    gaddr s2 = get_s(c, 2);
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    frame_alloc(c, 0x10);
-    *W(frame_at(c, 0)) = s0;
-    s0 = set_s(c, 0, ARG(0));
-    frame_keep_s(c, 4, 1);
+    gaddr s2;
+    gaddr s1;
+    gaddr s0;
+    s0 = ARG(0);
     ARG(0) = 0x09510000u;
-    s1 = set_s(c, 1, 0);
-    frame_keep_s(c, 8, 2);
-    frame_keep_ra(c, 12);
-    s2 = set_s(c, 2, 0x0950FF40u); call(c, f_088356E8, 0x088D10FCu);
+    s1 = 0;
+    s2 = 0x0950FF40u; run_at(c, f_088356E8, 0x088D10FCu);
     ARG(0) = *B(s0 + 4) + 1;
     ARG(1) = 1;
     *B(s0 + 4) = (uint8_t)ARG(0);
@@ -661,11 +650,6 @@ SFA_FUNC(088D10D4, row_table_init) {
     }
     ARG(0) = ARG(2) + 0x18;
     *H(s0 + 84) = (uint16_t)ARG(0);
-    s0 = set_s(c, 0, *W(frame_at(c, 0)));
-    frame_take_s(c, 4, 1);
-    frame_take_s(c, 8, 2);
-    frame_take_ra(c, 12);
-    frame_free(c, 0x10);
 }
 
 

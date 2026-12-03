@@ -43,14 +43,14 @@ void rt_call_indirect(Cpu *c, uint32_t addr);
 
 typedef struct { uint32_t make, init; } Back;   /* the original's return addresses */
 
-static uint32_t make(Cpu *c, GuestFunc f, uint32_t back) { c->r[31] = back; f(c); return RESULT; }
+static uint32_t make(Cpu *c, GuestFunc f, uint32_t back) { run_at(c, f, back); return RESULT; }
 
 /* A palette animator: script, lists, step; set going. */
 static gaddr palette_animator(Cpu *c, uint32_t script, uint32_t lists, uint32_t source, uint32_t step, Back b) {
     gaddr a = make(c, f_08823074, b.make);
     if (a == 0) return 0;
     *W(a + 8) = script; *W(a + 12) = lists; *W(a + 16) = source; *W(a + 20) = step;
-    ARG(0) = a; c->r[31] = b.init; f_0881F1FC(c);
+    ARG(0) = a; run_at(c, f_0881F1FC, b.init);
     return a;
 }
 
@@ -62,12 +62,12 @@ static gaddr map_animator(Cpu *c, int big, uint32_t script, int32_t x, int32_t y
     *W(a + 12) = script;
     *H(a + 8) = (uint16_t)x; *H(a + 10) = (uint16_t)y;
     *W(a + 16) = step;
-    ARG(0) = a; c->r[31] = b.init; f_08819A68(c);
+    ARG(0) = a; run_at(c, f_08819A68, b.init);
     return a;
 }
 
 static void pal(Cpu *c, uint32_t slot, uint32_t from, uint32_t back) {
-    ARG(0) = slot; ARG(1) = from; c->r[31] = back; f_089E1234(c);
+    ARG(0) = slot; ARG(1) = from; run_at(c, f_089E1234, back);
 }
 
 /* slots first.. get palettes from[0..] (a table of pairs) */
@@ -321,8 +321,8 @@ SFA_FUNC(0881F794, fighter_palettes) {
     gaddr base = *W(list_palettes_at((uint32_t)S8(f + 337)));
     int32_t colour = S8(f + 376);
     ARG(0) = 0; ARG(2) = 0; ARG(3) = *B(f + 13);
-    if (S8(f + 338) == 0x29) { ARG(1) = base + (uint32_t)(colour << 8); c->r[8] = 8; set_return_address(c, 0x0881F7E4); }
-    else { ARG(1) = base + (uint32_t)((colour << 7) + (colour << 5)); c->r[8] = 5; set_return_address(c, 0x0881F814); }
+    if (S8(f + 338) == 0x29) { ARG(1) = base + (uint32_t)(colour << 8); ARG(4) = 8; set_return_address(c, 0x0881F7E4); }
+    else { ARG(1) = base + (uint32_t)((colour << 7) + (colour << 5)); ARG(4) = 5; set_return_address(c, 0x0881F814); }
     f_0880AEA8(c);
     frame_free(c, 0x30);
 }
@@ -427,8 +427,7 @@ void f_08823074(Cpu *c);
 /* A new object from 0x08823074, when there is one: +8 the word at 0x08A0D888, +12 = 0x08A0D894, +16
  * = 0x092EEA00, +20 = 0x0881EEF4, then 0x0881F1FC on it (0x20 frame). */
 SFA_FUNC(088207C4, new_obj_f1fc) {
-    frame_ra_in(c);
-    call(c, f_08823074, 0x088207D4u);
+    run_at(c, f_08823074, 0x088207D4u);
     ARG(0) = RESULT;
     ARG(1) = 0x08A10000u;
     if (ARG(0) != 0) {
@@ -442,8 +441,7 @@ SFA_FUNC(088207C4, new_obj_f1fc) {
         *W(ARG(0) + 16) = ARG(1);
         ARG(1) = 0x0881EEF4u;
         *W(ARG(0) + 20) = ARG(1);
-        call(c, f_0881F1FC, 0x08820814u);
+        run_at(c, f_0881F1FC, 0x08820814u);
     }
-    frame_out(c);
 }
 

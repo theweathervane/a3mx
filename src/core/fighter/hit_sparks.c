@@ -59,7 +59,7 @@ SFA_FUNC(0887FD2C, cue_effects) {
     f_0887C65C(c);
     if (S8(fighter + F_CHOICE) != -1) { sparks_by_level(c, fighter, x, y, *B(fighter + 12), 1); RETURN(1); return; }
     gaddr spark = spark_made(c, 3);
-    c->r[8] = spark;
+    ARG(4) = spark;
     if (spark == 0) { RETURN(0); return; }
     spark_from(spark, fighter, 0);
     *B(spark + 12) = 0; *B(spark + 73) = 0;
@@ -70,7 +70,7 @@ SFA_FUNC(0887FD2C, cue_effects) {
     int32_t dx = S16(SPARK_PLACES + (uint32_t)(who * 4)), dy = S16(SPARK_PLACES + (uint32_t)(who * 4) + 2);
     *H(spark + F_X) = (uint16_t)(facing == 0 ? S16(fighter + F_X) + dx : S16(fighter + F_X) - dx);
     *H(spark + F_Y) = (uint16_t)(S16(fighter + F_Y) + dy);
-    ARG(0) = (uint32_t)dy; ARG(1) = SPARK_PLACES; ARG(2) = (uint32_t)dx; ARG(3) = 1; c->r[9] = facing;
+    ARG(0) = (uint32_t)dy; ARG(1) = SPARK_PLACES; ARG(2) = (uint32_t)dx; ARG(3) = 1; ARG(5) = facing;
     RETURN(1);
 }
 

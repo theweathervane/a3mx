@@ -58,12 +58,12 @@ static void emit(Cpu *c, gaddr fp, gaddr p, int32_t n, uint32_t full, uint32_t p
         int32_t room = (int32_t)*W(fp + 8);
         if (n < room) {
             ARG(0) = *W(fp); ARG(1) = p; ARG(2) = (uint32_t)n;
-            c->r[31] = full; f_089F3430(c);
+            run_at(c, f_089F3430, full);
             *W(fp) = *W(fp) + (uint32_t)n;
             *W(fp + 8) = *W(fp + 8) - (uint32_t)n;
         } else {
             ARG(0) = *W(fp); ARG(2) = (uint32_t)room; ARG(1) = p;
-            c->r[31] = part; f_089F3430(c);
+            run_at(c, f_089F3430, part);
             uint32_t at = *W(fp), left = *W(fp + 8);
             *W(fp + 8) = 0;
             *W(fp) = at + left;
@@ -75,7 +75,7 @@ static void emit(Cpu *c, gaddr fp, gaddr p, int32_t n, uint32_t full, uint32_t p
             to = S16(fp + 14);
         }
         ARG(0) = (uint32_t)to; ARG(1) = p; ARG(2) = (uint32_t)n; ARG(3) = 0;
-        c->r[31] = file; f_089F569C(c);
+        run_at(c, f_089F569C, file);
     }
 }
 
@@ -145,7 +145,7 @@ static void vfiprintf_run(Cpu *c, int entry)
             ARG(3) = *W(0x08AD89D0u);
             ARG(1) = sp + 0x22;
             ARG(2) = FMT;
-            c->r[8] = c->r[22];
+            ARG(4) = c->r[22];
             f_089F8E84(c);
             c->r[16] = RESULT;
             if ((int32_t)c->r[16] <= 0) break;
@@ -530,7 +530,7 @@ SFA_FUNC(089F3FF0, lib_vfprintf_pick) {
         p++;
         ch = S8(p);
     }
-    c->r[8] = format; c->r[9] = args;
+    ARG(4) = format; ARG(5) = args;
     ARG(0) = ARG(3); ARG(1) = stream; ARG(2) = format; ARG(3) = args;
     if (floats) { f_089F40E0(c); }
     else { f_089F5820(c); }
@@ -586,9 +586,7 @@ SFA_FUNC(088048F4, io_rename) { sys_call_then(c, hle_sceIoRename, 0x08804904u, f
 
 /* (): the C library's clock(). */
 SFA_FUNC(08804994, libc_clock) {
-    frame_ra_in_at(c, 0x10, 0);
-    call(c, hle_sceKernelLibcClock, 0x088049A4u);
-    frame_out_at(c, 0x10, 0);
+    run_at(c, hle_sceKernelLibcClock, 0x088049A4u);
 }
 
 /* (t): the C library's time(), the frame closed by 0x088049C0. */
@@ -638,13 +636,11 @@ void f_089F5820(Cpu *c);
 
 /* (r, a, b): 0x089F5820 (r's +84, r, a, b). */
 SFA_FUNC(089F57F8, f5820_with_84) {
-    frame_ra_in(c);
     ARG(3) = ARG(2);
     ARG(2) = ARG(1);
     ARG(1) = ARG(0);
     ARG(0) = *W(ARG(1) + 84);
-    call(c, f_089F5820, 0x089F5814u);
-    frame_out(c);
+    run_at(c, f_089F5820, 0x089F5814u);
 }
 
 
@@ -932,7 +928,7 @@ next_text:
         ARG(3) = *W(0x08AD89D0u);
         ARG(1) = c->r[30];
         ARG(2) = c->r[17];
-        c->r[8] = c->r[22];
+        ARG(4) = c->r[22];
         f_089F8E84(c);
         c->r[16] = RESULT;
         if ((int32_t)c->r[16] <= 0) break;
@@ -970,9 +966,9 @@ read_char:
     c->r[16] = (uint32_t)S8(c->r[17]);
     c->r[17] = ARG(2);
     ARG(3) = c->r[16] - 0x20;
-    c->r[9] = ARG(3) < 0x59u;
+    ARG(5) = ARG(3) < 0x59u;
 dispatch:
-    if (c->r[9] == 0) goto other;
+    if (ARG(5) == 0) goto other;
     ARG(3) <<= 2;
     c->r[1] = *W(0x08A02A28u + ARG(3));          /* the jump table, by character from ' ' */
     switch ((int32_t)c->r[16]) {
@@ -1027,7 +1023,7 @@ dispatch:
             c->r[17] = ARG(2);
         }
         ARG(3) = c->r[16] - 0x20;
-        c->r[9] = ARG(3) < 0x59u;
+        ARG(5) = ARG(3) < 0x59u;
         if ((int32_t)ARG(1) < 0) ARG(1) = 0xFFFFFFFFu;
         c->r[19] = ARG(1);
         goto dispatch;
@@ -1045,7 +1041,7 @@ dispatch:
         } while (ARG(0) != 0);
         ARG(3) = c->r[16] - 0x20;
         c->r[30] = ARG(1);                       /* the width */
-        c->r[9] = ARG(3) < 0x59u;
+        ARG(5) = ARG(3) < 0x59u;
         goto dispatch;
     case 'L': c->r[20] |= 8; ARG(2) = c->r[17] + 1; goto read_char;
     case 'h': c->r[20] |= 0x40; ARG(2) = c->r[17] + 1; goto read_char;
@@ -1216,12 +1212,12 @@ floating:
        else e (E for G) */
     *W(sp + 432) = ARG(2);
     ARG(0) = 0x08AE0000u;
-    c->r[9] = *W(0x08AD850Cu);
-    c->r[8] = *W(0x08AD8508u);
+    ARG(5) = *W(0x08AD850Cu);
+    ARG(4) = *W(0x08AD8508u);
     ARG(1) = ARG(3);
     ARG(0) = ARG(2);
-    ARG(3) = c->r[9];
-    ARG(2) = c->r[8];
+    ARG(3) = ARG(5);
+    ARG(2) = ARG(4);
     f_089FB8CC(c);        /* compared with the double at 0x08AD8508 */
     ARG(0) = 0x08AE0000u;
     if (RESULT == 0) {
@@ -1251,13 +1247,13 @@ floating:
     *W(sp + 420) = ARG(3);
     *W(sp + 416) = ARG(2);
     ARG(0) = 0x08AE0000u;
-    c->r[9] = *W(0x08AD855Cu);
-    c->r[8] = *W(0x08AD8558u);
+    ARG(5) = *W(0x08AD855Cu);
+    ARG(4) = *W(0x08AD8558u);
     ARG(1) = ARG(3);
     ARG(0) = ARG(2);
     c->r[21] = 0x66;
-    ARG(3) = c->r[9];
-    ARG(2) = c->r[8];
+    ARG(3) = ARG(5);
+    ARG(2) = ARG(4);
     f_089FB8CC(c);        /* the exponent against the double at 0x08AD8558 */
     {
         int below = (int32_t)RESULT < 0;
@@ -1292,8 +1288,8 @@ float_text:
     ARG(0) = *W(sp + 432);
     ARG(3) = (uint32_t)((int32_t)ARG(3) >> 24);
     ARG(2) = c->r[19];
-    c->r[9] = sp + 0x20;
-    c->r[8] = c->r[21];
+    ARG(5) = sp + 0x20;
+    ARG(4) = c->r[21];
     f_089F370C(c);
     c->r[21] = RESULT;
     ARG(0) = c->r[21];
@@ -1427,17 +1423,17 @@ other:
 out:
     /* out it goes: blanks, the sign or 0x, zeroes to the width, zeroes to the precision, the
        text, blanks; s6 the item's whole size */
-    c->r[9] = *W(sp + 464);
+    ARG(5) = *W(sp + 464);
     ARG(2) = (uint32_t)S16(c->r[18] + 12);
-    ARG(0) = (int32_t)ARG(3) < (int32_t)c->r[9];
+    ARG(0) = (int32_t)ARG(3) < (int32_t)ARG(5);
     ARG(1) = ARG(2) & 0x200;
-    c->r[10] = (uint32_t)S8(sp + 32);
-    if (ARG(0) == 0) c->r[9] = ARG(3);
-    c->r[22] = c->r[9];
-    if (c->r[10] != 0) c->r[22] = c->r[9] + 1;
+    ARG(6) = (uint32_t)S8(sp + 32);
+    if (ARG(0) == 0) ARG(5) = ARG(3);
+    c->r[22] = ARG(5);
+    if (ARG(6) != 0) c->r[22] = ARG(5) + 1;
     else {
         ARG(0) = c->r[20] & 2;
-        if (ARG(0) != 0) c->r[22] = c->r[9] + 2;
+        if (ARG(0) != 0) c->r[22] = ARG(5) + 2;
     }
     ARG(0) = *W(sp + 452);
     c->r[19] = c->r[30] - c->r[22];
@@ -1450,12 +1446,12 @@ out:
             ARG(0) = (int32_t)c->r[19] < 17;
         }
         vf_put(c, c->r[23], c->r[19], 0x089F4CECu, 0x089F4D24u, 0x089F4D78u, VF_FLAGS);
-        c->r[10] = (uint32_t)S8(sp + 32);
+        ARG(6) = (uint32_t)S8(sp + 32);
     }
     c->r[23] = *W(sp + 444);
     ARG(3) = sp + 0x184;
-    c->r[9] = sp + 0x20;
-    if (c->r[10] != 0) vf_put(c, c->r[9], 1, 0x089F4DBCu, 0x089F4DF0u, 0x089F4E40u, VF_FLAGS);
+    ARG(5) = sp + 0x20;
+    if (ARG(6) != 0) vf_put(c, ARG(5), 1, 0x089F4DBCu, 0x089F4DF0u, 0x089F4E40u, VF_FLAGS);
     else {
         ARG(0) = c->r[20] & 2;
         if (ARG(0) != 0) {

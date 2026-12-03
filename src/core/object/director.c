@@ -90,13 +90,11 @@ void f_088AA980(Cpu *c);   /* next_pair_from_table (screen_steps.c) */
 
 /* The handler for GAME + 22's high byte, then the one for the director's step +9 (0x08A2C654). */
 SFA_FUNC(088AA6B0, director_run_22_then_9) {
-    gaddr d = ARG(0), saved = get_s(c, 0);
-    set_s(c, 0, d);
+    gaddr d = ARG(0);
     f_088AA90C(c);
     gaddr fn = *W(0x08A2C654u + *B(d + 9) * 4u);
     ARG(0) = d; ARG(1) = fn;
     rt_call_indirect(c, fn);
-    set_s(c, 0, saved);
 }
 
 /* The pair of bytes at +72 / +73 (a count of frames and the next entry of the table 0x08A2C67C): started
@@ -188,9 +186,8 @@ SFA_FUNC(088A9E24, director_take_ce52) {
    one more each time it is held); with GAME + 33's low three bits clear a random number is drawn and
    GAME + 20 bit 0 set. */
 SFA_FUNC(088ABA4C, director_grow_27F8) {
-    gaddr o = ARG(0), r = 0x08B027F8u, saved = get_s(c, 0);
+    gaddr o = ARG(0), r = 0x08B027F8u;
     *W(r) += (uint32_t)(S16(r + 8) << 8);
-    set_s(c, 0, GAME);
     if (!((int32_t)0x2000000 < (int32_t)*W(r))) {
         *B(o + 17) = (uint8_t)(*B(o + 17) + 1);
         *W(r) = 0x2000000;
@@ -199,7 +196,6 @@ SFA_FUNC(088ABA4C, director_grow_27F8) {
         f_08821368(c);
         *H(GAME + 20) = (uint16_t)(S16(GAME + 20) | 1);
     }
-    set_s(c, 0, saved);
 }
 
 void f_08823338(Cpu *c);   /* object_make_list_3 */
@@ -266,8 +262,7 @@ done:
    the step back to 0. When GAME + 16's low byte is 0x17, bit 8 of GAME + 20 is set and scroll B's
    words +0 / +4 become 0 / 0xFD000000. */
 SFA_FUNC(088AA6F4, director_by_93) {
-    gaddr d = ARG(0), saved = get_s(c, 0);
-    set_s(c, 0, GAME);
+    gaddr d = ARG(0);
     *B(d + 9) = (uint8_t)(*B(d + 9) + 1);
     int8_t k = S8(d + 93);
     *B(d + 12) = 7;
@@ -288,7 +283,6 @@ SFA_FUNC(088AA6F4, director_by_93) {
         *W(SCROLL_B) = 0;
         *W(SCROLL_B + 4) = 0xFD000000u;
     }
-    set_s(c, 0, saved);
 }
 
 /* ---- 0.80.0 ---- */
@@ -353,9 +347,9 @@ SFA_FUNC(088AC420, aea8_blank_record) {
     do {
         *W(ARG(0) + 32) = ARG(1);
         ARG(2) += 1;
-        c->r[8] = ARG(2) < 8u;
+        ARG(4) = ARG(2) < 8u;
         ARG(0) += 4;
-    } while (c->r[8] != 0);
+    } while (ARG(4) != 0);
     ARG(0) = *W(frame_at(c, 32));
     ARG(1) = 0xFFFF0000u;
     ARG(0) &= ARG(1);

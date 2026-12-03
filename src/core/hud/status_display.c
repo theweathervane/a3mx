@@ -83,7 +83,7 @@ static void load_sheet(Cpu *c, uint32_t entry, int second, uint32_t number) {
         off = (uint32_t)((int32_t)off >> 2) << 2;
     }
     ARG(1) = *W(0x092D9E40u) + off;
-    ARG(0) = 0; ARG(2) = 0; ARG(3) = number; c->r[8] = 1;
+    ARG(0) = 0; ARG(2) = 0; ARG(3) = number; ARG(4) = 1;
     f_0880AEA8(c);
 }
 
@@ -102,7 +102,7 @@ static void load_sheet(Cpu *c, uint32_t entry, int second, uint32_t number) {
    are hidden. */
 SFA_FUNC(0888DB10, status_display_layout) {
     gaddr o = ARG(0);
-    gaddr a = ARG(3), b = c->r[8];
+    gaddr a = ARG(3), b = ARG(4);
     *B(o + 2) = (uint8_t)(*B(o + 2) + 1);
     int32_t kind = S16(BATTLE + 56);
     int32_t v;
@@ -390,7 +390,7 @@ void f_0880A6CC(Cpu *c); void f_0883296C(Cpu *c);
 
 /* 0x0880A6CC: (text, a, x, y, e). */
 static void text_at(Cpu *c, uint32_t text, uint32_t a, uint32_t x, uint32_t y, uint32_t e) {
-    ARG(0) = text; ARG(1) = a; ARG(2) = x; ARG(3) = y; c->r[8] = e;
+    ARG(0) = text; ARG(1) = a; ARG(2) = x; ARG(3) = y; ARG(4) = e;
     f_0880A6CC(c);
 }
 
@@ -407,7 +407,7 @@ static void text_at(Cpu *c, uint32_t text, uint32_t a, uint32_t x, uint32_t y, u
 SFA_FUNC(0883323C, run_line) {
     const gaddr marks = 0x08A0F837u;
     gaddr g = ARG(0), y = ARG(1), f = ARG(2);
-    int32_t x = (int16_t)ARG(3), tx = (int16_t)c->r[8];
+    int32_t x = (int16_t)ARG(3), tx = (int16_t)ARG(4);
     int32_t shown = S8(f + 412);
     if (shown == 0) goto out;
     if (S8(g + 137) == 0) {
@@ -653,9 +653,9 @@ SFA_FUNC(088337D8, load_prompt_answer) {
             *H(s + 6) = 4;
         }
     }
-    ARG(0) = 0x089FE2BCu; ARG(1) = 2; ARG(2) = 0x88; ARG(3) = 5; c->r[8] = 0xB;
+    ARG(0) = 0x089FE2BCu; ARG(1) = 2; ARG(2) = 0x88; ARG(3) = 5; ARG(4) = 0xB;
     call(c, f_0880A6CC, 0x08833758u);
-    ARG(0) = 0x089FE2D4u; ARG(1) = 1; ARG(2) = 0x68; ARG(3) = 0xCA; c->r[8] = 0xB;
+    ARG(0) = 0x089FE2D4u; ARG(1) = 1; ARG(2) = 0x68; ARG(3) = 0xCA; ARG(4) = 0xB;
     call(c, f_0880A6CC, 0x08833774u);
     ARG(0) = 0; ARG(1) = 0x98; ARG(2) = 0xCA;
     call(c, f_0880A7B0, 0x08833784u);

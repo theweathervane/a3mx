@@ -142,7 +142,7 @@ void f_089E11C8(Cpu *c);   /* (to, from, count): half-words copied */
    and the palettes marked as changed. */
 SFA_FUNC(0880AEA8, palette_load) {
     ARG(0) = PALETTE_RAM + (ARG(3) << 5);
-    ARG(2) = c->r[8] << 4;
+    ARG(2) = ARG(4) << 4;
     f_089E11C8(c);
     ARG(0) = 1; ARG(1) = 0x092E0000u;   /* as the PSP code leaves them */
     *W(PALETTES_DIRTY) = 1;
@@ -151,9 +151,9 @@ SFA_FUNC(0880AEA8, palette_load) {
 /* (a, n, line, lines) as s8s: `lines` lines from the n-th of 0x08A2C7A8 into `line`. */
 SFA_FUNC(088AC488, palette_08A2C7A8) {
     int32_t a = (int8_t)ARG(0), n = (int8_t)ARG(1), line = (int8_t)ARG(2), lines = (int8_t)ARG(3);
-    c->r[9] = (uint32_t)a;
+    ARG(5) = (uint32_t)a;
     ARG(0) = 1; ARG(1) = 0x08A2C7A8u + (uint32_t)n * 32; ARG(2) = (uint32_t)a; ARG(3) = (uint32_t)line;
-    c->r[8] = (uint32_t)lines;
+    ARG(4) = (uint32_t)lines;
     f_0880AEA8(c);
 }
 
@@ -247,9 +247,9 @@ void f_0880B398(Cpu *c);
 
 /* The next scale step: t0 *= s3, then on at 0x0880B3A8. */
 SFA_FUNC(0880B398, scale_multiply) {
-    int64_t m = (int64_t)(int32_t)c->r[8] * (int32_t)c->r[19];
+    int64_t m = (int64_t)(int32_t)ARG(4) * (int32_t)c->r[19];
     c->lo = (uint32_t)m; c->hi = (uint32_t)((uint64_t)m >> 32);
-    c->r[8] = c->lo;
+    ARG(4) = c->lo;
     f_0880B3A8(c);
 }
 
@@ -399,23 +399,23 @@ glyph:
     DIV(c, ARG(0), ARG(1));
     ARG(2) = *B(c->r[22] + 1);
     ARG(3) = *B(c->r[22] + 2);
-    c->r[8] = *W(c->r[29] + 32);
+    ARG(4) = *W(c->r[29] + 32);
     ARG(3) &= 0x7F;
     ARG(2) = ARG(2) + ARG(2);
-    c->r[9] = *W(c->r[29] + 28);
+    ARG(5) = *W(c->r[29] + 28);
     ARG(3) = ARG(3) << 1 << 2;
-    ARG(2) += c->r[8];
+    ARG(2) += ARG(4);
     ARG(2) = (uint32_t)S16(ARG(2));
-    ARG(3) += c->r[9];
+    ARG(3) += ARG(5);
     ARG(3) = *W(ARG(3));
-    c->r[8] = 0x08AE0000u;
+    ARG(4) = 0x08AE0000u;
     *W(c->r[23] + 4) = ARG(3);
     *W(0x08AD92C4u) = ARG(3);
     ARG(3) = *B(c->r[22] + 2);
-    c->r[8] = 0x08E70000u;
+    ARG(4) = 0x08E70000u;
     ARG(3) = (ARG(3) & 0x7F) << 1 << 2;
-    c->f[12] = *W(c->r[8] + 23016);
-    ARG(3) += c->r[9];
+    c->f[12] = *W(ARG(4) + 23016);
+    ARG(3) += ARG(5);
     ARG(3) = *W(ARG(3) + 4);
     FSET(c, 12, FS(c, 24) * FS(c, 12));
     c->r[19] = *W(c->r[29] + 20);
@@ -453,22 +453,22 @@ other_font:
     ARG(2) = ARG(3) + ARG(2);
     ARG(2) = (uint32_t)S16(ARG(2));
     ARG(3) = 4;
-    c->r[8] = c->hi;
+    ARG(4) = c->hi;
     /* (0x0880B388 / 0x0880B398, split off by the translator: the row and column scaled) */
     DIV(c, c->r[16], ARG(0));
     ARG(0) = c->lo;
     {
-        int64_t m = (int64_t)(int32_t)c->r[8] * (int32_t)c->r[19];
+        int64_t m = (int64_t)(int32_t)ARG(4) * (int32_t)c->r[19];
         c->lo = (uint32_t)m; c->hi = (uint32_t)((uint64_t)m >> 32);
     }
-    c->r[8] = c->lo;
+    ARG(4) = c->lo;
 cell_scaled:
     /* (0x0880B3A8) */
     {
         int64_t m = (int64_t)(int32_t)ARG(0) * (int32_t)c->r[30];
         c->lo = (uint32_t)m; c->hi = (uint32_t)((uint64_t)m >> 32);
     }
-    c->r[18] = (uint32_t)(int32_t)(int16_t)c->r[8];
+    c->r[18] = (uint32_t)(int32_t)(int16_t)ARG(4);
     c->r[19] = c->r[18] + c->r[19];
     ARG(0) = c->lo + ARG(2);
     c->r[16] = (uint32_t)(int32_t)(int16_t)ARG(0);

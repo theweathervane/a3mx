@@ -12,8 +12,8 @@
 void f_088054F0(Cpu *c); void f_08808424(Cpu *c); void f_08812F90(Cpu *c); void f_088D7EA0(Cpu *c);
 void f_089E0C24(Cpu *c); void f_089E1234(Cpu *c); void f_089F3430(Cpu *c);
 
-static void call_on(Cpu *c, gaddr o, uint32_t back, void (*fn)(Cpu *)) { ARG(0) = o; c->r[31] = back; fn(c); }
-static void call2_back_first(Cpu *c, uint32_t a, uint32_t b, uint32_t back, void (*fn)(Cpu *)) { ARG(0) = a; ARG(1) = b; c->r[31] = back; fn(c); }
+static void call_on(Cpu *c, gaddr o, uint32_t back, void (*fn)(Cpu *)) { ARG(0) = o; run_at(c, fn, back); }
+static void call2_back_first(Cpu *c, uint32_t a, uint32_t b, uint32_t back, void (*fn)(Cpu *)) { ARG(0) = a; ARG(1) = b; run_at(c, fn, back); }
 
 static void sound_slot_clear(void) {
     gaddr e = 216u * *B(0x08E76084u) + 0x08E76088u;

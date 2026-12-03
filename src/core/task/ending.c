@@ -132,8 +132,7 @@ static void layer_place(gaddr rec, gaddr l) {
 SFA_FUNC(089DE4B4, ending_layer_place) { layer_place(ARG(0), ARG(1)); }
 
 SFA_FUNC(089DE444, ending_layers_place) {
-    gaddr o = ARG(0), s16 = get_s(c, 0);
-    set_s(c, 0, o);
+    gaddr o = ARG(0);
     static const uint32_t rec[3] = { 0xAA, 0xBC, 0xCE }, layer[3] = { 0, 0x98, 0x130 };
     for (int i = 0; i < 3; i++) {
         ARG(0) = o + rec[i];
@@ -142,13 +141,11 @@ SFA_FUNC(089DE444, ending_layers_place) {
         ARG(1) = CAMERA_LAYERS + layer[i];
         f_089DE4B4(c);
     }
-    set_s(c, 0, s16);
 }
 
 /* ---- 0x089DE7C0: the timed fade-out object, 0x0887C708 and a sound ---- */
 SFA_FUNC(089DE7C0, ending_timed) {
-    gaddr o = ARG(0), s16 = get_s(c, 0);
-    set_s(c, 0, o);
+    gaddr o = ARG(0);
     if (S8(o + 49) == 0 && S16(o + 50) < S16(o + 6)) {
         gaddr ob = CALL2(f_08822F8C, 0, 0);
         *H(ob + 26) = 0x180;
@@ -164,7 +161,6 @@ SFA_FUNC(089DE7C0, ending_timed) {
         CALL1(f_08809BE4, 0xB4);
         *B(o + 53) = 0xFF;
     }
-    set_s(c, 0, s16);
 }
 
 /* ---- 0x0881A2C8: the ending's layers drawn ----
@@ -872,29 +868,21 @@ void f_089D8C40(Cpu *c);
 /* (obj): its +5 one up when the test passes, then 0x08821AA8 (0x20 frame): landed (+75 below
    zero), +77 clear, or +77 set. */
 static void up_5_then_21aa8(Cpu *c, int pass, uint32_t back) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
     if (pass) {
         ARG(1) = *B(ARG(0) + 5) + 1u;
         *B(ARG(0) + 5) = (uint8_t)ARG(1);
     }
-    c->r[31] = back; f_08821AA8(c);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    run_at(c, f_08821AA8, back);
 }
 
 /* (obj, n): 0x0882196C on (obj, word n of the table the word at 0x09358CF8 points to) (0x20
    frame). Two copies. */
 static void call_1196c_from_8cf8(Cpu *c, uint32_t back) {
-    c->r[29] -= 0x20;
     ARG(1) &= 0xFFFF;
     ARG(2) = *W(0x09358BE0u + 280);
     ARG(1) = ARG(2) + (ARG(1) << 2);
-    *W(c->r[29] + 16) = c->r[31];
     ARG(1) = *W(ARG(1));
-    c->r[31] = back; f_0882196C(c);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    run_at(c, f_0882196C, back);
 }
 
 /* (obj): the handler its step picks from `table`, called with (obj, 0x09358BE0) (0x20 frame; the
@@ -995,28 +983,24 @@ SFA_FUNC(089D5044, up_5_unless_77_then_21aa8_b) {
 
 /* (obj): +5 = 5, +13 takes +137, +135 cleared, +132 takes +22, then 0x088215C4 (0x20 frame). */
 SFA_FUNC(089D6D00, obj_5_is_5_then_215c4) {
-    frame_ra_in(c);
     ARG(2) = (uint32_t)S8(ARG(0) + 137);
     *B(ARG(0) + 5) = 5;
     ARG(1) = (uint32_t)S16(ARG(0) + 22);
     *B(ARG(0) + 13) = (uint8_t)ARG(2);
     *B(ARG(0) + 135) = 0;
     *H(ARG(0) + 132) = (uint16_t)ARG(1);
-    call(c, f_088215C4, 0x089D6D28u);
-    frame_out(c);
+    run_at(c, f_088215C4, 0x089D6D28u);
 }
 
 /* (obj): landed (+75 below zero), its +5 one up and 0x089D8C40 on (obj, 0x18) (0x20 frame). */
 SFA_FUNC(089D6E70, landed_up_5_then_d8c40) {
-    frame_ra_in(c);
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
     if ((int32_t)ARG(1) < 0) {
         ARG(2) = *B(ARG(0) + 5) + 1u;
         ARG(1) = 0x18;
         *B(ARG(0) + 5) = (uint8_t)ARG(2);
-        call(c, f_089D8C40, 0x089D6E98u);
+        run_at(c, f_089D8C40, 0x089D6E98u);
     }
-    frame_out(c);
 }
 
 SFA_FUNC(089DD414, call_1196c_from_8cf8_b) { call_1196c_from_8cf8(c, 0x089DD43Cu); }
@@ -1068,55 +1052,42 @@ void f_089E0324(Cpu *c);
 /* (obj, other): its +5 one up unless the other's +2 is below the object's +80; then `f` (0x20
    frame). */
 static void up_5_unless_below_80_then(Cpu *c, GuestFn f, uint32_t back) {
-    c->r[29] -= 0x20;
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)S8(ARG(0) + 80);
-    *W(c->r[29] + 16) = c->r[31];
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
     if (ARG(1) == 0) {
         ARG(1) = *B(ARG(0) + 5) + 1u;
         *B(ARG(0) + 5) = (uint8_t)ARG(1);
     }
-    c->r[31] = back; f(c);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    run_at(c, f, back);
 }
 
 /* (obj): landed (+75 below zero), its +5 one up and 0x089D8C40 (obj, n); otherwise 0x08821AA8 (0x20
    frame). */
 static void landed_up_5_then_d8c40_tails440(Cpu *c, uint32_t n, uint32_t back_land, uint32_t back_air) {
-    c->r[29] -= 0x20;
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
-    *W(c->r[29] + 16) = c->r[31];
     if ((int32_t)ARG(1) < 0) {
         ARG(2) = *B(ARG(0) + 5) + 1u;
         ARG(1) = n;
         *B(ARG(0) + 5) = (uint8_t)ARG(2);
-        c->r[31] = back_land; f_089D8C40(c);
+        run_at(c, f_089D8C40, back_land);
     } else {
-        c->r[31] = back_air; f_08821AA8(c);
+        run_at(c, f_08821AA8, back_air);
     }
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
 }
 
 /* (obj): 0x08821044, its +5 one up while its +100 is below zero, then 0x08821AA8 (0x20 frame, s0).
    Two copies. */
-static void f1044_up_5_if_falling(Cpu *c, uint32_t back) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(0);
-    c->r[31] = back; f_08821044(c);
-    ARG(0) = *W(c->r[16] + 100);
+static void f1044_up_5_if_falling(Cpu *c, uint32_t back) { uint32_t s0;
+    s0 = ARG(0);
+    run_at(c, f_08821044, back);
+    ARG(0) = *W(s0 + 100);
     if ((int32_t)ARG(0) < 0) {
-        ARG(0) = *B(c->r[16] + 5) + 1u;
-        *B(c->r[16] + 5) = (uint8_t)ARG(0);
+        ARG(0) = *B(s0 + 5) + 1u;
+        *B(s0 + 5) = (uint8_t)ARG(0);
     }
-    ARG(0) = c->r[16];
-    c->r[31] = back + 32; f_08821AA8(c);
-    c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+    ARG(0) = s0;
+    run_at(c, f_08821AA8, back + 32);
 }
 
 SFA_FUNC(089D6D34, up_5_unless_below_80_then_215c4) { up_5_unless_below_80_then(c, f_088215C4, 0x089D6D64u); }
@@ -1124,7 +1095,6 @@ SFA_FUNC(089D6D34, up_5_unless_below_80_then_215c4) { up_5_unless_below_80_then(
 /* (obj, other): unless the other's +2 is below the object's +80, its +5 one up and 0x089D8C40
    (obj, 0x19) (0x20 frame). */
 SFA_FUNC(089D4FA4, up_5_then_d8c40_unless_below_80) {
-    frame_ra_in(c);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)S8(ARG(0) + 80);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
@@ -1132,9 +1102,8 @@ SFA_FUNC(089D4FA4, up_5_then_d8c40_unless_below_80) {
         ARG(2) = *B(ARG(0) + 5) + 1u;
         ARG(1) = 0x19;
         *B(ARG(0) + 5) = (uint8_t)ARG(2);
-        call(c, f_089D8C40, 0x089D4FD4u);
+        run_at(c, f_089D8C40, 0x089D4FD4u);
     }
-    frame_out(c);
 }
 
 SFA_FUNC(089D5578, landed_up_5_d8c40_0_c) { landed_up_5_then_d8c40_tails440(c, 0, 0x089D55A0u, 0x089D55B4u); }
@@ -1146,17 +1115,16 @@ SFA_FUNC(089D5E18, f1044_up_5_if_falling_b) { f1044_up_5_if_falling(c, 0x089D5E2
 /* (obj): unless its +77 is set, its +5 one up and the library routine 0x089E0324 (6); then
    0x08821AA8 (0x20 frame, s0). */
 SFA_FUNC(089D632C, up_5_e0324_unless_77) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(1) = (uint32_t)S8(ARG(0) + 77);
     if (ARG(1) == 0) {
         ARG(1) = *B(o + 5) + 1u;
         ARG(0) = 6;
         *B(o + 5) = (uint8_t)ARG(1);
-        call(c, f_089E0324, 0x089D6358u);
+        run_at(c, f_089E0324, 0x089D6358u);
     }
     ARG(0) = o;
-    call(c, f_08821AA8, 0x089D6360u);
-    frame_s0_out(c);
+    run_at(c, f_08821AA8, 0x089D6360u);
 }
 
 
@@ -1167,7 +1135,6 @@ void f_089E0324(Cpu *c);
 
 /* (obj): its count at +82 one down; when below zero, +5 = 3, +78 = 1 and 0x089D8C40 (obj, 0) (0x20 frame). */
 SFA_FUNC(089D54E4, count_82_then_8c40) {
-    frame_ra_in(c);
     ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1;
     ARG(3) = ARG(2) << 16;
     ARG(1) = (uint32_t)((int32_t)ARG(3) >> 16);
@@ -1177,9 +1144,8 @@ SFA_FUNC(089D54E4, count_82_then_8c40) {
         *B(ARG(0) + 5) = 3;
         *B(ARG(0) + 78) = 1;
         ARG(1) = 0;
-        call(c, f_089D8C40, 0x089D551Cu);
+        run_at(c, f_089D8C40, 0x089D551Cu);
     }
-    frame_out(c);
 }
 
 /* (obj): its trail (32 records of 12 bytes at +128) all set to where it is: +28, facing +11, x +18, y +22. */
@@ -1193,18 +1159,17 @@ SFA_FUNC(089D6800, obj_trail_fill) {
         ARG(1) += 1;
         *B(ARG(2) + 8) = (uint8_t)ARG(3);
         ARG(3) = (uint32_t)S16(ARG(0) + 18);
-        c->r[8] = (int32_t)ARG(1) < 32;
+        ARG(4) = (int32_t)ARG(1) < 32;
         *H(ARG(2) + 4) = (uint16_t)ARG(3);
         ARG(3) = (uint32_t)S16(ARG(0) + 22);
         *H(ARG(2) + 6) = (uint16_t)ARG(3);
         ARG(2) += 0xC;
-    } while (c->r[8] != 0);
+    } while (ARG(4) != 0);
 }
 
 /* (obj): its count at +82 one down if running; then 0x089E0324 (0x10) when its +77 is set, else the
  * byte at 0x09525E00 cleared (0x20 frame). */
 SFA_FUNC(089D6EA4, count_82_then_e0324) {
-    frame_ra_in(c);
     ARG(1) = (uint32_t)S16(ARG(0) + 82);
     int idle = ARG(1) == 0;
     ARG(1) -= 1;
@@ -1212,23 +1177,21 @@ SFA_FUNC(089D6EA4, count_82_then_e0324) {
     ARG(0) = (uint32_t)S8(ARG(0) + 77);
     int clear = ARG(0) == 0;
     ARG(0) = 0x09520000u;
-    if (clear) { *B(0x09525E00u) = 0; frame_out(c); return; }
+    if (clear) { *B(0x09525E00u) = 0; return; }
     ARG(0) = 0x10;
-    call(c, f_089E0324, 0x089D6ED0u);
-    frame_out(c);
+    run_at(c, f_089E0324, 0x089D6ED0u);
 }
 
 /* (obj): the routine for its +5 from the table at 0x08AB6E0C, then 0x088215C4 (0x20 frame). */
 SFA_FUNC(089DD1E4, steps_6e0c_then_15c4) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = 0x08AB6E0Cu;
     ARG(0) = ((uint32_t)*B(o + 5) << 2) + ARG(2);
     ARG(2) = *W(ARG(0));
     ARG(0) = o;
     rt_call_indirect(c, ARG(2));
     ARG(0) = o;
-    call(c, f_088215C4, 0x089DD21Cu);
-    frame_s0_out(c);
+    run_at(c, f_088215C4, 0x089DD21Cu);
 }
 
 
@@ -1242,17 +1205,14 @@ void f_089DC074(Cpu *c);
 /* (obj, rec): unless the rec's +2 is below the obj's +o, +5 one up and 0x089D8C40 (obj, 0); else
  * 0x08821AA8 (0x20 frame). Four copies. */
 static void reached_or_8c40(Cpu *c, int o, uint32_t b1, uint32_t b2) {
-    c->r[29] -= 0x20;
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)S8(ARG(0) + o);
-    *W(c->r[29] + 16) = c->r[31];
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    if (ARG(1) != 0) { c->r[31] = b2; f_08821AA8(c); frame_out(c); return; }
+    if (ARG(1) != 0) { run_at(c, f_08821AA8, b2); return; }
     ARG(2) = *B(ARG(0) + 5) + 1u;
     ARG(1) = 0;
     *B(ARG(0) + 5) = (uint8_t)ARG(2);
-    c->r[31] = b1; f_089D8C40(c);
-    frame_out(c);
+    run_at(c, f_089D8C40, b1);
 }
 
 /* (obj, x): the next step, 0x089DC074 (obj, its +116), then 0x089DA5DC (obj, x) (s0, s1 kept, 0x20 frame). */
@@ -1280,7 +1240,6 @@ SFA_FUNC(089D5FE8, reached_80_8c40_c) { reached_or_8c40(c, 80, 0x089D6018u, 0x08
 
 /* As 0x089D15CC. */
 SFA_FUNC(089D511C, unless_below_120_up_b) {
-    frame_ra_in(c);
     ARG(2) = *B(ARG(0) + 120);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
@@ -1288,14 +1247,13 @@ SFA_FUNC(089D511C, unless_below_120_up_b) {
         ARG(1) = *B(ARG(0) + 5) + 1u;
         *B(ARG(0) + 5) = (uint8_t)ARG(1);
     }
-    call(c, f_08821AA8, 0x089D5158u);
-    frame_out(c);
+    run_at(c, f_08821AA8, 0x089D5158u);
 }
 
 /* (obj): 0x08821044; when its +100 is below zero, +5 one up and +78 = 2; then 0x08821AA8 (0x20 frame). */
 SFA_FUNC(089D5820, f1044_falling_up) {
-    gaddr o = frame_x_in(c);
-    call(c, f_08821044, 0x089D5834u);
+    gaddr o = ARG(0);
+    run_at(c, f_08821044, 0x089D5834u);
     ARG(0) = *W(o + 100);
     if ((int32_t)ARG(0) < 0) {
         ARG(0) = *B(o + 5) + 1u;
@@ -1304,13 +1262,11 @@ SFA_FUNC(089D5820, f1044_falling_up) {
         *B(o + 78) = 2;
     }
     ARG(0) = o;
-    call(c, f_08821AA8, 0x089D585Cu);
-    frame_s0_out(c);
+    run_at(c, f_08821AA8, 0x089D585Cu);
 }
 
 /* (obj, rec): unless the rec's +2 is below the obj's +120, +135 cleared and +5 one up; then 0x08821AA8 (0x20 frame). */
 SFA_FUNC(089D4F58, unless_below_120_up_135) {
-    frame_ra_in(c);
     ARG(2) = *B(ARG(0) + 120);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
@@ -1320,23 +1276,20 @@ SFA_FUNC(089D4F58, unless_below_120_up_135) {
         ARG(1) += 1;
         *B(ARG(0) + 5) = (uint8_t)ARG(1);
     }
-    call(c, f_08821AA8, 0x089D4F98u);
-    frame_out(c);
+    run_at(c, f_08821AA8, 0x089D4F98u);
 }
 
 /* (obj): when +75 is below zero, +5 one up, +98 from +112 and 0x089D8C40 (obj, 0); else 0x08821AA8 (0x20 frame). */
 SFA_FUNC(089D5EBC, up_98_then_8c40_by_75) {
-    frame_ra_in(c);
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
-    if ((int32_t)ARG(1) >= 0) { call(c, f_08821AA8, 0x089D5F04u); frame_out(c); return; }
+    if ((int32_t)ARG(1) >= 0) { run_at(c, f_08821AA8, 0x089D5F04u); return; }
     ARG(1) = *B(ARG(0) + 5) + 1u;
     ARG(2) = (uint32_t)S16(ARG(0) + 112);
     *B(ARG(0) + 5) = (uint8_t)ARG(1);
     ARG(1) = ARG(0) + 0x60;
     *H(ARG(1) + 2) = (uint16_t)ARG(2);
     ARG(1) = 0;
-    call(c, f_089D8C40, 0x089D5EF0u);
-    frame_out(c);
+    run_at(c, f_089D8C40, 0x089D5EF0u);
 }
 
 SFA_FUNC(089DA4E4, next_c074_a5dc_b) { next_c074_a5dc(c, 0x089DA514u); }
@@ -1353,19 +1306,16 @@ void f_089DC074(Cpu *c);
 /* (obj, rec): when the rec's +2 has reached the obj's +80, +5 one up, +82 = 4 and 0x089D8C40 (obj, 0);
  * else 0x08821AA8 (0x20 frame). Two copies. */
 static void reached_80_82_4(Cpu *c, uint32_t b1, uint32_t b2) {
-    c->r[29] -= 0x20;
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)S8(ARG(0) + 80);
-    *W(c->r[29] + 16) = c->r[31];
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    if (ARG(1) != 0) { c->r[31] = b2; f_08821AA8(c); frame_out(c); return; }
+    if (ARG(1) != 0) { run_at(c, f_08821AA8, b2); return; }
     ARG(1) = *B(ARG(0) + 5) + 1u;
     ARG(2) = 4;
     *B(ARG(0) + 5) = (uint8_t)ARG(1);
     *H(ARG(0) + 82) = 4;
     ARG(1) = 0;
-    c->r[31] = b1; f_089D8C40(c);
-    frame_out(c);
+    run_at(c, f_089D8C40, b1);
 }
 
 /* (obj, x): the next step, 0x089DBF60, 0x089DC074 (obj, its +116), then 0x089DA5DC (obj, x) (s0, s1
@@ -1413,7 +1363,6 @@ SFA_FUNC(089DA388, next_bf60_c074_a5dc_b) { next_bf60_c074_a5dc(c, 0x089DA3B4u);
 /* (obj): its count at +0x53 (a byte) one down; when below zero, +5 one up and the count back to 0x17;
  * then 0x088219B0 (0x20 frame). */
 SFA_FUNC(089DD278, count_53_up_17) {
-    frame_ra_in(c);
     ARG(1) = ARG(0) + 0x52 + 1;
     ARG(2) = (uint32_t)S8(ARG(1)) - 1;
     *B(ARG(1)) = (uint8_t)ARG(2);
@@ -1424,8 +1373,7 @@ SFA_FUNC(089DD278, count_53_up_17) {
         *B(ARG(0) + 5) = (uint8_t)ARG(2);
         *B(ARG(1)) = 0x17;
     }
-    call(c, f_088219B0, 0x089DD2BCu);
-    frame_out(c);
+    run_at(c, f_088219B0, 0x089DD2BCu);
 }
 
 
@@ -1441,58 +1389,48 @@ void f_089DC074(Cpu *c);
 /* (obj, rec): when the rec's +2 has reached the obj's +120, +5 one up and 0x089D8C40 (obj, 0); else
  * 0x08821AA8 (0x20 frame). */
 static void reached_120_8c40_0_at(Cpu *c, uint32_t b_call, uint32_t b_else) {
-    c->r[29] -= 0x20;
     ARG(2) = *B(ARG(0) + 120);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    *W(c->r[29] + 16) = c->r[31];
-    if (ARG(1) != 0) { c->r[31] = b_else; f_08821AA8(c); frame_out(c); return; }
+    if (ARG(1) != 0) { run_at(c, f_08821AA8, b_else); return; }
     ARG(2) = *B(ARG(0) + 5) + 1u;
     ARG(1) = 0;
     *B(ARG(0) + 5) = (uint8_t)ARG(2);
-    c->r[31] = b_call; f_089D8C40(c);
-    frame_out(c);
+    run_at(c, f_089D8C40, b_call);
 }
 
 /* (obj): 0x08821044 and 0x089CF0A4; unless its +78 is set, +5 one up and 0x089D8C40 (obj, 0), else
  * 0x08821AA8 (0x20 frame). Three copies. */
-static void f1044_f0a4_unless_78_at(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b_call, uint32_t b_else) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(0);
-    c->r[31] = b1; f_08821044(c);
-    ARG(0) = c->r[16]; c->r[31] = b2; f_089CF0A4(c);
-    ARG(0) = (uint32_t)S8(c->r[16] + 78);
+static void f1044_f0a4_unless_78_at(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b_call, uint32_t b_else) { uint32_t s0;
+    s0 = ARG(0);
+    run_at(c, f_08821044, b1);
+    ARG(0) = s0; run_at(c, f_089CF0A4, b2);
+    ARG(0) = (uint32_t)S8(s0 + 78);
     if (ARG(0) == 0) {
-        ARG(1) = *B(c->r[16] + 5);
-        ARG(0) = c->r[16];
+        ARG(1) = *B(s0 + 5);
+        ARG(0) = s0;
         ARG(1) += 1;
-        *B(c->r[16] + 5) = (uint8_t)ARG(1);
+        *B(s0 + 5) = (uint8_t)ARG(1);
         ARG(1) = 0;
-        c->r[31] = b_call; f_089D8C40(c);
+        run_at(c, f_089D8C40, b_call);
     } else {
-        ARG(0) = c->r[16]; c->r[31] = b_else; f_08821AA8(c);
+        ARG(0) = s0; run_at(c, f_08821AA8, b_else);
     }
-    frame_s0_out(c);
 }
 
 /* (obj, rec): when the rec's +2 has reached the obj's +120, +123 cleared, +5 one up and 0x089D8C40
  * (obj, k); else 0x08821AA8 (0x20 frame). Two copies. */
 static void reached_120_clear_123_at(Cpu *c, uint32_t k, uint32_t b_call, uint32_t b_else) {
-    c->r[29] -= 0x20;
     ARG(2) = *B(ARG(0) + 120);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    *W(c->r[29] + 16) = c->r[31];
-    if (ARG(1) != 0) { c->r[31] = b_else; f_08821AA8(c); frame_out(c); return; }
+    if (ARG(1) != 0) { run_at(c, f_08821AA8, b_else); return; }
     ARG(1) = *B(ARG(0) + 5);
     *B(ARG(0) + 123) = 0;
     ARG(1) += 1;
     *B(ARG(0) + 5) = (uint8_t)ARG(1);
     ARG(1) = k;
-    c->r[31] = b_call; f_089D8C40(c);
-    frame_out(c);
+    run_at(c, f_089D8C40, b_call);
 }
 
 /* The end of a set-up with the obj in s0 and an index in s1 (s0, s1 kept, 0x20 frame): +86 from a0's
@@ -1519,7 +1457,6 @@ SFA_FUNC(089D5F8C, reached_120_8c40_0_b) { reached_120_8c40_0_at(c, 0x089D5FC8u,
 /* (obj): y (+20) by +100, +100 sped by +108; step 2 once y (+22) is 256 or more, else 0x08821AA8 (0x20
  * frame). */
 SFA_FUNC(089D55C0, fall_until_256) {
-    frame_ra_in(c);
     ARG(1) = *W(ARG(0) + 20);
     ARG(2) = *W(ARG(0) + 100);
     ARG(3) = *W(ARG(0) + 108);
@@ -1531,9 +1468,8 @@ SFA_FUNC(089D55C0, fall_until_256) {
     ARG(1) = (int32_t)ARG(2) < 256;
     int above = ARG(1) != 0;
     ARG(1) = 2;
-    if (above) { call(c, f_08821AA8, 0x089D55FCu); }
+    if (above) { run_at(c, f_08821AA8, 0x089D55FCu); }
     else *B(ARG(0) + 4) = 2;
-    frame_out(c);
 }
 
 SFA_FUNC(089D586C, f1044_f0a4_unless_78) { f1044_f0a4_unless_78_at(c, 0x089D5880u, 0x089D5888u, 0x089D58ACu, 0x089D58BCu); }
@@ -1545,51 +1481,45 @@ SFA_FUNC(089D5E5C, f1044_f0a4_unless_78_c) { f1044_f0a4_unless_78_at(c, 0x089D5E
 /* (obj, rec): when the rec's +2 has reached the obj's +80, +5 one up and 0x089D8C40 (obj, +138); else
  * 0x08821AA8 (0x20 frame). */
 SFA_FUNC(089D5A2C, reached_80_8c40_by_138) {
-    frame_ra_in(c);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)S8(ARG(0) + 80);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    if (ARG(1) != 0) { call(c, f_08821AA8, 0x089D5A7Cu); frame_out(c); return; }
+    if (ARG(1) != 0) { run_at(c, f_08821AA8, 0x089D5A7Cu); return; }
     ARG(1) = *B(ARG(0) + 5) + 1u;
     ARG(2) = (uint32_t)S8(ARG(0) + 138) << 24;
     *B(ARG(0) + 5) = (uint8_t)ARG(1);
     ARG(1) = (uint32_t)((int32_t)ARG(2) >> 24) & 0xFFFF;
-    call(c, f_089D8C40, 0x089D5A68u);
-    frame_out(c);
+    run_at(c, f_089D8C40, 0x089D5A68u);
 }
 
 /* (obj): its count at +82 one down; once it is below zero, +5 one up, +78 = 2 and 0x089D8C40 (obj, 0);
  * else 0x08821AA8 (0x20 frame). */
 SFA_FUNC(089D5DBC, count_82_78_2_8c40) {
-    frame_ra_in(c);
     ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1;
     ARG(3) = ARG(2) << 16;
     ARG(1) = (uint32_t)((int32_t)ARG(3) >> 16);
     *H(ARG(0) + 82) = (uint16_t)ARG(2);
-    if ((int32_t)ARG(1) >= 0) { call(c, f_08821AA8, 0x089D5E0Cu); frame_out(c); return; }
+    if ((int32_t)ARG(1) >= 0) { run_at(c, f_08821AA8, 0x089D5E0Cu); return; }
     ARG(1) = *B(ARG(0) + 5) + 1u;
     ARG(2) = 2;
     *B(ARG(0) + 5) = (uint8_t)ARG(1);
     *B(ARG(0) + 78) = 2;
     ARG(1) = 0;
-    call(c, f_089D8C40, 0x089D5DF8u);
-    frame_out(c);
+    run_at(c, f_089D8C40, 0x089D5DF8u);
 }
 
 /* (obj): its +82 one down; when bit 7 of its +75 is set, +5 one up and 0x089D8C40 (obj, +137); else
  * 0x08821AA8 (0x20 frame). */
 SFA_FUNC(089D64B8, down_82_by_75_8c40_137) {
-    frame_ra_in(c);
     ARG(1) = (uint32_t)S16(ARG(0) + 82) - 1;
     ARG(2) = (uint32_t)S8(ARG(0) + 75);
     *H(ARG(0) + 82) = (uint16_t)ARG(1);
-    if ((int32_t)ARG(2) >= 0) { call(c, f_08821AA8, 0x089D6508u); frame_out(c); return; }
+    if ((int32_t)ARG(2) >= 0) { run_at(c, f_08821AA8, 0x089D6508u); return; }
     ARG(1) = *B(ARG(0) + 5) + 1u;
     ARG(2) = (uint32_t)S8(ARG(0) + 137) << 24;
     *B(ARG(0) + 5) = (uint8_t)ARG(1);
     ARG(1) = (uint32_t)((int32_t)ARG(2) >> 24) & 0xFFFF;
-    call(c, f_089D8C40, 0x089D64F4u);
-    frame_out(c);
+    run_at(c, f_089D8C40, 0x089D64F4u);
 }
 
 SFA_FUNC(089D672C, reached_120_clear_123_8c40_1b) { reached_120_clear_123_at(c, 0x1B, 0x089D676Cu, 0x089D6780u); }
@@ -1597,7 +1527,6 @@ SFA_FUNC(089D672C, reached_120_clear_123_8c40_1b) { reached_120_clear_123_at(c, 
 /* (obj): once y (+22) is above +34, +5 one up, y set to +34, +100 = +32 << 7 and 0x089D8C40 (obj,
  * +138) (0x20 frame). */
 SFA_FUNC(089D7698, up_to_34_8c40_by_138) {
-    frame_ra_in(c);
     ARG(2) = (uint32_t)S16(ARG(0) + 22);
     ARG(1) = (uint32_t)S16(ARG(0) + 34);
     ARG(2) = (int32_t)ARG(2) < (int32_t)ARG(1);
@@ -1605,16 +1534,15 @@ SFA_FUNC(089D7698, up_to_34_8c40_by_138) {
         ARG(2) = *B(ARG(0) + 5);
         ARG(3) = (uint32_t)S16(ARG(0) + 32);
         ARG(2) += 1;
-        c->r[8] = (uint32_t)S8(ARG(0) + 138);
+        ARG(4) = (uint32_t)S8(ARG(0) + 138);
         *B(ARG(0) + 5) = (uint8_t)ARG(2);
         *H(ARG(0) + 22) = (uint16_t)ARG(1);
         ARG(1) = ARG(3) << 7;
-        ARG(2) = c->r[8] << 24;
+        ARG(2) = ARG(4) << 24;
         *W(ARG(0) + 100) = ARG(1);
         ARG(1) = (uint32_t)((int32_t)ARG(2) >> 24) & 0xFFFF;
-        call(c, f_089D8C40, 0x089D76E4u);
+        run_at(c, f_089D8C40, 0x089D76E4u);
     }
-    frame_out(c);
 }
 
 SFA_FUNC(089DC150, tail_86_164_1a64_b) { tail_86_164_1a64_at(c, 0x089DC194u); }
@@ -1674,12 +1602,11 @@ SFA_FUNC(089D5618, head_to_target_126) {
 /* (obj): its count at +82 one down; once it is below zero, +5 one up, +96 from +104, +104 cleared, +78
  * = 2 and 0x089D8C40 (obj, 0); else 0x08821AA8 (0x20 frame). */
 SFA_FUNC(089D5BC4, count_82_96_from_104_8c40) {
-    frame_ra_in(c);
     ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1;
     ARG(3) = ARG(2) << 16;
     ARG(1) = (uint32_t)((int32_t)ARG(3) >> 16);
     *H(ARG(0) + 82) = (uint16_t)ARG(2);
-    if ((int32_t)ARG(1) >= 0) { call(c, f_08821AA8, 0x089D5C20u); frame_out(c); return; }
+    if ((int32_t)ARG(1) >= 0) { run_at(c, f_08821AA8, 0x089D5C20u); return; }
     ARG(1) = *B(ARG(0) + 5);
     ARG(2) = *W(ARG(0) + 104);
     ARG(1) += 1;
@@ -1688,15 +1615,14 @@ SFA_FUNC(089D5BC4, count_82_96_from_104_8c40) {
     ARG(1) = 2;
     *W(ARG(0) + 104) = 0;
     *B(ARG(0) + 78) = 2;
-    ARG(1) = 0; call(c, f_089D8C40, 0x089D5C0Cu);
-    frame_out(c);
+    ARG(1) = 0; run_at(c, f_089D8C40, 0x089D5C0Cu);
 }
 
 /* (obj): 0x08821AA8; bit 1 of its +77 taken (+74 = 4 when it was set), then +5 one up when bit 3 of +77
  * is set (0x20 frame). */
 SFA_FUNC(089D678C, f1aa8_by_77_bits) {
-    gaddr o = frame_x_in(c);
-    call(c, f_08821AA8, 0x089D67A0u);
+    gaddr o = ARG(0);
+    run_at(c, f_08821AA8, 0x089D67A0u);
     ARG(0) = (uint32_t)S8(o + 77);
     ARG(1) = ARG(0) & 2;
     if (ARG(1) != 0) {
@@ -1711,14 +1637,13 @@ SFA_FUNC(089D678C, f1aa8_by_77_bits) {
         ARG(0) = *B(o + 5) + 1u;
         *B(o + 5) = (uint8_t)ARG(0);
     }
-    frame_s0_out(c);
 }
 
 /* (obj): 0x08821044; once y (+22) reaches +114 (going the way of +100), it is set there, +100 and +108
  * cleared and +5 one up (0x20 frame). */
 SFA_FUNC(089DCDB8, f1044_until_y_114) {
-    gaddr o = frame_x_in(c);
-    call(c, f_08821044, 0x089DCDCCu);
+    gaddr o = ARG(0);
+    run_at(c, f_08821044, 0x089DCDCCu);
     ARG(2) = *W(o + 100);
     ARG(1) = (uint32_t)S16(o + 114);
     ARG(0) = (uint32_t)S16(o + 22);
@@ -1732,7 +1657,6 @@ SFA_FUNC(089DCDB8, f1044_until_y_114) {
         ARG(0) += 1;
         *B(o + 5) = (uint8_t)ARG(0);
     }
-    frame_s0_out(c);
 }
 
 
@@ -1742,11 +1666,10 @@ void f_089D8C40(Cpu *c);
 /* (obj, rec): when the rec's +2 has reached the obj's +120, +5 one up, +92 = -+96 and 0x089D8C40 (obj,
  * 0x11); else 0x08821AA8 (0x20 frame). */
 SFA_FUNC(089D71FC, reached_120_back_8c40_11) {
-    frame_ra_in(c);
     ARG(2) = *B(ARG(0) + 120);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    if (ARG(1) != 0) { call(c, f_08821AA8, 0x089D725Cu); frame_out(c); return; }
+    if (ARG(1) != 0) { run_at(c, f_08821AA8, 0x089D725Cu); return; }
     ARG(1) = *B(ARG(0) + 5);
     ARG(2) = *W(ARG(0) + 96);
     ARG(1) += 1;
@@ -1754,14 +1677,12 @@ SFA_FUNC(089D71FC, reached_120_back_8c40_11) {
     ARG(1) = 0 - ARG(2);
     ARG(2) = ARG(0) + 0x58;
     *W(ARG(2) + 4) = ARG(1);
-    ARG(1) = 0x11; call(c, f_089D8C40, 0x089D7248u);
-    frame_out(c);
+    ARG(1) = 0x11; run_at(c, f_089D8C40, 0x089D7248u);
 }
 
 /* (obj): once y (+22) is above +34, +5 one up, y set to +34, its speeds (+96, +100, +104, +108)
  * cleared, +82 = 60 and 0x089D8C40 (obj, +73) (0x20 frame). */
 SFA_FUNC(089D76F0, up_to_34_stop_8c40_by_73) {
-    frame_ra_in(c);
     ARG(2) = (uint32_t)S16(ARG(0) + 22);
     ARG(1) = (uint32_t)S16(ARG(0) + 34);
     ARG(2) = (int32_t)ARG(2) < (int32_t)ARG(1);
@@ -1780,15 +1701,13 @@ SFA_FUNC(089D76F0, up_to_34_stop_8c40_by_73) {
         ARG(1) = (uint32_t)((int32_t)ARG(1) >> 24);
         *H(ARG(0) + 82) = 0x3C;
         ARG(1) &= 0xFFFF;
-        call(c, f_089D8C40, 0x089D7748u);
+        run_at(c, f_089D8C40, 0x089D7748u);
     }
-    frame_out(c);
 }
 
 /* (obj, rec): once the rec's +2 has reached the obj's +118, the handler the table at 0x08AB6D40 holds
  * for its +3, called (obj, rec) (0x20 frame). */
 SFA_FUNC(089DC1E0, reached_118_step_by_3) {
-    frame_ra_in(c);
     ARG(2) = *B(ARG(0) + 118);
     ARG(3) = ARG(1);
     ARG(1) = (uint32_t)S16(ARG(3) + 2);
@@ -1804,7 +1723,6 @@ SFA_FUNC(089DC1E0, reached_118_step_by_3) {
         ARG(1) = ARG(2);
         rt_call_indirect(c, ARG(3));
     }
-    frame_out(c);
 }
 
 
@@ -1818,12 +1736,11 @@ void f_089DBEC0(Cpu *c);
 /* (obj): its count at +82 one down; once below zero, +5 one up, its speeds set (+96 -0x20000, +104 0,
  * +100 0xA0000, +108 -0x3800) and 0x089D8C40 (obj, 0); else 0x08821AA8 (0x20 frame). */
 SFA_FUNC(089D57B0, count_82_jump_8c40_0) {
-    frame_ra_in(c);
     ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1;
     ARG(3) = ARG(2) << 16;
     ARG(1) = (uint32_t)((int32_t)ARG(3) >> 16);
     *H(ARG(0) + 82) = (uint16_t)ARG(2);
-    if ((int32_t)ARG(1) >= 0) { call(c, f_08821AA8, 0x089D5814u); frame_out(c); return; }
+    if ((int32_t)ARG(1) >= 0) { run_at(c, f_08821AA8, 0x089D5814u); return; }
     ARG(1) = *B(ARG(0) + 5) + 1u;
     ARG(2) = 0xFFFE0000u;
     *B(ARG(0) + 5) = (uint8_t)ARG(1);
@@ -1833,18 +1750,16 @@ SFA_FUNC(089D57B0, count_82_jump_8c40_0) {
     ARG(2) = 0xFFFFC800u;
     *W(ARG(0) + 100) = 0xA0000;
     *W(ARG(0) + 108) = 0xFFFFC800u;
-    ARG(1) = 0; call(c, f_089D8C40, 0x089D5800u);
-    frame_out(c);
+    ARG(1) = 0; run_at(c, f_089D8C40, 0x089D5800u);
 }
 
 /* (obj, rec): 0x08821AA8 while the rec's +2 is below its +120; then +5 one up, +78 = 3 and 0x089D8C40
  * (obj, its +136) (0x20 frame). */
 SFA_FUNC(089D5948, wait_120_then_8c40_136) {
-    frame_ra_in(c);
     ARG(2) = *B(ARG(0) + 120);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    if (ARG(1) != 0) { call(c, f_08821AA8, 0x089D59ACu); frame_out(c); return; }
+    if (ARG(1) != 0) { run_at(c, f_08821AA8, 0x089D59ACu); return; }
     ARG(1) = *B(ARG(0) + 5) + 1u;
     ARG(2) = (uint32_t)S8(ARG(0) + 136);
     *B(ARG(0) + 5) = (uint8_t)ARG(1);
@@ -1852,18 +1767,16 @@ SFA_FUNC(089D5948, wait_120_then_8c40_136) {
     ARG(3) = 3;
     *B(ARG(0) + 78) = 3;
     ARG(1) &= 0xFFFF;
-    call(c, f_089D8C40, 0x089D5998u);
-    frame_out(c);
+    run_at(c, f_089D8C40, 0x089D5998u);
 }
 
 /* (obj, rec): 0x08821AA8 while the rec's +2 is below its +120; then +5 one up, it turns round (+11
  * flipped), +82 = 4 and 0x089D8C40 (obj, 0) (0x20 frame). */
 SFA_FUNC(089D5D4C, wait_120_turn_8c40_0) {
-    frame_ra_in(c);
     ARG(2) = *B(ARG(0) + 120);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    if (ARG(1) != 0) { call(c, f_08821AA8, 0x089D5DB0u); frame_out(c); return; }
+    if (ARG(1) != 0) { run_at(c, f_08821AA8, 0x089D5DB0u); return; }
     ARG(1) = *B(ARG(0) + 5) + 1u;
     ARG(2) = *B(ARG(0) + 11);
     *B(ARG(0) + 5) = (uint8_t)ARG(1);
@@ -1871,19 +1784,17 @@ SFA_FUNC(089D5D4C, wait_120_turn_8c40_0) {
     ARG(2) = 4;
     *B(ARG(0) + 11) = (uint8_t)ARG(1);
     *H(ARG(0) + 82) = 4;
-    ARG(1) = 0; call(c, f_089D8C40, 0x089D5D9Cu);
-    frame_out(c);
+    ARG(1) = 0; run_at(c, f_089D8C40, 0x089D5D9Cu);
 }
 
 /* (obj): its count at +82 one down; once below zero, +5 one up, +82 from its +138 and 0x089D8C40 (obj,
  * its +80); else 0x08821AA8 (0x20 frame). */
 SFA_FUNC(089D6448, count_82_8c40_80) {
-    frame_ra_in(c);
     ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1;
     ARG(3) = ARG(2) << 16;
     ARG(1) = (uint32_t)((int32_t)ARG(3) >> 16);
     *H(ARG(0) + 82) = (uint16_t)ARG(2);
-    if ((int32_t)ARG(1) >= 0) { call(c, f_08821AA8, 0x089D64ACu); frame_out(c); return; }
+    if ((int32_t)ARG(1) >= 0) { run_at(c, f_08821AA8, 0x089D64ACu); return; }
     ARG(1) = *B(ARG(0) + 5) + 1u;
     ARG(2) = (uint32_t)S8(ARG(0) + 138) << 24;
     ARG(3) = (uint32_t)S8(ARG(0) + 80);
@@ -1892,14 +1803,13 @@ SFA_FUNC(089D6448, count_82_8c40_80) {
     ARG(2) = ARG(3) << 24;
     *H(ARG(0) + 82) = (uint16_t)ARG(1);
     ARG(1) = (uint32_t)((int32_t)ARG(2) >> 24) & 0xFFFF;
-    call(c, f_089D8C40, 0x089D6498u);
-    frame_out(c);
+    run_at(c, f_089D8C40, 0x089D6498u);
 }
 
 /* (obj, rec): while the rec's +2 is below its +119, +20 by +100, 0x089DBEC0 and 0x08821424; then its
  * step (+4) one up (0x20 frame). */
 SFA_FUNC(089DB714, rise_until_119) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = *B(ARG(0) + 119);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
@@ -1911,17 +1821,16 @@ SFA_FUNC(089DB714, rise_until_119) {
         ARG(2) = *W(o + 100);
         ARG(1) += ARG(2);
         *W(o + 20) = ARG(1);
-        ARG(0) = o; call(c, f_089DBEC0, 0x089DB768u);
-        ARG(0) = o; call(c, f_08821424, 0x089DB770u);
+        ARG(0) = o; run_at(c, f_089DBEC0, 0x089DB768u);
+        ARG(0) = o; run_at(c, f_08821424, 0x089DB770u);
     }
-    frame_s0_out(c);
 }
 
 /* (obj): 0x08821044; once x (+18) reaches +112 its way (by +96), it is set at (+112, +114), +96 and
  * +104 cleared and +5 one up (0x20 frame). */
 SFA_FUNC(089DC84C, f1044_arrive_112_114) {
-    gaddr o = frame_x_in(c);
-    call(c, f_08821044, 0x089DC860u);
+    gaddr o = ARG(0);
+    run_at(c, f_08821044, 0x089DC860u);
     ARG(2) = *W(o + 96);
     ARG(1) = (uint32_t)S16(o + 112);
     ARG(0) = (uint32_t)S16(o + 18);
@@ -1937,7 +1846,6 @@ SFA_FUNC(089DC84C, f1044_arrive_112_114) {
         ARG(0) = ARG(2) + 1;
         *B(o + 5) = (uint8_t)ARG(0);
     }
-    frame_s0_out(c);
 }
 
 
@@ -1950,29 +1858,25 @@ void f_089D8C40(Cpu *c);
 /* (obj): 0x08821044; once y (+22) is not past its floor (+132) (as half-words), it lands there (+20
  * cleared), +5 one up and 0x089D8C40 (obj, k), else 0x08821AA8; then 0x088215C4 (0x20 frame). Three
  * copies. */
-static void f1044_land_8c40_15c4_at(Cpu *c, uint32_t k, const uint32_t *b) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(0);
-    c->r[31] = b[0]; f_08821044(c);
-    ARG(0) = (uint32_t)S16(c->r[16] + 132);
-    ARG(1) = (uint32_t)S16(c->r[16] + 22);
+static void f1044_land_8c40_15c4_at(Cpu *c, uint32_t k, const uint32_t *b) { uint32_t s0;
+    s0 = ARG(0);
+    run_at(c, f_08821044, b[0]);
+    ARG(0) = (uint32_t)S16(s0 + 132);
+    ARG(1) = (uint32_t)S16(s0 + 22);
     ARG(2) = ARG(0) & 0xFFFF;
     ARG(1) &= 0xFFFF;
     ARG(1) = (int32_t)ARG(2) < (int32_t)ARG(1);
     if (ARG(1) == 0) {
-        ARG(1) = *B(c->r[16] + 5);
-        *H(c->r[16] + 22) = (uint16_t)ARG(0);
+        ARG(1) = *B(s0 + 5);
+        *H(s0 + 22) = (uint16_t)ARG(0);
         ARG(0) = ARG(1) + 1;
-        *B(c->r[16] + 5) = (uint8_t)ARG(0);
-        *H(c->r[16] + 20) = 0;
-        ARG(0) = c->r[16]; ARG(1) = k; c->r[31] = b[1]; f_089D8C40(c);
+        *B(s0 + 5) = (uint8_t)ARG(0);
+        *H(s0 + 20) = 0;
+        ARG(0) = s0; ARG(1) = k; run_at(c, f_089D8C40, b[1]);
     } else {
-        ARG(0) = c->r[16]; c->r[31] = b[2]; f_08821AA8(c);
+        ARG(0) = s0; run_at(c, f_08821AA8, b[2]);
     }
-    ARG(0) = c->r[16]; c->r[31] = b[3]; f_088215C4(c);
-    frame_s0_out(c);
+    ARG(0) = s0; run_at(c, f_088215C4, b[3]);
 }
 
 SFA_FUNC(089D7030, f1044_land_8c40_0_15c4) {
@@ -2014,8 +1918,8 @@ SFA_FUNC(089D6840, record_trail_entry) {
 /* (obj): 0x08821044; once y (+22) is not past its floor (+132) (as half-words), y set to it, +5 one up
  * and 0x089D8C40 (obj, 0x1C), else 0x08821AA8; then 0x088215C4 (0x20 frame). */
 SFA_FUNC(089D6DF4, f1044_floor_8c40_1c_15c4) {
-    gaddr o = frame_x_in(c);
-    call(c, f_08821044, 0x089D6E08u);
+    gaddr o = ARG(0);
+    run_at(c, f_08821044, 0x089D6E08u);
     ARG(0) = (uint32_t)S16(o + 132);
     ARG(1) = (uint32_t)S16(o + 22);
     ARG(2) = ARG(0) & 0xFFFF;
@@ -2026,31 +1930,29 @@ SFA_FUNC(089D6DF4, f1044_floor_8c40_1c_15c4) {
         *H(o + 22) = (uint16_t)ARG(0);
         ARG(0) = ARG(1) + 1;
         *B(o + 5) = (uint8_t)ARG(0);
-        ARG(0) = o; ARG(1) = 0x1C; call(c, f_089D8C40, 0x089D6E40u);
-        ARG(0) = o; call(c, f_088215C4, 0x089D6E48u);
+        ARG(0) = o; ARG(1) = 0x1C; run_at(c, f_089D8C40, 0x089D6E40u);
+        ARG(0) = o; run_at(c, f_088215C4, 0x089D6E48u);
     } else {
-        ARG(0) = o; call(c, f_08821AA8, 0x089D6E58u);
-        ARG(0) = o; call(c, f_088215C4, 0x089D6E60u);
+        ARG(0) = o; run_at(c, f_08821AA8, 0x089D6E58u);
+        ARG(0) = o; run_at(c, f_088215C4, 0x089D6E60u);
     }
-    frame_s0_out(c);
 }
 
 /* (obj, rec): while the rec's +2 is below its +119, 0x08821AA8, +13 by +76 (then cleared) and
  * 0x088215C4; then its step (+4) = 2 (0x20 frame). */
 SFA_FUNC(089D777C, wait_119_add_76_to_13) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = *B(ARG(0) + 119);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    if (ARG(1) == 0) { ARG(0) = 2; *B(o + 4) = 2; frame_s0_out(c); return; }
-    ARG(0) = o; call(c, f_08821AA8, 0x089D77B0u);
+    if (ARG(1) == 0) { ARG(0) = 2; *B(o + 4) = 2; return; }
+    ARG(0) = o; run_at(c, f_08821AA8, 0x089D77B0u);
     ARG(0) = *B(o + 13);
     ARG(1) = (uint32_t)S8(o + 76);
     *B(o + 76) = 0;
     ARG(0) += ARG(1);
     *B(o + 13) = (uint8_t)ARG(0);
-    ARG(0) = o; call(c, f_088215C4, 0x089D77CCu);
-    frame_s0_out(c);
+    ARG(0) = o; run_at(c, f_088215C4, 0x089D77CCu);
 }
 
 
@@ -2061,7 +1963,7 @@ void f_089D8C40(Cpu *c);
 /* (obj): its count at +82 one down; once below zero, +5 = 2, +82 from its +138 and 0x089D8C40 (obj, its
  * +136); then 0x08821AA8 (0x20 frame). */
 SFA_FUNC(089D6514, count_82_8c40_136_aa8) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(1) = (uint32_t)S16(ARG(0) + 82);
     ARG(1) -= 1;
     ARG(2) = ARG(1) << 16;
@@ -2074,10 +1976,9 @@ SFA_FUNC(089D6514, count_82_8c40_136_aa8) {
         *B(o + 5) = 2;
         *H(o + 82) = (uint16_t)ARG(0);
         ARG(1) = ARG(2) & 0xFFFF;
-        ARG(0) = o; call(c, f_089D8C40, 0x089D6570u);
+        ARG(0) = o; run_at(c, f_089D8C40, 0x089D6570u);
     }
-    ARG(0) = o; call(c, f_08821AA8, 0x089D6578u);
-    frame_s0_out(c);
+    ARG(0) = o; run_at(c, f_08821AA8, 0x089D6578u);
 }
 
 
@@ -2115,7 +2016,7 @@ SFA_FUNC(089D6EEC, until_119_step_5_68a4) { until_119_step_5_at(c, 0x08AB68A4u, 
 /* (obj): when its +83 is clear, +13 from +73 and its count at +82 = 3; else the count one down, and
  * once below zero +13 from +138; then 0x089CEFC8 and 0x08821AA8 (0x20 frame). */
 SFA_FUNC(089D6174, picture_by_83_82_efc8) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(0) = o + 0x52;
     ARG(1) = (uint32_t)S8(ARG(0) + 1);
     if (ARG(1) == 0) {
@@ -2133,19 +2034,18 @@ SFA_FUNC(089D6174, picture_by_83_82_efc8) {
             *B(o + 13) = (uint8_t)ARG(0);
         }
     }
-    ARG(0) = o; call(c, f_089CEFC8, 0x089D61D8u);
-    ARG(0) = o; call(c, f_08821AA8, 0x089D61E0u);
-    frame_s0_out(c);
+    ARG(0) = o; run_at(c, f_089CEFC8, 0x089D61D8u);
+    ARG(0) = o; run_at(c, f_08821AA8, 0x089D61E0u);
 }
 
 /* (obj, rec): its step (+4) = 2 once the rec's +2 reaches its +119; until then, first +5 = 1 and +14 =
  * 2, later 0x08821AA8, and each time 0x088215C4 (0x20 frame). */
 SFA_FUNC(089D732C, until_119_first_14_or_aa8) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = *B(ARG(0) + 119);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    if (ARG(1) == 0) { ARG(0) = 2; *B(o + 4) = 2; frame_s0_out(c); return; }
+    if (ARG(1) == 0) { ARG(0) = 2; *B(o + 4) = 2; return; }
     ARG(0) = *B(o + 5);
     int later = ARG(0) != 0;
     ARG(0) += 1;
@@ -2154,10 +2054,9 @@ SFA_FUNC(089D732C, until_119_first_14_or_aa8) {
         *B(o + 5) = (uint8_t)ARG(0);
         *B(o + 14) = 2;
     } else {
-        ARG(0) = o; call(c, f_08821AA8, 0x089D737Cu);
+        ARG(0) = o; run_at(c, f_08821AA8, 0x089D737Cu);
     }
-    ARG(0) = o; call(c, f_088215C4, 0x089D7384u);
-    frame_s0_out(c);
+    ARG(0) = o; run_at(c, f_088215C4, 0x089D7384u);
 }
 
 
@@ -2169,20 +2068,19 @@ void f_08821AA8(Cpu *c);
 /* (obj, rec): its step (+4) = 2 once the rec's +2 reaches its +119; until then 0x088215C4, the handler
  * the table at 0x08AB68BC holds for its +5, 0x08821044 and 0x08821AA8 (0x20 frame). */
 SFA_FUNC(089D75F0, until_119_15c4_step_5_68bc) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = *B(ARG(0) + 119);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    if (ARG(1) == 0) { ARG(0) = 2; *B(o + 4) = 2; frame_s0_out(c); return; }
-    ARG(0) = o; call(c, f_088215C4, 0x089D7624u);
+    if (ARG(1) == 0) { ARG(0) = 2; *B(o + 4) = 2; return; }
+    ARG(0) = o; run_at(c, f_088215C4, 0x089D7624u);
     ARG(0) = *B(o + 5);
     ARG(1) = 0x08AB68BCu;
     ARG(0) = (ARG(0) << 2) + ARG(1);
     ARG(1) = *W(ARG(0));
     ARG(0) = o; rt_call_indirect(c, ARG(1));
-    ARG(0) = o; call(c, f_08821044, 0x089D764Cu);
-    ARG(0) = o; call(c, f_08821AA8, 0x089D7654u);
-    frame_s0_out(c);
+    ARG(0) = o; run_at(c, f_08821044, 0x089D764Cu);
+    ARG(0) = o; run_at(c, f_08821AA8, 0x089D7654u);
 }
 
 
@@ -2224,7 +2122,7 @@ SFA_FUNC(089D69A0, by_120_set_128_92) {
  * +4 = 2 at its second when bit 7 of its +75 is set, and 0x088219B0 and 0x088215C4 (s0 kept, 0x20
  * frame). */
 SFA_FUNC(089DC93C, by_119_step_or_4_2) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) <<= 16;
@@ -2232,8 +2130,7 @@ SFA_FUNC(089DC93C, by_119_step_or_4_2) {
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
     if (ARG(1) == 0) {
         ARG(0) = 2;
-        *B(o + 4) = 2;
-        frame_s0_out(c); return;
+        *B(o + 4) = 2; return;
     }
     ARG(0) = *B(o + 5);
     ARG(1) = 1;
@@ -2246,9 +2143,8 @@ SFA_FUNC(089DC93C, by_119_step_or_4_2) {
         ARG(0) = 2;
         if (!clear) *B(o + 4) = 2;
     }
-    ARG(0) = o; call(c, f_088219B0, 0x089DC9A0u);
-    ARG(0) = o; call(c, f_088215C4, 0x089DC9A8u);
-    frame_s0_out(c);
+    ARG(0) = o; run_at(c, f_088219B0, 0x089DC9A0u);
+    ARG(0) = o; run_at(c, f_088215C4, 0x089DC9A8u);
 }
 
 
@@ -2258,7 +2154,6 @@ void f_08821424(Cpu *c);
 /* (obj, rec): once the rec's +2 reaches the obj's +119, +4 one up; before that, at step 0 (+4), y (+22)
  * up by 6 and, below 128, the rec's +160 down by 4, else +5 one up; then 0x08821424 (0x20 frame). */
 SFA_FUNC(089DB688, by_119_rise_6_160_1424) {
-    frame_ra_in(c);
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(3) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) <<= 16;
@@ -2267,8 +2162,7 @@ SFA_FUNC(089DB688, by_119_rise_6_160_1424) {
     ARG(2) = *B(ARG(0) + 4);
     if (ARG(3) == 0) {
         ARG(1) = ARG(2) + 1;
-        *B(ARG(0) + 4) = (uint8_t)ARG(1);
-        frame_out(c); return;
+        *B(ARG(0) + 4) = (uint8_t)ARG(1); return;
     }
     if (ARG(2) == 0) {
         ARG(2) = (uint32_t)S16(ARG(0) + 22) + 6;
@@ -2283,8 +2177,7 @@ SFA_FUNC(089DB688, by_119_rise_6_160_1424) {
             *H(ARG(1) + 160) = (uint16_t)ARG(2);
         }
     }
-    call(c, f_08821424, 0x089DB708u);
-    frame_out(c);
+    run_at(c, f_08821424, 0x089DB708u);
 }
 
 
@@ -2297,7 +2190,7 @@ void f_088219B0(Cpu *c);
  * at its second 0x08821044 and +4 = 2 once y (+22) is below 97, and 0x088219B0 and 0x088215C4 (s0
  * kept, 0x20 frame). */
 SFA_FUNC(089DCFAC, by_119_step_1044_or_4_2) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) <<= 16;
@@ -2305,8 +2198,7 @@ SFA_FUNC(089DCFAC, by_119_step_1044_or_4_2) {
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
     if (ARG(1) == 0) {
         ARG(0) = 2;
-        *B(o + 4) = 2;
-        frame_s0_out(c); return;
+        *B(o + 4) = 2; return;
     }
     ARG(0) = *B(o + 5);
     ARG(1) = 1;
@@ -2314,16 +2206,15 @@ SFA_FUNC(089DCFAC, by_119_step_1044_or_4_2) {
         ARG(0) += 1;
         *B(o + 5) = (uint8_t)ARG(0);
     } else if (ARG(0) == ARG(1)) {
-        ARG(0) = o; call(c, f_08821044, 0x089DD000u);
+        ARG(0) = o; run_at(c, f_08821044, 0x089DD000u);
         ARG(0) = (uint32_t)S16(o + 22);
         ARG(0) = (int32_t)ARG(0) < 97;
         int high = ARG(0) == 0;
         ARG(0) = 2;
         if (!high) *B(o + 4) = 2;
     }
-    ARG(0) = o; call(c, f_088219B0, 0x089DD01Cu);
-    ARG(0) = o; call(c, f_088215C4, 0x089DD024u);
-    frame_s0_out(c);
+    ARG(0) = o; run_at(c, f_088219B0, 0x089DD01Cu);
+    ARG(0) = o; run_at(c, f_088215C4, 0x089DD024u);
 }
 
 
@@ -2334,27 +2225,26 @@ void f_08821A64(Cpu *c);
  * +73 10 the first), +164 = 1 and 0x08821A64 (obj, the k'th script of the list at 0x09358CF0) (0x20
  * frame). */
 SFA_FUNC(089DD448, look_by_73_1a64_by_k) {
-    frame_ra_in(c);
     ARG(3) = ARG(1) & 0xFFFF;
     ARG(1) = 0x092E4338u;
     ARG(2) = (uint32_t)S8(ARG(0) + 73);
-    c->r[8] = (uint32_t)S8(ARG(1) + 338);
-    int first = ARG(2) == c->r[8];
-    c->r[8] = 0x092E0000u;
+    ARG(4) = (uint32_t)S8(ARG(1) + 338);
+    int first = ARG(2) == ARG(4);
+    ARG(4) = 0x092E0000u;
     if (first) {
         ARG(1) = *H(ARG(1) + 86);
         *H(ARG(0) + 86) = (uint16_t)ARG(1);
     } else {
-        c->r[9] = ARG(2);
-        c->r[8] += 0x3EA0;
-        ARG(2) = (uint32_t)S8(c->r[8] + 338);
-        int second = c->r[9] == ARG(2);
-        c->r[9] = 0xA;
+        ARG(5) = ARG(2);
+        ARG(4) += 0x3EA0;
+        ARG(2) = (uint32_t)S8(ARG(4) + 338);
+        int second = ARG(5) == ARG(2);
+        ARG(5) = 0xA;
         if (second) {
-            ARG(1) = *H(c->r[8] + 86);
+            ARG(1) = *H(ARG(4) + 86);
             *H(ARG(0) + 86) = (uint16_t)ARG(1);
-        } else if (ARG(2) != c->r[9]) {
-            ARG(1) = *H(c->r[8] + 86);
+        } else if (ARG(2) != ARG(5)) {
+            ARG(1) = *H(ARG(4) + 86);
             *H(ARG(0) + 86) = (uint16_t)ARG(1);
         } else {
             ARG(1) = *H(ARG(1) + 86);
@@ -2367,8 +2257,7 @@ SFA_FUNC(089DD448, look_by_73_1a64_by_k) {
     ARG(2) = *W(ARG(2) + 272);
     ARG(1) = ARG(3) << 2;
     ARG(1) = ARG(2) + ARG(1);
-    ARG(1) = *W(ARG(1)); call(c, f_08821A64, 0x089DD4D4u);
-    frame_out(c);
+    ARG(1) = *W(ARG(1)); run_at(c, f_08821A64, 0x089DD4D4u);
 }
 
 /* (obj): its count at +82 one down while set; it rides its owner (+88): facing (+11) the owner's, x (+16)
@@ -2457,15 +2346,14 @@ SFA_FUNC(089D60D4, efc8_by_count_120_8c40) {
  * its +120 0x08821AA8 and 0x088215C4, from there +5 = 1; with +5 set, 0x08821044, 0x08821AA8 and
  * 0x088215C4 (s0 kept, 0x20 frame). */
 SFA_FUNC(089D7408, by_count_119_120_1aa8_15c4) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = *B(o + 119);
     ARG(0) = (uint32_t)S16(ARG(1) + 2);
     ARG(1) = (uint32_t)((int32_t)((ARG(2) & 0xFF) << 16) >> 16);
     ARG(1) = (int32_t)ARG(0) < (int32_t)ARG(1);
     if (ARG(1) == 0) {
         ARG(0) = 2;
-        *B(o + 4) = 2;
-        frame_s0_out(c); return;
+        *B(o + 4) = 2; return;
     }
     ARG(1) = *B(o + 5);
     if (ARG(1) == 0) {
@@ -2473,16 +2361,14 @@ SFA_FUNC(089D7408, by_count_119_120_1aa8_15c4) {
         int before = (int32_t)ARG(0) < (int32_t)ARG(2);
         ARG(0) = ARG(1) + 1;
         if (before) {
-            ARG(0) = o; call(c, f_08821AA8, 0x089D748Cu);
-            ARG(0) = o; call(c, f_088215C4, 0x089D7494u);
-            frame_s0_out(c); return;
+            ARG(0) = o; run_at(c, f_08821AA8, 0x089D748Cu);
+            ARG(0) = o; run_at(c, f_088215C4, 0x089D7494u); return;
         }
         *B(o + 5) = (uint8_t)ARG(0);
     }
-    ARG(0) = o; call(c, f_08821044, 0x089D746Cu);
-    ARG(0) = o; call(c, f_08821AA8, 0x089D7474u);
-    ARG(0) = o; call(c, f_088215C4, 0x089D747Cu);
-    frame_s0_out(c);
+    ARG(0) = o; run_at(c, f_08821044, 0x089D746Cu);
+    ARG(0) = o; run_at(c, f_08821AA8, 0x089D7474u);
+    ARG(0) = o; run_at(c, f_088215C4, 0x089D747Cu);
 }
 
 
@@ -2494,9 +2380,9 @@ void f_08822EAC(Cpu *c);
  * the position for its +0x52 from the half pairs at 0x08AB6CE0, +119 = 0xFF and +12 = -1 (s0 kept, 0x20
  * frame). */
 SFA_FUNC(089DD5C8, spawn_50_at_6ce0) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(0) = 0x50;
-    ARG(1) = 7; call(c, f_08822EAC, 0x089DD5E4u);
+    ARG(1) = 7; run_at(c, f_08822EAC, 0x089DD5E4u);
     ARG(0) = RESULT;
     if (ARG(0) != 0) {
         *B(ARG(0) + 11) = *B(o + 11);
@@ -2517,7 +2403,6 @@ SFA_FUNC(089DD5C8, spawn_50_at_6ce0) {
         ARG(1) = *W(o + 148);
         *W(ARG(0) + 148) = ARG(1);
     }
-    frame_s0_out(c);
 }
 
 /* (obj): 0x08821044; with side speed (+96 plus +104) it stops on reaching its target x (+112) and with
@@ -2732,10 +2617,10 @@ SFA_FUNC(089DA3E0, start_push_by_73) {
     frame_alloc(c, 0x20);
     ARG(2) = *B(ARG(0) + 4) + 1;
     ARG(3) = *W(ARG(0) + 96);
-    c->r[8] = *W(ARG(0) + 100);
+    ARG(4) = *W(ARG(0) + 100);
     *B(ARG(0) + 4) = (uint8_t)ARG(2);
     *W(ARG(0) + 96) = ARG(3) << 8;
-    ARG(2) = c->r[8] << 8;
+    ARG(2) = ARG(4) << 8;
     ARG(3) = (uint32_t)S8(ARG(0) + 138);
     frame_keep_s(c, 20, 1);
     *W(ARG(0) + 100) = ARG(2);
@@ -3156,26 +3041,23 @@ void f_089DC488(Cpu *c);
 
 /* (obj): +38 / +82 cleared, the state (+4) on and 0x089DC488. */
 SFA_FUNC(089DC3C4, restart_dc488) {
-    frame_ra_in(c);
     ARG(2) = *B(ARG(0) + 4);
     *H(ARG(0) + 38) = 0;
     ARG(2) += 1;
     *B(ARG(0) + 4) = (uint8_t)ARG(2);
     *H(ARG(0) + 82) = 0;
-    call(c, f_089DC488, 0x089DC3E4u);
-    frame_out(c);
+    run_at(c, f_089DC488, 0x089DC3E4u);
 }
 
 /* (obj): its state (+4) on, 0x089DBF60, then 0x089DC0A8 with its +116. */
 SFA_FUNC(089DA534, step_bf60_c0a8) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(1) = *B(o + 4);
     ARG(1) += 1;
     *B(o + 4) = (uint8_t)ARG(1);
-    call(c, f_089DBF60, 0x089DA554u);
+    run_at(c, f_089DBF60, 0x089DA554u);
     ARG(1) = *B(o + 116);
-    ARG(0) = o; call(c, f_089DC0A8, 0x089DA560u);
-    frame_s0_out(c);
+    ARG(0) = o; run_at(c, f_089DC0A8, 0x089DA560u);
 }
 
 
@@ -3186,7 +3068,6 @@ void f_089DD414(Cpu *c);
 /* The state (+5) on, +128 / +92 pointed at the record pair at rec (+0x184 apart), its byte cleared
  * and 0x089D6800. */
 static void start_on_rec(Cpu *c, uint32_t lo, uint32_t rec, uint32_t back) {
-    c->r[29] -= 0x20;
     ARG(1) = *B(ARG(0) + 5) + 1;
     ARG(2) = 0x08B00000u;
     *B(ARG(0) + 5) = (uint8_t)ARG(1);
@@ -3195,11 +3076,8 @@ static void start_on_rec(Cpu *c, uint32_t lo, uint32_t rec, uint32_t back) {
     ARG(1) = 0x08B00000u;
     ARG(2) = ARG(1) + rec;
     *W(ARG(0) + 92) = ARG(2);
-    *W(c->r[29] + 16) = c->r[31];
     *B(ARG(1) + rec) = 0;
-    c->r[31] = back; f_089D6800(c);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    run_at(c, f_089D6800, back);
 }
 
 /* (obj): started on the record at 0x08B04018 (+128 0x08B0401C). */
@@ -3210,7 +3088,6 @@ SFA_FUNC(089D6AA4, start_on_4019) { start_on_rec(c, 0x419C, 0x4019, 0x089D6AD8u)
 
 /* (obj): the state (+4) on, +82 21 (26 with +78) and 0x089DD414 with 0x7E. */
 SFA_FUNC(089DC448, step4_dd414) {
-    frame_ra_in(c);
     ARG(1) = *B(ARG(0) + 4);
     ARG(2) = (uint32_t)S8(ARG(0) + 78);
     ARG(1) += 1;
@@ -3219,8 +3096,7 @@ SFA_FUNC(089DC448, step4_dd414) {
     if (ARG(2) != 0) ARG(1) = 0x1A;
     ARG(2) = ARG(0) + 0x52;
     *B(ARG(2)) = (uint8_t)ARG(1);
-    ARG(1) = 0x7E; call(c, f_089DD414, 0x089DC47Cu);
-    frame_out(c);
+    ARG(1) = 0x7E; run_at(c, f_089DD414, 0x089DC47Cu);
 }
 
 
@@ -3234,21 +3110,20 @@ void f_089DD960(Cpu *c);
 
 /* (obj): the state (+5) on, +83 5, 0x089DD960 and moved (0x088219B0). */
 SFA_FUNC(089DD22C, step5_d960_move) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(0) = *B(o + 5) + 1;
     ARG(1) = o + 0x52;
     *B(o + 5) = (uint8_t)ARG(0);
     ARG(0) = 5;
     ARG(1) += 1;
     *B(ARG(1)) = (uint8_t)ARG(0);
-    ARG(0) = o; call(c, f_089DD960, 0x089DD260u);
-    ARG(0) = o; call(c, f_088219B0, 0x089DD268u);
-    frame_s0_out(c);
+    ARG(0) = o; run_at(c, f_089DD960, 0x089DD260u);
+    ARG(0) = o; run_at(c, f_088219B0, 0x089DD268u);
 }
 
 /* (obj): 0x089DD960 and moved, or once the owner is gone the state (+4) on with +5 cleared. */
 SFA_FUNC(089DD378, d960_or_step4) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
     if ((int32_t)ARG(1) < 0) {
         ARG(0) = *B(o + 4);
@@ -3256,25 +3131,23 @@ SFA_FUNC(089DD378, d960_or_step4) {
         ARG(0) += 1;
         *B(o + 4) = (uint8_t)ARG(0);
     } else {
-        ARG(0) = o; call(c, f_089DD960, 0x089DD3ACu);
-        ARG(0) = o; call(c, f_088219B0, 0x089DD3B4u);
+        ARG(0) = o; run_at(c, f_089DD960, 0x089DD3ACu);
+        ARG(0) = o; run_at(c, f_088219B0, 0x089DD3B4u);
     }
-    frame_s0_out(c);
 }
 
 /* (obj): 0x08821044, +78 3, 0x089CF024 and 0x089CF0A4, then drawn on odd frames (0x08E75910's +32
  * bit 0). */
 SFA_FUNC(089DD188, steps_draw_odd) {
-    gaddr o = frame_x_in(c);
-    call(c, f_08821044, 0x089DD19Cu);
+    gaddr o = ARG(0);
+    run_at(c, f_08821044, 0x089DD19Cu);
     ARG(0) = 3;
     *B(o + 78) = (uint8_t)ARG(0);
-    ARG(0) = o; call(c, f_089CF024, 0x089DD1ACu);
-    ARG(0) = o; call(c, f_089CF0A4, 0x089DD1B4u);
+    ARG(0) = o; run_at(c, f_089CF024, 0x089DD1ACu);
+    ARG(0) = o; run_at(c, f_089CF0A4, 0x089DD1B4u);
     ARG(0) = 0x08E75910u;
     ARG(0) = *B(ARG(0) + 32) & 1;
-    if (ARG(0) != 0) { ARG(0) = o; call(c, f_088215C4, 0x089DD1D4u); }
-    frame_s0_out(c);
+    if (ARG(0) != 0) { ARG(0) = o; run_at(c, f_088215C4, 0x089DD1D4u); }
 }
 
 
@@ -3291,36 +3164,34 @@ void f_089DD414(Cpu *c);
 /* (obj): 0x08821044 and 0x089CF024; without +78 the state (+5) on and 0x089D8C40 (obj, 0), else
  * 0x08821AA8. */
 SFA_FUNC(089D56F8, steps_step5_8c40) {
-    gaddr o = frame_x_in(c);
-    call(c, f_08821044, 0x089D570Cu);
-    ARG(0) = o; call(c, f_089CF024, 0x089D5714u);
+    gaddr o = ARG(0);
+    run_at(c, f_08821044, 0x089D570Cu);
+    ARG(0) = o; run_at(c, f_089CF024, 0x089D5714u);
     ARG(0) = (uint32_t)S8(o + 78);
     if (ARG(0) == 0) {
         ARG(1) = *B(o + 5);
         ARG(0) = o;
         ARG(1) += 1;
         *B(o + 5) = (uint8_t)ARG(1);
-        ARG(1) = 0; call(c, f_089D8C40, 0x089D5738u);
-    } else { ARG(0) = o; call(c, f_08821AA8, 0x089D5748u); }
-    frame_s0_out(c);
+        ARG(1) = 0; run_at(c, f_089D8C40, 0x089D5738u);
+    } else { ARG(0) = o; run_at(c, f_08821AA8, 0x089D5748u); }
 }
 
 /* (obj): once the owner is gone (+75 negative) the state (+5) on, 0x089D8BF8 and 0x089D8C40 (obj,
  * 0), else 0x08821AA8; then drawn. */
 SFA_FUNC(089D70A8, gone_8bf8_draw) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
     if ((int32_t)ARG(1) < 0) {
         ARG(1) = *B(o + 5);
         ARG(0) = o;
         ARG(1) += 1;
         *B(o + 5) = (uint8_t)ARG(1);
-        call(c, f_089D8BF8, 0x089D70D4u);
+        run_at(c, f_089D8BF8, 0x089D70D4u);
         ARG(0) = o;
-        ARG(1) = 0; call(c, f_089D8C40, 0x089D70E0u);
-    } else { ARG(0) = o; call(c, f_08821AA8, 0x089D70F0u); }
-    ARG(0) = o; call(c, f_088215C4, 0x089D70F8u);
-    frame_s0_out(c);
+        ARG(1) = 0; run_at(c, f_089D8C40, 0x089D70E0u);
+    } else { ARG(0) = o; run_at(c, f_08821AA8, 0x089D70F0u); }
+    ARG(0) = o; run_at(c, f_088215C4, 0x089D70F8u);
 }
 
 /* (obj, arg): the state (+4) on, +38 / +14 cleared, 0x089DD414 (obj, +116) and 0x089DC488 (obj,
@@ -3362,29 +3233,23 @@ void f_089E0324(Cpu *c);
 
 /* With +77 set: the state (+5) on, 0x089E0324 (0x11) and 0x089D903C (obj, a1, a2, +138); then
  * 0x08821AA8. */
-static void on77_d903c(Cpu *c, uint32_t a1, uint32_t a2, uint32_t b1, uint32_t b2, uint32_t b3) {
-    c->r[29] -= 0x20;
+static void on77_d903c(Cpu *c, uint32_t a1, uint32_t a2, uint32_t b1, uint32_t b2, uint32_t b3) { uint32_t s0;
     ARG(1) = (uint32_t)S8(ARG(0) + 77);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(0);
+    s0 = ARG(0);
     if (ARG(1) != 0) {
-        ARG(1) = *B(c->r[16] + 5);
+        ARG(1) = *B(s0 + 5);
         ARG(0) = 0x11;
         ARG(1) += 1;
-        *B(c->r[16] + 5) = (uint8_t)ARG(1);
-        c->r[31] = b1; f_089E0324(c);
-        ARG(1) = (uint32_t)S8(c->r[16] + 138);
-        ARG(0) = c->r[16];
+        *B(s0 + 5) = (uint8_t)ARG(1);
+        run_at(c, f_089E0324, b1);
+        ARG(1) = (uint32_t)S8(s0 + 138);
+        ARG(0) = s0;
         ARG(1) <<= 24;
         ARG(3) = (uint32_t)((int32_t)ARG(1) >> 24) & 0xFFFF;
         ARG(1) = a1;
-        ARG(2) = a2; c->r[31] = b2; f_089D903C(c);
+        ARG(2) = a2; run_at(c, f_089D903C, b2);
     }
-    ARG(0) = c->r[16]; c->r[31] = b3; f_08821AA8(c);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+    ARG(0) = s0; run_at(c, f_08821AA8, b3);
 }
 
 /* (obj, arg): the state (+4) on, +38 / +14 cleared, 0x089DD3E0, 0x089DD448 (obj, +116) and
@@ -3420,7 +3285,7 @@ SFA_FUNC(089D62C8, on77_d903c_b) { on77_d903c(c, 0, 0x5C, 0x089D62F4u, 0x089D631
 
 /* (obj): its +82 counter (0..3) stepped; at 0 0x089D9864 (obj, random facing, +138). */
 SFA_FUNC(089D6608, counter4_9864) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(1) = (uint32_t)S16(ARG(0) + 82) + 1;
     *H(ARG(0) + 82) = (uint16_t)ARG(1);
     ARG(1) = (uint32_t)S16(ARG(0) + 82);
@@ -3428,32 +3293,30 @@ SFA_FUNC(089D6608, counter4_9864) {
     *H(ARG(0) + 82) = (uint16_t)ARG(1);
     ARG(0) = (uint32_t)S16(ARG(0) + 82);
     if (ARG(0) == 0) {
-        call(c, f_08821368, 0x089D6644u);
+        run_at(c, f_08821368, 0x089D6644u);
         ARG(1) = RESULT & 1;
         ARG(2) = (uint32_t)S8(o + 138);
         ARG(1) ^= 1;
-        ARG(0) = o; call(c, f_089D9864, 0x089D6658u);
+        ARG(0) = o; run_at(c, f_089D9864, 0x089D6658u);
     }
-    frame_s0_out(c);
 }
 
 /* (obj, counter): until the counter's +2 reaches its +119: 0x08821AA8, 0x089D8EEC and drawn; then
  * step 2 (+4). */
 SFA_FUNC(089D73A4, until_count_draw) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
     if (ARG(1) != 0) {
-        ARG(0) = o; call(c, f_08821AA8, 0x089D73D8u);
-        ARG(0) = o; call(c, f_089D8EEC, 0x089D73E0u);
-        ARG(0) = o; call(c, f_088215C4, 0x089D73E8u);
+        ARG(0) = o; run_at(c, f_08821AA8, 0x089D73D8u);
+        ARG(0) = o; run_at(c, f_089D8EEC, 0x089D73E0u);
+        ARG(0) = o; run_at(c, f_088215C4, 0x089D73E8u);
     } else {
         ARG(0) = 2;
         *B(o + 4) = (uint8_t)ARG(0);
     }
-    frame_s0_out(c);
 }
 
 
@@ -3464,27 +3327,21 @@ void f_089D8C40(Cpu *c);
 
 /* x (+16) moved by the speed (+96), 0x089CF024, then without +78 the state (+5) on and 0x089D8C40
  * (obj, look), else 0x08821AA8. */
-static void move_cf024_look(Cpu *c, uint32_t look, uint32_t b1, uint32_t b2, uint32_t b3) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(1) = *W(c->r[16] + 16);
-    ARG(2) = *W(c->r[16] + 96);
-    *W(c->r[29] + 20) = c->r[31];
+static void move_cf024_look(Cpu *c, uint32_t look, uint32_t b1, uint32_t b2, uint32_t b3) { uint32_t s0;
+    s0 = ARG(0);
+    ARG(1) = *W(s0 + 16);
+    ARG(2) = *W(s0 + 96);
     ARG(1) += ARG(2);
-    *W(c->r[16] + 16) = ARG(1);
-    c->r[31] = b1; f_089CF024(c);
-    ARG(0) = (uint32_t)S8(c->r[16] + 78);
+    *W(s0 + 16) = ARG(1);
+    run_at(c, f_089CF024, b1);
+    ARG(0) = (uint32_t)S8(s0 + 78);
     if (ARG(0) == 0) {
-        ARG(1) = *B(c->r[16] + 5);
-        ARG(0) = c->r[16];
+        ARG(1) = *B(s0 + 5);
+        ARG(0) = s0;
         ARG(1) += 1;
-        *B(c->r[16] + 5) = (uint8_t)ARG(1);
-        ARG(1) = look; c->r[31] = b2; f_089D8C40(c);
-    } else { ARG(0) = c->r[16]; c->r[31] = b3; f_08821AA8(c); }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+        *B(s0 + 5) = (uint8_t)ARG(1);
+        ARG(1) = look; run_at(c, f_089D8C40, b2);
+    } else run_at1(c, s0, f_08821AA8, b3);
 }
 
 /* (obj): moved, then look 0. */
@@ -3505,27 +3362,21 @@ void f_089DD414(Cpu *c);
 
 /* 0x08821044, 0x089CF024 and 0x089CF0A4; without +78 the state (+5) on and 0x089D8C40 (obj, the
  * look byte at +at), else 0x08821AA8. */
-static void steps_look_by(Cpu *c, uint32_t at, uint32_t b1, uint32_t b2, uint32_t b3, uint32_t b4, uint32_t b5) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(0);
-    c->r[31] = b1; f_08821044(c);
-    ARG(0) = c->r[16]; c->r[31] = b2; f_089CF024(c);
-    ARG(0) = c->r[16]; c->r[31] = b3; f_089CF0A4(c);
-    ARG(0) = (uint32_t)S8(c->r[16] + 78);
+static void steps_look_by(Cpu *c, uint32_t at, uint32_t b1, uint32_t b2, uint32_t b3, uint32_t b4, uint32_t b5) { uint32_t s0;
+    s0 = ARG(0);
+    run_at(c, f_08821044, b1);
+    ARG(0) = s0; run_at(c, f_089CF024, b2);
+    ARG(0) = s0; run_at(c, f_089CF0A4, b3);
+    ARG(0) = (uint32_t)S8(s0 + 78);
     if (ARG(0) == 0) {
-        ARG(0) = *B(c->r[16] + 5);
-        ARG(1) = (uint32_t)S8(c->r[16] + at);
+        ARG(0) = *B(s0 + 5);
+        ARG(1) = (uint32_t)S8(s0 + at);
         ARG(0) += 1;
         ARG(1) <<= 24;
-        *B(c->r[16] + 5) = (uint8_t)ARG(0);
+        *B(s0 + 5) = (uint8_t)ARG(0);
         ARG(1) = (uint32_t)((int32_t)ARG(1) >> 24) & 0xFFFF;
-        ARG(0) = c->r[16]; c->r[31] = b4; f_089D8C40(c);
-    } else { ARG(0) = c->r[16]; c->r[31] = b5; f_08821AA8(c); }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+        ARG(0) = s0; run_at(c, f_089D8C40, b4);
+    } else run_at1(c, s0, f_08821AA8, b5);
 }
 
 /* (obj): steps, then the look from +137. */
@@ -3561,12 +3412,12 @@ SFA_FUNC(089DC2F8, step4_d3e0_d414) {
 /* (obj): moved and 0x089CF024; without +78 the state (+5) on, x set to +112 and 0x089D8C40 (obj,
  * 0), else 0x08821AA8. */
 SFA_FUNC(089D5338, move_snap_x_look0) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(1) = *W(o + 16);
     ARG(2) = *W(o + 96);
     ARG(1) += ARG(2);
     *W(o + 16) = ARG(1);
-    call(c, f_089CF024, 0x089D535Cu);
+    run_at(c, f_089CF024, 0x089D535Cu);
     ARG(0) = (uint32_t)S8(o + 78);
     if (ARG(0) == 0) {
         ARG(0) = *B(o + 5);
@@ -3575,9 +3426,8 @@ SFA_FUNC(089D5338, move_snap_x_look0) {
         *B(o + 5) = (uint8_t)ARG(0);
         *H(o + 18) = (uint16_t)ARG(1);
         ARG(0) = o;
-        ARG(1) = 0; call(c, f_089D8C40, 0x089D5388u);
-    } else { ARG(0) = o; call(c, f_08821AA8, 0x089D5398u); }
-    frame_s0_out(c);
+        ARG(1) = 0; run_at(c, f_089D8C40, 0x089D5388u);
+    } else { ARG(0) = o; run_at(c, f_08821AA8, 0x089D5398u); }
 }
 
 
@@ -3587,31 +3437,25 @@ void f_089CEF6C(Cpu *c);
 void f_089D71FC(Cpu *c);
 
 static void until_count(Cpu *c, void (*first)(Cpu *), uint32_t b1, void (*next)(Cpu *), uint32_t b2,
-                        uint32_t b3) {
-    c->r[29] -= 0x20;
+                        uint32_t b3) { uint32_t s0;
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(3) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
+    s0 = ARG(0);
     ARG(2) = (int32_t)ARG(3) < (int32_t)ARG(2);
-    *W(c->r[29] + 20) = c->r[31];
     ARG(0) = ARG(1);
     if (ARG(2) != 0) {
-        ARG(1) = *B(c->r[16] + 5);
+        ARG(1) = *B(s0 + 5);
         int on = ARG(1) != 0;
         ARG(1) = ARG(0);
-        ARG(0) = c->r[16];
-        if (on) { c->r[31] = b2; next(c); }
-        else { c->r[31] = b1; first(c); }
-        ARG(0) = c->r[16]; c->r[31] = b3; f_088215C4(c);
+        ARG(0) = s0;
+        if (on) run_at(c, next, b2);
+        else run_at(c, first, b1);
+        ARG(0) = s0; run_at(c, f_088215C4, b3);
     } else {
         ARG(0) = 2;
-        *B(c->r[16] + 4) = (uint8_t)ARG(0);
+        *B(s0 + 4) = (uint8_t)ARG(0);
     }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
 }
 
 /* (obj, counter): until the count, 0x089D71FC then 0x089CEF6C. */
@@ -3657,33 +3501,27 @@ static void until_table(Cpu *c, uint32_t table, uint32_t bi, void (*mid)(Cpu *),
 /* (obj, counter): until the count, a at step 0 or b at step 1 (obj, counter), then 0x088215C4;
  * then the state (+4) 2. */
 static void until_step2(Cpu *c, void (*a)(Cpu *), uint32_t ba, void (*b)(Cpu *), uint32_t bb,
-                        uint32_t be) {
-    c->r[29] -= 0x20;
+                        uint32_t be) { uint32_t s0;
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(3) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
+    s0 = ARG(0);
     ARG(2) = (int32_t)ARG(3) < (int32_t)ARG(2);
-    *W(c->r[29] + 20) = c->r[31];
     ARG(0) = ARG(1);
     if (ARG(2) != 0) {
-        ARG(1) = *B(c->r[16] + 5);
+        ARG(1) = *B(s0 + 5);
         ARG(2) = 1;
-        if (ARG(1) == 0) { ARG(1) = ARG(0); ARG(0) = c->r[16]; c->r[31] = ba; a(c); }
+        if (ARG(1) == 0) { ARG(1) = ARG(0); ARG(0) = s0; run_at(c, a, ba); }
         else {
             int one = ARG(1) == ARG(2);
             ARG(1) = ARG(0);
-            if (one) { ARG(0) = c->r[16]; c->r[31] = bb; b(c); }
+            if (one) run_at1(c, s0, b, bb);
         }
-        ARG(0) = c->r[16]; c->r[31] = be; f_088215C4(c);
+        ARG(0) = s0; run_at(c, f_088215C4, be);
     } else {
         ARG(0) = 2;
-        *B(c->r[16] + 4) = (uint8_t)ARG(0);
+        *B(s0 + 4) = (uint8_t)ARG(0);
     }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(089D6668, until_table_6868) { until_table(c, 0x08AB6868u, 0x089D66BCu, f_089D6840, 0x089D66C4u, 0x089D66CCu); }
@@ -3705,44 +3543,38 @@ void f_089DC84C(Cpu *c);
 
 /* As until_step2, with 0x08821AA8 before 0x088215C4. */
 static void until_step2_aa8(Cpu *c, void (*a)(Cpu *), uint32_t ba, void (*b)(Cpu *), uint32_t bb,
-                            uint32_t bm, uint32_t be) {
-    c->r[29] -= 0x20;
+                            uint32_t bm, uint32_t be) { uint32_t s0;
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(3) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
+    s0 = ARG(0);
     ARG(2) = (int32_t)ARG(3) < (int32_t)ARG(2);
-    *W(c->r[29] + 20) = c->r[31];
     ARG(0) = ARG(1);
     if (ARG(2) != 0) {
-        ARG(1) = *B(c->r[16] + 5);
+        ARG(1) = *B(s0 + 5);
         ARG(2) = 1;
-        if (ARG(1) == 0) { ARG(1) = ARG(0); ARG(0) = c->r[16]; c->r[31] = ba; a(c); }
+        if (ARG(1) == 0) { ARG(1) = ARG(0); ARG(0) = s0; run_at(c, a, ba); }
         else {
             int one = ARG(1) == ARG(2);
             ARG(1) = ARG(0);
-            if (one) { ARG(0) = c->r[16]; c->r[31] = bb; b(c); }
+            if (one) run_at1(c, s0, b, bb);
         }
-        ARG(0) = c->r[16]; c->r[31] = bm; f_08821AA8(c);
-        ARG(0) = c->r[16]; c->r[31] = be; f_088215C4(c);
+        ARG(0) = s0; run_at(c, f_08821AA8, bm);
+        ARG(0) = s0; run_at(c, f_088215C4, be);
     } else {
         ARG(0) = 2;
-        *B(c->r[16] + 4) = (uint8_t)ARG(0);
+        *B(s0 + 4) = (uint8_t)ARG(0);
     }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
 }
 
 /* (obj, counter): once the count reaches +80 the step (+5) on, +126 cleared, +78 set and
  * 0x089D8C40 (0), the step 5 when 0x089D5618 is set; before then 0x08821AA8. */
 SFA_FUNC(089D53A8, at_count_8c40) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)S8(ARG(0) + 80);
     ARG(0) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    if (ARG(0) != 0) { ARG(0) = o; call(c, f_08821AA8, 0x089D5428u); }
+    if (ARG(0) != 0) { ARG(0) = o; run_at(c, f_08821AA8, 0x089D5428u); }
     else {
         ARG(0) = *B(o + 5);
         ARG(1) = 1;
@@ -3750,19 +3582,18 @@ SFA_FUNC(089D53A8, at_count_8c40) {
         *B(o + 5) = (uint8_t)ARG(0);
         *B(o + 126) = 0;
         *B(o + 78) = (uint8_t)ARG(1);
-        ARG(0) = o; call(c, f_089D5618, 0x089D53ECu);
+        ARG(0) = o; run_at(c, f_089D5618, 0x089D53ECu);
         int set = RESULT != 0;
         ARG(0) = 5;
         if (set) {
             *B(o + 5) = (uint8_t)ARG(0);
             ARG(0) = o;
-            ARG(1) = 0; call(c, f_089D8C40, 0x089D5418u);
+            ARG(1) = 0; run_at(c, f_089D8C40, 0x089D5418u);
         } else {
             ARG(0) = o;
-            ARG(1) = 0; call(c, f_089D8C40, 0x089D5400u);
+            ARG(1) = 0; run_at(c, f_089D8C40, 0x089D5400u);
         }
     }
-    frame_s0_out(c);
 }
 
 /* (obj, counter): 0x08821AA8; with +77 negative 0x089D6D00 (obj, counter); else (with +77 and +76
@@ -3844,7 +3675,7 @@ SFA_FUNC(089D7268, until_step_72fc) {
 /* (obj, counter): until the count, step 0 0x089DC544 (obj, counter), at step 1 the state (+4) 2
  * once +75 is negative; then 0x088219B0 and 0x088215C4; at the count the state 2. */
 SFA_FUNC(089DCBD8, until_step_c544_75) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(3) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
@@ -3854,7 +3685,7 @@ SFA_FUNC(089DCBD8, until_step_c544_75) {
         ARG(1) = *B(o + 5);
         if (ARG(1) == 0) {
             ARG(1) = ARG(0);
-            ARG(0) = o; call(c, f_089DC544, 0x089DCC20u);
+            ARG(0) = o; run_at(c, f_089DC544, 0x089DCC20u);
         } else {
             ARG(0) = 1;
             if (ARG(1) == ARG(0)) {
@@ -3864,13 +3695,12 @@ SFA_FUNC(089DCBD8, until_step_c544_75) {
                 if (neg) *B(o + 4) = (uint8_t)ARG(0);
             }
         }
-        ARG(0) = o; call(c, f_088219B0, 0x089DCC48u);
-        ARG(0) = o; call(c, f_088215C4, 0x089DCC50u);
+        ARG(0) = o; run_at(c, f_088219B0, 0x089DCC48u);
+        ARG(0) = o; run_at(c, f_088215C4, 0x089DCC50u);
     } else {
         ARG(0) = 2;
         *B(o + 4) = (uint8_t)ARG(0);
     }
-    frame_s0_out(c);
 }
 
 
@@ -3885,14 +3715,14 @@ void f_089D8C40(Cpu *c);
 /* (obj): x moved by its speed, 0x089CF024; on landing the step (+5) and +126 on and 0x089D8C40 (0),
  * the step 5 when 0x089D5618 is set, else +82 from +138; else 0x08821AA8. */
 SFA_FUNC(089D5438, land_bounce_8c40) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(1) = *W(o + 16);
     ARG(2) = *W(o + 96);
     ARG(1) += ARG(2);
     *W(o + 16) = ARG(1);
-    call(c, f_089CF024, 0x089D545Cu);
+    run_at(c, f_089CF024, 0x089D545Cu);
     ARG(0) = (uint32_t)S8(o + 78);
-    if (ARG(0) != 0) { ARG(0) = o; call(c, f_08821AA8, 0x089D54D4u); }
+    if (ARG(0) != 0) { ARG(0) = o; run_at(c, f_08821AA8, 0x089D54D4u); }
     else {
         ARG(0) = *B(o + 5);
         ARG(1) = (uint32_t)S8(o + 126);
@@ -3900,27 +3730,26 @@ SFA_FUNC(089D5438, land_bounce_8c40) {
         *B(o + 5) = (uint8_t)ARG(0);
         ARG(0) = ARG(1) + 1;
         *B(o + 126) = (uint8_t)ARG(0);
-        ARG(0) = o; call(c, f_089D5618, 0x089D5488u);
+        ARG(0) = o; run_at(c, f_089D5618, 0x089D5488u);
         int set = RESULT != 0;
         ARG(0) = 5;
         if (!set) {
             ARG(1) = (uint32_t)S8(o + 138);
             ARG(0) = o;
             *H(o + 82) = (uint16_t)ARG(1);
-            ARG(1) = 0; call(c, f_089D8C40, 0x089D54ACu);
+            ARG(1) = 0; run_at(c, f_089D8C40, 0x089D54ACu);
         } else {
             *B(o + 5) = (uint8_t)ARG(0);
             ARG(0) = o;
-            ARG(1) = 0; call(c, f_089D8C40, 0x089D54C4u);
+            ARG(1) = 0; run_at(c, f_089D8C40, 0x089D54C4u);
         }
     }
-    frame_s0_out(c);
 }
 
 /* (obj, counter): until the count, step 0 0x089D69A0 (obj, counter); step 1 the +82 wait then step
  * 2; later 0x089D68A8 and 0x088215C4; at the count the state (+4) 2. */
 SFA_FUNC(089D68F4, until_wait_69a0) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(3) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
@@ -3930,7 +3759,7 @@ SFA_FUNC(089D68F4, until_wait_69a0) {
         ARG(1) = *B(o + 5);
         if (ARG(1) == 0) {
             ARG(1) = ARG(0);
-            ARG(0) = o; call(c, f_089D69A0, 0x089D693Cu);
+            ARG(0) = o; run_at(c, f_089D69A0, 0x089D693Cu);
         } else {
             ARG(0) = 1;
             if (ARG(1) == ARG(0)) {
@@ -3942,15 +3771,14 @@ SFA_FUNC(089D68F4, until_wait_69a0) {
                 ARG(0) = ARG(1) + 1;
                 if (!wait) *B(o + 5) = (uint8_t)ARG(0);
             } else {
-                ARG(0) = o; call(c, f_089D68A8, 0x089D6978u);
-                ARG(0) = o; call(c, f_088215C4, 0x089D6980u);
+                ARG(0) = o; run_at(c, f_089D68A8, 0x089D6978u);
+                ARG(0) = o; run_at(c, f_088215C4, 0x089D6980u);
             }
         }
     } else {
         ARG(0) = 2;
         *B(o + 4) = (uint8_t)ARG(0);
     }
-    frame_s0_out(c);
 }
 
 
@@ -3964,7 +3792,7 @@ void f_089DD960(Cpu *c);
 /* (obj, counter): until the count, first (step 0) step 1 and 0x089D8EF4 (obj, counter), later once
  * the +82 wait runs out the same; then 0x08821AA8 and 0x088215C4; at the count the state (+4) 2. */
 SFA_FUNC(089D4E30, until_wait_8ef4) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(3) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
@@ -3977,7 +3805,7 @@ SFA_FUNC(089D4E30, until_wait_8ef4) {
             ARG(0) = ARG(1) + 1;
             *B(o + 5) = (uint8_t)ARG(0);
             ARG(0) = o;
-            ARG(1) = ARG(2); call(c, f_089D8EF4, 0x089D4E80u);
+            ARG(1) = ARG(2); run_at(c, f_089D8EF4, 0x089D4E80u);
         } else {
             ARG(1) = (uint32_t)S16(o + 82) - 1;
             ARG(2) = ARG(1) << 16;
@@ -3985,21 +3813,19 @@ SFA_FUNC(089D4E30, until_wait_8ef4) {
             ARG(1) = (uint32_t)((int32_t)ARG(2) >> 16);
             int wait = (int32_t)ARG(1) >= 0;
             ARG(1) = ARG(0);
-            if (!wait) { ARG(0) = o; call(c, f_089D8EF4, 0x089D4EACu); }
+            if (!wait) { ARG(0) = o; run_at(c, f_089D8EF4, 0x089D4EACu); }
         }
-        ARG(0) = o; call(c, f_08821AA8, 0x089D4EB4u);
-        ARG(0) = o; call(c, f_088215C4, 0x089D4EBCu);
+        ARG(0) = o; run_at(c, f_08821AA8, 0x089D4EB4u);
+        ARG(0) = o; run_at(c, f_088215C4, 0x089D4EBCu);
     } else {
         ARG(0) = 2;
         *B(o + 4) = (uint8_t)ARG(0);
     }
-    frame_s0_out(c);
 }
 
 /* (obj): its +83 timer: when it runs out, airborne the state (+4) on, else the step (+5) on and
  * 0x089DD414 (0x7F); while it lasts 0x089DD960 with +82 or +78 set, else 0x088219B0. */
 SFA_FUNC(089DD2C8, timer83_dd414) {
-    frame_ra_in(c);
     ARG(1) = ARG(0) + 0x52;
     ARG(2) = ARG(1) + 1;
     ARG(3) = (uint32_t)S8(ARG(2)) - 1;
@@ -4017,17 +3843,16 @@ SFA_FUNC(089DD2C8, timer83_dd414) {
             ARG(1) = 0x7F;
             ARG(2) += 1;
             *B(ARG(0) + 5) = (uint8_t)ARG(2);
-            call(c, f_089DD414, 0x089DD328u);
+            run_at(c, f_089DD414, 0x089DD328u);
         }
     } else {
         ARG(1) = *B(ARG(1));
         ARG(1) = (uint32_t)((int32_t)(ARG(1) << 24) >> 24);
         int go = ARG(1) != 0;
         if (!go) { ARG(1) = (uint32_t)S8(ARG(0) + 78); go = ARG(1) != 0; }
-        if (go) { call(c, f_089DD960, 0x089DD358u); }
-        else { call(c, f_088219B0, 0x089DD36Cu); }
+        if (go) { run_at(c, f_089DD960, 0x089DD358u); }
+        else { run_at(c, f_088219B0, 0x089DD36Cu); }
     }
-    frame_out(c);
 }
 
 
@@ -4049,15 +3874,11 @@ void f_089DD860(Cpu *c);
 
 /* (obj, counter): until the +119 count, step 0 goes to 1 (+82 cleared); at step 1 the +83 frame
  * count runs to n, then fn and the +82 step on (mod 8); at the count the state (+4) 2. */
-static void step_cycle(Cpu *c, uint32_t n, void (*fn)(Cpu *), uint32_t bf) {
-    c->r[29] -= 0x20;
+static void step_cycle(Cpu *c, uint32_t n, void (*fn)(Cpu *), uint32_t bf) { uint32_t s0, s1;
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 24) = c->r[31];
     int run = ARG(1) != 0;
     ARG(1) = 2;
     if (!run) *B(ARG(0) + 4) = (uint8_t)ARG(1);
@@ -4070,33 +3891,29 @@ static void step_cycle(Cpu *c, uint32_t n, void (*fn)(Cpu *), uint32_t bf) {
             *B(ARG(0) + 5) = (uint8_t)ARG(1);
         } else {
             int one = ARG(1) == ARG(2);
-            c->r[17] = ARG(0) + 0x52;
+            s1 = ARG(0) + 0x52;
             if (one) {
-                c->r[16] = c->r[17] + 1;
-                ARG(1) = (uint32_t)S8(c->r[16]) + 1;
+                s0 = s1 + 1;
+                ARG(1) = (uint32_t)S8(s0) + 1;
                 ARG(2) = n;
                 ARG(3) = ARG(1) << 24;
-                *B(c->r[16]) = (uint8_t)ARG(1);
+                *B(s0) = (uint8_t)ARG(1);
                 ARG(1) = (uint32_t)((int32_t)ARG(3) >> 24);
                 if (ARG(1) == ARG(2)) {
-                    c->r[31] = bf; fn(c);
-                    ARG(0) = ((uint32_t)S8(c->r[17]) + 1) & 7;
-                    *B(c->r[17]) = (uint8_t)ARG(0);
-                    *B(c->r[16]) = 0;
+                    run_at(c, fn, bf);
+                    ARG(0) = ((uint32_t)S8(s1) + 1) & 7;
+                    *B(s1) = (uint8_t)ARG(0);
+                    *B(s0) = 0;
                 }
             }
         }
     }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[31] = *W(c->r[29] + 24);
-    c->r[29] += 0x20;
 }
 
 /* (obj, counter): until the count, step 0 0x089DC544, step 1 0x089DC6EC (obj, counter); later, unless
  * +3 is 5, the state (+4) 2 once +75 is negative; 0x088219B0 and 0x088215C4; at the count state 2. */
 SFA_FUNC(089DC634, until_step_c6ec) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(3) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
@@ -4105,11 +3922,11 @@ SFA_FUNC(089DC634, until_step_c6ec) {
     if (ARG(2) != 0) {
         ARG(1) = *B(o + 5);
         ARG(2) = 1;
-        if (ARG(1) == 0) { ARG(1) = ARG(0); ARG(0) = o; call(c, f_089DC544, 0x089DC67Cu); }
+        if (ARG(1) == 0) { ARG(1) = ARG(0); ARG(0) = o; run_at(c, f_089DC544, 0x089DC67Cu); }
         else {
             int one = ARG(1) == ARG(2);
             ARG(1) = ARG(0);
-            if (one) { ARG(0) = o; call(c, f_089DC6EC, 0x089DC694u); }
+            if (one) { ARG(0) = o; run_at(c, f_089DC6EC, 0x089DC694u); }
             else {
                 ARG(0) = *B(o + 3);
                 ARG(1) = 5;
@@ -4121,13 +3938,12 @@ SFA_FUNC(089DC634, until_step_c6ec) {
                 }
             }
         }
-        ARG(0) = o; call(c, f_088219B0, 0x089DC6C4u);
-        ARG(0) = o; call(c, f_088215C4, 0x089DC6CCu);
+        ARG(0) = o; run_at(c, f_088219B0, 0x089DC6C4u);
+        ARG(0) = o; run_at(c, f_088215C4, 0x089DC6CCu);
     } else {
         ARG(0) = 2;
         *B(o + 4) = (uint8_t)ARG(0);
     }
-    frame_s0_out(c);
 }
 
 SFA_FUNC(089DC9C8, step_cycle_d4e0) { step_cycle(c, 0xC, f_089DD4E0, 0x089DCA48u); }
@@ -4180,12 +3996,12 @@ SFA_FUNC(089DC244, setup_char_c488) {
 /* (obj): 0x08821044, +78 3, 0x089CF024, 0x089CF0A4; landed the step (+5) on; airborne it shakes by 8
  * (both axes with +3 set) by 0x08E75930's low bit. */
 SFA_FUNC(089DC578, shake_or_land) {
-    gaddr o = frame_x_in(c);
-    call(c, f_08821044, 0x089DC58Cu);
+    gaddr o = ARG(0);
+    run_at(c, f_08821044, 0x089DC58Cu);
     ARG(0) = 3;
     *B(o + 78) = (uint8_t)ARG(0);
-    ARG(0) = o; call(c, f_089CF024, 0x089DC59Cu);
-    ARG(0) = o; call(c, f_089CF0A4, 0x089DC5A4u);
+    ARG(0) = o; run_at(c, f_089CF024, 0x089DC59Cu);
+    ARG(0) = o; run_at(c, f_089CF0A4, 0x089DC5A4u);
     ARG(0) = (uint32_t)S8(o + 78);
     int land = ARG(0) == 0;
     ARG(0) = 0x08E70000u;
@@ -4212,7 +4028,6 @@ SFA_FUNC(089DC578, shake_or_land) {
             *H(o + 22) = (uint16_t)ARG(0);
         }
     }
-    frame_s0_out(c);
 }
 
 SFA_FUNC(089DCB28, step_cycle_d690_c) { step_cycle(c, 0xC, f_089DD690, 0x089DCBA8u); }
@@ -4278,7 +4093,7 @@ SFA_FUNC(089D6F74, hop_or_follow) {
 /* (obj, counter): until the count, step 0 0x089DC544 (obj, counter), step 1 drifting (x +1,
  * y +1/2) until +75 goes negative (then state 2); 0x088219B0 and 0x088215C4; at the count state 2. */
 SFA_FUNC(089DD044, until_drift) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(3) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
@@ -4288,7 +4103,7 @@ SFA_FUNC(089DD044, until_drift) {
         ARG(1) = *B(o + 5);
         if (ARG(1) == 0) {
             ARG(1) = ARG(0);
-            ARG(0) = o; call(c, f_089DC544, 0x089DD08Cu);
+            ARG(0) = o; run_at(c, f_089DC544, 0x089DD08Cu);
         } else {
             ARG(0) = 1;
             if (ARG(1) == ARG(0)) {
@@ -4307,13 +4122,12 @@ SFA_FUNC(089DD044, until_drift) {
                 }
             }
         }
-        ARG(0) = o; call(c, f_088219B0, 0x089DD0D4u);
-        ARG(0) = o; call(c, f_088215C4, 0x089DD0DCu);
+        ARG(0) = o; run_at(c, f_088219B0, 0x089DD0D4u);
+        ARG(0) = o; run_at(c, f_088215C4, 0x089DD0DCu);
     } else {
         ARG(0) = 2;
         *B(o + 4) = (uint8_t)ARG(0);
     }
-    frame_s0_out(c);
 }
 
 
@@ -4324,7 +4138,6 @@ void f_089DD5C8(Cpu *c);
  * 8 (then step 2), on odd counts 0x089DD5C8 and the +82 step on (mod 8); at the count the state (+4)
  * 2. */
 SFA_FUNC(089DCC70, step_blink_d5c8) {
-    frame_open(c, 0x20, 16, 2, 24);
     uint32_t s0, s1;
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(1) = (uint32_t)S16(ARG(1) + 2);
@@ -4342,9 +4155,9 @@ SFA_FUNC(089DCC70, step_blink_d5c8) {
             *B(ARG(0) + 5) = (uint8_t)ARG(1);
         } else {
             int one = ARG(1) == ARG(2);
-            s1 = set_s(c, 1, ARG(0) + 0x52);
+            s1 = ARG(0) + 0x52;
             if (one) {
-                s0 = set_s(c, 0, s1 + 1);
+                s0 = s1 + 1;
                 ARG(1) = (uint32_t)S8(s0) + 1;
                 ARG(2) = 8;
                 ARG(3) = ARG(1) << 24;
@@ -4356,7 +4169,7 @@ SFA_FUNC(089DCC70, step_blink_d5c8) {
                 } else {
                     ARG(1) = *B(s1 + 1) & 1;
                     if (ARG(1) != 0) {
-                        call(c, f_089DD5C8, 0x089DCD00u);
+                        run_at(c, f_089DD5C8, 0x089DCD00u);
                         ARG(0) = ((uint32_t)S8(s1) + 1) & 7;
                         *B(s1) = (uint8_t)ARG(0);
                         *B(s0) = 0;
@@ -4365,7 +4178,6 @@ SFA_FUNC(089DCC70, step_blink_d5c8) {
             }
         }
     }
-    frame_close(c, 0x20, 16, 2, 24);
 }
 
 
@@ -4380,7 +4192,7 @@ SFA_FUNC(089D6D70, limit136_or_next) {
     int under = S16(p + 2) < S8(x + 136);
     if (under) {
         ARG(2) = p; ARG(0) = x; ARG(1) = p;
-        ra20_pick(c, 0, f_089D6C68, 0x089D6DCCu, f_089D6C68, 0x089D6DCCu);
+        { if (0) run_at(c, f_089D6C68, 0x089D6DCCu); else run_at(c, f_089D6C68, 0x089D6DCCu); }
         return;
     }
     ARG(1) = x;
@@ -4388,7 +4200,7 @@ SFA_FUNC(089D6D70, limit136_or_next) {
     ARG(2) = 1;
     *B(x + 1) = 1;
     ARG(0) = x;
-    ra20_pick(c, 0, f_088215C4, 0x089D6DB0u, f_088215C4, 0x089D6DB0u);
+    { if (0) run_at(c, f_088215C4, 0x089D6DB0u); else run_at(c, f_088215C4, 0x089D6DB0u); }
 }
 
 
@@ -4403,18 +4215,16 @@ void f_089E0324(Cpu *c);
 SFA_FUNC(089D6588, limit119_sound) {
     uint32_t x = ARG(0), p = ARG(1);
     int under = S16(p + 2) < (int32_t)*B(x + 119);
-    frame_x_in(c);
     ARG(0) = p;
-    if (!under) { *B(x + 4) = 2; frame_s0_out(c); return; }
+    if (!under) { *B(x + 4) = 2; return; }
     ARG(1) = p;
-    if (*B(x + 5) != 0) call1(c, x, f_089D6608, 0x089D65E8u);
+    if (*B(x + 5) != 0) run_at1(c, x, f_089D6608, 0x089D65E8u);
     else {
-        ARG(0) = 0x10; call(c, f_089E0324, 0x089D65CCu);
+        ARG(0) = 0x10; run_at(c, f_089E0324, 0x089D65CCu);
         uint32_t s = *B(x + 5);
         *H(x + 82) = 0;
         *B(x + 5) = (uint8_t)(s + 1);
     }
-    frame_s0_out(c);
 }
 
 /* (x, p): p's +2 under x's +120 runs 0x089D6C68 (x, p); else the part on, the 0x089E0324 sound
@@ -4422,16 +4232,14 @@ SFA_FUNC(089D6588, limit119_sound) {
 SFA_FUNC(089D6BF0, limit120_sound) {
     uint32_t x = ARG(0), p = ARG(1);
     int under = S16(p + 2) < (int32_t)*B(x + 120);
-    frame_x_in(c);
     ARG(0) = p;
-    if (under) { ARG(1) = p; call1(c, x, f_089D6C68, 0x089D6C58u); frame_s0_out(c); return; }
+    if (under) { ARG(1) = p; run_at1(c, x, f_089D6C68, 0x089D6C58u); return; }
     ARG(1) = *B(x + 5) + 1;
     ARG(0) = 0x10;
     *B(x + 5) = (uint8_t)ARG(1);
-    call(c, f_089E0324, 0x089D6C34u);
+    run_at(c, f_089E0324, 0x089D6C34u);
     *B(x + 1) = 1;
-    call1(c, x, f_088215C4, 0x089D6C44u);
-    frame_s0_out(c);
+    run_at1(c, x, f_088215C4, 0x089D6C44u);
 }
 
 
@@ -4443,15 +4251,13 @@ void f_089DC578(Cpu *c);
 
 /* (x): the part +5 on, +1 0, +135 -1, +82 5, then 0x089D6BF0. */
 SFA_FUNC(089D6BB8, part_on_then_6bf0) {
-    frame_ra_in(c);
     *B(ARG(0) + 5) = (uint8_t)(*B(ARG(0) + 5) + 1);
     ARG(3) = 0xFFFFFFFFu;
     *B(ARG(0) + 1) = 0;
     ARG(2) = 5;
     *B(ARG(0) + 135) = 0xFF;
     *H(ARG(0) + 82) = 5;
-    call(c, f_089D6BF0, 0x089D6BE4u);
-    frame_out(c);
+    run_at(c, f_089D6BF0, 0x089D6BE4u);
 }
 
 /* (x, p): p's +2 at x's +119 limit or more ends it (+4 2); under it the part 0 0x089DC544, part
@@ -4459,16 +4265,14 @@ SFA_FUNC(089D6BB8, part_on_then_6bf0) {
 SFA_FUNC(089DC4BC, limit119_parts_b) {
     uint32_t x = ARG(0), p = ARG(1);
     int under = S16(p + 2) < (int32_t)*B(x + 119);
-    frame_x_in(c);
     ARG(0) = p;
-    if (!under) { *B(x + 4) = 2; frame_s0_out(c); return; }
+    if (!under) { *B(x + 4) = 2; return; }
     uint32_t part = *B(x + 5);
     ARG(1) = p;
     ARG(2) = 1;
-    if (part == 0) call1(c, x, f_089DC544, 0x089DC504u);
-    else if (part == 1) call1(c, x, f_089DC578, 0x089DC51Cu);
-    call1(c, x, f_088215C4, 0x089DC524u);
-    frame_s0_out(c);
+    if (part == 0) run_at1(c, x, f_089DC544, 0x089DC504u);
+    else if (part == 1) run_at1(c, x, f_089DC578, 0x089DC51Cu);
+    run_at1(c, x, f_088215C4, 0x089DC524u);
 }
 
 
@@ -4547,17 +4351,14 @@ void f_089D8C40(Cpu *c);
  * one up and f1 (obj, k); otherwise f2 (obj). */
 static void reached_or(Cpu *c, int s8, int o, int h, int fld, uint32_t k,
                        GuestFn f1, uint32_t b1, GuestFn f2, uint32_t b2) {
-    c->r[29] -= 0x20;
     ARG(2) = s8 ? (uint32_t)S8(ARG(0) + o) : *B(ARG(0) + o);
     ARG(1) = (uint32_t)S16(ARG(1) + h);
     ARG(1) = (int32_t)ARG(1) < (int32_t)ARG(2);
-    *W(c->r[29] + 16) = c->r[31];
-    if (ARG(1) != 0) { c->r[31] = b2; f2(c); frame_out(c); return; }
+    if (ARG(1) != 0) { run_at(c, f2, b2); return; }
     ARG(2) = *B(ARG(0) + fld) + 1u;
     ARG(1) = k;
     *B(ARG(0) + fld) = (uint8_t)ARG(2);
-    c->r[31] = b1; f1(c);
-    frame_out(c);
+    run_at(c, f1, b1);
 }
 
 SFA_FUNC(089D626C, reached_089D626C) { reached_or(c, 0, 120, 2, 5, 0x19u, f_089D8C40, 0x089D62A8u, f_08821AA8, 0x089D62BCu); }

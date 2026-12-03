@@ -508,7 +508,7 @@ static void draw_background(Cpu *c) {
     }
     /* the floor (the stage's own routine), from the second frame */
     if (*B(SHAKE + 7) == 0) *B(SHAKE + 7) = 1;
-    else if (*B(LAYER_1 + 123) & 8) { ARG(0) = LAYER_1; call(c, f_088192C0, 0x08819EB0); }
+    else if (*B(LAYER_1 + 123) & 8) { ARG(0) = LAYER_1; run_at(c, f_088192C0, 0x08819EB0); }
     /* layer 0 */
     if (*B(LAYER_0 + 7) == 0) {
         *B(LAYER_0 + 3) = (uint8_t)((S16(BATTLE) & 0xFF) + 0x70);
@@ -553,7 +553,7 @@ static void backdrop_start(Cpu *c, uint32_t textures, uint32_t floor_texture, ui
     *W(floor_quad + 28) = colour; *W(floor_quad + 12) = colour;
     *W(0x08B014FCu + 12) = colour; *W(0x08B014FCu + 8) = colour; *W(0x08B014FCu + 4) = colour;
     *W(0x08B014FCu) = colour;
-    ARG(0) = textures; c->r[31] = back; f_089E0CF4(c);
+    ARG(0) = textures; run_at(c, f_089E0CF4, back);
     *W(0x08B0155Cu) = floor_texture;
 }
 

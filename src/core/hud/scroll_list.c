@@ -193,11 +193,11 @@ SFA_FUNC(089DDEEC, text_scroller) {
         if (line != 0) {
             gaddr e = SCROLL_ENTRIES + line * 8;
             int32_t lean = whole_part(scroll_slope(c, speed) * 4352);
-            c->r[9] = (uint32_t)lean;   /* as the PSP code leaves it */
+            ARG(5) = (uint32_t)lean;   /* as the PSP code leaves it */
             ARG(0) = *W(e + 4); ARG(1) = 7;
             ARG(2) = (uint32_t)(int32_t)(int16_t)(x + S16(e + 2) - lean + 0x110);
             ARG(3) = (uint32_t)y;
-            c->r[8] = *H(e) & 0xFF;
+            ARG(4) = *H(e) & 0xFF;
             f_0880A6CC(c);
             speed = *W(o + SCROLL_SPEED);
         }

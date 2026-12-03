@@ -167,11 +167,7 @@ void f_08861BE8(Cpu *c); void f_089F3430(Cpu *c);
 
 /* A call inside a 0x20 frame (the return address at +16), with a1 set first where named. */
 static void framed20(Cpu *c, GuestFn f, uint32_t back) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
-    c->r[31] = back; f(c);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    run_at(c, f, back);
 }
 
 /* (a, b): the pair at 0x09523C78 / 0x09523C7C set; 0 returned. */
@@ -211,9 +207,7 @@ SFA_FUNC(08833220, rec_bit_100) {
 
 /* 0x088B8E80 inside a 0x10 frame (the return address at +0). */
 SFA_FUNC(088485F8, call_b8e80) {
-    frame_ra_in_at(c, 0x10, 0);
-    call(c, f_088B8E80, 0x08848608u);
-    frame_out_at(c, 0x10, 0);
+    run_at(c, f_088B8E80, 0x08848608u);
 }
 
 /* Ends of routines with s0 kept (0x20 frame): s0's +75 = -1. Two copies. */
@@ -228,10 +222,8 @@ SFA_FUNC(088D3E58, tail_75_is_minus_one_b) { tail_75_is_minus_one(c); }
 
 /* (obj): its +9 cleared, then 0x0887D990 (0x20 frame). */
 SFA_FUNC(0887D71C, clear_9_then_d990) {
-    frame_ra_in(c);
     *B(ARG(0) + 9) = 0;
-    call(c, f_0887D990, 0x0887D72Cu);
-    frame_out(c);
+    run_at(c, f_0887D990, 0x0887D72Cu);
 }
 
 /* (obj): 0x08880B84 (obj, 4 or 6) (0x20 frame). */
@@ -257,10 +249,8 @@ SFA_FUNC(088F3370, obj_228_clear) {
 
 /* (obj): its +78 cleared, then 0x0890DAA8 (0x20 frame). */
 SFA_FUNC(0890D62C, clear_78_then_daa8) {
-    frame_ra_in(c);
     *B(ARG(0) + 78) = 0;
-    call(c, f_0890DAA8, 0x0890D63Cu);
-    frame_out(c);
+    run_at(c, f_0890DAA8, 0x0890D63Cu);
 }
 /* (obj): 0x0890DAC8 (obj, 0x16) (0x20 frame). */
 SFA_FUNC(0890D6D8, dac8_with_16) { ARG(1) = 0x16; framed20(c, f_0890DAC8, 0x0890D6E8u); }
@@ -336,10 +326,8 @@ SFA_FUNC(0895FE7C, obj_depth_below_132) {
 
 /* (obj): 0x0896A34C on its owner (+92) (0x20 frame). */
 SFA_FUNC(0896A3A8, owner_a34c) {
-    frame_ra_in(c);
     ARG(0) = *W(ARG(0) + 92);
-    call(c, f_0896A34C, 0x0896A3B8u);
-    frame_out(c);
+    run_at(c, f_0896A34C, 0x0896A3B8u);
 }
 
 /* The end of a routine with the object in s0 (0x20 frame): 0x08861674 (s0, 0x20). */
@@ -352,12 +340,8 @@ SFA_FUNC(089732B4, tail_61674_20) {
 
 /* (a0, fighter): 0x08861BE8 on the fighter (0x20 frame). Three copies. */
 static void fighter_61be8(Cpu *c, uint32_t back) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
     ARG(0) = ARG(1);
-    c->r[31] = back; f_08861BE8(c);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    run_at(c, f_08861BE8, back);
 }
 SFA_FUNC(089905D8, fighter_61be8_a) { fighter_61be8(c, 0x089905E8u); }
 SFA_FUNC(08991344, fighter_61be8_b) { fighter_61be8(c, 0x08991354u); }
@@ -528,19 +512,15 @@ SFA_FUNC(088DC46C, same_6_bytes) {
 
 /* 0x088DF690 on what 0x088DD2A8 answers (0x20 frame). */
 SFA_FUNC(088DF6B0, df690_of_dd2a8) {
-    frame_ra_in(c);
-    call(c, f_088DD2A8, 0x088DF6C0u);
+    run_at(c, f_088DD2A8, 0x088DF6C0u);
     ARG(0) = RESULT;
-    call(c, f_088DF690, 0x088DF6C8u);
-    frame_out(c);
+    run_at(c, f_088DF690, 0x088DF6C8u);
 }
 
 /* The byte at +2 of what 0x088DD370 answers (0x10 frame, the return address at +0). */
 SFA_FUNC(088E44EC, dd370_byte_2) {
-    frame_ra_in_at(c, 0x10, 0);
-    call(c, f_088DD370, 0x088E44FCu);
+    run_at(c, f_088DD370, 0x088E44FCu);
     RETURN(*B(RESULT + 2));
-    frame_out_at(c, 0x10, 0);
 }
 
 /* (fighter): whether its +366 is at least 48 / 144 (a0 left holding the "below" test). */
@@ -567,18 +547,14 @@ SFA_FUNC(0894FEA8, clear_192_if_negative_b) { clear_192_if_386_negative(c); }
 
 /* (obj): its +78 = 0x10 / its +72 = 1, then the next routine (0x20 frame). */
 SFA_FUNC(0890D648, set_78_then_daa8) {
-    frame_ra_in(c);
     ARG(1) = 0x10;
     *B(ARG(0) + 78) = 0x10;
-    call(c, f_0890DAA8, 0x0890D65Cu);
-    frame_out(c);
+    run_at(c, f_0890DAA8, 0x0890D65Cu);
 }
 SFA_FUNC(0891E074, set_72_then_dfe0) {
-    frame_ra_in(c);
     ARG(1) = 1;
     *B(ARG(0) + 72) = 1;
-    call(c, f_0891DFE0, 0x0891E088u);
-    frame_out(c);
+    run_at(c, f_0891DFE0, 0x0891E088u);
 }
 
 /* (fighter): -1 when the low two bits of its +752 are set, else 0 (a0 left holding them). */
@@ -611,11 +587,9 @@ SFA_FUNC(0897F148, fighter_362_to_3ffa) {
 
 /* (obj): its record's (+88) +108 cleared, then 0x088231C8 (0x20 frame). */
 SFA_FUNC(089820F4, clear_rec_108_then_231c8) {
-    frame_ra_in(c);
     ARG(1) = *W(ARG(0) + 88);
     *W(ARG(1) + 108) = 0;
-    call(c, f_088231C8, 0x08982108u);
-    frame_out(c);
+    run_at(c, f_088231C8, 0x08982108u);
 }
 
 /* (obj): step 2 when bit 7 of its +75 is set (a1 left 2 either way). */
@@ -837,7 +811,7 @@ SFA_FUNC(08822EE4, object_make_7) {
     ARG(0) = POOL_7 + 0xB40;
     ARG(1) = kind; ARG(2) = type;
     ARG(3) = 0x10;
-    c->r[8] = POOL_7_FREE;
+    ARG(4) = POOL_7_FREE;
     f_08822FE4(c);
 }
 

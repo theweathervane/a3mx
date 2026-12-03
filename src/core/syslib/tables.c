@@ -266,7 +266,7 @@ SFA_FUNC(089E2174, entry_effect_play) {
                 uint32_t right = c->lo;
                 DIVU(c, pitch_n, 0xAC44);
                 ARG(0) = idx; ARG(1) = data; ARG(2) = size; ARG(3) = left;
-                c->r[8] = right; c->r[9] = c->lo;
+                ARG(4) = right; ARG(5) = c->lo;
                 f_089E57D0(c);
                 *W(e + 16) = (uint32_t)pr;
             }
@@ -307,7 +307,7 @@ SFA_FUNC(089E1DB4, record_sequence_load) {
     set_s(c, 0, rec);
     uint32_t data = *W(rec + 20);
     *W(frame_at(c, 20)) = ra;
-    c->r[8] = data;
+    ARG(4) = data;
     if (data != 0) {
         ARG(0) = rec + 0x1C; ARG(1) = data; ARG(2) = *W(first + 8);
         f_089EDAC0(c);
@@ -419,15 +419,11 @@ void f_089F3470(Cpu *c);
  * 0x08AD3C38, out's +24 = 1 if 0x089EE594 (the slot's +16) answers 1; v0 = 0 (s0, s1 kept, 0x20
  * frame). */
 SFA_FUNC(089E20DC, slot_check_ee594) {
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    frame_keep_s(c, 20, 1);
-    gaddr s0 = set_s(c, 0, ARG(1));
-    gaddr s1 = set_s(c, 1, ARG(0));
+    gaddr s0 = ARG(1);
+    gaddr s1 = ARG(0);
     ARG(0) = s0;
     ARG(1) = 0;
-    frame_keep_ra(c, 24);
-    ARG(2) = 0x1C; call(c, f_089F3470, 0x089E2104u);
+    ARG(2) = 0x1C; run_at(c, f_089F3470, 0x089E2104u);
     ARG(2) = 0x08AD3C38u;
     ARG(0) = 0;
     ARG(1) = 0;
@@ -443,15 +439,11 @@ SFA_FUNC(089E20DC, slot_check_ee594) {
         if (!more) { ARG(2) = 8; break; }
     }
     if (ARG(1) != ARG(2)) {
-        ARG(0) = *W(ARG(0) + 16); call(c, f_089EE594, 0x089E2144u);
+        ARG(0) = *W(ARG(0) + 16); run_at(c, f_089EE594, 0x089E2144u);
         ARG(0) = 1;
         if (RESULT == ARG(0)) *W(s0 + 24) = 1;
     }
     RETURN(0);
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
 }
 
 
@@ -466,10 +458,10 @@ SFA_FUNC(089E29F4, load_index_tail) {
     ARG(0) = c->r[16];
     ARG(2) = c->r[17]; call(c, hle_sceIoRead, 0x089E2A00u);
     ARG(0) = c->r[16]; call(c, hle_sceIoClose, 0x089E2A08u);
-    c->r[8] = *W(c->r[29] + 164);
+    ARG(4) = *W(c->r[29] + 164);
     ARG(0) = *W(c->r[23] + 24);
     ARG(3) = *W(c->r[29] + 160);
-    c->r[16] = c->r[8] + ARG(0);
+    c->r[16] = ARG(4) + ARG(0);
     c->r[16] += ARG(3);
     ARG(1) = *W(c->r[16] + 20);
     ARG(2) = *W(c->r[16] + 16);
@@ -481,15 +473,15 @@ SFA_FUNC(089E29F4, load_index_tail) {
     int any = ARG(1) != 0;
     ARG(1) = c->r[16] + 0x20;
     if (any) {
-        ARG(2) = c->r[8] + ARG(3);
+        ARG(2) = ARG(4) + ARG(3);
         do {
             ARG(3) = *W(c->r[16] + 8);
             { int64_t m = (int64_t)(int32_t)ARG(3) * (int32_t)ARG(0); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
             ARG(0) += 1;
             ARG(3) = (int32_t)ARG(0) < (int32_t)c->r[23];
-            c->r[8] = c->lo;
-            c->r[8] = ARG(1) + c->r[8];
-            *W(ARG(2) + 4100) = c->r[8];
+            ARG(4) = c->lo;
+            ARG(4) = ARG(1) + ARG(4);
+            *W(ARG(2) + 4100) = ARG(4);
             ARG(2) += 4;
         } while (ARG(3) != 0);
     }
@@ -741,7 +733,7 @@ SFA_FUNC(089E1E40, clear_word_answer_0) { *W(ARG(0)) = 0; RETURN(0); }
 /* (record, a, b, c, d): +4 / +8 / +12 / +16 = a / b / c / d, 0 back. */
 SFA_FUNC(089E1D9C, set_4_to_16) {
     gaddr r = ARG(0);
-    *W(r + 4) = ARG(1); *W(r + 8) = ARG(2); *W(r + 12) = ARG(3); *W(r + 16) = c->r[8];
+    *W(r + 4) = ARG(1); *W(r + 8) = ARG(2); *W(r + 12) = ARG(3); *W(r + 16) = ARG(4);
     RETURN(0);
 }
 

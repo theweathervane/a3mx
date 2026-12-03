@@ -92,7 +92,7 @@ SFA_FUNC(08869A88, press_three_reset) {
     uint32_t n = (uint32_t)*B(record) + 1;
     *B(record) = (uint8_t)n;
     for (int i = 2; i <= 6; i += 2) { *B(record + i) = 1; *B(record + i + 1) = 0; }
-    ARG(3) = n; c->r[8] = 1;
+    ARG(3) = n; ARG(4) = 1;
     f_08869AC8(c);
 }
 
@@ -128,7 +128,7 @@ SFA_FUNC(088728B0, fighter_team_input) {
 
 /* One press counter by the table's mask and the (wait, need) pair at `at`. */
 static uint32_t press_counter(Cpu *c, gaddr fighter, gaddr counter, gaddr table, uint32_t at) {
-    ARG(0) = fighter; ARG(1) = counter; ARG(2) = *H(table); ARG(3) = *H(table + at); c->r[8] = *H(table + at + 2);
+    ARG(0) = fighter; ARG(1) = counter; ARG(2) = *H(table); ARG(3) = *H(table + at); ARG(4) = *H(table + at + 2);
     f_08869B70(c);
     return RESULT;
 }
@@ -354,23 +354,17 @@ void f_08821368(Cpu *c);
  * +248 without +13), +1 then from 0x08A0F13F by +5 & 15, +2 from 0x08A0F14F by the player's +357 (up to
  * 15), and the sum of +0..+2 into +3 (high) and +4 (low) (s0..s3 and ra kept at +0, 0x20 frame). */
 SFA_FUNC(0882BD74, score_record) {
-    gaddr s3 = get_s(c, 3);
-    gaddr s2 = get_s(c, 2);
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 8, 2);
-    s2 = set_s(c, 2, ARG(1));
+    gaddr s3;
+    gaddr s2;
+    gaddr s1;
+    gaddr s0;
+    s2 = ARG(1);
     ARG(0) = (uint32_t)S16(s2 + 20) + 0x08A0EF44u;
-    *W(frame_at(c, 0)) = s0;
-    frame_keep_s(c, 4, 1);
     ARG(0) = (uint32_t)S8(ARG(0));
-    s0 = set_s(c, 0, ARG(3));
-    s1 = set_s(c, 1, ARG(2));
-    frame_keep_s(c, 12, 3);
-    frame_keep_ra(c, 16);
-    s3 = set_s(c, 3, ARG(0) << 5);
-    call(c, f_08821368, 0x0882BDB4u);
+    s0 = ARG(3);
+    s1 = ARG(2);
+    s3 = ARG(0) << 5;
+    run_at(c, f_08821368, 0x0882BDB4u);
     *B(s0 + 1) = (uint8_t)S8(s3 + (RESULT & 0x1F) + 0x08A0EF60u);
     ARG(0) = *B((uint32_t)S16(s2 + 20) + 0x08A0F124u) + (uint32_t)S8(s2 + 9);
     ARG(2) = *B(s0 + 1);
@@ -380,8 +374,8 @@ SFA_FUNC(0882BD74, score_record) {
     ARG(0) = ARG(1) != 0 ? 3 : ((uint32_t)S8(s1 + 248) & 0xFF);
     *B(s0 + 5) = (uint8_t)ARG(0);
     *B(s0 + 1) = (uint8_t)S8((*B(s0 + 5) & 0xF) + 0x08A0F13Fu);
-    s1 = set_s(c, 1, (uint32_t)S8(s1 + 357));
-    if (!((int32_t)s1 < 15)) s1 = set_s(c, 1, 0xF);
+    s1 = (uint32_t)S8(s1 + 357);
+    if (!((int32_t)s1 < 15)) s1 = 0xF;
     *B(s0 + 2) = (uint8_t)S8(s1 + 0x08A0F14Fu);
     ARG(0) = *B(s0) + *B(s0 + 1) + *B(s0 + 2);
     ARG(2) = *B(s0 + 2);
@@ -389,12 +383,6 @@ SFA_FUNC(0882BD74, score_record) {
     ARG(0) &= 0xFF;
     *B(s0 + 3) = (uint8_t)ARG(1);
     *B(s0 + 4) = (uint8_t)ARG(0);
-    s0 = set_s(c, 0, *W(frame_at(c, 0)));
-    frame_take_s(c, 4, 1);
-    frame_take_s(c, 8, 2);
-    frame_take_s(c, 12, 3);
-    frame_take_ra(c, 16);
-    frame_free(c, 0x20);
 }
 
 
@@ -656,7 +644,7 @@ SFA_FUNC(088636D8, fighter_record_input) {
    and reloads its wait; reaching `need` gives 1. Without a press the wait runs down and clears the count. */
 SFA_FUNC(08869B70, fighter_press_count) {
     gaddr f = ARG(0), p = ARG(1);
-    uint32_t mask = ARG(2) & 0xFFFF, wait = ARG(3) & 0xFFFF, need = c->r[8] & 0xFFFF;
+    uint32_t mask = ARG(2) & 0xFFFF, wait = ARG(3) & 0xFFFF, need = ARG(4) & 0xFFFF;
     ARG(0) = need; ARG(2) = wait;
     if ((*H(f + 760) & 0x3F0 & mask) != 0) {
         *B(p) = (uint8_t)wait;

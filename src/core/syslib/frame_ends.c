@@ -296,10 +296,10 @@ SFA_FUNC(089E8290, record_72_set_24) {
 /* The end of a routine that adds a word to a list: r6 | r2 goes to the place in r3 and the
    list's +8 (r8) moves past it. */
 SFA_FUNC(089E9C2C, tail_list_word_or) {
-    c->r[9] = ARG(2) | RESULT;
+    ARG(5) = ARG(2) | RESULT;
     ARG(2) = c->r[3] + 4;
-    *W(c->r[3]) = c->r[9];
-    *W(c->r[8] + 8) = ARG(2);
+    *W(c->r[3]) = ARG(5);
+    *W(ARG(4) + 8) = ARG(2);
 }
 
 /* The same with r3 at the place in r2 and the list in r4. */
@@ -349,7 +349,7 @@ SFA_FUNC(089EDC04, table_4084_set) {
 
 /* The answer cut to sixteen bits. */
 SFA_FUNC(089EECF8, tail_answer_16) {
-    c->r[2] &= 0xFFFF;
+    RESULT &= 0xFFFF;
 }
 
 /* The end of a routine that stores its answer: r2 to the place in r5. */
@@ -359,5 +359,5 @@ SFA_FUNC(089FBC3C, tail_store_at_r5) {
 
 /* The same to the place in r10. */
 SFA_FUNC(089FBFA0, tail_store_at_r10) {
-    *W(c->r[10]) = RESULT;
+    *W(ARG(6)) = RESULT;
 }

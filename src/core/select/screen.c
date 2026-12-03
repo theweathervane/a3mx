@@ -785,12 +785,11 @@ void f_088D7EA0(Cpu *c);
  * reset, the current voice's (0x08E76088 + 0xD8 * 0x08E76084) fields cleared and 0x08808424 (10);
  * then 0x088D7EA0 (0). */
 SFA_FUNC(088148A4, round_reset) {
-    frame_ra_in(c);
-    ARG(0) = 1; call(c, f_088D7EA0, 0x088148B4u);
+    ARG(0) = 1; run_at(c, f_088D7EA0, 0x088148B4u);
     ARG(1) = *H(0x08E75C52u);
     ARG(0) = 2;
     if (ARG(1) != ARG(0)) {
-        ARG(0) = 2; call(c, f_088139CC, 0x088148D0u);
+        ARG(0) = 2; run_at(c, f_088139CC, 0x088148D0u);
         ARG(0) = 0x092E88A0u;
         ARG(1) = 2;
         *H(ARG(0) + 90) = 0;
@@ -811,10 +810,9 @@ SFA_FUNC(088148A4, round_reset) {
         *B(ARG(0) + 203) = 0;
         *H(ARG(0) + 208) = 0;
         *B(ARG(0) + 204) = 0;
-        ARG(0) = 0xA; call(c, f_08808424, 0x08814938u);
+        ARG(0) = 0xA; run_at(c, f_08808424, 0x08814938u);
     }
-    ARG(0) = 0; call(c, f_088D7EA0, 0x08814940u);
-    frame_out(c);
+    ARG(0) = 0; run_at(c, f_088D7EA0, 0x08814940u);
 }
 
 
@@ -827,8 +825,7 @@ void f_088D7EA0(Cpu *c);
  * +202..+208, the three +132 words copied from 0x08A0562C/0x08A056D4/0x08A0577C, 0x088075F8
  * (0x08A03184 word, 0, 0); then 0x088054F0 (1) until 0x08E7606C is set, and 0x088D7EA0 (0). */
 SFA_FUNC(08815074, wait_load_entry) {
-    frame_open(c, 0x20, 16, 1, 20);
-    ARG(0) = 1; call(c, f_088D7EA0, 0x08815088u);
+    ARG(0) = 1; run_at(c, f_088D7EA0, 0x08815088u);
     ARG(0) = *B(0x08E76084u);
     ARG(1) = ARG(0) << 5;
     ARG(0) = ARG(1) - ARG(0);
@@ -852,15 +849,14 @@ SFA_FUNC(08815074, wait_load_entry) {
     ARG(2) = 0x092D9E00u;
     *W(ARG(2) + 132) = ARG(1);
     ARG(1) = 0;
-    ARG(2) = 0; call(c, f_088075F8, 0x0881511Cu);
-    gaddr s0 = set_s(c, 0, 0x08E76068u);
+    ARG(2) = 0; run_at(c, f_088075F8, 0x0881511Cu);
+    gaddr s0 = 0x08E76068u;
     ARG(0) = *B(s0 + 4);
     while (ARG(0) == 0) {
-        ARG(0) = 1; call(c, f_088054F0, 0x08815138u);
+        ARG(0) = 1; run_at(c, f_088054F0, 0x08815138u);
         ARG(0) = *B(s0 + 4);
     }
-    ARG(0) = 0; call(c, f_088D7EA0, 0x0881514Cu);
-    frame_close(c, 0x20, 16, 1, 20);
+    ARG(0) = 0; run_at(c, f_088D7EA0, 0x0881514Cu);
 }
 
 

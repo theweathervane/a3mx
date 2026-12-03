@@ -212,13 +212,11 @@ void f_08855BD8(Cpu *c);
 /* (obj): its step (+8, a half-word) one up and +20 = 180, then 0x08855BD8 on it (0x10 frame, the
    return address at +0). */
 SFA_FUNC(08826B54, obj_next_step_b4_then_55bd8) {
-    frame_ra_in_at(c, 0x10, 0);
     ARG(1) = *H(ARG(0) + 8) + 1u;
     ARG(2) = 0xB4;
     *H(ARG(0) + 8) = (uint16_t)ARG(1);
     *H(ARG(0) + 20) = 0xB4;
-    call(c, f_08855BD8, 0x08826B74u);
-    frame_out_at(c, 0x10, 0);
+    run_at(c, f_08855BD8, 0x08826B74u);
 }
 
 
@@ -499,7 +497,7 @@ SFA_FUNC(08838A54, team_turn_setup) {
     *W(sp + 60) = return_address(c);
     s1 = set_s(c, 1, fighter);
     ARG(3) = p2 ? side[0] : side[1];
-    c->r[8] = p2 ? side[1] : side[0];
+    ARG(4) = p2 ? side[1] : side[0];
     const uint32_t ent = 0x08A1207Cu;
     *W(ent) = *W(T + 936);
     ARG(0) = (uint32_t)S16(T + 944);

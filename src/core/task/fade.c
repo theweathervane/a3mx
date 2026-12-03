@@ -138,19 +138,15 @@ void f_088054C8(Cpu *c);
 /* Unless the byte at 0x08E7596D is set, it becomes -1 and task 3 starts at `routine` (0x088054C8)
    (0x20 frame). Two routines. */
 static void start_task_3_once(Cpu *c, gaddr routine, uint32_t back) {
-    c->r[29] -= 0x20;
     ARG(0) = 0x08E75910u;
     ARG(1) = (uint32_t)S8(0x08E75910u + 93);
-    *W(c->r[29] + 16) = c->r[31];
     int busy = ARG(1) != 0;
     ARG(1) = 0xFFFFFFFFu;
     if (!busy) {
         *B(0x08E75910u + 93) = 0xFF;
         ARG(0) = 3; ARG(1) = routine;
-        c->r[31] = back; f_088054C8(c);
+        run_at(c, f_088054C8, back);
     }
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(0880ACE8, start_task_3_ad60) { start_task_3_once(c, 0x0880AD60u, 0x0880AD18u); }
@@ -164,17 +160,15 @@ void f_089E0BD8(Cpu *c);
 /* (): the screen fade reset: brightness 1.0 (0x08E75B9C), the fade colour black (0x089E0BD8),
  * 0x08E75B9A set and 0x088054F0 (1). */
 SFA_FUNC(0880AAC4, fade_reset) {
-    frame_ra_in(c);
     ARG(0) = 0x3F800000u;
     c->f[12] = ARG(0);
     ARG(0) = 0x08E70000u;
     *W(ARG(0) + 23452) = c->f[12];
-    ARG(0) = 0xFF000000u; call(c, f_089E0BD8, 0x0880AAE4u);
+    ARG(0) = 0xFF000000u; run_at(c, f_089E0BD8, 0x0880AAE4u);
     ARG(0) = 1;
     ARG(1) = 0x08E70000u;
     *H(ARG(1) + 23450) = (uint16_t)ARG(0);
-    ARG(0) = 1; call(c, f_088054F0, 0x0880AAF8u);
-    frame_out(c);
+    ARG(0) = 1; run_at(c, f_088054F0, 0x0880AAF8u);
 }
 
 
@@ -185,19 +179,15 @@ void f_08805530(Cpu *c);
 /* The fade: 0x08E75C44 from 0xFF down by 15 a frame (0x088054F0 (1) each) while 0x08E7596C is set
  * (cleared at the end); then 0x08E7596D cleared and 0x08805530. */
 SFA_FUNC(0880ADF0, fade_out_wait) {
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 20, 1);
-    gaddr s1 = set_s(c, 1, 0x08E75910u);
+    gaddr s1 = 0x08E75910u;
     ARG(0) = 0xFFFFFFFFu;
     *B(s1 + 92) = (uint8_t)ARG(0);
-    frame_keep_s(c, 16, 0);
     ARG(0) = 0xFF;
-    gaddr s0 = set_s(c, 0, 0x08E70000u);
+    gaddr s0 = 0x08E70000u;
     *H(s0 + 23620) = (uint16_t)ARG(0);
     ARG(0) = (uint32_t)S8(s1 + 92);
-    frame_keep_ra(c, 24);
     while (ARG(0) != 0) {
-        ARG(0) = 1; call(c, f_088054F0, 0x0880AE30u);
+        ARG(0) = 1; run_at(c, f_088054F0, 0x0880AE30u);
         ARG(0) = (uint32_t)S16(s0 + 23620) - 15;
         *H(s0 + 23620) = (uint16_t)ARG(0);
         ARG(0) = (uint32_t)S16(s0 + 23620);
@@ -208,11 +198,7 @@ SFA_FUNC(0880ADF0, fade_out_wait) {
         ARG(0) = (uint32_t)S8(s1 + 92);
     }
     *B(s1 + 93) = 0;
-    call(c, f_08805530, 0x0880AE64u);
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
+    run_at(c, f_08805530, 0x0880AE64u);
 }
 
 
@@ -223,20 +209,15 @@ void f_08805530(Cpu *c);
 /* The fade in: 0x08E75C44 from 0 up by 15 a frame (0x088054F0 (1) each) to 0xFF while 0x08E7596C is
  * set (cleared at the end); then 0x08E7596D cleared and 0x08805530. */
 SFA_FUNC(0880AD60, fade_in_wait) {
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 24, 2);
-    gaddr s2 = set_s(c, 2, 0x08E75910u);
+    gaddr s2 = 0x08E75910u;
     ARG(0) = 0xFFFFFFFFu;
-    frame_keep_s(c, 20, 1);
     *B(s2 + 92) = (uint8_t)ARG(0);
-    gaddr s1 = set_s(c, 1, 0x08E70000u);
+    gaddr s1 = 0x08E70000u;
     *H(s1 + 23620) = 0;
     ARG(0) = (uint32_t)S8(s2 + 92);
-    frame_keep_s(c, 16, 0);
-    frame_keep_ra(c, 28);
-    gaddr s0 = set_s(c, 0, 0xFF);
+    gaddr s0 = 0xFF;
     while (ARG(0) != 0) {
-        ARG(0) = 1; call(c, f_088054F0, 0x0880ADA0u);
+        ARG(0) = 1; run_at(c, f_088054F0, 0x0880ADA0u);
         ARG(0) = (uint32_t)S16(s1 + 23620) + 15;
         *H(s1 + 23620) = (uint16_t)ARG(0);
         ARG(0) = (uint32_t)S16(s1 + 23620);
@@ -248,12 +229,7 @@ SFA_FUNC(0880AD60, fade_in_wait) {
         ARG(0) = (uint32_t)S8(s2 + 92);
     }
     *B(s2 + 93) = 0;
-    call(c, f_08805530, 0x0880ADD8u);
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_s(c, 24, 2);
-    frame_take_ra(c, 28);
-    frame_free(c, 0x20);
+    run_at(c, f_08805530, 0x0880ADD8u);
 }
 
 

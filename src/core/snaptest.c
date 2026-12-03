@@ -164,13 +164,16 @@ static void *watchdog(void *p)
 /* A bad guest address (a random pointer past guest RAM) stops that run as a stop would: the
    exception handler sends the thread here, out of the handler, and it jumps back to the test. */
 static volatile int crashed;
-static void crash_back(void) { crashed = 1; longjmp(*rt_fatal_trap, 1); }
+__attribute__((force_align_arg_pointer)) static void crash_back(void) { crashed = 1; longjmp(*rt_fatal_trap, 1); }
 static LONG WINAPI on_crash(EXCEPTION_POINTERS *e) {
     DWORD code = e->ExceptionRecord->ExceptionCode;
     if (code != EXCEPTION_ACCESS_VIOLATION && code != EXCEPTION_STACK_OVERFLOW && code != EXCEPTION_INT_DIVIDE_BY_ZERO
         && code != EXCEPTION_ILLEGAL_INSTRUCTION) return EXCEPTION_CONTINUE_SEARCH;
     if (rt_fatal_trap && code != EXCEPTION_STACK_OVERFLOW) {
-        e->ContextRecord->Rsp = (e->ContextRecord->Rsp & ~(DWORD64)15) - 8;
+        /* as if the faulting instruction had called crash_back: its return address the faulting one, so
+           longjmp's unwinding finds the faulting function's frame where it is (crash_back aligns its own) */
+        e->ContextRecord->Rsp -= 8;
+        *(DWORD64 *)(uintptr_t)e->ContextRecord->Rsp = e->ContextRecord->Rip;
         e->ContextRecord->Rip = (DWORD64)(uintptr_t)crash_back;
         return EXCEPTION_CONTINUE_EXECUTION;
     }

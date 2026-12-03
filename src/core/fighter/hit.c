@@ -783,8 +783,8 @@ SFA_FUNC(08870D74, check_then_other_handler) {
     ARG(3) = *B(ARG(0) + 8);
     if (ARG(3) == 0) {
         ARG(3) = *B(ARG(0) + 11);
-        c->r[8] = *B(ARG(1) + 11);
-        if (ARG(3) != c->r[8]) {
+        ARG(4) = *B(ARG(1) + 11);
+        if (ARG(3) != ARG(4)) {
             ARG(2) = *B(ARG(2) + 19);
             ARG(3) = 2;
             if (ARG(2) != 2) {
@@ -819,8 +819,8 @@ SFA_FUNC(08870DF8, check_696_then_other_handler) {
     ARG(3) = *B(ARG(0) + 8);
     if (ARG(3) == 0) {
         ARG(3) = *B(ARG(0) + 11);
-        c->r[8] = *B(ARG(1) + 11);
-        if (ARG(3) != c->r[8]) {
+        ARG(4) = *B(ARG(1) + 11);
+        if (ARG(3) != ARG(4)) {
             ARG(2) = *B(ARG(2) + 19);
             ARG(3) = 2;
             if (ARG(2) != 2) {
@@ -891,13 +891,13 @@ static void throw_check_at(Cpu *c, uint32_t mask, int v696) {
 static void face_697_throw_check_at(Cpu *c, int want_set, uint32_t back) {
     c->r[29] -= 0x20;
     ARG(3) = ARG(1);
-    c->r[8] = *B(ARG(3) + 11);
-    c->r[9] = (uint32_t)S8(ARG(3) + 697);
+    ARG(4) = *B(ARG(3) + 11);
+    ARG(5) = (uint32_t)S8(ARG(3) + 697);
     ARG(1) = ARG(0);
     *W(c->r[29] + 16) = c->r[31];
     ARG(0) = ARG(3);
     int ok = 0;
-    if (c->r[8] == c->r[9]) {
+    if (ARG(4) == ARG(5)) {
         ARG(3) = *B(ARG(1) + 195);
         if (ARG(3) != 0) {
             ARG(3) = *B(ARG(1) + 8);
@@ -931,13 +931,12 @@ SFA_FUNC(08870CE4, throw_check_mask_3) { throw_check_at(c, 3, 1); }
  * (+11), has bit 0 of +195, the rec's +19 is clear and its +21 has bit 1; then the byte at 0x0935843D =
  * 1 and the fighter's handler (+416, +140) called with it; else v0 = 0 (0x20 frame). */
 SFA_FUNC(08870E7C, back_throw_check_handler) {
-    frame_ra_in(c);
     ARG(3) = *B(ARG(0) + 8);
     int ok = 0;
     if (ARG(3) == 0) {
         ARG(3) = *B(ARG(0) + 11);
-        c->r[8] = *B(ARG(1) + 11);
-        if (ARG(3) != c->r[8]) {
+        ARG(4) = *B(ARG(1) + 11);
+        if (ARG(3) != ARG(4)) {
             ARG(0) = *B(ARG(0) + 195) & 1;
             if (ARG(0) != 0) {
                 ARG(0) = *B(ARG(2) + 19);
@@ -949,7 +948,7 @@ SFA_FUNC(08870E7C, back_throw_check_handler) {
             }
         }
     }
-    if (!ok) { RETURN(0); frame_out(c); return; }
+    if (!ok) { RETURN(0); return; }
     ARG(0) = 1;
     ARG(2) -= 0x7BF0;
     *B(ARG(2) + 45) = 1;
@@ -959,7 +958,6 @@ SFA_FUNC(08870E7C, back_throw_check_handler) {
     ARG(1) = *W(ARG(1));
     rt_call_indirect(c, ARG(1));
     RETURN(1);
-    frame_out(c);
 }
 
 SFA_FUNC(088710C8, face_697_throw_check_bit0_clear) { face_697_throw_check_at(c, 0, 0x0887113Cu); }
@@ -975,14 +973,14 @@ SFA_FUNC(0887115C, face_697_throw_check_bit0_set) { face_697_throw_check_at(c, 1
 SFA_FUNC(08870B30, air_or_ground_hit_check) {
     frame_ra_in(c);
     ARG(3) = ARG(1);
-    c->r[8] = *B(ARG(0) + 8);
+    ARG(4) = *B(ARG(0) + 8);
     ARG(1) = ARG(0);
     ARG(0) = ARG(3);
     int hit = 0;
-    if (c->r[8] == 0 && *B(ARG(1) + 11) != *B(ARG(0) + 11)) {
-        c->r[8] = (uint32_t)S8(ARG(1) + 73);
+    if (ARG(4) == 0 && *B(ARG(1) + 11) != *B(ARG(0) + 11)) {
+        ARG(4) = (uint32_t)S8(ARG(1) + 73);
         ARG(3) = *B(ARG(1) + 195);
-        if (c->r[8] == 0) {
+        if (ARG(4) == 0) {
             hit = (ARG(3) & 2) && (*B(ARG(2) + 21) & 2);
         } else if (ARG(3) & 1) {
             ARG(2) = *B(ARG(1) + 6);
@@ -1019,7 +1017,7 @@ void f_0886E9A0(Cpu *c);
  * owner's +127 10; from +366 when it is not 0x90), +192..+194 cleared, 0x0886E9A0 or 0x0886E758 by
  * +792 bit 30; then grounded 0x0886469C, or airborne its y step at most -0x50. */
 SFA_FUNC(0886DC78, reset_guard_state) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(1) = *W(o + 92);
     *B(o + 270) = 0;
     *B(o + 237) = 0;
@@ -1058,17 +1056,16 @@ SFA_FUNC(0886DC78, reset_guard_state) {
     ARG(1) = 0x40000000;
     ARG(0) &= ARG(1);
     *B(o + 194) = 0;
-    if (ARG(0) != 0) { ARG(0) = o; call(c, f_0886E9A0, 0x0886DD20u); }
-    else { ARG(0) = o; call(c, f_0886E758, 0x0886DD30u); }
+    if (ARG(0) != 0) { ARG(0) = o; run_at(c, f_0886E9A0, 0x0886DD20u); }
+    else { ARG(0) = o; run_at(c, f_0886E758, 0x0886DD30u); }
     ARG(0) = (uint32_t)S8(o + 73);
-    if (ARG(0) == 0) { ARG(0) = o; call(c, f_0886469C, 0x0886DD44u); }
+    if (ARG(0) == 0) { ARG(0) = o; run_at(c, f_0886469C, 0x0886DD44u); }
     else {
         ARG(0) = *W(o + 108);
         int down = (int32_t)ARG(0) < 0;
         ARG(0) = 0xFFFFFFB0u;
         if (!down) *W(o + 108) = ARG(0);
     }
-    frame_s0_out(c);
 }
 
 
@@ -1080,15 +1077,14 @@ void f_089B64A0(Cpu *c);
  * throw through 0x089B64A0 (x, y) with the 0x09358410 +45 flag set (1); else the 0x0887C408 hit
  * (y, y's side +337, 0x217) and 0. */
 SFA_FUNC(08871040, throw_or_hit) {
-    frame_ra_in(c);
     uint32_t x = ARG(0), y = ARG(1);
     ARG(3) = y;
-    c->r[8] = *B(y + 11);
-    c->r[9] = (uint32_t)S8(y + 697);
+    ARG(4) = *B(y + 11);
+    ARG(5) = (uint32_t)S8(y + 697);
     ARG(1) = x;
     ARG(0) = y;
     int thr = 0;
-    if (c->r[8] == c->r[9]) {
+    if (ARG(4) == ARG(5)) {
         ARG(3) = *B(x + 195) & 1;
         if (ARG(3) != 0) {
             ARG(2) = *B(ARG(2) + 19);
@@ -1100,7 +1096,7 @@ SFA_FUNC(08871040, throw_or_hit) {
     }
     if (thr) {
         ARG(0) = x; ARG(1) = y;
-        call(c, f_089B64A0, 0x0887108Cu);
+        run_at(c, f_089B64A0, 0x0887108Cu);
         ARG(1) = 0x09358410u;
         ARG(0) = 1;
         *B(0x09358410u + 45) = 1;
@@ -1108,10 +1104,9 @@ SFA_FUNC(08871040, throw_or_hit) {
     } else {
         ARG(1) = (uint32_t)S8(y + 337);
         ARG(2) = 0x217;
-        call(c, f_0887C408, 0x088710B8u);
+        run_at(c, f_0887C408, 0x088710B8u);
         RETURN(0);
     }
-    frame_out(c);
 }
 
 
@@ -1123,16 +1118,15 @@ void f_089B644C(Cpu *c);
  * of y's +194 and z's +19 not 2 grab through 0x089B644C (y) with the 0x09358410 +45 flag and y's
  * +270 set (1); else 0. */
 SFA_FUNC(08870F10, grab_check_644c) {
-    frame_open(c, 0x20, 16, 1, 20);
     uint32_t s0;
     uint32_t x = ARG(0), y = ARG(1);
     ARG(3) = *B(y + 11);
-    c->r[8] = (uint32_t)S8(y + 697);
+    ARG(4) = (uint32_t)S8(y + 697);
     int ok = 0;
-    if (ARG(3) == c->r[8] && *B(x + 8) == 0) {
+    if (ARG(3) == ARG(4) && *B(x + 8) == 0) {
         ARG(3) = (uint32_t)S8(y + 194);
         ARG(0) = *B(x + 195);
-        s0 = set_s(c, 0, 1);
+        s0 = 1;
         ARG(3) = 1u << (ARG(3) & 31);
         if (ARG(0) & ARG(3)) {
             ARG(0) = *B(ARG(2) + 19);
@@ -1145,10 +1139,9 @@ SFA_FUNC(08870F10, grab_check_644c) {
         ARG(2) = 0x09358410u;
         *B(0x09358410u + 45) = 1;
         *B(y + 270) = (uint8_t)s0;
-        ARG(0) = y; call(c, f_089B644C, 0x08870F7Cu);
+        ARG(0) = y; run_at(c, f_089B644C, 0x08870F7Cu);
         RETURN(s0);
     } else RETURN(0);
-    frame_close(c, 0x20, 16, 1, 20);
 }
 
 /* (x, y, z): y's other grab check: y facing +697, x's +8 and +195 set, z's +19 not 2 and x's
@@ -1195,14 +1188,11 @@ void f_0886D29C(Cpu *c);
    0x0886731C, 0x0886D29C, and the hit state cleared (+538, +125, +126, the combo damage +778, +244). */
 SFA_FUNC(088646CC, move_start_reset) {
     gaddr o = ARG(0);
-    uint32_t sv[2];
-    enter(c, o, sv);
-    call2(c, o, ARG(1) & 0xFFFF, f_0886163C, 0x088646E4u);
+    run_at2(c, o, ARG(1) & 0xFFFF, f_0886163C, 0x088646E4u);
     *B(o + 4) = 1; *B(o + 5) = 0; *B(o + 6) = 0; *B(o + 7) = 0; *B(o + 696) = 0;
-    call1(c, o, f_0886731C, 0x08864704u);
-    call1(c, o, f_0886D29C, 0x0886470Cu);
+    run_at1(c, o, f_0886731C, 0x08864704u);
+    run_at1(c, o, f_0886D29C, 0x0886470Cu);
     *B(o + 538) = 0; *B(o + 125) = 0; *H(o + 778) = 0; *B(o + 126) = 0; *W(o + 244) = 0;
-    leave(c, sv);
 }
 
 
@@ -1212,11 +1202,8 @@ void f_088646CC(Cpu *c);
 /* (fighter): 0x08864494, then move 0 started with the hit state cleared (0x088646CC). */
 SFA_FUNC(0886469C, move_round_start) {
     gaddr o = ARG(0);
-    uint32_t sv[2];
-    enter(c, o, sv);
-    call1(c, o, f_08864494, 0x088646B0u);
-    call2(c, o, 0, f_088646CC, 0x088646BCu);
-    leave(c, sv);
+    run_at1(c, o, f_08864494, 0x088646B0u);
+    run_at2(c, o, 0, f_088646CC, 0x088646BCu);
 }
 
 
@@ -1267,12 +1254,10 @@ void f_088646CC(Cpu *c);
 /* (fighter): unlocked in state 10, move 0x30 started fresh (0x088646CC); else standing. */
 SFA_FUNC(08864650, move_round_or_30) {
     gaddr o = ARG(0);
-    uint32_t ra;
     uint32_t cond = (uint32_t)S8(o + 373) | (uint32_t)(S8(o + 338) != 0xA);
-    frame_in(c, &ra);
-    if (cond != 0) call1(c, o, f_0886469C, 0x0886467Cu);
-    else { ARG(0) = o; ARG(1) = 0x30; call(c, f_088646CC, 0x08864690u); }
-    frame_out_ra(c, ra);
+    
+    if (cond != 0) run_at1(c, o, f_0886469C, 0x0886467Cu);
+    else { ARG(0) = o; ARG(1) = 0x30; run_at(c, f_088646CC, 0x08864690u); }
 }
 
 

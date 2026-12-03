@@ -211,7 +211,7 @@ SFA_FUNC(088BE4E0, fighter_first_state) {
     *B(fighter + 360) = 1;
     *H(fighter + F_START_LIFE_FR) = 0x90; *H(fighter + 422) = 0;
     *H(fighter + F_KEYS) = (uint16_t)keys;
-    ARG(1) = 0; ARG(3) = 0; c->r[8] = 0; c->r[9] = 1;
+    ARG(1) = 0; ARG(3) = 0; ARG(4) = 0; ARG(5) = 1;
 }
 
 /* (): both fighters' characters and ISMs at random (the second first), the first in its second colour
@@ -259,10 +259,9 @@ void f_088226E0(Cpu *c);
  * records (0x092E3EA0, 0x092E4338, 0x092E47D0, 0x092E4C68), then 0x088226E0 (1) and 0x088224DC (1)
  * (0x20 frame). */
 SFA_FUNC(088221B8, set_up_fighter_list) {
-    frame_ra_in(c);
-    call(c, f_0882222C, 0x088221C8u);
-    call(c, f_088222C4, 0x088221D0u);
-    call(c, f_0882235C, 0x088221D8u);
+    run_at(c, f_0882222C, 0x088221C8u);
+    run_at(c, f_088222C4, 0x088221D0u);
+    run_at(c, f_0882235C, 0x088221D8u);
     ARG(0) = 0x092E3EA0u;
     ARG(1) = 0x092E0000u;
     *W(0x092E22E8u) = ARG(0);
@@ -270,9 +269,8 @@ SFA_FUNC(088221B8, set_up_fighter_list) {
     ARG(1) = 0x092E4338u; *W(ARG(0) + 4) = ARG(1);
     ARG(1) = 0x092E47D0u; *W(ARG(0) + 8) = ARG(1);
     ARG(1) = 0x092E4C68u; *W(ARG(0) + 12) = ARG(1);
-    ARG(0) = 1; call(c, f_088226E0, 0x08822218u);
-    ARG(0) = 1; call(c, f_088224DC, 0x08822220u);
-    frame_out(c);
+    ARG(0) = 1; run_at(c, f_088226E0, 0x08822218u);
+    ARG(0) = 1; run_at(c, f_088224DC, 0x08822220u);
 }
 
 
@@ -322,10 +320,8 @@ void f_0884A158(Cpu *c);
 
 /* (): both sides set (0x0884A158 for side 0 then side 1). */
 SFA_FUNC(0884A1EC, set_both_sides) {
-    frame_ra_in(c);
-    ARG(0) = 0; call(c, f_0884A158, 0x0884A1FCu);
-    ARG(0) = 1; call(c, f_0884A158, 0x0884A204u);
-    frame_out(c);
+    ARG(0) = 0; run_at(c, f_0884A158, 0x0884A1FCu);
+    ARG(0) = 1; run_at(c, f_0884A158, 0x0884A204u);
 }
 
 

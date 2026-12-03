@@ -84,9 +84,7 @@ void f_089E0A74(Cpu *c);
 
 /* The library routine 0x089E0A74 on the record at 0x08A054C8, with 1. */
 SFA_FUNC(0881584C, record_54c8_on) {
-    frame_ra_in(c);
     ARG(0) = 0x08A054C8u; ARG(1) = 1;
-    call(c, f_089E0A74, 0x08815864u);
-    frame_out(c);
+    run_at(c, f_089E0A74, 0x08815864u);
 }
 

@@ -4,6 +4,7 @@
  * Several keep the PSP code's own steps, register for register: they are entered part-way.
  */
 #include "../object/step.h"
+#include "../frames.h"
 #include "../guest_mem.h"
 
 #include "../guest_mem.h"
@@ -218,12 +219,12 @@ static uint32_t power_bits(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb) {
 }
 
 static int is_nan(Cpu *c, uint32_t bits, uint32_t back) {
-    c->f[12] = bits; c->r[31] = back; f_089FACA0(c);
+    c->f[12] = bits; run_at(c, f_089FACA0, back);
     return RESULT != 0;
 }
 
 static int is_finite(Cpu *c, uint32_t bits, uint32_t back) {
-    c->f[12] = bits; c->r[31] = back; f_089F9F64(c);
+    c->f[12] = bits; run_at(c, f_089F9F64, back);
     return RESULT != 0;
 }
 
@@ -249,9 +250,8 @@ static void record(Cpu *c, gaddr sp, uint32_t kind, uint32_t xb, uint32_t yb, ui
     widen(c, yb, back2, sp + 32);
 }
 
-static void errno_set(Cpu *c, uint32_t code, uint32_t back) {
-    c->r[16] = code;
-    c->r[31] = back; f_089FC348(c);
+static void errno_set(Cpu *c, uint32_t code, uint32_t back) { uint32_t s0;
+    run_at(c, f_089FC348, back);
     *W(RESULT) = code;
 }
 
@@ -261,7 +261,7 @@ static void report(Cpu *c, gaddr sp, int by_errno, uint32_t code, uint32_t back_
                    uint32_t back_errno) {
     if (by_errno) { errno_set(c, code, back_direct); return; }
     ARG(0) = sp + 0x10;
-    c->r[31] = back_hook; f_089F9CB8(c);
+    run_at(c, f_089F9CB8, back_hook);
     if (RESULT == 0) errno_set(c, code, back_errno);
 }
 
@@ -269,11 +269,11 @@ static void report(Cpu *c, gaddr sp, int by_errno, uint32_t code, uint32_t back_
 static void answer_give(Cpu *c, gaddr sp, uint32_t back_errno, uint32_t back_narrow) {
     if (*W(sp + 48) != 0) {
         *W(sp + 56) = *W(sp + 48);
-        c->r[31] = back_errno; f_089FC348(c);
+        run_at(c, f_089FC348, back_errno);
         *W(RESULT) = *W(sp + 56);
     }
     ARG(0) = *W(sp + 40); ARG(1) = *W(sp + 44);
-    c->r[31] = back_narrow; f_089FBB50(c);
+    run_at(c, f_089FBB50, back_narrow);
 }
 
 /* The errors of x to the power y = z, when they are to be reported; whether one was, with its
@@ -541,7 +541,7 @@ SFA_FUNC(089FAB48, float_sqrt) {
     ix = (ix & 0x007FFFFF) | 0x00800000;
     ix += ix;
     if (m & 1) ix += ix;
-    c->r[9] = (uint32_t)(m >> 1);
+    ARG(5) = (uint32_t)(m >> 1);
     int32_t s = 0, q = 0;
     for (uint32_t r = 0x01000000u; r != 0; r >>= 1) {
         int32_t t = s + (int32_t)r;
@@ -553,7 +553,7 @@ SFA_FUNC(089FAB48, float_sqrt) {
         ix += ix;
     }
     if (ix != 0) q += q & 1;
-    uint32_t out = (uint32_t)(q >> 1) + 0x3F000000u + (c->r[9] << 23);
+    uint32_t out = (uint32_t)(q >> 1) + 0x3F000000u + (ARG(5) << 23);
     ARG(0) = out;
     *W(sp + 4) = out;
     c->f[0] = out;

@@ -90,7 +90,7 @@ static void draw_element(Cpu *c, gaddr e) {
     c->r[29] -= 0xF0;
     if (list_no == LIST_SHARED) {
         CALL1(f_089E0CF4, *W(TEXTURES + 36));
-        ARG(0) = ds; ARG(1) = 0; ARG(2) = pic; ARG(3) = list; c->r[8] = 1;
+        ARG(0) = ds; ARG(1) = 0; ARG(2) = pic; ARG(3) = list; ARG(4) = 1;
         f_0880E150(c);
     } else {
         gaddr sp = c->r[29] + 0x20;                    /* a sprite of its own, on the stack */
@@ -98,7 +98,7 @@ static void draw_element(Cpu *c, gaddr e) {
         *B(sp + 13) = *B(e + 2);
         *H(sp + 86) = (uint16_t)list_no;
         *W(sp + 164) = 0;
-        ARG(0) = ds; ARG(1) = sp; ARG(2) = pic; ARG(3) = list; c->r[8] = 0;
+        ARG(0) = ds; ARG(1) = sp; ARG(2) = pic; ARG(3) = list; ARG(4) = 0;
         f_0880E150(c);
     }
     c->r[29] += 0xF0;

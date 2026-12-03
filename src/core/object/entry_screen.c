@@ -31,7 +31,7 @@ void f_088CE33C(Cpu *c);   /* entry_names */
 
 /* A text at (x, y), in the screen's colour. */
 static void text_at(Cpu *c, gaddr text, uint32_t kind, int16_t x, int16_t y) {
-    ARG(0) = text; ARG(1) = kind; ARG(2) = (uint32_t)(int32_t)x; ARG(3) = (uint32_t)(int32_t)y; c->r[8] = 0xB;
+    ARG(0) = text; ARG(1) = kind; ARG(2) = (uint32_t)(int32_t)x; ARG(3) = (uint32_t)(int32_t)y; ARG(4) = 0xB;
     f_0880A6CC(c);
     *B(RESULT + 3) = TEXT_COLOUR;
 }
@@ -224,7 +224,6 @@ void f_0882196C(Cpu *c);
  * 3, +13, +12, +38, +11 cleared, +14 = 2), then 0x0882196C (obj, the word at 0x08A3C89C) (0x20
  * frame). */
 SFA_FUNC(088CE578, set_picture_12_196c) {
-    frame_ra_in(c);
     ARG(1) = *B(ARG(0) + 4) + 1u;
     ARG(3) = 1;
     *B(ARG(0) + 4) = (uint8_t)ARG(1);
@@ -246,8 +245,7 @@ SFA_FUNC(088CE578, set_picture_12_196c) {
     ARG(2) = 2;
     ARG(1) = 0x08A3C87Cu;
     *B(ARG(0) + 14) = 2;
-    ARG(1) = *W(ARG(1) + 32); call(c, f_0882196C, 0x088CE5E4u);
-    frame_out(c);
+    ARG(1) = *W(ARG(1) + 32); run_at(c, f_0882196C, 0x088CE5E4u);
 }
 
 
@@ -256,7 +254,6 @@ void f_0880AEA8(Cpu *c);
 
 /* The same as 0x08844D18 with +86 = 0x12 and +84 from 0x08ACCC0C + 0x2B (0x30 frame). */
 SFA_FUNC(088CE66C, effect_palette_by_32_aea8_c) {
-    frame_ra_in_at(c, 0x30, 32);
     ARG(1) = *B(ARG(0) + 4) + 1u;
     ARG(2) = 1;
     *B(ARG(0) + 4) = (uint8_t)ARG(1);
@@ -285,8 +282,7 @@ SFA_FUNC(088CE66C, effect_palette_by_32_aea8_c) {
     ARG(1) = (ARG(1) << 5) + 0x08ACC480u;
     ARG(0) = 2;
     ARG(2) = 0;
-    ARG(4) = 1; call(c, f_0880AEA8, 0x088CE704u);
-    frame_out_at(c, 0x30, 32);
+    ARG(4) = 1; run_at(c, f_0880AEA8, 0x088CE704u);
 }
 
 
@@ -354,20 +350,20 @@ void f_08823338(Cpu *c);
  * before the pair is written (r4 src, r5 0x350, r6 0, r7 / r9 the last word's places, r8 its value). */
 static void copy_palette_354(Cpu *c, uint32_t src, uint32_t dst) {
     ARG(0) = src;
-    ARG(1) = 0; ARG(2) = 0x6A; c->r[9] = dst;
+    ARG(1) = 0; ARG(2) = 0x6A; ARG(5) = dst;
     ARG(3) = src;
-    c->r[8] = *W(ARG(3));
+    ARG(4) = *W(ARG(3));
     do {
         ARG(3) = *W(ARG(3) + 4);
-        *W(c->r[9]) = c->r[8];
+        *W(ARG(5)) = ARG(4);
         ARG(1) += 8;
-        *W(c->r[9] + 4) = ARG(3);
+        *W(ARG(5) + 4) = ARG(3);
         ARG(3) = ARG(0) + ARG(1);
         ARG(2) -= 1;
-        c->r[8] = *W(ARG(3));
-        c->r[9] = dst + ARG(1);
+        ARG(4) = *W(ARG(3));
+        ARG(5) = dst + ARG(1);
     } while (ARG(2) != 0);
-    *W(c->r[9]) = c->r[8];
+    *W(ARG(5)) = ARG(4);
 }
 
 /* (menu): the three option rows built (the menu's +1 counted, 0x092E88A0's +18 / +22 set to -161 /

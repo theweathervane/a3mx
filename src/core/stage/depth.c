@@ -20,9 +20,9 @@ SFA_FUNC(0880A68C, tail_string_reverse_loop) {
         ARG(0) = c->r[16] + c->r[17];
         ARG(1) = ARG(3) + c->r[17];
         ARG(2) = (uint32_t)S8(ARG(0));
-        c->r[8] = (uint32_t)S8(ARG(1));
+        ARG(4) = (uint32_t)S8(ARG(1));
         c->r[16] += 1;
-        *B(ARG(0)) = (uint8_t)c->r[8];
+        *B(ARG(0)) = (uint8_t)ARG(4);
         ARG(3) -= 1;
         ARG(0) = (int32_t)c->r[16] < (int32_t)ARG(3);
         *B(ARG(1)) = (uint8_t)ARG(2);
@@ -142,7 +142,7 @@ void f_0880A534(Cpu *c);
 
 /* A loop's end test: t3 == t2 returns, else the next pass (0x0880A534). */
 SFA_FUNC(0880A52C, loop_end_t3_t2) {
-    if (c->r[11] == c->r[10]) return;
+    if (ARG(7) == ARG(6)) return;
     f_0880A534(c);
 }
 
@@ -164,44 +164,44 @@ static void text_cells_run(Cpu *c, uint32_t entry) {
     default: goto e_0880A58C;
     }
 e_0880A524:
-    if (c->r[11] == 0) return;
-    if (c->r[11] == c->r[10]) return;
+    if (ARG(7) == 0) return;
+    if (ARG(7) == ARG(6)) return;
 e_0880A534:
-    if (c->r[11] == c->r[9]) {
+    if (ARG(7) == ARG(5)) {
 e_0880A53C:
         ARG(3)++;                         /* newline: the next row */
-        c->r[2] += 0x100;
-        c->r[11] = *B(ARG(3));
+        RESULT += 0x100;
+        ARG(7) = *B(ARG(3));
     }
-    if (c->r[11] == c->r[8]) {
+    if (ARG(7) == ARG(4)) {
 e_0880A550:
         *B(RESULT) = (uint8_t)ARG(2);    /* space: a blank cell */
         *H(RESULT + 2) = (uint16_t)ARG(0);
         *B(RESULT + 320) = (uint8_t)ARG(2);
         *H(RESULT + 322) = (uint16_t)ARG(0);
         ARG(3)++;
-        c->r[2] += 4;
-        c->r[11] = *B(ARG(3));
+        RESULT += 4;
+        ARG(7) = *B(ARG(3));
     }
-    if (c->r[11] == c->r[9]) goto e_0880A524;
+    if (ARG(7) == ARG(5)) goto e_0880A524;
 e_0880A574:
-    if (c->r[11] == c->r[8]) goto e_0880A524;
+    if (ARG(7) == ARG(4)) goto e_0880A524;
 e_0880A57C:
-    if (c->r[11] == 0) goto e_0880A524;
+    if (ARG(7) == 0) goto e_0880A524;
 e_0880A584:
-    if (c->r[11] == c->r[10]) goto e_0880A524;
+    if (ARG(7) == ARG(6)) goto e_0880A524;
 e_0880A58C:
-    c->r[11] = *B(ARG(3));                /* a glyph, its lower half 0x20 on */
-    c->r[11] = (uint32_t)S16((c->r[11] << 1) + ARG(1) - 64);
+    ARG(7) = *B(ARG(3));                /* a glyph, its lower half 0x20 on */
+    ARG(7) = (uint32_t)S16((ARG(7) << 1) + ARG(1) - 64);
     *B(RESULT) = (uint8_t)ARG(2);
     *B(RESULT + 1) = 0;
-    *H(RESULT + 2) = (uint16_t)c->r[11];
-    c->r[11] += 0x20;
+    *H(RESULT + 2) = (uint16_t)ARG(7);
+    ARG(7) += 0x20;
     *B(RESULT + 320) = (uint8_t)ARG(2);
     ARG(3)++;
-    *H(RESULT + 322) = (uint16_t)c->r[11];
-    c->r[2] += 4;
-    c->r[11] = *B(ARG(3));
+    *H(RESULT + 322) = (uint16_t)ARG(7);
+    RESULT += 4;
+    ARG(7) = *B(ARG(3));
     goto e_0880A524;
 }
 

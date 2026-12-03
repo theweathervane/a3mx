@@ -151,16 +151,14 @@ void f_0886163C(Cpu *c);
    the fight and crouched (+310 / +696), else move 0x15; the block flags +480 / +481 = 1, +482 = 6, +483
    cleared. */
 SFA_FUNC(0887709C, move_block_start) {
-    gaddr o = ARG(0); uint32_t ra;
-    *B(o + 4) = 1; *B(o + 6) = 6; *B(o + 7) = 0;
+    gaddr o = ARG(0); *B(o + 4) = 1; *B(o + 6) = 6; *B(o + 7) = 0;
     gaddr opp = *W(o + 92);
     *B(o + 5) = 0;
     int32_t out = S8(opp + 73);
-    frame_in(c, &ra);
+    
     uint32_t crouch = 0, n = 0x15;
     if (out == 0 && (S8(opp + 310) != 0 || S8(opp + 696) != 0)) { crouch = 1; *B(o + 7) = 2; n = 0x18; }
     *B(o + 696) = (uint8_t)crouch;
     *B(o + 481) = 1; *B(o + 480) = 1; *B(o + 482) = 6; *B(o + 483) = 0;
-    call2(c, o, n, f_0886163C, 0x08877120u);
-    frame_out_ra(c, ra);
+    run_at2(c, o, n, f_0886163C, 0x08877120u);
 }

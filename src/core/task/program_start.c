@@ -49,11 +49,13 @@ void hle_sceKernelGetBlockHeadAddr(Cpu *c); void hle_sceKernelSelfStopUnloadModu
    main thread made (priority 0x20, a 0x40000 stack, the user attribute) and started with the arguments.
    The three settings a program can give for these are absent here, so the defaults stand. Gives 0. */
 SFA_FUNC(08804000, module_start) {
+    uint32_t t0;
+    uint32_t t1;
+    uint32_t v1;
     uint32_t argc = ARG(0), argp = ARG(1);
     ARG(0) = 0x02050010u; ARG(2) = 0x02050000u; hle_sceKernelSetCompiledSdkVersion(c);
     ARG(0) = 0x00030303u; ARG(1) = 0x00030000u; hle_sceKernelSetCompilerVersion(c);
     ARG(0) = MAIN_THREAD_NAME; ARG(1) = MAIN_THREAD_ENTRY; ARG(2) = 0x20; ARG(3) = 0x00040000u;
-    set_reg(c, R_T0, 0x80000000u); set_reg(c, R_T1, 0); set_reg(c, R_V1, 0);
     hle_sceKernelCreateThread(c);
     ARG(0) = RESULT; ARG(1) = argc; ARG(2) = argp; hle_sceKernelStartThread(c);
     RETURN(0);
@@ -207,7 +209,7 @@ SFA_FUNC(089F32C8, lib_exit) {
    heap or it does not reach. The end of a 0x10 frame that kept s0 - s2. */
 SFA_FUNC(08804660, tail_heap_block) {
     gaddr sp = c->r[29], heap_start = c->r[16] - 28732;
-    ARG(0) = 2; ARG(1) = RESULT + 0xFFFFD070u; ARG(2) = 3; ARG(3) = c->r[17]; c->r[8] = 0x1000;
+    ARG(0) = 2; ARG(1) = RESULT + 0xFFFFD070u; ARG(2) = 3; ARG(3) = c->r[17]; ARG(4) = 0x1000;
     hle_sceKernelAllocPartitionMemory(c);
     *W(HEAP_BLOCK) = RESULT;
     if ((int32_t)RESULT > 0) {
@@ -309,7 +311,7 @@ SFA_FUNC(089F3224, lib_atexit) {
     }
     uint32_t n = *W(block + 4);
     ARG(3) = n + 1;
-    c->r[8] = n << 2;
+    ARG(4) = n << 2;
     *W(block + 4) = n + 1;
     ARG(1) = block + (n << 2);
     *W(block + (n << 2) + 8) = routine;
@@ -342,7 +344,7 @@ void hle_sceIoLseek(Cpu *c);
 SFA_FUNC(088044B0, io_lseek_tail) {
     ARG(3) = (uint32_t)((int32_t)c->r[18] >> 31);
     ARG(0) = RESULT;
-    c->r[8] = c->r[17];
+    ARG(4) = c->r[17];
     call(c, hle_sceIoLseek, 0x088044C0u);
     c->r[31] = *W(c->r[29] + 12);
     c->r[18] = *W(c->r[29] + 8);
@@ -383,14 +385,14 @@ SFA_FUNC(088043D8, io_open_tail) {
     c->r[15] = c->r[12] | 0x100;
     c->r[14] = c->r[13] & 0x200;
     if (c->r[24] != 0) c->r[12] = c->r[15];
-    c->r[11] = c->r[13] & 0x400;
-    c->r[8] = c->r[14] | c->r[12];
-    c->r[9] = c->r[13] & 0x800;
-    RETURN(c->r[11] | c->r[8]);
-    c->r[3] = c->r[9] | RESULT;
-    c->r[10] = c->r[13] & 0x4000;
+    ARG(7) = c->r[13] & 0x400;
+    ARG(4) = c->r[14] | c->r[12];
+    ARG(5) = c->r[13] & 0x800;
+    RETURN(ARG(7) | ARG(4));
+    c->r[3] = ARG(5) | RESULT;
+    ARG(6) = c->r[13] & 0x4000;
     ARG(3) = c->r[3] | 4;
-    if (c->r[10] != 0) c->r[3] = ARG(3);
+    if (ARG(6) != 0) c->r[3] = ARG(3);
     ARG(2) = 0x1A4;
     ARG(1) = c->r[3];
     call(c, hle_sceIoOpen, 0x08804414u);
@@ -520,7 +522,7 @@ SFA_FUNC(08804460, boot_thread_count) {
     c->r[17] = 1;
     if (n != 1) {
         ARG(3) = n < 2;
-        c->r[8] = 2;
+        ARG(4) = 2;
         c->r[17] = n < 2 ? 0 : 2;
         if (n != 0 && n != 2) c->r[17] = (uint32_t)n;
     }
@@ -655,14 +657,14 @@ SFA_FUNC(08807490, file_read_whole) {
     ARG(1) = 0x08A00000u;
     c->r[19] = *W(0x08A03794u);
     c->r[18] = *W(0x08A03790u);
-    c->r[8] = 2;
+    ARG(4) = 2;
     ARG(3) = c->r[19];
     ARG(2) = c->r[18];
     call(c, hle_sceIoLseek, 0x088074B0u);
     ARG(0) = RESULT;
     ARG(1) = *W(f);
     *W(f + 180) = ARG(0);
-    ARG(3) = c->r[19]; ARG(2) = c->r[18]; ARG(0) = ARG(1); c->r[8] = 0;
+    ARG(3) = c->r[19]; ARG(2) = c->r[18]; ARG(0) = ARG(1); ARG(4) = 0;
     call(c, hle_sceIoLseek, 0x088074D0u);
     ARG(0) = *W(f + 180);
     *W(f + 140) = c->r[17];

@@ -36,7 +36,7 @@ static void copy_palettes(Cpu *c, uint32_t dst, uint32_t src, uint32_t n, uint32
     ARG(0) = dst; ARG(1) = src; ARG(2) = n; c->r[31] = back;
     f_089E11C8(c);
 }
-static void call_a0(Cpu *c, GuestFunc f, uint32_t a0, uint32_t back) { ARG(0) = a0; c->r[31] = back; f(c); }
+static void call_a0(Cpu *c, GuestFunc f, uint32_t a0, uint32_t back) { ARG(0) = a0; run_at(c, f, back); }
 
 /* Copies a palette list: {slot, source | 0x80 on the last} pairs, 16 colours each. */
 static void palette_list(Cpu *c, gaddr list, gaddr source, uint32_t back) {
@@ -149,7 +149,7 @@ SFA_FUNC(0881EFB4, stage_palette_slots_cycle) {
         *B(a + 2) = (uint8_t)S8(e);
         *B(a + 4) = *B(e + 2);
         *B(a + 5) = (uint8_t)S8(e + 3);
-        ARG(0) = (uint32_t)S8(a + 4); call(c, f_0881F5D4, 0x0881F010);
+        ARG(0) = (uint32_t)S8(a + 4); run_at(c, f_0881F5D4, 0x0881F010);
     }
 }
 
@@ -184,7 +184,7 @@ SFA_FUNC(0881F114, stage_palette_pairs_cycle) {
     gaddr a = ARG(0);
     int8_t n = (int8_t)(S8(a + 2) - 1);
     *B(a + 2) = (uint8_t)n;
-    if (n == 0) { call(c, f_0881F3E4, 0x0881F13C); }
+    if (n == 0) { run_at(c, f_0881F3E4, 0x0881F13C); }
 }
 
 /* ---- 0x0881F148: HONDA's: starts (+6) once the round has begun (BATTLE + 7) and the clock isn't

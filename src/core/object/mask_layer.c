@@ -756,7 +756,7 @@ SFA_FUNC(08812284, text_line_draw) {
                 *W(sp + 76) = 0xFFFFFFFFu; *W(sp + 60) = 0xFFFFFFFFu; *W(sp + 44) = 0xFFFFFFFFu;
                 *W(pen + 76) = 0x8C;
                 c->r[17] = s; c->r[20] = s; c->r[21] = (uint32_t)i;
-                ARG(0) = sp + 0x20; ARG(1) = 4; ARG(2) = 0x8C; ARG(3) = 1; c->r[8] = 0;
+                ARG(0) = sp + 0x20; ARG(1) = 4; ARG(2) = 0x8C; ARG(3) = 1; ARG(4) = 0;
                 f_089E1950(c);
                 *H(pen) = (uint16_t)(S16(pen) + 8);
                 next = i + 1;

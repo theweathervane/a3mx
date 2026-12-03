@@ -281,8 +281,7 @@ void f_08899550(Cpu *c);   /* does nothing (empty.c) */
 /* An object starts to fall: the next routine step, 8 lower, its sideways speed taken from +16, a random
    downward acceleration (0 to 0x30 in steps of 0x10), and the animation its +78 names. */
 SFA_FUNC(08881E2C, object_start_falling) {
-    gaddr o = ARG(0), saved = get_s(c, 0);
-    set_s(c, 0, o);
+    gaddr o = ARG(0);
     next_step(o);
     *B(o + 12) = 0;
     *B(o + 72) = 1;
@@ -295,7 +294,6 @@ SFA_FUNC(08881E2C, object_start_falling) {
     *H(o + 86) = 5;
     ARG(0) = o; ARG(1) = (uint32_t)S8(o + 78) & 0xFFFF;
     f_0887DF88(c);
-    set_s(c, 0, saved);
 }
 
 /* Waits for the high byte of GAME + 22, then steps on and sets off from the side GAME + 41 gives (or from
@@ -399,10 +397,8 @@ static void count_139_and_draw(Cpu *c, gaddr o) {
     int8_t left = (int8_t)(S8(o + 139) - 1);
     *B(o + 139) = (uint8_t)left;
     if (left < 0) *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
-    c->r[29] -= 0x20;
     ARG(0) = o;
     f_088215C4(c);
-    c->r[29] += 0x20;
 }
 SFA_FUNC(08857D70, object_move_and_draw_139) { *W(ARG(0) + O_X) += *W(ARG(0) + O_VX); count_139_and_draw(c, ARG(0)); }
 SFA_FUNC(08857E24, object_draw_139) { count_139_and_draw(c, ARG(0)); }
@@ -433,24 +429,19 @@ void f_0887E5E4(Cpu *c);
  * 0x12) effect moved by it, 0x0887DEE4 (x, y), 0x0887C408 (+337, 0x36) and 0x0886E3CC (9, owner's
  * +127) for its owner. */
 SFA_FUNC(0887E14C, effect_offset_e5e4) {
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    gaddr s0 = set_s(c, 0, ARG(0));
+    gaddr s0 = ARG(0);
     ARG(0) = (uint32_t)S8(s0 + 338);
     ARG(1) = 0x08A24408u;
     ARG(0) <<= 1;
     ARG(0) += ARG(1);
     ARG(1) = (uint32_t)S8(ARG(0));
     ARG(0) = (uint32_t)S8(ARG(0) + 1);
-    frame_keep_s(c, 20, 1);
-    frame_keep_s(c, 24, 2);
-    gaddr s2 = set_s(c, 2, (uint32_t)((int32_t)(ARG(1) << 24) >> 24));
-    gaddr s1 = set_s(c, 1, (uint32_t)((int32_t)(ARG(0) << 24) >> 24));
+    gaddr s2 = (uint32_t)((int32_t)(ARG(1) << 24) >> 24);
+    gaddr s1 = (uint32_t)((int32_t)(ARG(0) << 24) >> 24);
     ARG(0) = s0;
     ARG(1) = 0;
     ARG(2) = 2;
-    frame_keep_ra(c, 28);
-    ARG(3) = 0x12; call(c, f_0887E5E4, 0x0887E1A4u);
+    ARG(3) = 0x12; run_at(c, f_0887E5E4, 0x0887E1A4u);
     ARG(0) = RESULT;
     if (ARG(0) != 0) {
         ARG(1) = (uint32_t)S16(ARG(0) + 22) + s1;
@@ -458,25 +449,20 @@ SFA_FUNC(0887E14C, effect_offset_e5e4) {
         ARG(1) = *B(s0 + 11);
         int face = ARG(1) != 0;
         ARG(1) = 0 - s2;
-        if (!face) s2 = set_s(c, 2, (uint32_t)((int32_t)(ARG(1) << 16) >> 16));
+        if (!face) s2 = (uint32_t)((int32_t)(ARG(1) << 16) >> 16);
         ARG(1) = (uint32_t)S16(ARG(0) + 18) + s2;
         *H(ARG(0) + 18) = (uint16_t)ARG(1);
     }
     ARG(0) = s0;
     ARG(1) = s2;
-    ARG(2) = s1; call(c, f_0887DEE4, 0x0887E1ECu);
+    ARG(2) = s1; run_at(c, f_0887DEE4, 0x0887E1ECu);
     ARG(1) = (uint32_t)S8(s0 + 337);
     ARG(0) = s0;
-    ARG(2) = 0x36; call(c, f_0887C408, 0x0887E1FCu);
+    ARG(2) = 0x36; run_at(c, f_0887C408, 0x0887E1FCu);
     ARG(0) = *W(s0 + 92);
     ARG(1) = (uint32_t)S8(ARG(0) + 127) << 24;
     ARG(2) = (uint32_t)((int32_t)ARG(1) >> 24) & 0xFFFF;
-    ARG(1) = 9; call(c, f_0886E3CC, 0x0887E218u);
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_s(c, 24, 2);
-    frame_take_ra(c, 28);
-    frame_free(c, 0x20);
+    ARG(1) = 9; run_at(c, f_0886E3CC, 0x0887E218u);
 }
 
 
@@ -501,8 +487,7 @@ SFA_FUNC(08887CBC, step_by_128) {
 /* (object): rises by two until +22 is -16; then +4 moves on and, for +78 = 4, a kind-0x71 object
    (step 5) with +78 cleared and +10 copied. */
 SFA_FUNC(088BBDFC, rise_then_make_71) {
-    gaddr o = ARG(0), s16 = get_s(c, 0);
-    set_s(c, 0, o);
+    gaddr o = ARG(0);
     int32_t y = S16(o + 22);
     if (y != -16) {
         *H(o + 22) = (uint16_t)(y - 2);
@@ -516,7 +501,6 @@ SFA_FUNC(088BBDFC, rise_then_make_71) {
             *B(n + 10) = *B(o + 10);
         }
     }
-    set_s(c, 0, s16);
 }
 
 

@@ -102,7 +102,7 @@ SFA_FUNC(089E3F00, callbacks_make) {
     *W(0x08D64DD4u) = RESULT;
     if ((int32_t)RESULT >= 0) {
         *W(sp + 32) = RESULT;
-        ARG(3) = 4; c->r[8] = 0; c->r[9] = 0;
+        ARG(3) = 4; ARG(4) = 0; ARG(5) = 0;
         ARG(0) = 0x08A01DC0u; ARG(1) = 0x02415821u; ARG(2) = sp + 0x20; hle_sceIoDevctl(c);
         c->r[16] = 0x08D60000u;
         if ((int32_t)RESULT < 0) { ARG(0) = *W(0x08D64DD4u); hle_sceKernelDeleteCallback(c); }
@@ -477,17 +477,15 @@ void hle_sceKernelWaitEventFlag(Cpu *c);
 /* Closes the font (0x08E65C6C) and its library (0x08E65C68) when the font system is up
  * (0x08AD7EFC). */
 SFA_FUNC(089E4D54, font_shutdown) {
-    frame_ra_in(c);
     ARG(0) = *W(0x08AD7EFCu);
     int up = ARG(0) != 0;
     ARG(0) = 0x08E60000u;
     if (up) {
         ARG(0) = *W(0x08E65C6Cu);
-        call(c, hle_sceFontClose, 0x089E4D74u);
+        run_at(c, hle_sceFontClose, 0x089E4D74u);
         ARG(0) = *W(0x08E65C68u);
-        call(c, hle_sceFontDoneLib, 0x089E4D80u);
+        run_at(c, hle_sceFontDoneLib, 0x089E4D80u);
     }
-    frame_out(c);
 }
 
 /* (id, bits): waits for the bits (mode 1, the result on the stack, no timeout). */
@@ -496,7 +494,7 @@ SFA_FUNC(089E5BA0, event_flag_wait) {
     ARG(3) = frame_at(c, 0x20);
     ARG(2) = 1;
     frame_keep_ra(c, 36);
-    c->r[8] = 0;
+    ARG(4) = 0;
     call(c, hle_sceKernelWaitEventFlag, 0x089E5BB8u);
     frame_take_ra(c, 36);
     frame_free(c, 0x30);
@@ -521,7 +519,7 @@ SFA_FUNC(089E3FC8, system_callbacks_remove) {
     ARG(0) = *W(0x08D64DD8u);
     call(c, hle_sceKernelDeleteCallback, 0x089E3FECu);
     *W(sp + 32) = *W(0x08D64DD4u);
-    ARG(0) = 0x08A01DC0u; ARG(1) = 0x02415822u; ARG(2) = sp + 0x20; ARG(3) = 4; c->r[8] = 0; c->r[9] = 0;
+    ARG(0) = 0x08A01DC0u; ARG(1) = 0x02415822u; ARG(2) = sp + 0x20; ARG(3) = 4; ARG(4) = 0; ARG(5) = 0;
     call(c, hle_sceIoDevctl, 0x089E401Cu);
     ARG(0) = *W(0x08D64DD4u);
     call(c, hle_sceKernelDeleteCallback, 0x089E4024u);
@@ -661,7 +659,7 @@ SFA_FUNC(089E39B8, save_room_needed) {
     RETURN(c->r[18] + RESULT);
     int64_t m = (int64_t)(int32_t)(c->lo + 1) * (int32_t)unit;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
-    c->r[2] += c->lo;
+    RESULT += c->lo;
     c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; frame_free(c, 0x20);
 }
 

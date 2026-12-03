@@ -345,7 +345,7 @@ void f_089E1618(Cpu *c);
    depth as a float in f12. */
 SFA_FUNC(0880E788, rect_draw) {
     int32_t x0 = (int16_t)ARG(0), y0 = (int16_t)ARG(1), x1 = (int16_t)ARG(2), y1 = (int16_t)ARG(3);
-    uint32_t colour = c->r[8], depth = c->r[9];
+    uint32_t colour = ARG(4), depth = ARG(5);
     uint32_t ra = return_address(c);
     frame_alloc(c, 0x20);
     c->f[12] = (uint32_t)x0; c->f[13] = (uint32_t)x1;

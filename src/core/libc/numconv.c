@@ -144,11 +144,9 @@ void f_089F3E94(Cpu *c);
 
 /* (h): flushes nothing: the buffered write of handle h's +14 with no bytes (mode 2). */
 SFA_FUNC(089F3E6C, buffered_write_none) {
-    frame_ra_in(c);
     ARG(0) = (uint32_t)S16(ARG(0) + 14);
     ARG(1) = 0; ARG(2) = 0; ARG(3) = 2;
-    call(c, f_089F3E94, 0x089F3E88u);
-    frame_out(c);
+    run_at(c, f_089F3E94, 0x089F3E88u);
 }
 
 
@@ -184,7 +182,7 @@ void f_089FBAD8(Cpu *c);
 static void fcall(Cpu *c, void (*fn)(Cpu *), uint32_t back, uint32_t alo, uint32_t ahi,
                   uint32_t blo, uint32_t bhi) {
     ARG(0) = alo; ARG(1) = ahi; ARG(2) = blo; ARG(3) = bhi;
-    c->r[31] = back; fn(c);
+    run_at(c, fn, back);
 }
 
 static void fcall_k(Cpu *c, void (*fn)(Cpu *), uint32_t back, uint32_t alo, uint32_t ahi, uint32_t off) {

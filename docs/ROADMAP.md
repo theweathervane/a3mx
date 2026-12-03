@@ -32,12 +32,8 @@ By area (instructions):
   system: C library, sound, OS glue      [██████████] 100.00%  16,977 / 16,977
 
 Readable pass (functions):
-  readable C (no register code)          [█████████░]  95.22%  14,169 / 14,881
+  plain C (no register or frame code)    [████████░░]  80.36%  11,958 / 14,881
   in named files (not object/batch_*)    [██████████] 100.00%  14,881 / 14,881
-
-Third pass (functions):
-  register-level routines rewritten      [██████████] 100.00%  4,040 / 4,040
-  (736 more stay register-level by nature)
 ```
 <!-- progress:end -->
 

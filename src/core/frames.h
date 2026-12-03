@@ -20,6 +20,19 @@
 /* fn, with the return address the original sets before it (the arguments as they are) */
 static inline void call(Cpu *c, void (*fn)(Cpu *), uint32_t back) { c->r[31] = back; fn(c); }
 
+/* fn, run as the original's call at `back` runs it (ra = back while it runs), for routines that keep no PSP frame:
+   the calling routine's own return address is as it was afterwards, as the original's is once it returns. */
+static inline void run_at(Cpu *c, void (*fn)(Cpu *), uint32_t back) {
+    uint32_t ra = c->r[31];
+    c->r[31] = back; fn(c);
+    c->r[31] = ra;
+}
+/* run_at() with fn's first argument / first two arguments */
+static inline void run_at1(Cpu *c, uint32_t a0, void (*fn)(Cpu *), uint32_t back) { ARG(0) = a0; run_at(c, fn, back); }
+static inline void run_at2(Cpu *c, uint32_t a0, uint32_t a1, void (*fn)(Cpu *), uint32_t back) {
+    ARG(0) = a0; ARG(1) = a1; run_at(c, fn, back);
+}
+
 /* fn (a0) */
 static inline void call1(Cpu *c, uint32_t a0, void (*fn)(Cpu *), uint32_t back) { ARG(0) = a0; c->r[31] = back; fn(c); }
 

@@ -98,7 +98,7 @@ static void draw_floor(Cpu *c, gaddr layer) {
         SET16(FLOOR_QUAD + 56, u);
         ARG(0) = FLOOR_QUAD; ARG(1) = 4;
         ARG(2) = *W(FLOOR_TEXTURES) + (uint32_t)(int32_t)(int8_t)*B(layer + 131);
-        ARG(3) = 0; c->r[8] = 0;
+        ARG(3) = 0; ARG(4) = 0;
         c->r[31] = 0x0881C7E0;
         f_089E1950(c);
     }
@@ -271,7 +271,7 @@ SFA_FUNC(0881C82C, stage_floor_bison) {
 /* (mask): the word blocks at 0x092E8A00 cleared by mask bits: bit 0 the first 0x800 words, bit 1 the
  * next 0x800, bit 2 the 0x200 after (leaf). */
 SFA_FUNC(088198F8, clear_word_blocks_by_mask) {
-    uint32_t t0 = get_reg(c, R_T0);
+    uint32_t t0;
     ARG(1) = ARG(0) & 1;
     ARG(3) = 0;
     if (ARG(1) != 0) {
@@ -281,7 +281,7 @@ SFA_FUNC(088198F8, clear_word_blocks_by_mask) {
         do {
             *W(ARG(2)) = ARG(3);
             ARG(1) += 1;
-            t0 = set_reg(c, R_T0, (int32_t)ARG(1) < 2048);
+            t0 = (int32_t)ARG(1) < 2048;
             more = t0 != 0;
             ARG(2) += 4;
         } while (more);
@@ -296,7 +296,7 @@ SFA_FUNC(088198F8, clear_word_blocks_by_mask) {
         do {
             *W(ARG(2)) = ARG(3);
             ARG(1) += 1;
-            t0 = set_reg(c, R_T0, (int32_t)ARG(1) < 2048);
+            t0 = (int32_t)ARG(1) < 2048;
             more = t0 != 0;
             ARG(2) += 4;
         } while (more);

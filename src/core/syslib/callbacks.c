@@ -88,7 +88,7 @@ void f_089E5990(Cpu *c);   /* (kind, four words): an entry in the second table *
 
 /* (a, b, d, e): an entry of kind 1 in the second callback table. */
 SFA_FUNC(089E59D4, table_enter_5_kind1) {
-    c->r[8] = ARG(3); ARG(3) = ARG(2); ARG(2) = ARG(1); ARG(1) = ARG(0);
+    ARG(4) = ARG(3); ARG(3) = ARG(2); ARG(2) = ARG(1); ARG(1) = ARG(0);
     ARG(0) = 1;
     frame_alloc(c, 0x30);
     f_089E5990(c);
@@ -113,7 +113,7 @@ SFA_FUNC(089E5A2C, music_requests_run) {
         *W(sp + 32) = e;
         ARG(0) = *W(e + 8); f_089EE300(c);
         if (kind == 1) {
-            ARG(0) = *W(e + 4); ARG(1) = *W(e + 12); ARG(2) = *W(e + 16); ARG(3) = 0; c->r[8] = 0x40; c->r[9] = 1;
+            ARG(0) = *W(e + 4); ARG(1) = *W(e + 12); ARG(2) = *W(e + 16); ARG(3) = 0; ARG(4) = 0x40; ARG(5) = 1;
             f_089EE24C(c);
         }
         ARG(0) = e; ARG(1) = 0; ARG(2) = 0x14; f_089F3470(c);
@@ -154,7 +154,7 @@ SFA_FUNC(089E5804, table_enter_7_kind2) {
 /* (a): an entry of kind 2 with a in the second table (2, 0, a, 0, 0). */
 SFA_FUNC(089E5A00, table_enter_5_kind2) {
     uint32_t a = ARG(0);
-    ARG(0) = 2; ARG(1) = 0; ARG(2) = a; ARG(3) = 0; c->r[8] = 0;
+    ARG(0) = 2; ARG(1) = 0; ARG(2) = a; ARG(3) = 0; ARG(4) = 0;
     frame_alloc(c, 0x30);
     f_089E5990(c);
     frame_free(c, 0x30);
@@ -240,11 +240,9 @@ void hle_sceKernelDeleteEventFlag(Cpu *c);
 
 /* (name): an event flag (attribute 0x200, clear) created. */
 SFA_FUNC(089E5AF0, event_flag_create) {
-    frame_ra_in(c);
     ARG(1) = 0x200; ARG(2) = 0;
     ARG(3) = 0;
-    call(c, hle_sceKernelCreateEventFlag, 0x089E5B08u);
-    frame_out(c);
+    run_at(c, hle_sceKernelCreateEventFlag, 0x089E5B08u);
 }
 
 /* (id): the event flag deleted; 0x089E5B24 finishes with the frame. */
@@ -291,13 +289,13 @@ test2:
             ARG(0) = *W(s + 4); call(c, f_089ECADC, 0x089E5888u);
             ARG(0) = *W(s + 4); ARG(1) = *W(s + 8); ARG(2) = *W(s + 12); ARG(3) = 1;
             call(c, f_089ECCAC, 0x089E589Cu);
-            ARG(0) = *W(s + 4); ARG(1) = *W(s + 16); ARG(2) = *W(s + 20); ARG(3) = 0; c->r[8] = 0;
+            ARG(0) = *W(s + 4); ARG(1) = *W(s + 16); ARG(2) = *W(s + 20); ARG(3) = 0; ARG(4) = 0;
             call(c, f_089ECBF8, 0x089E58B4u);
             ARG(0) = *W(s + 4); ARG(1) = *W(s + 24);
             call(c, f_089ECC5C, 0x089E58C0u);
-            ARG(0) = *W(s + 4); ARG(1) = 0xF; ARG(2) = 0; ARG(3) = 5; c->r[8] = 5; c->r[9] = 1;
+            ARG(0) = *W(s + 4); ARG(1) = 0xF; ARG(2) = 0; ARG(3) = 5; ARG(4) = 5; ARG(5) = 1;
             call(c, f_089ECDC0, 0x089E58DCu);
-            ARG(0) = *W(s + 4); ARG(1) = 0xF; ARG(2) = c->r[17]; ARG(3) = c->r[16]; c->r[8] = c->r[16]; c->r[9] = c->r[17];
+            ARG(0) = *W(s + 4); ARG(1) = 0xF; ARG(2) = c->r[17]; ARG(3) = c->r[16]; ARG(4) = c->r[16]; ARG(5) = c->r[17];
             call(c, f_089ECD54, 0x089E58F8u);
             ARG(0) = *W(s + 4); call(c, f_089ECAA0, 0x089E5900u);
             ARG(0) = s; ARG(1) = 0; ARG(2) = 0x1C;

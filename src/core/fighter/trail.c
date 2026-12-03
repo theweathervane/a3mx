@@ -141,18 +141,13 @@ void f_0882D8C4(Cpu *c);
 /* The three lists at 0x09523CA8, +0x480 and +0x900 each set up by its own routine (0x20 frame, s0
    the first). */
 SFA_FUNC(0882D684, lists_3ca8_reset) {
-    frame_alloc(c, 0x20);
     ARG(0) = 0x09520000u;
-    frame_keep_s(c, 16, 0);
-    gaddr s0 = set_s(c, 0, 0x09523CA8u);
-    frame_keep_ra(c, 20);
+    gaddr s0 = 0x09523CA8u;
     ARG(0) = s0;
-    call(c, f_0882D794, 0x0882D6A0u);
+    run_at(c, f_0882D794, 0x0882D6A0u);
     ARG(0) = s0 + 0x480;
-    call(c, f_0882D82C, 0x0882D6A8u);
+    run_at(c, f_0882D82C, 0x0882D6A8u);
     ARG(0) = s0 + 0x900;
-    call(c, f_0882D8C4, 0x0882D6B0u);
-    frame_take_s(c, 16, 0); frame_take_ra(c, 20);
-    frame_free(c, 0x20);
+    run_at(c, f_0882D8C4, 0x0882D6B0u);
 }
 

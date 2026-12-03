@@ -818,9 +818,9 @@ static void count_digits(Cpu *c) {
     DIV(c, c->r[13], c->r[12]);
     c->r[12] = c->lo;
     ARG(2) &= 0xFFFF;
-    DIV(c, ARG(2), c->r[11]);
+    DIV(c, ARG(2), ARG(7));
     if (c->r[12] != 0) {
-        RETURN(c->lo + c->r[10]);
+        RETURN(c->lo + ARG(6));
     } else {
         c->r[12] = c->lo;
         RETURN(c->r[12] + RESULT);
@@ -971,14 +971,11 @@ void f_08887798(Cpu *c);
 /* The two fighters' 0x08887798 colours (0x48 / 0x118): in mode 7 with 0x092E12A1 5 and 0x092E1260 3
  * by the third side's +92 (order by 0x08E75945 2); otherwise for 0x092E12B0 and 0x092E12B4. */
 SFA_FUNC(088876C0, fighter_colours) {
-    frame_alloc(c, 0x20);
     ARG(0) = 0x08E75910u;
     ARG(2) = (uint32_t)S8(ARG(0) + 114);
-    frame_keep_s(c, 16, 0);
-    gaddr s0 = set_s(c, 0, 0x092E0000u);
+    gaddr s0 = 0x092E0000u;
     ARG(1) = 7;
-    frame_keep_ra(c, 20);
-    s0 = set_s(c, 0, s0 + (0x1228));
+    s0 += 0x1228;
     int normal = 1;
     if (ARG(2) == ARG(1)) {
         ARG(1) = (uint32_t)S8(s0 + 79);
@@ -987,35 +984,31 @@ SFA_FUNC(088876C0, fighter_colours) {
             ARG(1) = (uint32_t)S16(s0 + 56);
             ARG(2) = 3;
             int three = ARG(1) == ARG(2);
-            s0 = set_s(c, 0, 0x092E0000u);
-            if (!three) goto done;
+            s0 = 0x092E0000u;
+            if (!three) return;
             ARG(1) = (uint32_t)S8(ARG(0) + 53);
-            s0 = set_s(c, 0, s0 + (0x47D0));
+            s0 += 0x47D0;
             ARG(2) = 2;
             int two = ARG(1) == ARG(2);
             ARG(0) = *W(s0 + 92);
             if (two) {
-                ARG(1) = 0x118; call(c, f_08887798, 0x08887724u);
+                ARG(1) = 0x118; run_at(c, f_08887798, 0x08887724u);
                 ARG(0) = s0;
-                ARG(1) = 0x48; call(c, f_08887798, 0x08887730u);
+                ARG(1) = 0x48; run_at(c, f_08887798, 0x08887730u);
             } else {
-                ARG(1) = 0x48; call(c, f_08887798, 0x08887740u);
+                ARG(1) = 0x48; run_at(c, f_08887798, 0x08887740u);
                 ARG(0) = s0;
-                ARG(1) = 0x118; call(c, f_08887798, 0x0888774Cu);
+                ARG(1) = 0x118; run_at(c, f_08887798, 0x0888774Cu);
             }
-            goto done;
+            return;
         }
         normal = 0;
         ARG(0) = *W(s0 + 136);
     }
     if (normal) ARG(0) = *W(s0 + 136);
-    ARG(1) = 0x48; call(c, f_08887798, 0x08887760u);
+    ARG(1) = 0x48; run_at(c, f_08887798, 0x08887760u);
     ARG(0) = *W(s0 + 140);
-    ARG(1) = 0x118; call(c, f_08887798, 0x0888776Cu);
-done:
-    frame_take_s(c, 16, 0);
-    frame_take_ra(c, 20);
-    frame_free(c, 0x20);
+    ARG(1) = 0x118; run_at(c, f_08887798, 0x0888776Cu);
 }
 
 

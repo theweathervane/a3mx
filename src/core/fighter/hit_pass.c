@@ -194,14 +194,14 @@ SFA_FUNC(08980964, projectile_fly) {
 void f_088765C0(Cpu *c);
 
 /* (obj, mask): the count by mask (0x088765C0). */
-SFA_FUNC(08980A50, count_by_mask_d) { framed_call(c, 0x20, 16, f_088765C0, 0x08980A60u); }
+SFA_FUNC(08980A50, count_by_mask_d) { run_at(c, f_088765C0, 0x08980A60u); }
 
 
 
 void f_08876678(Cpu *c);
 void f_08876744(Cpu *c);
 
-SFA_FUNC(08980A6C, call_76678_d) { framed_call(c, 0x20, 16, f_08876678, 0x08980A7Cu); }
+SFA_FUNC(08980A6C, call_76678_d) { run_at(c, f_08876678, 0x08980A7Cu); }
 
-SFA_FUNC(08980A88, call_76744_d) { framed_call(c, 0x20, 16, f_08876744, 0x08980A98u); }
+SFA_FUNC(08980A88, call_76744_d) { run_at(c, f_08876744, 0x08980A98u); }
 

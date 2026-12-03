@@ -478,7 +478,7 @@ SFA_FUNC_WRAPPED(0881AB28, stage_draw_layer_32, stagestrips_layer_32) {
    moving the map by a table (ANIM_B268_ROWS) of 192-byte steps; 0x90: strips (GRID_STRIPS) side by side;
    others: a 64-word-wide map. */
 static void draw_layer_16(Cpu *c, gaddr st) {
-    c->r[29] -= 0x40;                       /* the original's frame, so the callees' sit where they did */
+                       /* the original's frame, so the callees' sit where they did */
     int32_t kind = S16(st + GRID_KIND);
     if (kind == 0x85) {
         SET16(st + GRID_LINE_STEP, 0x90);
@@ -511,7 +511,6 @@ static void draw_layer_16(Cpu *c, gaddr st) {
     if (scene_oversize) scene_oversize_frame = (long)rt_vblank_count();
     draw_grid(c, st, &GRID_B268);
     scene_oversize = 0;
-    c->r[29] += 0x40;
 }
 
 /* void draw_layer_16(grid *a0) */
@@ -631,9 +630,9 @@ SFA_FUNC(0881B898, tile_map_draw_tail) {
         *H(c->r[16] + 54) = (uint16_t)ARG(2);
         ARG(2) = (uint32_t)S16(c->r[16] + 54);
     }
-    c->r[8] = (uint32_t)S16(c->r[16] + 56);
+    ARG(4) = (uint32_t)S16(c->r[16] + 56);
     c->f[12] = *W(ARG(0) + 23020);
-    ARG(0) = c->r[8] & 0x1F;
+    ARG(0) = ARG(4) & 0x1F;
     c->f[13] = ARG(0);
     FSET(c, 13, (float)(int32_t)c->f[13]);
     ARG(0) = ARG(2) & 0x1F;
@@ -642,25 +641,25 @@ SFA_FUNC(0881B898, tile_map_draw_tail) {
     FSET(c, 14, (float)(int32_t)c->f[14]);
     FSET(c, 12, FS(c, 13) * FS(c, 12));
     ARG(0) = (uint32_t)((int32_t)ARG(2) >> 5);
-    ARG(2) = c->r[8] & 0xFFE0;
+    ARG(2) = ARG(4) & 0xFFE0;
     c->f[12] ^= 0x80000000u;
     c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 12));
-    c->r[9] = c->f[12];
-    *H(c->r[16] + 12) = (uint16_t)c->r[9];
+    ARG(5) = c->f[12];
+    *H(c->r[16] + 12) = (uint16_t)ARG(5);
     c->f[13] = *W(ARG(1) + 23016);
     FSET(c, 13, FS(c, 14) * FS(c, 13));
     *H(c->r[16] + 54) = (uint16_t)ARG(0);
     ARG(1) = (uint32_t)((int32_t)ARG(2) >> 2);
     *W(c->r[16] + 20) = ARG(3);
-    ARG(0) = (uint32_t)((int32_t)c->r[8] >> 5);
+    ARG(0) = (uint32_t)((int32_t)ARG(4) >> 5);
     c->f[13] ^= 0x80000000u;
     ARG(2) = 0x40;
     c->f[13] = (uint32_t)CVT_TRUNC(c, FS(c, 13));
-    c->r[8] = ARG(1) + ARG(1);
+    ARG(4) = ARG(1) + ARG(1);
     ARG(0) = ARG(2) - ARG(0);
-    ARG(1) += c->r[8];
-    c->r[9] = c->f[13];
-    *H(c->r[16] + 32) = (uint16_t)c->r[9];
+    ARG(1) += ARG(4);
+    ARG(5) = c->f[13];
+    *H(c->r[16] + 32) = (uint16_t)ARG(5);
     *H(c->r[16] + 36) = (uint16_t)ARG(0);
     *H(c->r[16] + 92) = (uint16_t)ARG(2);
     ARG(0) = ARG(1) << 2;
@@ -710,28 +709,28 @@ SFA_FUNC(0881B898, tile_map_draw_tail) {
             ARG(2) = (uint32_t)S16(c->r[16] + 54);
             ARG(3) = *W(c->r[29] + 120);
             ARG(2) <<= 2;
-            c->r[8] = (uint32_t)S16(c->r[16] + 92);
+            ARG(4) = (uint32_t)S16(c->r[16] + 92);
             ARG(2) = ARG(3) + ARG(2);
             *W(c->r[16] + 20) = ARG(2);
-            ARG(0) += c->r[8];
+            ARG(0) += ARG(4);
             *H(c->r[16] + 36) = (uint16_t)ARG(0);
         }
         ARG(2) = (uint32_t)S16(c->r[16] + 12);
         ARG(3) = (uint32_t)S16(c->r[16] + 26);
         ARG(0) = *W(c->r[16] + 20);
-        c->r[8] = (uint32_t)S16(c->r[16] + 32);
+        ARG(4) = (uint32_t)S16(c->r[16] + 32);
         ARG(2) += ARG(3);
         *W(c->r[16] + 16) = ARG(0);
         ARG(3) = (uint32_t)S16(c->r[16] + 48);
-        *H(c->r[16] + 8) = (uint16_t)c->r[8];
+        *H(c->r[16] + 8) = (uint16_t)ARG(4);
         *H(c->r[16] + 12) = (uint16_t)ARG(2);
         *H(c->r[16] + 46) = (uint16_t)ARG(3);
         ARG(2) = (uint32_t)S16(c->r[16] + 12);
         ARG(3) = (uint32_t)S16(c->r[16] + 30);
-        c->r[8] = (uint32_t)S16(c->r[16] + 88);
+        ARG(4) = (uint32_t)S16(c->r[16] + 88);
         ARG(2) += ARG(3);
         *H(c->r[16] + 48) = (uint16_t)ARG(2);
-        *H(c->r[16] + 34) = (uint16_t)c->r[8];
+        *H(c->r[16] + 34) = (uint16_t)ARG(4);
         ARG(2) = 0;
         ARG(3) = 1;
         *W(c->r[16]) = 0;

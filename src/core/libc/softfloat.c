@@ -11,7 +11,7 @@ void f_089FBCF8(Cpu *c);
 
 /* The end of a routine that builds a double: its fraction's high part comes down eight bits first. */
 SFA_FUNC(089FBDEC, tail_fbdec) {
-    c->r[11] = c->r[11] >> 8;
+    ARG(7) = ARG(7) >> 8;
     f_089FBCF8(c);
 }
 
@@ -28,15 +28,15 @@ SFA_FUNC(089FBCF8, tail_fbcf8) {
    frame they are put together in. */
 SFA_FUNC(089FBCFC, tail_double_pack) {
     gaddr sp = c->r[29];
-    ARG(2) = c->r[11] & 0x000FFFFFu;
+    ARG(2) = ARG(7) & 0x000FFFFFu;
     RETURN((RESULT & 0xFFF00000u) | ARG(2));
-    ARG(1) = (c->r[9] & 0x7FF) << 20;
+    ARG(1) = (ARG(5) & 0x7FF) << 20;
     RETURN((RESULT & 0x800FFFFFu) | ARG(1));
     c->r[3] = 0x7FFFFFFFu;
     ARG(0) = c->r[12] << 31;
     RETURN((RESULT & 0x7FFFFFFFu) | ARG(0));
     *W(sp + 4) = RESULT;
-    *W(sp) = c->r[10];
+    *W(sp) = ARG(6);
     RETURN(*W(sp));
     c->r[3] = *W(sp + 4);
     c->r[29] += 0x10;
@@ -78,15 +78,15 @@ void f_089EA600(Cpu *c); void f_089EDA24(Cpu *c); void f_089EDE14(Cpu *c); void 
    part (r11); past 29 bits both parts shift down one and the exponent (r9) goes up; the low part
    then comes down eight bits with the high part's low byte above it. */
 SFA_FUNC(089FBEF8, tail_double_round) {
-    c->r[11] = c->r[11] + RESULT;
-    if (0x1FFFFFFFu < c->r[11]) {
-        c->r[10] = (c->r[10] >> 1) | (c->r[11] << 31);
-        c->r[11] = c->r[11] >> 1;
-        c->r[9] = c->r[9] + 1;
+    ARG(7) = ARG(7) + RESULT;
+    if (0x1FFFFFFFu < ARG(7)) {
+        ARG(6) = (ARG(6) >> 1) | (ARG(7) << 31);
+        ARG(7) = ARG(7) >> 1;
+        ARG(5) = ARG(5) + 1;
     }
-    c->r[10] = c->r[10] >> 8;
-    RETURN(c->r[11] << 24);
-    c->r[10] = c->r[10] | RESULT;
+    ARG(6) = ARG(6) >> 8;
+    RETURN(ARG(7) << 24);
+    ARG(6) = ARG(6) | RESULT;
     f_089FBDEC(c);
 }
 
@@ -157,7 +157,7 @@ SFA_FUNC(089FBBC8, float_unpack) {
         return;
     }
     c->r[3] = 0x40000000u;
-    c->r[2] |= 0x40000000u;
+    RESULT |= 0x40000000u;
     ARG(0) = exp - 127;
     *W(out + 12) = RESULT;
     RETURN(3);
@@ -169,39 +169,39 @@ SFA_FUNC(089FBBC8, float_unpack) {
    part (r11); past 28 bits the exponent (r9) becomes 1; the low part comes down eight bits with
    the high part's low byte above it. */
 SFA_FUNC(089FBDC8, tail_double_round_small) {
-    c->r[11] = c->r[11] + RESULT;
-    RETURN(0x0FFFFFFFu < c->r[11]);
+    ARG(7) = ARG(7) + RESULT;
+    RETURN(0x0FFFFFFFu < ARG(7));
     c->r[3] = 1;
-    c->r[10] = c->r[10] >> 8;
-    ARG(0) = c->r[11] << 24;
-    if (RESULT != 0) c->r[9] = 1;
-    c->r[10] |= ARG(0);
+    ARG(6) = ARG(6) >> 8;
+    ARG(0) = ARG(7) << 24;
+    if (RESULT != 0) ARG(5) = 1;
+    ARG(6) |= ARG(0);
     f_089FBDEC(c);
 }
 
 /* A part of the routine that builds a double, for a number too small for a whole exponent: its
    fraction (r10, r11) is rounded to the nearest at bit 8, a half going to the even side. */
 SFA_FUNC(089FBDA8, tail_double_round_denormal) {
-    RETURN(c->r[10] & 0xFF);
+    RETURN(ARG(6) & 0xFF);
     ARG(0) = 0x80;
     c->r[3] = 0;
     if (RESULT == 0x80) {
-        RETURN(c->r[10] & 0x100);
+        RETURN(ARG(6) & 0x100);
         if (RESULT == 0) {
-            RETURN(0x0FFFFFFFu < c->r[11]);
+            RETURN(0x0FFFFFFFu < ARG(7));
             c->r[3] = 1;
-            c->r[10] = c->r[10] >> 8;
-            ARG(0) = c->r[11] << 24;
-            if (RESULT != 0) c->r[9] = 1;
-            c->r[10] |= ARG(0);
+            ARG(6) = ARG(6) >> 8;
+            ARG(0) = ARG(7) << 24;
+            if (RESULT != 0) ARG(5) = 1;
+            ARG(6) |= ARG(0);
             f_089FBDEC(c);
             return;
         }
-        c->r[10] += 0x80;
-        RETURN(c->r[10] < 0x80);
+        ARG(6) += 0x80;
+        RETURN(ARG(6) < 0x80);
     } else {
-        c->r[10] += 0x7F;
-        RETURN(c->r[10] < 0x7F);
+        ARG(6) += 0x7F;
+        RETURN(ARG(6) < 0x7F);
     }
     f_089FBDC8(c);
 }
@@ -213,23 +213,23 @@ SFA_FUNC(089FBCC4, double_pack) {
     uint32_t kind = *W(parts);
     c->r[3] = kind;
     c->r[29] -= 0x10;
-    c->r[10] = *W(parts + 16);
-    c->r[11] = *W(parts + 20);
+    ARG(6) = *W(parts + 16);
+    ARG(7) = *W(parts + 20);
     RETURN(kind < 2);
     c->r[12] = *W(parts + 4);
-    c->r[9] = 0;
+    ARG(5) = 0;
     if (kind < 2) {
         c->r[3] = 0x00080000u;
         RETURN(0);
-        c->r[11] |= 0x00080000u;
-        c->r[9] = 0x7FF;
+        ARG(7) |= 0x00080000u;
+        ARG(5) = 0x7FF;
         f_089FBCF8(c);
         return;
     }
     int infinite = kind == 4;
     RETURN(kind ^ 4);
     if (!infinite && kind != 2) {
-        RETURN(c->r[10] | c->r[11]);
+        RETURN(ARG(6) | ARG(7));
         if (RESULT == 0) { RETURN(*W(c->r[29] + 4)); f_089FBCFC(c); return; }
         int32_t exp = (int32_t)*W(parts + 8);
         ARG(0) = (uint32_t)exp;
@@ -238,57 +238,57 @@ SFA_FUNC(089FBCC4, double_pack) {
             c->r[13] = n;
             c->r[3] = (int32_t)n < 57;
             if ((int32_t)n >= 57) {
-                c->r[10] = 0; c->r[11] = 0;
+                ARG(6) = 0; ARG(7) = 0;
                 f_089FBDA8(c);
                 return;
             }
             /* The fraction shifted down n places, with anything lost kept as its lowest bit. */
-            uint64_t frac = ((uint64_t)c->r[11] << 32) | c->r[10];
+            uint64_t frac = ((uint64_t)ARG(7) << 32) | ARG(6);
             uint64_t lost = frac & (((uint64_t)1 << n) - 1);
             frac >>= n;
             ARG(1) = 0; ARG(0) = 1;
             RETURN(lost != 0);
-            c->r[10] = (uint32_t)frac | RESULT;
-            c->r[11] = (uint32_t)(frac >> 32);
+            ARG(6) = (uint32_t)frac | RESULT;
+            ARG(7) = (uint32_t)(frac >> 32);
             f_089FBDA8(c);
             return;
         }
         RETURN(exp < 1024);
-        c->r[9] = 0x7FF;
+        ARG(5) = 0x7FF;
         if (exp < 1024) {
             c->r[3] = 0;
-            ARG(2) = c->r[10] & 0xFF;
+            ARG(2) = ARG(6) & 0xFF;
             ARG(3) = 0;
-            c->r[9] = (uint32_t)exp + 0x3FF;
+            ARG(5) = (uint32_t)exp + 0x3FF;
             if (ARG(2) == 0x80) {
-                RETURN(c->r[10] & 0x100);
+                RETURN(ARG(6) & 0x100);
                 if (RESULT == 0) {
-                    RETURN(0x1FFFFFFFu < c->r[11]);
+                    RETURN(0x1FFFFFFFu < ARG(7));
                     if (RESULT != 0) {
-                        RETURN(c->r[11] << 31);
-                        c->r[10] = (c->r[10] >> 1) | RESULT;
-                        c->r[11] = c->r[11] >> 1;
-                        c->r[9] = c->r[9] + 1;
+                        RETURN(ARG(7) << 31);
+                        ARG(6) = (ARG(6) >> 1) | RESULT;
+                        ARG(7) = ARG(7) >> 1;
+                        ARG(5) = ARG(5) + 1;
                     }
-                    c->r[10] = c->r[10] >> 8;
-                    RETURN(c->r[11] << 24);
-                    c->r[10] |= RESULT;
+                    ARG(6) = ARG(6) >> 8;
+                    RETURN(ARG(7) << 24);
+                    ARG(6) |= RESULT;
                     f_089FBDEC(c);
                     return;
                 }
-                c->r[10] += 0x80;
-                RETURN(c->r[10] < 0x80);
+                ARG(6) += 0x80;
+                RETURN(ARG(6) < 0x80);
             } else {
-                c->r[10] += 0x7F;
-                RETURN(c->r[10] < 0x7F);
+                ARG(6) += 0x7F;
+                RETURN(ARG(6) < 0x7F);
             }
             f_089FBEF8(c);
             return;
         }
         infinite = 1;
     }
-    if (infinite) c->r[9] = 0x7FF;
-    c->r[10] = 0; c->r[11] = 0;
+    if (infinite) ARG(5) = 0x7FF;
+    ARG(6) = 0; ARG(7) = 0;
     RETURN(*W(c->r[29] + 4));
     f_089FBCFC(c);
 }
@@ -302,7 +302,7 @@ SFA_FUNC(089FBB1C, double_from_parts) {
     RETURN(ARG(0));
     *W(sp + 32) = ra;
     *W(sp) = ARG(0); *W(sp + 4) = ARG(1); *W(sp + 8) = ARG(2);
-    *W(sp + 16) = c->r[8]; *W(sp + 20) = c->r[9];
+    *W(sp + 16) = ARG(4); *W(sp + 20) = ARG(5);
     ARG(0) = sp;
     f_089FBCC4(c);
     c->r[31] = ra; c->r[29] += 0x30;
@@ -321,8 +321,8 @@ SFA_FUNC(089FAEC0, float_to_double) {
     uint32_t frac = *W(sp + 12);
     ARG(0) = *W(sp); ARG(1) = *W(sp + 4); ARG(2) = *W(sp + 8);
     RETURN(frac >> 2);
-    c->r[9] = frac >> 2;
-    c->r[8] = frac << 30;
+    ARG(5) = frac >> 2;
+    ARG(4) = frac << 30;
     f_089FBB1C(c);
     c->r[31] = ra; c->r[29] += 0x30;
 }
@@ -344,8 +344,8 @@ void f_089FB740(Cpu *c); void f_089FB928(Cpu *c); void f_089FB94C(Cpu *c); void 
 /* The end of a routine that stores a double's fraction: r8 and r9 to +16 and +20 of the place in
    r10. */
 SFA_FUNC(089FC000, tail_fraction_at_r10) {
-    *W(c->r[10] + 16) = c->r[8];
-    *W(c->r[10] + 20) = c->r[9];
+    *W(ARG(6) + 16) = ARG(4);
+    *W(ARG(6) + 20) = ARG(5);
 }
 
 /* (bits, out): the double the first points at, taken apart to the second. */
@@ -354,14 +354,14 @@ SFA_FUNC(089FBF64, double_unpack) {
     uint32_t hi = *W(ARG(0) + 4);
     RETURN(hi);
     c->r[3] = 0x000FFFFFu;
-    c->r[10] = out;
+    ARG(6) = out;
     uint32_t exp = (hi >> 20) & 0x7FF;
     ARG(3) = exp;
     ARG(1) = hi >> 31;
     uint32_t lo = *W(ARG(0));
-    c->r[8] = lo;
+    ARG(4) = lo;
     uint32_t frac = hi & 0x000FFFFFu;
-    c->r[9] = frac;
+    ARG(5) = frac;
     *W(out + 4) = ARG(1);
     if (exp == 0) {
         RETURN(lo | frac);
@@ -387,7 +387,7 @@ SFA_FUNC(089FBF64, double_unpack) {
             ARG(0) = (uint32_t)e;
             *W(out + 8) = (uint32_t)e;
         }
-        c->r[8] = lo; c->r[9] = frac;
+        ARG(4) = lo; ARG(5) = frac;
         f_089FC000(c);
         return;
     }
@@ -523,15 +523,15 @@ SFA_FUNC(089FBA04, double_to_int) {
             ARG(0) = n;
             RETURN(*W(sp + 16));
             c->r[3] = *W(sp + 20);
-            c->r[8] = n << 26;
-            if ((int32_t)c->r[8] < 0) {
+            ARG(4) = n << 26;
+            if ((int32_t)ARG(4) < 0) {
                 ARG(2) = c->r[3] >> (n & 31);
                 ARG(3) = 0;
             } else {
                 ARG(2) = RESULT >> (n & 31);
-                if (c->r[8] != 0) {
-                    c->r[8] = c->r[3] << ((0 - n) & 31);
-                    ARG(2) |= c->r[8];
+                if (ARG(4) != 0) {
+                    ARG(4) = c->r[3] << ((0 - n) & 31);
+                    ARG(2) |= ARG(4);
                 }
                 ARG(3) = c->r[3] >> (n & 31);
             }
@@ -578,30 +578,30 @@ static void divide_loop(Cpu *c, int subtract_first) {
         int subtract = subtract_first;
         subtract_first = 0;
         if (!subtract) {
-            RETURN(c->r[9] << 31);
+            RETURN(ARG(5) << 31);
             if (c->r[12] == 0) {
-                RETURN(ARG(0) < c->r[10]);
-                if (c->r[11] == ARG(1) && RESULT != 0) RETURN(c->r[9] << 31);
+                RETURN(ARG(0) < ARG(6));
+                if (ARG(7) == ARG(1) && RESULT != 0) RETURN(ARG(5) << 31);
                 else subtract = 1;
             }
         }
         if (subtract) {
-            ARG(1) = ARG(1) - c->r[11];
-            ARG(0) = ARG(0) - c->r[10];
+            ARG(1) = ARG(1) - ARG(7);
+            ARG(0) = ARG(0) - ARG(6);
             ARG(1) = ARG(1) - RESULT;
-            c->r[14] |= c->r[8];
-            c->r[15] |= c->r[9];
-            RETURN(c->r[9] << 31);
+            c->r[14] |= ARG(4);
+            c->r[15] |= ARG(5);
+            RETURN(ARG(5) << 31);
         }
-        c->r[8] = (c->r[8] >> 1) | RESULT;
+        ARG(4) = (ARG(4) >> 1) | RESULT;
         c->r[3] = ARG(0) >> 31;
         ARG(3) = (ARG(1) << 1) | c->r[3];
-        c->r[9] = c->r[9] >> 1;
+        ARG(5) = ARG(5) >> 1;
         ARG(2) = ARG(0) << 1;
-        RETURN(c->r[8] | c->r[9]);
+        RETURN(ARG(4) | ARG(5));
         ARG(0) = ARG(2);
         ARG(1) = ARG(3);
-        c->r[12] = ARG(3) < c->r[11];
+        c->r[12] = ARG(3) < ARG(7);
         if (RESULT == 0) break;
     }
     RETURN(c->r[14] & 0xFF);
@@ -639,8 +639,8 @@ SFA_FUNC(089FB7E4, tail_divide_subtract) {
 
 /* The division's loop from its start: the first bit is bit 28 of the high word. */
 SFA_FUNC(089FB7C0, tail_divide_loop) {
-    c->r[9] = 0x10000000u;
-    c->r[8] = 0;
+    ARG(5) = 0x10000000u;
+    ARG(4) = 0;
     c->r[14] = 0; c->r[15] = 0;
     divide_loop(c, 0);
 }
@@ -707,16 +707,16 @@ SFA_FUNC(089FB6A8, double_divide) {
     }
     ARG(0) = *W(sp + 16);
     ARG(1) = *W(sp + 20);
-    c->r[10] = *W(sp + 48);
-    c->r[11] = *W(sp + 52);
+    ARG(6) = *W(sp + 48);
+    ARG(7) = *W(sp + 52);
     RETURN(*W(sp + 40));
-    c->r[12] = ARG(1) < c->r[11];
+    c->r[12] = ARG(1) < ARG(7);
     c->r[3] = c->r[3] - RESULT;
     *W(sp + 8) = c->r[3];
     int below = c->r[12] != 0;
     if (!below) {
-        RETURN(ARG(0) < c->r[10]);
-        below = c->r[11] == ARG(1) && RESULT != 0;
+        RETURN(ARG(0) < ARG(6));
+        below = ARG(7) == ARG(1) && RESULT != 0;
     }
     if (below) {
         /* a's fraction is below b's: it is doubled, and the exponent goes down one. */
@@ -725,7 +725,7 @@ SFA_FUNC(089FB6A8, double_divide) {
         ARG(1) = (ARG(1) << 1) | c->r[3];
         *W(sp + 8) = RESULT;
         ARG(0) = ARG(0) << 1;
-        c->r[12] = ARG(1) < c->r[11];
+        c->r[12] = ARG(1) < ARG(7);
     }
     f_089FB7C0(c);
 }
@@ -803,7 +803,7 @@ SFA_FUNC(089FC208, tail_float_pack) {
     ARG(0) = (ARG(3) & 0xFF) << 23;
     ARG(2) = (ARG(2) & 0x807FFFFFu) | ARG(0);
     RETURN(0x7FFFFFFFu);
-    c->r[3] = c->r[8] << 31;
+    c->r[3] = ARG(4) << 31;
     ARG(2) = (ARG(2) & 0x7FFFFFFFu) | c->r[3];
     c->f[0] = ARG(2);
 }
@@ -817,7 +817,7 @@ SFA_FUNC(089FC2C8, tail_float_pack_shift) {
 /* The same for a number too small for a whole exponent: when the rounded fraction has reached
    bit 30 the exponent (r7) becomes 1. r2 holds 0x3FFF0000. */
 SFA_FUNC(089FC2B8, tail_float_small_exponent) {
-    c->r[2] |= 0xFFFF;
+    RESULT |= 0xFFFF;
     RETURN(RESULT < ARG(1));
     c->r[3] = 1;
     if (RESULT != 0) ARG(3) = 1;
@@ -857,7 +857,7 @@ SFA_FUNC(089FC1E4, float_pack) {
     c->r[3] = kind;
     uint32_t frac = *W(parts + 12);
     ARG(1) = frac;
-    c->r[8] = *W(parts + 4);
+    ARG(4) = *W(parts + 4);
     RETURN(kind < 2);
     ARG(3) = 0;
     if (kind < 2) {
@@ -932,14 +932,14 @@ SFA_FUNC(089FBB50, double_to_float) {
     ARG(0) = sp + 0x20; ARG(1) = sp;
     f_089FBF64(c);
     uint32_t lo = *W(sp + 16), hi = *W(sp + 20);
-    c->r[9] = hi;
+    ARG(5) = hi;
     ARG(0) = *W(sp); ARG(1) = *W(sp + 4);
     c->r[3] = 0;
     RETURN(lo & 0x3FFFFFFFu);
-    c->r[8] = (lo >> 30) | (hi << 2);
+    ARG(4) = (lo >> 30) | (hi << 2);
     RETURN(RESULT != 0);
     ARG(2) = *W(sp + 8);
-    c->r[2] |= c->r[8];
+    RESULT |= ARG(4);
     ARG(3) = RESULT;
     f_089FBC94(c);
     c->r[31] = ra; c->r[29] += 0x40;
@@ -1000,7 +1000,7 @@ static void add_or_subtract(Cpu *c, int subtract, uint32_t back) {
    number, and a fraction that has reached bit 61 is halved, keeping the bit that falls off, with
    the exponent one up. The record is the answer. */
 SFA_FUNC(089FB16C, tail_sum_finish) {
-    gaddr sum = c->r[10];
+    gaddr sum = ARG(6);
     *W(sum) = 3;
     if (RESULT > 0x1FFFFFFFu) {
         uint64_t f = frac_get(sum);
@@ -1014,14 +1014,14 @@ SFA_FUNC(089FB16C, tail_sum_finish) {
 /* The difference (the record in r10) is brought up to the usual form: while its fraction is
    short of bit 60 it is doubled and the exponent taken one down. Then it is finished. */
 SFA_FUNC(089FB0D4, tail_sum_normalize) {
-    gaddr sum = c->r[10];
+    gaddr sum = ARG(6);
     uint64_t f = frac_get(sum);
     while (f - 1 < 0x0FFFFFFFFFFFFFFFull) {
         f <<= 1;
         *W(sum + 8) = *W(sum + 8) - 1;
         frac_set(sum, f);
     }
-    c->r[8] = (uint32_t)f; c->r[9] = (uint32_t)(f >> 32);
+    ARG(4) = (uint32_t)f; ARG(5) = (uint32_t)(f >> 32);
     RETURN(*W(sum + 20));
     f_089FB16C(c);
 }
@@ -1031,12 +1031,12 @@ SFA_FUNC(089FB0D4, tail_sum_normalize) {
    fractions. With the same sign they are added; otherwise the smaller is taken from the larger
    and the sign is that of the larger. */
 SFA_FUNC(089FB090, tail_sum_combine) {
-    gaddr sum = c->r[10];
-    uint32_t sign_a = ARG(2), sign_b = *W(c->r[8] + 4);
+    gaddr sum = ARG(6);
+    uint32_t sign_a = ARG(2), sign_b = *W(ARG(4) + 4);
     uint64_t fa = c->r[12] | ((uint64_t)c->r[13] << 32), fb = c->r[14] | ((uint64_t)c->r[15] << 32);
     if (sign_a == sign_b) {
         *W(sum + 4) = sign_a;
-        *W(sum + 8) = c->r[11];
+        *W(sum + 8) = ARG(7);
         frac_set(sum, fa + fb);
         RETURN(*W(sum + 20));
         f_089FB16C(c);
@@ -1046,10 +1046,10 @@ SFA_FUNC(089FB090, tail_sum_combine) {
     RETURN(1);
     if (d < 0) {
         *W(sum + 4) = 1;
-        *W(sum + 8) = c->r[11];
+        *W(sum + 8) = ARG(7);
         frac_set(sum, (uint64_t)-d);
     } else {
-        *W(sum + 8) = c->r[11];
+        *W(sum + 8) = ARG(7);
         frac_set(sum, (uint64_t)d);
         *W(sum + 4) = 0;
     }
@@ -1069,7 +1069,7 @@ SFA_FUNC(089FB08C, tail_sum_combine_signed) {
    when they are 64 or more apart) and the fractions are combined. */
 SFA_FUNC(089FAF0C, double_parts_add) {
     gaddr a = ARG(0), b = ARG(1), sum = ARG(2);
-    ARG(3) = a; c->r[10] = sum; c->r[8] = b;
+    ARG(3) = a; ARG(6) = sum; ARG(4) = b;
     uint32_t class_a = *W(a);
     if (class_a < 2) { ARG(2) = a; f_089FAF60(c); return; }
     uint32_t class_b = *W(b);
@@ -1110,8 +1110,8 @@ SFA_FUNC(089FAF0C, double_parts_add) {
         exp_a = exp_b;
         first_signed = 0;
     }
-    c->r[11] = (uint32_t)exp_a;
-    c->r[9] = (uint32_t)exp_b;
+    ARG(7) = (uint32_t)exp_a;
+    ARG(5) = (uint32_t)exp_b;
     c->r[12] = (uint32_t)fa; c->r[13] = (uint32_t)(fa >> 32);
     c->r[14] = (uint32_t)fb; c->r[15] = (uint32_t)(fb >> 32);
     if (first_signed) { ARG(2) = *W(a + 4); f_089FB090(c); }
@@ -1366,7 +1366,7 @@ SFA_FUNC(089FB330, double_multiply) {
     uint64_t last = (uint64_t)bl * al;
     c->hi = (uint32_t)(last >> 32); c->lo = (uint32_t)last;
     set_pair(c, 6, last);
-    c->r[10] = 0;
+    ARG(6) = 0;
     mul_rest(c, 0x089FB4B4u);
 }
 

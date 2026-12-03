@@ -224,7 +224,7 @@ SFA_FUNC(08834558, fighter_count_347) {
     *W(fighter + F_SCORE_L) = 0;
     *B(game + G_SHOWN_SIDES) = (uint8_t)(S8(game + G_SHOWN_SIDES) & ~(1 << (S8(fighter + F_ID) & 31)));
     *B(fighter + F_PANEL_SHOWN) = 0;
-    ARG(1) = fighter; c->r[8] = 1;
+    ARG(1) = fighter; ARG(4) = 1;
 }
 
 /* (game, record, fighter): the panel's step by +341 (with game, record, fighter), unless the record
@@ -233,7 +233,7 @@ SFA_FUNC(08834430, fighter_press_step) {
     gaddr game = ARG(0), record = ARG(1), fighter = ARG(2);
     if (S8(record + 6) == 0 && (S8(game + G_43) == 0 || S8(record + 4) != 0)) {
         gaddr step = *W(PANEL_STEPS + (uint32_t)(int32_t)S8(fighter + F_PANEL_STEP) * 4);
-        ARG(0) = game; ARG(1) = record; ARG(2) = fighter; ARG(3) = fighter; c->r[8] = step;
+        ARG(0) = game; ARG(1) = record; ARG(2) = fighter; ARG(3) = fighter; ARG(4) = step;
         rt_call_indirect(c, step);
         return;
     }
@@ -463,10 +463,8 @@ void f_0880E6E8(Cpu *c);
    facing (+11), colour (+160 - +163), +168 and +24, then its sprites after (+56, +44, +40). Nothing while
    +0 or +1 is clear. */
 SFA_FUNC(0880BA94, object_draw_with_parts) {
-    gaddr o = ARG(0), s16 = get_s(c, 0), s17 = get_s(c, 1);
+    gaddr o = ARG(0);
     if (*B(o) == 0 || *B(o + 1) == 0) return;
-    frame_alloc(c, 0x20);
-    set_s(c, 0, o); set_s(c, 1, DRAW);
     gaddr p;
     if ((p = *W(o + 52)) != 0) { ARG(0) = p; f_0880C308(c); }
     if ((p = *W(o + 48)) != 0) { ARG(0) = p; f_0880C308(c); }
@@ -484,14 +482,10 @@ SFA_FUNC(0880BA94, object_draw_with_parts) {
     ARG(0) = DRAW; ARG(1) = o;
     f_0880C4C8(c);
     gaddr after = *W(o + 56);
-    set_s(c, 1, after);
     if (after != 0) { ARG(0) = after; f_0880C308(c); }
     if ((p = *W(o + 44)) != 0) { ARG(0) = p; f_0880C308(c); }
     gaddr last = *W(o + 40);
-    set_s(c, 0, last);
     if (last != 0) { ARG(0) = last; f_0880C308(c); }
-    frame_free(c, 0x20);
-    set_s(c, 0, s16); set_s(c, 1, s17);
 }
 
 

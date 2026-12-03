@@ -48,12 +48,12 @@ static inline void      SET16(gaddr a, int32_t v) { *H(a) = (uint16_t)v; }
 
 static int anim_stopped(void) { return (S8(BATTLE + 37) | S8(BATTLE + 52)) != 0; }
 
-static void call_a0(Cpu *c, GuestFunc f, uint32_t a0, uint32_t back) { ARG(0) = a0; c->r[31] = back; f(c); }
+static void call_a0(Cpu *c, GuestFunc f, uint32_t a0, uint32_t back) { ARG(0) = a0; run_at(c, f, back); }
 static void call_f2(Cpu *c, GuestFunc f, uint32_t a0, uint32_t a1, uint32_t back) {
-    ARG(0) = a0; ARG(1) = a1; c->r[31] = back; f(c);
+    ARG(0) = a0; ARG(1) = a1; run_at(c, f, back);
 }
 static void call3(Cpu *c, GuestFunc f, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t back) {
-    ARG(0) = a0; ARG(1) = a1; ARG(2) = a2; c->r[31] = back; f(c);
+    ARG(0) = a0; ARG(1) = a1; ARG(2) = a2; run_at(c, f, back);
 }
 
 /* The vertical drawn place from the layer's y: -(y - the shake's height + offset), in pixels. */
@@ -296,7 +296,7 @@ SFA_FUNC(0881D4D8, camera_gen_layer_0) {
         if (n == 0) {
             *B(l + 124) = (uint8_t)(S8(l + 124) + 2);
             *B(l + 124) = (uint8_t)(S8(l + 124) & 0xF);
-            call(c, f_08821368, 0x0881D53C);
+            run_at(c, f_08821368, 0x0881D53C);
             uint32_t r = RESULT;
             gaddr t = GEN_FRAMES + (uint32_t)(S8(l + 124) * 2);
             SET16(l + 86, S16(t));
@@ -410,12 +410,12 @@ SFA_FUNC(0881D1A8, camera_frame) {
  * halves on the first (+18, +98) and as 16.16 words on the other two (+16, +96); the second's y also goes
  * to +124 of 0x092E5F78. */
 SFA_FUNC(0881E260, layers_follow_scroll_3) {
-    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
+    uint32_t t0, t1;
     uint32_t a = 0x092E8800u, b = 0x092E88A0u, l = 0x092E8940u;
-    t0 = set_reg(c, R_T0, (uint32_t)S16(0x092E1228u + 74));
+    t0 = (uint32_t)S16(0x092E1228u + 74);
     *H(a + 18) = (uint16_t)((uint32_t)S16(a + 18) + (uint32_t)S16(a + 88));
     *H(a + 98) = (uint16_t)(0 - ((uint32_t)S16(a + 22) - t0 + (uint32_t)S16(a + 90)));
-    t1 = set_reg(c, R_T1, (uint32_t)S16(b + 90));
+    t1 = (uint32_t)S16(b + 90);
     *W(b + 16) = ((uint32_t)S16(b + 18) + (uint32_t)S16(b + 88)) << 16;
     *W(b + 96) = (0 - ((uint32_t)S16(b + 22) - t0 + t1)) << 16;
     *W(0x092E5F78u + 124) = *W(b + 96);
@@ -491,11 +491,11 @@ SFA_FUNC(0881DE34, stage_scroll_tail_8940) {
 SFA_FUNC(0881ED74, stage_layer_88a0_start) {
     ARG(3) = 0x092E88A0u;
     ARG(1) = 0xF;
-    c->r[8] <<= 16;
+    ARG(4) <<= 16;
     *B(ARG(3) + 123) = 0xF;
-    *W(ARG(3) + 16) = c->r[8];
+    *W(ARG(3) + 16) = ARG(4);
     ARG(1) = ARG(2) << 16;
-    *W(ARG(3) + 32) = c->r[8];
+    *W(ARG(3) + 32) = ARG(4);
     *W(ARG(3) + 96) = ARG(1);
     *W(ARG(3) + 100) = ARG(1);
     *H(ARG(0) + 64) = 0x10;
@@ -504,21 +504,21 @@ SFA_FUNC(0881ED74, stage_layer_88a0_start) {
     *H(ARG(0) + 68) = 0x100;
     *H(ARG(0) + 70) = 0x280;
     ARG(1) = (uint32_t)S16(ARG(0) + 38);
-    c->r[8] = (uint32_t)S16(ARG(0) + 88);
+    ARG(4) = (uint32_t)S16(ARG(0) + 88);
     *H(ARG(0) + 18) = (uint16_t)ARG(2);
     *H(ARG(0) + 22) = (uint16_t)ARG(1);
-    *W(ARG(3) + 16) = (ARG(2) + c->r[8]) << 16;
+    *W(ARG(3) + 16) = (ARG(2) + ARG(4)) << 16;
     ARG(1) = (uint32_t)S16(ARG(0) + 38);
     ARG(2) = (uint32_t)S16(0x092E1228u + 74);
-    c->r[8] = (uint32_t)S16(ARG(0) + 90);
-    ARG(1) = (0 - (ARG(1) - ARG(2) + c->r[8])) << 16;
+    ARG(4) = (uint32_t)S16(ARG(0) + 90);
+    ARG(1) = (0 - (ARG(1) - ARG(2) + ARG(4))) << 16;
     *W(ARG(3) + 96) = ARG(1);
     ARG(1) = ((uint32_t)*B(ARG(0) + 2) << 1) + 0x08A09468u;
-    ARG(3) = ~c->r[11];
+    ARG(3) = ~ARG(7);
     ARG(2) = ARG(3) & (uint32_t)S16(ARG(1));
     *B(ARG(0) + 56) = (uint8_t)ARG(2);
-    c->r[8] = ~c->r[10];
-    ARG(1) = c->r[8] & (uint32_t)S16(ARG(1));
+    ARG(4) = ~ARG(6);
+    ARG(1) = ARG(4) & (uint32_t)S16(ARG(1));
     *B(ARG(0) + 57) = (uint8_t)ARG(1);
     *B(ARG(0) + 1) = 1;
 }

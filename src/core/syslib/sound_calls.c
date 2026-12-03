@@ -174,7 +174,7 @@ SFA_FUNC(089E62F0, sound_thread_start) {
     *B(SOUND_DRIVER + 152) = 1;
     *W(SOUND_DRIVER + 156) = 0x8000;
     *W(SOUND_DRIVER + 160) = 0;
-    ARG(0) = SOUND_THREAD_NAME; ARG(1) = SOUND_THREAD_ENTRY; ARG(2) = 0x11; ARG(3) = 0x10000; c->r[8] = 0; c->r[9] = 0;
+    ARG(0) = SOUND_THREAD_NAME; ARG(1) = SOUND_THREAD_ENTRY; ARG(2) = 0x11; ARG(3) = 0x10000; ARG(4) = 0; ARG(5) = 0;
     hle_sceKernelCreateThread(c);
     uint32_t thread = RESULT;
     *W(SOUND_DRIVER + 168) = thread;
@@ -241,13 +241,12 @@ void f_088082D0(Cpu *c); void f_0887C6E4(Cpu *c); void f_089E6050(Cpu *c); void 
 
 
 /* The path of the track kept at +20 (or +36) of the frame is written at the sound's state. */
-static gaddr track_path(Cpu *c, gaddr track_at, gaddr state_at, uint32_t back) {
+static gaddr track_path(Cpu *c, gaddr track_at, gaddr state_at, uint32_t back) { uint32_t s0;
     gaddr entry = TRACKS + ((uint32_t)*H(track_at) << 3);
-    c->r[16] = entry;
     ARG(2) = *W(entry);
     ARG(0) = *W(state_at);
     ARG(1) = PATH_FORMAT;
-    c->r[31] = back; f_089F31AC(c);
+    run_at(c, f_089F31AC, back);
     return entry;
 }
 
@@ -318,7 +317,7 @@ SFA_FUNC(089E6050, music_read_ahead) {
         *B(s + 165) = 1;
         *B(s + 167) = 0;
         ARG(0) = 0x08A0207Cu; ARG(1) = 0x089E5FB8u; ARG(2) = 0x11; ARG(3) = 0x10000;
-        c->r[8] = 0; c->r[9] = 0;
+        ARG(4) = 0; ARG(5) = 0;
         hle_sceKernelCreateThread(c);
         ARG(1) = *W(sp + 32);
         ARG(0) = RESULT;
@@ -368,8 +367,8 @@ void f_089E5FB8(Cpu *c); void f_089E6130(Cpu *c); void f_089E6628(Cpu *c); void 
 
 /* What the sound's start undoes when it fails after the sequences are ready. */
 static void start_undo(Cpu *c, uint32_t back) {
-    c->r[31] = back; f_089EDC34(c);
-    c->r[31] = back + 8; f_089EB67C(c);
+    run_at(c, f_089EDC34, back);
+    run_at(c, f_089EB67C, back + 8);
 }
 
 /* The sound system is started: its tables cleared, the output channels reserved (the main one
@@ -420,7 +419,7 @@ SFA_FUNC(089E6628, sound_start) {
             *W(0x08E692B0u) = 0;
             start_undo(c, 0x089E6840u);
         } else {
-            c->r[8] = 0; c->r[9] = 0;
+            ARG(4) = 0; ARG(5) = 0;
             ARG(3) = 0x10000;
             ARG(0) = 0x08A020B4u; ARG(1) = 0x089E5BECu; ARG(2) = 0x10; hle_sceKernelCreateThread(c);
             ARG(0) = RESULT;
@@ -753,13 +752,11 @@ void f_089E30E8(Cpu *c);
 
 /* (on): 0x089E1F68 with the tag 0x4F4E4F4D when on, 0x4F525453 when off, then 0x089E30E8 (on). */
 SFA_FUNC(088098E8, power_hold) {
-    frame_open(c, 0x20, 16, 1, 20);
     uint32_t s0;
-    if (ARG(0) != 0) { s0 = set_s(c, 0, 1); ARG(0) = 0x4F4E4F4Du; }
-    else { s0 = set_s(c, 0, 0); ARG(0) = 0x4F525453u; }
-    call(c, f_089E1F68, 0x0880991Cu);
-    ARG(0) = s0; call(c, f_089E30E8, 0x08809924u);
-    frame_close(c, 0x20, 16, 1, 20);
+    if (ARG(0) != 0) { s0 = 1; ARG(0) = 0x4F4E4F4Du; }
+    else { s0 = 0; ARG(0) = 0x4F525453u; }
+    run_at(c, f_089E1F68, 0x0880991Cu);
+    ARG(0) = s0; run_at(c, f_089E30E8, 0x08809924u);
 }
 
 
@@ -778,11 +775,9 @@ void f_089E63C0(Cpu *c);
 
 /* (v): 0x089E63C0 (v & 0xFFFF); 0. */
 SFA_FUNC(08809FA8, sound_thread_start_call) {
-    frame_ra_in(c);
     ARG(0) &= 0xFFFF;
-    call(c, f_089E63C0, 0x08809FB8u);
+    run_at(c, f_089E63C0, 0x08809FB8u);
     RETURN(0);
-    frame_out(c);
 }
 
 
@@ -804,7 +799,7 @@ enum { CUE_START, CUE_AT_KIND, CUE_AT_FULL, CUE_AT_OTHER };
 
 static void put(Cpu *c, uint32_t cmd, uint32_t vol, uint32_t a, uint32_t b, uint32_t back) {
     ARG(0) = cmd; ARG(1) = vol; ARG(2) = a; ARG(3) = b;
-    c->r[31] = back; f_08809A08(c);
+    run_at(c, f_08809A08, back);
 }
 
 static gaddr cue_entry(uint32_t tables, uint32_t bank, uint32_t id) {

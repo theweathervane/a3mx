@@ -751,7 +751,7 @@ SFA_FUNC(0882E920, list_of_pairs) {
     *B(fighter_at(2) + F_CHOICE) = *B(OPPONENT_CHOICES + place);
     *B(fighter_at(3) + F_CHARACTER) = (uint8_t)S8(entry + 3);
     *B(fighter_at(3) + F_CHOICE) = *B(OPPONENT_CHOICES + place);
-    ARG(3) = fighter_at(2); c->r[8] = fighter_at(3);
+    ARG(3) = fighter_at(2); ARG(4) = fighter_at(3);
     ARG(0) = battle; ARG(1) = (uint32_t)(int32_t)S8(fighter_at(2) + F_CHARACTER); f_08831A78(c);
     frame_free(c, 0x80);
 }
@@ -808,27 +808,19 @@ void f_08830384(Cpu *c);
  * the 0x09517988 picks that 0x08830384 refuses (up to b's +72), the third side 0x092E47D0's +338
  * and +386 from it and 0x095179B0, then 0x0882FC2C (a, b, x). */
 SFA_FUNC(08831318, round_sides_pick) {
-    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
-    frame_alloc(c, 0x30);
-    frame_keep_s(c, 16, 0);
-    gaddr s0 = set_s(c, 0, ARG(0));
-    frame_keep_s(c, 20, 1);
-    gaddr s1 = set_s(c, 1, ARG(1));
+    uint32_t t0, t1;
+    gaddr s0 = ARG(0);
+    gaddr s1 = ARG(1);
     ARG(0) = 0x092E3EA0u;
-    t1 = set_reg(c, R_T1, (uint32_t)S8(s0 + 57));
-    frame_keep_s(c, 24, 2);
-    frame_keep_s(c, 32, 4);
-    gaddr s2 = set_s(c, 2, ARG(0));
+    t1 = (uint32_t)S8(s0 + 57);
+    gaddr s2 = ARG(0);
     ARG(2) = 3;
-    t0 = set_reg(c, R_T0, (uint32_t)S8(s0 + 114));
+    t0 = (uint32_t)S8(s0 + 114);
     ARG(3) = 8;
     ARG(1) = 0x092E4338u;
-    frame_keep_s(c, 28, 3);
-    frame_keep_s(c, 36, 5);
-    frame_keep_ra(c, 40);
-    gaddr s4 = set_s(c, 4, 0x09517988u);
+    gaddr s4 = 0x09517988u;
     if (t1 == ARG(2)) {
-        t1 = set_reg(c, R_T1, ARG(2));
+        t1 = ARG(2);
         ARG(2) = (uint32_t)S8(s0 + 41);
         int other = ARG(2) != t1;
         ARG(2) &= 0x1;
@@ -839,7 +831,7 @@ SFA_FUNC(08831318, round_sides_pick) {
         } else {
             swap = ARG(2) != 0;
         }
-        if (swap) { s2 = set_s(c, 2, ARG(1)); ARG(1) = ARG(0); }
+        if (swap) { s2 = ARG(1); ARG(1) = ARG(0); }
     }
     if (t0 == ARG(3)) {
         ARG(0) = (uint32_t)S8(s2 + 386);
@@ -850,7 +842,7 @@ SFA_FUNC(08831318, round_sides_pick) {
         {
             int fwd = (int32_t)ARG(2) >= 0;
             ARG(0) = (uint32_t)S8(s2 + 338);
-            t0 = set_reg(c, R_T0, fwd ? 0x12 : 4);
+            t0 = fwd ? 0x12 : 4;
             ARG(2) = fwd ? 0x14 : 6;
             if (ARG(0) == t0) {
                 ARG(0) = fwd ? 4 : 0x12;
@@ -865,7 +857,7 @@ SFA_FUNC(08831318, round_sides_pick) {
         {
             int fwd = (int32_t)ARG(0) >= 0;
             ARG(2) = (uint32_t)S8(ARG(1) + 338);
-            t0 = set_reg(c, R_T0, fwd ? 0x12 : 4);
+            t0 = fwd ? 0x12 : 4;
             ARG(0) = fwd ? 0x14 : 6;
             if (ARG(2) == t0) {
                 ARG(2) = fwd ? 4 : 0x12;
@@ -891,25 +883,25 @@ SFA_FUNC(08831318, round_sides_pick) {
     ARG(0) = s0;
     if (ARG(1) == ARG(3) || (ARG(0) = 0xF, ARG(1) == ARG(0))) {
         ARG(0) = s0;
-        ARG(1) = s1; call(c, f_0882F354, 0x088314BCu);
-        t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
+        ARG(1) = s1; run_at(c, f_0882F354, 0x088314BCu);
+
     }
     ARG(0) = (uint32_t)S16(s1 + 72);
-    gaddr s3 = set_s(c, 3, 0);
+    gaddr s3 = 0;
     ARG(0) = (int32_t)ARG(0) < 0;
-    gaddr s5 = set_s(c, 5, s4);
+    gaddr s5 = s4;
     if (ARG(0) != 0) {
         *H(s1 + 20) = (uint16_t)s3;
     } else {
         for (;;) {
             ARG(0) = *B(s5);
-            ARG(1) = s2; call(c, f_08830384, 0x088314DCu);
-            t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
+            ARG(1) = s2; run_at(c, f_08830384, 0x088314DCu);
+
             if (RESULT == 0) { *H(s1 + 20) = (uint16_t)s3; break; }
             ARG(0) = (uint32_t)S16(s1 + 72);
-            s3 = set_s(c, 3, s3 + (1));
+            s3 += 1;
             ARG(0) = (int32_t)ARG(0) < (int32_t)s3;
-            s5 = set_s(c, 5, s3 + s4);
+            s5 = s3 + s4;
             if (ARG(0) != 0) { *H(s1 + 20) = (uint16_t)s3; break; }
         }
     }
@@ -921,16 +913,8 @@ SFA_FUNC(08831318, round_sides_pick) {
     *B(ARG(1) + 386) = (uint8_t)ARG(0);
     ARG(0) = s0;
     ARG(1) = s1;
-    ARG(2) = s2; call(c, f_0882FC2C, 0x08831534u);
-    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_s(c, 24, 2);
-    frame_take_s(c, 28, 3);
-    frame_take_s(c, 32, 4);
-    frame_take_s(c, 36, 5);
-    frame_take_ra(c, 40);
-    frame_free(c, 0x30);
+    ARG(2) = s2; run_at(c, f_0882FC2C, 0x08831534u);
+
 }
 
 

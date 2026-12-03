@@ -380,8 +380,7 @@ void f_089E49FC(Cpu *c);
 
 /* How far 0x089E49FC's answer is between the words at 0x08B23354 and 0x08B23358, out of 100 (0x10 frame). */
 SFA_FUNC(089E0AE8, percent_of_49fc) {
-    frame_ra_in_at(c, 0x10, 0);
-    call(c, f_089E49FC, 0x089E0AF8u);
+    run_at(c, f_089E49FC, 0x089E0AF8u);
     ARG(0) = *W(0x08B23354u) - RESULT;
     ARG(1) = 0x08B20000u;
     ARG(2) = ARG(0) << 5;
@@ -392,7 +391,6 @@ SFA_FUNC(089E0AE8, percent_of_49fc) {
     ARG(1) -= RESULT;
     DIVU(c, ARG(0), ARG(1));
     RETURN(c->lo);
-    frame_out_at(c, 0x10, 0);
 }
 
 
@@ -402,11 +400,7 @@ void f_089E0540(Cpu *c);
 
 /* A 0x20 frame with ra at +16 around one call. */
 static void ra20_call(Cpu *c, void (*fn)(Cpu *), uint32_t back) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
-    c->r[31] = back; fn(c);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    run_at(c, fn, back);
 }
 
 /* (a, n): 0x089E04EC (n, or 1 for 0). */
@@ -418,10 +412,8 @@ SFA_FUNC(089E4BC4, e04ec_at_least_1) {
 
 /* (a, p): 0x089E0540 (p) for a nonzero p. */
 SFA_FUNC(089E4BE8, e0540_if_set) {
-    frame_ra_in(c);
     ARG(0) = ARG(1);
-    if (ARG(1) != 0) { call(c, f_089E0540, 0x089E4C00u); }
-    frame_out(c);
+    if (ARG(1) != 0) { run_at(c, f_089E0540, 0x089E4C00u); }
 }
 
 

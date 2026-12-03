@@ -17,7 +17,7 @@ void f_089E23A0(Cpu *c); void f_089E23E8(Cpu *c); void f_08809D78(Cpu *c); void 
 /* The request's sound looked up (0 for none), in r2 and r4. */
 static uint32_t sound_of(Cpu *c, gaddr req, uint32_t back) {
     ARG(0) = (uint32_t)S16(req + 2);
-    c->r[31] = back; f_08809EF0(c);
+    run_at(c, f_08809EF0, back);
     ARG(0) = RESULT;
     return RESULT;
 }
@@ -318,19 +318,17 @@ void f_089E2B60(Cpu *c);
 /* A music bank's record (0xA414 bytes at 0x08D52380 for each bank) with both its pieces (+0 and
    +4) there is entered (the number kept at +8), and each of its 128 sequences that has data
    (+20 of its 0x148 bytes) is loaded for it (the answer at +24). The two callers differ only in
-   the registers they keep things in and the places they return to. */
-static void music_bank_enter(Cpu *c, gaddr bank, uint32_t back_enter, uint32_t back_load, int list_in_s3) {
+   the places they return to. */
+static void music_bank_enter(Cpu *c, gaddr bank, uint32_t back_enter, uint32_t back_load) {
     ARG(0) = bank + 0xC; ARG(1) = *W(bank); ARG(2) = *W(bank + 4);
-    c->r[31] = back_enter; f_089ED490(c);
+    run_at(c, f_089ED490, back_enter);
     *W(bank + 8) = RESULT;
     gaddr seq = bank;
     for (uint32_t i = 0; i < 128; i++, seq += 0x148) {
-        c->r[17] = i; c->r[18] = seq;
-        if (list_in_s3) c->r[19] = seq + 0x1C; else c->r[20] = seq + 0x1C;
         uint32_t data = *W(seq + 20);
         if (data == 0) continue;
         ARG(0) = seq + 0x1C; ARG(1) = data; ARG(2) = *W(bank + 8);
-        c->r[31] = back_load; f_089EDAC0(c);
+        run_at(c, f_089EDAC0, back_load);
         *W(seq + 24) = RESULT;
     }
 }
@@ -362,13 +360,13 @@ SFA_FUNC(089E2B60, bank_piece_loaded) {
             gaddr bank = 0x08D52380u + c->lo;
             if (head == (int32_t)TAG_PPHD) {
                 set_s(c, 4, bank);
-                if (*W(bank) != 0 && *W(bank + 4) != 0) music_bank_enter(c, bank, 0x089E2C58u, 0x089E2C84u, 1);
+                if (*W(bank) != 0 && *W(bank + 4) != 0) music_bank_enter(c, bank, 0x089E2C58u, 0x089E2C84u);
             } else {
                 set_s(c, 3, bank);
                 set_s(c, 4, *W(bank + 4));
                 if (*W(bank + 4) != 0 && *W(bank) != 0) {
                     set_s(c, 5, c->lo);
-                    music_bank_enter(c, bank, 0x089E2CE8u, 0x089E2D14u, 0);
+                    music_bank_enter(c, bank, 0x089E2CE8u, 0x089E2D14u);
                 }
             }
         }
@@ -411,7 +409,7 @@ SFA_FUNC(089E3010, tail_record_by_s3) {
         ARG(0) <<= 3;
         RETURN(ARG(1) + ARG(0));
         ARG(0) = 0x08ACCEE0u;
-        c->r[2] += ARG(0);
+        RESULT += ARG(0);
     }
     for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
     c->r[31] = *W(c->r[29] + 36);
@@ -530,29 +528,29 @@ SFA_FUNC(089E2D34, bank_index_pphd_then_callback) {
                 ARG(0) <<= 3;
                 c->r[20] += ARG(0);
                 ARG(0) = 0x08ACCEE0u;
-                c->r[8] = c->r[20] + ARG(0);
-                ARG(1) = *W(c->r[8] + 24);
+                ARG(4) = c->r[20] + ARG(0);
+                ARG(1) = *W(ARG(4) + 24);
                 ARG(1) = c->r[20] + ARG(1) + ARG(0);
                 ARG(2) = *W(ARG(1) + 20);
-                c->r[9] = *W(ARG(1) + 16);
+                ARG(5) = *W(ARG(1) + 16);
                 ARG(3) = 0;
-                ARG(2) = ARG(2) - c->r[9] + 1;
-                *W(c->r[8] + 4096) = ARG(2);
-                c->r[8] = (int32_t)ARG(3) < (int32_t)ARG(2);
-                int any = c->r[8] != 0;
-                c->r[8] = ARG(0);
+                ARG(2) = ARG(2) - ARG(5) + 1;
+                *W(ARG(4) + 4096) = ARG(2);
+                ARG(4) = (int32_t)ARG(3) < (int32_t)ARG(2);
+                int any = ARG(4) != 0;
+                ARG(4) = ARG(0);
                 if (any) {
                     ARG(0) = ARG(1) + 0x20;
-                    c->r[20] += c->r[8];
+                    c->r[20] += ARG(4);
                     do {
-                        c->r[8] = *W(ARG(1) + 8);
-                        { int64_t m = (int64_t)(int32_t)c->r[8] * (int32_t)ARG(3); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
+                        ARG(4) = *W(ARG(1) + 8);
+                        { int64_t m = (int64_t)(int32_t)ARG(4) * (int32_t)ARG(3); c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32); }
                         ARG(3) += 1;
-                        c->r[8] = (int32_t)ARG(3) < (int32_t)ARG(2);
-                        c->r[9] = ARG(0) + c->lo;
-                        *W(c->r[20] + 4100) = c->r[9];
+                        ARG(4) = (int32_t)ARG(3) < (int32_t)ARG(2);
+                        ARG(5) = ARG(0) + c->lo;
+                        *W(c->r[20] + 4100) = ARG(5);
                         c->r[20] += 4;
-                    } while (c->r[8] != 0);
+                    } while (ARG(4) != 0);
                 }
             }
         }

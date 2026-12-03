@@ -28,9 +28,9 @@ void f_08827A94(Cpu *c); void f_0882AE20(Cpu *c); void f_088E348C(Cpu *c); void 
 void f_0881F684(Cpu *c); void f_0881DF10(Cpu *c); void f_08822F8C(Cpu *c); void f_0888D5B0(Cpu *c);
 void f_08819A20(Cpu *c); void f_0884AE40(Cpu *c); void f_0880B6CC(Cpu *c);
 
-static void call0(Cpu *c, void (*fn)(Cpu *), uint32_t back) { c->r[31] = back; fn(c); }
+static void call0(Cpu *c, void (*fn)(Cpu *), uint32_t back) { run_at(c, fn, back); }
 static void call4(Cpu *c, uint32_t a, uint32_t b, uint32_t p, uint32_t q, void (*fn)(Cpu *), uint32_t back) {
-    ARG(2) = p; ARG(3) = q; call2(c, a, b, fn, back);
+    ARG(2) = p; ARG(3) = q; run_at2(c, a, b, fn, back);
 }
 
 /* (fighter): the fighter's record of the fight just over is kept for the results (unless the
@@ -370,35 +370,34 @@ void f_08831924(Cpu *c);
  * +366, else +366 and +422 = 0x90 when the pick's +119 or +137 is set (+366 cleared alone with +313 set,
  * both cleared otherwise); then +357 cleared and 0x08831924 (0x20 frame). */
 SFA_FUNC(08827668, next_pick_setup_1924) {
-    frame_ra_in(c);
     ARG(1) = ARG(3);
     ARG(3) = (uint32_t)S8(ARG(1) + 1) + 1;
-    c->r[8] = (uint32_t)((int32_t)(ARG(3) << 24) >> 24);
+    ARG(4) = (uint32_t)((int32_t)(ARG(3) << 24) >> 24);
     *B(ARG(1) + 1) = (uint8_t)ARG(3);
-    c->r[8] += ARG(1);
-    ARG(3) = (uint32_t)S8(c->r[8] + 3);
+    ARG(4) += ARG(1);
+    ARG(3) = (uint32_t)S8(ARG(4) + 3);
     *B(ARG(2) + 338) = (uint8_t)ARG(3);
-    ARG(3) = (uint32_t)S8(c->r[8] + 6);
+    ARG(3) = (uint32_t)S8(ARG(4) + 6);
     *B(ARG(2) + 386) = (uint8_t)ARG(3);
-    c->r[9] = (uint32_t)S8(c->r[8] + 9);
-    *B(ARG(2) + 376) = (uint8_t)c->r[9];
+    ARG(5) = (uint32_t)S8(ARG(4) + 9);
+    *B(ARG(2) + 376) = (uint8_t)ARG(5);
     ARG(3) = 0x90;
-    c->r[8] = (uint32_t)S8(c->r[8] + 12);
+    ARG(4) = (uint32_t)S8(ARG(4) + 12);
     *H(ARG(2) + 420) = 0x90;
-    *B(ARG(2) + 439) = (uint8_t)c->r[8];
+    *B(ARG(2) + 439) = (uint8_t)ARG(4);
     *H(ARG(2) + 114) = 0x90;
-    c->r[8] = (uint32_t)S8(ARG(2) + 441);
+    ARG(4) = (uint32_t)S8(ARG(2) + 441);
     *H(ARG(2) + 112) = 0x90;
-    if (c->r[8] == 0) {
+    if (ARG(4) == 0) {
         ARG(0) = (uint32_t)S16(ARG(2) + 366);
         *H(ARG(2) + 422) = (uint16_t)ARG(0);
     } else {
-        c->r[8] = (uint32_t)S8(ARG(2) + 313);
-        if (c->r[8] != 0) {
+        ARG(4) = (uint32_t)S8(ARG(2) + 313);
+        if (ARG(4) != 0) {
             *H(ARG(2) + 366) = 0;
         } else {
-            c->r[8] = (uint32_t)S8(ARG(0) + 119);
-            int on = c->r[8] != 0;
+            ARG(4) = (uint32_t)S8(ARG(0) + 119);
+            int on = ARG(4) != 0;
             if (!on) {
                 ARG(0) = (uint32_t)S8(ARG(0) + 137);
                 on = ARG(0) != 0;
@@ -408,8 +407,7 @@ SFA_FUNC(08827668, next_pick_setup_1924) {
         }
     }
     *B(ARG(2) + 357) = 0;
-    ARG(0) = ARG(2); call(c, f_08831924, 0x08827714u);
-    frame_out(c);
+    ARG(0) = ARG(2); run_at(c, f_08831924, 0x08827714u);
 }
 
 

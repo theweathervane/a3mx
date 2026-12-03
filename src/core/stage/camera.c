@@ -100,7 +100,7 @@ SFA_FUNC(0881E760, camera_span_by_pair) {
 SFA_FUNC(0881EB14, camera_height_by_pair) {
     gaddr a = ARG(0), b = ARG(1), out = ARG(2);
     gaddr fn = *(uint32_t *)guest_ptr(0x08A09458u + left_out(a, b) * 4u);
-    ARG(0) = a; ARG(1) = b; ARG(2) = out; ARG(3) = fn; c->r[8] = out;
+    ARG(0) = a; ARG(1) = b; ARG(2) = out; ARG(3) = fn; ARG(4) = out;
     rt_call_indirect(c, fn);
 }
 

@@ -1249,21 +1249,21 @@ SFA_FUNC(0886B250, partner_restart) {
 SFA_FUNC(0882A47C, tail_bits_by_112) {
     ARG(2) = (uint32_t)S8(ARG(1) + 79);
     if (ARG(2) != 7) {
-        ARG(0) = (uint32_t)S16(c->r[8] + 112);
-        c->r[9] = (uint32_t)S16(c->r[9] + 112);
+        ARG(0) = (uint32_t)S16(ARG(4) + 112);
+        ARG(5) = (uint32_t)S16(ARG(5) + 112);
         if ((int32_t)ARG(0) < 0) RETURN(1);
     } else {
         ARG(0) = (uint32_t)S8(ARG(0) + 57) & 2;
-        if (ARG(0) != 0) { c->r[9] = c->r[8]; c->r[8] = c->r[11]; }
+        if (ARG(0) != 0) { ARG(5) = ARG(4); ARG(4) = ARG(7); }
         ARG(0) = (uint32_t)S8(ARG(1) + 109);
         int set = ARG(0) != 0;
-        c->r[9] = (uint32_t)S16(c->r[9] + 112);
+        ARG(5) = (uint32_t)S16(ARG(5) + 112);
         if (!set) {
-            ARG(0) = (uint32_t)S16(c->r[8] + 112);
+            ARG(0) = (uint32_t)S16(ARG(4) + 112);
             if ((int32_t)ARG(0) < 0) RETURN(1);
         }
     }
-    if ((int32_t)c->r[9] < 0) c->r[2] |= 2;
+    if ((int32_t)ARG(5) < 0) RESULT |= 2;
 }
 
 
@@ -1540,12 +1540,12 @@ next_entry:
     ARG(3) = *W(c->r[17]);
     ARG(1) = *W(*W(c->r[16] + 416) + 16);
     ARG(0) = *H(ARG(3) + 8);
-    c->r[8] = ARG(0) << 1;
-    ARG(0) = ARG(1) + ((ARG(0) + c->r[8]) << 2);
+    ARG(4) = ARG(0) << 1;
+    ARG(0) = ARG(1) + ((ARG(0) + ARG(4)) << 2);
     ARG(2) = 0;
 shape:
-    c->r[8] = *B(ARG(0) + 1);
-    if (c->r[8] != 0) {
+    ARG(4) = *B(ARG(0) + 1);
+    if (ARG(4) != 0) {
         ARG(3) = ARG(2);
         ARG(1) = ARG(0);
         ARG(0) = c->r[16];
@@ -1559,14 +1559,14 @@ shape:
 e_0886CDD0:
     ARG(0) = *B(ARG(3));
 part:
-    c->r[8] = (uint32_t)S8(ARG(3) + 1);
+    ARG(4) = (uint32_t)S8(ARG(3) + 1);
     ARG(2) += ARG(0);
-    ARG(0) = c->r[8] & 0x80;
+    ARG(0) = ARG(4) & 0x80;
     ARG(3) += 0xA;
     if (ARG(0) == 0) {
         ARG(0) = *H(ARG(3) + 8);
-        c->r[8] = ARG(0) << 1;
-        ARG(0) = ARG(1) + ((ARG(0) + c->r[8]) << 2);
+        ARG(4) = ARG(0) << 1;
+        ARG(0) = ARG(1) + ((ARG(0) + ARG(4)) << 2);
         goto shape;
     }
     c->r[18]--;
@@ -1589,14 +1589,13 @@ void f_08873BF0(Cpu *c);
 /* The hit test (0x08873BF0) of the attacker's box k (+224, 32 bytes each) against the fighter's box
    set (+220, 8 bytes per entry, entry `ix`); on a hit the hit cues play (0x0886AAE8) and 1 is
    returned, else 0. */
-static void hit_test(Cpu *c, gaddr a, gaddr f, uint32_t k, uint32_t ix, uint32_t back1, uint32_t back2) {
+static void hit_test(Cpu *c, gaddr a, gaddr f, uint32_t k, uint32_t ix, uint32_t back1, uint32_t back2) { uint32_t s2;
     gaddr box = *W(a + 224) + (k << 5);
-    c->r[18] = box;
     ARG(0) = a; ARG(1) = f; ARG(2) = box; ARG(3) = *W(f + 220) + ix * 8;
-    c->r[31] = back1; f_08873BF0(c);
+    run_at(c, f_08873BF0, back1);
     if (RESULT == 0) return;
     ARG(0) = a; ARG(1) = f; ARG(2) = box;
-    c->r[31] = back2; f_0886AAE8(c);
+    run_at(c, f_0886AAE8, back2);
     RETURN(1);
 }
 

@@ -281,27 +281,19 @@ void hle_sceKernelTerminateDeleteThread(Cpu *c);
 /* (): the eight worker threads (12-byte records at 0x08AD8FE8) stopped: each in use (+0) is
  * marked free and its thread (+8) ended (sceKernelTerminateDeleteThread). */
 SFA_FUNC(088055BC, workers_stop) {
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    frame_keep_s(c, 20, 1);
-    gaddr s1 = set_s(c, 1, 0);
-    gaddr s0 = set_s(c, 0, 0x08AD8FE8u);
-    frame_keep_ra(c, 24);
+    gaddr s1 = 0;
+    gaddr s0 = 0x08AD8FE8u;
     do {
         ARG(0) = *H(s0);
         if (ARG(0) != 0) {
             ARG(0) = *W(s0 + 8);
             *H(s0) = 0;
-            call(c, hle_sceKernelTerminateDeleteThread, 0x088055F0u);
+            run_at(c, hle_sceKernelTerminateDeleteThread, 0x088055F0u);
         }
-        s1 = set_s(c, 1, s1 + (1));
+        s1 += 1;
         ARG(0) = s1 < 8u;
-        s0 = set_s(c, 0, s0 + (0xC));
+        s0 += 0xC;
     } while (ARG(0) != 0);
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
 }
 
 
@@ -317,24 +309,22 @@ void hle_sceKernelExitGame(Cpu *c);
 /* The game's exit: waits (10 ms steps) while 0x089E3E9C is busy or 0x08808408 holds, then
  * 0x088D7EDC, 0x089E3FC8, the font shutdown, 0x08A02DE8 1 and sceKernelExitGame. */
 SFA_FUNC(08804A88, game_exit) {
-    frame_ra_in(c);
     for (;;) {
-        call(c, f_089E3E9C, 0x08804A98u);
+        run_at(c, f_089E3E9C, 0x08804A98u);
         if (RESULT == 0) {
-            call(c, f_08808408, 0x08804AA8u);
+            run_at(c, f_08808408, 0x08804AA8u);
             if (RESULT == 0) break;
         }
-        ARG(0) = 0x2710; call(c, hle_sceKernelDelayThreadCB, 0x08804AB8u);
+        ARG(0) = 0x2710; run_at(c, hle_sceKernelDelayThreadCB, 0x08804AB8u);
     }
-    call(c, f_088D7EDC, 0x08804AC8u);
-    call(c, f_089E3FC8, 0x08804AD0u);
-    call(c, f_089E4D54, 0x08804AD8u);
+    run_at(c, f_088D7EDC, 0x08804AC8u);
+    run_at(c, f_089E3FC8, 0x08804AD0u);
+    run_at(c, f_089E4D54, 0x08804AD8u);
     ARG(0) = 1;
     ARG(1) = 0x08A00000u;
     *W(0x08A02DE8u) = 1;
-    call(c, hle_sceKernelExitGame, 0x08804AE8u);
+    run_at(c, hle_sceKernelExitGame, 0x08804AE8u);
     RETURN(0);
-    frame_out(c);
 }
 
 
@@ -372,7 +362,7 @@ SFA_FUNC(08805450, boot_task_loop) {
         /* a new task: its thread created and started */
         *H(ARG(1)) = (uint16_t)c->r[20];
         ARG(1) = *W(*W(cur) + 4);
-        ARG(0) = c->r[19]; ARG(2) = 0x6B; ARG(3) = c->r[18]; c->r[8] = c->r[17]; c->r[9] = 0;
+        ARG(0) = c->r[19]; ARG(2) = 0x6B; ARG(3) = c->r[18]; ARG(4) = c->r[17]; ARG(5) = 0;
         call(c, hle_sceKernelCreateThread, 0x0880540Cu);
         ARG(0) = *W(cur);
         ARG(1) = 0;

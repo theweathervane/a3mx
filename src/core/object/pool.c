@@ -79,9 +79,7 @@ static const Pool POOL_42 = { 0x09515770u, 0x2A, 0x095176F6u, 6 };
 /* (kind, type): a new object from the pool, or 0. */
 static void pool_make(Cpu *c, const Pool *p) {
     uint32_t kind = ARG(0) & 0xFF, type = ARG(1) & 0xFF;
-    c->r[29] -= 0x30;
     CALL5(f_08822FE4, p->first + (p->count - 1) * OBJECT_SIZE, kind, type, p->count, p->free_count);
-    c->r[29] += 0x30;
 }
 SFA_FUNC(08822E74, object_make_8)  { pool_make(c, &POOL_8); }
 SFA_FUNC(08822EAC, object_make_32) { pool_make(c, &POOL_32); }
@@ -90,11 +88,9 @@ SFA_FUNC(08822F54, object_make_42) { pool_make(c, &POOL_42); }
 
 /* (object): back to its pool. */
 static void pool_free(Cpu *c, const Pool *p) {
-    c->r[29] -= 0x20;
     ARG(1) = p->freed_kind;
     f_088232B0(c);
     *B(p->free_count) = (uint8_t)((int8_t)*B(p->free_count) + 1);
-    c->r[29] += 0x20;
 }
 SFA_FUNC(0882319C, object_free_8)  { pool_free(c, &POOL_8); }
 SFA_FUNC(088231C8, object_free_32) { pool_free(c, &POOL_32); }

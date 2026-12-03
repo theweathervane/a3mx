@@ -353,7 +353,7 @@ static int worker_try(Cpu *c, gaddr o, uint32_t *result) {
     }
     uint32_t t = *W(o + 4);
     if (t == 0) {
-        ARG(0) = WORKER_NAME; ARG(1) = WORKER_ENTRY; ARG(2) = WORKER_PRIORITY; ARG(3) = 0x2000; c->r[8] = 0; c->r[9] = 0;
+        ARG(0) = WORKER_NAME; ARG(1) = WORKER_ENTRY; ARG(2) = WORKER_PRIORITY; ARG(3) = 0x2000; ARG(4) = 0; ARG(5) = 0;
         hle_sceKernelCreateThread(c);
         *result = RESULT;
         if ((int32_t)*result < 0) return 1;

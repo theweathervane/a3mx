@@ -18,7 +18,7 @@ void f_08822E74(Cpu *c);   /* object_make_8 */
 static void next_step(gaddr o)    { *B(o + 4) = (uint8_t)(*B(o + 4) + 1); }
 static void next_substep(gaddr o) { *B(o + 5) = (uint8_t)(*B(o + 5) + 1); }
 static void settle(gaddr o)       { next_substep(o); *H(o + 18) = (uint16_t)S16(o + 112); }
-static void draw(Cpu *c, gaddr o) { c->r[29] -= 0x20; ARG(0) = o; f_088215C4(c); c->r[29] += 0x20; }
+static void draw(Cpu *c, gaddr o) { ARG(0) = o; f_088215C4(c); }
 
 /* x by its speed; with `accelerate`, the speed by its acceleration first. Answers the speed and the x. */
 static uint32_t move_x(gaddr o, int accelerate, uint32_t *speed) {
@@ -134,13 +134,11 @@ SFA_FUNC(0885806C, owned_draw_until_139) {
 
 /* (owner, type): a new object of kind 1 from the pool of 8, owned by `owner`; answers it, or 0. */
 SFA_FUNC(08855D44, intro_make_owned) {
-    gaddr owner = ARG(0), saved = get_s(c, 0);
-    set_s(c, 0, owner);
+    gaddr owner = ARG(0);
     ARG(0) = 1; ARG(1) = ARG(1) & 0xFF;
     f_08822E74(c);
     gaddr o = RESULT;
     if (o != 0) { *B(o) = 1; *W(o + 88) = owner; }
-    set_s(c, 0, saved);
 }
 
 /* (object, layer, x, y) */
@@ -153,10 +151,8 @@ SFA_FUNC(08855D80, intro_place) {
 }
 
 static void set_animation(Cpu *c, gaddr entry) {
-    c->r[29] -= 0x20;
     ARG(1) = entry;
     f_0882196C(c);
-    c->r[29] += 0x20;
 }
 SFA_FUNC(08858418, owned_set_animation) {
     gaddr o = ARG(0);
@@ -239,8 +235,7 @@ void f_08855D80(Cpu *c);   /* intro_object_setup (object, layer, x, y) */
 void f_08821368(Cpu *c);   /* a random number */
 
 SFA_FUNC(08854FEC, intro_setup_08854FEC) {
-    gaddr o = ARG(0), saved = get_s(c, 0);
-    set_s(c, 0, o);
+    gaddr o = ARG(0);
     ARG(1) = 0; ARG(2) = 0xC0; ARG(3) = 0x110;
     f_08855D80(c);
     *W(o + 148) = 0xB;
@@ -251,13 +246,11 @@ SFA_FUNC(08854FEC, intro_setup_08854FEC) {
     ARG(0) = o; ARG(1) = *W(0x08A16A90u + 40);
     f_0882196C(c);
     ARG(0) = o; f_088215C4(c);
-    set_s(c, 0, saved);
 }
 
 /* Comes in from the left at 32 a frame to x 168, or (BATTLE + 63 clear) from x 472 leftwards to 88. */
 SFA_FUNC(088563BC, intro_setup_from_a_side) {
-    gaddr o = ARG(0), saved = get_s(c, 0);
-    set_s(c, 0, o);
+    gaddr o = ARG(0);
     ARG(1) = 3; ARG(2) = 0xFFFFFF28u; ARG(3) = 0x69;
     f_08855D80(c);
     *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
@@ -265,25 +258,21 @@ SFA_FUNC(088563BC, intro_setup_from_a_side) {
     if (S8(BATTLE + 63) == 0) { *H(o + 18) = 0x1D8; *W(o + 96) = 0xFFE00000u; *H(o + 112) = 0x58; }
     ARG(0) = o; ARG(1) = *W(0x08A16A90u + 4);
     f_0882196C(c);
-    set_s(c, 0, saved);
 }
 
 /* Two objects of kind 2 made, one for each side: at x 64 moving right with BATTLE + 136, at x 320
    moving left with BATTLE + 140. */
 SFA_FUNC(08857A3C, intro_make_pair) {
-    gaddr saved = get_s(c, 0);
-    ARG(0) = 2; ARG(1) = 0;
+        ARG(0) = 2; ARG(1) = 0;
     f_08822E74(c);
     gaddr o = RESULT;
     if (o != 0) {
-        set_s(c, 0, BATTLE);
         *W(o + 88) = *W(BATTLE + 136); *H(o + 18) = 0x40; *W(o + 96) = 0x100000; *B(o + 9) = 0;
         ARG(0) = 2; ARG(1) = 1;
         f_08822E74(c);
         o = RESULT;
         if (o != 0) { *W(o + 88) = *W(BATTLE + 140); *H(o + 18) = 0x140; *W(o + 96) = 0xFFF00000u; *B(o + 9) = 1; }
     }
-    set_s(c, 0, saved);
 }
 
 void f_08855D44(Cpu *c);
@@ -291,12 +280,10 @@ void f_08855D44(Cpu *c);
 /* The intro's first object made (its routine table 0x08A166D8 at 0x092E3E98), with its four parts
    started by 0x08855D44; GAME + 20 = 0x100. */
 SFA_FUNC(08855AA4, intro_make_first) {
-    gaddr saved = get_s(c, 0);
-    *W(0x092E3E98u) = 0x08A166D8u;
+        *W(0x092E3E98u) = 0x08A166D8u;
     ARG(0) = 0; ARG(1) = 0;
     f_08822E74(c);
     gaddr o = RESULT;
-    set_s(c, 0, o);
     if (o != 0) {
         *B(o) = 1;
         ARG(0) = o; ARG(1) = 0; ARG(2) = 1; f_08855D44(c);
@@ -305,7 +292,6 @@ SFA_FUNC(08855AA4, intro_make_first) {
         *H(GAME + 20) = 0x100;
         ARG(0) = o; ARG(1) = 0xD; ARG(2) = 0; f_08855D44(c);
     }
-    set_s(c, 0, saved);
 }
 
 /* Two parts of the intro's first object (0x08855D44 with 4): one from x -384 moving right at 40, the
@@ -344,8 +330,7 @@ SFA_FUNC(08857B14, intro_setup_08857B14) {
 /* Comes in from the left (from x 435, the animation 9) or, with BATTLE + 63 clear, from x -51 to the
    right with the animation 4 + BATTLE + 2. */
 SFA_FUNC(08855F44, intro_setup_by_side_b) {
-    gaddr o = ARG(0), saved = get_s(c, 0);
-    set_s(c, 0, o);
+    gaddr o = ARG(0);
     ARG(1) = 0; ARG(2) = 0x1B3; ARG(3) = 0x80;
     f_08855D80(c);
     *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
@@ -358,7 +343,6 @@ SFA_FUNC(08855F44, intro_setup_by_side_b) {
     }
     ARG(0) = o; ARG(1) = *W(0x08A16A90u + n * 4u);
     f_0882196C(c);
-    set_s(c, 0, saved);
 }
 
 /* Comes in from x -240 (or, with BATTLE + 63, from x 608 leftwards), with animation 0 or 14 at random. */
@@ -395,7 +379,7 @@ SFA_FUNC(08857464, intro_show_numbers) {
 void f_08821424(Cpu *c);   /* object_draw_if_on_screen */
 void f_08857464(Cpu *c);   /* intro_show_numbers */
 
-static void draw_if_on_screen(Cpu *c, gaddr o) { c->r[29] -= 0x20; ARG(0) = o; f_08821424(c); c->r[29] += 0x20; }
+static void draw_if_on_screen(Cpu *c, gaddr o) { ARG(0) = o; f_08821424(c); }
 
 /* Moves in x by +96: the next substep once it passes x 128; drawn while on the screen. */
 SFA_FUNC(0885647C, move_x_past_128) {
@@ -418,19 +402,16 @@ SFA_FUNC(088564C8, move_x_into_88_168) {
 
 /* Shows the numbers and is drawn until the intro reaches stage 2, then the next step. */
 SFA_FUNC(08857620, intro_numbers_until_stage_2) {
-    gaddr o = ARG(0), saved = get_s(c, 0);
+    gaddr o = ARG(0);
     if (S8(BATTLE + BT_INTRO) >= 2) { next_step(o); return; }
-    set_s(c, 0, o);
     ARG(0) = o; f_08857464(c);
     ARG(0) = o; f_088215C4(c);
-    set_s(c, 0, saved);
 }
 
 /* From x 440 leftwards to 56, or (BATTLE + 63) from x -248 rightwards to 136; the numbers shown, and
    animation 0x08A16B0C + 8. */
 SFA_FUNC(088573BC, intro_setup_numbers) {
-    gaddr o = ARG(0), saved = get_s(c, 0);
-    set_s(c, 0, o);
+    gaddr o = ARG(0);
     ARG(1) = 5; ARG(2) = 0x1B8; ARG(3) = 0x66;
     f_08855D80(c);
     *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
@@ -439,7 +420,6 @@ SFA_FUNC(088573BC, intro_setup_numbers) {
     ARG(0) = o; f_08857464(c);
     ARG(0) = o; ARG(1) = *W(0x08A16B0Cu + 8);
     f_0882196C(c);
-    set_s(c, 0, saved);
 }
 
 /* ---- 0.76.0 ---- */
@@ -479,8 +459,7 @@ void f_08821080(Cpu *c);   /* game_add_score_team (task/fight.c) */
    owner (+88): the s16 at 0x08A172C0 (World Tour: 0x08A172E0) by the count, up to 15, plus 1,000 for
    each count past 15. */
 SFA_FUNC(088585B0, count_reward) {
-    gaddr o = ARG(0), saved = get_s(c, 0);
-    set_s(c, 0, o);
+    gaddr o = ARG(0);
     int8_t k = S8(o + 142);
     int8_t kind = S8(0x08A172B0u + (uint32_t)(k < 14 ? k : 14));
     if (kind >= 0) {
@@ -496,12 +475,10 @@ SFA_FUNC(088585B0, count_reward) {
     }
     int32_t count = S8(o + 142), extra = 0;
     gaddr owner = *W(o + 88);
-    set_s(c, 0, owner);
     if (count >= 16) { extra = (count - 15) * 1000; count = 15; }
     gaddr table = S8(GAME + 114) == 3 ? 0x08A172E0u : 0x08A172C0u;
     ARG(0) = (uint32_t)(S16(table + (uint32_t)count * 2u) + extra); ARG(1) = owner;
     f_08821080(c);
-    set_s(c, 0, saved);
 }
 
 /* ---- an intro object ---- */
@@ -645,13 +622,11 @@ SFA_FUNC(088566E0, score_readout_setup) {
 
 /* (object): the step 0x08A16DA8[+4]; while GAME + 38 is set, +4 = 2 after it. */
 SFA_FUNC(08855268, step_by_4_6da8) {
-    gaddr o = ARG(0), s16 = get_s(c, 0);
+    gaddr o = ARG(0);
     uint32_t fn = *W(0x08A16DA8u + (uint32_t)*B(o + 4) * 4);
-    set_s(c, 0, o);
     ARG(1) = fn;
     rt_call_indirect(c, fn);
     if (S8(GAME + 38) != 0) *B(o + 4) = 2;
-    set_s(c, 0, s16);
 }
 
 /* (object): when BATTLE + 44 is 5, +5 = 2 and y (+18) = 0xF0; then the step 0x08A16F14[+5]. */

@@ -252,7 +252,7 @@ SFA_FUNC(08891354, hud_super_gauge) {
             *hud_cell(g->digits[2]) = (uint16_t)(r + DIGIT_RANDOM_0);
         }
     }
-    ARG(0) = 0; ARG(1) = *W(GAUGE_PALETTES) + (pulse << 5); ARG(2) = 0; ARG(3) = g->palette_slot; c->r[8] = 1;
+    ARG(0) = 0; ARG(1) = *W(GAUGE_PALETTES) + (pulse << 5); ARG(2) = 0; ARG(3) = g->palette_slot; ARG(4) = 1;
     f_0880AEA8(c);
 }
 
@@ -341,7 +341,7 @@ SFA_FUNC(0889086C, hud_super_stocks) {
     segment_dim(q, f);
     if (side == 0) *H(q + 6) = (uint16_t)(0x53 - S16(q + 14));
 
-    ARG(0) = 0; ARG(1) = *W(GAUGE_PALETTES) + (row << 5); ARG(2) = 0; ARG(3) = cells->palette_slot; c->r[8] = 1;
+    ARG(0) = 0; ARG(1) = *W(GAUGE_PALETTES) + (row << 5); ARG(2) = 0; ARG(3) = cells->palette_slot; ARG(4) = 1;
     f_0880AEA8(c);
 }
 
@@ -383,7 +383,7 @@ SFA_FUNC(08890440, hud_super_gauge_colours) {
     }
     segment_dim(q, f);
     *H(q + 6) = (uint16_t)(side == 0 ? 0xB1 - S16(q + 14) : 0xCF);
-    ARG(0) = 0; ARG(1) = *W(GAUGE_PALETTES) + row; ARG(2) = 0; ARG(3) = side != 0 ? 0x11 : 0xF; c->r[8] = 1;
+    ARG(0) = 0; ARG(1) = *W(GAUGE_PALETTES) + row; ARG(2) = 0; ARG(3) = side != 0 ? 0x11 : 0xF; ARG(4) = 1;
     f_0880AEA8(c);
 }
 
@@ -404,14 +404,14 @@ static void gauge_spread(Cpu *c, uint32_t at, int a, int g) {
 
 /* A 15-bit colour (r8) split into the gauge's red, green and blue bytes. */
 static void gauge_colour(Cpu *c, uint32_t at) {
-    c->r[9] = (c->r[8] & 0x7C00) >> 7;
-    RETURN(c->r[8] & 0x3E0);
-    *B(at + 48) = (uint8_t)c->r[9];
-    c->r[9] = RESULT >> 2;
-    c->r[8] &= 0x1F;
-    *B(at + 42) = (uint8_t)c->r[9];
-    c->r[8] <<= 3;
-    *B(at + 36) = (uint8_t)c->r[8];
+    ARG(5) = (ARG(4) & 0x7C00) >> 7;
+    RETURN(ARG(4) & 0x3E0);
+    *B(at + 48) = (uint8_t)ARG(5);
+    ARG(5) = RESULT >> 2;
+    ARG(4) &= 0x1F;
+    *B(at + 42) = (uint8_t)ARG(5);
+    ARG(4) <<= 3;
+    *B(at + 36) = (uint8_t)ARG(4);
     gauge_spread(c, at, 8, 9);
 }
 
@@ -420,11 +420,11 @@ static void gauge_dim(Cpu *c, uint32_t at) {
     ARG(1) = *B(at + 48);
     ARG(3) = *B(at + 42);
     ARG(1) >>= 1;
-    c->r[8] = *B(at + 36);
+    ARG(4) = *B(at + 36);
     *B(at + 48) = (uint8_t)ARG(1);
     ARG(1) = ARG(3) >> 1;
     *B(at + 42) = (uint8_t)ARG(1);
-    ARG(1) = c->r[8] >> 1;
+    ARG(1) = ARG(4) >> 1;
     *B(at + 36) = (uint8_t)ARG(1);
     gauge_spread(c, at, 5, 7);
 }
@@ -449,61 +449,61 @@ static int gauge_dimmed(Cpu *c) {
  * gauges' +9 has bit 0, dimmed by the partner; its x (0xB1 - width left, 0xCF right) and its
  * palette (a0's +64 entry 22 - level % 8, 32 bytes each) loaded (0x0880AEA8, slot 0xF / 0x11). */
 SFA_FUNC(08890508, level_gauge) {
-    c->r[11] = c->r[10];
-    c->r[10] = 0x16;
-    if ((int32_t)c->r[11] >= 0) {
-        c->r[11] &= 7;
+    ARG(7) = ARG(6);
+    ARG(6) = 0x16;
+    if ((int32_t)ARG(7) >= 0) {
+        ARG(7) &= 7;
     } else {
-        c->r[11] = 0 - ((0 - c->r[11]) & 7);
+        ARG(7) = 0 - ((0 - ARG(7)) & 7);
     }
-    c->r[10] = (c->r[10] - c->r[11]) & 0xFFFF;
-    c->r[11] = c->r[10] << 5;
+    ARG(6) = (ARG(6) - ARG(7)) & 0xFFFF;
+    ARG(7) = ARG(6) << 5;
     int right = ARG(2) != 0;
-    c->r[10] = ARG(3) + (right ? 0xA34 : 0x3F4);
-    *H(c->r[10] + 14) = (uint16_t)c->r[9];
-    c->r[8] = *H(c->r[8] + (right ? 572 : 508));
-    gauge_colour(c, c->r[10]);
-    c->r[8] = (uint32_t)S8(ARG(1) + 237);
-    if (c->r[8] != 0) {
-        c->r[8] = *B(ARG(3) + 9) & 1;
+    ARG(6) = ARG(3) + (right ? 0xA34 : 0x3F4);
+    *H(ARG(6) + 14) = (uint16_t)ARG(5);
+    ARG(4) = *H(ARG(4) + (right ? 572 : 508));
+    gauge_colour(c, ARG(6));
+    ARG(4) = (uint32_t)S8(ARG(1) + 237);
+    if (ARG(4) != 0) {
+        ARG(4) = *B(ARG(3) + 9) & 1;
         ARG(3) = 0x90;
-        if (c->r[8] != 0) {
+        if (ARG(4) != 0) {
             if (!right) {
-                *H(c->r[10] + 14) = (uint16_t)ARG(3);
-                ARG(3) = (uint32_t)S16(c->r[10] + 14);
-                c->r[9] = 0xFF;
-                *B(c->r[10] + 48) = (uint8_t)c->r[9];
-                c->r[8] = 0xB0;
-                *B(c->r[10] + 42) = (uint8_t)c->r[9];
-                ARG(3) = c->r[8] - ARG(3);
-                *B(c->r[10] + 36) = (uint8_t)c->r[9];
-                *H(c->r[10] + 6) = (uint16_t)ARG(3);
+                *H(ARG(6) + 14) = (uint16_t)ARG(3);
+                ARG(3) = (uint32_t)S16(ARG(6) + 14);
+                ARG(5) = 0xFF;
+                *B(ARG(6) + 48) = (uint8_t)ARG(5);
+                ARG(4) = 0xB0;
+                *B(ARG(6) + 42) = (uint8_t)ARG(5);
+                ARG(3) = ARG(4) - ARG(3);
+                *B(ARG(6) + 36) = (uint8_t)ARG(5);
+                *H(ARG(6) + 6) = (uint16_t)ARG(3);
             } else {
-                c->r[8] = 0xFF;
-                *B(c->r[10] + 48) = (uint8_t)c->r[8];
-                *B(c->r[10] + 42) = (uint8_t)c->r[8];
-                *B(c->r[10] + 36) = (uint8_t)c->r[8];
-                *H(c->r[10] + 14) = (uint16_t)ARG(3);
+                ARG(4) = 0xFF;
+                *B(ARG(6) + 48) = (uint8_t)ARG(4);
+                *B(ARG(6) + 42) = (uint8_t)ARG(4);
+                *B(ARG(6) + 36) = (uint8_t)ARG(4);
+                *H(ARG(6) + 14) = (uint16_t)ARG(3);
             }
-            gauge_spread(c, c->r[10], 7, 8);
+            gauge_spread(c, ARG(6), 7, 8);
         } else {
-            *H(c->r[10] + 14) = (uint16_t)ARG(3);
+            *H(ARG(6) + 14) = (uint16_t)ARG(3);
         }
     }
     ARG(1) = *W(ARG(1) + 92);
     if (!right) {
-        if (gauge_dimmed(c)) gauge_dim(c, c->r[10]);
-        ARG(1) = (uint32_t)S16(c->r[10] + 14);
+        if (gauge_dimmed(c)) gauge_dim(c, ARG(6));
+        ARG(1) = (uint32_t)S16(ARG(6) + 14);
         ARG(3) = 0xB1;
         ARG(1) = ARG(3) - ARG(1);
     } else {
-        if (gauge_dimmed(c)) gauge_dim(c, c->r[10]);
+        if (gauge_dimmed(c)) gauge_dim(c, ARG(6));
         ARG(1) = 0xCF;
     }
-    *H(c->r[10] + 6) = (uint16_t)ARG(1);
-    c->r[10] = *W(ARG(0) + 64) + c->r[11];
+    *H(ARG(6) + 6) = (uint16_t)ARG(1);
+    ARG(6) = *W(ARG(0) + 64) + ARG(7);
     ARG(0) = 0;
-    ARG(1) = c->r[10]; ARG(2) = 0; ARG(3) = right ? 0x11 : 0xF; c->r[8] = 1;
+    ARG(1) = ARG(6); ARG(2) = 0; ARG(3) = right ? 0x11 : 0xF; ARG(4) = 1;
     c->r[31] = right ? 0x08890860u : 0x08890840u; f_0880AEA8(c);
     c->r[31] = *W(c->r[29] + 32);
     c->r[29] += 0x30;
@@ -515,13 +515,13 @@ void f_0880AEA8(Cpu *c);
 
 /* The full-stock blink frame (r8 the frame counter): 0x1D, 0x1E, 0x1F, then 0x1E (r9 left as used). */
 static void stock_blink(Cpu *c) {
-    c->r[9] = (c->r[8] & 3) < 3;
-    if (c->r[9] != 0) {
-        c->r[8] = ((c->r[8] & 3) + 0x1D) & 0xFFFF;
+    ARG(5) = (ARG(4) & 3) < 3;
+    if (ARG(5) != 0) {
+        ARG(4) = ((ARG(4) & 3) + 0x1D) & 0xFFFF;
     } else {
-        c->r[9] = c->r[8];
-        c->r[8] = 0x21;
-        c->r[8] = (c->r[8] - (c->r[9] & 3)) & 0xFFFF;
+        ARG(5) = ARG(4);
+        ARG(4) = 0x21;
+        ARG(4) = (ARG(4) - (ARG(5) & 3)) & 0xFFFF;
     }
 }
 

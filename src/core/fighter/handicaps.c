@@ -369,22 +369,22 @@ SFA_FUNC(088373F4, bar_fill_and_pick_tail) {
     }
     ARG(0) += ARG(0);
     ARG(2) += ARG(0);
-    c->r[9] = c->r[8];
+    ARG(5) = ARG(4);
     ARG(0) = 0x40;
-    for (ARG(1) = 0x20; ARG(1) != 0; ARG(1)--) { *B(c->r[9]) = (uint8_t)ARG(0); c->r[9] += 1; }
+    for (ARG(1) = 0x20; ARG(1) != 0; ARG(1)--) { *B(ARG(5)) = (uint8_t)ARG(0); ARG(5) += 1; }
     ARG(3) = ARG(2) + 1;
     ARG(2) = (uint32_t)S8(ARG(2));
     ARG(0) = ARG(2) - 1;
     if (ARG(2) != 0) {
         ARG(2) = 0;
-        do { *B(c->r[8]) = 0; ARG(0) -= 1; c->r[8] += 1; } while ((int32_t)ARG(0) >= 0);
+        do { *B(ARG(4)) = 0; ARG(0) -= 1; ARG(4) += 1; } while ((int32_t)ARG(0) >= 0);
     }
     ARG(3) = (uint32_t)S8(ARG(3));
     int n = ARG(3) != 0;
     ARG(3) -= 1;
     if (n) {
         ARG(0) = 0x20;
-        do { *B(c->r[8]) = 0x20; ARG(3) -= 1; c->r[8] += 1; } while ((int32_t)ARG(3) >= 0);
+        do { *B(ARG(4)) = 0x20; ARG(3) -= 1; ARG(4) += 1; } while ((int32_t)ARG(3) >= 0);
     }
     call(c, f_08821368, 0x08837490u);
     c->r[18] = (uint32_t)S8((RESULT & 0x1F) + c->r[18] + 6);

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.292.0
+### For players
+- Nothing changes in the game: this version is a clean-up of the game's code, checked frame for frame against the original.
+
+### Technical
+- The readable pass's bar is now strict: a function counts as plain C only when it has no code that copies the PSP's registers or stack frames at all (no `c->r[...]`, none of src/core/frames.h's register steps, no static helper that uses them; tools/progress.py `REGISTER_STEPS`). Main measured 62.49% by this bar (the old bar, at most two `c->r` uses, said 95.22%); this version brings it to 80.36% (11,958 of 14,881). The third-pass block is gone from the progress box (complete under the old measure).
+- Frames dropped where nothing needs them: routines whose only register-level code was the copied PSP frame (frame_x_in / frame_s0_out, enter / leave, frame_ra_in / frame_out, framed_call and the rest) lose it, and their calls become `run_at()` (new in frames.h: the call with the return address the original sets, the routine's own put back after), when the original program shows that no callee reads the saved registers, leaves them changed or touches the caller's frame.
+- Register steps that only a routine itself reads (`set_s` / `get_s` / `set_reg` / `get_reg`) became C variables, and the argument registers past a3 are named `ARG(4..7)`, the answer `RETURN()` / `RESULT`. About 980 static helpers that copied frames were rewritten the same way.
+- The liveness facts behind these checks take indirect calls (jalr) to keep s0 - s8, fp and ra as the PSP's calling convention says: the game's compiled code relies on it.
+- Comments no longer describe frames the code does not keep ("(s0 kept, 0x20 frame)" and the like).
+- src/core/snaptest.c: a bad guest address goes back to the test as if the faulting instruction had called the handler, so Windows' unwinding no longer depends on what the stack held (it stopped the whole run with 0xC00000FF for some routines).
+- The five routines 0.291.0 wraps for the saves are kept as main has them.
+- Checked: every changed routine with the snapshot test against the original (strict mode). The 42 routines that differ only in this build, and the 4 helpers behind them, were put back. Parity 38/38.
+
 ## 0.291.1
 ### For players
 - **Direct3D 12: the intro no longer drops frames and its sound no longer breaks up**, in a window or full screen. The intro shows about 20 new small pictures a frame, and on Direct3D 12 each one cost a separate graphics-memory allocation (or two), so those frames took 15 to 60 ms instead of under 17, and the sound, fed from the same thread, ran dry. Vulkan and OpenGL were not affected. On Dan's RTX 4070 laptop over the first 1,700 frames (windowed, 120 Hz): the longest frame went from 117 ms to 11 ms and the 99th percentile from 19.6 ms to 5.0 ms, and no frame now stays on screen longer than it should (10 before).

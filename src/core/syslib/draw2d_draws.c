@@ -56,7 +56,7 @@ static void textured(gaddr rec, gaddr tex) {
    kind 1 */
 SFA_FUNC(089E1950, draw2d_textured) {
     gaddr in = ARG(0);
-    uint32_t n = ARG(1), blend = ARG(3), effect = c->r[8];   /* read before the calls overwrite them */
+    uint32_t n = ARG(1), blend = ARG(3), effect = ARG(4);   /* read before the calls overwrite them */
     gaddr tex = TEXTURES + ARG(2) * 24u;
     gaddr rec = arena(c, 0x1C), out = arena(c, n << 4);
     *W(rec) = out;
@@ -177,7 +177,7 @@ SFA_FUNC(089E44EC, frame_list_enter) {
    its four corners from the frame's pool, the blend the kind names, entered under the depth. Nothing
    without a texture. */
 SFA_FUNC(089E4F94, strip_256x32_draw) {
-    uint32_t depth = ARG(0), x = ARG(1), y = ARG(2), tex = ARG(3), kind = c->r[8];
+    uint32_t depth = ARG(0), x = ARG(1), y = ARG(2), tex = ARG(3), kind = ARG(4);
     if (tex == 0) return;
     ARG(0) = 0x1C; f_089E40C0(c);
     gaddr rec = RESULT;
@@ -530,11 +530,9 @@ void f_089E1F78(Cpu *c);
 
 /* (holder): the held texture freed (0x089E06BC) and 0 returned. */
 SFA_FUNC(089E11E4, free_held_texture) {
-    frame_ra_in(c);
     ARG(0) = *W(ARG(0));
-    call(c, f_089E06BC, 0x089E11F4u);
+    run_at(c, f_089E06BC, 0x089E11F4u);
     RETURN(0);
-    frame_out(c);
 }
 
 /* (tail): the records entered (0x089E1F78), then the shared end 0x089E1D2C. */
@@ -565,9 +563,9 @@ static void record_texture_bind(Cpu *c, uint32_t rec, uint32_t format, uint32_t 
     *B(TEX_LAST_FORMAT) = *B(rec + 24);
     ARG(0) = *W(0x08AD7EB8u + ((uint32_t)*B(rec + 25) << 2));
     ARG(1) = 0; ARG(2) = 0xFF; ARG(3) = 0;
-    c->r[31] = ra; f_089E89EC(c);
+    run_at(c, f_089E89EC, ra);
     ARG(0) = mode; ARG(1) = *W(rec + 4);
-    c->r[31] = ra + 0xC; f_089E8A28(c);
+    run_at(c, f_089E8A28, ra + 0xC);
 }
 
 /* The end of the textured record draw (s0 the record): the state 4 on or off by +12, the +16
@@ -579,7 +577,7 @@ static void textured_end(Cpu *c) {
     else { f_089E7E8C(c); }
     ARG(2) = *W(rec + 16);
     c->r[16] = *W(rec);
-    ARG(0) = 4; ARG(1) = 0x0080011Eu; ARG(3) = 0; c->r[8] = c->r[16];
+    ARG(0) = 4; ARG(1) = 0x0080011Eu; ARG(3) = 0; ARG(4) = c->r[16];
     f_089E8010(c);
     c->r[16] = *W(c->r[29] + 32);
     c->r[31] = *W(c->r[29] + 36);
@@ -597,7 +595,7 @@ static void flagged_end(Cpu *c) {
     uint32_t strip = *W(rec + 12) & 0x20;
     ARG(2) = *W(rec + 16);
     c->r[16] = *W(rec);
-    ARG(0) = strip ? 5 : 2; ARG(1) = c->r[17]; ARG(3) = 0; c->r[8] = c->r[16];
+    ARG(0) = strip ? 5 : 2; ARG(1) = c->r[17]; ARG(3) = 0; ARG(4) = c->r[16];
     c->r[31] = strip ? 0x089E5510u : 0x089E552Cu; f_089E8010(c);
     c->r[16] = *W(c->r[29] + 32);
     c->r[17] = *W(c->r[29] + 36);

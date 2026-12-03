@@ -37,11 +37,11 @@ static void menu_row(Cpu *c, int id, int text_n) {
     gaddr text = *W(ROW_TEXTS + (uint32_t)text_n * 4u);
     if ((int8_t)*B(NET + 46) != id) { CALL5(f_0880A6CC, text, 1, 0x20, number, 0xA); return; }
     CALL5(f_0880A6CC, text, 1, 0x20, number, 0xB);
-    c->r[9] = 0xE;                                       /* the sixth argument */
+    ARG(5) = 0xE;                                       /* the sixth argument */
     CALL5(f_088D6D74, 0x1E, number, 0x140, 0x12, rt_widescreen ? BAR_X_WIDE : BAR_X);
 }
 
-static void row(Cpu *c, int id, int text_n) { c->r[29] -= 0x30; menu_row(c, id, text_n); c->r[29] += 0x30; }
+static void row(Cpu *c, int id, int text_n) { menu_row(c, id, text_n); }
 
 SFA_FUNC(088EC074, net_menu_row_0) { row(c, 1, 0); }
 SFA_FUNC(088EC11C, net_menu_row_1) { row(c, 2, 1); }
@@ -171,7 +171,7 @@ SFA_FUNC(088ECD14, net_status_text) {
     } else if (status == 129) text = STATUS_129;
     else if (status == 130) text = STATUS_130;
     if (text == 0) return;
-    ARG(0) = text; ARG(1) = 1; ARG(2) = 0xC0; ARG(3) = y; c->r[8] = 0xB;
+    ARG(0) = text; ARG(1) = 1; ARG(2) = 0xC0; ARG(3) = y; ARG(4) = 0xB;
     f_0880A6CC(c);
 }
 
@@ -366,7 +366,7 @@ static uint32_t net_menu_byte(uint32_t k) { return *B(ROW_NUMBERS + (uint32_t)S8
 
 /* A text request for the network menu: the string, kind 1 at y 0xC0, the row's byte, colour 11. */
 static void net_text(Cpu *c, gaddr str, uint32_t b) {
-    ARG(0) = str; ARG(1) = 1; ARG(2) = 0xC0; ARG(3) = b; c->r[8] = 0xB;
+    ARG(0) = str; ARG(1) = 1; ARG(2) = 0xC0; ARG(3) = b; ARG(4) = 0xB;
     f_0880A6CC(c);
 }
 
@@ -428,7 +428,7 @@ SFA_FUNC(088EB8F8, net_menu_head) {
         static const uint16_t xy[3][2] = { { 0x90, 0x60 }, { 0x90, 0x70 }, { 0x70, 0x80 } };
         ARG(0) = *W(0x08A3F698u + row * 4);
         ARG(1) = 2; ARG(2) = xy[row][0]; ARG(3) = xy[row][1];
-        c->r[8] = on == (int32_t)row ? 0xB : 0xA;
+        ARG(4) = on == (int32_t)row ? 0xB : 0xA;
         f_0880A6CC(c);
     }
     ARG(0) = 3;
@@ -444,7 +444,7 @@ void f_088EB790(Cpu *c);
    with (1, 0xC0, a1, 11). */
 static void tail_text(Cpu *c, gaddr text, uint32_t back) {
     ARG(3) = ARG(1);
-    ARG(0) = text; ARG(1) = 1; ARG(2) = 0xC0; c->r[8] = 11;
+    ARG(0) = text; ARG(1) = 1; ARG(2) = 0xC0; ARG(4) = 11;
     c->r[31] = back; f_0880A6CC(c);
     c->r[31] = *W(c->r[29] + 32);
     c->r[29] += 0x30;
@@ -466,12 +466,11 @@ SFA_FUNC(088D58F4, rec_42_is_2_or_3) {
 
 /* (obj): its +129 becomes 1 when 0x088EB790 (0) answers no (0x20 frame, s0 the object). */
 SFA_FUNC(088EB898, mark_129_unless_eb790) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(0) = 0;
-    call(c, f_088EB790, 0x088EB8B0u);
+    run_at(c, f_088EB790, 0x088EB8B0u);
     ARG(0) = 1;
     if (RESULT == 0) *B(o + 129) = 1;
-    frame_s0_out(c);
 }
 
 
@@ -482,15 +481,14 @@ void f_088E3FD0(Cpu *c);
 /* (obj): 0x08821424 when 0x088E3FD0 answers 1 and the half-word at 0x08E75916 is 1 (0x20 frame,
    s0). */
 SFA_FUNC(088ED6D4, end_if_e3fd0_and_5916) {
-    gaddr o = frame_x_in(c);
-    call(c, f_088E3FD0, 0x088ED6E8u);
+    gaddr o = ARG(0);
+    run_at(c, f_088E3FD0, 0x088ED6E8u);
     ARG(0) = 1;
     ARG(1) = 0x08E70000u;
     if (RESULT == 1) {
         ARG(1) = *H(0x08E75910u + 6);
-        if (ARG(1) == 1) { ARG(0) = o; call(c, f_08821424, 0x088ED70Cu); }
+        if (ARG(1) == 1) { ARG(0) = o; run_at(c, f_08821424, 0x088ED70Cu); }
     }
-    frame_s0_out(c);
 }
 
 
@@ -499,24 +497,20 @@ void f_0882196C(Cpu *c);
 
 /* (obj): unless its +6 is 1, 0x0882196C (obj, the picture at `pic`) and +6 = 1; +1 = 1 either way (s0,
  * s1 kept, 0x20 frame). Two copies. */
-static void picture_once(Cpu *c, uint32_t pic, uint32_t back) {
-    c->r[29] -= 0x20;
+static void picture_once(Cpu *c, uint32_t pic, uint32_t back) { uint32_t s0, s1;
     ARG(1) = *B(ARG(0) + 6);
-    *W(c->r[29] + 20) = c->r[17];
     ARG(2) = 1;
-    c->r[17] = 1;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 24) = c->r[31];
-    c->r[16] = ARG(0);
+    s1 = 1;
+    s0 = ARG(0);
     if (ARG(1) != ARG(2)) {
         ARG(0) = 0x08A3F740u;
         ARG(1) = *W(pic);
-        ARG(0) = c->r[16];
-        c->r[31] = back; f_0882196C(c);
-        *B(c->r[16] + 6) = (uint8_t)c->r[17];
+        ARG(0) = s0;
+        run_at(c, f_0882196C, back);
+        *B(s0 + 6) = (uint8_t)s1;
     }
-    *B(c->r[16] + 1) = (uint8_t)c->r[17];
-    tail_s0_s1(c);
+    *B(s0 + 1) = (uint8_t)s1;
+
 }
 
 SFA_FUNC(088ECA54, picture_once_f750) { picture_once(c, 0x08A3F750u, 0x088ECA8Cu); }
@@ -552,7 +546,6 @@ SFA_FUNC(088EB960, tail_a6cc_by_46_b790) {
 /* The byte at 0x08A3F7A2 = 0x34 + the byte at 0x09523A89; 0x0880A6CC (0x08A3F7A2, 1, 0xC0, the +9 of the
  * 11-byte entry for the byte at 0x095239AF in the table at 0x08A3EA34, 0xB) (0x30 frame). */
 SFA_FUNC(088ED0E0, text_by_39af_a6cc) {
-    frame_ra_in_at(c, 0x30, 32);
     ARG(0) = 0x09523980u;
     ARG(1) = (uint32_t)S8(ARG(0) + 47);
     ARG(2) = ARG(1) << 3;
@@ -569,8 +562,7 @@ SFA_FUNC(088ED0E0, text_by_39af_a6cc) {
     ARG(0) = 0x08A3F7A2u;
     ARG(1) = 1;
     ARG(2) = 0xC0;
-    ARG(4) = 0xB; call(c, f_0880A6CC, 0x088ED138u);
-    frame_out_at(c, 0x30, 32);
+    ARG(4) = 0xB; run_at(c, f_0880A6CC, 0x088ED138u);
 }
 
 
@@ -690,7 +682,6 @@ void f_0880A6CC(Cpu *c);
 /* (): 0x0880A6CC (0x08A0161C, or 0x08A01620 when the byte at 0x08B03F8E is clear, 1, 0xC0, the first
  * byte of the 11-byte record for 0x095239AF at 0x08A3EA34, 0xB) (0x30 frame). */
 SFA_FUNC(088ECF24, draw_label_by_3f8e) {
-    frame_ra_in_at(c, 0x30, 32);
     ARG(0) = 0x09523980u;
     ARG(0) = (uint32_t)S8(ARG(0) + 47);
     ARG(1) = ARG(0) << 3;
@@ -706,10 +697,9 @@ SFA_FUNC(088ECF24, draw_label_by_3f8e) {
     int clear = ARG(1) == 0;
     ARG(1) = 1;
     ARG(2) = 0xC0;
-    c->r[8] = 0xB;
+    ARG(4) = 0xB;
     ARG(0) = clear ? 0x08A01620u : 0x08A0161Cu;
-    call(c, f_0880A6CC, clear ? 0x088ECFACu : 0x088ECF84u);
-    frame_out_at(c, 0x30, 32);
+    run_at(c, f_0880A6CC, clear ? 0x088ECFACu : 0x088ECF84u);
 }
 
 
@@ -720,7 +710,6 @@ void f_0880AEA8(Cpu *c);
  * (0xC0, 0x64), +86 = 0x12, +148 = 3, +169 = 1, then 0x0880AEA8 (0, the word at 0x092D9E48, 0, 0, 1)
  * (0x30 frame). */
 SFA_FUNC(088ED63C, start_label_ed_aea8) {
-    frame_ra_in_at(c, 0x30, 32);
     ARG(1) = *B(ARG(0) + 4);
     *B(ARG(0) + 9) = 0;
     ARG(1) += 1;
@@ -751,8 +740,7 @@ SFA_FUNC(088ED63C, start_label_ed_aea8) {
     ARG(0) = 0;
     ARG(2) = 0;
     ARG(3) = 0;
-    ARG(4) = 1; call(c, f_0880AEA8, 0x088ED6C8u);
-    frame_out_at(c, 0x30, 32);
+    ARG(4) = 1; run_at(c, f_0880AEA8, 0x088ED6C8u);
 }
 
 
@@ -809,12 +797,9 @@ void f_088EB790(Cpu *c);
  * +w1 at (x1, 0x70) for 1), the one at +46 of 0x09523980 lit (layer 0xB), drawn by 0x0880A6CC for its
  * choice +92 (0 or 1); then with 0x088EB790 (n) clear +129 = 1 and +93 cleared (s0 kept, 0x30 frame). */
 static void draw_choice_f698_at(Cpu *c, uint32_t w0, uint32_t x0, uint32_t w1, uint32_t x1, uint32_t n,
-                                const uint32_t *b) {
-    c->r[29] -= 0x30;
-    *W(c->r[29] + 32) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(1) = *B(c->r[16] + 92);
-    *W(c->r[29] + 36) = c->r[31];
+                                const uint32_t *b) { uint32_t s0;
+    s0 = ARG(0);
+    ARG(1) = *B(s0 + 92);
     ARG(0) = 0x09523980u;
     if (ARG(1) == 0) {
         ARG(1) = (uint32_t)S8(ARG(0) + 46);
@@ -823,7 +808,7 @@ static void draw_choice_f698_at(Cpu *c, uint32_t w0, uint32_t x0, uint32_t w1, u
         ARG(1) = 2;
         ARG(2) = x0;
         ARG(3) = 0x60;
-        ARG(4) = lit ? 0xB : 0xA; c->r[31] = lit ? b[0] : b[1]; f_0880A6CC(c);
+        ARG(4) = lit ? 0xB : 0xA; run_at(c, f_0880A6CC, lit ? b[0] : b[1]);
     } else {
         ARG(2) = 1;
         if (ARG(1) == ARG(2)) {
@@ -833,19 +818,16 @@ static void draw_choice_f698_at(Cpu *c, uint32_t w0, uint32_t x0, uint32_t w1, u
             ARG(1) = 2;
             ARG(2) = x1;
             ARG(3) = 0x70;
-            ARG(4) = choice_colour(ARG(0), lit ? 0xB : 0xA); c->r[31] = lit ? b[2] : b[3]; f_0880A6CC(c);
+            ARG(4) = choice_colour(ARG(0), lit ? 0xB : 0xA); run_at(c, f_0880A6CC, lit ? b[2] : b[3]);
         }
     }
-    ARG(0) = n; c->r[31] = b[4]; f_088EB790(c);
+    ARG(0) = n; run_at(c, f_088EB790, b[4]);
     int keep = RESULT != 0;
     ARG(0) = 1;
     if (!keep) {
-        *B(c->r[16] + 129) = 1;
-        *B(c->r[16] + 93) = 0;
+        *B(s0 + 129) = 1;
+        *B(s0 + 93) = 0;
     }
-    c->r[16] = *W(c->r[29] + 32);
-    c->r[31] = *W(c->r[29] + 36);
-    c->r[29] += 0x30;
 }
 
 /* (menu): the choices +12 at (0xA0, 0x60) and +16 at (0x98, 0x70), with 0x088EB790 (4). */
@@ -871,27 +853,25 @@ void f_089F31AC(Cpu *c);
 /* The 0x08A3F798 message from the 0x08A015C0 text with 0x088DD124 + 1 (through 0x088E4988 when
  * 0x088D59F4 (0x09523980) is set), drawn at (1, 0x78, 4, 0xB). */
 SFA_FUNC(088EC9B8, draw_count_msg) {
-    frame_open(c, 0x30, 32, 2, 40);
     ARG(0) = 0x09520000u;
-    ARG(0) += 0x3980; call(c, f_088D59F4, 0x088EC9D4u);
-    gaddr s1 = set_s(c, 1, 0x08A3F798u);
-    gaddr s0 = set_s(c, 0, 0x08A015C0u);
+    ARG(0) += 0x3980; run_at(c, f_088D59F4, 0x088EC9D4u);
+    gaddr s1 = 0x08A3F798u;
+    gaddr s0 = 0x08A015C0u;
     if (RESULT != 0) {
-        call(c, f_088DD124, 0x088EC9F0u);
-        ARG(0) = RESULT; call(c, f_088E4988, 0x088EC9F8u);
+        run_at(c, f_088DD124, 0x088EC9F0u);
+        ARG(0) = RESULT; run_at(c, f_088E4988, 0x088EC9F8u);
         ARG(2) = RESULT + 1;
         ARG(0) = s1;
-        ARG(1) = s0; call(c, f_089F31AC, 0x088ECA08u);
+        ARG(1) = s0; run_at(c, f_089F31AC, 0x088ECA08u);
     } else {
-        call(c, f_088DD124, 0x088ECA18u);
+        run_at(c, f_088DD124, 0x088ECA18u);
         ARG(2) = RESULT + 1;
         ARG(0) = s1;
-        ARG(1) = s0; call(c, f_089F31AC, 0x088ECA28u);
+        ARG(1) = s0; run_at(c, f_089F31AC, 0x088ECA28u);
     }
     ARG(0) = s1;
-    ARG(1) = 1; ARG(2) = 0x78; ARG(3) = 4; c->r[8] = 0xB;
-    call(c, f_0880A6CC, 0x088ECA40u);
-    frame_close(c, 0x30, 32, 2, 40);
+    ARG(1) = 1; ARG(2) = 0x78; ARG(3) = 4; ARG(4) = 0xB;
+    run_at(c, f_0880A6CC, 0x088ECA40u);
 }
 
 

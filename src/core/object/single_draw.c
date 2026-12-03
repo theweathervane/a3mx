@@ -53,7 +53,7 @@ static void slot_picture(Cpu *c, gaddr ds, gaddr obj, gaddr slot) {
     *W(ds + DS_DEPTH) = 7;
     *B(ds + DS_EFFECT) = 0;
     *B(ds + DS_SCALED) = 0;
-    ARG(0) = ds; ARG(1) = 0; ARG(2) = picture; ARG(3) = list; c->r[8] = 1;
+    ARG(0) = ds; ARG(1) = 0; ARG(2) = picture; ARG(3) = list; ARG(4) = 1;
     f_0880E150(c);
 }
 

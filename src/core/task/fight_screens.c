@@ -692,7 +692,6 @@ SFA_FUNC(08827080, count_20_then_next_step) {
 /* (obj): the round state's (0x092E1228) +36 cleared when it is -1, the object's +1 = 1, then
    0x0882E264 (0) (0x20 frame). */
 SFA_FUNC(0882E228, round_36_reset_then_2e264) {
-    frame_ra_in(c);
     ARG(1) = 0x092E1228u;
     ARG(3) = (uint32_t)S8(0x092E1228u + 36);
     ARG(2) = 0xFFFFFFFFu;
@@ -700,8 +699,7 @@ SFA_FUNC(0882E228, round_36_reset_then_2e264) {
     ARG(1) = 1;
     *B(ARG(0) + 1) = 1;
     ARG(0) = 0;
-    call(c, f_0882E264, 0x0882E258u);
-    frame_out(c);
+    run_at(c, f_0882E264, 0x0882E258u);
 }
 
 
@@ -860,27 +858,20 @@ void f_088386B0(Cpu *c);
  * pad's flags clear, pages +2 2 and +4 5 and the halves +6..+22 cleared (s0..s3 and ra kept at +16,
  * 0x30 frame). */
 SFA_FUNC(08837CC4, mode_side_reset) {
-    frame_alloc(c, 0x30);
-    frame_keep_s(c, 16, 0);
-    gaddr s0 = set_s(c, 0, ARG(1));
-    frame_keep_s(c, 20, 1);
-    frame_keep_s(c, 24, 2);
-    frame_keep_s(c, 28, 3);
-    frame_keep_ra(c, 32);
-    gaddr s1 = set_s(c, 1, ARG(0));
-    call(c, f_088386B0, 0x08837CE8u);
+    gaddr s0 = ARG(1);
+    gaddr s1 = ARG(0);
+    run_at(c, f_088386B0, 0x08837CE8u);
     ARG(0) = (uint32_t)S8(s1 + 53);
     ARG(1) = ARG(0) & 1;
-    gaddr s2 = set_s(c, 2, ARG(1) ? 0x092E3EA0u : 0x092E4338u);
+    gaddr s2 = ARG(1) ? 0x092E3EA0u : 0x092E4338u;
     *B(s1 + 41) = (uint8_t)ARG(0);
     *B(s1 + 57) = (uint8_t)ARG(0);
-    set_s(c, 3, 1);
     static const uint16_t clear[] = { 412, 432, 413, 431, 428, 385, 430, 356, 451, 374, 373 };
     for (unsigned k = 0; k < sizeof clear / sizeof clear[0]; k++) *B(s2 + clear[k]) = 0;
     *B(s2 + 407) = 1;
     *H(s2 + 426) = 0;
     *B(s2 + 336) = 2;
-    ARG(0) = s2; call(c, f_08822AEC, 0x08837D60u);
+    ARG(0) = s2; run_at(c, f_08822AEC, 0x08837D60u);
     *W(s2 + 388) = 0;
     *B(s1 + 58) = 1;
     *B(s0 + 67) = 0;
@@ -897,12 +888,6 @@ SFA_FUNC(08837CC4, mode_side_reset) {
     *H(s1 + 4) = 5;
     for (int k = 6; k <= 22; k += 2) *H(s1 + k) = 0;
     ARG(0) = 2; ARG(1) = 5;
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_s(c, 24, 2);
-    frame_take_s(c, 28, 3);
-    frame_take_ra(c, 32);
-    frame_free(c, 0x30);
 }
 
 
@@ -916,13 +901,13 @@ void f_088325DC(Cpu *c);
 void f_0883BC3C(Cpu *c);
 
 /* (): back to the mode menu (0x088325DC). */
-SFA_FUNC(08833044, to_mode_menu) { framed_call(c, 0x20, 16, f_088325DC, 0x08833054u); }
+SFA_FUNC(08833044, to_mode_menu) { run_at(c, f_088325DC, 0x08833054u); }
 
 /* (): the fight screen's four steps (0x0882B5FC). */
-SFA_FUNC(08837DE0, fight_screen_steps) { framed_call(c, 0x20, 16, f_0882B5FC, 0x08837DF0u); }
+SFA_FUNC(08837DE0, fight_screen_steps) { run_at(c, f_0882B5FC, 0x08837DF0u); }
 
 /* (): 0x0883BC3C's step by 6. */
-SFA_FUNC(08838628, step_by_6) { framed_call(c, 0x20, 16, f_0883BC3C, 0x08838638u); }
+SFA_FUNC(08838628, step_by_6) { run_at(c, f_0883BC3C, 0x08838638u); }
 
 /* (_, team): the team's pick counted on (+20) and the member picked (0x0882F794). */
 SFA_FUNC(0882FE94, team_pick_next) {
@@ -936,11 +921,9 @@ SFA_FUNC(0882FE94, team_pick_next) {
 
 /* (): the fight screen's seventh step, then the select portraits and slots 29..13 freed. */
 SFA_FUNC(08837E4C, fight_screen_leave) {
-    frame_ra_in(c);
-    call(c, f_08828F60, 0x08837E5Cu);
-    call(c, f_08814320, 0x08837E64u);
-    call(c, f_08814574, 0x08837E6Cu);
-    frame_out(c);
+    run_at(c, f_08828F60, 0x08837E5Cu);
+    run_at(c, f_08814320, 0x08837E64u);
+    run_at(c, f_08814574, 0x08837E6Cu);
 }
 
 
@@ -951,37 +934,21 @@ void f_08826EC4(Cpu *c);
 void f_088325DC(Cpu *c);
 
 /* A sound (a0) played (0x08809BE4), then fn (a0, a1) with the caller's two arguments. */
-static void sound_then(Cpu *c, uint32_t snd, uint32_t b1, void (*fn)(Cpu *), uint32_t b2) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[17];
-    c->r[16] = ARG(0);
-    c->r[17] = ARG(1);
-    *W(c->r[29] + 24) = c->r[31];
-    ARG(0) = snd; c->r[31] = b1; f_08809BE4(c);
-    ARG(0) = c->r[16]; ARG(1) = c->r[17];
-    c->r[31] = b2; fn(c);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[31] = *W(c->r[29] + 24);
-    c->r[29] += 0x20;
+static void sound_then(Cpu *c, uint32_t snd, uint32_t b1, void (*fn)(Cpu *), uint32_t b2) { uint32_t s0, s1;
+    s0 = ARG(0);
+    s1 = ARG(1);
+    ARG(0) = snd; run_at(c, f_08809BE4, b1);
+    ARG(0) = s0; ARG(1) = s1;
+    run_at(c, fn, b2);
 }
 
 /* fn () then back to the mode menu with the caller's two arguments. */
-static void free_then_menu(Cpu *c, void (*fn)(Cpu *), uint32_t b1, uint32_t b2) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(1);
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 24) = c->r[31];
-    c->r[17] = ARG(0);
-    c->r[31] = b1; fn(c);
-    ARG(0) = c->r[17]; ARG(1) = c->r[16];
-    c->r[31] = b2; f_088325DC(c);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[31] = *W(c->r[29] + 24);
-    c->r[29] += 0x20;
+static void free_then_menu(Cpu *c, void (*fn)(Cpu *), uint32_t b1, uint32_t b2) { uint32_t s0, s1;
+    s0 = ARG(1);
+    s1 = ARG(0);
+    run_at(c, fn, b1);
+    ARG(0) = s1; ARG(1) = s0;
+    run_at(c, f_088325DC, b2);
 }
 
 /* (a, b): sound 0x78, then 0x08826EC4 (a, b). */
@@ -1018,7 +985,6 @@ SFA_FUNC(08896338, mode_leave_tail) {
 /* (_, team, fighter): for a fighter not in play (+373 clear) the team's pick (+20) counted on and
  * 0x0882F630 (team, team). */
 SFA_FUNC(0882FE50, team_pick_if_out) {
-    frame_ra_in(c);
     ARG(3) = ARG(1);
     ARG(2) = (uint32_t)S8(ARG(2) + 373);
     ARG(1) = ARG(0);
@@ -1030,9 +996,8 @@ SFA_FUNC(0882FE50, team_pick_if_out) {
         ARG(1) = ARG(3) + 1;
         *H(ARG(2) + 20) = (uint16_t)ARG(1);
         ARG(1) = ARG(2);
-        call(c, f_0882F630, 0x0882FE88u);
+        run_at(c, f_0882F630, 0x0882FE88u);
     }
-    frame_out(c);
 }
 
 /* (game, state): 0x08833060 (game, state) in the confirm form (0x088D5E44), else 0x088938C8 (game). */
@@ -1103,14 +1068,13 @@ void f_08887AFC(Cpu *c);
  * page (+2) steps on with +4 / +6 cleared and 0x08821F9C; then the 0x089FE2BC message (0x88, 5),
  * the shared passes and the end of frame. */
 SFA_FUNC(08832F78, intro_page_step) {
-    frame_ra_in_at(c, 0x30, 32);
     ARG(1) = *H(ARG(0) + 6);
     int started = ARG(1) != 0;
     ARG(1) += 1;
     if (!started) {
         *H(ARG(0) + 6) = (uint16_t)ARG(1);
-        call(c, f_0880AA74, 0x08832F94u);
-        ARG(0) = 0x134; call(c, f_0887C6E4, 0x08832F9Cu);
+        run_at(c, f_0880AA74, 0x08832F94u);
+        ARG(0) = 0x134; run_at(c, f_0887C6E4, 0x08832F9Cu);
     } else {
         ARG(1) = (uint32_t)S8(ARG(0) + 93);
         if (ARG(1) == 0) {
@@ -1119,15 +1083,14 @@ SFA_FUNC(08832F78, intro_page_step) {
             ARG(1) += 1;
             *H(ARG(0) + 2) = (uint16_t)ARG(1);
             *H(ARG(0) + 6) = 0;
-            call(c, f_08821F9C, 0x08832FC8u);
+            run_at(c, f_08821F9C, 0x08832FC8u);
         }
     }
-    ARG(1) = 2; ARG(2) = 0x88; ARG(3) = 5; c->r[8] = 0xB;
-    ARG(0) = 0x089FE2BCu; call(c, f_0880A6CC, 0x08832FE4u);
-    call(c, f_08837690, 0x08832FECu);
-    call(c, f_08887AFC, 0x08832FF4u);
-    call(c, f_0880B6CC, 0x08832FFCu);
-    frame_out_at(c, 0x30, 32);
+    ARG(1) = 2; ARG(2) = 0x88; ARG(3) = 5; ARG(4) = 0xB;
+    ARG(0) = 0x089FE2BCu; run_at(c, f_0880A6CC, 0x08832FE4u);
+    run_at(c, f_08837690, 0x08832FECu);
+    run_at(c, f_08887AFC, 0x08832FF4u);
+    run_at(c, f_0880B6CC, 0x08832FFCu);
 }
 
 
@@ -1148,13 +1111,13 @@ SFA_FUNC(08827140, side_ready_page) {
     if (ARG(3) == 0) { call(c, f_08826EC4, 0x08827164u); }
     else {
         ARG(3) = *H(ARG(0) + 8);
-        c->r[8] = 1;
+        ARG(4) = 1;
         ARG(3) += 1;
         *H(ARG(0) + 8) = (uint16_t)ARG(3);
         *B(ARG(1) + 15) = 0;
         *B(ARG(0) + 43) = 0;
         *B(ARG(0) + 72) = 0;
-        *B(ARG(1) + 66) = (uint8_t)c->r[8];
+        *B(ARG(1) + 66) = (uint8_t)ARG(4);
         ARG(2) = *W(ARG(2) + 940);
         ARG(2) = *W(ARG(2) + 12);
         if (ARG(2) != 0) {
@@ -1322,7 +1285,7 @@ tail:
     ARG(1) = 2;
     ARG(2) = 0x88;
     ARG(3) = 5;
-    c->r[8] = 0xB;
+    ARG(4) = 0xB;
     ARG(0) = 0x089FE2BCu; call(c, f_0880A6CC, 0x08832F44u);
     call(c, f_08837690, 0x08832F4Cu);
     call(c, f_08887AFC, 0x08832F54u);
@@ -1348,9 +1311,9 @@ void f_08838264(Cpu *c);
 void f_08839098(Cpu *c);
 void f_08839BE4(Cpu *c);
 
-static void t_call0(Cpu *c, void (*fn)(Cpu *), uint32_t back) { c->r[31] = back; fn(c); }
+static void t_call0(Cpu *c, void (*fn)(Cpu *), uint32_t back) { run_at(c, fn, back); }
 static void t_call2(Cpu *c, uint32_t a, uint32_t b, void (*fn)(Cpu *), uint32_t back) {
-    ARG(0) = a; ARG(1) = b; c->r[31] = back; fn(c);
+    ARG(0) = a; ARG(1) = b; run_at(c, fn, back);
 }
 
 /* Tail of a round start (s0 the round data d, s1 the round r): 0x08838264 (r, d), 0x08825C08 /
@@ -1697,7 +1660,7 @@ static void round_start_run(Cpu *c, int entry) {
     {
         const uint32_t T = 0x09517A78u;
         ARG(3) = (uint32_t)S8(T + 906);
-        c->r[8] = 0x3B;
+        ARG(4) = 0x3B;
         *B(f + 9) = (uint8_t)ARG(3);
         *B(f + 10) = 0x3B;
         ARG(2) = (uint32_t)S8(T + 904);
@@ -1938,12 +1901,12 @@ static void enter2(Cpu *c, gaddr o, gaddr a1, uint32_t sv[3]) {
 static void leave2(Cpu *c, const uint32_t sv[3]) { c->r[16] = sv[0]; c->r[17] = sv[1]; c->r[31] = sv[2]; c->r[29] += 0x20; }
 
 static void call_oa(Cpu *c, gaddr o, gaddr a1, void (*fn)(Cpu *), uint32_t back) {
-    ARG(0) = o; ARG(1) = a1; c->r[31] = back; fn(c);
+    ARG(0) = o; ARG(1) = a1; run_at(c, fn, back);
 }
 
 /* the screen moves on once 0x088858D8 (0, 0xD) allows: 0x092E510A = 1, +10 on, +43 = 1, +72 / +40 = -1 */
 static void screen_leave_d(Cpu *c, gaddr o, uint32_t back) {
-    ARG(0) = 0; ARG(1) = 0xD; c->r[31] = back; f_088858D8(c);
+    ARG(0) = 0; ARG(1) = 0xD; run_at(c, f_088858D8, back);
     if (RESULT != 0) {
         *B(0x092E510Au) = 1;
         *H(o + 10) = (uint16_t)(*H(o + 10) + 1);

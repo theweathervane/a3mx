@@ -539,12 +539,12 @@ SFA_FUNC(089F7F94, malloc_pair_return) {
 
 void f_089F7C10(Cpu *c);
 
-static void t_call0(Cpu *c, void (*fn)(Cpu *), uint32_t back) { c->r[31] = back; fn(c); }
+static void t_call0(Cpu *c, void (*fn)(Cpu *), uint32_t back) { run_at(c, fn, back); }
 
 /* Tail of malloc (t3 the chunk, v0 its size): the next chunk's in-use bit set, the chunk taken
  * off its bin list, the lock released and its memory returned. */
 SFA_FUNC(089F7194, malloc_take_chunk) {
-    uint32_t p = c->r[11];
+    uint32_t p = ARG(7);
     *W(c->r[29] + 20) = p;
     *W(p + RESULT + 4) |= 1;
     uint32_t bk = *W(p + 12), fd = *W(p + 8);
@@ -574,11 +574,9 @@ void f_089F7B80(Cpu *c);
 
 /* (): 0x089F7B80 on the reent at 0x08AD84DC. */
 SFA_FUNC(089F7BB4, memalign_default) {
-    frame_ra_in(c);
     ARG(0) = 0x08AE0000u;
     ARG(0) = *W(0x08AD84DCu);
-    call(c, f_089F7B80, 0x089F7BC8u);
-    frame_out(c);
+    run_at(c, f_089F7B80, 0x089F7BC8u);
 }
 
 
@@ -682,12 +680,10 @@ void f_089F7938(Cpu *c);
 
 /* (category, name): the locale set (0x089F7938) on the library's own state 0x08AD84DC. */
 SFA_FUNC(089F7B8C, setlocale_global) {
-    frame_ra_in(c);
     ARG(2) = ARG(1);
     ARG(1) = ARG(0);
     ARG(0) = *W(0x08AD84DCu);
-    call(c, f_089F7938, 0x089F7BA8u);
-    frame_out(c);
+    run_at(c, f_089F7938, 0x089F7BA8u);
 }
 
 
@@ -846,28 +842,28 @@ static void fmod_run(Cpu *c, int entry) {
     c->r[13] = *W(c->r[29] + 4);
     *W(c->r[29] + 12) = ARG(3);
     *W(c->r[29] + 8) = ARG(2);
-    c->r[10] = *W(c->r[29]);
+    ARG(6) = *W(c->r[29]);
     c->r[14] = *W(c->r[29] + 12);
-    c->r[8] = 0x7FFFFFFFu;
-    c->r[11] = *W(c->r[29] + 8);
+    ARG(4) = 0x7FFFFFFFu;
+    ARG(7) = *W(c->r[29] + 8);
     c->r[12] = c->r[13] & 0x80000000u;        /* sx */
-    c->r[14] &= c->r[8];                      /* hy = |hy| */
+    c->r[14] &= ARG(4);                      /* hy = |hy| */
     c->r[13] ^= c->r[12];                     /* hx = |hx| */
     c->r[3] = ARG(1);
-    c->r[15] = c->r[14] | c->r[11];
-    c->r[9] = ARG(3);
+    c->r[15] = c->r[14] | ARG(7);
+    ARG(5) = ARG(3);
     RETURN(ARG(0));
     *W(c->r[29] + 32) = c->r[31];
-    c->r[8] = ARG(2);
+    ARG(4) = ARG(2);
     /* y 0, x not finite, or y NaN: (x * y) / (x * y) */
     if (c->r[15] == 0) goto invalid;
     ARG(0) = (int32_t)c->r[13] < 0x7FF00000;
     {
         int bad = ARG(0) == 0;
-        ARG(0) = 0 - c->r[11];
+        ARG(0) = 0 - ARG(7);
         if (bad) goto invalid;
     }
-    ARG(0) = ((c->r[11] | ARG(0)) >> 31) | c->r[14];
+    ARG(0) = ((ARG(7) | ARG(0)) >> 31) | c->r[14];
     ARG(1) = 0x7FF00000u;
     ARG(0) = ARG(1) < ARG(0);
     {
@@ -883,11 +879,11 @@ static void fmod_run(Cpu *c, int entry) {
     }
     {
         int smaller = ARG(0) != 0;
-        ARG(0) = c->r[10] < c->r[11];
+        ARG(0) = ARG(6) < ARG(7);
         if (smaller || ARG(0) != 0) goto out;      /* |x| < |y|: x */
     }
     {
-        int same = c->r[10] == c->r[11];
+        int same = ARG(6) == ARG(7);
         ARG(0) = c->r[12] >> 31;
         if (same) { fmod_zero(c); goto out; }      /* |x| == |y| */
     }
@@ -901,7 +897,7 @@ ix_test:
         ARG(1) = c->r[13] << 11;
         if (hi) goto ix_subnormal_hi;
     }
-    ARG(1) = c->r[10];
+    ARG(1) = ARG(6);
     {
         int none = (int32_t)ARG(1) <= 0;
         ARG(2) = 0xFFFFFBEDu;                     /* -1043 */
@@ -941,7 +937,7 @@ iy_test:
         ARG(3) = c->r[14] << 11;
         if (hi) goto iy_subnormal_hi;
     }
-    ARG(3) = c->r[11];
+    ARG(3) = ARG(7);
     {
         int none = (int32_t)ARG(3) <= 0;
         ARG(1) = 0xFFFFFBEDu;
@@ -951,7 +947,7 @@ iy_test:
         ARG(3) <<= 1;
         ARG(1) -= 1;
     } while ((int32_t)ARG(3) > 0);
-    c->r[8] = (int32_t)ARG(2) < -1022;
+    ARG(4) = (int32_t)ARG(2) < -1022;
     goto align;
 iy_subnormal_hi:
     {
@@ -963,68 +959,68 @@ iy_subnormal_hi:
         ARG(3) <<= 1;
         ARG(1) -= 1;
     } while ((int32_t)ARG(3) > 0);
-    c->r[8] = (int32_t)ARG(2) < -1022;
+    ARG(4) = (int32_t)ARG(2) < -1022;
     goto align;
 iy_normal:
     ARG(1) += 0xFFFFFC01u;
 iy_done:
-    c->r[8] = (int32_t)ARG(2) < -1022;
+    ARG(4) = (int32_t)ARG(2) < -1022;
 align:
     /* x's and y's significands to fixed point (the hidden bit set, or shifted up) */
     {
-        int sub = c->r[8] != 0;
+        int sub = ARG(4) != 0;
         ARG(3) = (int32_t)ARG(1) < -1022;
         if (!sub) {
-            c->r[8] = 0x000FFFFFu;
-            c->r[13] = (c->r[13] & c->r[8]) | ARG(0);
+            ARG(4) = 0x000FFFFFu;
+            c->r[13] = (c->r[13] & ARG(4)) | ARG(0);
         } else {
-            c->r[8] = 0xFFFFFC02u - ARG(2);
-            c->r[9] = (int32_t)c->r[8] < 32;
-            int big = c->r[9] == 0;
-            c->r[9] = 0x20;
+            ARG(4) = 0xFFFFFC02u - ARG(2);
+            ARG(5) = (int32_t)ARG(4) < 32;
+            int big = ARG(5) == 0;
+            ARG(5) = 0x20;
             if (!big) {
-                c->r[9] -= c->r[8];
-                c->r[13] <<= c->r[8] & 31;
-                c->r[9] = c->r[10] >> (c->r[9] & 31);
-                c->r[13] |= c->r[9];
-                c->r[10] <<= c->r[8] & 31;
+                ARG(5) -= ARG(4);
+                c->r[13] <<= ARG(4) & 31;
+                ARG(5) = ARG(6) >> (ARG(5) & 31);
+                c->r[13] |= ARG(5);
+                ARG(6) <<= ARG(4) & 31;
             } else {
-                c->r[13] = c->r[8] - 32;
-                c->r[13] = c->r[10] << (c->r[13] & 31);
-                c->r[10] = 0;
+                c->r[13] = ARG(4) - 32;
+                c->r[13] = ARG(6) << (c->r[13] & 31);
+                ARG(6) = 0;
             }
         }
     }
     {
         int sub = ARG(3) != 0;
-        c->r[8] = 0xFFFFFC02u;
+        ARG(4) = 0xFFFFFC02u;
         if (!sub) {
-            c->r[8] = 0x000FFFFFu;
-            c->r[14] = (c->r[14] & c->r[8]) | ARG(0);
-            c->r[8] = c->r[10] < c->r[11];
-            c->r[9] = c->r[13] - c->r[14];
-            RETURN(c->r[10] - c->r[11]);
+            ARG(4) = 0x000FFFFFu;
+            c->r[14] = (c->r[14] & ARG(4)) | ARG(0);
+            ARG(4) = ARG(6) < ARG(7);
+            ARG(5) = c->r[13] - c->r[14];
+            RETURN(ARG(6) - ARG(7));
         } else {
-            c->r[8] -= ARG(1);
-            c->r[9] = (int32_t)c->r[8] < 32;
-            int big = c->r[9] == 0;
-            c->r[9] = 0x20;
+            ARG(4) -= ARG(1);
+            ARG(5) = (int32_t)ARG(4) < 32;
+            int big = ARG(5) == 0;
+            ARG(5) = 0x20;
             if (!big) {
-                c->r[9] -= c->r[8];
-                c->r[14] <<= c->r[8] & 31;
-                c->r[9] = c->r[11] >> (c->r[9] & 31);
-                c->r[14] |= c->r[9];
-                c->r[11] <<= c->r[8] & 31;
-                c->r[8] = c->r[10] < c->r[11];
-                c->r[9] = c->r[13] - c->r[14];
-                RETURN(c->r[10] - c->r[11]);
+                ARG(5) -= ARG(4);
+                c->r[14] <<= ARG(4) & 31;
+                ARG(5) = ARG(7) >> (ARG(5) & 31);
+                c->r[14] |= ARG(5);
+                ARG(7) <<= ARG(4) & 31;
+                ARG(4) = ARG(6) < ARG(7);
+                ARG(5) = c->r[13] - c->r[14];
+                RETURN(ARG(6) - ARG(7));
             } else {
-                c->r[14] = c->r[8] - 32;
-                c->r[14] = c->r[11] << (c->r[14] & 31);
-                c->r[11] = 0;
-                c->r[8] = 0;
-                c->r[9] = c->r[13] - c->r[14];
-                RETURN(c->r[10]);
+                c->r[14] = ARG(4) - 32;
+                c->r[14] = ARG(7) << (c->r[14] & 31);
+                ARG(7) = 0;
+                ARG(4) = 0;
+                ARG(5) = c->r[13] - c->r[14];
+                RETURN(ARG(6));
             }
         }
     }
@@ -1037,43 +1033,43 @@ align:
         if (none) goto last;
     }
     for (;;) {
-        c->r[3] = c->r[8];
-        c->r[8] = c->r[9];
-        if (c->r[3] != 0) c->r[8] = c->r[9] - 1;
+        c->r[3] = ARG(4);
+        ARG(4) = ARG(5);
+        if (c->r[3] != 0) ARG(4) = ARG(5) - 1;
         {
-            int pos = (int32_t)c->r[8] >= 0;
-            c->r[9] = c->r[8] | RESULT;
+            int pos = (int32_t)ARG(4) >= 0;
+            ARG(5) = ARG(4) | RESULT;
             if (!pos) {
                 /* hz < 0: hx = hx + hx + (lx >> 31); lx += lx */
                 c->r[13] += c->r[13];
-                c->r[8] = c->r[10] >> 31;
-                c->r[13] += c->r[8];
-                c->r[10] += c->r[10];
+                ARG(4) = ARG(6) >> 31;
+                c->r[13] += ARG(4);
+                ARG(6) += ARG(6);
             } else {
-                int zero = c->r[9] == 0;
-                c->r[13] = c->r[8] + c->r[8];
+                int zero = ARG(5) == 0;
+                c->r[13] = ARG(4) + ARG(4);
                 if (zero) { fmod_zero(c); goto out; }   /* exact: a signed zero */
-                c->r[8] = RESULT >> 31;
-                c->r[13] += c->r[8];
-                c->r[10] = RESULT + RESULT;
+                ARG(4) = RESULT >> 31;
+                c->r[13] += ARG(4);
+                ARG(6) = RESULT + RESULT;
             }
         }
-        c->r[8] = c->r[10] < c->r[11];
+        ARG(4) = ARG(6) < ARG(7);
         c->r[3] = ARG(2) - 1;
-        c->r[9] = c->r[13] - c->r[14];
-        RETURN(c->r[10] - c->r[11]);
+        ARG(5) = c->r[13] - c->r[14];
+        RETURN(ARG(6) - ARG(7));
         c->r[15] = ARG(2);
         ARG(2) = c->r[3];
         if (c->r[15] == 0) break;
     }
 last:
-    ARG(2) = c->r[9];
-    if (c->r[8] != 0) ARG(2) = c->r[9] - 1;
-    if ((int32_t)ARG(2) < 0) ARG(2) = c->r[13] | c->r[10];
+    ARG(2) = ARG(5);
+    if (ARG(4) != 0) ARG(2) = ARG(5) - 1;
+    if ((int32_t)ARG(2) < 0) ARG(2) = c->r[13] | ARG(6);
     else {
         c->r[13] = ARG(2);
-        c->r[10] = RESULT;
-        ARG(2) = c->r[13] | c->r[10];
+        ARG(6) = RESULT;
+        ARG(2) = c->r[13] | ARG(6);
     }
     {
         int zero = ARG(2) == 0;
@@ -1084,9 +1080,9 @@ last:
         /* normalise: shift up until the hidden bit, iy down with it */
         c->r[13] += c->r[13];
         for (;;) {
-            ARG(2) = c->r[10] >> 31;
+            ARG(2) = ARG(6) >> 31;
             c->r[13] += ARG(2);
-            c->r[10] += c->r[10];
+            ARG(6) += ARG(6);
             ARG(2) = (int32_t)c->r[13] < (int32_t)ARG(0);
             ARG(1) -= 1;
             if (ARG(2) == 0) break;
@@ -1101,7 +1097,7 @@ last:
         ARG(1) <<= 20;
         ARG(0) = (ARG(0) | ARG(1)) | c->r[12];
         *W(c->r[29] + 20) = ARG(0);
-        *W(c->r[29] + 16) = c->r[10];
+        *W(c->r[29] + 16) = ARG(6);
         c->r[3] = *W(c->r[29] + 20);
         RETURN(*W(c->r[29] + 16));
         goto out;
@@ -1116,30 +1112,30 @@ last:
         if (!far) {
             ARG(0) = 0x20 - ARG(1);
             ARG(0) = c->r[13] << (ARG(0) & 31);
-            c->r[10] >>= ARG(1) & 31;
+            ARG(6) >>= ARG(1) & 31;
             c->r[13] = (uint32_t)((int32_t)c->r[13] >> (ARG(1) & 31));
-            c->r[10] |= ARG(0);
+            ARG(6) |= ARG(0);
             c->r[13] |= c->r[12];
         } else if (ARG(0) != 0) {
             ARG(0) = 0x20 - ARG(1);
             ARG(0) = c->r[13] << (ARG(0) & 31);
-            c->r[10] >>= ARG(1) & 31;
-            c->r[10] = ARG(0) | c->r[10];
+            ARG(6) >>= ARG(1) & 31;
+            ARG(6) = ARG(0) | ARG(6);
             c->r[13] = c->r[12];
         } else {
             ARG(0) = 0x20;
-            c->r[10] = ARG(1) - 32;
-            c->r[10] = (uint32_t)((int32_t)c->r[13] >> (c->r[10] & 31));
+            ARG(6) = ARG(1) - 32;
+            ARG(6) = (uint32_t)((int32_t)c->r[13] >> (ARG(6) & 31));
             c->r[13] = c->r[12];
         }
     }
     *W(c->r[29] + 28) = c->r[13];
-    *W(c->r[29] + 24) = c->r[10];
+    *W(c->r[29] + 24) = ARG(6);
     c->r[3] = *W(c->r[29] + 28);
     RETURN(*W(c->r[29] + 24));
     goto out;
 invalid:
-    ARG(1) = c->r[3]; ARG(3) = c->r[9]; ARG(0) = RESULT; ARG(2) = c->r[8];
+    ARG(1) = c->r[3]; ARG(3) = ARG(5); ARG(0) = RESULT; ARG(2) = ARG(4);
     f_089FB330(c);                 /* x * y */
     ARG(1) = c->r[3]; ARG(3) = c->r[3]; ARG(0) = RESULT; ARG(2) = RESULT;
     f_089FB6A8(c);                 /* / itself */
@@ -1194,7 +1190,7 @@ void f_089FB928(Cpu *c);
 static void dcall(Cpu *c, void (*fn)(Cpu *), uint32_t back, uint32_t alo, uint32_t ahi,
                   uint32_t blo, uint32_t bhi) {
     ARG(0) = alo; ARG(1) = ahi; ARG(2) = blo; ARG(3) = bhi;
-    c->r[31] = back; fn(c);
+    run_at(c, fn, back);
 }
 
 /* the constant at LK(off) as the second operand */
@@ -1228,14 +1224,14 @@ SFA_FUNC(089F8308, lib_log) {
     uint32_t sp = c->r[29];
     *W(sp + 4) = ARG(1);
     *W(sp) = ARG(0);
-    c->r[8] = *W(sp + 4);                   /* hx */
+    ARG(4) = *W(sp + 4);                   /* hx */
     *W(sp + 64) = c->r[18];
     c->r[18] = 0x100000;
     *W(sp + 56) = c->r[16];
-    c->r[9] = *W(sp);                       /* lx */
+    ARG(5) = *W(sp);                       /* lx */
     c->r[16] = 0;                           /* k */
     ARG(3) = ARG(1);
-    c->r[10] = (int32_t)c->r[8] < 0x100000;
+    ARG(6) = (int32_t)ARG(4) < 0x100000;
     *W(sp + 60) = c->r[17];
     *W(sp + 68) = c->r[19];
     *W(sp + 72) = c->r[20];
@@ -1245,9 +1241,9 @@ SFA_FUNC(089F8308, lib_log) {
     *W(sp + 88) = c->r[30];
     *W(sp + 92) = c->r[31];
     ARG(2) = ARG(0);
-    if (c->r[10] != 0) {
+    if (ARG(6) != 0) {
         /* x < 2^-1022 */
-        ARG(0) = (c->r[8] & 0x7FFFFFFFu) | c->r[9];
+        ARG(0) = (ARG(4) & 0x7FFFFFFFu) | ARG(5);
         {
             int nonzero = ARG(0) != 0;
             ARG(0) = 0x08AE0000u;
@@ -1259,25 +1255,25 @@ SFA_FUNC(089F8308, lib_log) {
                 return;
             }
         }
-        if ((int32_t)c->r[8] < 0) {
-            c->r[9] = *W(LK(K_ZERO) + 4);
-            c->r[8] = *W(LK(K_ZERO));
-            dcall(c, DDIV, 0x089F841Cu, c->r[8], c->r[9], c->r[8], c->r[9]);
+        if ((int32_t)ARG(4) < 0) {
+            ARG(5) = *W(LK(K_ZERO) + 4);
+            ARG(4) = *W(LK(K_ZERO));
+            dcall(c, DDIV, 0x089F841Cu, ARG(4), ARG(5), ARG(4), ARG(5));
             log_out(c);
             return;
         }
         /* subnormal: scaled up by 2^54 */
-        c->r[9] = *W(LK(K_TWO54) + 4);
-        c->r[8] = *W(LK(K_TWO54));
+        ARG(5) = *W(LK(K_TWO54) + 4);
+        ARG(4) = *W(LK(K_TWO54));
         c->r[16] = 0xFFFFFFCAu;             /* k = -54 */
-        dcall(c, DMUL, 0x089F83E8u, ARG(2), ARG(3), c->r[8], c->r[9]);
+        dcall(c, DMUL, 0x089F83E8u, ARG(2), ARG(3), ARG(4), ARG(5));
         ARG(3) = c->r[3];
         ARG(2) = RESULT;
         *W(sp + 12) = ARG(3);
         *W(sp + 8) = ARG(2);
-        c->r[8] = *W(sp + 12);
+        ARG(4) = *W(sp + 12);
     }
-    ARG(0) = (int32_t)c->r[8] < 0x7FF00000;
+    ARG(0) = (int32_t)ARG(4) < 0x7FF00000;
     ARG(1) = 0x100000;
     if (ARG(0) == 0) {
         /* inf or NaN: x + x */
@@ -1285,10 +1281,10 @@ SFA_FUNC(089F8308, lib_log) {
         log_out(c);
         return;
     }
-    ARG(0) = (uint32_t)((int32_t)c->r[8] >> 20);
+    ARG(0) = (uint32_t)((int32_t)ARG(4) >> 20);
     c->r[17] = 0x000FFFFFu;
     ARG(0) = c->r[16] + ARG(0);
-    c->r[16] = c->r[8] & c->r[17];          /* hx & 0xfffff */
+    c->r[16] = ARG(4) & c->r[17];          /* hx & 0xfffff */
     ARG(1) = (c->r[16] + 0x95F64) & c->r[18];
     c->r[18] = ARG(0) - 1023;
     *W(sp + 20) = ARG(3);
@@ -1300,9 +1296,9 @@ SFA_FUNC(089F8308, lib_log) {
     ARG(3) = *W(sp + 20);
     c->r[18] += ARG(0);                     /* k */
     ARG(2) = *W(sp + 16);
-    c->r[9] = *W(LK(K_ONE) + 4);
-    c->r[8] = *W(LK(K_ONE));
-    dcall(c, DSUB, 0x089F84C8u, ARG(2), ARG(3), c->r[8], c->r[9]);   /* f = x - 1 */
+    ARG(5) = *W(LK(K_ONE) + 4);
+    ARG(4) = *W(LK(K_ONE));
+    dcall(c, DSUB, 0x089F84C8u, ARG(2), ARG(3), ARG(4), ARG(5));   /* f = x - 1 */
     ARG(0) = (c->r[16] + 2) & c->r[17];
     c->r[21] = c->r[3];
     ARG(0) = (int32_t)ARG(0) < 3;
@@ -1511,20 +1507,20 @@ SFA_FUNC(089F8BCC, lib_log10) {
     *W(sp + 20) = ARG(1);
     *W(sp + 16) = ARG(0);
     ARG(3) = *W(sp + 20);                  /* hx */
-    c->r[8] = 0x100000;
+    ARG(4) = 0x100000;
     *W(sp + 44) = c->r[17];
     *W(sp + 48) = c->r[18];
     ARG(2) = *W(sp + 16);                  /* lx */
     c->r[18] = 0;                           /* k */
     c->r[17] = ARG(1);
-    c->r[8] = (int32_t)ARG(3) < (int32_t)c->r[8];
+    ARG(4) = (int32_t)ARG(3) < (int32_t)ARG(4);
     *W(sp + 40) = c->r[16];
     *W(sp + 52) = c->r[19];
     *W(sp + 56) = c->r[20];
     *W(sp + 60) = c->r[21];
     *W(sp + 64) = c->r[31];
     c->r[16] = ARG(0);
-    if (c->r[8] != 0) {
+    if (ARG(4) != 0) {
         /* x < 2^-1022 */
         ARG(0) = (ARG(3) & 0x7FFFFFFFu) | ARG(2);
         {
@@ -1539,9 +1535,9 @@ SFA_FUNC(089F8BCC, lib_log10) {
             }
         }
         if ((int32_t)ARG(3) < 0) {
-            c->r[9] = *W(LK(K_ZERO) + 4);
-            c->r[8] = *W(LK(K_ZERO));
-            dcall2(c, f_089FB6A8, 0x089F8CC0u, c->r[8], c->r[9], c->r[8], c->r[9]);
+            ARG(5) = *W(LK(K_ZERO) + 4);
+            ARG(4) = *W(LK(K_ZERO));
+            dcall2(c, f_089FB6A8, 0x089F8CC0u, ARG(4), ARG(5), ARG(4), ARG(5));
             log10_out(c);
             return;
         }
@@ -1567,9 +1563,9 @@ SFA_FUNC(089F8BCC, lib_log10) {
     ARG(0) = c->r[18] + ARG(0) - 1023;
     ARG(1) = (ARG(0) & 0x80000000u) >> 31;          /* i: 1 for a negative exponent */
     ARG(2) = 0x000FFFFFu;
-    c->r[8] = 0x3FF;
+    ARG(4) = 0x3FF;
     ARG(2) = ARG(3) & ARG(2);
-    ARG(3) = (c->r[8] - ARG(1)) << 20;
+    ARG(3) = (ARG(4) - ARG(1)) << 20;
     c->r[18] = ARG(2) | ARG(3);                    /* m's high word */
     ARG(0) = ARG(1) + ARG(0);
     call(c, f_089FB928, 0x089F8D64u);           /* y = n */

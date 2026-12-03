@@ -497,7 +497,7 @@ static void land_from_hit(Cpu *c, gaddr o, const uint32_t back[6]) {
     if (RESULT != 0) { ARG(0) = o; f_0885EA78(c); }
     else { ARG(0) = o; ARG(1) = 0x14; f_08861724(c); }
     if (S8(o + 702) == 0) {
-        ARG(0) = o; ARG(1) = 9; ARG(2) = 8; c->r[31] = back[5]; f_0886E3CC(c);
+        ARG(0) = o; ARG(1) = 9; ARG(2) = 8; run_at(c, f_0886E3CC, back[5]);
     }
 }
 

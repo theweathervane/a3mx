@@ -211,9 +211,8 @@ extern int rt_widescreen;           /* WIDE NATIVE (extensions/widescreen.c; ext
    fixed to the screen with +14 = 0, else by its camera's x, and for +14 = 2 moved by the camera's
    +28 × its depth (+38). Out of it, +1 = 0. WIDE NATIVE: 112 to the left counted, within 0 - 607. */
 SFA_FUNC(08821424, object_draw_if_on_screen) {
-    gaddr o = ARG(0), saved = get_s(c, 0);
+    gaddr o = ARG(0);
     if (*B(o) == 0) return;
-    set_s(c, 0, o);
     int16_t x;
     const int32_t left = rt_widescreen ? 0x40 + WIDE_MORE : 0x40, width = rt_widescreen ? 512 + 2 * WIDE_MORE : 512;
     if (*B(o + 14) == 0) x = (int16_t)(S16(o + 18) + left);
@@ -231,7 +230,6 @@ SFA_FUNC(08821424, object_draw_if_on_screen) {
     }
     if (x < width && x >= 0) { ARG(0) = o; f_088215C4(c); }
     else *B(o + 1) = 0;
-    set_s(c, 0, saved);
 }
 
 /* ---- 0.76.0 ---- */

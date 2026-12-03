@@ -161,12 +161,10 @@ void f_088DF288(Cpu *c);   /* record_set_name */
 
 /* The 0xC4-byte record at 0x09523740 cleared, words 0, 2 and 3 set to -1, and the default name. */
 SFA_FUNC(088DEB10, record_23740_reset) {
-    gaddr r = 0x09523740u, saved = get_s(c, 0);
-    set_s(c, 0, r);
+    gaddr r = 0x09523740u;
     ARG(0) = r; ARG(1) = 0; ARG(2) = 0xC4; f_089F3470(c);
     *W(r) = 0xFFFFFFFFu; *W(r + 8) = 0xFFFFFFFFu; *W(r + 12) = 0xFFFFFFFFu;
     ARG(0) = r; ARG(1) = 0; f_088DF288(c);
-    set_s(c, 0, saved);
 }
 
 /* The sixteen 216-byte records from 0x08E76088 emptied (word 0 = -1) and the 0x28 bytes at 0x08E87908

@@ -820,7 +820,7 @@ SFA_FUNC(08889200, panel_flash_by_92) {
     uint8_t colour = (uint8_t)S8(PANEL_COLOURS + number);
     for (int i = 0; i < 4; i++) { *B(panel + 36 + i) = colour; *B(panel + 42 + i) = colour; *B(panel + 48 + i) = colour; }
     *B(panel + 2) = colour;
-    ARG(1) = (uint32_t)(int32_t)(int8_t)colour; ARG(2) = PANEL_COLOURS; ARG(3) = number; c->r[8] = 0x08A20000u;
+    ARG(1) = (uint32_t)(int32_t)(int8_t)colour; ARG(2) = PANEL_COLOURS; ARG(3) = number; ARG(4) = 0x08A20000u;
     f_088892C4(c);
 }
 
@@ -1040,12 +1040,12 @@ void f_089E3E00(Cpu *c);
 
 /* Waits for the 0x089E32CC load to finish (-1 while it runs), the 0x088054F0 (1) frame wait
  * between polls, with s1 the -1 it compares against. */
-static void wait_load(Cpu *c, uint32_t ra_wait, uint32_t ra_poll) {
-    c->r[17] = 0xFFFFFFFFu;
+static void wait_load(Cpu *c, uint32_t ra_wait, uint32_t ra_poll) { uint32_t s1;
+    s1 = 0xFFFFFFFFu;
     do {
-        ARG(0) = 1; c->r[31] = ra_wait; f_088054F0(c);
-        c->r[31] = ra_poll; f_089E32CC(c);
-    } while (RESULT == c->r[17]);
+        ARG(0) = 1; run_at(c, f_088054F0, ra_wait);
+        run_at(c, f_089E32CC, ra_poll);
+    } while (RESULT == s1);
 }
 
 /* Tail of a load step in its parent's 0x20 frame (s0 the scene): with a0 1 the loader runs and

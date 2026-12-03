@@ -34,16 +34,12 @@ By area (instructions):
   system: C library, sound, OS glue      [██████████] 100.00%  16,977 / 16,977
 
 Readable pass (functions):
-  readable C (no register code)          [█████████░]  95.22%  14,169 / 14,881
+  plain C (no register or frame code)    [████████░░]  80.36%  11,958 / 14,881
   in named files (not object/batch_*)    [██████████] 100.00%  14,881 / 14,881
-
-Third pass (functions):
-  register-level routines rewritten      [██████████] 100.00%  4,040 / 4,040
-  (736 more stay register-level by nature)
 ```
 <!-- progress:end -->
 
-The overall bar is the share of the program's instructions that is now hand-written C. The two readable-pass bars track the clean-up that follows: functions rewritten so they no longer work on the PSP's registers directly, and functions moved out of the numbered `object/batch_*.c` files into files named for what they do. The third-pass bar starts from the 4,776 routines still register-level after the second pass (tools/data/third_pass.txt): pieces that set registers and the stack for the code around them, rewritten one shape at a time, each tested against the original (snaptest.c's strict mode) and in the parity scenarios. Every decompiled function is verified by the tests before it is merged: see [docs/TESTS.md](docs/TESTS.md).
+The overall bar is the share of the program's instructions that is now hand-written C. The two readable-pass bars track the clean-up that follows: functions in plain C, with no code that copies the PSP's registers or stack frames (no `c->r[...]`, none of `frames.h`'s register steps, no helper that uses them), and functions moved out of the numbered `object/batch_*.c` files into files named for what they do. The plain-C work goes one shape at a time, each tested against the original (snaptest.c) and in the parity scenarios. Every decompiled function is verified by the tests before it is merged: see [docs/TESTS.md](docs/TESTS.md).
 
 ## Prerequisites
 
