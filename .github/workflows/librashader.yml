@@ -1,0 +1,111 @@
+# librashader, published (run by hand: Actions > librashader > Run workflow, on main): FILTER's library
+# built once from the source pinned in tools/data/pins.json ("librashader"), with the runtimes
+# tools/librashader.py names for each system (OpenGL, and the SDL GPU renderer's API: Vulkan; Direct3D 12
+# on Windows; Metal on macOS; never D3D9 / D3D11), and put on the GitHub release
+#   https://github.com/<this repository>/releases/download/librashader-<release>/librashader-<system>.dll / .so / .dylib
+# The run's summary prints each file's SHA-256 as the lines to put in pins.json ("prebuilt"): from then
+# on tools/librashader.py, the launcher (Dependencies > Get librashader...) and the pipelines download
+# that file and check it against its SHA-256 instead of building it with Rust.
+#
+# The release is a pre-release (never "latest", so players are never sent to it) whose tag,
+# librashader-<release>, matches none of the pipelines' tag rules (v<VERSION>, nightly). A published file
+# is never replaced: uploading one that is already there fails the run. To publish a new build, give a
+# new release name (pins.json then names the files that count).
+#
+# Linux is built in Debian 12 (bookworm), as the GitLab mirror's job was, so the library runs on that
+# glibc and anything newer.
+name: librashader
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'The release name: the files go on the release librashader-<this>'
+        default: '0.12.1-full'
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: librashader-publish
+jobs:
+  build:
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, system: windows-x64, ext: dll, py: python, container: '' }
+          - { os: ubuntu-latest, system: linux-x64, ext: so, py: python3, container: 'debian:bookworm' }
+          - { os: macos-15, system: macos-arm64, ext: dylib, py: python3, container: '' }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Tools (Linux, in Debian 12)
+        if: matrix.system == 'linux-x64'
+        run: |
+          apt-get update -q && apt-get install -y -q git curl ca-certificates python3 build-essential
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5.6.0
+        if: matrix.system != 'linux-x64'
+        with:
+          python-version: '3.12'
+      # GitHub's Windows and macOS runners already have Rust (and on Windows the C++ build tools it links with)
+      - name: Build it from the pinned source
+        run: |
+          ${{ matrix.py }} tools/librashader.py --rust || true     # (what it found, in the log)
+          ${{ matrix.py }} tools/librashader.py --build --out lr-out
+          mkdir -p publish
+          cp "lr-out/librashader.${{ matrix.ext }}" "publish/librashader-${{ matrix.system }}.${{ matrix.ext }}"
+          ls -l publish
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: librashader-${{ matrix.system }}
+          path: publish/*
+          if-no-files-found: error
+          retention-days: 28
+
+  # All three on the release, once all three have built (a half-published set is never pinned).
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          pattern: librashader-*
+          path: publish
+          merge-multiple: true
+      - name: Put them on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REL: ${{ inputs.release }}
+        run: |
+          set -e
+          TAG="librashader-$REL"
+          ls -l publish
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+              --title "librashader $REL (for A3MX's FILTER setting)" \
+              --notes "librashader, built unchanged by this repository's librashader workflow from the source pinned in tools/data/pins.json (https://github.com/SnowflakePowered/librashader, MPL-2.0). Not an A3MX release: tools/librashader.py and the launcher download these files and check them against the SHA-256s in pins.json."
+          fi
+          gh release upload "$TAG" publish/* --repo "$GITHUB_REPOSITORY"     # no --clobber: a published file is never replaced
+      - name: The lines for pins.json
+        env:
+          REL: ${{ inputs.release }}
+        run: |
+          {
+            echo '### pins.json, sources "librashader", "prebuilt"'
+            echo
+            echo '```'
+            for f in publish/*; do
+              n=$(basename "$f"); s=${n#librashader-}; s=${s%.*}
+              echo "$s: url https://github.com/$GITHUB_REPOSITORY/releases/download/librashader-$REL/$n"
+              echo "$s: sha256 $(sha256sum "$f" | cut -d ' ' -f 1)"
+            done
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

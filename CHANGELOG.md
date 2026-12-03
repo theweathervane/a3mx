@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.293.2
+### For players
+- Nothing changes in the game or the launcher yet. Once the prebuilt FILTER library (librashader) is published on GitHub, **Get librashader...** in the launcher and the build download it from there instead of compiling it with Rust.
+
+### Technical
+- tools/data/pins.json: librashader's `prebuilt` URLs point at the GitHub release `librashader-0.12.1-full` (`https://github.com/theweathervane/a3mx/releases/download/librashader-0.12.1-full/librashader-<system>.dll` / `.so` / `.dylib`) instead of GitLab's package registry. Nothing had ever been published there (the URLs answered 404 and the SHA-256s were empty), so every build compiled the library with Rust; the SHA-256s stay empty until the new workflow has run, and tools/librashader.py and the launcher keep building it until then.
+- .github/workflows/librashader.yml (new, run by hand: Actions > librashader > Run workflow): builds the library from the pinned source for Windows x64, Linux x64 (in Debian 12, as GitLab's job did) and macOS arm64, and once all three have built puts them on the pre-release `librashader-<name>` (never latest; its tag matches no pipeline rule; a file already there is never replaced). The run's summary prints the URL and SHA-256 lines for pins.json.
+- .gitlab-ci.yml: the `librashader:publish-*` jobs are gone (GitHub publishes it now); the comments say where the prebuilt library comes from. docs/BUILDING.md: the same, and how to publish it.
+
 ## 0.293.1
 ### For players
 - **Fixed: Yes / No questions in Original PSP mode** (SAVE / LOAD, the boot's auto-load question). The cursor could not settle on Yes or No, so SAVE and LOAD never ran. Broken since 0.279.0. SAVE, LOAD and the boot's "Auto-load completed." work again. (Original PSP mode reads its own save files, not a3mx.dat, so a save made with Enhanced saves is not seen there.)

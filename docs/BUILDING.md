@@ -249,9 +249,9 @@ way to release. A change to a job in the GitHub workflow belongs in `.gitlab-ci.
 The Windows and macOS jobs need GitLab's hosted runners for those systems (`saas-windows-medium-amd64`,
 `saas-macos-medium-m1`), or your own with those tags. macOS is `allow_failure`, so a release doesn't
 wait for it. **This pipeline was written without a GitLab runner to try it on: run it by hand once and
-read each job's log before trusting it with a release.** GitLab's package registry also holds the
-prebuilt librashader that `librashader:publish` made, which `tools/data/pins.json` points every build
-at, GitHub's included.
+read each job's log before trusting it with a release.** The prebuilt librashader that
+`tools/data/pins.json` points every build at, GitLab's included, comes from GitHub (below), not from
+GitLab's package registry.
 
 ### The Gitea mirror
 
@@ -282,11 +282,21 @@ keyed on `tools/data/pins.json` and the script that makes them:
 Each script does nothing when its folder is already right, so a run only makes again what a changed
 pin or script asks for. `cmake/SDL3.cmake` uses `.tools/sdl3/` when it is there and otherwise compiles
 SDL3 inside the build folder, so nothing changes for a build that never ran `sdl3.py`. librashader
-(OpenGL only) is downloaded as the manual `librashader:publish-*` jobs built and published it (their
-log prints the URL and SHA-256 to put in `pins.json`, `prebuilt`), or built with Rust where none is
-published; it goes into every download (`package_launcher.py --librashader`). A release (a tag)
+(OpenGL only) is downloaded as GitHub's `librashader` workflow built and published it, or built
+with Rust where none is published; it goes into every download (`package_launcher.py --librashader`). A release (a tag)
 fails without it (`--require-librashader`); any other pipeline carries on and that download goes
 out without it. The same three commands work on your own PC.
+
+**Publishing librashader.** Run it by hand: on GitHub, **Actions > librashader > Run workflow**, on
+`main`, with the release name it offers (`0.12.1-full`, the one `pins.json` names). It builds the
+library for Windows x64, Linux x64 (in Debian 12, for an older glibc) and macOS arm64 from the pinned
+source, and once all three have built puts them on the pre-release `librashader-<name>`
+(`.../releases/download/librashader-<name>/librashader-<system>.dll` / `.so` / `.dylib`). It is never
+marked latest and its tag matches no pipeline rule. The run's summary prints each file's URL and
+SHA-256: put the SHA-256s in `pins.json` (`librashader`, `prebuilt`) and from then on every build,
+the launcher's **Get librashader...** and the pipelines download that file instead of compiling it.
+A published file is never replaced (the upload fails): for a new build, give a new name and change the
+URLs in `pins.json` to match.
 
 ### The downloads
 

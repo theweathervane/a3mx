@@ -96,19 +96,19 @@
         "include/librashader_ld.h": "bcffcbc854afb287c9f935c1a0e3b569f5e6775ef85914bd7f7025ad1f6bde33"
       },
       "prebuilt": {
-        "_about": "the library built from this commit by the pipeline's librashader:publish jobs with the runtimes tools/librashader.py names for each system (kind), put in the project's package registry: its URL and the SHA-256 of that file, per system. Empty until published: tools/librashader.py and the launcher then build it with Rust",
+        "_about": "the library built from this commit by the GitHub workflow librashader (.github/workflows/librashader.yml, run by hand) with the runtimes tools/librashader.py names for each system (kind), put on the GitHub release librashader-0.12.1-full: its URL and the SHA-256 of that file, per system (the run's summary prints both). Empty until published: tools/librashader.py and the launcher then build it with Rust",
         "windows-x64": {
-          "url": "https://gitlab.com/api/v4/projects/theweathervane-group%2Fa3mx/packages/generic/librashader/0.12.1-full/librashader-windows-x64.dll",
+          "url": "https://github.com/theweathervane/a3mx/releases/download/librashader-0.12.1-full/librashader-windows-x64.dll",
           "kind": "opengl+vulkan+d3d12",
           "sha256": ""
         },
         "linux-x64": {
-          "url": "https://gitlab.com/api/v4/projects/theweathervane-group%2Fa3mx/packages/generic/librashader/0.12.1-full/librashader-linux-x64.so",
+          "url": "https://github.com/theweathervane/a3mx/releases/download/librashader-0.12.1-full/librashader-linux-x64.so",
           "kind": "opengl+vulkan",
           "sha256": ""
         },
         "macos-arm64": {
-          "url": "https://gitlab.com/api/v4/projects/theweathervane-group%2Fa3mx/packages/generic/librashader/0.12.1-full/librashader-macos-arm64.dylib",
+          "url": "https://github.com/theweathervane/a3mx/releases/download/librashader-0.12.1-full/librashader-macos-arm64.dylib",
           "kind": "opengl+metal",
           "sha256": ""
         }
