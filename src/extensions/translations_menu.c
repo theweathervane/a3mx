@@ -336,11 +336,12 @@ const char *translations_id_own(const char *id);     /* translations.c: an id's 
 #define CAP_SLOTS     4
 enum { ON_GRID, ON_SCREEN };
 static const struct { uint8_t kind, set, pic, place; const char *section, *name; int8_t dx; uint8_t scale; int8_t dy; uint8_t en; } captions[] = {
-    { 0x85, 18, 9, ON_GRID, "entry_mode", "load", 0 }, { 0x85, 18, 10, ON_GRID, "entry_mode", "entry", 0 },
-    { 0x85, 18, 11, ON_GRID, "entry_mode", "view", 0 }, { 0x85, 18, 12, ON_GRID, "entry_mode", "delete", 0 },
-    { 0x85, 18, 13, ON_GRID, "entry_mode", "exit", 0 }, { 0x85, 18, 14, ON_GRID, "entry_mode", "data", 0 },
-    { 0x85, 18, 15, ON_GRID, "entry_mode", "kinds", -7 }, { 0x85, 18, 21, ON_GRID, "entry_mode", "ask_delete", 0, 0, 0, 1 },
-    { 0x85, 18, 22, ON_GRID, "entry_mode", "overwrite", 0, 0, 0, 1 }, { 0x85, 18, 23, ON_GRID, "entry_mode", "network", 0 },
+    /* (text in English too since 0.286.0: Dan, "we cannot rely on the PSP system font") */
+    { 0x85, 18, 9, ON_GRID, "entry_mode", "load", 0, 0, 0, 1 }, { 0x85, 18, 10, ON_GRID, "entry_mode", "entry", 0, 0, 0, 1 },
+    { 0x85, 18, 11, ON_GRID, "entry_mode", "view", 0, 0, 0, 1 }, { 0x85, 18, 12, ON_GRID, "entry_mode", "delete", 0, 0, 0, 1 },
+    { 0x85, 18, 13, ON_GRID, "entry_mode", "exit", 0, 0, 0, 1 }, { 0x85, 18, 14, ON_GRID, "entry_mode", "data", 0, 0, 0, 1 },
+    { 0x85, 18, 15, ON_GRID, "entry_mode", "kinds", -7, 0, 0, 1 }, { 0x85, 18, 21, ON_GRID, "entry_mode", "ask_delete", 0, 0, 0, 1 },
+    { 0x85, 18, 22, ON_GRID, "entry_mode", "overwrite", 0, 0, 0, 1 }, { 0x85, 18, 23, ON_GRID, "entry_mode", "network", 0, 0, 0, 1 },
     { 0x7E, 29, 100, ON_SCREEN, "entry_data", "no_ism_plus", 0 },
     /* WORLD TOUR's LOAD DATA (from the START MENU's LOAD GAME): its help line, kind 0x8C in set 33, the
        picture at +84; the lines are left-aligned in the picture, so ours are centred 8 left of its middle,

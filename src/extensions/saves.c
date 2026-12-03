@@ -127,6 +127,20 @@ static int load_kind(Cpu *c, int kind) {
     return 1;
 }
 
+/* ---------------------------------------------------------------- ENTRY MODE's LOAD
+ * What was loaded, for a second under the purple box (Dan, 2026-12-03), drawn with the corner's words
+ * (saves_indicator_draw): WORLD TOUR DATA LOADED or ENTRY CHARACTER DATA LOADED, in the language. */
+#define ENTRY_MODE     4                     /* the game's mode (0x08E75910 +114) */
+#define LOADED_FRAMES  60
+static const char *const loaded_words[] = { "WORLD TOUR DATA LOADED", "ENTRY CHARACTER DATA LOADED" };
+static int loaded_what = -1;                 /* loaded_words' index while it shows */
+static uint64_t loaded_until;
+static void entry_loaded(int kind) {
+    if ((int8_t)RB(0x08E75910u + 114) != ENTRY_MODE) return;
+    loaded_what = kind == KIND_WORLD_TOUR ? 0 : 1;
+    loaded_until = rt_vblank_count() + LOADED_FRAMES;
+}
+
 /* ---------------------------------------------------------------- the three entry points */
 /* The boot's auto-load (0x08816BBC, src/core/task/title.c step 3): 1 = loaded. With no save the game's
    defaults are made one (savestore.c), so it always loads. */
@@ -165,6 +179,7 @@ int saves_save_task(Cpu *c, uint32_t saving, int after) {
     }
     if (kind != KIND_SYSTEM && kind != KIND_WORLD_TOUR && kind != KIND_ENTRY) { rt_log("saves: load of kind %d left to the game", kind); return 0; }
     if (load_kind(c, kind) != 1) return 0;               /* (the game's own, kept off screen by sysdata.c) */
+    entry_loaded(kind);
     WB(JOB + 8, 0); WB(JOB + 10, (uint8_t)kind);
     WB(JOB + 2, 0); WB(JOB + 4, MSG_LOAD_DONE); WB(JOB + 5, 0);
     return 1;
@@ -285,7 +300,7 @@ int translations_generation(void);
 #define GRID_H     224
 
 static const char *const words[] = { "SAVING...", "LOADING..." };   /* without the icon, by SHOW_ - 1, v = GLYPH_H * i */
-static int word_w[2];
+static int word_w[4];                        /* (2, 3: loaded_words, at v = GLYPH_H * (2 + i)) */
 
 static uint16_t c5551(uint32_t rgb) { return (uint16_t)(0x8000 | ((rgb >> 19) & 31) | (((rgb >> 11) & 31) << 5) | (((rgb >> 3) & 31) << 10)); }
 static void texel(uint32_t m, int u, int v, uint16_t px) { if (u >= 0 && u < TEX_W && v >= 0 && v < TEX_H) WH(m + (uint32_t)((v * TEX_W + u) * 2), px); }
@@ -336,6 +351,7 @@ static int make(void) {
     if (gen != words_for) {
         int ok = 1;
         for (int i = 0; i < 2; i++) ok &= (word_w[i] = word(tex, words[i], GLYPH_H * i)) > 0;
+        for (int i = 0; i < 2; i++) ok &= (word_w[2 + i] = word(tex, loaded_words[i], GLYPH_H * (2 + i))) > 0;
         if (ok) words_for = gen;
     }
     return 1;
@@ -356,8 +372,13 @@ static void quad(Cpu *c, int x0, int y0, int dw, int dh, int u0, int v0, int w, 
 }
 
 /* selectscreen.c, after the text pass, every frame: the corner while a save or a load is showing */
+#define LOADED_MID_X 192                     /* on the 2D library's 384 x 224: centred, between the purple box */
+#define LOADED_MID_Y 176                     /* and the tabs */
 void saves_indicator_draw(Cpu *c) {
-    if (rt_overlay_has_picture() || !saves_showing() || !make()) return;   /* the icon: the overlay, below */
+    int loaded = loaded_what >= 0 && rt_vblank_count() <= loaded_until && (int8_t)RB(0x08E75910u + 114) == ENTRY_MODE;
+    if (!loaded) loaded_what = -1;
+    int corner = !rt_overlay_has_picture() && saves_showing();               /* the icon: the overlay, below */
+    if ((!loaded && !corner) || !make()) return;
     uint32_t keep_r[32], keep_f12 = c->f[12]; memcpy(keep_r, c->r, sizeof keep_r);
     uint32_t e = PAGES + 0x18u * OUR_PAGE, keep_page[6];
     for (int i = 0; i < 6; i++) keep_page[i] = RW(e + 4u * (uint32_t)i);
@@ -365,8 +386,15 @@ void saves_indicator_draw(Cpu *c) {
     c->r[4] = list; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
     int right = (int)((GRID_W - EDGE) * sx + ox + 0.5f), bottom = (int)((GRID_H - EDGE) * sy + oy + 0.5f);   /* the 2D library's 384 x 224, as padicons.c */
-    int i = show_what - 1, ww = word_w[i];
-    quad(c, right - ww, bottom - GLYPH_H, ww, GLYPH_H, 0, GLYPH_H * i, ww, GLYPH_H);
+    if (corner) {
+        int i = show_what - 1, ww = word_w[i];
+        quad(c, right - ww, bottom - GLYPH_H, ww, GLYPH_H, 0, GLYPH_H * i, ww, GLYPH_H);
+    }
+    if (loaded) {
+        int i = 2 + loaded_what, ww = word_w[i];
+        int mx = (int)(LOADED_MID_X * sx + ox + 0.5f), my = (int)(LOADED_MID_Y * sy + oy + 0.5f);
+        quad(c, mx - ww / 2, my - GLYPH_H / 2, ww, GLYPH_H, 0, GLYPH_H * i, ww, GLYPH_H);
+    }
     c->r[4] = TEXT_TEXTURES; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     for (int k = 0; k < 6; k++) WW(e + 4u * (uint32_t)k, keep_page[k]);
     memcpy(c->r, keep_r, sizeof keep_r); c->f[12] = keep_f12;

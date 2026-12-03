@@ -726,6 +726,8 @@ saving                       = "SALVATAGGIO..."
 loading                      = "CARICAMENTO..."
 the_game_is_loading_or_saving = "IL GIOCO CARICA O SALVA I DATI"
 when_you_see_this_icon       = "QUANDO VEDI QUESTA ICONA"
+world_tour_data_loaded       = "DATI DEL WORLD TOUR CARICATI"
+entry_character_data_loaded  = "PERSONAGGI ISCRITTI CARICATI"
 
 # FILTER's descriptions and messages (the filters' names and categories stay in English: they are names)
 [filter]

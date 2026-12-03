@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.286.0
+### For players
+- **ENTRY MODE's LOAD says what it loaded:** WORLD TOUR DATA LOADED or ENTRY CHARACTER DATA LOADED shows for a second under the purple box (Italian: DATI DEL WORLD TOUR CARICATI / PERSONAGGI ISCRITTI CARICATI).
+- **ENTRY MODE's help lines are text in English too:** the purple box's lines ("This loads the WORLD TOUR or the ENTRY CHARACTER DATA." and the others) and the WORLD TOUR DATA / ENTRY CHARACTER DATA choice are drawn in our font, not the PSP-styled pictures.
+
+### Technical
+- src/extensions/saves.c: `entry_loaded` (a load through the save task in ENTRY MODE) and the two lines in the corner's texture (rows 2 and 3), drawn by `saves_indicator_draw` centred at 192, 176 on the 384 x 224 grid for 60 frames; their ids `saves.world_tour_data_loaded` / `saves.entry_character_data_loaded` come from the source (tools/strings.py), Italian in assets/translations/italiano.txt.
+- src/extensions/translations_menu.c: the ENTRY MODE captions (sprite set 18, kind 0x85) have `en` set.
+
 ## 0.285.0
 ### For players
 - **EDIT MODE's SAVE:** after you answer Yes, the purple box no longer shows the PSP's memory stick text: the save icon pulses while it saves, then the box says **Data Saved** (Italian: Dati salvati) until you press X, which takes you back to the MODE MENU. The SAVE DATA screen fades to black on the way, with no flash of the blue background.

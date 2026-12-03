@@ -125,7 +125,8 @@ EDIT MODE's SAVE: after the Yes the purple box stays empty while the icon shows 
 Please do not turn off the PSP"), then says "Data Saved" (`save_messages.data_saved_1`) until X, which
 goes back to the MODE MENU: the SAVE DATA screen fades to black and the MODE MENU follows, with no frame
 of the screen's background between. Quitting a mode from the pause menu (QUIT GAME? YES) fades the
-fight to black the same way, the icon over the black while the system data is saved.
+fight to black the same way, the icon over the black while the system data is saved. ENTRY MODE's LOAD shows
+WORLD TOUR DATA LOADED or ENTRY CHARACTER DATA LOADED under the purple box for a second.
 
 The few save questions the game still asks (EDIT MODE's slot list and its Yes / No, ENTRY MODE's) show
 as text in ENTRY MODE's font, in the language chosen (`[save_messages]` in `assets/translations`), in
