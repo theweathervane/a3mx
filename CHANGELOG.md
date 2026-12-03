@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.291.1
+### For players
+- **Direct3D 12: the intro no longer drops frames and its sound no longer breaks up**, in a window or full screen. The intro shows about 20 new small pictures a frame, and on Direct3D 12 each one cost a separate graphics-memory allocation (or two), so those frames took 15 to 60 ms instead of under 17, and the sound, fed from the same thread, ran dry. Vulkan and OpenGL were not affected. On Dan's RTX 4070 laptop over the first 1,700 frames (windowed, 120 Hz): the longest frame went from 117 ms to 11 ms and the 99th percentile from 19.6 ms to 5.0 ms, and no frame now stays on screen longer than it should (10 before).
+
+### Technical
+- src/platform/ge_sdlgpu.c `tex_upload`: uploads go through one 16 MB staging transfer buffer, filled from the front with rows 256 bytes apart at 512-byte offsets (Direct3D 12's copy pitch and placement, so SDL doesn't copy into a temporary buffer of its own), and cycled only when full. Before, each upload created and released its own transfer buffer: SDL's D3D12 backend makes every buffer a committed resource, while Vulkan suballocates.
+- `flush`: vertices are appended to the vertex buffer and its transfer buffer, cycled only when full (before: cycled at every flush, one per texture upload, so a screen that flushed more often than any before made SDL create new 4 MB buffers).
+- Textures given up (a slot taking another size, or swept) are kept, up to 64, for the next texture of the same size.
+- src/platform/ge_texcache.c: a small texture new to the cache refills a slot of the same size unused for 8 frames before the cache grows to its 1,024 slots. The intro's ~20 new 64 x 64 textures a frame were each a new D3D12 texture (about 0.4 ms each, 9 ms a frame). Shared with OpenGL; the slot's old picture is decoded again if it comes back.
+- Checked: `--perf-log` over the first 1,700 frames on Direct3D 12, Vulkan and OpenGL, windowed (Vulkan's longest frame 6 ms, OpenGL unchanged); parity (38 scenarios).
+
 ## 0.291.0
 ### For players
 - **ENTRY MODE's LOAD loads the World Tour data at once:** the WORLD TOUR DATA / ENTRY CHARACTER DATA choice is gone. LOAD loads your World Tour data straight away and shows WORLD TOUR DATA LOADED (Italian too). The help line under LOAD says "This loads the WORLD TOUR DATA." (Italian: "Carica i dati del WORLD TOUR.").

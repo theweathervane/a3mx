@@ -112,6 +112,13 @@ static GeTexEntry *big_lookup(const GeTexRef *tx, uint32_t addr, uint32_t bytes,
     return &b->te;
 }
 
+/* A small texture new to the cache goes, first choice, into a slot of the same size not used for
+   STALE_FRAMES (8; 0.291.1), so its texture is refilled rather than a new one made beside it. Until then
+   the cache grew to its 1024 slots before reusing any, and the intro, which shows about 20 new 64 x 64
+   pictures a frame, made 20 textures a frame: about 9 ms on Direct3D 12, where each texture is a heap
+   allocation of its own (cheap on OpenGL and Vulkan). A slot's old picture, if it comes back, is just
+   decoded again. */
+#define STALE_FRAMES 8
 GeTexEntry *ge_texcache_lookup(const GeTexRef *tx, int v0, int v1) {
     uint32_t addr = tx->addr, bytes = tx->bytes;
     uint64_t ch = tx->clut_hash;
@@ -122,15 +129,20 @@ GeTexEntry *ge_texcache_lookup(const GeTexRef *tx, int v0, int v1) {
         last_tex.mode == tx->mode && last_tex.clut_hash == ch) { last_tex.e->last_used = frame_no; return last_tex.e; }
     uint64_t key = ge_hash(HOST(addr), bytes) ^ (ch * 31) ^ ((uint64_t)tx->fmt << 40) ^ ((uint64_t)tx->size << 48) ^
                    ((uint64_t)(tx->mode & 1) << 63) ^ ((uint64_t)addr << 8) ^ ((uint64_t)tx->stride << 20);
-    GeTexEntry *e = NULL, *victim = &tcache[0];
+    GeTexEntry *e = NULL, *victim = &tcache[0], *same = NULL;
     for (int i = 0; i < TEX_CACHE; i++) {
         if (tcache[i].tex && tcache[i].key == key) { e = &tcache[i]; break; }
         if (!tcache[i].tex) { victim = &tcache[i]; }
-        else if (victim->tex && tcache[i].last_used < victim->last_used) victim = &tcache[i];
+        else {
+            if (victim->tex && tcache[i].last_used < victim->last_used) victim = &tcache[i];
+            if (tcache[i].w == w && tcache[i].h == h && frame_no - tcache[i].last_used > STALE_FRAMES &&
+                (!same || tcache[i].last_used < same->last_used)) same = &tcache[i];
+        }
     }
     perf_count_texture(!e, bytes);
     if (!e) {
-        e = victim;
+        e = same ? same : victim;
+        if (last_tex.valid && last_tex.e == e) last_tex.valid = 0;
         if (!e->tex) e->tex = ops.create();
         e->w = w; e->h = h;
         upload_rows(tx, e, 0, h, 1);

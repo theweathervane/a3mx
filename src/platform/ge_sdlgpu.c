@@ -115,34 +115,85 @@ static Target *target_containing(uint32_t a, int *ox, int *oy) {
 /* ---------------------------------------------------------------- textures from guest memory (ge_texcache.c) */
 typedef struct { SDL_GPUTexture *t; int w, h; } Tex;
 static uintptr_t tex_create(void) { return (uintptr_t)calloc(1, sizeof(Tex)); }
+
+/* Textures given up (a cache slot taking a texture of another size, or freed) are kept for the next one
+   of the same size (0.291.1), up to SPARE_MAX of them, the oldest released first. A new texture is a
+   heap allocation of its own on Direct3D 12 (CreateCommittedResource), and the intro asks for about 20
+   a frame. Reusing one is safe: its new contents are copied in after the draws already recorded that
+   read the old, in the order they were recorded. */
+#define SPARE_MAX 64
+static Tex spare[SPARE_MAX];
+static int nspare;
+static void texture_give_up(SDL_GPUTexture *t, int w, int h) {
+    if (!t) return;
+    if (nspare == SPARE_MAX) { SDL_ReleaseGPUTexture(dev, spare[0].t); memmove(spare, spare + 1, sizeof spare[0] * (SPARE_MAX - 1)); nspare--; }
+    spare[nspare].t = t; spare[nspare].w = w; spare[nspare].h = h; nspare++;
+}
+static SDL_GPUTexture *texture_get(int w, int h) {
+    for (int i = nspare - 1; i >= 0; i--)
+        if (spare[i].w == w && spare[i].h == h) {
+            SDL_GPUTexture *t = spare[i].t;
+            memmove(spare + i, spare + i + 1, sizeof spare[0] * (size_t)(nspare - i - 1)); nspare--;
+            return t;
+        }
+    return make_texture(w, h, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+}
+
+/* Texture uploads go through one staging buffer, filled from the front (0.291.1). Until then each upload
+   made a transfer buffer of its own: cheap on Vulkan and Metal, which carve buffers out of big blocks,
+   but on Direct3D 12 SDL makes every buffer a heap allocation of its own (CreateCommittedResource), and
+   a row pitch that isn't a multiple of 256 bytes cost it a second one. Screens that upload a lot every
+   frame (the intro) then took longer than a frame on Direct3D 12 alone, and the sound, fed from the same
+   thread, broke up. Here each upload's rows are laid out 256 bytes apart (D3D12's pitch) at an offset
+   that is a multiple of 512 (its placement), so nothing is copied again. When the buffer is full, it is
+   cycled: SDL hands back one the GPU no longer reads (made once, then reused). */
+#define STAGE_BYTES   (16u << 20)
+#define STAGE_PITCH   256u
+#define STAGE_PLACE   512u
+static SDL_GPUTransferBuffer *stage;
+static uint32_t stage_used = STAGE_BYTES;              /* (full: the first upload cycles it) */
+
 static void tex_upload(uintptr_t h, const uint8_t *rgba, int w, int hh, int y0, int y1, int whole) {
     Tex *t = (Tex *)h;
     if (!t) return;
     if (whole && (!t->t || t->w != w || t->h != hh)) {
-        if (t->t) SDL_ReleaseGPUTexture(dev, t->t);
-        t->t = make_texture(w, hh, SDL_GPU_TEXTUREUSAGE_SAMPLER); t->w = w; t->h = hh;
+        texture_give_up(t->t, t->w, t->h);
+        t->t = texture_get(w, hh); t->w = w; t->h = hh;
         if (!t->t) return;
     }
     if (!t->t || y1 <= y0) return;
-    uint32_t bytes = (uint32_t)w * (uint32_t)(y1 - y0) * 4u;
-    SDL_GPUTransferBufferCreateInfo ti = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, bytes, 0 };
-    SDL_GPUTransferBuffer *tb = SDL_CreateGPUTransferBuffer(dev, &ti);
+    uint32_t row_bytes = (uint32_t)w * 4u, rows = (uint32_t)(y1 - y0);
+    uint32_t pitch = (row_bytes + STAGE_PITCH - 1) / STAGE_PITCH * STAGE_PITCH;
+    uint32_t bytes = pitch * rows;
+
+    SDL_GPUTransferBuffer *tb = stage;
+    uint32_t at = (stage_used + STAGE_PLACE - 1) / STAGE_PLACE * STAGE_PLACE;
+    int cycle = 0;
+    if (bytes > STAGE_BYTES) {                             /* bigger than the staging buffer: one of its own */
+        SDL_GPUTransferBufferCreateInfo ti = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, bytes, 0 };
+        tb = SDL_CreateGPUTransferBuffer(dev, &ti);
+        at = 0;
+    } else if (at + bytes > STAGE_BYTES) { at = 0; cycle = 1; }
     if (!tb) return;
-    void *p = SDL_MapGPUTransferBuffer(dev, tb, false);
-    if (p) { memcpy(p, rgba, bytes); SDL_UnmapGPUTransferBuffer(dev, tb); }
+    uint8_t *p = (uint8_t *)SDL_MapGPUTransferBuffer(dev, tb, cycle);
+    if (!p) { if (tb != stage) SDL_ReleaseGPUTransferBuffer(dev, tb); return; }
+    for (uint32_t r = 0; r < rows; r++) memcpy(p + at + r * pitch, rgba + r * row_bytes, row_bytes);
+    SDL_UnmapGPUTransferBuffer(dev, tb);
+    if (tb == stage) stage_used = at + bytes;
+
     SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(cb());
-    SDL_GPUTextureTransferInfo src = { tb, 0, (Uint32)w, (Uint32)(y1 - y0) };
+    SDL_GPUTextureTransferInfo src = { tb, at, pitch / 4u, rows };
     SDL_GPUTextureRegion dst;
     memset(&dst, 0, sizeof dst);
-    dst.texture = t->t; dst.y = (Uint32)y0; dst.w = (Uint32)w; dst.h = (Uint32)(y1 - y0); dst.d = 1;
+    dst.texture = t->t; dst.y = (Uint32)y0; dst.w = (Uint32)w; dst.h = rows; dst.d = 1;
     SDL_UploadToGPUTexture(cp, &src, &dst, false);
     SDL_EndGPUCopyPass(cp);
-    SDL_ReleaseGPUTransferBuffer(dev, tb);                 /* (freed once the GPU is done with it) */
+    if (tb != stage) SDL_ReleaseGPUTransferBuffer(dev, tb);   /* (freed once the GPU is done with it) */
 }
 static void tex_destroy(uintptr_t h) {
     Tex *t = (Tex *)h;
     if (!t) return;
-    if (t->t) SDL_ReleaseGPUTexture(dev, t->t);
+    texture_give_up(t->t, t->w, t->h);
     free(t);
 }
 static const GeTexOps tex_ops = { tex_create, tex_upload, tex_destroy, flush };
@@ -224,15 +275,23 @@ static int nbatches;
 
 /* records the batches gathered so far: their vertices into the vertex buffer, then a render pass for
    each run of batches into the same target */
+/* The vertices are appended to the vertex buffer, flush after flush (0.291.1), and it is cycled only
+   when full. Cycling it at every flush (there is one before each texture upload) left SDL a new pair of
+   4 MB buffers to make whenever a screen flushed more often in a frame than any before it: a heap
+   allocation each on Direct3D 12 (see tex_upload). */
+static uint32_t vring_used = (uint32_t)sizeof verts;   /* (full: the first flush cycles it) */
 static void flush(void) {
     if (!nbatches) return;
-    uint32_t bytes = (uint32_t)nverts * sizeof(GVtx);
-    void *p = SDL_MapGPUTransferBuffer(dev, vtb, true);
-    if (p) { memcpy(p, verts, bytes); SDL_UnmapGPUTransferBuffer(dev, vtb); }
+    uint32_t bytes = (uint32_t)nverts * sizeof(GVtx), at = vring_used;
+    int cycle = 0;
+    if (at + bytes > (uint32_t)sizeof verts) { at = 0; cycle = 1; }
+    void *p = SDL_MapGPUTransferBuffer(dev, vtb, cycle);
+    if (p) { memcpy((uint8_t *)p + at, verts, bytes); SDL_UnmapGPUTransferBuffer(dev, vtb); }
+    vring_used = at + bytes;
     SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(cb());
-    SDL_GPUTransferBufferLocation src = { vtb, 0 };
-    SDL_GPUBufferRegion dst = { vbuf, 0, bytes };
-    SDL_UploadToGPUBuffer(cp, &src, &dst, true);
+    SDL_GPUTransferBufferLocation src = { vtb, at };
+    SDL_GPUBufferRegion dst = { vbuf, at, bytes };
+    SDL_UploadToGPUBuffer(cp, &src, &dst, cycle);
     SDL_EndGPUCopyPass(cp);
     VertUniforms vu = { { (float)LW, (float)LH }, { 0, 0 } };
     for (int i = 0; i < nbatches;) {
@@ -245,7 +304,7 @@ static void flush(void) {
         if (!rp) { i++; continue; }
         SDL_GPUViewport vp = { 0, 0, (float)(LW * S), (float)(LH * S), 0, 1 };
         SDL_SetGPUViewport(rp, &vp);
-        SDL_GPUBufferBinding bb = { vbuf, 0 };
+        SDL_GPUBufferBinding bb = { vbuf, at };
         SDL_BindGPUVertexBuffers(rp, 0, &bb, 1);
         SDL_GPUGraphicsPipeline *bound = NULL;
         for (; i < nbatches && batches[i].k.t == t; i++) {
@@ -568,11 +627,13 @@ static int gpu_init(const GeBackendInit *in) {
         vbuf = SDL_CreateGPUBuffer(dev, &bi);
         SDL_GPUTransferBufferCreateInfo ti = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, (Uint32)sizeof verts, 0 };
         vtb = SDL_CreateGPUTransferBuffer(dev, &ti);
+        SDL_GPUTransferBufferCreateInfo si = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, STAGE_BYTES, 0 };
+        stage = SDL_CreateGPUTransferBuffer(dev, &si);
         static const float quad[6][4] = { { -1, 1, 0, 0 }, { 1, 1, 1, 0 }, { -1, -1, 0, 1 }, { 1, 1, 1, 0 }, { 1, -1, 1, 1 }, { -1, -1, 0, 1 } };
         SDL_GPUBufferCreateInfo qi = { SDL_GPU_BUFFERUSAGE_VERTEX, (Uint32)sizeof quad, 0 };
         quad_buf = SDL_CreateGPUBuffer(dev, &qi);
         dummy_tex = make_texture(1, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
-        if (!vbuf || !vtb || !quad_buf || !dummy_tex) { rt_warn("SDL GPU: buffers: %s", SDL_GetError()); goto fail; }
+        if (!vbuf || !vtb || !stage || !quad_buf || !dummy_tex) { rt_warn("SDL GPU: buffers: %s", SDL_GetError()); goto fail; }
         SDL_GPUTransferBufferCreateInfo qt = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, (Uint32)sizeof quad + 4, 0 };
         SDL_GPUTransferBuffer *tb = SDL_CreateGPUTransferBuffer(dev, &qt);
         uint8_t *p = tb ? (uint8_t *)SDL_MapGPUTransferBuffer(dev, tb, false) : NULL;
