@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.290.1
+### For players
+- **EX. DISPLAY:** LANGUAGE and ORIGINAL TILES are now the first two rows, above MODE MENU ICONS; the other rows keep their order, then DEFAULT and EXIT. Your saved choices are kept: a3mx.cfg stores each setting by its name, not its row.
+- **SAVE / LOAD's IMPORT and EXPORT show the save icon:** IMPORT pulses the corner icon as a load does (even when there is nothing in the import folder to load), and EXPORT as a save does, so you can see it worked. The message under the list is as before.
+
+### Technical
+- src/extensions/exsetting.c: `page_display` starts with the LANGUAGE and ORIGINAL TILES rows (help text, greying without a translation, DEFAULT and the cursor's row handling unchanged: they go by the row, not its place). Checked: exsetting.c compiles; a3mx.cfg's keys (settings.c) are untouched.
+- src/extensions/exsetting.c `exsetting_save_load`: `saves_show_loading()` on IMPORT and `saves_show_saving_soon()` on EXPORT (saves.c's corner overlay, half a second), whatever the result. Checked: exsetting.c compiles.
+
 ## 0.290.0
 ### For players
 - **The player build:** `build.cmd --preset player` (or `cmake --preset player`) builds the game from the project's own code alone. Now that every function is hand-written, nothing has to be translated from your disc first, so building needs no disc and is quicker; the game still plays only from your own disc, which it reads when it starts. It plays exactly as the normal build does. The normal build stays as it is, with the parity tools.

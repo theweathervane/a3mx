@@ -255,9 +255,9 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
  *   EX. GAME      BOOT TO MODE MENU (from the next start), MODE MENU SHORTCUT, SHARED ENTRY POOL, EXTRA MODES
  *                 (the EX. MODE MENU: exmodemenu.c; off by default, 0.276.0), 1P - 3P PRIORITY
  *                 and VIRTUAL PSPS
- *   EX. DISPLAY   MODE MENU ICONS, ISM PRESENTATION, WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), STAGE EXTENSIONS, HEALTH GRADIENT (a
- *                 setting, not an extension: rt_health_gradient, object/hud.c's hud_health_solid), and LANGUAGE
- *                 (0.242.0: ENGLISH and each assets/translations/ file, translations.c; greyed without one)
+ *   EX. DISPLAY   LANGUAGE, ORIGINAL TILES, MODE MENU ICONS, ISM PRESENTATION, WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), STAGE EXTENSIONS, HEALTH GRADIENT (a
+ *                 setting, not an extension: rt_health_gradient, object/hud.c's hud_health_solid)
+ *                 LANGUAGE (0.242.0): ENGLISH and each assets/translations/ file, translations.c; greyed without one)
  *   EX. ANTHOLOGY ANTHOLOGY DATA first, FOUND or NOT FOUND: whether the launcher has imported the Street
  *                 Fighter Alpha Anthology disc (read only; the maintainer, 2026-11-27). Then ANTHOLOGY (the
  *                 Hyper Street Fighter Alpha imports, anthology.c, as a whole: the launcher's checkbox
@@ -388,13 +388,14 @@ static const Row page_anthology[] = {
     R_DEFAULT_ROW("ALL OFF, ALPHA PRESENTATION ON."), R_EXIT_ROW,
 };
 static const Row page_display[] = {
+    /* LANGUAGE and ORIGINAL TILES first ; a3mx.cfg keeps every row by its key, not its place */
+    { "LANGUAGE", &language_index, translations_language_list, { "THE GAME'S TEXT. MORE LANGUAGES", "IN ASSETS/TRANSLATIONS." }, 0, language_available },
+    { "ORIGINAL TILES", &rt_original_tiles, v_off_on, { "ON - THE GAME'S OWN MENU TILES.", "OFF - OURS, IN THE LANGUAGE." }, 0, language_available },
     FEAT_ROW("MODE MENU ICONS", FEAT_MODE_MENU_ICONS, "PAD BUBBLES AND FRAME TIMING", "BADGE ON THE MODE MENU BAR."),
     FEAT_ROW("ISM PRESENTATION", FEAT_I_ISM_DISPLAY, "I-ISM WIPE INTO THE FIGHT AND", "I-ISM RANKING IN THE ATTRACT."),
     FEAT_ROW("WIDESCREEN ENDINGS", FEAT_SCALED_ENDINGS, "ENDINGS FILL THE WIDE SCREEN.", "WITH WIDE NATIVE."),
     FEAT_ROW("STAGE EXTENSIONS", FEAT_STAGE_EXT, "NEW ART FOR THE STAGE EDGES IN", "WIDE NATIVE. EXPERIMENTAL."),
     { "HEALTH GRADIENT", &rt_health_gradient, v_off_on, { "ON - THE PSP SHADED HEALTH BARS.", "OFF - SOLID YELLOW, AS ARCADE." }, 0 },
-    { "LANGUAGE", &language_index, translations_language_list, { "THE GAME'S TEXT. MORE LANGUAGES", "IN ASSETS/TRANSLATIONS." }, 0, language_available },
-    { "ORIGINAL TILES", &rt_original_tiles, v_off_on, { "ON - THE GAME'S OWN MENU TILES.", "OFF - OURS, IN THE LANGUAGE." }, 0, language_available },
     R_DEFAULT_ROW("ICONS, ENDINGS, GRADIENT, TILES."), R_EXIT_ROW,
 };
 /* EX. GAME and EX. DISPLAY always; EX. ANTHOLOGY with its extension; the cheats' pages after them, with
@@ -1119,6 +1120,8 @@ void f_088B73B8(Cpu *c);                    /* SAVE LOAD's LOAD row: on confirm,
 int store_import(const char *dir);
 int store_export_dir(const char *dir);
 void store_path(char *out, size_t n, const char *name);
+void saves_show_loading(void);              /* saves.c: the corner icon, half a second */
+void saves_show_saving_soon(void);
 enum { SL_IMPORT, SL_EXPORT, SL_EXIT, SL_ROWS };
 #define GAME_ROW_LOAD 1                     /* the game's own LOAD row, for its LOAD (0x088B73B8) */
 static char sl_msg[2][48];
@@ -1180,7 +1183,10 @@ int exsetting_save_load(Cpu *c, uint32_t a0, int after) {
     if (!(p & B_CONFIRM)) return 1;
     char dir[1100];
     if (r == SL_EXIT) { sl_leave(c, 0x39); return 1; }
+    /* the corner icon (saves.c) for both, so it is seen to work: LOADING for IMPORT, even with nothing
+       to import (Dan, 0.290.2), SAVING for EXPORT */
     if (r == SL_IMPORT) {
+        saves_show_loading();
         store_path(dir, sizeof dir, "import");
         backup("a3mx.dat"); backup("a3mx.cfg");
         int n = store_import(dir);
@@ -1193,6 +1199,7 @@ int exsetting_save_load(Cpu *c, uint32_t a0, int after) {
         }
         else { sl_say("NO PSP SAVE FOUND IN", "THE IMPORT FOLDER"); sound(c, 0x2F); }
     } else {
+        saves_show_saving_soon();
         store_path(dir, sizeof dir, "export");
         int n = store_export_dir(dir);
         if (n) { sl_say(n == 2 ? "EXPORTED SYSTEM AND WORLD TOUR" : "EXPORTED 1 SAVE", "TO THE EXPORT FOLDER"); sound(c, 0x39); }
