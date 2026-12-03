@@ -209,6 +209,33 @@ def linux_libraries():
                                     ', '.join(sound)))
 
 
+# the tools a CMake build folder remembers by their full path, in CMakeCache.txt
+CACHED_TOOLS = ('CMAKE_MAKE_PROGRAM', 'CMAKE_C_COMPILER', 'CMAKE_CXX_COMPILER', 'CMAKE_RC_COMPILER', 'CMAKE_LINKER', 'CMAKE_AR')
+
+
+def forget_moved_tools(build_dir):
+    """A build folder configured before the tools moved (.tools/ to A3MX_TOOLS_DIR, or the folder
+    deleted) keeps the old Ninja and compiler paths in its CMakeCache.txt, and CMake keeps using
+    them rather than the ones on PATH: the build then stops on a ninja.exe that is not there.
+    Then its cache goes (CMakeCache.txt and CMakeFiles/), so the configure starts fresh and finds
+    them again; what was built stays, and Ninja rebuilds only what the new compiler path changes."""
+    cache = os.path.join(build_dir, 'CMakeCache.txt')
+    try:
+        with open(cache, encoding='utf-8', errors='replace') as f: lines = f.read().splitlines()
+    except OSError:
+        return
+    gone = []
+    for line in lines:
+        key, sep, value = line.partition('=')
+        if sep and key.split(':')[0] in CACHED_TOOLS and os.path.isabs(value) and not os.path.exists(value):
+            gone.append(value)
+    if not gone: return
+    say('  %s/ was set up with tools that are no longer there (%s): starting its CMake cache fresh'
+        % (os.path.relpath(build_dir, ROOT), gone[0] + (' and %d more' % (len(gone) - 1) if len(gone) > 1 else '')))
+    os.remove(cache)
+    shutil.rmtree(os.path.join(build_dir, 'CMakeFiles'), ignore_errors=True)
+
+
 def future_dates():
     """Date now any file in the checkout dated in the future. Files unpacked on a PC whose clock or time
     zone is behind the one that made them (a downloaded zip, a copied folder) can be, and Ninja then
@@ -348,6 +375,7 @@ def launcher(env, cmake):
         if LINUX: linux_libraries()
         future_dates()
         step('Configure and build the launcher (preset launcher: build-launcher/)')
+        forget_moved_tools(os.path.join(ROOT, 'build-launcher'))
         run([cmake, '--preset', 'launcher'], env)
         run([cmake, '--build', '--preset', 'launcher'], env)
         exe = os.path.join(ROOT, 'build-launcher', name)
@@ -458,10 +486,12 @@ def main():
     if a.no_extensions:
         out += '-noext'
         step('Configure and build (preset %s, no extensions: %s/)' % (a.preset, out))
+        forget_moved_tools(os.path.join(ROOT, out))
         run([cmake, '--preset', a.preset, '-B', os.path.join(ROOT, out), '-DA3MX_EXTENSIONS=OFF'], env)
         run([cmake, '--build', os.path.join(ROOT, out)], env)
     else:
         step('Configure and build (preset %s)' % a.preset)
+        forget_moved_tools(os.path.join(ROOT, out))
         run([cmake, '--preset', a.preset, '-DA3MX_EXTENSIONS=ON'], env)
         run([cmake, '--build', '--preset', a.preset], env)
 

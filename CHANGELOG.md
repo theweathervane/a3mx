@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.281.1
+### For players
+- **launcher.cmd and build.cmd work again in a folder built before the tools moved:** a `build-launcher/` (or `build/`) set up while the tools were in the checkout's own `.tools/` kept looking for `.tools/ninja/ninja.exe` there after they moved to `A3MX_TOOLS_DIR` (0.255.0) or `.tools/` was deleted, and the build stopped. Such a folder now starts its CMake cache fresh and finds the tools where they are.
+
+### Technical
+- tools/build.py: `forget_moved_tools` runs before each configure (the launcher, and the game with or without extensions). If CMakeCache.txt names a tool by a full path that is no longer there (CMAKE_MAKE_PROGRAM, the C / C++ / RC compilers, CMAKE_LINKER, CMAKE_AR), it deletes CMakeCache.txt and CMakeFiles/ so CMake finds them on PATH again. What was built stays.
+
 ## 0.281.0
 ### For players
 - **The third readability pass at 95.72%:** 3,867 of the 4,040 routines left to rewrite now read without register code; readable code overall 94.05%. Nothing plays or looks different.
