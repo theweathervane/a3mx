@@ -7,6 +7,7 @@
  * differently from the PSP.
  */
 #include "../decomp.h"
+#include "frames.h"
 
 extern int rt_widescreen;   /* WIDE NATIVE (extensions/widescreen.c; extensions_off.c: 0) */
 
@@ -123,8 +124,8 @@ static void pillarbox(Cpu *c, gaddr frame) {
 }
 
 SFA_FUNC(0880B928, game_screen_setup) { screen_setup(); }
-SFA_FUNC(0880F160, game_text_layer) { c->r[29] -= 0x70; text_layer(c, c->r[29]); c->r[29] += 0x70; }
+SFA_FUNC(0880F160, game_text_layer) { frame_alloc(c, 0x70); text_layer(c, frame_at(c, 0)); frame_free(c, 0x70); }
 SFA_FUNC(0880F390, game_pillarbox) {
     if (rt_widescreen) return;
-    c->r[29] -= 0x70; pillarbox(c, c->r[29]); c->r[29] += 0x70;
+    frame_alloc(c, 0x70); pillarbox(c, frame_at(c, 0)); frame_free(c, 0x70);
 }

@@ -855,7 +855,7 @@ SFA_FUNC(08876304, push_boxes_apart) {
     int16_t dy = (int16_t)((int16_t)(S16(box_b + 2) + S16(b + 22)) - (int16_t)(S16(box_a + 2) + S16(a + 22)));
     if (dy < 0) dy = (int16_t)-dy;
     if ((int16_t)(dy - (int16_t)(S16(box_a + 6) + S16(box_b + 6))) >= 0) return;
-    c->r[2] = *B(a + 11);
+    RETURN(*B(a + 11));
     int16_t xa = *B(a + 11) != 0 ? (int16_t)(S16(a + 18) - S16(box_a)) : (int16_t)(S16(box_a) + S16(a + 18));
     int32_t bx = S16(b + 18);
     int16_t xb = *B(b + 11) != 0 ? (int16_t)(bx - S16(box_b)) : (int16_t)(S16(box_b) + bx);
@@ -1141,14 +1141,14 @@ SFA_FUNC(08871358, take_hit) {
     *B(f + 117) = kind;
     ARG(0) = f; ARG(1) = kind; f_088748FC(c);
     gaddr step = *W(HIT_KIND_STEPS + (uint32_t)*B(x + 13) * 4);
-    uint32_t back = c->r[31], s0 = c->r[16], s1 = c->r[17];
-    c->r[29] -= 0x20;
-    c->r[16] = x; c->r[17] = f;
+    uint32_t back = return_address(c), s0 = get_s(c, 0), s1 = get_s(c, 1);
+    frame_alloc(c, 0x20);
+    set_s(c, 0, x); set_s(c, 1, f);
     ARG(0) = f; ARG(1) = x; ARG(2) = step;
     rt_call_indirect(c, step);
-    c->r[16] = s0; c->r[17] = s1;
-    c->r[29] += 0x20;
-    c->r[31] = back;
+    set_s(c, 0, s0); set_s(c, 1, s1);
+    frame_free(c, 0x20);
+    set_return_address(c, back);
 }
 
 /* ---- a hit's mark by the other's state ---- */
@@ -1251,7 +1251,7 @@ SFA_FUNC(0882A47C, tail_bits_by_112) {
     if (ARG(2) != 7) {
         ARG(0) = (uint32_t)S16(c->r[8] + 112);
         c->r[9] = (uint32_t)S16(c->r[9] + 112);
-        if ((int32_t)ARG(0) < 0) c->r[2] = 1;
+        if ((int32_t)ARG(0) < 0) RETURN(1);
     } else {
         ARG(0) = (uint32_t)S8(ARG(0) + 57) & 2;
         if (ARG(0) != 0) { c->r[9] = c->r[8]; c->r[8] = c->r[11]; }
@@ -1260,7 +1260,7 @@ SFA_FUNC(0882A47C, tail_bits_by_112) {
         c->r[9] = (uint32_t)S16(c->r[9] + 112);
         if (!set) {
             ARG(0) = (uint32_t)S16(c->r[8] + 112);
-            if ((int32_t)ARG(0) < 0) c->r[2] = 1;
+            if ((int32_t)ARG(0) < 0) RETURN(1);
         }
     }
     if ((int32_t)c->r[9] < 0) c->r[2] |= 2;
@@ -1413,7 +1413,7 @@ SFA_FUNC(0886B954, hold_struggle) {
     ARG(0) = (uint32_t)((int32_t)ARG(1) >> 16);
     if ((int32_t)ARG(0) < 0) { *H(c->r[16] + 240) = 0; over = 1; }
 out:
-    c->r[2] = over ? 1 : 0;
+    RETURN(over ? 1 : 0);
     tail_s0_s1(c);
 }
 
@@ -1592,7 +1592,7 @@ static void hit_test(Cpu *c, gaddr a, gaddr f, uint32_t k, uint32_t ix, uint32_t
     if (RESULT == 0) return;
     ARG(0) = a; ARG(1) = f; ARG(2) = box;
     c->r[31] = back2; f_0886AAE8(c);
-    c->r[2] = 1;
+    RETURN(1);
 }
 
 /* (attacker, fighter, k): as above, not while the battle is paused (+14) or the fighter is out of the
@@ -1601,7 +1601,7 @@ SFA_FUNC(0886A9FC, hit_check_hurt) {
     gaddr a = ARG(0), f = ARG(1);
     uint32_t k = ARG(2), sv[4];
     int32_t off = S8(BATTLE + 14) | S8(f + 73) | S8(f + 135);
-    c->r[2] = 0;
+    RETURN(0);
     if (off == 0) {
         gaddr p = *W(f + 256);
         if ((*B(p) != 0 || *B(p + 1) != 0 || *B(p + 2) != 0) && *B(p + 3) != 0)

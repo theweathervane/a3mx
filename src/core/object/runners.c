@@ -1,5 +1,6 @@
 /* Routines that pick a handler from a table, with a condition or a little work around the call. */
 #include "step.h"
+#include "frames.h"
 
 #define GAME   0x08E75910u
 #define BATTLE 0x092E1228u
@@ -117,11 +118,11 @@ SFA_FUNC(0882D5D8, trails_by_layout) {
 }
 #define TRAILS 0x09523CA8u
 SFA_FUNC(0882D614, trails_1_2) {
-    gaddr saved = c->r[16];
-    c->r[16] = TRAILS;
+    gaddr saved = get_s(c, 0);
+    gaddr s0 = set_s(c, 0, TRAILS);
     ARG(0) = TRAILS; f_0882D6FC(c);
-    ARG(0) = c->r[16] + 0x480; f_0882D794(c);
-    c->r[16] = saved;
+    ARG(0) = s0 + 0x480; f_0882D794(c);
+    set_s(c, 0, saved);
 }
 
 

@@ -119,7 +119,7 @@ SFA_FUNC(088BC520, portrait_colours) {
 void f_0880AEA8(Cpu *c);   /* (list, colours, 0, line, lines): palettes loaded */
 
 static void lines_from(Cpu *c, uint32_t list, gaddr colours, uint32_t line, uint32_t lines) {
-    ARG(0) = list; ARG(1) = colours; ARG(2) = 0; ARG(3) = line; c->r[8] = lines; f_0880AEA8(c);
+    ARG(0) = list; ARG(1) = colours; ARG(2) = 0; ARG(3) = line; ARG(4) = lines; f_0880AEA8(c);
 }
 
 /* Six lines from 0x08A03C00 into line 0x15. */
@@ -190,15 +190,14 @@ void f_089E11E4(Cpu *c);
  * -1, the rest 0) with the live count 0x092E0984 one less. -1 for an empty list, else 0. A 0x40
  * frame keeping s0..s7 and fp. */
 SFA_FUNC(0880AF14, entry_list_release) {
-    c->r[29] -= 0x40;
-    uint32_t sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x40);
     static const int keep[] = { 16, 17, 18, 19, 20, 21, 22, 23, 30, 31 };
     for (int k = 0; k < 10; k++) *W(sp + 16 + 4 * k) = c->r[keep[k]];
     uint32_t list = ARG(0);
     int32_t n = (int32_t)*W(list + 4);
     c->r[17] = (uint32_t)n;
     c->r[16] = list;
-    if (n == 0) { c->r[2] = 0xFFFFFFFFu; goto out; }
+    if (n == 0) { RETURN(0xFFFFFFFFu); goto out; }
     c->r[18] = 0;
     ARG(0) = 0 < n;
     c->r[21] = 2;
@@ -235,10 +234,10 @@ SFA_FUNC(0880AF14, entry_list_release) {
             c->r[19] += 0xC;
         } while ((int32_t)c->r[18] < n);
     }
-    c->r[2] = 0;
+    RETURN(0);
 out:
     for (int k = 0; k < 10; k++) c->r[keep[k]] = *W(sp + 16 + 4 * k);
-    c->r[29] += 0x40;
+    frame_free(c, 0x40);
 }
 
 

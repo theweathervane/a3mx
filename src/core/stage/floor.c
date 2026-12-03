@@ -11,6 +11,7 @@
  * differently from the PSP (as in tiles.c).
  */
 #include "../decomp.h"
+#include "frames.h"
 
 void f_0880A3C4(Cpu *c);   /* draw_depth (depth.c): a0 the table's row, a1 its column */
 void f_0881C5A8(Cpu *c);   /* stage_floor, below */
@@ -124,7 +125,7 @@ static void set_float_arg(Cpu *c, float f) { memcpy(&c->f[12], &f, 4); }
 
 SFA_FUNC(088196DC, stage_floor_charlie) {
     gaddr layer = ARG(0);
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     CALL1(f_089E0EA4, 1);
     int32_t gap = (int32_t)(*W(SHAKE + 104) - *W(layer + 8));
     int32_t slide = gap / 0xA0;
@@ -168,11 +169,11 @@ SFA_FUNC(088196DC, stage_floor_charlie) {
     int32_t depth = (int32_t)CALL2(f_0880A3C4, 1, *B(layer + 122));
     set_float_arg(c, (float)depth);
     ARG(0) = CHARLIE_QUAD; ARG(1) = 4; ARG(2) = 0x80000060u;
-    c->r[31] = 0x088198C8;
+    set_return_address(c, 0x088198C8);
     f_089E1618(c);
-    ARG(0) = layer; c->r[31] = 0x088198D0;
+    ARG(0) = layer; set_return_address(c, 0x088198D0);
     f_0881C5A8(c);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 /* ---- BISON 1 / 2: two more bands above the floor, then the floor (0x0881C82C) ----
@@ -193,7 +194,7 @@ static int32_t band_row(int32_t row, gaddr layer, float oy_half) {
 SFA_FUNC(0881C82C, stage_floor_bison) {
     gaddr layer = ARG(0);
     const gaddr v = BISON_QUAD + 16;
-    c->r[29] -= 0x50;
+    frame_alloc(c, 0x50);
     float oy_half = F(OFFSET_Y) + 0.5f, ox_half = F(OFFSET_X) + 0.5f, f;
     int32_t y = band_row(0xA0, layer, oy_half);
     SET16(v + 6, y); SET16(v + 2, y);
@@ -203,7 +204,7 @@ SFA_FUNC(0881C82C, stage_floor_bison) {
     float x = 128.0f - travel;
     x = x * F(SCALE_X);
     f = ox_half + x;
-    *W(c->r[29] + 16) = SHAKE;                                   /* as the original keeps it */
+    *W(frame_at(c, 16)) = SHAKE;                                   /* as the original keeps it */
     SET16(BISON_UV + 12, 0); SET16(BISON_UV + 0, 0);
     SET16(BISON_UV + 8, 0x100); SET16(BISON_UV + 4, 0x100);
     SET16(v + 4, CVT_TRUNC(NULL, f));
@@ -224,7 +225,7 @@ SFA_FUNC(0881C82C, stage_floor_bison) {
         SET16(BISON_UV + 14, S16(BISON_UV + 2) + 0x20); SET16(BISON_UV + 10, S16(BISON_UV + 2) + 0x20);
         int32_t depth = (int32_t)CALL2(f_0880A3C4, 1, *B(layer + 122));
         set_float_arg(c, (float)depth);
-        ARG(0) = BISON_QUAD; ARG(1) = 4; ARG(2) = 0x80000060u; c->r[31] = 0x0881CA20;
+        ARG(0) = BISON_QUAD; ARG(1) = 4; ARG(2) = 0x80000060u; set_return_address(c, 0x0881CA20);
         f_089E1618(c);
     }
     const float nudge = 0x1.a36e2ep-14f;                          /* 0x38D1B717, about 0.0001 */
@@ -234,7 +235,7 @@ SFA_FUNC(0881C82C, stage_floor_bison) {
     f = (float)band_row(0xD0, layer, oy_half); f = f + nudge;
     y = CVT_TRUNC(NULL, f);
     SET16(v + 14, y); SET16(v + 10, y);
-    travel = (float)((int32_t)(*W(layer + 16) - *W(*W(c->r[29] + 16) + 112)) >> 16);
+    travel = (float)((int32_t)(*W(layer + 16) - *W(*W(frame_at(c, 16)) + 112)) >> 16);
     SET16(BISON_UV + 12, 0);
     x = 128.0f - travel;
     SET16(BISON_UV + 0, 0);
@@ -258,12 +259,12 @@ SFA_FUNC(0881C82C, stage_floor_bison) {
         SET16(v + 8, right); SET16(v + 4, right);
         int32_t depth = (int32_t)CALL2(f_0880A3C4, 1, *B(layer + 122));
         set_float_arg(c, (float)depth);
-        ARG(0) = BISON_QUAD; ARG(1) = 4; ARG(2) = 0x80000020u; c->r[31] = 0x0881CB80;
+        ARG(0) = BISON_QUAD; ARG(1) = 4; ARG(2) = 0x80000020u; set_return_address(c, 0x0881CB80);
         f_089E1618(c);
     }
-    ARG(0) = layer; c->r[31] = 0x0881CB98;
+    ARG(0) = layer; set_return_address(c, 0x0881CB98);
     f_0881C5A8(c);
-    c->r[29] += 0x50;
+    frame_free(c, 0x50);
 }
 
 

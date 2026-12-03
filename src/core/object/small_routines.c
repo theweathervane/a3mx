@@ -9,10 +9,10 @@
 #include "../guest_mem.h"
 
 /* Ends of routines: the return address given back from a 0x10 (at +0) or 0x20 (at +16) frame. */
-SFA_FUNC(08804904, tail_frame10_a) { c->r[31] = *W(c->r[29]); c->r[29] += 0x10; }
-SFA_FUNC(088049C0, tail_frame10_b) { c->r[31] = *W(c->r[29]); c->r[29] += 0x10; }
-SFA_FUNC(088049DC, tail_frame10_c) { c->r[31] = *W(c->r[29]); c->r[29] += 0x10; }
-SFA_FUNC(0883F170, tail_frame20) { c->r[31] = *W(c->r[29] + 16); c->r[29] += 0x20; }
+SFA_FUNC(08804904, tail_frame10_a) { set_return_address(c, *W(frame_at(c, 0))); frame_free(c, 0x10); }
+SFA_FUNC(088049C0, tail_frame10_b) { set_return_address(c, *W(frame_at(c, 0))); frame_free(c, 0x10); }
+SFA_FUNC(088049DC, tail_frame10_c) { set_return_address(c, *W(frame_at(c, 0))); frame_free(c, 0x10); }
+SFA_FUNC(0883F170, tail_frame20) { frame_take_ra(c, 16); frame_free(c, 0x20); }
 
 /* Stops: the original loops on itself for good. */
 SFA_FUNC(0881BD20, stop_0881BD20) { (void)c; for (;;) { } }
@@ -37,41 +37,41 @@ SFA_FUNC(08859540, fighter_574_from_a3) { ARG(1) = ARG(3) - 1u; *B(ARG(0) + 574)
 /* (obj, a1, n): its +6 = n + 1. */
 SFA_FUNC(08899714, obj_6_from_a2) { ARG(1) = ARG(2) + 1u; *B(ARG(0) + 6) = (uint8_t)ARG(1); }
 /* (fighter): its +194 = 1; 1 returned. */
-SFA_FUNC(08953BD8, fighter_194_is_1) { c->r[2] = 1; *B(ARG(0) + 194) = 1; }
+SFA_FUNC(08953BD8, fighter_194_is_1) { RETURN(1); *B(ARG(0) + 194) = 1; }
 
 /* Answers. */
-SFA_FUNC(088785DC, second_arg_a) { c->r[2] = ARG(1); }
-SFA_FUNC(088786C4, second_arg_b) { c->r[2] = ARG(1); }
-SFA_FUNC(08878780, second_arg_c) { c->r[2] = ARG(1); }
-SFA_FUNC(088D7DAC, yes_088D7DAC) { c->r[2] = 1; }
-SFA_FUNC(088DD1A0, record_3820) { c->r[2] = 0x09523820u; }
+SFA_FUNC(088785DC, second_arg_a) { RETURN(ARG(1)); }
+SFA_FUNC(088786C4, second_arg_b) { RETURN(ARG(1)); }
+SFA_FUNC(08878780, second_arg_c) { RETURN(ARG(1)); }
+SFA_FUNC(088D7DAC, yes_088D7DAC) { RETURN(1); }
+SFA_FUNC(088DD1A0, record_3820) { RETURN(0x09523820u); }
 SFA_FUNC(089E0CB4, float_zero_a) { c->f[0] = 0; }
 SFA_FUNC(089E0CBC, float_zero_b) { c->f[0] = 0; }
-SFA_FUNC(088F3388, fighter_73) { c->r[2] = (uint32_t)S8(ARG(0) + 73); }
-SFA_FUNC(088FDB20, fighter_536_clear_a) { c->r[2] = *B(ARG(0) + 536) == 0; }
-SFA_FUNC(089265CC, fighter_536_clear_b) { c->r[2] = *B(ARG(0) + 536) == 0; }
-SFA_FUNC(08930550, fighter_536_clear_c) { c->r[2] = *B(ARG(0) + 536) == 0; }
-SFA_FUNC(08935934, fighter_536_clear_d) { c->r[2] = *B(ARG(0) + 536) == 0; }
-SFA_FUNC(0893DCB0, fighter_536_clear_e) { c->r[2] = *B(ARG(0) + 536) == 0; }
-SFA_FUNC(089068C0, fighter_254_clear) { c->r[2] = (uint32_t)S8(ARG(0) + 254) == 0; }
-SFA_FUNC(0892E028, fighter_752_bit_8) { c->r[2] = *H(ARG(0) + 752) & 0x8u; }
-SFA_FUNC(0892E170, fighter_752_bits_3) { c->r[2] = *H(ARG(0) + 752) & 0x3u; }
-SFA_FUNC(0892E1E4, fighter_752_bit_4) { c->r[2] = *H(ARG(0) + 752) & 0x4u; }
-SFA_FUNC(0892E254, fighter_760_bits_3f0) { c->r[2] = *H(ARG(0) + 760) & 0x3F0u; }
-SFA_FUNC(08939B00, obj_falling) { c->r[2] = (int32_t)*W(ARG(0) + 100) < 0; }
+SFA_FUNC(088F3388, fighter_73) { RETURN((uint32_t)S8(ARG(0) + 73)); }
+SFA_FUNC(088FDB20, fighter_536_clear_a) { RETURN(*B(ARG(0) + 536) == 0); }
+SFA_FUNC(089265CC, fighter_536_clear_b) { RETURN(*B(ARG(0) + 536) == 0); }
+SFA_FUNC(08930550, fighter_536_clear_c) { RETURN(*B(ARG(0) + 536) == 0); }
+SFA_FUNC(08935934, fighter_536_clear_d) { RETURN(*B(ARG(0) + 536) == 0); }
+SFA_FUNC(0893DCB0, fighter_536_clear_e) { RETURN(*B(ARG(0) + 536) == 0); }
+SFA_FUNC(089068C0, fighter_254_clear) { RETURN((uint32_t)S8(ARG(0) + 254) == 0); }
+SFA_FUNC(0892E028, fighter_752_bit_8) { RETURN(*H(ARG(0) + 752) & 0x8u); }
+SFA_FUNC(0892E170, fighter_752_bits_3) { RETURN(*H(ARG(0) + 752) & 0x3u); }
+SFA_FUNC(0892E1E4, fighter_752_bit_4) { RETURN(*H(ARG(0) + 752) & 0x4u); }
+SFA_FUNC(0892E254, fighter_760_bits_3f0) { RETURN(*H(ARG(0) + 760) & 0x3F0u); }
+SFA_FUNC(08939B00, obj_falling) { RETURN((int32_t)*W(ARG(0) + 100) < 0); }
 
 /* (a0, rec): the rec's +4 = 0x2000; 0 returned (v1 left 0x2000). */
-SFA_FUNC(088048DC, rec_4_is_2000) { c->r[3] = 0x2000; c->r[2] = 0; *W(ARG(1) + 4) = 0x2000; }
+SFA_FUNC(088048DC, rec_4_is_2000) { c->r[3] = 0x2000; RETURN(0); *W(ARG(1) + 4) = 0x2000; }
 /* (p): *p = -1; 0 returned (v1 left -1). */
-SFA_FUNC(088049F0, word_minus_one) { c->r[3] = 0xFFFFFFFFu; c->r[2] = 0; *W(ARG(0)) = 0xFFFFFFFFu; }
+SFA_FUNC(088049F0, word_minus_one) { c->r[3] = 0xFFFFFFFFu; RETURN(0); *W(ARG(0)) = 0xFFFFFFFFu; }
 /* The end of a routine with s0 kept in a 0x10 frame (s0 at +0, the return address at +4). */
-SFA_FUNC(08804974, tail_frame10_s0) { c->r[31] = *W(c->r[29] + 4); c->r[16] = *W(c->r[29]); c->r[29] += 0x10; }
+SFA_FUNC(08804974, tail_frame10_s0) { frame_take_ra(c, 4); set_s(c, 0, *W(frame_at(c, 0))); frame_free(c, 0x10); }
 /* (rec): its word and its +4 byte cleared. */
 SFA_FUNC(08806FF0, rec_clear_word_and_4) { *W(ARG(0)) = 0; *B(ARG(0) + 4) = 0; }
 /* The word at 0x08E76078. */
-SFA_FUNC(08807F00, word_6078) { ARG(0) = 0x08E76068u; c->r[2] = *W(0x08E76068u + 16); }
+SFA_FUNC(08807F00, word_6078) { ARG(0) = 0x08E76068u; RETURN(*W(0x08E76068u + 16)); }
 /* The low byte of the word at 0x08A03788. */
-SFA_FUNC(08808408, byte_3788) { ARG(0) = 0x08A00000u; c->r[2] = *W(0x08A00000u + 14216) & 0xFF; }
+SFA_FUNC(08808408, byte_3788) { ARG(0) = 0x08A00000u; RETURN(*W(0x08A00000u + 14216) & 0xFF); }
 /* (rec): its +80 grows by its +132. */
 SFA_FUNC(0881D894, rec_80_by_132) {
     ARG(2) = *W(ARG(0) + 132);
@@ -80,7 +80,7 @@ SFA_FUNC(0881D894, rec_80_by_132) {
 }
 /* The end of a routine with s0 kept (0x20 frame): 1 returned. */
 SFA_FUNC(08869FC4, tail_yes_s0) {
-    c->r[2] = 1;
+    RETURN(1);
     c->r[16] = *W(c->r[29] + 16); c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;
 }
@@ -93,7 +93,7 @@ SFA_FUNC(088772B0, stop_088772B0) {
 /* (fighter, n): +506 takes +494; n returned (a2 left holding it). Three copies. */
 static void keep_494_return_n(Cpu *c) {
     ARG(2) = (uint32_t)S16(ARG(0) + 494);
-    c->r[2] = ARG(1);
+    RETURN(ARG(1));
     *H(ARG(0) + 506) = (uint16_t)ARG(2);
 }
 SFA_FUNC(088785E4, keep_494_return_n_a) { keep_494_return_n(c); }
@@ -119,11 +119,11 @@ SFA_FUNC(088B1E78, obj_next_step_clear_1) {
 SFA_FUNC(088D7E70, clear_39bb) { ARG(0) = 0x09523980u; *B(0x09523980u + 59) = 0; }
 SFA_FUNC(088E4770, clear_3708) { ARG(0) = 0x095236E0u; *B(0x095236E0u + 40) = 0; }
 /* The record at 0x095238B8. */
-SFA_FUNC(088DD298, record_38b8) { ARG(0) = 0x09520000u; c->r[2] = 0x095238B8u; }
+SFA_FUNC(088DD298, record_38b8) { ARG(0) = 0x09520000u; RETURN(0x095238B8u); }
 /* (fighter): whether its +386 is not below zero (a0 left holding it). */
 static void fighter_386_not_negative(Cpu *c) {
     ARG(0) = (uint32_t)S8(ARG(0) + 386);
-    c->r[2] = ((int32_t)ARG(0) < 0) ^ 1;
+    RETURN(((int32_t)ARG(0) < 0) ^ 1);
 }
 SFA_FUNC(089023D0, fighter_386_ok_a) { fighter_386_not_negative(c); }
 SFA_FUNC(08909FE0, fighter_386_ok_b) { fighter_386_not_negative(c); }
@@ -132,25 +132,25 @@ SFA_FUNC(0894FE98, fighter_386_ok_d) { fighter_386_not_negative(c); }
 SFA_FUNC(08953C1C, fighter_386_ok_e) { fighter_386_not_negative(c); }
 SFA_FUNC(089A6454, fighter_386_ok_f) { fighter_386_not_negative(c); }
 /* (fighter): whether its +386 is 1 (a0 left holding it). */
-SFA_FUNC(0895CE30, fighter_386_is_1_a) { ARG(0) = (uint32_t)S8(ARG(0) + 386); c->r[2] = (ARG(0) ^ 1) == 0; }
-SFA_FUNC(089846CC, fighter_386_is_1_b) { ARG(0) = (uint32_t)S8(ARG(0) + 386); c->r[2] = (ARG(0) ^ 1) == 0; }
-SFA_FUNC(0896354C, fighter_536_clear_f) { c->r[2] = *B(ARG(0) + 536) == 0; }
-SFA_FUNC(0899B690, fighter_536_clear_g) { c->r[2] = *B(ARG(0) + 536) == 0; }
-SFA_FUNC(089AB304, fighter_536_clear_h) { c->r[2] = *B(ARG(0) + 536) == 0; }
+SFA_FUNC(0895CE30, fighter_386_is_1_a) { ARG(0) = (uint32_t)S8(ARG(0) + 386); RETURN((ARG(0) ^ 1) == 0); }
+SFA_FUNC(089846CC, fighter_386_is_1_b) { ARG(0) = (uint32_t)S8(ARG(0) + 386); RETURN((ARG(0) ^ 1) == 0); }
+SFA_FUNC(0896354C, fighter_536_clear_f) { RETURN(*B(ARG(0) + 536) == 0); }
+SFA_FUNC(0899B690, fighter_536_clear_g) { RETURN(*B(ARG(0) + 536) == 0); }
+SFA_FUNC(089AB304, fighter_536_clear_h) { RETURN(*B(ARG(0) + 536) == 0); }
 /* (fighter): its +197 one up. Two copies. */
 SFA_FUNC(0897EAF8, fighter_197_up_a) { ARG(1) = (uint32_t)S8(ARG(0) + 197) + 1u; *B(ARG(0) + 197) = (uint8_t)ARG(1); }
 SFA_FUNC(0897EC68, fighter_197_up_b) { ARG(1) = (uint32_t)S8(ARG(0) + 197) + 1u; *B(ARG(0) + 197) = (uint8_t)ARG(1); }
 /* (fighter): whether bits of its +752 / +760 / +362 are set (a0 left holding the half-word). */
-SFA_FUNC(0897ED90, fighter_752_has_8) { ARG(0) = *H(ARG(0) + 752); c->r[2] = (ARG(0) & 0x8u) != 0; }
-SFA_FUNC(0897EDDC, fighter_752_has_4) { ARG(0) = *H(ARG(0) + 752); c->r[2] = (ARG(0) & 0x4u) != 0; }
-SFA_FUNC(0897EE54, fighter_760_has_3f0) { ARG(0) = *H(ARG(0) + 760); c->r[2] = (ARG(0) & 0x3F0u) != 0; }
-SFA_FUNC(0897EEC0, fighter_362_has_3) { ARG(0) = *H(ARG(0) + 362); c->r[2] = (ARG(0) & 0x3u) != 0; }
+SFA_FUNC(0897ED90, fighter_752_has_8) { ARG(0) = *H(ARG(0) + 752); RETURN((ARG(0) & 0x8u) != 0); }
+SFA_FUNC(0897EDDC, fighter_752_has_4) { ARG(0) = *H(ARG(0) + 752); RETURN((ARG(0) & 0x4u) != 0); }
+SFA_FUNC(0897EE54, fighter_760_has_3f0) { ARG(0) = *H(ARG(0) + 760); RETURN((ARG(0) & 0x3F0u) != 0); }
+SFA_FUNC(0897EEC0, fighter_362_has_3) { ARG(0) = *H(ARG(0) + 362); RETURN((ARG(0) & 0x3u) != 0); }
 /* (fighter): it turns round (+11 flips). */
 SFA_FUNC(0897EE44, fighter_turn) { ARG(1) = *B(ARG(0) + 11) ^ 1u; *B(ARG(0) + 11) = (uint8_t)ARG(1); }
 SFA_FUNC(0897F9D0, fighter_696_123_clear) { *B(ARG(0) + 696) = 0; *B(ARG(0) + 123) = 0; }
 /* (fighter): its +836 set to 1 (or cleared); 1 returned. */
-SFA_FUNC(0898A8F8, fighter_836_is_1) { c->r[2] = 1; *W(ARG(0) + 836) = 1; }
-SFA_FUNC(0898A988, fighter_836_clear) { *W(ARG(0) + 836) = 0; c->r[2] = 1; }
+SFA_FUNC(0898A8F8, fighter_836_is_1) { RETURN(1); *W(ARG(0) + 836) = 1; }
+SFA_FUNC(0898A988, fighter_836_clear) { *W(ARG(0) + 836) = 0; RETURN(1); }
 SFA_FUNC(0898DA68, obj_step_is_2_b) { ARG(1) = 2; *B(ARG(0) + 4) = 2; }
 SFA_FUNC(089CD484, obj_78_is_1) { ARG(1) = 1; *B(ARG(0) + 78) = 1; }
 SFA_FUNC(089DFA48, obj_101_is_1) { ARG(1) = 1; *B(ARG(0) + 101) = 1; }
@@ -159,7 +159,7 @@ SFA_FUNC(089DFD5C, obj_109_is_1) { ARG(1) = 1; *B(ARG(0) + 109) = 1; }
    library has it). */
 SFA_FUNC(089E15F0, lib_node_link) { *W(ARG(0) + 4) = ARG(3); *W(ARG(0)) = ARG(1); *W(ARG(1)) = ARG(2); }
 /* The end of a library routine (0x10 frame): 0 returned. */
-SFA_FUNC(089E1D2C, lib_tail_zero) { c->r[2] = 0; c->r[31] = *W(c->r[29]); c->r[29] += 0x10; }
+SFA_FUNC(089E1D2C, lib_tail_zero) { RETURN(0); set_return_address(c, *W(frame_at(c, 0))); frame_free(c, 0x10); }
 
 void f_088B8E80(Cpu *c); void f_0887D990(Cpu *c); void f_08880B84(Cpu *c); void f_0890DAA8(Cpu *c);
 void f_0890DAC8(Cpu *c); void f_0894410C(Cpu *c); void f_0896A34C(Cpu *c); void f_08861674(Cpu *c);
@@ -179,7 +179,7 @@ SFA_FUNC(088168C8, pair_3c78_set) {
     ARG(2) = 0x09523C60u;
     *W(0x09523C78u) = ARG(0);
     *W(0x09523C7Cu) = ARG(1);
-    c->r[2] = 0;
+    RETURN(0);
 }
 
 /* (a0, a1, *y, *x): x and y get the half-word at 0x092E88B2 + 0xC0 (a0 left holding it). */
@@ -204,9 +204,9 @@ SFA_FUNC(08827B80, count_5918_up) {
 /* (rec): 0 when the rec's kind (+0) is 0, else its +12 & 0x100 (a1 left holding the kind). */
 SFA_FUNC(08833220, rec_bit_100) {
     ARG(1) = *H(ARG(0));
-    c->r[2] = 0;
+    RETURN(0);
     if (ARG(1) == 0) return;
-    c->r[2] = *W(ARG(0) + 12) & 0x100u;
+    RETURN(*W(ARG(0) + 12) & 0x100u);
 }
 
 /* 0x088B8E80 inside a 0x10 frame (the return address at +0). */
@@ -241,7 +241,7 @@ SFA_FUNC(08880C8C, b84_with_6) { ARG(1) = 6; framed20(c, f_08880B84, 0x08880C9Cu
 /* (fighter): whether bits 4..6 of its +760 are all set (a0 left holding them). */
 SFA_FUNC(088D30F4, fighter_760_all_70) {
     ARG(0) = *H(ARG(0) + 760) & 0x70u;
-    c->r[2] = (ARG(0) ^ 0x70u) == 0;
+    RETURN((ARG(0) ^ 0x70u) == 0);
 }
 
 /* The flags of the record at 0x095236E0: +40 set to 1, or +36 and +32 cleared. */
@@ -251,8 +251,8 @@ SFA_FUNC(088E4780, clear_3704_3700) { ARG(0) = 0x095236E0u; *H(0x09523704u) = 0;
 /* (obj): 1 when its +228 is clear, else 0 (a0 left holding it). */
 SFA_FUNC(088F3370, obj_228_clear) {
     ARG(0) = *W(ARG(0) + 228);
-    c->r[2] = 0;
-    if (ARG(0) == 0) c->r[2] = 1;
+    RETURN(0);
+    if (ARG(0) == 0) RETURN(1);
 }
 
 /* (obj): its +78 cleared, then 0x0890DAA8 (0x20 frame). */
@@ -268,17 +268,17 @@ SFA_FUNC(0890D6D8, dac8_with_16) { ARG(1) = 0x16; framed20(c, f_0890DAC8, 0x0890
 /* (fighter): +196..+199 cleared; 1 returned. Two copies (in either order). */
 SFA_FUNC(089152DC, fighter_clear_196s_a) {
     *B(ARG(0) + 196) = 0; *B(ARG(0) + 197) = 0; *B(ARG(0) + 198) = 0; *B(ARG(0) + 199) = 0;
-    c->r[2] = 1;
+    RETURN(1);
 }
 SFA_FUNC(089195F4, fighter_clear_196s_b) {
     *B(ARG(0) + 199) = 0; *B(ARG(0) + 198) = 0; *B(ARG(0) + 197) = 0; *B(ARG(0) + 196) = 0;
-    c->r[2] = 1;
+    RETURN(1);
 }
 
 /* (fighter): 1 when its +386 is not below zero, else 0. */
 SFA_FUNC(08921080, fighter_386_ok_g) {
     ARG(0) = (uint32_t)S8(ARG(0) + 386);
-    c->r[2] = (int32_t)ARG(0) < 0 ? 0 : 1;
+    RETURN((int32_t)ARG(0) < 0 ? 0 : 1);
 }
 
 /* (fighter): its +236 = 12 when its +386 is below zero; 1 returned. */
@@ -287,7 +287,7 @@ SFA_FUNC(089265B4, fighter_236_12_if_386_negative) {
     int negative = (int32_t)ARG(1) < 0;
     ARG(1) = 12;
     if (negative) *B(ARG(0) + 236) = 12;
-    c->r[2] = 1;
+    RETURN(1);
 }
 
 /* (fighter): its +0x3BE takes +194 and +0x3BF is cleared (a0 left at +0x3A0). */
@@ -299,11 +299,11 @@ SFA_FUNC(08939C64, fighter_3be_from_194) {
 }
 
 /* (fighter): whether its +366 (unsigned) is at least 48. Two copies. */
-SFA_FUNC(0893DCC4, fighter_u48_a) { ARG(0) = *H(ARG(0) + 366); c->r[2] = ((int32_t)ARG(0) < 48) ^ 1; }
-SFA_FUNC(0896CB9C, fighter_u48_b) { ARG(0) = *H(ARG(0) + 366); c->r[2] = ((int32_t)ARG(0) < 48) ^ 1; }
+SFA_FUNC(0893DCC4, fighter_u48_a) { ARG(0) = *H(ARG(0) + 366); RETURN(((int32_t)ARG(0) < 48) ^ 1); }
+SFA_FUNC(0896CB9C, fighter_u48_b) { ARG(0) = *H(ARG(0) + 366); RETURN(((int32_t)ARG(0) < 48) ^ 1); }
 
 /* Whether the round state's (0x092E1228) +7 is above zero. */
-SFA_FUNC(089426C0, round_7_up) { ARG(0) = 0x092E1228u; c->r[2] = (int32_t)S8(0x092E1228u + 7) > 0; }
+SFA_FUNC(089426C0, round_7_up) { ARG(0) = 0x092E1228u; RETURN((int32_t)S8(0x092E1228u + 7) > 0); }
 
 /* The end of a routine (0x20 frame): the fighter's +7 = 3 and +262 cleared, then 0x0894410C. */
 SFA_FUNC(08944044, tail_step_3_then_4410c) {
@@ -324,14 +324,14 @@ SFA_FUNC(08948474, obj_5_if_fighter_77) {
 }
 
 /* (fighter): 1 when its +254 is set, else 0 (a0 left holding it). Two copies. */
-SFA_FUNC(08958E6C, fighter_254_set_a) { ARG(0) = (uint32_t)S8(ARG(0) + 254); c->r[2] = ARG(0) != 0; }
-SFA_FUNC(089B11C0, fighter_254_set_b) { ARG(0) = (uint32_t)S8(ARG(0) + 254); c->r[2] = ARG(0) != 0; }
+SFA_FUNC(08958E6C, fighter_254_set_a) { ARG(0) = (uint32_t)S8(ARG(0) + 254); RETURN(ARG(0) != 0); }
+SFA_FUNC(089B11C0, fighter_254_set_b) { ARG(0) = (uint32_t)S8(ARG(0) + 254); RETURN(ARG(0) != 0); }
 
 /* (obj): how far it is below its +132 (+132 - +22), as a signed half-word. */
 SFA_FUNC(0895FE7C, obj_depth_below_132) {
     ARG(1) = (uint32_t)S16(ARG(0) + 132);
     ARG(0) = ARG(1) - (uint32_t)S16(ARG(0) + 22);
-    c->r[2] = (uint32_t)(int32_t)(int16_t)ARG(0);
+    RETURN((uint32_t)(int32_t)(int16_t)ARG(0));
 }
 
 /* (obj): 0x0896A34C on its owner (+92) (0x20 frame). */
@@ -371,7 +371,7 @@ SFA_FUNC(0899F2D4, fighter_33a_from_290) {
     ARG(1) = *H(ARG(0) + 290) & 3u;
     ARG(0) += 0x334;
     *B(ARG(0) + 6) = (uint8_t)ARG(1);
-    c->r[2] = 1;
+    RETURN(1);
 }
 
 /* (obj): its +656 = 0x11 unless its +80 is set (a1 left 0x11 either way). */
@@ -444,11 +444,11 @@ SFA_FUNC(0883B4F0, f22eac_81_f) { ARG(0) = 0x81; ARG(1) = 0xF; framed20(c, f_088
 SFA_FUNC(0886AC60, abb4_with_owner) {
     ARG(1) = *W(ARG(0) + 92);
     framed20(c, f_0886ABB4, 0x0886AC70u);
-    c->r[2] = 1;
+    RETURN(1);
 }
 
 /* s0's +240 cleared; 1 returned. */
-SFA_FUNC(0886BA00, tail_clear_240) { *H(c->r[16] + 240) = 0; c->r[2] = 1; tail_s0_s1(c); }
+SFA_FUNC(0886BA00, tail_clear_240) { *H(c->r[16] + 240) = 0; RETURN(1); tail_s0_s1(c); }
 /* 0x0889995C (s1, s0). */
 SFA_FUNC(088998D8, tail_9995c_s1_s0) {
     ARG(0) = c->r[17]; ARG(1) = c->r[16];
@@ -523,7 +523,7 @@ SFA_FUNC(088D5664, obj_restart_count_24) {
 SFA_FUNC(088DC46C, same_6_bytes) {
     ARG(2) = 6;
     framed20(c, f_089F33E4, 0x088DC47Cu);
-    c->r[2] = RESULT == 0;
+    RETURN(RESULT == 0);
 }
 
 /* 0x088DF690 on what 0x088DD2A8 answers (0x20 frame). */
@@ -539,28 +539,28 @@ SFA_FUNC(088DF6B0, df690_of_dd2a8) {
 SFA_FUNC(088E44EC, dd370_byte_2) {
     frame_ra_in_at(c, 0x10, 0);
     call(c, f_088DD370, 0x088E44FCu);
-    c->r[2] = *B(RESULT + 2);
+    RETURN(*B(RESULT + 2));
     frame_out_at(c, 0x10, 0);
 }
 
 /* (fighter): whether its +366 is at least 48 / 144 (a0 left holding the "below" test). */
-SFA_FUNC(088F33E0, fighter_366_48) { ARG(0) = (int32_t)S16(ARG(0) + 366) < 48; c->r[2] = ARG(0) == 0; }
-SFA_FUNC(088F800C, fighter_366_144_a) { ARG(0) = (int32_t)S16(ARG(0) + 366) < 144; c->r[2] = ARG(0) == 0; }
-SFA_FUNC(089AB49C, fighter_366_144_b) { ARG(0) = (int32_t)S16(ARG(0) + 366) < 144; c->r[2] = ARG(0) == 0; }
+SFA_FUNC(088F33E0, fighter_366_48) { ARG(0) = (int32_t)S16(ARG(0) + 366) < 48; RETURN(ARG(0) == 0); }
+SFA_FUNC(088F800C, fighter_366_144_a) { ARG(0) = (int32_t)S16(ARG(0) + 366) < 144; RETURN(ARG(0) == 0); }
+SFA_FUNC(089AB49C, fighter_366_144_b) { ARG(0) = (int32_t)S16(ARG(0) + 366) < 144; RETURN(ARG(0) == 0); }
 
 /* (fighter): 0 when its +386 is below zero, else whether +542 is clear (a1 left holding +386). */
 SFA_FUNC(088FDB00, fighter_542_clear) {
     ARG(1) = (uint32_t)S8(ARG(0) + 386);
-    if ((int32_t)ARG(1) < 0) { c->r[2] = 0; return; }
-    c->r[2] = (uint32_t)S8(ARG(0) + 542) == 0;
+    if ((int32_t)ARG(1) < 0) { RETURN(0); return; }
+    RETURN((uint32_t)S8(ARG(0) + 542) == 0);
 }
 
 /* (fighter): when its +386 is below zero, +192 cleared and 1 returned; else 0. Two copies. */
 static void clear_192_if_386_negative(Cpu *c) {
     ARG(1) = (uint32_t)S8(ARG(0) + 386);
-    if ((int32_t)ARG(1) >= 0) { c->r[2] = 0; return; }
+    if ((int32_t)ARG(1) >= 0) { RETURN(0); return; }
     *B(ARG(0) + 192) = 0;
-    c->r[2] = 1;
+    RETURN(1);
 }
 SFA_FUNC(089023E0, clear_192_if_negative_a) { clear_192_if_386_negative(c); }
 SFA_FUNC(0894FEA8, clear_192_if_negative_b) { clear_192_if_386_negative(c); }
@@ -584,21 +584,21 @@ SFA_FUNC(0891E074, set_72_then_dfe0) {
 /* (fighter): -1 when the low two bits of its +752 are set, else 0 (a0 left holding them). */
 SFA_FUNC(0892DF2C, fighter_752_low_bits) {
     ARG(0) = *H(ARG(0) + 752) & 3u;
-    c->r[2] = ARG(0) != 0 ? 0xFFFFFFFFu : 0;
+    RETURN(ARG(0) != 0 ? 0xFFFFFFFFu : 0);
 }
 
 /* (obj): -1 when its +11 differs from its +697, else 0. */
 SFA_FUNC(0892E17C, obj_11_differs_697) {
     ARG(1) = *B(ARG(0) + 11);
     ARG(0) = (uint32_t)S8(ARG(0) + 697);
-    c->r[2] = ARG(1) != ARG(0) ? 0xFFFFFFFFu : 0;
+    RETURN(ARG(1) != ARG(0) ? 0xFFFFFFFFu : 0);
 }
 
 /* (obj): how far it is below its +132, plus 200, as a signed half-word. */
 SFA_FUNC(0895FE60, obj_depth_below_132_200) {
     ARG(1) = (uint32_t)S16(ARG(0) + 132);
     ARG(0) = ARG(1) - (uint32_t)S16(ARG(0) + 22) + 0xC8u;
-    c->r[2] = (uint32_t)(int32_t)(int16_t)ARG(0);
+    RETURN((uint32_t)(int32_t)(int16_t)ARG(0));
 }
 
 /* (fighter): the half-word at 0x08B03FFA takes the low two bits of +362; whether they are set. */
@@ -606,7 +606,7 @@ SFA_FUNC(0897F148, fighter_362_to_3ffa) {
     ARG(0) = *H(ARG(0) + 362) & 3u;
     ARG(1) = 0x08B00000u;
     *H(0x08B03FFAu) = (uint16_t)ARG(0);
-    c->r[2] = *H(0x08B03FFAu) != 0;
+    RETURN(*H(0x08B03FFAu) != 0);
 }
 
 /* (obj): its record's (+88) +108 cleared, then 0x088231C8 (0x20 frame). */

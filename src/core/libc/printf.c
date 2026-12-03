@@ -376,7 +376,7 @@ octal_digits:
         ARG(0) = (uint32_t)S16(fp + 14); ARG(1) = 0; ARG(2) = 0; ARG(3) = 1;
         f_089F569C(c);
     }
-    c->r[2] = *W(sp + 132);
+    RETURN(*W(sp + 132));
     for (int i = 0; i < 8; i++) c->r[16 + i] = *W(sp + 136 + 4 * (uint32_t)i);
     c->r[30] = *W(sp + 168); c->r[31] = *W(sp + 172);
     c->r[29] += 0xB0;
@@ -386,7 +386,7 @@ octal_digits:
 SFA_FUNC(089F9488, lib_memchr) {
     gaddr p = ARG(0);
     uint32_t n = ARG(2);
-    c->r[2] = p;
+    RETURN(p);
     ARG(3) = n;
     ARG(0) = n - 1;
     ARG(1) &= 0xFF;
@@ -402,7 +402,7 @@ SFA_FUNC(089F9488, lib_memchr) {
             ARG(2) = ARG(0);
         }
     }
-    c->r[2] = 0;
+    RETURN(0);
 }
 
 /* The end of the write to a file: the bytes (s0, s1 of them) go to the system's file in r2
@@ -418,7 +418,7 @@ SFA_FUNC(088047EC, tail_file_write) {
     c->r[31] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = c->r[3];
+    RETURN(c->r[3]);
     c->r[29] += 0x10;
 }
 
@@ -438,7 +438,7 @@ SFA_FUNC(088047B4, file_write) {
     if (file == 1) { hle_sceKernelStdout(c); }
     else if (file == 2) { c->r[3] = 0; ARG(1) = 2; hle_sceKernelStderr(c); }
     else if (file == 0) { c->r[3] = 1; ARG(1) = 2; hle_sceKernelStdin(c); }
-    else { c->r[3] = file < 2; c->r[2] = (uint32_t)file; }
+    else { c->r[3] = file < 2; RETURN((uint32_t)file); }
     f_088047EC(c);
 }
 
@@ -449,8 +449,7 @@ SFA_FUNC(088047B4, file_write) {
 SFA_FUNC(089F569C, file_put) {
     uint32_t sv[7], ra = c->r[31];
     for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 20) = sv[1]; *W(sp + 24) = sv[2];
     c->r[8] = 1;
     c->r[18] = ARG(0);
@@ -495,9 +494,9 @@ SFA_FUNC(089F569C, file_put) {
             answer = stopped ? 0 : c->r[19];
         }
     }
-    c->r[2] = answer;
+    RETURN(answer);
     for (int i = 0; i < 7; i++) c->r[16 + i] = sv[i];
-    c->r[31] = ra; c->r[29] += 0x30;
+    c->r[31] = ra; frame_free(c, 0x30);
 }
 
 SFA_FUNC(089F5820, lib_vfiprintf) { vfiprintf_run(c, VFI_START); }
@@ -514,12 +513,12 @@ SFA_FUNC(089F5F94, lib_vfiprintf_octal) {
 SFA_FUNC(089F3FF0, lib_vfprintf_pick) {
     gaddr stream = ARG(0), format = ARG(1);
     uint32_t args = ARG(2);
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
+    uint32_t ra = return_address(c);
+    frame_alloc(c, 0x20);
     gaddr p = format;
     int32_t ch = S8(p);
     ARG(3) = *W(stream + 84);
-    *W(c->r[29] + 16) = ra;
+    *W(frame_at(c, 16)) = ra;
     int floats = 0;
     while (ch != 0) {
         if (ch == 0x25 && S8(p + 1) != 0) {
@@ -535,7 +534,7 @@ SFA_FUNC(089F3FF0, lib_vfprintf_pick) {
     ARG(0) = ARG(3); ARG(1) = stream; ARG(2) = format; ARG(3) = args;
     if (floats) { f_089F40E0(c); }
     else { f_089F5820(c); }
-    c->r[31] = ra; c->r[29] += 0x20;
+    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (to, format, ...): sprintf: a stream that writes to memory at `to` with no end is made in the
@@ -544,8 +543,7 @@ SFA_FUNC(089F3FF0, lib_vfprintf_pick) {
 SFA_FUNC(089F31AC, lib_sprintf) {
     gaddr to = ARG(0);
     uint32_t ra = c->r[31];
-    c->r[29] -= 0x90;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x90);
     *W(sp + 120) = ARG(2); *W(sp + 124) = ARG(3); *W(sp + 128) = c->r[8]; *W(sp + 132) = c->r[9];
     *W(sp + 136) = c->r[10]; *W(sp + 140) = c->r[11];
     *W(sp + 20) = to;
@@ -560,7 +558,7 @@ SFA_FUNC(089F31AC, lib_sprintf) {
     f_089F3FF0(c);
     ARG(0) = *W(sp + 20);
     *B(ARG(0)) = 0;
-    c->r[31] = ra; c->r[29] += 0x90;
+    c->r[31] = ra; frame_free(c, 0x90);
 }
 
 
@@ -607,7 +605,7 @@ SFA_FUNC(08804880, io_close_tail) {
         c->r[3] = RESULT;
     }
     c->r[31] = *W(c->r[29]);
-    c->r[2] = c->r[3];
+    RETURN(c->r[3]);
     c->r[29] += 0x10;
 }
 
@@ -676,14 +674,14 @@ SFA_FUNC(089F54CC, number_group_digits) {
     uint32_t w = c->r[29] + 0x10 + len - 1;      /* the buffer is filled from its end */
     ARG(3) = w;
     c->r[8] = 0;
-    if (dst == 0 || begin == 0 || end == 0) { c->r[2] = 0; goto out; }
+    if (dst == 0 || begin == 0 || end == 0) { RETURN(0); goto out; }
 
     /* Find the decimal point and any exponent. */
     *W(fp + 16) = 0;
     c->r[13] = begin;
     *W(fp + 20) = end;
     c->r[11] = 2;
-    c->r[2] = 'e'; c->r[3] = 'E'; c->r[12] = '.';
+    RETURN('e'); c->r[3] = 'E'; c->r[12] = '.';
     c->r[9] = 0;                                  /* 0 none yet, 1 a point, 2 an exponent */
     c->r[14] = end;                               /* where the point is */
     c->r[10] = end < c->r[13];
@@ -701,13 +699,13 @@ SFA_FUNC(089F54CC, number_group_digits) {
     *W(fp + 20) = c->r[14];
     c->r[9] = *W(fp + 16);
     c->r[10] = begin < end;
-    if (c->r[9] == 2) { c->r[2] = begin; goto out; }
+    if (c->r[9] == 2) { RETURN(begin); goto out; }
     c->r[9] = (uint32_t)S8(end);
     if (c->r[10] != 0) {
         /* Copy backwards, a comma before every third digit left of the point. */
         c->r[10] = *W(fp + 20);
         c->r[11] = 3;
-        c->r[2] = ',';
+        RETURN(',');
         uint32_t pos = end;
         do {
             *B(ARG(3)) = (uint8_t)c->r[9];
@@ -734,7 +732,7 @@ SFA_FUNC(089F54CC, number_group_digits) {
     ARG(0) = dst; ARG(1) = ARG(3); ARG(2) = c->r[18];
     call(c, f_089F3430, 0x089F5674u);
     *W(c->r[17]) = c->r[18];
-    c->r[2] = c->r[16];
+    RETURN(c->r[16]);
 out:
     c->r[29] = c->r[30];
     c->r[16] = *W(c->r[29] + 24);
@@ -772,13 +770,13 @@ SFA_FUNC(08804858, print_fd_handle) {
     c->r[3] = fd < 2;
     ARG(1) = 2;
     if (fd < 2) {
-        if (fd != 0) c->r[2] = (uint32_t)fd;
+        if (fd != 0) RETURN((uint32_t)fd);
         else { call(c, hle_sceKernelStdin, 0x088048C4u); }
         f_08804880(c);
         return;
     }
     if (fd == 2) { f_088048A4(c); return; }
-    c->r[2] = (uint32_t)fd;
+    RETURN((uint32_t)fd);
     f_08804880(c);
 }
 
@@ -1523,7 +1521,7 @@ done:
         ARG(3) = 1;
         f_089F3E94(c);
     }
-    c->r[2] = *W(sp + 468);
+    RETURN(*W(sp + 468));
     c->r[16] = *W(sp + 472);
     c->r[17] = *W(sp + 476);
     c->r[18] = *W(sp + 480);

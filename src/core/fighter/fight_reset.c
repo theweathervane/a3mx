@@ -338,14 +338,14 @@ void f_088BE36C(Cpu *c);
    0x09525DEE); +376 / +449 = 2 * (ISM + 1). */
 SFA_FUNC(088BE210, random_character_and_ism) {
     gaddr f = ARG(0);
-    gaddr s[4] = { c->r[16], c->r[17], c->r[18], c->r[19] };
+    gaddr s[4] = { get_s(c, 0), get_s(c, 1), get_s(c, 2), get_s(c, 3) };
     int32_t side = S8(f + 337);
     *B(f + 376) = 2;
     c->r[29] -= 0x20;
-    c->r[16] = f; c->r[19] = 0x09525DECu;
+    set_s(c, 0, f); set_s(c, 3, 0x09525DECu);
     f_088BE334(c);
     gaddr last_ch = 0x09525DECu + (uint32_t)side, last_ism = 0x09525DEEu + (uint32_t)side;
-    c->r[18] = last_ch; c->r[17] = last_ism;
+    set_s(c, 2, last_ch); set_s(c, 1, last_ism);
     uint32_t ch = RESULT;
     if ((uint32_t)(int32_t)S8(last_ch) == ch) { f_088BE334(c); ch = RESULT; }
     *B(f + 338) = (uint8_t)ch;
@@ -370,7 +370,7 @@ SFA_FUNC(088BE210, random_character_and_ism) {
     *B(f + 376) = (uint8_t)mark;
     *B(f + 449) = (uint8_t)mark;
     c->r[29] += 0x20;
-    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2]; c->r[19] = s[3];
+    set_s(c, 0, s[0]); set_s(c, 1, s[1]); set_s(c, 2, s[2]); set_s(c, 3, s[3]);
 }
 
 

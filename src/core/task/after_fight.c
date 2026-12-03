@@ -74,8 +74,7 @@ SFA_FUNC(08827AD8, fight_record_keep) {
 SFA_FUNC(08827910, game_to_step3) {
     gaddr a = ARG(0), b = ARG(1);
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], s3 = c->r[19], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 4) = s1;
     c->r[17] = a;
     *W(sp + 8) = s2;
@@ -95,7 +94,7 @@ SFA_FUNC(08827910, game_to_step3) {
     *B(F2 + 373) = 1;
     *B(F4 + 1) = 0; *B(F3 + 1) = 0; *B(F2 + 1) = 0; *B(F1 + 1) = 0;
     ARG(0) = F3;
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; c->r[29] += 0x20;
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (a): the game goes to its step 1 with its counters cleared. In kind 1 (a's +114) its +41
@@ -105,8 +104,7 @@ SFA_FUNC(08827910, game_to_step3) {
 SFA_FUNC(08827720, game_to_step1) {
     gaddr a = ARG(0);
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 16) = s0; *W(sp + 20) = s1; *W(sp + 24) = ra;
     c->r[16] = a;
     call0(c, f_08821F9C, 0x08827738u);
@@ -134,7 +132,7 @@ SFA_FUNC(08827720, game_to_step1) {
         call1(c, F3, f_08822AEC, 0x08827800u);
         call1(c, F4, f_08822AEC, 0x08827808u);
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (a, b): after a fight, where the game goes next. First the stage is loaded again and the
@@ -293,8 +291,7 @@ SFA_FUNC(0882A924, after_fight_step_on) { after_fight_run(c, 1); }
 SFA_FUNC(088271DC, fight_over) {
     gaddr a = ARG(0), b = ARG(1);
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], s3 = c->r[19], ra = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 16) = s0;
     c->r[16] = a;
     *H(a + 22) = 0; *H(a + 20) = 0; *H(a + 18) = 0; *H(a + 10) = 0; *H(a + 8) = 0;
@@ -365,7 +362,7 @@ SFA_FUNC(088271DC, fight_over) {
             call0(c, f_0880B6CC, 0x08827430u);
         }
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; c->r[29] += 0x30;
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; frame_free(c, 0x30);
 }
 
 
@@ -500,7 +497,7 @@ void f_088E3630(Cpu *c);
 SFA_FUNC(0882744C, round_result_set) {
     c->r[29] -= 0x30;
     c->r[11] = ARG(1);
-    c->r[2] = (uint32_t)S8(c->r[11] + 5);
+    RETURN((uint32_t)S8(c->r[11] + 5));
     c->r[10] = 0x092E3EA0u;
     c->r[9] = 0x092E4338u;
     c->r[8] = 0x09517A28u;
@@ -516,7 +513,7 @@ SFA_FUNC(0882744C, round_result_set) {
     *B(ARG(0) + 15) = 1;
     *B(ARG(1) + 125) = 1;
     c->r[11] = (uint32_t)S8(c->r[8]);
-    c->r[2] = (uint32_t)S8(ARG(3) + 2);
+    RETURN((uint32_t)S8(ARG(3) + 2));
     c->r[3] = (uint32_t)S8(ARG(3));
     c->r[8] = (uint32_t)S8(c->r[8] + 2);
     ARG(3) = c->r[11] - RESULT + 1;
@@ -565,7 +562,7 @@ done:
     c->r[29] += 0x30;
     return;
 matches:
-    c->r[2] = 3;
+    RETURN(3);
     *W(c->r[29] + 40) = ARG(1);
     if (c->r[11] != RESULT) {
         c->r[9] = *W(ARG(0) + 116);

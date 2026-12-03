@@ -396,7 +396,7 @@ static int power_errors(Cpu *c, gaddr sp, uint32_t xb, uint32_t yb, uint32_t zb)
 
 /* (record): the program's own handling of a math error: there is none, so 0. */
 SFA_FUNC(089F9CB8, math_error_hook) {
-    c->r[2] = 0;
+    RETURN(0);
 }
 
 /* Infinity, in f0. */
@@ -479,18 +479,18 @@ SFA_FUNC(089FAEB8, lib_nothing) {
 /* The third argument, in r2: the shared end of the doubles' addition, which returns the record
    it was working on. */
 SFA_FUNC(089FAF60, tail_third_arg) {
-    c->r[2] = ARG(2);
+    RETURN(ARG(2));
 }
 
 /* The first argument, in r2. */
 SFA_FUNC(089FC0A4, lib_first_arg) {
-    c->r[2] = ARG(0);
+    RETURN(ARG(0));
 }
 
 /* Where the error number is kept: the library's state (its first word), in r2. */
 SFA_FUNC(089FC348, errno_place) {
     ARG(0) = 0x08AE0000u;
-    c->r[2] = *W(0x08AD84DCu);
+    RETURN(*W(0x08AD84DCu));
 }
 
 /* (f12 magnitude, f13 sign): the first float with the second's sign, in f0. */

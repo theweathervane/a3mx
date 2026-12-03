@@ -28,16 +28,16 @@ SFA_FUNC(08804618, heap_grow) {
     if (c->r[3] == 0) {
         c->r[3] = 0x08A00000u;
         ARG(0) = HEAP_KB;
-        c->r[2] = *W(HEAP_KB);
+        RETURN(*W(HEAP_KB));
         c->r[17] = RESULT != 0 ? RESULT << 10 : 0x10000;
         if (c->r[17] != 0) {
-            c->r[2] = 0x08A00000u;
+            RETURN(0x08A00000u);
             f_08804660(c);   /* it finishes this call: the frame above is its */
             return;
         }
     }
     uint32_t start = *W(HEAP_START);
-    c->r[2] = 0xFFFFFFFFu;
+    RETURN(0xFFFFFFFFu);
     if (start != 0) {
         ARG(2) = 0x08AE0000u;
         uint32_t next = *W(HEAP_NEXT), after = next + n;
@@ -47,7 +47,7 @@ SFA_FUNC(08804618, heap_grow) {
             c->r[11] = 0x08AE0000u;
             c->r[10] = *W(HEAP_END);
             c->r[9] = c->r[10] < after;
-            if (c->r[9] == 0) { c->r[2] = next; *W(HEAP_NEXT) = after; }
+            if (c->r[9] == 0) { RETURN(next); *W(HEAP_NEXT) = after; }
         }
     }
     c->r[31] = *W(frame + 12); c->r[18] = *W(frame + 8); c->r[17] = *W(frame + 4); c->r[16] = *W(frame);

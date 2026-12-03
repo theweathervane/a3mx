@@ -34,8 +34,7 @@ SFA_FUNC(089DF21C, stage_start) {
     gaddr a = ARG(0), b = ARG(1), st = ARG(2);
     uint32_t ra = c->r[31];
     uint32_t sv[6] = { c->r[16], c->r[17], c->r[18], c->r[19], c->r[20], c->r[21] };
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 16) = sv[0]; *W(sp + 20) = sv[1];
     c->r[17] = b; c->r[16] = a;
     const gaddr T = 0x08A0FDC8u;
@@ -119,5 +118,5 @@ SFA_FUNC(089DF21C, stage_start) {
     call(c, f_089DE2C0, 0x089DF600u);
     for (int i = 0; i < 6; i++) c->r[16 + i] = sv[i];
     c->r[31] = ra;
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }

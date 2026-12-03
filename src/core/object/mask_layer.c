@@ -154,61 +154,68 @@ void f_089E0C24(Cpu *c);
  * 0x08812DDC panels (8, 7, 9, 0x11, 0x12, 0x13, 0x18), slots 0x70/0x71, 0x08814320, 0x08814574 and
  * 0x0881369C. */
 SFA_FUNC(08812C74, release_screen_slots) {
-    c->r[29] -= 0x30;
-    *W(c->r[29] + 40) = c->r[22];
-    c->r[22] = 0x08E70000u;
-    ARG(0) = *H(c->r[22] + 23632);
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 24) = c->r[18];
-    *W(c->r[29] + 36) = c->r[21];
-    c->r[21] = 0x8080;
-    c->r[18] = 0x8080;
-    c->r[17] = 0x08E70000u;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 28) = c->r[19];
-    *W(c->r[29] + 32) = c->r[20];
-    *W(c->r[29] + 44) = c->r[31];
-    c->r[16] = 0x08E70000u;
-    if (ARG(0) != c->r[21]) {
-        c->r[19] = 0x08E75A18u;
-        c->r[20] = 0;
+    gaddr s6 = get_s(c, 6);
+    gaddr s5 = get_s(c, 5);
+    gaddr s4 = get_s(c, 4);
+    gaddr s3 = get_s(c, 3);
+    gaddr s2 = get_s(c, 2);
+    gaddr s1 = get_s(c, 1);
+    gaddr s0 = get_s(c, 0);
+    frame_alloc(c, 0x30);
+    frame_keep_s(c, 40, 6);
+    s6 = set_s(c, 6, 0x08E70000u);
+    ARG(0) = *H(s6 + 23632);
+    frame_keep_s(c, 20, 1);
+    frame_keep_s(c, 24, 2);
+    frame_keep_s(c, 36, 5);
+    s5 = set_s(c, 5, 0x8080);
+    s2 = set_s(c, 2, 0x8080);
+    s1 = set_s(c, 1, 0x08E70000u);
+    frame_keep_s(c, 16, 0);
+    frame_keep_s(c, 28, 3);
+    frame_keep_s(c, 32, 4);
+    frame_keep_ra(c, 44);
+    s0 = set_s(c, 0, 0x08E70000u);
+    if (ARG(0) != s5) {
+        s3 = set_s(c, 3, 0x08E75A18u);
+        s4 = set_s(c, 4, 0);
         do {
-            ARG(0) = c->r[20] + 0xA0; call(c, f_089E0C24, 0x08812CC8u);
-            c->r[20] += 1;
-            ARG(0) = (int32_t)c->r[20] < 36;
+            ARG(0) = s4 + 0xA0; call(c, f_089E0C24, 0x08812CC8u);
+            s4 = set_s(c, 4, s4 + (1));
+            ARG(0) = (int32_t)s4 < 36;
         } while (ARG(0) != 0);
-        ARG(0) = *W(c->r[19] + 16);
-        c->r[20] = 0;
+        ARG(0) = *W(s3 + 16);
+        s4 = set_s(c, 4, 0);
         if (ARG(0) != 0) {
             do {
-                ARG(0) = c->r[20] + 0x90; call(c, f_089E0C24, 0x08812CECu);
-                c->r[20] += 1;
-                ARG(0) = (int32_t)c->r[20] < 4;
+                ARG(0) = s4 + 0x90; call(c, f_089E0C24, 0x08812CECu);
+                s4 = set_s(c, 4, s4 + (1));
+                ARG(0) = (int32_t)s4 < 4;
             } while (ARG(0) != 0);
-            *W(c->r[19] + 16) = 0;
+            *W(s3 + 16) = 0;
         }
     }
-    ARG(0) = *H(c->r[17] + 23634);
-    *H(c->r[22] + 23632) = (uint16_t)c->r[18];
-    if (ARG(0) != c->r[21]) {
-        c->r[20] = 0;
+    ARG(0) = *H(s1 + 23634);
+    *H(s6 + 23632) = (uint16_t)s2;
+    if (ARG(0) != s5) {
+        s4 = set_s(c, 4, 0);
         do {
-            ARG(0) = c->r[20] + 0xD0; call(c, f_089E0C24, 0x08812D18u);
-            c->r[20] += 1;
-            ARG(0) = (int32_t)c->r[20] < 11;
+            ARG(0) = s4 + 0xD0; call(c, f_089E0C24, 0x08812D18u);
+            s4 = set_s(c, 4, s4 + (1));
+            ARG(0) = (int32_t)s4 < 11;
         } while (ARG(0) != 0);
     }
-    ARG(0) = *H(c->r[16] + 23636);
-    *H(c->r[17] + 23634) = (uint16_t)c->r[18];
+    ARG(0) = *H(s0 + 23636);
+    *H(s1 + 23634) = (uint16_t)s2;
     if (ARG(0) != 0) {
-        c->r[20] = 0;
+        s4 = set_s(c, 4, 0);
         do {
-            ARG(0) = c->r[20] + 0xE0; call(c, f_089E0C24, 0x08812D40u);
-            c->r[20] += 1;
-            ARG(0) = (int32_t)c->r[20] < 6;
+            ARG(0) = s4 + 0xE0; call(c, f_089E0C24, 0x08812D40u);
+            s4 = set_s(c, 4, s4 + (1));
+            ARG(0) = (int32_t)s4 < 6;
         } while (ARG(0) != 0);
     }
-    *H(c->r[16] + 23636) = 0;
+    *H(s0 + 23636) = 0;
     static const uint8_t panels[7] = { 8, 7, 9, 0x11, 0x12, 0x13, 0x18 };
     for (uint32_t i = 0; i < 7; i++) { ARG(0) = panels[i]; call(c, f_08812DDC, 0x08812D5Cu + 8u * i); }
     ARG(0) = 0x70; call(c, f_089E0C24, 0x08812D94u);
@@ -216,15 +223,15 @@ SFA_FUNC(08812C74, release_screen_slots) {
     call(c, f_08814320, 0x08812DA4u);
     call(c, f_08814574, 0x08812DACu);
     call(c, f_0881369C, 0x08812DB4u);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[18] = *W(c->r[29] + 24);
-    c->r[19] = *W(c->r[29] + 28);
-    c->r[20] = *W(c->r[29] + 32);
-    c->r[21] = *W(c->r[29] + 36);
-    c->r[22] = *W(c->r[29] + 40);
-    c->r[31] = *W(c->r[29] + 44);
-    c->r[29] += 0x30;
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_s(c, 24, 2);
+    frame_take_s(c, 28, 3);
+    frame_take_s(c, 32, 4);
+    frame_take_s(c, 36, 5);
+    frame_take_s(c, 40, 6);
+    frame_take_ra(c, 44);
+    frame_free(c, 0x30);
 }
 
 
@@ -254,8 +261,7 @@ void f_089F3430(Cpu *c);
  * byte, +164 the font's glyphs a row, +160 / +168 / +172 / +176 / +180 / +184 the tables, +188 the
  * layer. */
 SFA_FUNC_WRAPPED(08812520, text_pass_layer, textpass_after) {
-    c->r[29] -= 0x100;
-    uint32_t sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x100);
     *W(sp + 224) = c->r[21];
     *W(sp + 188) = ARG(0);
     c->r[21] = 0x08AD9320u;                       /* the pen */
@@ -661,7 +667,7 @@ next_slot:
     c->r[23] = *W(sp + 232);
     c->r[30] = *W(sp + 236);
     c->r[31] = *W(sp + 240);
-    c->r[29] += 0x100;
+    frame_free(c, 0x100);
 }
 
 
@@ -676,8 +682,7 @@ SFA_FUNC(08812284, text_line_draw) {
     gaddr t = ARG(0);
     uint32_t ra = c->r[31];
     uint32_t sv[9] = { c->r[16], c->r[17], c->r[18], c->r[19], c->r[20], c->r[21], c->r[22], c->r[23], c->r[30] };
-    c->r[29] -= 0x90;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x90);
     for (int i = 0; i < 8; i++) *W(sp + 96 + 4 * i) = sv[i];
     *W(sp + 128) = sv[8]; *W(sp + 132) = ra;
     const gaddr pen = 0x08AD9320u;
@@ -765,5 +770,5 @@ SFA_FUNC(08812284, text_line_draw) {
     for (int k = 0; k < 8; k++) c->r[16 + k] = sv[k];
     c->r[30] = sv[8];
     c->r[31] = ra;
-    c->r[29] += 0x90;
+    frame_free(c, 0x90);
 }

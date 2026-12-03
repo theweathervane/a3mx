@@ -404,7 +404,7 @@ static void gauge_spread(Cpu *c, uint32_t at, int a, int g) {
 /* A 15-bit colour (r8) split into the gauge's red, green and blue bytes. */
 static void gauge_colour(Cpu *c, uint32_t at) {
     c->r[9] = (c->r[8] & 0x7C00) >> 7;
-    c->r[2] = c->r[8] & 0x3E0;
+    RETURN(c->r[8] & 0x3E0);
     *B(at + 48) = (uint8_t)c->r[9];
     c->r[9] = RESULT >> 2;
     c->r[8] &= 0x1F;
@@ -542,7 +542,7 @@ SFA_FUNC(0889192C, super_gauge) {
     c->r[24] = (uint32_t)S16(ARG(1) + 366);
     c->r[10] = ARG(0) + c->r[10];
     c->r[11] = 1;
-    c->r[2] = 2;
+    RETURN(2);
     c->r[13] = ARG(2) + c->r[12];
     *W(c->r[29] + 32) = c->r[31];
     c->r[14] = 0x092D9E00u;

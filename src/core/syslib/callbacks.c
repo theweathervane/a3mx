@@ -89,9 +89,9 @@ void f_089E5990(Cpu *c);   /* (kind, four words): an entry in the second table *
 SFA_FUNC(089E59D4, table_enter_5_kind1) {
     c->r[8] = ARG(3); ARG(3) = ARG(2); ARG(2) = ARG(1); ARG(1) = ARG(0);
     ARG(0) = 1;
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     f_089E5990(c);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 /* ---- the music requests carried out ---- */
@@ -103,8 +103,8 @@ void f_089EE24C(Cpu *c);   /* (sequence, bank, n, -, volume, once): started */
    sequence (+8) and starts it again with its +4, +12 and +16 (volume 0x40, once); kind 2 only stops it.
    The loop's place is kept in the frame as the PSP code keeps it. */
 SFA_FUNC(089E5A2C, music_requests_run) {
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29], e = CALLBACKS_SECOND;
+    gaddr sp = frame_alloc(c, 0x30);
+    gaddr e = CALLBACKS_SECOND;
     for (uint32_t i = 0; i < 32; i++, e += 0x14) {
         int32_t kind = (int32_t)*W(e);
         if (kind != 1 && kind != 2) continue;
@@ -117,7 +117,7 @@ SFA_FUNC(089E5A2C, music_requests_run) {
         }
         ARG(0) = e; ARG(1) = 0; ARG(2) = 0x14; f_089F3470(c);
     }
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 /* ---- an entry made in either table ---- */
@@ -154,9 +154,9 @@ SFA_FUNC(089E5804, table_enter_7_kind2) {
 SFA_FUNC(089E5A00, table_enter_5_kind2) {
     uint32_t a = ARG(0);
     ARG(0) = 2; ARG(1) = 0; ARG(2) = a; ARG(3) = 0; c->r[8] = 0;
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     f_089E5990(c);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 #include "../guest_mem.h"
@@ -192,8 +192,7 @@ SFA_FUNC(089E5838, sound_requests_run) {
     uint32_t sv[5];
     for (int i = 0; i < 4; i++) sv[i] = c->r[16 + i];
     sv[4] = c->r[31];
-    c->r[29] -= 0x40;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x40);
     for (int i = 0; i < 4; i++) *W(sp + 32 + 4 * (uint32_t)i) = sv[i];
     *W(sp + 48) = sv[4];
     c->r[17] = 0x7FFFFFFFu; c->r[16] = 0x40000000u;
@@ -221,7 +220,7 @@ SFA_FUNC(089E5838, sound_requests_run) {
         }
     }
     for (int i = 0; i < 4; i++) c->r[16 + i] = sv[i];
-    c->r[31] = sv[4]; c->r[29] += 0x40;
+    c->r[31] = sv[4]; frame_free(c, 0x40);
 }
 
 

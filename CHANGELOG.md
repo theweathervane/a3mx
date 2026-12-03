@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.279.0
+### For players
+- **The third readability pass at 90.05%:** 3,638 of the 4,040 routines left to rewrite now read without register code; readable code overall 92.51%. Nothing plays or looks different.
+
+### Technical
+- Results written RETURN(...) (c->r[2] = x, 1,649 places) and frames for a routine's own stack data frame_alloc / frame_free (frames.h, 161 routines): the same code.
+- Arguments 5 - 8 (t0 - t3 on the PSP) written ARG(4) - ARG(7) where they are set for a call (150 lines).
+- Frame steps spread between a routine's other statements written with named frames.h steps (frame_keep_ra / frame_take_ra, frame_keep_s / frame_take_s, frame_at, return_address / set_return_address), and the s-registers a routine sets for the code it calls written set_s / get_s.
+- Those s-registers are read as named C locals (s0 - s7): set once at the top of the routine (`gaddr s0 = set_s(c, 0, x)`, 437 routines), or a local that mirrors the register through every write (237 routines). Safe because the routines they call put s0 - s7 back; never used where the routine calls a split piece that changes them. Each change passed the strict snapshot test (four routines that did not were put back).
+- tools/data/third_pass.txt: 207 more routines marked `keep piece`: middle pieces of a routine, with no frame of their own, entered with registers the code before them set. With the 529 already marked, 736 stay register-level by nature; the bar counts the other 4,040.
+- What is left (402) mostly work on the scratch registers (t0 - t7, v1) that split routines hand to each other; they need hand rewrites.
+- Checked on top of 0.278.0: parity identical in 38 scenarios.
+
 ## 0.278.0
 ### For players
 - **The third readability pass at 60%:** 2,553 of the 4,247 routines left to rewrite now read without register code (from 51.61% of 4,776). Readable code overall: 85.06%. Nothing plays or looks different.

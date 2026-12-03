@@ -127,8 +127,7 @@ SFA_FUNC(0896739C, super_1_near) {
 SFA_FUNC(08909888, super_1_s2) {
     gaddr o = ARG(0);
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 16) = s0; *W(sp + 20) = s1; *W(sp + 24) = s2; *W(sp + 28) = ra;
     c->r[18] = 0; c->r[17] = 1; c->r[16] = o;
     if (S8(o + 386) != 1 && S16(o + 366) >= 48) {
@@ -141,8 +140,8 @@ SFA_FUNC(08909888, super_1_s2) {
             ARG(0) = o; call(c, f_0886D2EC, 0x08909908u);
         }
     }
-    c->r[2] = c->r[18];
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+    RETURN(c->r[18]);
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* generated from the bodies by scratch supgen.py, then checked by parity */
@@ -294,8 +293,7 @@ SFA_FUNC(08930204, super_6_noshot) {
 SFA_FUNC(08919068, super_4_s2) {
     gaddr o = ARG(0);
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 16) = s0; *W(sp + 20) = s1; *W(sp + 24) = s2; *W(sp + 28) = ra;
     c->r[18] = 0; c->r[17] = 1; c->r[16] = o;
     if (S8(o + 386) != 1 && S16(o + 366) >= 48) {
@@ -309,8 +307,8 @@ SFA_FUNC(08919068, super_4_s2) {
             ARG(0) = o; call(c, f_0886D2EC, 0x089190F4u);
         }
     }
-    c->r[2] = c->r[18];
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+    RETURN(c->r[18]);
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; frame_free(c, 0x20);
 }
 SFA_FUNC(089264D0, super_6_clr127) {
     SUPER(.frame = FR_S1, .test = T_NE0, .near = N_48, .busy536 = 1, .b236 = 6, .b235 = 1, .clr_b = 127,
@@ -339,8 +337,7 @@ SFA_FUNC(0893D3C4, super_c_nochoice) {
 SFA_FUNC(089B0F2C, super_9_or_b) {
     gaddr o = ARG(0);
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 16) = s0; *W(sp + 20) = s1; *W(sp + 24) = ra;
     c->r[16] = o;
     uint32_t ret = 0;
@@ -357,8 +354,8 @@ SFA_FUNC(089B0F2C, super_9_or_b) {
             ret = c->r[17];
         }
     }
-    c->r[2] = ret;
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    RETURN(ret);
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* the start that measures the distance against +430's entry in `tab`, calls 0x089238A0 after the super
@@ -390,7 +387,7 @@ static void super_430(Cpu *c, int s1one, gaddr tab, uint32_t num, int d3e0, cons
             }
         }
     }
-    c->r[2] = ret;
+    RETURN(ret);
     c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
 }
 SFA_FUNC(08920BB4, super_4_430) {
@@ -407,8 +404,7 @@ SFA_FUNC(08920C8C, super_5_430) {
 SFA_FUNC(0896C6C4, super_5_button) {
     gaddr o = ARG(0);
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 16) = s0; *W(sp + 20) = s1; *W(sp + 24) = ra;
     c->r[17] = 1; c->r[16] = o;
     uint32_t ret = 0;
@@ -423,8 +419,8 @@ SFA_FUNC(0896C6C4, super_5_button) {
             ret = c->r[17];
         }
     }
-    c->r[2] = ret;
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    RETURN(ret);
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (fighter): with no choice made and the gauge super 3: the super state, +235 = 1, facing the opponent,
@@ -433,13 +429,13 @@ SFA_FUNC(0896C6C4, super_5_button) {
    give 0x0886D2EC (+193 cleared), else 0x0886D3E0 (+193 = 1). The result is the start's. */
 SFA_FUNC(08914E84, super_3_buttons) {
     gaddr o = ARG(0);
-    uint32_t s0 = c->r[16], ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = s0; *W(c->r[29] + 20) = ra;
-    c->r[16] = o;
-    if (S8(o + 386) != 0) { c->r[2] = 0; goto out; }
+    uint32_t s0 = get_s(c, 0), ra = return_address(c);
+    frame_alloc(c, 0x20);
+    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = ra;
+    set_s(c, 0, o);
+    if (S8(o + 386) != 0) { RETURN(0); goto out; }
     ARG(0) = o; call(c, f_0886C6EC, 0x08914EA4u);
-    if (RESULT == 0) { c->r[2] = 0; goto out; }
+    if (RESULT == 0) { RETURN(0); goto out; }
     *B(o + 4) = 1; *B(o + 5) = 0; *B(o + 6) = 8; *B(o + 7) = 0;
     *B(o + 236) = 3; *B(o + 235) = 1; *B(o + 11) = *B(o + 697);
     for (int i = 196; i < 200; i++) *B(o + i) = 0;
@@ -453,7 +449,7 @@ SFA_FUNC(08914E84, super_3_buttons) {
         else { *B(o + 193) = 1; call(c, f_0886D3E0, 0x08914F78u); }
     }
 out:
-    c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x20;
+    set_s(c, 0, s0); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (fighter): not with choice 1. Locked choices (below zero) at 144 or more away with the gauge take super
@@ -463,32 +459,31 @@ out:
 SFA_FUNC(0897BEDC, super_c_or_f) {
     gaddr o = ARG(0);
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 16) = s0; c->r[16] = o;
     *W(sp + 20) = s1; c->r[17] = 1; *W(sp + 24) = ra;
     int32_t k = S8(o + 386);
     int32_t d = S16(o + 366);
-    if (k == 1) { c->r[2] = 0; goto out; }
+    if (k == 1) { RETURN(0); goto out; }
     if (k & 0x80) {
-        if (d < 144) { c->r[2] = 0; goto out; }
+        if (d < 144) { RETURN(0); goto out; }
         ARG(0) = o; call(c, f_0886C6EC, 0x0897BF7Cu);
-        if (RESULT == 0) { c->r[2] = 0; goto out; }
+        if (RESULT == 0) { RETURN(0); goto out; }
         *B(o + 236) = 0xF; *B(o + 4) = 1; *B(o + 5) = 0; *B(o + 6) = 8; *B(o + 7) = 2;
         *B(o + 235) = 0;
         for (int i = 196; i < 200; i++) *B(o + i) = 0;
         *B(o + 11) = *B(o + 697); *B(o + 552) = 2; *B(o + 194) = 2;
     } else {
-        if (d < 48) { c->r[2] = 0; goto out; }
+        if (d < 48) { RETURN(0); goto out; }
         ARG(0) = o; call(c, f_0886C6EC, 0x0897BF1Cu);
-        if (RESULT == 0) { c->r[2] = 0; goto out; }
+        if (RESULT == 0) { RETURN(0); goto out; }
         *B(o + 236) = 0xC; *B(o + 235) = 1;
         *B(o + 4) = 1; *B(o + 5) = 0; *B(o + 6) = 8; *B(o + 7) = 0;
         *B(o + 11) = *B(o + 697);
         ARG(0) = o; call(c, f_0886D2EC, 0x0897BF54u);
     }
 out:
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 #include "../guest_mem.h"
 
@@ -496,15 +491,15 @@ out:
 static void fighter_ready_u(Cpu *c, int32_t least) {
     gaddr f = ARG(0);
     ARG(1) = (uint32_t)S8(f + 386);
-    if (ARG(1) != 0) { c->r[2] = 0; return; }
+    if (ARG(1) != 0) { RETURN(0); return; }
     ARG(0) = (int32_t)(uint32_t)*H(f + 366) < least;
-    c->r[2] = ARG(0) == 0;
+    RETURN(ARG(0) == 0);
 }
 
 SFA_FUNC(089B119C, fighter_at_least_48_u_b) {
     ARG(0) = (uint32_t)(uint16_t)S16(ARG(0) + 366);
     ARG(0) = (int32_t)ARG(0) < 48;
-    c->r[2] = ARG(0) == 0;
+    RETURN(ARG(0) == 0);
 }
 
 SFA_FUNC(089B116C, fighter_ready_u144_b) { fighter_ready_u(c, 144); }
@@ -512,23 +507,23 @@ SFA_FUNC(089B116C, fighter_ready_u144_b) { fighter_ready_u(c, 144); }
 SFA_FUNC(08926618, fighter_ready_48_536_c) {
     gaddr f = ARG(0);
     ARG(1) = (uint32_t)S8(f + 386);
-    c->r[2] = 0;
+    RETURN(0);
     if (ARG(1) != 0) return;
     ARG(1) = (int32_t)S16(f + 366) < 48;
     if (ARG(1) != 0) return;
     ARG(0) = *B(f + 536);
     if (ARG(0) != 0) return;
-    c->r[2] = 1;
+    RETURN(1);
 }
 
 SFA_FUNC(0899B69C, fighter_ready_536_48_c) {
     gaddr f = ARG(0);
     ARG(1) = (uint32_t)S8(f + 386);
-    if (ARG(1) != 0) { c->r[2] = 0; return; }
+    if (ARG(1) != 0) { RETURN(0); return; }
     ARG(1) = *B(f + 536);
-    if (ARG(1) != 0) { c->r[2] = 0; return; }
+    if (ARG(1) != 0) { RETURN(0); return; }
     ARG(0) = (int32_t)S16(f + 366) < 48;
-    c->r[2] = ARG(0) == 0;
+    RETURN(ARG(0) == 0);
 }
 
 

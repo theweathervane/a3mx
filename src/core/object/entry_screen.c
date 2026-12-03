@@ -190,7 +190,7 @@ SFA_FUNC(088CE834, entry_panel_setup) {
 static void count_bits(Cpu *c) {
     uint32_t n = 0;
     for (int i = 0; i < 32; i++) { n += ARG(0) & 1; ARG(0) = (uint32_t)((int32_t)ARG(0) >> 1); }
-    c->r[2] = n; ARG(1) = 32; ARG(2) = 0;
+    RETURN(n); ARG(1) = 32; ARG(2) = 0;
 }
 
 SFA_FUNC(088CE5F0, count_bits_c) { count_bits(c); }
@@ -285,7 +285,7 @@ SFA_FUNC(088CE66C, effect_palette_by_32_aea8_c) {
     ARG(1) = (ARG(1) << 5) + 0x08ACC480u;
     ARG(0) = 2;
     ARG(2) = 0;
-    c->r[8] = 1; call(c, f_0880AEA8, 0x088CE704u);
+    ARG(4) = 1; call(c, f_0880AEA8, 0x088CE704u);
     frame_out_at(c, 0x30, 32);
 }
 
@@ -331,7 +331,7 @@ SFA_FUNC(088CE710, panel_slot_name_4af0) {
             ARG(1) = (ARG(0) << 5) + 0x08ACC480u;
             ARG(0) = 2;
             ARG(2) = 0;
-            c->r[8] = 1; call(c, f_0880AEA8, 0x088CE7D8u);
+            ARG(4) = 1; call(c, f_0880AEA8, 0x088CE7D8u);
             ARG(0) = *H(c->r[17] + 4);
         }
     }

@@ -238,9 +238,9 @@ static void draw_parts(Cpu *c, gaddr ob, gaddr frame) {
     if (rt_widescreen) wide_more_parts(c, ob, tmp, first, n);
 }
 
-SFA_FUNC(0880F4FC, game_draw_plain)    { c->r[29] -= 0x50; draw_plain(c, ARG(0), c->r[29]); c->r[29] += 0x50; }
-SFA_FUNC(0881032C, game_draw_textured) { c->r[29] -= 0x70; draw_textured(c, ARG(0), c->r[29]); c->r[29] += 0x70; }
-SFA_FUNC(08810754, game_draw_parts)    { c->r[29] -= 0xC0; draw_parts(c, ARG(0), c->r[29]); c->r[29] += 0xC0; }
+SFA_FUNC(0880F4FC, game_draw_plain)    { frame_alloc(c, 0x50); draw_plain(c, ARG(0), frame_at(c, 0)); frame_free(c, 0x50); }
+SFA_FUNC(0881032C, game_draw_textured) { frame_alloc(c, 0x70); draw_textured(c, ARG(0), frame_at(c, 0)); frame_free(c, 0x70); }
+SFA_FUNC(08810754, game_draw_parts)    { frame_alloc(c, 0xC0); draw_parts(c, ARG(0), frame_at(c, 0)); frame_free(c, 0xC0); }
 
 
 void f_089E0F0C(Cpu *c);
@@ -398,8 +398,7 @@ static uint32_t gem_colour(uint32_t x, uint32_t alpha, uint32_t i) {
  * in the colours +36..+52 (alpha +136), and last the white outline (0x089E0F0C). A 0x110
  * frame keeping s0..s7, fp, ra and f20..f30. */
 SFA_FUNC(0880F820, cursor_gem_draw) {
-    c->r[29] -= 0x110;
-    uint32_t sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x110);
     uint32_t x = ARG(0);
     *W(sp + 232) = c->r[17];
     *W(sp + 204) = c->f[20];
@@ -557,5 +556,5 @@ SFA_FUNC(0880F820, cursor_gem_draw) {
     c->r[23] = *W(sp + 256);
     c->r[30] = *W(sp + 260);
     c->r[31] = *W(sp + 264);
-    c->r[29] += 0x110;
+    frame_free(c, 0x110);
 }

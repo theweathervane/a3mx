@@ -330,16 +330,16 @@ SFA_FUNC(0884B2AC, stage_object_kind_2) {
 /* Kind 17 (GUY): its frame 0xFF / 41 and the animation after its type's; drawn near the screen (48). */
 SFA_FUNC(0884CAB0, stage_object_kind_17) {
     gaddr o = ARG(0);
-    c->r[29] -= 0x20;
+    frame_alloc(c, 0x20);
     uint8_t step = *B(o + 4);
-    if (step >= 2) { CALL1(f_08823220, o); c->r[29] += 0x20; return; }
+    if (step >= 2) { CALL1(f_08823220, o); frame_free(c, 0x20); return; }
     if (step == 0) {
         *B(o + 4) = 1; *B(o + 15) = 1;
         *B(o + 12) = 0xFF; *B(o + 13) = 41;
         CALL2(f_0882196C, o, *W(0x08A14B30u + (uint32_t)*B(o + 3) * 4u + 4u));
     }
     CALL2(f_088214E8, o, 0x30);
-    c->r[29] += 0x20;
+    frame_free(c, 0x20);
 }
 
 /* Kind 21 (BIRDIE): drawn near the screen (32) on every other pass (GAME + 66 + GAME + 32 odd), else
@@ -408,8 +408,8 @@ SFA_FUNC(0885173C, stage_object_kind_59) {
 SFA_FUNC(0885303C, stage_object_helicopter_steps) { run_step(c, *B(ARG(0) + 5), 0x08A16024u, 5, 0x08853064u); }
 SFA_FUNC(08852790, stage_object_kind_68) {
     gaddr o = ARG(0);
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
+    frame_alloc(c, 0x20);
+    frame_keep_ra(c, 16);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         *B(o + 15) = 1; *B(o + 4) = 1;
@@ -419,14 +419,14 @@ SFA_FUNC(08852790, stage_object_kind_68) {
         *B(o + 12) = 0xFF; *B(o + 13) = 41;
     } else if (step == 1) {
         ARG(1) = 1; ARG(2) = 2;
-        c->r[31] = 0x08852810;
+        set_return_address(c, 0x08852810);
         f_0885303C(c);
     } else if (step == 2) {
-        c->r[31] = 0x0885282C;
+        set_return_address(c, 0x0885282C);
         f_08823220(c);
     }
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    frame_take_ra(c, 16);
+    frame_free(c, 0x20);
 }
 
 /* Kind 73 (GUILE): something crossing the sky from right to left, 26 pixels a frame, back to x 0x220
@@ -436,13 +436,13 @@ SFA_FUNC(08852790, stage_object_kind_68) {
 #define LAYER_0 0x092E8800u
 SFA_FUNC(08852B70, stage_object_kind_73) {
     gaddr o = ARG(0);
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
+    frame_alloc(c, 0x20);
+    frame_keep_ra(c, 16);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         *B(o + 15) = 1; *B(o + 4) = 1;
         *B(o + 12) = 0xFF; *B(o + 13) = 41;
-        c->r[31] = 0x08852BBC;
+        set_return_address(c, 0x08852BBC);
         CALL2(f_0882196C, o, *W(0x08A15F18u + (uint32_t)*B(o + 3) * 4u));
     } else if (step == 1) {
         int16_t lx = S16(LAYER_0 + 18), ox = S16(o + 18);
@@ -453,16 +453,16 @@ SFA_FUNC(08852B70, stage_object_kind_73) {
                 *H(o + 18) = ox < -1280 ? 0x220 : (uint16_t)(ox - 26);
             }
             if (!(S8(GAME + 114) == 3 && *H(GAME + 4) == 4)) {
-                ARG(0) = o; c->r[31] = 0x08852C78;
+                ARG(0) = o; set_return_address(c, 0x08852C78);
                 f_08821424(c);
             }
         }
     } else if (step == 2) {
-        ARG(0) = o; c->r[31] = 0x08852C94;
+        ARG(0) = o; set_return_address(c, 0x08852C94);
         f_08823220(c);
     }
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    frame_take_ra(c, 16);
+    frame_free(c, 0x20);
 }
 
 /* Kind 71 (GUILE): sends things over the stage now and then, by where layer 0 is: while its x is under
@@ -609,7 +609,7 @@ SFA_FUNC(0884CB40, stage_object_kind_18) { idle_kind_ex(c, 0x08A14B30u, 41, 77);
 void f_08821044(Cpu *c);   /* object_move (motion.c) */
 SFA_FUNC(08851EBC, stage_object_kind_63) {
     gaddr o = ARG(0);
-    c->r[29] -= 0x20;
+    frame_alloc(c, 0x20);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         *B(o + 15) = 1; *B(o + 4) = 1; *B(o + 12) = 0;
@@ -624,10 +624,10 @@ SFA_FUNC(08851EBC, stage_object_kind_63) {
             *B(o + 5) = 0;
         }
         CALL2(f_0882196C, o, *W(0x08A15C88u + (uint32_t)*B(o + 3) * 4u));
-        c->r[29] += 0x20;
+        frame_free(c, 0x20);
         return;
     }
-    if (step != 1) { CALL1(f_08823220, o); c->r[29] += 0x20; return; }
+    if (step != 1) { CALL1(f_08823220, o); frame_free(c, 0x20); return; }
     uint8_t type = *B(o + 3);
     if (type == 2 && animating()) {
         if (*B(o + 5) == 0) {
@@ -652,7 +652,7 @@ SFA_FUNC(08851EBC, stage_object_kind_63) {
         }
     }
     CALL1(f_088215C4, o);
-    c->r[29] += 0x20;
+    frame_free(c, 0x20);
 }
 
 /* Kind 76 (DEEJAY): set up and run in the same frame. Types 0 and 2 move against the fighters' layer
@@ -736,12 +736,12 @@ SFA_FUNC(0884C5F8, stage_object_kind_14) {
 SFA_FUNC(0884C8A4, stage_object_random_wait) {
     gaddr o = ARG(0);
     static const uint16_t WAITS[8] = { 0x384, 0x3FC, 0x384, 0x3C0, 0x384, 0x348, 0x384, 0x30C };
-    c->r[29] -= 0x20;
-    for (int i = 0; i < 8; i++) *H(c->r[29] + 2u * (uint32_t)i) = WAITS[i];
-    *W(c->r[29] + 16) = c->r[16];
+    frame_alloc(c, 0x20);
+    for (int i = 0; i < 8; i++) *H(frame_at(c, 0) + 2u * (uint32_t)i) = WAITS[i];
+    frame_keep_s(c, 16, 0);
     uint32_t pick = CALL0(f_08821368) & 7;
-    *H(o + 82) = (uint16_t)(*H(c->r[29] + pick * 2u) + pick);
-    c->r[29] += 0x20;
+    *H(o + 82) = (uint16_t)(*H(frame_at(c, 0) + pick * 2u) + pick);
+    frame_free(c, 0x20);
 }
 
 /* Kind 15 (SODOM): something that crosses the stage now and then: it waits (a random wait / 8 the
@@ -749,7 +749,7 @@ SFA_FUNC(0884C8A4, stage_object_random_wait) {
    past x 48 - 1487, then waits again. Drawn near the screen (224). */
 SFA_FUNC(0884C710, stage_object_kind_15) {
     gaddr o = ARG(0);
-    c->r[29] -= 0x20;
+    frame_alloc(c, 0x20);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         *B(o + 15) = 1; *B(o + 4) = 1;
@@ -758,10 +758,10 @@ SFA_FUNC(0884C710, stage_object_kind_15) {
         CALL1(f_0884C8A4, o);
         *H(o + 82) = (uint16_t)(S16(o + 82) >> 3);
         CALL2(f_0882196C, o, *W(0x08A14A60u + (uint32_t)*B(o + 3) * 4u));
-        c->r[29] += 0x20;
+        frame_free(c, 0x20);
         return;
     }
-    if (step != 1) { CALL1(f_08823220, o); c->r[29] += 0x20; return; }
+    if (step != 1) { CALL1(f_08823220, o); frame_free(c, 0x20); return; }
     uint8_t phase = *B(o + 5);
     if (animating()) {
         if (phase == 0) {
@@ -786,7 +786,7 @@ SFA_FUNC(0884C710, stage_object_kind_15) {
         }
     }
     CALL2(f_088214E8, o, 0xE0);
-    c->r[29] += 0x20;
+    frame_free(c, 0x20);
 }
 
 /* (object): a wait of 8, 24, 40 or 56 frames into +82, by the frame counter. The original builds the
@@ -794,10 +794,10 @@ SFA_FUNC(0884C710, stage_object_kind_15) {
 SFA_FUNC(0884EBB4, stage_object_short_wait) {
     gaddr o = ARG(0);
     static const uint16_t WAITS[4] = { 8, 0x18, 0x28, 0x38 };
-    c->r[29] -= 0x10;
-    for (int i = 0; i < 4; i++) *H(c->r[29] + 2u * (uint32_t)i) = WAITS[i];
-    *H(o + 82) = *H(c->r[29] + (*B(GAME + 32) & 3u) * 2u);
-    c->r[29] += 0x10;
+    frame_alloc(c, 0x10);
+    for (int i = 0; i < 4; i++) *H(frame_at(c, 0) + 2u * (uint32_t)i) = WAITS[i];
+    *H(o + 82) = *H(frame_at(c, 0) + (*B(GAME + 32) & 3u) * 2u);
+    frame_free(c, 0x10);
 }
 
 /* (object): a new x for it, one of the two in 0x08A15160 for where layer 0 is (a random pick of the
@@ -805,13 +805,13 @@ SFA_FUNC(0884EBB4, stage_object_short_wait) {
 void f_089F3430(Cpu *c);   /* memcpy */
 SFA_FUNC(0884EC00, stage_object_pick_x) {
     gaddr o = ARG(0);
-    c->r[29] -= 0x60;
-    *W(c->r[29] + 80) = c->r[16]; *W(c->r[29] + 84) = c->r[17]; *W(c->r[29] + 88) = c->r[31];
-    CALL3(f_089F3430, c->r[29] + 16, 0x08A15160u, 0x40);
+    frame_alloc(c, 0x60);
+    frame_keep_s(c, 80, 0); frame_keep_s(c, 84, 1); frame_keep_ra(c, 88);
+    CALL3(f_089F3430, frame_at(c, 16), 0x08A15160u, 0x40);
     int32_t pair = (int16_t)((S16(LAYER_0 + 18) & 0x1E0) >> 4);
     uint32_t pick = CALL0(f_08821368) & 1;
-    *H(o + 18) = *H(c->r[29] + 16 + (uint32_t)(pair + (int32_t)pick) * 2u);
-    c->r[29] += 0x60;
+    *H(o + 18) = *H(frame_at(c, 16) + (uint32_t)(pair + (int32_t)pick) * 2u);
+    frame_free(c, 0x60);
 }
 
 /* Kind 36 (ROLENTO): appears now and then: waits (a short wait), then shows at one of the places
@@ -856,7 +856,7 @@ SFA_FUNC(0884EAAC, stage_object_kind_36) {
 SFA_FUNC(088538A0, stage_object_kind_75) {
     gaddr o = ARG(0);
     const gaddr table = 0x08A16460u;
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         *B(o + 15) = 1; *B(o + 4) = 1; *B(o + 12) = 0;
@@ -865,10 +865,10 @@ SFA_FUNC(088538A0, stage_object_kind_75) {
         *B(o + 116) = 0;
         *H(o + 114) = *H(FIGHTER_2 + 112);
         CALL2(f_0882196C, o, *W(table + ((uint32_t)*B(o + 3) + *B(o + 116)) * 4u));
-        c->r[29] += 0x30;
+        frame_free(c, 0x30);
         return;
     }
-    if (step != 1) { c->r[29] += 0x30; return; }
+    if (step != 1) { frame_free(c, 0x30); return; }
     if (animating()) CALL1(f_088219B0, o);
     if (S8(BATTLE + 12) != 0) {
         if (*B(o + 5) == 0) {
@@ -899,17 +899,17 @@ SFA_FUNC(088538A0, stage_object_kind_75) {
         }
     }
     CALL2(f_088214E8, o, (uint32_t)(int32_t)(int16_t)*W(o + 96));
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 /* (object): +82 = a random 8, 9, 10, 10, 10, 10, 11 or 12 (the original's table is on its stack). */
 SFA_FUNC(0884F0F4, stage_object_repeats) {
     gaddr o = ARG(0);
     static const uint8_t COUNTS[8] = { 8, 9, 10, 10, 10, 10, 11, 12 };
-    c->r[29] -= 0x10;
-    for (int i = 0; i < 8; i++) *B(c->r[29] + (uint32_t)i) = COUNTS[i];
-    *H(o + 82) = *B(c->r[29] + (CALL0(f_08821368) & 7));
-    c->r[29] += 0x10;
+    frame_alloc(c, 0x10);
+    for (int i = 0; i < 8; i++) *B(frame_at(c, 0) + (uint32_t)i) = COUNTS[i];
+    *H(o + 82) = *B(frame_at(c, 0) + (CALL0(f_08821368) & 7));
+    frame_free(c, 0x10);
 }
 
 /* Kind 40 (ZANGIEF): plays animation +78 (from the seventh of 0x08A152D8 on) +82 times, then the next
@@ -917,7 +917,7 @@ SFA_FUNC(0884F0F4, stage_object_repeats) {
 SFA_FUNC(0884EF98, stage_object_kind_40) {
     gaddr o = ARG(0);
     const gaddr table = 0x08A152D8u + 24u;
-    c->r[29] -= 0x20;
+    frame_alloc(c, 0x20);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         *B(o + 15) = 1; *B(o + 4) = 1;
@@ -925,10 +925,10 @@ SFA_FUNC(0884EF98, stage_object_kind_40) {
         *B(o + 12) = 0xFF; *B(o + 13) = 41;
         CALL1(f_0884F0F4, o);
         CALL2(f_0882196C, o, *W(table));
-        c->r[29] += 0x20;
+        frame_free(c, 0x20);
         return;
     }
-    if (step != 1) { CALL1(f_08823220, o); c->r[29] += 0x20; return; }
+    if (step != 1) { CALL1(f_08823220, o); frame_free(c, 0x20); return; }
     if (S8(o + 75) >= 0) {
         if (animating()) CALL1(f_088219B0, o);
     } else {
@@ -947,7 +947,7 @@ SFA_FUNC(0884EF98, stage_object_kind_40) {
         CALL2(f_0882196C, o, *W(table + (uint32_t)anim * 4u));
     }
     CALL1(f_088215C4, o);
-    c->r[29] += 0x20;
+    frame_free(c, 0x20);
 }
 
 /* Kind 20 (BIRDIE): animated; when the animation ends it starts again, or 1 time in 2 waits (+5) until
@@ -1190,7 +1190,7 @@ SFA_FUNC(0885027C, stage_object_kind_48) {
 SFA_FUNC(08850424, stage_object_kind_46) {
     gaddr o = ARG(0);
     const gaddr t = 0x08A15670u;
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         int32_t v78 = S8(o + 78);
@@ -1202,13 +1202,13 @@ SFA_FUNC(08850424, stage_object_kind_46) {
         *H(o + 82) = 0x10;
         CALL2(f_0882196C, o, *W(t + (uint32_t)v78 * 4u + (type == 1 ? 72u : 24u)));
         CALL2(f_088214E8, o, (uint32_t)(int32_t)(int16_t)*W(o + 96));
-        c->r[29] += 0x30;
+        frame_free(c, 0x30);
         return;
     }
-    if (step != 1) { CALL1(f_08823220, o); c->r[29] += 0x30; return; }
+    if (step != 1) { CALL1(f_08823220, o); frame_free(c, 0x30); return; }
     if ((S8(BATTLE + 37) | S8(BATTLE + 52) | S8(BATTLE + 15)) != 0) {
         CALL2(f_088214E8, o, (uint32_t)(int32_t)(int16_t)*W(o + 96));
-        c->r[29] += 0x30;
+        frame_free(c, 0x30);
         return;
     }
     if (*B(o + 5) == 0) {
@@ -1271,7 +1271,7 @@ SFA_FUNC(08850424, stage_object_kind_46) {
     }
     CALL1(f_088219B0, o);
     CALL2(f_088214E8, o, (uint32_t)(int32_t)(int16_t)*W(o + 96));
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 /* Kind 47 (BALROG): a piece thrown by kind 46: flies off (type 0 to the left, the others to the right)
@@ -1280,9 +1280,9 @@ SFA_FUNC(08850424, stage_object_kind_46) {
 SFA_FUNC(08850084, stage_object_kind_47) {
     gaddr o = ARG(0);
     const gaddr t = 0x08A15670u;
-    c->r[29] -= 0x30;
-    *W(c->r[29] + 32) = c->r[16]; *W(c->r[29] + 36) = c->r[17]; *W(c->r[29] + 40) = c->r[31];
-    gaddr spins = c->r[29] + 16;
+    frame_alloc(c, 0x30);
+    frame_keep_s(c, 32, 0); frame_keep_s(c, 36, 1); frame_keep_ra(c, 40);
+    gaddr spins = frame_at(c, 16);
     CALL3(f_089F3430, spins, 0x08A156C4u, 0x10);
     uint8_t step = *B(o + 4);
     if (step == 0) {
@@ -1310,11 +1310,11 @@ SFA_FUNC(08850084, stage_object_kind_47) {
         }
     } else {
         CALL1(f_08823220, o);
-        c->r[29] += 0x30;
+        frame_free(c, 0x30);
         return;
     }
     CALL1(f_088215C4, o);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 /* Kind 54 (HONDA): someone who stands at one of two places by which half of the stage the fighters'
@@ -1332,10 +1332,10 @@ SFA_FUNC(08850FBC, stage_object_honda_side) { honda_side(ARG(0)); }
 SFA_FUNC(08851004, stage_object_kind_54) {
     gaddr o = ARG(0);
     const gaddr t = 0x08A15860u;
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     uint8_t step = *B(o + 4);
-    if (step == 0) { *B(o + 15) = 1; *B(o + 4) = 1; c->r[29] += 0x30; return; }
-    if (step != 1) { CALL1(f_08823220, o); c->r[29] += 0x30; return; }
+    if (step == 0) { *B(o + 15) = 1; *B(o + 4) = 1; frame_free(c, 0x30); return; }
+    if (step != 1) { CALL1(f_08823220, o); frame_free(c, 0x30); return; }
     CALL1(f_08850FBC, o);
     uint8_t side = *B(o + 5), phase = *B(o + 6);
     int animate = 0;
@@ -1377,7 +1377,7 @@ SFA_FUNC(08851004, stage_object_kind_54) {
     }
     if (animate && animating()) CALL1(f_088219B0, o);
     CALL1(f_088215C4, o);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 /* ---- the kinds that are one of the shapes above, with their own tables and values ----
@@ -1618,8 +1618,8 @@ static uint32_t random_number(Cpu *c) { f_08821368(c); return RESULT; }
    into its saved values). */
 SFA_FUNC(08852DB0, flock_by_row) {
     uint32_t row = ARG(1) & 0xFF;
-    c->r[29] -= 0x90;
-    gaddr sp = c->r[29], list = sp + 0x10 + row * 8;
+    gaddr sp = frame_alloc(c, 0x90);
+    gaddr list = sp + 0x10 + row * 8;
     ARG(0) = sp + 0x10; ARG(1) = FLOCK_ROWS; ARG(2) = 0x48; f_089F3430(c);
     *W(sp + 88) = LAYER_0;      /* the PSP code keeps these beside the rows: a row past the */
     *W(sp + 92) = list - 0x10;  /* ninth reads them as its places */
@@ -1643,7 +1643,7 @@ SFA_FUNC(08852DB0, flock_by_row) {
         *H(o + 86) = 0xF;
         *W(o + 148) = 0;
     }
-    c->r[29] += 0x90;
+    frame_free(c, 0x90);
 }
 
 /* ---- a critter wandering the stage ---- */
@@ -1736,28 +1736,30 @@ void f_0884D0B4(Cpu *c);
 /* (obj): its +78 becomes the low four bits of 0x08821368's answer (0x10 frame, s0 at +0 and the
    return address at +4). */
 SFA_FUNC(0884F738, obj_78_from_21368) {
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = c->r[16];
-    *W(c->r[29] + 4) = c->r[31];
-    c->r[16] = ARG(0);
+    gaddr s0 = get_s(c, 0);
+    frame_alloc(c, 0x10);
+    *W(frame_at(c, 0)) = s0;
+    frame_keep_ra(c, 4);
+    s0 = set_s(c, 0, ARG(0));
     call(c, f_08821368, 0x0884F74Cu);
     ARG(0) = RESULT & 0xF;
-    *B(c->r[16] + 78) = (uint8_t)ARG(0);
-    c->r[16] = *W(c->r[29]); c->r[31] = *W(c->r[29] + 4);
-    c->r[29] += 0x10;
+    *B(s0 + 78) = (uint8_t)ARG(0);
+    s0 = set_s(c, 0, *W(frame_at(c, 0))); frame_take_ra(c, 4);
+    frame_free(c, 0x10);
 }
 
 /* (obj): its +82 becomes 0x7F + the low byte of 0x08821368's answer (0x10 frame, s0 at +0). */
 SFA_FUNC(0884F708, obj_82_from_21368) {
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = c->r[16];
-    *W(c->r[29] + 4) = c->r[31];
-    c->r[16] = ARG(0);
+    gaddr s0 = get_s(c, 0);
+    frame_alloc(c, 0x10);
+    *W(frame_at(c, 0)) = s0;
+    frame_keep_ra(c, 4);
+    s0 = set_s(c, 0, ARG(0));
     call(c, f_08821368, 0x0884F71Cu);
     ARG(0) = (RESULT & 0xFF) + 0x7Fu;
-    *H(c->r[16] + 82) = (uint16_t)ARG(0);
-    c->r[16] = *W(c->r[29]); c->r[31] = *W(c->r[29] + 4);
-    c->r[29] += 0x10;
+    *H(s0 + 82) = (uint16_t)ARG(0);
+    s0 = set_s(c, 0, *W(frame_at(c, 0))); frame_take_ra(c, 4);
+    frame_free(c, 0x10);
 }
 
 /* Ends of routines with the object in s0 (0x20 frame): its +5 = 1 and 0x0884D0B4 (or +5 cleared and
@@ -2518,43 +2520,43 @@ SFA_FUNC(08854044, follow_layer_7f_80_tail) {
  * (+135, kept in 0..15) pair: +100 its first byte << 16 and +112 its second, with +100 added to +20 (s0
  * and ra kept at +48, 0x40 frame). */
 SFA_FUNC(08852F40, bob_towards_layer) {
-    c->r[29] -= 0x40;
-    *W(c->r[29] + 48) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(0) = c->r[29] + 0x10; ARG(1) = 0x08A16004u; ARG(2) = 0x20;
-    *W(c->r[29] + 52) = c->r[31];
+    frame_alloc(c, 0x40);
+    frame_keep_s(c, 48, 0);
+    gaddr s0 = set_s(c, 0, ARG(0));
+    ARG(0) = frame_at(c, 0x10); ARG(1) = 0x08A16004u; ARG(2) = 0x20;
+    frame_keep_ra(c, 52);
     call(c, f_089F3430, 0x08852F64u);
-    ARG(1) = (uint32_t)S16(c->r[16] + 18);
+    ARG(1) = (uint32_t)S16(s0 + 18);
     ARG(0) = (uint32_t)S16(0x092E88A0u + 18);
     ARG(2) = ARG(0) - ARG(1) + 0xD0;
-    ARG(3) = (uint32_t)S16(c->r[16] + 112);
+    ARG(3) = (uint32_t)S16(s0 + 112);
     ARG(2) = ((int32_t)ARG(2) < 0 ? 0 - ARG(2) : ARG(2)) & 0xFFFF;
     ARG(0) += 0xC0;
     if ((int32_t)ARG(2) >= 49) {
         ARG(2) = (int32_t)ARG(1) < (int32_t)ARG(0);
         ARG(1) = 0x28000;
-        ARG(0) = *W(c->r[16] + 16);
+        ARG(0) = *W(s0 + 16);
         ARG(0) = ARG(2) ? ARG(0) + ARG(1) : ARG(0) - ARG(1);
-        *W(c->r[16] + 16) = ARG(0);
+        *W(s0 + 16) = ARG(0);
     }
     ARG(0) = ARG(3) - 1;
     if (ARG(3) != 0) {
-        *H(c->r[16] + 112) = (uint16_t)ARG(0);
+        *H(s0 + 112) = (uint16_t)ARG(0);
     } else {
-        ARG(1) = (uint32_t)S8(c->r[16] + 135);
-        ARG(0) = c->r[29] + ARG(1) + ARG(1);
+        ARG(1) = (uint32_t)S8(s0 + 135);
+        ARG(0) = frame_at(c, 0) + ARG(1) + ARG(1);
         ARG(2) = (uint32_t)S8(ARG(0) + 16) << 16;
         ARG(0) = (uint32_t)S8(ARG(0) + 17);
-        *W(c->r[16] + 100) = ARG(2);
-        *H(c->r[16] + 112) = (uint16_t)ARG(0);
+        *W(s0 + 100) = ARG(2);
+        *H(s0 + 112) = (uint16_t)ARG(0);
         ARG(1) += 1;
         ARG(0) = (int32_t)ARG(1) < 16 ? (uint32_t)(int32_t)(int8_t)ARG(1) : 0;
-        *B(c->r[16] + 135) = (uint8_t)ARG(0);
-        *W(c->r[16] + 20) = *W(c->r[16] + 20) + *W(c->r[16] + 100);
+        *B(s0 + 135) = (uint8_t)ARG(0);
+        *W(s0 + 20) = *W(s0 + 20) + *W(s0 + 100);
     }
-    c->r[16] = *W(c->r[29] + 48);
-    c->r[31] = *W(c->r[29] + 52);
-    c->r[29] += 0x40;
+    frame_take_s(c, 48, 0);
+    frame_take_ra(c, 52);
+    frame_free(c, 0x40);
 }
 
 /* (tail): the layer follow with +96 passed as a half. */

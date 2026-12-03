@@ -34,8 +34,7 @@ static void sound_slot_clear(void) {
 SFA_FUNC(088162FC, stage_load) {
     uint32_t ra = c->r[31];
     uint32_t sv[9] = { c->r[16], c->r[17], c->r[18], c->r[19], c->r[20], c->r[21], c->r[22], c->r[23], c->r[30] };
-    c->r[29] -= 0x50;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x50);
     *W(sp + 52) = sv[6]; *W(sp + 56) = sv[7];
     c->r[23] = 0; c->r[22] = 0xA;
     for (int i = 0; i < 6; i++) *W(sp + 28 + 4 * i) = sv[i];
@@ -121,5 +120,5 @@ SFA_FUNC(088162FC, stage_load) {
     for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
     c->r[30] = sv[8];
     c->r[31] = ra;
-    c->r[29] += 0x50;
+    frame_free(c, 0x50);
 }

@@ -206,7 +206,7 @@ static void bend_voices_from(Cpu *c) {
     c->r[18] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = 0;
+    RETURN(0);
     c->r[29] += 0x10;
 }
 
@@ -219,8 +219,7 @@ SFA_FUNC(089F0DE4, pitch_bend_voices_rest) {
    Returns 0. A 0x10 frame keeping s0..s2. */
 SFA_FUNC(089F0D78, sequence_pitch_bend) {
     c->r[9] = ARG(2) & 0xFF;
-    c->r[29] -= 0x10;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x10);
     c->r[8] = ARG(1) & 0xFF;
     c->r[3] = c->r[9] << 7;
     ARG(0) &= 0xF;
@@ -243,8 +242,8 @@ SFA_FUNC(089F0D78, sequence_pitch_bend) {
         c->r[18] = *W(sp + 8);
         c->r[17] = *W(sp + 4);
         c->r[16] = *W(sp);
-        c->r[2] = 0;
-        c->r[29] += 0x10;
+        RETURN(0);
+        frame_free(c, 0x10);
         return;
     }
     bend_voices_from(c);
@@ -313,8 +312,8 @@ SFA_FUNC(089F01CC, track_event) {
         f_089F0248(c);
         return;
     }
-    if (kind == 0xA0) { c->r[2] = *W(t + 28) + 2; f_089F029C(c); return; }
-    if (kind == 0xD0) { c->r[2] = *W(t + 28) + 1; f_089F029C(c); return; }
+    if (kind == 0xA0) { RETURN(*W(t + 28) + 2); f_089F029C(c); return; }
+    if (kind == 0xD0) { RETURN(*W(t + 28) + 1); f_089F029C(c); return; }
     if (kind == 0xC0) {
         p = *W(t + 28);
         c->r[24] = *B(p);
@@ -364,7 +363,7 @@ SFA_FUNC(089F01CC, track_event) {
         f_089F035C(c);
         return;
     }
-    c->r[2] = *W(t + 28) + length;
+    RETURN(*W(t + 28) + length);
     f_089F0358(c);
 }
 
@@ -666,7 +665,7 @@ done:
     c->r[30] = *W(sp + 32);
     c->r[23] = *W(sp + 28); c->r[22] = *W(sp + 24); c->r[21] = *W(sp + 20); c->r[20] = *W(sp + 16);
     c->r[19] = *W(sp + 12); c->r[18] = *W(sp + 8); c->r[17] = *W(sp + 4); c->r[16] = *W(sp);
-    c->r[2] = ARG(0);
+    RETURN(ARG(0));
     c->r[29] += 0x30;
 }
 
@@ -708,7 +707,7 @@ static void sequences_tick(Cpu *c, int from) {
     }
     for (;;) {
         c->r[10] = c->r[16] + c->r[30];
-        c->r[2] = *W(c->r[10]);
+        RETURN(*W(c->r[10]));
         if (RESULT != 0 && *B(RESULT) == 1) {
             c->r[13] = 0x08E70000u;
             c->r[21] = SEQUENCES;
@@ -786,7 +785,7 @@ SFA_FUNC(089EDC8C, sound_engine_tick) {
         call(c, f_089F0EEC, 0x089EDCC4u);
         ARG(1) = 0;
     }
-    c->r[2] = ARG(1);
+    RETURN(ARG(1));
     c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x10;
 }
 
@@ -989,7 +988,7 @@ SFA_FUNC(089EEC08, tail_pitch_split) {
     c->r[8] = ARG(0) & 0xFFFF;
     ARG(1) = c->r[9] + c->r[10];
     c->r[3] = ARG(1) - c->r[8];
-    c->r[2] = 0x2AAA0000u;
+    RETURN(0x2AAA0000u);
     c->r[10] = (uint32_t)(int32_t)(int16_t)c->r[3];
     c->r[12] = 0x2AAAAAABu;
     int64_t m = (int64_t)(int32_t)c->r[10] * (int32_t)c->r[12];
@@ -1004,7 +1003,7 @@ SFA_FUNC(089EEC08, tail_pitch_split) {
     c->r[8] = c->r[10] - c->r[11];
     c->r[11] = c->r[9] << 7;
     ARG(2) = (uint32_t)(int32_t)(int16_t)c->r[8];
-    c->r[2] = ARG(1) + 0xFFFFFFFEu;
+    RETURN(ARG(1) + 0xFFFFFFFEu);
     ARG(3) = c->r[13] - c->r[11];
     ARG(0) = ARG(2) < 1;
     c->r[8] = (uint32_t)(int32_t)(int16_t)RESULT;
@@ -1025,7 +1024,7 @@ SFA_FUNC(089EEC08, tail_pitch_split) {
     }
     c->r[13] = ARG(2) + c->r[9];
     c->r[10] = c->r[11] + 0xFFFFFFFFu;
-    c->r[2] = c->r[13] + 0xFFFFFFFFu;
+    RETURN(c->r[13] + 0xFFFFFFFFu);
     if ((int32_t)ARG(3) < 0) {
         ARG(2) = (uint32_t)(int32_t)(int16_t)RESULT;
         ARG(3) = ARG(0) + 0x80;
@@ -1063,7 +1062,7 @@ SFA_FUNC(089EF4E4, sequence_start) {
         }
     }
     c->r[10] = answer;
-    c->r[2] = answer;
+    RETURN(answer);
 }
 
 /* (sequence, k): a sequence's state back to its start: stopped (4), a tempo of 1000000, its
@@ -1102,7 +1101,7 @@ SFA_FUNC(089F0104, sequence_reset) {
         *B(ch + 68) = 0;
     }
     c->r[9] = ch; c->r[10] = 0x10;
-    c->r[2] = 0;
+    RETURN(0);
 }
 
 #include "../guest_mem.h"
@@ -1154,7 +1153,7 @@ SFA_FUNC(089ED320, sequences_init) {
     for (uint32_t i = 0; i < 32; i++, rec += 0x10) {
         *W(rec + 4) = 0; *W(rec) = 0; *W(rec + 12) = 0; *W(rec + 8) = 0;
     }
-    c->r[2] = 0xFFFFFFFFu;
+    RETURN(0xFFFFFFFFu);
     c->r[3] = 0;
     f_089ED33C(c);
 }
@@ -1190,8 +1189,7 @@ static uint32_t le32(gaddr a) {
    for anything else. A 0x40 frame the bytes are turned round in. */
 SFA_FUNC(089F0554, sequence_file_open) {
     gaddr data = ARG(0), t = ARG(1);
-    c->r[29] -= 0x40;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x40);
     uint32_t answer = 0x80540005u;
     c->r[9] = t; ARG(3) = data;
     *W(sp + 48) = le32(data);
@@ -1211,8 +1209,8 @@ SFA_FUNC(089F0554, sequence_file_open) {
         }
     }
     c->r[8] = answer;
-    c->r[2] = answer;
-    c->r[29] += 0x40;
+    RETURN(answer);
+    frame_free(c, 0x40);
 }
 
 
@@ -1238,8 +1236,7 @@ void f_089E1DB4(Cpu *c); void f_089E9BFC(Cpu *c); void f_089EDF0C(Cpu *c); void 
 SFA_FUNC(089EF6E0, sequence_stop) {
     uint32_t i = ARG(0);
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    c->r[29] -= 0x10;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x10);
     *W(sp + 12) = ra; *W(sp + 8) = s2; *W(sp + 4) = s1; *W(sp) = s0;
     uint32_t answer = 0x80540007u;
     if (i < 0x81) {
@@ -1271,8 +1268,8 @@ SFA_FUNC(089EF6E0, sequence_stop) {
             }
         }
     }
-    c->r[2] = answer;
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x10;
+    RETURN(answer);
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; frame_free(c, 0x10);
 }
 
 #include "../guest_mem.h"
@@ -1318,8 +1315,7 @@ void f_089E5FB8(Cpu *c); void f_089E6130(Cpu *c); void f_089E6628(Cpu *c); void 
    s1. */
 SFA_FUNC(089EDC34, sequences_shutdown) {
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x10;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x10);
     *W(sp + 4) = s1;
     c->r[17] = 0x08AE0000u;
     ARG(0) = *W(SEQ_READY);
@@ -1335,8 +1331,8 @@ SFA_FUNC(089EDC34, sequences_shutdown) {
             c->r[3] = 0;
         }
     }
-    c->r[2] = c->r[3];
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x10;
+    RETURN(c->r[3]);
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x10);
 }
 
 
@@ -1346,7 +1342,7 @@ SFA_FUNC(089EDC34, sequences_shutdown) {
 static void pop16_return(Cpu *c, int via) {
     c->r[via] = RESULT;
     c->r[31] = *W(c->r[29]);
-    c->r[2] = c->r[via];
+    RETURN(c->r[via]);
     c->r[29] += 0x10;
 }
 
@@ -1355,7 +1351,7 @@ SFA_FUNC(089ED40C, tail_ed33c_end) {
     c->r[31] = *W(c->r[29] + 8);
     c->r[17] = *W(c->r[29] + 4);
     c->r[16] = *W(c->r[29]);
-    c->r[2] = c->r[3];
+    RETURN(c->r[3]);
     c->r[29] += 0x10;
 }
 
@@ -1408,7 +1404,7 @@ SFA_FUNC(089EDD7C, ee6fc_ff_d) {
 static uint32_t seq_slot(Cpu *c, uint32_t n) {
     c->r[3] = 0x08E74308u + (n << 2);
     ARG(2) = 0x80540000u;
-    c->r[2] = 0x80540007u;
+    RETURN(0x80540007u);
     if (!(n < 0x81)) return 0;
     c->r[3] = *W(c->r[3]);
     ARG(0) = 0x80540000u;
@@ -1416,18 +1412,18 @@ static uint32_t seq_slot(Cpu *c, uint32_t n) {
 }
 
 /* (n): slot n's byte +40 / +41 / +42 / +43. */
-SFA_FUNC(089EF97C, seq_slot_byte40) { uint32_t s = seq_slot(c, ARG(0)); if (s) c->r[2] = *B(s + 40); }
+SFA_FUNC(089EF97C, seq_slot_byte40) { uint32_t s = seq_slot(c, ARG(0)); if (s) RETURN(*B(s + 40)); }
 
-SFA_FUNC(089EFFC8, seq_slot_byte41) { uint32_t s = seq_slot(c, ARG(0)); if (s) c->r[2] = *B(s + 41); }
+SFA_FUNC(089EFFC8, seq_slot_byte41) { uint32_t s = seq_slot(c, ARG(0)); if (s) RETURN(*B(s + 41)); }
 
-SFA_FUNC(089EFF8C, seq_slot_byte42) { uint32_t s = seq_slot(c, ARG(0)); if (s) c->r[2] = *B(s + 42); }
+SFA_FUNC(089EFF8C, seq_slot_byte42) { uint32_t s = seq_slot(c, ARG(0)); if (s) RETURN(*B(s + 42)); }
 
-SFA_FUNC(089F0004, seq_slot_byte43) { uint32_t s = seq_slot(c, ARG(0)); if (s) c->r[2] = *B(s + 43); }
+SFA_FUNC(089F0004, seq_slot_byte43) { uint32_t s = seq_slot(c, ARG(0)); if (s) RETURN(*B(s + 43)); }
 
 /* (n, v): slot n's +20 set to v; 0. */
 SFA_FUNC(089EFF00, seq_slot_set20) {
     uint32_t s = seq_slot(c, ARG(0));
-    if (s) { *W(s + 20) = ARG(1); c->r[2] = 0; }
+    if (s) { *W(s + 20) = ARG(1); RETURN(0); }
 }
 
 
@@ -1435,7 +1431,7 @@ SFA_FUNC(089EFF00, seq_slot_set20) {
 static uint32_t seq_slot_tails539(Cpu *c, uint32_t n) {
     c->r[3] = 0x08E74308u + (n << 2);
     ARG(2) = 0x80540000u;
-    c->r[2] = 0x80540007u;
+    RETURN(0x80540007u);
     if (!(n < 0x81)) return 0;
     c->r[3] = *W(c->r[3]);
     ARG(0) = 0x80540000u;
@@ -1449,32 +1445,32 @@ SFA_FUNC(089EFF40, seq_slot_sum) {
         c->r[11] = *W(s + 20);
         c->r[10] = *W(s + 16);
         c->r[9] = c->r[10] + c->r[11];
-        c->r[2] = (uint32_t)((int32_t)c->r[9] > 0 ? (int32_t)c->r[9] : 0);
+        RETURN((uint32_t)((int32_t)c->r[9] > 0 ? (int32_t)c->r[9] : 0));
     }
 }
 
 /* (n): slot n's +44 set to -1; 0. */
 SFA_FUNC(089F007C, seq_slot_44_reset) {
     uint32_t s = seq_slot_tails539(c, ARG(0));
-    if (s) { *W(s + 44) = 0xFFFFFFFFu; c->r[2] = 0; }
+    if (s) { *W(s + 44) = 0xFFFFFFFFu; RETURN(0); }
 }
 
 /* (n, p): slot n's half +44 into *p; 0 or 0x80540007. */
 SFA_FUNC(089F00C0, seq_slot_44_get) {
     uint32_t n = ARG(0);
     c->r[3] = 0x08E74308u + (n << 2);
-    c->r[2] = n < 0x81;
+    RETURN(n < 0x81);
     ARG(2) = 0x80540007u;
     if (RESULT != 0) {
         c->r[3] = *W(c->r[3]);
-        c->r[2] = 0x80540000u;
+        RETURN(0x80540000u);
         if (c->r[3] != 0) {
             ARG(0) = *H(c->r[3] + 44);
             ARG(2) = 0;
             *W(ARG(1)) = ARG(0);
         }
     }
-    c->r[2] = ARG(2);
+    RETURN(ARG(2));
 }
 
 
@@ -1491,7 +1487,7 @@ SFA_FUNC(089EF688, seq_slot_state_1) {
         r = 0x8054000Cu;
         if (*B(s) == 2) { *B(s) = 1; r = 0; }
     }
-    c->r[2] = r;
+    RETURN(r);
 }
 
 /* (n, bit): bit (under 16) of slot n's +44 cleared. */
@@ -1501,14 +1497,14 @@ SFA_FUNC(089EFDE4, seq_slot_bit_clear) {
         r = 0x8054000Au;
         if (ARG(1) < 16) { *W(s + 44) &= ~(1u << ARG(1)); r = 0; }
     }
-    c->r[2] = r;
+    RETURN(r);
 }
 
 /* (n, v): the low half of slot n's +44 set to v. */
 SFA_FUNC(089EFE48, seq_slot_44_low) {
     uint32_t s = seq_slot_at(ARG(0)), r = 0x80540007u;
     if (s) { *W(s + 44) = (*W(s + 44) & 0xFFFF0000u) | (ARG(1) & 0xFFFF); r = 0; }
-    c->r[2] = r;
+    RETURN(r);
 }
 
 
@@ -1530,12 +1526,12 @@ static void checked_then(Cpu *c, int err, void (*fn)(Cpu *), uint32_t back, void
     c->r[3] = 0x08AE0000u;
     uint32_t st = *W(VOICE_STATE);
     c->r[29] -= 0x10;
-    c->r[2] = 0x80450000u;
+    RETURN(0x80450000u);
     *W(c->r[29]) = c->r[31];
     c->r[err] = 0x80450001u;
     if (st == 0xFFFFFFFFu) {
         c->r[31] = *W(c->r[29]);
-        c->r[2] = c->r[err];
+        RETURN(c->r[err]);
         c->r[29] += 0x10;
         return;
     }
@@ -1548,12 +1544,12 @@ static void checked_inline(Cpu *c, int err, void (*fn)(Cpu *), uint32_t back) {
     c->r[3] = 0x08AE0000u;
     uint32_t st = *W(VOICE_STATE);
     c->r[29] -= 0x10;
-    c->r[2] = 0x80450000u;
+    RETURN(0x80450000u);
     *W(c->r[29]) = c->r[31];
     c->r[err] = 0x80450001u;
     if (st != 0xFFFFFFFFu) { c->r[31] = back; fn(c); c->r[err] = RESULT; }
     c->r[31] = *W(c->r[29]);
-    c->r[2] = c->r[err];
+    RETURN(c->r[err]);
     c->r[29] += 0x10;
 }
 
@@ -1581,14 +1577,14 @@ SFA_FUNC(089ED424, voice_tables_reset) {
     ARG(0) = c->r[17]; call(c, f_089F0E28, 0x089ED434u);
     c->r[3] = RESULT;
     if (RESULT != 0) { f_089ED40C(c); return; }
-    c->r[2] = 0x08E73E80u;
+    RETURN(0x08E73E80u);
     for (c->r[3] = 0x7F; ; ) {
         c->r[3] -= 1;
         *W(RESULT) = 0;
         c->r[2] += 4;
         if ((int32_t)c->r[3] < 0) break;
     }
-    c->r[2] = 0x08E74084u;
+    RETURN(0x08E74084u);
     ARG(0) = 0x7F;
     for (c->r[3] = 0x1F; ; ) {
         c->r[3] -= 1;
@@ -1634,7 +1630,7 @@ void f_089ED8F4(Cpu *c);
  * keeping s0..s2. */
 SFA_FUNC(089EF5C0, seq_slot_release) {
     c->r[29] -= 0x10;
-    c->r[2] = 0x80540000u;
+    RETURN(0x80540000u);
     c->r[3] = ARG(0) < 0x81;
     *W(c->r[29] + 12) = c->r[31];
     ARG(1) = 0x80540007u;
@@ -1643,7 +1639,7 @@ SFA_FUNC(089EF5C0, seq_slot_release) {
     *W(c->r[29]) = c->r[16];
     if (c->r[3] != 0) {
         uint32_t ent = 0x08E74308u + (ARG(0) << 2);
-        c->r[2] = *W(ent);
+        RETURN(*W(ent));
         if (RESULT != 0) {
             ARG(1) = 0x8054000Bu;
             if (*B(RESULT) == 1) {
@@ -1670,7 +1666,7 @@ SFA_FUNC(089EF5C0, seq_slot_release) {
         }
     }
     c->r[31] = *W(c->r[29] + 12);
-    c->r[2] = ARG(1);
+    RETURN(ARG(1));
     c->r[29] += 0x10;
 }
 
@@ -1737,10 +1733,9 @@ void f_089F1280(Cpu *c);
 SFA_FUNC(089EDCDC, sound_guarded_1280) {
     c->r[3] = 0x08AE0000u;
     c->r[8] = *W(0x08AD80D0u);
-    c->r[29] -= 0x10;
-    uint32_t sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x10);
     *W(sp) = c->r[16];
-    c->r[2] = 0x80450000u;
+    RETURN(0x80450000u);
     c->r[16] = ARG(0);
     ARG(0) = 0xFFFFFFFFu;
     *W(sp + 8) = c->r[18];
@@ -1759,8 +1754,8 @@ SFA_FUNC(089EDCDC, sound_guarded_1280) {
     c->r[18] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = ARG(3);
-    c->r[29] += 0x10;
+    RETURN(ARG(3));
+    frame_free(c, 0x10);
 }
 
 
@@ -1783,7 +1778,7 @@ SFA_FUNC(089F1584, sequence_slot_loop) {
         call(c, f_089ECF08, 0x089F1548u);
         ARG(3) = *B(c->r[16]);
         *W(c->r[16] + 4) = RESULT;
-        c->r[2] = c->r[18] >> (ARG(3) & 31);
+        RETURN(c->r[18] >> (ARG(3) & 31));
         c->r[25] = RESULT & 1;
         c->r[13] = *W(c->r[19] + 17672);
         if (c->r[25] == 0) continue;
@@ -1826,7 +1821,7 @@ SFA_FUNC(089F1584, sequence_slot_loop) {
     c->r[18] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = 0;
+    RETURN(0);
     c->r[29] += 0x30;
 }
 
@@ -1852,7 +1847,7 @@ static void seq_level_run(Cpu *c, const struct seq_level *k, int entry) {
     if (entry) goto e_test;
     c->r[29] -= 0x30;
     sp = c->r[29];
-    c->r[2] = 0x80540000u;
+    RETURN(0x80540000u);
     ARG(2) = ARG(0) < 0x81;
     *W(sp + 36) = c->r[31];
     c->r[3] = 0x80540007u;
@@ -1921,7 +1916,7 @@ out:
     c->r[31] = *W(sp + 36);
     c->r[30] = *W(sp + 32);
     for (int r = 23; r >= 16; r--) c->r[r] = *W(sp + 4 * (r - 16));
-    c->r[2] = c->r[3];
+    RETURN(c->r[3]);
     c->r[29] += 0x30;
 }
 
@@ -1969,7 +1964,7 @@ static void seq_scale_run(Cpu *c, const struct seq_scale *k, int entry) {
     if (entry) goto e_test;
     c->r[29] -= 0x30;
     sp = c->r[29];
-    c->r[2] = 0x80540000u;
+    RETURN(0x80540000u);
     ARG(2) = ARG(0) < 0x81;
     *W(sp + 36) = c->r[31];
     c->r[3] = 0x80540007u;
@@ -2025,7 +2020,7 @@ static void seq_scale_run(Cpu *c, const struct seq_scale *k, int entry) {
                     c->r[13] = c->hi;
                     c->r[12] = c->r[13] + c->r[14];
                     ARG(2) = c->r[11] & 0xFF;
-                    c->r[2] = (uint32_t)mul_lo(c, ARG(2), ARG(3));
+                    RETURN((uint32_t)mul_lo(c, ARG(2), ARG(3)));
                     c->r[9] = (uint32_t)div127_tails598(c, (int32_t)RESULT, c->r[18]);
                     ARG(1) = c->hi;
                     c->r[10] = ARG(1) + RESULT;
@@ -2056,7 +2051,7 @@ out:
     c->r[31] = *W(sp + 36);
     c->r[30] = *W(sp + 32);
     for (int r = 23; r >= 16; r--) c->r[r] = *W(sp + 4 * (r - 16));
-    c->r[2] = c->r[3];
+    RETURN(c->r[3]);
     c->r[29] += 0x30;
 }
 
@@ -2092,8 +2087,7 @@ void f_089F2BC8(Cpu *c);
 SFA_FUNC(089F1280, voices_update) {
     c->r[3] = 0x08AE0000u;
     ARG(3) = *W(0x08AD81ECu);
-    c->r[29] -= 0x30;
-    uint32_t sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 28) = c->r[23];
     c->r[23] = ARG(1);
     ARG(1) = 0xFFFFFFFFu;
@@ -2116,7 +2110,7 @@ SFA_FUNC(089F1280, voices_update) {
     ARG(0) = *W(VBASE + 17692);
     c->r[17] = 0;
     if (ARG(0) != 0) {
-        ARG(1) = VBASE; c->r[2] = VBASE;
+        ARG(1) = VBASE; RETURN(VBASE);
         c->r[21] = VBASE + 0x54B4;
         c->r[16] = VBASE + 0x5434;
         c->r[18] = VBASE;
@@ -2201,7 +2195,7 @@ SFA_FUNC(089F1280, voices_update) {
     *W(c->r[18] + 17708) = 0;
     c->r[17] = 0;
     if (c->r[21] != 0) {
-        c->r[18] = VBASE; c->r[2] = VBASE;
+        c->r[18] = VBASE; RETURN(VBASE);
         c->r[21] = VBASE + 0x53B4;
         c->r[16] = VBASE + 0x5334;
         c->r[20] = 3;
@@ -2277,7 +2271,7 @@ SFA_FUNC(089F1280, voices_update) {
     ARG(0) = *B(c->r[16]); call(c, f_089ECF08, 0x089F1548u);
     ARG(3) = *B(c->r[16]);
     *W(c->r[16] + 4) = RESULT;
-    c->r[2] = c->r[18] >> (ARG(3) & 31);
+    RETURN(c->r[18] >> (ARG(3) & 31));
     c->r[25] = RESULT & 1;
     c->r[13] = *W(c->r[19] + 17672);
     if (c->r[25] == 0) { f_089F1584(c); return; }
@@ -2319,6 +2313,6 @@ out:
     c->r[18] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = ARG(0);
-    c->r[29] += 0x30;
+    RETURN(ARG(0));
+    frame_free(c, 0x30);
 }

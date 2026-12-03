@@ -13,6 +13,7 @@
  * in. Only the drawing changes.
  */
 #include "../decomp.h"
+#include "frames.h"
 #include "../select/slot_tables.h"
 
 extern int rt_widescreen;   /* WIDE NATIVE: extensions/widescreen.c (extensions_off.c: 0) */
@@ -92,12 +93,16 @@ void f_089E0CF4(Cpu *c);
    alpha n % 8 (n the low 12 bits of the word at its +4), drawn 64 left and 16 up of the record's place
    (+2, +4), and again 256 higher unless the record's +1 is set. */
 SFA_FUNC_WRAPPED(0880DA78, draw_fading_shape, ism_presentation_fading_shape) {
+    gaddr s3 = get_s(c, 3);
+    gaddr s2 = get_s(c, 2);
+    gaddr s1 = get_s(c, 1);
+    gaddr s0 = get_s(c, 0);
     gaddr place = ARG(0), r = ARG(1);
-    gaddr s[4] = { c->r[16], c->r[17], c->r[18], c->r[19] };
-    c->r[29] -= 0x30;
+    gaddr s[4] = { s0, s1, s2, s3 };
+    frame_alloc(c, 0x30);
     *H(place) = (uint16_t)(S16(r + 2) - 64);
     *H(place + 2) = (uint16_t)(S16(r + 4) - 16);
-    c->r[16] = r; c->r[17] = place;
+    s0 = set_s(c, 0, r); s1 = set_s(c, 1, place);
     ARG(0) = *W(0x08E75A18u + 28); ARG(1) = 0x08E70000u;
     f_089E0CF4(c);
     uint32_t n = *H(*W(r + 12) + 4) & 0xFFF;
@@ -105,7 +110,7 @@ SFA_FUNC_WRAPPED(0880DA78, draw_fading_shape, ism_presentation_fading_shape) {
     uint32_t q = c->lo, rem = c->hi;
     uint32_t alpha = rem & 7, shape = q * 3 + (uint32_t)((int32_t)rem >> 3);
     *W(place + 44) = 7;
-    c->r[16] = alpha; c->r[17] = place; c->r[18] = shape; c->r[19] = r;
+    s0 = set_s(c, 0, alpha); s1 = set_s(c, 1, place); s2 = set_s(c, 2, shape); s3 = set_s(c, 3, r);
     ARG(0) = place; ARG(1) = shape; ARG(2) = alpha; ARG(3) = q * 2;
     f_0880E434(c);
     if (*B(r + 1) == 0) {
@@ -113,7 +118,7 @@ SFA_FUNC_WRAPPED(0880DA78, draw_fading_shape, ism_presentation_fading_shape) {
         ARG(0) = place; ARG(1) = shape; ARG(2) = alpha;
         f_0880E434(c);
     }
-    c->r[29] += 0x30;
-    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2]; c->r[19] = s[3];
+    frame_free(c, 0x30);
+    s0 = set_s(c, 0, s[0]); s1 = set_s(c, 1, s[1]); s2 = set_s(c, 2, s[2]); s3 = set_s(c, 3, s[3]);
 }
 

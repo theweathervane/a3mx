@@ -607,7 +607,7 @@ tail:
     ARG(1) = 1;
     ARG(2) = 0x68;
     ARG(3) = 0xCA;
-    c->r[8] = 0xB; call(c, f_0880A6CC, 0x08833B34u);
+    ARG(4) = 0xB; call(c, f_0880A6CC, 0x08833B34u);
     ARG(0) = 0;
     ARG(1) = 0x98;
     ARG(2) = 0xCA; call(c, f_0880A7B0, 0x08833B44u);
@@ -696,8 +696,7 @@ void f_08887AFC(Cpu *c);
  * (0x08837690, 0x08887AFC, 0x0880B6CC). sysdata.c answers No by itself. A 0x30 frame keeping
  * s0 / s1 and ra. */
 SFA_FUNC_WRAPPED(088335B8, network_entry, sysdata_network_entry) {
-    c->r[29] -= 0x30;
-    uint32_t sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 32) = c->r[16];
     uint32_t t = ARG(0);
     c->r[16] = t;
@@ -845,5 +844,5 @@ out:
     c->r[16] = *W(sp + 32);
     c->r[17] = *W(sp + 36);
     c->r[31] = *W(sp + 40);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }

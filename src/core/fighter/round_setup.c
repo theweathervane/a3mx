@@ -353,9 +353,9 @@ SFA_FUNC(08828378, win_marks_fill) {
    frame's routines. */
 SFA_FUNC(08829788, round_setup) {
     gaddr game = ARG(0), battle = ARG(1);
-    uint32_t back = c->r[31];   /* the caller's return address comes back as the PSP code leaves it */
-    c->r[29] -= 0x40;
-    gaddr sides = c->r[29] + 16;   /* where 0x08826148 writes the two sides' fighters */
+    uint32_t back = return_address(c);   /* the caller's return address comes back as the PSP code leaves it */
+    frame_alloc(c, 0x40);
+    gaddr sides = frame_at(c, 16);   /* where 0x08826148 writes the two sides' fighters */
     *H(game + 10) = 0;
     *H(game + 6) = (uint16_t)(*H(game + 6) + 1);
     *H(game + 8) = 0;
@@ -402,8 +402,8 @@ SFA_FUNC(08829788, round_setup) {
     f_0881DF10(c);
     if (S8(game + 145) == 0) f_088379B8(c);
     f_0880B6CC(c);
-    c->r[29] += 0x40;
-    c->r[31] = back;
+    frame_free(c, 0x40);
+    set_return_address(c, back);
 }
 
 /* ---- a fighter's state cleared for a round ---- */
@@ -524,7 +524,7 @@ SFA_FUNC(0882EBB0, opponents_list) {
     int32_t more = S8(OPPONENT_COUNTS + (uint32_t)kind);
     gaddr list = OPPONENT_LISTS + (uint32_t)(int32_t)S16(OPPONENT_STARTS + (uint32_t)(kind * 2));
     *H(battle + B_72) = (uint16_t)more;
-    if (more + 1 > 0) { c->r[2] = OPPONENTS; c->r[3] = 6; }
+    if (more + 1 > 0) { RETURN(OPPONENTS); c->r[3] = 6; }
     for (int32_t i = 0; i < more + 1; i = (int16_t)(i + 1)) {
         uint32_t character = *B(list++), choice = 0;
         if (S8(NO_CHOICE + character) == 0) {
@@ -727,8 +727,8 @@ SFA_FUNC(0882E790, list_first_fight) {
    by GAME + 57, fighters 2 and 3 the pair at the list's place; then the fight set up. */
 SFA_FUNC(0882E920, list_of_pairs) {
     gaddr game = ARG(0), battle = ARG(1);
-    c->r[29] -= 0x80;
-    gaddr copy = c->r[29] + 0x10;
+    frame_alloc(c, 0x80);
+    gaddr copy = frame_at(c, 0x10);
     ARG(0) = copy; ARG(1) = PAIR_LIST; ARG(2) = 0x39; f_089F3430(c);
     *H(battle + B_72) = 0x12;
     for (int32_t i = 0; i < 19; i = (int16_t)(i + 1)) {
@@ -753,7 +753,7 @@ SFA_FUNC(0882E920, list_of_pairs) {
     *B(fighter_at(3) + F_CHOICE) = *B(OPPONENT_CHOICES + place);
     ARG(3) = fighter_at(2); c->r[8] = fighter_at(3);
     ARG(0) = battle; ARG(1) = (uint32_t)(int32_t)S8(fighter_at(2) + F_CHARACTER); f_08831A78(c);
-    c->r[29] += 0x80;
+    frame_free(c, 0x80);
 }
 
 /* (-, battle): random pairs of opponents. At a run's start its start and the random bytes. +33 picks

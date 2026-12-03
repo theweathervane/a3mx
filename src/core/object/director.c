@@ -90,13 +90,13 @@ void f_088AA980(Cpu *c);   /* next_pair_from_table (screen_steps.c) */
 
 /* The handler for GAME + 22's high byte, then the one for the director's step +9 (0x08A2C654). */
 SFA_FUNC(088AA6B0, director_run_22_then_9) {
-    gaddr d = ARG(0), saved = c->r[16];
-    c->r[16] = d;
+    gaddr d = ARG(0), saved = get_s(c, 0);
+    set_s(c, 0, d);
     f_088AA90C(c);
     gaddr fn = *W(0x08A2C654u + *B(d + 9) * 4u);
     ARG(0) = d; ARG(1) = fn;
     rt_call_indirect(c, fn);
-    c->r[16] = saved;
+    set_s(c, 0, saved);
 }
 
 /* The pair of bytes at +72 / +73 (a count of frames and the next entry of the table 0x08A2C67C): started
@@ -188,9 +188,9 @@ SFA_FUNC(088A9E24, director_take_ce52) {
    one more each time it is held); with GAME + 33's low three bits clear a random number is drawn and
    GAME + 20 bit 0 set. */
 SFA_FUNC(088ABA4C, director_grow_27F8) {
-    gaddr o = ARG(0), r = 0x08B027F8u, saved = c->r[16];
+    gaddr o = ARG(0), r = 0x08B027F8u, saved = get_s(c, 0);
     *W(r) += (uint32_t)(S16(r + 8) << 8);
-    c->r[16] = GAME;
+    set_s(c, 0, GAME);
     if (!((int32_t)0x2000000 < (int32_t)*W(r))) {
         *B(o + 17) = (uint8_t)(*B(o + 17) + 1);
         *W(r) = 0x2000000;
@@ -199,7 +199,7 @@ SFA_FUNC(088ABA4C, director_grow_27F8) {
         f_08821368(c);
         *H(GAME + 20) = (uint16_t)(S16(GAME + 20) | 1);
     }
-    c->r[16] = saved;
+    set_s(c, 0, saved);
 }
 
 void f_08823338(Cpu *c);   /* object_make_list_3 */
@@ -266,8 +266,8 @@ done:
    the step back to 0. When GAME + 16's low byte is 0x17, bit 8 of GAME + 20 is set and scroll B's
    words +0 / +4 become 0 / 0xFD000000. */
 SFA_FUNC(088AA6F4, director_by_93) {
-    gaddr d = ARG(0), saved = c->r[16];
-    c->r[16] = GAME;
+    gaddr d = ARG(0), saved = get_s(c, 0);
+    set_s(c, 0, GAME);
     *B(d + 9) = (uint8_t)(*B(d + 9) + 1);
     int8_t k = S8(d + 93);
     *B(d + 12) = 7;
@@ -288,7 +288,7 @@ SFA_FUNC(088AA6F4, director_by_93) {
         *W(SCROLL_B) = 0;
         *W(SCROLL_B + 4) = 0xFD000000u;
     }
-    c->r[16] = saved;
+    set_s(c, 0, saved);
 }
 
 /* ---- 0.80.0 ---- */
@@ -344,29 +344,29 @@ void f_0880AEA8(Cpu *c);
 /* (k): 0x0880AEA8 (1, a 32-byte record on the stack of 0x7FFF7FFF words with the first's low half
  * cleared, k, 0x1E, 1) (0x50 frame). */
 SFA_FUNC(088AC420, aea8_blank_record) {
-    c->r[29] -= 0x50;
+    frame_alloc(c, 0x50);
     ARG(3) = (uint32_t)((int32_t)(ARG(0) << 24) >> 24);
     ARG(1) = 0x7FFF7FFFu;
     ARG(2) = 0;
-    ARG(0) = c->r[29];
-    *W(c->r[29] + 64) = c->r[31];
+    ARG(0) = frame_at(c, 0);
+    frame_keep_ra(c, 64);
     do {
         *W(ARG(0) + 32) = ARG(1);
         ARG(2) += 1;
         c->r[8] = ARG(2) < 8u;
         ARG(0) += 4;
     } while (c->r[8] != 0);
-    ARG(0) = *W(c->r[29] + 32);
+    ARG(0) = *W(frame_at(c, 32));
     ARG(1) = 0xFFFF0000u;
     ARG(0) &= ARG(1);
-    *W(c->r[29] + 32) = ARG(0);
+    *W(frame_at(c, 32)) = ARG(0);
     ARG(2) = ARG(3);
-    ARG(1) = c->r[29] + 0x20;
+    ARG(1) = frame_at(c, 0x20);
     ARG(0) = 1;
     ARG(3) = 0x1E;
-    c->r[8] = 1; call(c, f_0880AEA8, 0x088AC47Cu);
-    c->r[31] = *W(c->r[29] + 64);
-    c->r[29] += 0x50;
+    ARG(4) = 1; call(c, f_0880AEA8, 0x088AC47Cu);
+    frame_take_ra(c, 64);
+    frame_free(c, 0x50);
 }
 
 

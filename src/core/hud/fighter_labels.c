@@ -5,6 +5,7 @@
  * its place, +82 a wait, +88 the piece it made, +92 its fighter, +127 the kind of fight it shows.
  */
 #include "../decomp.h"
+#include "frames.h"
 #include "../guest_mem.h"
 #include "../select/slot_tables.h"
 
@@ -145,7 +146,7 @@ SFA_FUNC(08897F34, fighter_label_setup) {
 void f_0880A6CC(Cpu *c);   /* (text, font, x, y, colour): a text shown */
 
 static void text(Cpu *c, gaddr t, uint32_t font, uint32_t x, uint32_t y, uint32_t colour) {
-    ARG(0) = t; ARG(1) = font; ARG(2) = x; ARG(3) = y; c->r[8] = colour; f_0880A6CC(c);
+    ARG(0) = t; ARG(1) = font; ARG(2) = x; ARG(3) = y; ARG(4) = colour; f_0880A6CC(c);
 }
 
 /* (fighter, show): when shown, its win count in one or two digits at the side's place, the label for
@@ -252,7 +253,7 @@ SFA_FUNC(08834430, fighter_press_step) {
 #define ENTRY_TEXTS    0x08A0F718u   /* by entry */
 
 static void text_at(Cpu *c, gaddr t, uint32_t x, uint32_t colour) {
-    ARG(0) = t; ARG(1) = 1; ARG(2) = x; ARG(3) = 0; c->r[8] = colour; f_0880A6CC(c);
+    ARG(0) = t; ARG(1) = 1; ARG(2) = x; ARG(3) = 0; ARG(4) = colour; f_0880A6CC(c);
 }
 
 /* (fighter, x, y): its combo count's text while its panel is shown, from its side's list: at the
@@ -289,7 +290,7 @@ SFA_FUNC(0888722C, show_count_426) {
         *B(shown) = c->lo == 0 ? 0x20 : (uint8_t)(c->lo + 0x30);
         *B(shown + 1) = (uint8_t)(c->hi + 0x30);
     }
-    ARG(0) = shown; ARG(1) = 1; ARG(3) = 0; c->r[8] = 5; f_0880A6CC(c);
+    ARG(0) = shown; ARG(1) = 1; ARG(3) = 0; ARG(4) = 5; f_0880A6CC(c);
     *B(RESULT + 3) = 7;
     *B(RESULT + 12) = 1;
 }
@@ -329,12 +330,12 @@ static uint32_t plate_set(gaddr g, gaddr rec) {
    and the caller's return address stay). */
 SFA_FUNC(0889783C, fight_name_plates) {
     gaddr g = ARG(0), rec = ARG(1);
-    uint32_t back = c->r[31];
-    c->r[29] -= 0x40;
+    uint32_t back = return_address(c);
+    frame_alloc(c, 0x40);
     if (S8(g + G_BUSY_40) == 0 && S8(POOL_32_FREE) >= 10) {
         *H(g + 10) = (uint16_t)(*H(g + 10) + 1);
         uint32_t colour = *B(g + G_FRAME_32_FL) & 3;
-        gaddr three = c->r[29] + 16;   /* on the stack: set 0 leaves its third as the stack has it */
+        gaddr three = frame_at(c, 16);   /* on the stack: set 0 leaves its third as the stack has it */
         *W(three) = *W(rec + 136); *W(three + 4) = *W(rec + 140);
         uint32_t set = plate_set(g, rec);
         gaddr f0 = fighter_at(0), f1 = fighter_at(1), f2 = fighter_at(2), f3 = fighter_at(3);
@@ -374,8 +375,8 @@ SFA_FUNC(0889783C, fight_name_plates) {
         }
     }
     f_08819144(c);
-    c->r[29] += 0x40;
-    c->r[31] = back;
+    frame_free(c, 0x40);
+    set_return_address(c, back);
 }
 
 /* The side for a plate's place: its fighter's side bit 0, or 2 when bit 1 is clear. */
@@ -462,10 +463,10 @@ void f_0880E6E8(Cpu *c);
    facing (+11), colour (+160 - +163), +168 and +24, then its sprites after (+56, +44, +40). Nothing while
    +0 or +1 is clear. */
 SFA_FUNC(0880BA94, object_draw_with_parts) {
-    gaddr o = ARG(0), s16 = c->r[16], s17 = c->r[17];
+    gaddr o = ARG(0), s16 = get_s(c, 0), s17 = get_s(c, 1);
     if (*B(o) == 0 || *B(o + 1) == 0) return;
-    c->r[29] -= 0x20;
-    c->r[16] = o; c->r[17] = DRAW;
+    frame_alloc(c, 0x20);
+    set_s(c, 0, o); set_s(c, 1, DRAW);
     gaddr p;
     if ((p = *W(o + 52)) != 0) { ARG(0) = p; f_0880C308(c); }
     if ((p = *W(o + 48)) != 0) { ARG(0) = p; f_0880C308(c); }
@@ -483,14 +484,14 @@ SFA_FUNC(0880BA94, object_draw_with_parts) {
     ARG(0) = DRAW; ARG(1) = o;
     f_0880C4C8(c);
     gaddr after = *W(o + 56);
-    c->r[17] = after;
+    set_s(c, 1, after);
     if (after != 0) { ARG(0) = after; f_0880C308(c); }
     if ((p = *W(o + 44)) != 0) { ARG(0) = p; f_0880C308(c); }
     gaddr last = *W(o + 40);
-    c->r[16] = last;
+    set_s(c, 0, last);
     if (last != 0) { ARG(0) = last; f_0880C308(c); }
-    c->r[29] += 0x20;
-    c->r[16] = s16; c->r[17] = s17;
+    frame_free(c, 0x20);
+    set_s(c, 0, s16); set_s(c, 1, s17);
 }
 
 

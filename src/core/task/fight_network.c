@@ -7,6 +7,7 @@
  * Offline both return almost at once; the rest is written from the program as it stands.
  */
 #include "../decomp.h"
+#include "frames.h"
 
 void rt_call_indirect(Cpu *c, uint32_t addr);
 
@@ -188,7 +189,7 @@ static void network_text(Cpu *c, gaddr g, gaddr battle) {
     text_steps(c, g);
 }
 
-SFA_FUNC(088E30FC, game_net_frame_start) { c->r[29] -= 0x30; frame_start(c, ARG(0), c->r[29]); c->r[29] += 0x30; }
+SFA_FUNC(088E30FC, game_net_frame_start) { frame_alloc(c, 0x30); frame_start(c, ARG(0), frame_at(c, 0)); frame_free(c, 0x30); }
 SFA_FUNC(088DBC7C, game_net_text_steps)  { c->r[29] -= 0x20; network_text(c, ARG(0), ARG(1)); c->r[29] += 0x20; }
 
 /* ---- the link's two ways back into a fight ---------------------------------------------------- */

@@ -263,17 +263,17 @@ SFA_FUNC(0881F48C, stage_palette_entry_wait) {
 /* ---- 0x0881F5D4: palette slots 0xA3 - 0xBC from 0x08A09480 (s8 + 0x20), rotated to start at n ---- */
 SFA_FUNC(0881F5D4, stage_palette_slots) {
     int32_t n = (int8_t)ARG(0);
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     uint32_t j = 0;
     for (int32_t k = n; k < 26; k++, j++) {
-        ARG(0) = (uint32_t)(k + 0xA3); ARG(1) = (uint32_t)(S8(0x08A09480u + j) + 0x20); c->r[31] = 0x0881F620;
+        ARG(0) = (uint32_t)(k + 0xA3); ARG(1) = (uint32_t)(S8(0x08A09480u + j) + 0x20); set_return_address(c, 0x0881F620);
         f_089E1234(c);
     }
     for (int32_t k = 0; k < n; k++, j++) {
-        ARG(0) = (uint32_t)(k + 0xA3); ARG(1) = (uint32_t)(S8(0x08A09480u + j) + 0x20); c->r[31] = 0x0881F658;
+        ARG(0) = (uint32_t)(k + 0xA3); ARG(1) = (uint32_t)(S8(0x08A09480u + j) + 0x20); set_return_address(c, 0x0881F658);
         f_089E1234(c);
     }
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 /* ---- 0x0881EBA8: (?, object, out): out = the object's y ---- */

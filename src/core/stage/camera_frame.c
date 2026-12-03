@@ -192,7 +192,7 @@ static void layer_drawn(gaddr l, gaddr to) {
 /* ---- 0x0881D960: layer 0 ---- */
 SFA_FUNC(0881D960, camera_layer_0) {
     gaddr l = ARG(0);
-    c->r[29] -= 0x20;
+    frame_alloc(c, 0x20);
     int32_t stage = S16(BATTLE);
     if (*B(l + 4) == 0) {
         *W(l + 84) = 0; *W(l + 80) = 0;
@@ -215,7 +215,7 @@ SFA_FUNC(0881D960, camera_layer_0) {
             *B(l + 1) = 0;
         }
         *W(l + 40) = x; *W(l + 44) = y;
-        c->r[29] += 0x20;
+        frame_free(c, 0x20);
         return;
     }
     if (stage == 0x0E) {                                           /* ROLENTO: the sky drifts */
@@ -234,13 +234,13 @@ SFA_FUNC(0881D960, camera_layer_0) {
     call_f2(c, f_0881E148, l, (uint32_t)rate_y, 0x0881DBF0);
     layer_drawn(l, LAYER_0);
     *W(l + 40) = *W(l + 32); *W(l + 44) = *W(l + 36);
-    c->r[29] += 0x20;
+    frame_free(c, 0x20);
 }
 
 /* ---- 0x0881DC6C: layer 2 ---- */
 SFA_FUNC(0881DC6C, camera_layer_2) {
     gaddr l = ARG(0);
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     int32_t stage = S16(BATTLE);
     if (*B(l + 4) == 0) {
         *W(l + 84) = 0; *W(l + 80) = 0;
@@ -258,7 +258,7 @@ SFA_FUNC(0881DC6C, camera_layer_2) {
             *B(l + 4) = (uint8_t)(*B(l + 4) + 1);
         }
         *W(l + 40) = x; *W(l + 44) = y;
-        c->r[29] += 0x30;
+        frame_free(c, 0x30);
         return;
     }
     gaddr e = RATES + (uint32_t)stage * 8u;
@@ -283,7 +283,7 @@ SFA_FUNC(0881DC6C, camera_layer_2) {
     call_f2(c, f_0881E148, l, (uint32_t)rate_y, 0x0881DE88);
     layer_drawn(l, LAYER_2);
     *W(l + 40) = *W(l + 32); *W(l + 44) = *W(l + 36);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 /* ---- 0x0881D4D8: GEN's layer 0: a figure (+86 / +62) picked at random from a table every few frames ---- */
@@ -354,14 +354,14 @@ SFA_FUNC(0881D5F4, camera_guile_layer_0) {
 #define GUILE_STEPS 0x08A093B0u
 SFA_FUNC(0881D6EC, camera_guile_train_step) {
     gaddr l = ARG(0);
-    c->r[29] -= 0x20;
-    ARG(0) = l; c->r[31] = 0x0881D71C;
+    frame_alloc(c, 0x20);
+    ARG(0) = l; set_return_address(c, 0x0881D71C);
     rt_call_indirect(c, *W(GUILE_STEPS + (uint32_t)*B(l + 6) * 4u));
     uint32_t n = *H(l + 60);
     if (n != 0) SET16(l + 60, (int32_t)n - 1);
     else if (*W(l + 84) != 0) { SET16(l + 60, 0x64); *W(l + 84) = 0; }
     else { SET16(l + 60, 2); *W(l + 84) = 0xFFFF0000u; }
-    c->r[29] += 0x20;
+    frame_free(c, 0x20);
 }
 
 /* ---- 0x0881D768: GUILE's train's first step: drift by +132; past x 3585 (before 4096) on to step 1 ---- */
@@ -593,58 +593,58 @@ SFA_FUNC(0881DE18, stage_scroll_tail_1d) {
  * +32 of 0x08E75910) mod 8, and after the 30th row (+124) five rounds (+125) then +6 one up with a wait of
  * 0x28..0x37 and speed 0x10000; the scroll +80 moves by +132 (s0 kept, 0x60 frame). */
 SFA_FUNC(0881D79C, scroll_rows_93bc) {
-    c->r[29] -= 0x60;
-    *W(c->r[29] + 76) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(0) = c->r[29] + 0x10;
+    frame_alloc(c, 0x60);
+    frame_keep_s(c, 76, 0);
+    gaddr s0 = set_s(c, 0, ARG(0));
+    ARG(0) = frame_at(c, 0x10);
     ARG(2) = 0x3C;
-    *W(c->r[29] + 80) = c->r[31];
+    frame_keep_ra(c, 80);
     ARG(1) = 0x08A093BCu; call(c, f_089F3430, 0x0881D7C0u);
-    ARG(0) = (uint32_t)S16(c->r[16] + 62);
+    ARG(0) = (uint32_t)S16(s0 + 62);
     int wait = ARG(0) != 0;
     ARG(0) -= 1;
     if (wait) {
-        *H(c->r[16] + 62) = (uint16_t)ARG(0);
+        *H(s0 + 62) = (uint16_t)ARG(0);
     } else {
         call(c, f_08821368, 0x0881D7D4u);
         ARG(0) = *B(0x08E75910u + 32);
-        ARG(1) = (uint32_t)S8(c->r[16] + 124);
+        ARG(1) = (uint32_t)S8(s0 + 124);
         ARG(0) = RESULT + ARG(0);
-        ARG(2) = c->r[29] + ARG(1) * 2;
+        ARG(2) = frame_at(c, 0) + ARG(1) * 2;
         ARG(3) = (uint32_t)S8(ARG(2) + 16);
         ARG(2) = (uint32_t)S8(ARG(2) + 17);
         ARG(0) &= 7;
         ARG(3) <<= 16;
-        *W(c->r[16] + 132) = ARG(3);
+        *W(s0 + 132) = ARG(3);
         ARG(0) = ARG(2) + ARG(0);
         ARG(1) += 1;
-        *H(c->r[16] + 62) = (uint16_t)ARG(0);
+        *H(s0 + 62) = (uint16_t)ARG(0);
         ARG(0) = (int32_t)(int8_t)ARG(1) < 30;
-        *B(c->r[16] + 124) = (uint8_t)ARG(1);
+        *B(s0 + 124) = (uint8_t)ARG(1);
         if (ARG(0) == 0) {
-            ARG(0) = (uint32_t)S8(c->r[16] + 125);
-            *B(c->r[16] + 124) = 0;
+            ARG(0) = (uint32_t)S8(s0 + 125);
+            *B(s0 + 124) = 0;
             ARG(0) += 1;
             ARG(1) = ARG(0) << 24;
-            *B(c->r[16] + 125) = (uint8_t)ARG(0);
+            *B(s0 + 125) = (uint8_t)ARG(0);
             ARG(0) = (uint32_t)((int32_t)ARG(1) >> 24);
             ARG(0) = (int32_t)ARG(0) < 5;
             if (ARG(0) == 0) {
-                ARG(0) = *B(c->r[16] + 6) + 1;
-                *B(c->r[16] + 6) = (uint8_t)ARG(0);
+                ARG(0) = *B(s0 + 6) + 1;
+                *B(s0 + 6) = (uint8_t)ARG(0);
                 call(c, f_08821368, 0x0881D858u);
                 ARG(0) = (RESULT & 0xF) + 0x28;
-                *H(c->r[16] + 62) = (uint16_t)ARG(0);
-                *W(c->r[16] + 132) = 0x10000;
+                *H(s0 + 62) = (uint16_t)ARG(0);
+                *W(s0 + 132) = 0x10000;
             }
         }
-        ARG(0) = *W(c->r[16] + 80);
-        ARG(1) = *W(c->r[16] + 132);
+        ARG(0) = *W(s0 + 80);
+        ARG(1) = *W(s0 + 132);
         ARG(0) += ARG(1);
-        *W(c->r[16] + 80) = ARG(0);
+        *W(s0 + 80) = ARG(0);
     }
-    c->r[16] = *W(c->r[29] + 76);
-    c->r[31] = *W(c->r[29] + 80);
-    c->r[29] += 0x60;
+    frame_take_s(c, 76, 0);
+    frame_take_ra(c, 80);
+    frame_free(c, 0x60);
 }
 

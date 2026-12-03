@@ -225,10 +225,10 @@ SFA_FUNC(0886CCC0, pick_192_by_508_height) {
     ARG(3) = (int32_t)ARG(1) < 257;
     int ok = ARG(3) != 0;
     ARG(3) = (int32_t)ARG(2) < 128;
-    if (!ok) { c->r[2] = 0; return; }
+    if (!ok) { RETURN(0); return; }
     ok = ARG(3) != 0;
     ARG(2) = (uint32_t)((int32_t)ARG(2) >> 4);
-    if (!ok) { c->r[2] = 0; return; }
+    if (!ok) { RETURN(0); return; }
     ARG(1) = (uint32_t)((int32_t)ARG(1) >> 5);
     ARG(2) <<= 2;
     ARG(1) += ARG(2);
@@ -238,7 +238,7 @@ SFA_FUNC(0886CCC0, pick_192_by_508_height) {
     ARG(1) = 0xFF;
     int none = ARG(2) == ARG(1);
     ARG(1) = ARG(2) << 2;
-    if (none) { c->r[2] = 0; return; }
+    if (none) { RETURN(0); return; }
     ARG(2) = 0x08A1BD98u;
     ARG(1) += ARG(2);
     ARG(2) = *B(ARG(1));
@@ -246,7 +246,7 @@ SFA_FUNC(0886CCC0, pick_192_by_508_height) {
     ARG(2) = *B(ARG(1) + 1);
     *B(ARG(0) + 193) = (uint8_t)ARG(2);
     ARG(2) = *B(ARG(1) + 2);
-    c->r[2] = 1;
+    RETURN(1);
     *B(ARG(0) + 194) = (uint8_t)ARG(2);
     ARG(1) = *B(ARG(1) + 3) & 0xFF;
     *H(ARG(0) + 290) = (uint16_t)ARG(1);

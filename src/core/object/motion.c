@@ -281,8 +281,8 @@ void f_08899550(Cpu *c);   /* does nothing (empty.c) */
 /* An object starts to fall: the next routine step, 8 lower, its sideways speed taken from +16, a random
    downward acceleration (0 to 0x30 in steps of 0x10), and the animation its +78 names. */
 SFA_FUNC(08881E2C, object_start_falling) {
-    gaddr o = ARG(0), saved = c->r[16];
-    c->r[16] = o;
+    gaddr o = ARG(0), saved = get_s(c, 0);
+    set_s(c, 0, o);
     next_step(o);
     *B(o + 12) = 0;
     *B(o + 72) = 1;
@@ -295,7 +295,7 @@ SFA_FUNC(08881E2C, object_start_falling) {
     *H(o + 86) = 5;
     ARG(0) = o; ARG(1) = (uint32_t)S8(o + 78) & 0xFFFF;
     f_0887DF88(c);
-    c->r[16] = saved;
+    set_s(c, 0, saved);
 }
 
 /* Waits for the high byte of GAME + 22, then steps on and sets off from the side GAME + 41 gives (or from
@@ -327,8 +327,8 @@ SFA_FUNC(0889995C, object_place_on_grid) {
     static const uint16_t GRID[16] = { 0x78, 0x90, 0xA8, 0xC0, 0xD8, 0xF0, 0x108, 0x1C0,     /* columns' x */
                                        0xC8, 0xB0, 0x98, 0x80, 0x68, 0x50, 0x38, 0x110 };    /* rows' y */
     gaddr o = ARG(0), f = ARG(1);
-    c->r[29] -= 0x20;
-    gaddr table = c->r[29];
+    frame_alloc(c, 0x20);
+    gaddr table = frame_at(c, 0);
     for (int i = 0; i < 16; i++) *H(table + (uint32_t)i * 2u) = GRID[i];
     int16_t column = S16(f + 18), row = S16(f + 22);
     *B(o + 78) = *B(f + 338);
@@ -336,7 +336,7 @@ SFA_FUNC(0889995C, object_place_on_grid) {
     *B(o + 140) = (uint8_t)column;
     *H(o + O_XI) = *H(table + (uint32_t)((int8_t)column * 2));
     *H(o + O_YI) = *H(table + 16 + (uint32_t)((int8_t)row * 2));
-    c->r[29] += 0x20;
+    frame_free(c, 0x20);
 }
 
 /* ---- steps that wait on the fight's intro counter (BATTLE + 44) and GAME + 20 ---- */
@@ -409,12 +409,12 @@ SFA_FUNC(08857E24, object_draw_139) { count_139_and_draw(c, ARG(0)); }
 
 /* Animates and draws the object; once its animation has ended (+75 negative) its routine is set to 2. */
 SFA_FUNC(0887E10C, object_animate_draw_end) {
-    gaddr o = ARG(0), saved = c->r[16];
-    c->r[16] = o;
+    gaddr o = ARG(0), saved = get_s(c, 0);
+    set_s(c, 0, o);
     if (S8(o + 75) < 0) *B(o + O_STEP) = 2;
     ARG(0) = o; f_088219B0(c);
-    ARG(0) = c->r[16]; f_088215C4(c);
-    c->r[16] = saved;
+    ARG(0) = get_s(c, 0); f_088215C4(c);
+    set_s(c, 0, saved);
 }
 
 /* Starts the animation for the object's type (+3): 0x08A242DC[type] is its number in 0x08A24120. */
@@ -433,50 +433,50 @@ void f_0887E5E4(Cpu *c);
  * 0x12) effect moved by it, 0x0887DEE4 (x, y), 0x0887C408 (+337, 0x36) and 0x0886E3CC (9, owner's
  * +127) for its owner. */
 SFA_FUNC(0887E14C, effect_offset_e5e4) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(0) = (uint32_t)S8(c->r[16] + 338);
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 16, 0);
+    gaddr s0 = set_s(c, 0, ARG(0));
+    ARG(0) = (uint32_t)S8(s0 + 338);
     ARG(1) = 0x08A24408u;
     ARG(0) <<= 1;
     ARG(0) += ARG(1);
     ARG(1) = (uint32_t)S8(ARG(0));
     ARG(0) = (uint32_t)S8(ARG(0) + 1);
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 24) = c->r[18];
-    c->r[18] = (uint32_t)((int32_t)(ARG(1) << 24) >> 24);
-    c->r[17] = (uint32_t)((int32_t)(ARG(0) << 24) >> 24);
-    ARG(0) = c->r[16];
+    frame_keep_s(c, 20, 1);
+    frame_keep_s(c, 24, 2);
+    gaddr s2 = set_s(c, 2, (uint32_t)((int32_t)(ARG(1) << 24) >> 24));
+    gaddr s1 = set_s(c, 1, (uint32_t)((int32_t)(ARG(0) << 24) >> 24));
+    ARG(0) = s0;
     ARG(1) = 0;
     ARG(2) = 2;
-    *W(c->r[29] + 28) = c->r[31];
+    frame_keep_ra(c, 28);
     ARG(3) = 0x12; call(c, f_0887E5E4, 0x0887E1A4u);
     ARG(0) = RESULT;
     if (ARG(0) != 0) {
-        ARG(1) = (uint32_t)S16(ARG(0) + 22) + c->r[17];
+        ARG(1) = (uint32_t)S16(ARG(0) + 22) + s1;
         *H(ARG(0) + 22) = (uint16_t)ARG(1);
-        ARG(1) = *B(c->r[16] + 11);
+        ARG(1) = *B(s0 + 11);
         int face = ARG(1) != 0;
-        ARG(1) = 0 - c->r[18];
-        if (!face) c->r[18] = (uint32_t)((int32_t)(ARG(1) << 16) >> 16);
-        ARG(1) = (uint32_t)S16(ARG(0) + 18) + c->r[18];
+        ARG(1) = 0 - s2;
+        if (!face) s2 = set_s(c, 2, (uint32_t)((int32_t)(ARG(1) << 16) >> 16));
+        ARG(1) = (uint32_t)S16(ARG(0) + 18) + s2;
         *H(ARG(0) + 18) = (uint16_t)ARG(1);
     }
-    ARG(0) = c->r[16];
-    ARG(1) = c->r[18];
-    ARG(2) = c->r[17]; call(c, f_0887DEE4, 0x0887E1ECu);
-    ARG(1) = (uint32_t)S8(c->r[16] + 337);
-    ARG(0) = c->r[16];
+    ARG(0) = s0;
+    ARG(1) = s2;
+    ARG(2) = s1; call(c, f_0887DEE4, 0x0887E1ECu);
+    ARG(1) = (uint32_t)S8(s0 + 337);
+    ARG(0) = s0;
     ARG(2) = 0x36; call(c, f_0887C408, 0x0887E1FCu);
-    ARG(0) = *W(c->r[16] + 92);
+    ARG(0) = *W(s0 + 92);
     ARG(1) = (uint32_t)S8(ARG(0) + 127) << 24;
     ARG(2) = (uint32_t)((int32_t)ARG(1) >> 24) & 0xFFFF;
     ARG(1) = 9; call(c, f_0886E3CC, 0x0887E218u);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[18] = *W(c->r[29] + 24);
-    c->r[31] = *W(c->r[29] + 28);
-    c->r[29] += 0x20;
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_s(c, 24, 2);
+    frame_take_ra(c, 28);
+    frame_free(c, 0x20);
 }
 
 
@@ -501,8 +501,8 @@ SFA_FUNC(08887CBC, step_by_128) {
 /* (object): rises by two until +22 is -16; then +4 moves on and, for +78 = 4, a kind-0x71 object
    (step 5) with +78 cleared and +10 copied. */
 SFA_FUNC(088BBDFC, rise_then_make_71) {
-    gaddr o = ARG(0), s16 = c->r[16];
-    c->r[16] = o;
+    gaddr o = ARG(0), s16 = get_s(c, 0);
+    set_s(c, 0, o);
     int32_t y = S16(o + 22);
     if (y != -16) {
         *H(o + 22) = (uint16_t)(y - 2);
@@ -516,7 +516,7 @@ SFA_FUNC(088BBDFC, rise_then_make_71) {
             *B(n + 10) = *B(o + 10);
         }
     }
-    c->r[16] = s16;
+    set_s(c, 0, s16);
 }
 
 

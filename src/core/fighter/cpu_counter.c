@@ -493,16 +493,16 @@ void f_0887A10C(Cpu *c);
  * step 1 and +490 below 0x08879C00 (owner's +296) the move is started here (+482 cleared, +483 7,
  * state 1/0/0/0) and the next script address returned; otherwise 0x0887A10C (fighter, script + 2). */
 SFA_FUNC(08877928, script_wait_or_a10c) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 20) = c->r[17];
-    c->r[17] = ARG(0);
-    ARG(0) = *W(c->r[17] + 92);
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 20, 1);
+    gaddr s1 = set_s(c, 1, ARG(0));
+    ARG(0) = *W(s1 + 92);
     ARG(2) = (uint32_t)S16(ARG(1));
-    *H(c->r[17] + 490) = (uint16_t)ARG(2);
+    *H(s1 + 490) = (uint16_t)ARG(2);
     ARG(2) = *B(ARG(0) + 536);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 24) = c->r[31];
-    c->r[16] = ARG(1) + 2;
+    frame_keep_s(c, 16, 0);
+    frame_keep_ra(c, 24);
+    gaddr s0 = set_s(c, 0, ARG(1) + 2);
     uint32_t ra = 0x088779F0u;
     if (ARG(2) != 0) {
         ARG(1) = *W(ARG(0) + 228);
@@ -513,32 +513,32 @@ SFA_FUNC(08877928, script_wait_or_a10c) {
             ra = 0x088779B4u;
             if (ARG(2) == ARG(3)) {
                 ARG(2) = *W(ARG(0) + 296);
-                ARG(0) = c->r[17]; call(c, f_08879C00, 0x0887797Cu);
-                ARG(0) = (uint32_t)S16(c->r[17] + 490);
+                ARG(0) = s1; call(c, f_08879C00, 0x0887797Cu);
+                ARG(0) = (uint32_t)S16(s1 + 490);
                 ARG(0) = (int32_t)ARG(0) < (int32_t)RESULT;
                 int start = ARG(0) != 0;
                 ARG(0) = 7;
                 ra = 0x08877998u;
                 if (start) {
-                    *B(c->r[17] + 482) = 0;
+                    *B(s1 + 482) = 0;
                     ARG(1) = 1;
-                    *B(c->r[17] + 483) = (uint8_t)ARG(0);
-                    *B(c->r[17] + 4) = (uint8_t)ARG(1);
-                    *B(c->r[17] + 7) = 0;
-                    *B(c->r[17] + 6) = 0;
-                    *B(c->r[17] + 5) = 0;
-                    c->r[2] = c->r[16];
+                    *B(s1 + 483) = (uint8_t)ARG(0);
+                    *B(s1 + 4) = (uint8_t)ARG(1);
+                    *B(s1 + 7) = 0;
+                    *B(s1 + 6) = 0;
+                    *B(s1 + 5) = 0;
+                    RETURN(s0);
                     goto done;
                 }
             }
         }
     }
-    ARG(0) = c->r[17];
-    ARG(1) = c->r[16]; call(c, f_0887A10C, ra);
+    ARG(0) = s1;
+    ARG(1) = s0; call(c, f_0887A10C, ra);
 done:
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[31] = *W(c->r[29] + 24);
-    c->r[29] += 0x20;
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_ra(c, 24);
+    frame_free(c, 0x20);
 }
 

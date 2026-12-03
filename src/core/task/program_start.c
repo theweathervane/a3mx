@@ -118,11 +118,11 @@ SFA_FUNC(088040BC, main_thread) {
    system keeps it for the thread (+4 of k0), 0x089FAEB8 noted for the program's end, the library's
    start-up run; then main is called. */
 SFA_FUNC(0880416C, main_thread_ready) {
-    *W(c->r[26] + 4) = c->r[21];
+    *W(c->r[26] + 4) = get_s(c, 5);
     ARG(0) = 0x089FAEB8u; ARG(1) = 0x08A00000u; f_089F3224(c);
     f_089FAEB0(c);
-    c->r[3] = 0; c->r[21] = 0; ARG(2) = 0;
-    ARG(0) = c->r[20];
+    c->r[3] = 0; set_s(c, 5, 0); ARG(2) = 0;
+    ARG(0) = get_s(c, 4);
     f_088041A4(c);
 }
 
@@ -170,11 +170,11 @@ SFA_FUNC(089F2F90, lib_state_reclaim) {
         while (block != own) { gaddr next = *W(block); lib_free(c, r, block); block = next; }
     if (*W(r + 84) != 0) lib_free(c, r, *W(r + 84));
     if (*W(r + 56) == 0) return;
-    uint32_t back = c->r[31];
-    c->r[29] -= 0x30;
+    uint32_t back = return_address(c);
+    frame_alloc(c, 0x30);
     ARG(0) = r; ARG(1) = *W(r + 60); rt_call_indirect(c, ARG(1));
-    c->r[29] += 0x30;
-    c->r[31] = back;
+    frame_free(c, 0x30);
+    set_return_address(c, back);
     if (*W(r + 472) != 0) { ARG(0) = r; ARG(1) = *W(r + 472); f_089F2F44(c); }
 }
 
@@ -186,16 +186,16 @@ SFA_FUNC(08804558, program_end) {
 /* (code): exit: the routines noted for the program's end run, the newest first, then the library's
    own clean-up, then the program's last step. */
 SFA_FUNC(089F32C8, lib_exit) {
-    uint32_t code = ARG(0), back = c->r[31];
-    c->r[29] -= 0x30;
+    uint32_t code = ARG(0), back = return_address(c);
+    frame_alloc(c, 0x30);
     for (gaddr block = *W(*W(LIB_STATE) + 328); block != 0; block = *W(block))
         for (int32_t i = (int32_t)*W(block + 4) - 1; i >= 0; i--) { ARG(0) = *W(block + 8 + (uint32_t)i * 4); rt_call_indirect(c, ARG(0)); }
     ARG(0) = *W(LIB_STATE);
     ARG(1) = *W(ARG(0) + 60);
     if (ARG(1) != 0) rt_call_indirect(c, ARG(1));
     ARG(0) = code; f_08804558(c);
-    c->r[29] += 0x30;
-    c->r[31] = back;
+    frame_free(c, 0x30);
+    set_return_address(c, back);
 }
 
 /* ---- the heap's block, the disc, the first load ---- */
@@ -228,8 +228,8 @@ SFA_FUNC(08804660, tail_heap_block) {
    in, the drive waited on first), and then until it is ready to read. It waits, so the frame and the
    caller's return address stay. */
 SFA_FUNC(08807380, disc_wait_ready) {
-    uint32_t back = c->r[31];
-    c->r[29] -= 0x20;
+    uint32_t back = return_address(c);
+    frame_alloc(c, 0x20);
     for (;;) {
         hle_sceUmdCheckMedium(c);
         if (RESULT == 0) { ARG(0) = 2; hle_sceUmdWaitDriveStat(c); }
@@ -238,16 +238,16 @@ SFA_FUNC(08807380, disc_wait_ready) {
         ARG(0) = 0x3E8; hle_sceKernelDelayThread(c);
     }
     ARG(0) = 0x20; hle_sceUmdWaitDriveStat(c);
-    c->r[29] += 0x20;
-    c->r[31] = back;
+    frame_free(c, 0x20);
+    set_return_address(c, back);
 }
 
 /* (): the first load under the loader's lock: the record cleared, list 14's pictures, tiles and
    palettes put back, the first archive loaded and waited for a frame at a time, and the three slots
    loading. It waits, so the frame and the caller's return address stay. */
 SFA_FUNC(08813C04, first_load_wait) {
-    uint32_t back = c->r[31];
-    c->r[29] -= 0x20;
+    uint32_t back = return_address(c);
+    frame_alloc(c, 0x20);
     ARG(0) = 1; f_088D7EA0(c);
     gaddr rec = 0x08E76088u + (uint32_t)*B(0x08E76084u) * 216;
     *B(rec + 202) = 0; *B(rec + 203) = 0; *H(rec + 208) = 0; *B(rec + 204) = 0;
@@ -258,8 +258,8 @@ SFA_FUNC(08813C04, first_load_wait) {
     while (*B(LOADER_DONE_B) == 0) { ARG(0) = 1; f_088054F0(c); }
     for (uint32_t slot = 0; slot < 3; slot++) *H(slot_character_live_at(slot)) = 0xFFFF;
     ARG(0) = 0; f_088D7EA0(c);
-    c->r[29] += 0x20;
-    c->r[31] = back;
+    frame_free(c, 0x20);
+    set_return_address(c, back);
 }
 
 #include "../guest_mem.h"
@@ -278,9 +278,8 @@ void f_089F3224(Cpu *c); void f_089F339C(Cpu *c);
    32 was needed and could not be had. A 0x20 frame. */
 SFA_FUNC(089F3224, lib_atexit) {
     uint32_t routine = ARG(0);
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    uint32_t ra = return_address(c);
+    gaddr sp = frame_alloc(c, 0x20);
     ARG(3) = 0x08AE0000u;
     gaddr state = *W(REENT);
     gaddr block = *W(state + 328);
@@ -299,8 +298,8 @@ SFA_FUNC(089F3224, lib_atexit) {
         ARG(0) = *W(sp + 16);
         ARG(3) = 0x08AE0000u;
         if (block == 0) {
-            c->r[2] = 0xFFFFFFFFu;
-            c->r[31] = ra; c->r[29] += 0x20;
+            RETURN(0xFFFFFFFFu);
+            set_return_address(c, ra); frame_free(c, 0x20);
             return;
         }
         *W(block + 4) = 0;
@@ -314,8 +313,8 @@ SFA_FUNC(089F3224, lib_atexit) {
     *W(block + 4) = n + 1;
     ARG(1) = block + (n << 2);
     *W(block + (n << 2) + 8) = routine;
-    c->r[2] = 0;
-    c->r[31] = ra; c->r[29] += 0x20;
+    RETURN(0);
+    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 
@@ -324,14 +323,14 @@ SFA_FUNC(089F3224, lib_atexit) {
    the return address at +0. */
 SFA_FUNC(08804360, startup_hook) {
     c->r[3] = 0x08A00000u;
-    c->r[29] -= 0x10;
+    frame_alloc(c, 0x10);
     ARG(0) = 0x089FD06Cu;
-    *W(c->r[29]) = c->r[31];
+    frame_keep_ra(c, 0);
     ARG(0) = *W(0x089FD06Cu);
     rt_call_indirect(c, ARG(0));
-    c->r[31] = *W(c->r[29]);
-    c->r[2] = 0;
-    c->r[29] += 0x10;
+    set_return_address(c, *W(frame_at(c, 0)));
+    RETURN(0);
+    frame_free(c, 0x10);
 }
 
 
@@ -368,7 +367,7 @@ SFA_FUNC(08804748, io_read_tail) {
     c->r[31] = *W(c->r[29] + 8);
     c->r[17] = *W(c->r[29] + 4);
     c->r[16] = *W(c->r[29]);
-    c->r[2] = c->r[3];
+    RETURN(c->r[3]);
     c->r[29] += 0x10;
 }
 
@@ -387,7 +386,7 @@ SFA_FUNC(088043D8, io_open_tail) {
     c->r[11] = c->r[13] & 0x400;
     c->r[8] = c->r[14] | c->r[12];
     c->r[9] = c->r[13] & 0x800;
-    c->r[2] = c->r[11] | c->r[8];
+    RETURN(c->r[11] | c->r[8]);
     c->r[3] = c->r[9] | RESULT;
     c->r[10] = c->r[13] & 0x4000;
     ARG(3) = c->r[3] | 4;
@@ -417,9 +416,9 @@ void f_089F2F3C(Cpu *c);
 
 /* (): the word at 4, or the 0x08AD84DC one when it is clear (on through 0x089F2F3C). */
 SFA_FUNC(089F2F24, lib_state_or_default) {
-    c->r[2] = *W(4);
+    RETURN(*W(4));
     if (RESULT != 0) { f_089F2F3C(c); return; }
-    c->r[2] = *W(0x08AD84DCu);
+    RETURN(*W(0x08AD84DCu));
 }
 
 
@@ -505,7 +504,7 @@ void f_0880448C(Cpu *c);
  * else s1 takes the count (the compare chain of the original keeps it as it is) and it goes
  * on at 0x0880448C. */
 SFA_FUNC(08804460, boot_thread_count) {
-    c->r[2] = 0xFFFFFFF7u;
+    RETURN(0xFFFFFFF7u);
     if ((int32_t)ARG(0) < 0) {
         uint32_t sp = c->r[29];
         c->r[31] = *W(sp + 12);
@@ -595,10 +594,10 @@ SFA_FUNC(0880448C, boot_fd_handle) {
     else {
         c->r[11] = 2;
         if (fd < 2) {
-            if (fd != 0) c->r[2] = (uint32_t)fd;
+            if (fd != 0) RETURN((uint32_t)fd);
             else { call(c, hle_sceKernelStdin, 0x088044F8u); }
         } else if (fd == 2) { call(c, hle_sceKernelStderr, 0x088044E0u); }
-        else c->r[2] = (uint32_t)fd;
+        else RETURN((uint32_t)fd);
     }
     ARG(2) = c->r[18];
     f_088044B0(c);
@@ -625,13 +624,13 @@ SFA_FUNC(08804710, read_fd_handle) {
     c->r[3] = fd < 2;
     ARG(1) = 2;
     if (fd < 2) {
-        if (fd != 0) c->r[2] = (uint32_t)fd;
+        if (fd != 0) RETURN((uint32_t)fd);
         else { call(c, hle_sceKernelStdin, 0x0880479Cu); }
         f_08804748(c);
         return;
     }
     if (fd == 2) { f_0880477C(c); return; }
-    c->r[2] = (uint32_t)fd;
+    RETURN((uint32_t)fd);
     f_08804748(c);
 }
 
@@ -691,7 +690,7 @@ SFA_FUNC(08807490, file_read_whole) {
                 *W(f + 152) = 0x8000;
             }
             ARG(0) = *W(f + 164) << 11;
-            c->r[2] = *W(f);
+            RETURN(*W(f));
             ARG(2) = ARG(0);
             ARG(0) = RESULT;
             ARG(1) = buf;
@@ -716,7 +715,7 @@ SFA_FUNC(08807490, file_read_whole) {
     }
     ARG(0) = f; call(c, f_08808144, 0x088075D4u);
     c->r[16] = *W(f + 180);
-    c->r[2] = c->r[16];
+    RETURN(c->r[16]);
     uint32_t sp = c->r[29];
     c->r[16] = *W(sp + 32);
     c->r[17] = *W(sp + 36);
@@ -737,31 +736,30 @@ void f_08807F18(Cpu *c);
  * (0x08807EF8 on a failure), then the read 0x08807490 returns its size. Opens the 0x40 frame
  * (s0..s3, ra) the read keeps. */
 SFA_FUNC(0880741C, file_load_whole) {
-    c->r[29] -= 0x40;
-    uint32_t sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x40);
     ARG(2) = *H(0x08E76068u + 8);
-    *W(sp + 32) = c->r[16];
-    c->r[16] = 0xFFFFFFFFu;
-    *W(sp + 36) = c->r[17];
-    *W(sp + 40) = c->r[18];
-    *W(sp + 44) = c->r[19];
+    *W(sp + 32) = get_s(c, 0);
+    set_s(c, 0, 0xFFFFFFFFu);
+    *W(sp + 36) = get_s(c, 1);
+    *W(sp + 40) = get_s(c, 2);
+    *W(sp + 44) = get_s(c, 3);
     *W(sp + 48) = c->r[31];
-    c->r[17] = ARG(1);
+    set_s(c, 1, ARG(1));
     if (ARG(2) != 0) {
-        c->r[2] = c->r[16];
-        c->r[16] = *W(sp + 32);
-        c->r[17] = *W(sp + 36);
-        c->r[18] = *W(sp + 40);
-        c->r[19] = *W(sp + 44);
+        RETURN(get_s(c, 0));
+        set_s(c, 0, *W(sp + 32));
+        set_s(c, 1, *W(sp + 36));
+        set_s(c, 2, *W(sp + 40));
+        set_s(c, 3, *W(sp + 44));
         c->r[31] = *W(sp + 48);
-        c->r[29] += 0x40;
+        frame_free(c, 0x40);
         return;
     }
     ARG(1) = ARG(0);
     uint32_t slot = *B(0x08E76084u);
     ARG(2) = slot << 5;
-    c->r[16] = (((slot << 5) - slot) << 3) - ARG(2) + 0x08E76088u;   /* slot * 216 */
-    ARG(0) = c->r[16];
+    set_s(c, 0, (((slot << 5) - slot) << 3) - ARG(2) + 0x08E76088u);   /* slot * 216 */
+    ARG(0) = get_s(c, 0);
     call(c, f_08807F18, 0x0880747Cu);
     ARG(0) = RESULT;
     if (ARG(0) != 0) { call(c, f_08807EF8, 0x08807490u); }
@@ -774,8 +772,7 @@ SFA_FUNC(0880741C, file_load_whole) {
  * handlers from +8) called last first, then the state's +60 cleanup with the state; a null
  * state is the library's own 0x08AD84DC. A 0x30 frame keeping s0..s3. */
 SFA_FUNC(089F30A0, libc_run_exit_handlers) {
-    c->r[29] -= 0x30;
-    uint32_t sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 16) = c->r[16];
     *W(sp + 20) = c->r[17];
     *W(sp + 24) = c->r[18];
@@ -805,7 +802,7 @@ SFA_FUNC(089F30A0, libc_run_exit_handlers) {
     c->r[18] = *W(sp + 24);
     c->r[19] = *W(sp + 28);
     c->r[31] = *W(sp + 32);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 
@@ -832,7 +829,7 @@ SFA_FUNC(08807574, file_read_rest) {
             *W(f + 152) = c->r[17];
         }
         ARG(0) = *W(f + 164) << 11;
-        c->r[2] = *W(f);
+        RETURN(*W(f));
         ARG(2) = ARG(0);
         ARG(0) = RESULT;
         ARG(1) = c->r[19];
@@ -863,7 +860,7 @@ direct:
     }
     ARG(0) = f; call(c, f_08808144, 0x088075D4u);
     c->r[16] = *W(f + 180);
-    c->r[2] = c->r[16];
+    RETURN(c->r[16]);
     uint32_t sp = c->r[29];
     c->r[16] = *W(sp + 32);
     c->r[17] = *W(sp + 36);

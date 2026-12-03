@@ -8,6 +8,7 @@
  *   6  wait, then task 0 restarts at the title  (7: an empty function, 0x088059C8, never reached)
  */
 #include "../decomp.h"
+#include "frames.h"
 #include "task.h"
 #include <string.h>
 
@@ -184,16 +185,16 @@ void f_088054F0(Cpu *c);   /* (n): wait n frames */
 /* (): the record in use cleared (+202 - +204, +208), the file queued, frames waited until it is
    loaded, and the slot -1. Waits for frames, so the caller's return address and the frame stay. */
 SFA_FUNC(08809934, load_and_wait) {
-    uint32_t back = c->r[31], s0 = c->r[16];
-    c->r[29] -= 0x20;
+    uint32_t back = return_address(c), s0 = get_s(c, 0);
+    frame_alloc(c, 0x20);
     gaddr record = (uint32_t)*B(LOAD_NOW) * 216 + LOADS;
     *B(record + 202) = 0; *B(record + 203) = 0; *H(record + 208) = 0; *B(record + 204) = 0;
     ARG(0) = *W(LOAD_FILE); ARG(1) = 0; ARG(2) = 0;
     f_088075F8(c);
-    c->r[16] = LOAD_DONE - 4;
+    set_s(c, 0, LOAD_DONE - 4);
     while (*B(LOAD_DONE) == 0) { ARG(0) = 1; f_088054F0(c); }
     *H(LOAD_SLOT) = 0xFFFF;
     ARG(0) = 0xFFFFFFFFu; ARG(1) = LOAD_SLOT - 4;
-    c->r[29] += 0x20;
-    c->r[16] = s0; c->r[31] = back;
+    frame_free(c, 0x20);
+    set_s(c, 0, s0); set_return_address(c, back);
 }

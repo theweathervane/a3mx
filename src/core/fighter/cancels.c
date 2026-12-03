@@ -6,6 +6,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "frames.h"
 #include "../guest_mem.h"
 
 void f_08828C04(Cpu *c);
@@ -97,16 +98,16 @@ void f_08862DF8(Cpu *c);
 /* (fighter): the character's routine +96 (a human) or +100 (the CPU), then kept on the screen unless
    +135 is set. */
 SFA_FUNC(0885EACC, fighter_routine_by_cpu) {
-    gaddr f = ARG(0), s16 = c->r[16];
+    gaddr f = ARG(0), s16 = get_s(c, 0);
     gaddr table = *W(f + 416);
     uint32_t fn = *W(table + (S8(f + 373) != 0 ? 100 : 96));
-    c->r[29] -= 0x20;
-    c->r[16] = f;
+    frame_alloc(c, 0x20);
+    set_s(c, 0, f);
     ARG(0) = f; ARG(1) = fn;
     rt_call_indirect(c, fn);
     ARG(0) = (uint32_t)(int32_t)S8(f + 135);
     if (S8(f + 135) == 0) { ARG(0) = f; f_08862DF8(c); }
-    c->r[29] += 0x20;
-    c->r[16] = s16;
+    frame_free(c, 0x20);
+    set_s(c, 0, s16);
 }
 

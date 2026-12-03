@@ -185,34 +185,34 @@ void f_08805530(Cpu *c);
 /* The fade: 0x08E75C44 from 0xFF down by 15 a frame (0x088054F0 (1) each) while 0x08E7596C is set
  * (cleared at the end); then 0x08E7596D cleared and 0x08805530. */
 SFA_FUNC(0880ADF0, fade_out_wait) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 20) = c->r[17];
-    c->r[17] = 0x08E75910u;
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 20, 1);
+    gaddr s1 = set_s(c, 1, 0x08E75910u);
     ARG(0) = 0xFFFFFFFFu;
-    *B(c->r[17] + 92) = (uint8_t)ARG(0);
-    *W(c->r[29] + 16) = c->r[16];
+    *B(s1 + 92) = (uint8_t)ARG(0);
+    frame_keep_s(c, 16, 0);
     ARG(0) = 0xFF;
-    c->r[16] = 0x08E70000u;
-    *H(c->r[16] + 23620) = (uint16_t)ARG(0);
-    ARG(0) = (uint32_t)S8(c->r[17] + 92);
-    *W(c->r[29] + 24) = c->r[31];
+    gaddr s0 = set_s(c, 0, 0x08E70000u);
+    *H(s0 + 23620) = (uint16_t)ARG(0);
+    ARG(0) = (uint32_t)S8(s1 + 92);
+    frame_keep_ra(c, 24);
     while (ARG(0) != 0) {
         ARG(0) = 1; call(c, f_088054F0, 0x0880AE30u);
-        ARG(0) = (uint32_t)S16(c->r[16] + 23620) - 15;
-        *H(c->r[16] + 23620) = (uint16_t)ARG(0);
-        ARG(0) = (uint32_t)S16(c->r[16] + 23620);
+        ARG(0) = (uint32_t)S16(s0 + 23620) - 15;
+        *H(s0 + 23620) = (uint16_t)ARG(0);
+        ARG(0) = (uint32_t)S16(s0 + 23620);
         if ((int32_t)ARG(0) < 0) {
-            *H(c->r[16] + 23620) = 0;
-            *B(c->r[17] + 92) = 0;
+            *H(s0 + 23620) = 0;
+            *B(s1 + 92) = 0;
         }
-        ARG(0) = (uint32_t)S8(c->r[17] + 92);
+        ARG(0) = (uint32_t)S8(s1 + 92);
     }
-    *B(c->r[17] + 93) = 0;
+    *B(s1 + 93) = 0;
     call(c, f_08805530, 0x0880AE64u);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[31] = *W(c->r[29] + 24);
-    c->r[29] += 0x20;
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_ra(c, 24);
+    frame_free(c, 0x20);
 }
 
 
@@ -223,37 +223,37 @@ void f_08805530(Cpu *c);
 /* The fade in: 0x08E75C44 from 0 up by 15 a frame (0x088054F0 (1) each) to 0xFF while 0x08E7596C is
  * set (cleared at the end); then 0x08E7596D cleared and 0x08805530. */
 SFA_FUNC(0880AD60, fade_in_wait) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 24) = c->r[18];
-    c->r[18] = 0x08E75910u;
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 24, 2);
+    gaddr s2 = set_s(c, 2, 0x08E75910u);
     ARG(0) = 0xFFFFFFFFu;
-    *W(c->r[29] + 20) = c->r[17];
-    *B(c->r[18] + 92) = (uint8_t)ARG(0);
-    c->r[17] = 0x08E70000u;
-    *H(c->r[17] + 23620) = 0;
-    ARG(0) = (uint32_t)S8(c->r[18] + 92);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 28) = c->r[31];
-    c->r[16] = 0xFF;
+    frame_keep_s(c, 20, 1);
+    *B(s2 + 92) = (uint8_t)ARG(0);
+    gaddr s1 = set_s(c, 1, 0x08E70000u);
+    *H(s1 + 23620) = 0;
+    ARG(0) = (uint32_t)S8(s2 + 92);
+    frame_keep_s(c, 16, 0);
+    frame_keep_ra(c, 28);
+    gaddr s0 = set_s(c, 0, 0xFF);
     while (ARG(0) != 0) {
         ARG(0) = 1; call(c, f_088054F0, 0x0880ADA0u);
-        ARG(0) = (uint32_t)S16(c->r[17] + 23620) + 15;
-        *H(c->r[17] + 23620) = (uint16_t)ARG(0);
-        ARG(0) = (uint32_t)S16(c->r[17] + 23620);
+        ARG(0) = (uint32_t)S16(s1 + 23620) + 15;
+        *H(s1 + 23620) = (uint16_t)ARG(0);
+        ARG(0) = (uint32_t)S16(s1 + 23620);
         ARG(0) = (int32_t)ARG(0) < 255;
         if (ARG(0) == 0) {
-            *H(c->r[17] + 23620) = (uint16_t)c->r[16];
-            *B(c->r[18] + 92) = 0;
+            *H(s1 + 23620) = (uint16_t)s0;
+            *B(s2 + 92) = 0;
         }
-        ARG(0) = (uint32_t)S8(c->r[18] + 92);
+        ARG(0) = (uint32_t)S8(s2 + 92);
     }
-    *B(c->r[18] + 93) = 0;
+    *B(s2 + 93) = 0;
     call(c, f_08805530, 0x0880ADD8u);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[18] = *W(c->r[29] + 24);
-    c->r[31] = *W(c->r[29] + 28);
-    c->r[29] += 0x20;
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_s(c, 24, 2);
+    frame_take_ra(c, 28);
+    frame_free(c, 0x20);
 }
 
 

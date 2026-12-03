@@ -125,16 +125,16 @@ void f_089E600C(Cpu *c); void f_089E5F54(Cpu *c); void f_089E62F0(Cpu *c);
    SOUND_STOPPING set meanwhile; then all the flag's bits cleared. It waits, so the frame and the
    caller's return address stay. */
 SFA_FUNC(089E5F54, sound_thread_stop) {
-    uint32_t back = c->r[31];
-    c->r[29] -= 0x20;
+    uint32_t back = return_address(c);
+    frame_alloc(c, 0x20);
     ARG(0) = *W(SOUND_DRIVER + 148); ARG(1) = 8; f_089E5B30(c);
     uint32_t thread = *W(SOUND_DRIVER + 168);
     if ((int32_t)thread > 0) { *B(SOUND_STOPPING) = 1; ARG(0) = thread; ARG(1) = 0; hle_sceKernelWaitThreadEnd(c); }
     uint32_t flag = *W(SOUND_DRIVER + 148);
     *B(SOUND_STOPPING) = 0;
     ARG(0) = flag; ARG(1) = 0xFFFFFFFFu; f_089E5B4C(c);
-    c->r[29] += 0x20;
-    c->r[31] = back;
+    frame_free(c, 0x20);
+    set_return_address(c, back);
 }
 
 /* The loader's thread (+172), when there is one, waited for and deleted. It waits, so the frame and
@@ -142,23 +142,23 @@ SFA_FUNC(089E5F54, sound_thread_stop) {
 SFA_FUNC(089E600C, loader_thread_end) {
     uint32_t thread = *W(SOUND_DRIVER + 172);
     if (thread == 0) return;
-    uint32_t back = c->r[31];
-    c->r[29] -= 0x20;
+    uint32_t back = return_address(c);
+    frame_alloc(c, 0x20);
     ARG(0) = thread; ARG(1) = 0; hle_sceKernelWaitThreadEnd(c);
     ARG(0) = *W(SOUND_DRIVER + 172); hle_sceKernelDeleteThread(c);
     *W(SOUND_DRIVER + 172) = 0;
-    c->r[29] += 0x20;
-    c->r[31] = back;
+    frame_free(c, 0x20);
+    set_return_address(c, back);
 }
 
 /* Waits a millisecond at a time until the driver's +167 is set. The frame and the caller's return
    address stay. */
 SFA_FUNC(089E6244, sound_wait_167) {
-    uint32_t back = c->r[31];
-    c->r[29] -= 0x20;
+    uint32_t back = return_address(c);
+    frame_alloc(c, 0x20);
     while (*B(SOUND_DRIVER + 167) == 0) { ARG(0) = 0x3E8; hle_sceKernelDelayThread(c); }
-    c->r[29] += 0x20;
-    c->r[31] = back;
+    frame_free(c, 0x20);
+    set_return_address(c, back);
 }
 
 /* The sound thread started: its state set up (0xC8000 bytes, the flag from +180, the tempo 0x8000),
@@ -186,13 +186,13 @@ SFA_FUNC(089E62F0, sound_thread_start) {
 /* The sound thread from the start: the loader's thread ended, the sound thread stopped and started
    again. The frame and the caller's return address stay. */
 SFA_FUNC(089E6458, sound_thread_restart) {
-    uint32_t back = c->r[31];
-    c->r[29] -= 0x10;
+    uint32_t back = return_address(c);
+    frame_alloc(c, 0x10);
     f_089E600C(c);
     f_089E5F54(c);
     f_089E62F0(c);
-    c->r[29] += 0x10;
-    c->r[31] = back;
+    frame_free(c, 0x10);
+    set_return_address(c, back);
 }
 
 /* ---- the tempo ---- */
@@ -255,8 +255,7 @@ static gaddr track_path(Cpu *c, gaddr track_at, gaddr state_at, uint32_t back) {
    the track's path and volume set, and its stream started. A 0x20 frame keeping s0. */
 SFA_FUNC(089E63C8, music_change) {
     uint32_t s0 = c->r[16], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     uint32_t track = ARG(0) & 0xFFFF;
     ARG(1) = track;
     ARG(0) = SOUND;
@@ -278,18 +277,18 @@ SFA_FUNC(089E63C8, music_change) {
         f_089E62F0(c);
         f_089E6244(c);
     }
-    c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x20;
+    c->r[16] = s0; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (n): the music for the game's number n: the track it stands for, then the change. A 0x20
    frame. */
 SFA_FUNC(0887C6E4, music_play_by_number) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = ra;
+    uint32_t ra = return_address(c);
+    frame_alloc(c, 0x20);
+    *W(frame_at(c, 16)) = ra;
     ARG(0) &= 0xFFFF; f_0887C724(c);
     ARG(0) = RESULT & 0xFF; f_089E63C8(c);
-    c->r[31] = ra; c->r[29] += 0x20;
+    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (track): the track is read ahead while something else plays: for the one playing, +165 just
@@ -298,8 +297,7 @@ SFA_FUNC(0887C6E4, music_play_by_number) {
    keeping s0. */
 SFA_FUNC(089E6050, music_read_ahead) {
     uint32_t s0 = c->r[16], ra = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     uint32_t track = ARG(0) & 0xFFFF;
     ARG(1) = track;
     ARG(0) = SOUND;
@@ -328,7 +326,7 @@ SFA_FUNC(089E6050, music_read_ahead) {
         ARG(1) = 0; ARG(2) = 0;
         hle_sceKernelStartThread(c);
     }
-    c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x30;
+    c->r[16] = s0; c->r[31] = ra; frame_free(c, 0x30);
 }
 
 
@@ -382,8 +380,7 @@ static void start_undo(Cpu *c, uint32_t back) {
    for the core at +32. */
 SFA_FUNC(089E6628, sound_start) {
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    c->r[29] -= 0x50;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x50);
     *W(sp + 68) = s1;
     c->r[17] = 0x08E70000u;
     *W(0x08E692B0u) = 1;
@@ -446,8 +443,8 @@ SFA_FUNC(089E6628, sound_start) {
             }
         }
     }
-    c->r[2] = answer;
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x50;
+    RETURN(answer);
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; frame_free(c, 0x50);
 }
 
 /* The thread that reads a music file ahead of time: the file named at the sound's start is read
@@ -455,8 +452,7 @@ SFA_FUNC(089E6628, sound_start) {
    then the thread ends. A 0x20 frame. */
 SFA_FUNC(089E5FB8, music_preload_thread) {
     uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 20) = ra;
     f_089E5F04(c);
     *W(sp + 16) = SOUND;
@@ -465,7 +461,7 @@ SFA_FUNC(089E5FB8, music_preload_thread) {
     if ((int32_t)RESULT >= 0) { ARG(1) = 2; *B(ARG(0) + 165) = 2; }
     else *B(ARG(0) + 165) = 0;
     ARG(0) = 0; hle_sceKernelExitThread(c);
-    c->r[31] = ra; c->r[29] += 0x20;
+    c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (stream): a music stream is opened: its decoder's number (+0, -1 until there is one), the
@@ -476,8 +472,7 @@ SFA_FUNC(089E5FB8, music_preload_thread) {
 SFA_FUNC(089E6130, music_stream_open) {
     gaddr stream = ARG(0);
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 36) = s0;
     c->r[16] = stream;
     *W(sp + 40) = s1;
@@ -522,8 +517,8 @@ SFA_FUNC(089E6130, music_stream_open) {
         hle_sceAtracSetLoopNum(c);
         answer = 0;
     } while (0);
-    c->r[2] = answer;
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x30;
+    RETURN(answer);
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x30);
 }
 
 #include "../guest_mem.h"
@@ -545,17 +540,17 @@ void f_0880986C(Cpu *c); void f_089E6288(Cpu *c); void f_089F8E84(Cpu *c);
 /* The game's sound is started: its two routines of its own (the first with 0), then the sound
    system; the settings' +71 is set. Returns 0. A 0x20 frame. */
 SFA_FUNC(0880986C, game_sound_start) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = ra;
+    uint32_t ra = return_address(c);
+    frame_alloc(c, 0x20);
+    *W(frame_at(c, 16)) = ra;
     ARG(0) = 0; f_0880A0B4(c);
     f_0880A028(c);
     f_089E6628(c);
     ARG(0) = 1;
     ARG(1) = 0x08A058A0u;
     *B(0x08A058A0u + 71) = 1;
-    c->r[2] = 0;
-    c->r[31] = ra; c->r[29] += 0x20;
+    RETURN(0);
+    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* The music stream's thread: the stream (kept in the 0x30 frame at +16) is opened and, when that
@@ -563,8 +558,7 @@ SFA_FUNC(0880986C, game_sound_start) {
    then the sound's +168 is cleared and the thread ends and is deleted. Keeps s0, s1. */
 SFA_FUNC(089E6288, music_thread_entry) {
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 36) = s1;
     c->r[17] = sp + 0x10;
     *W(sp + 32) = s0; *W(sp + 40) = ra;
@@ -579,8 +573,8 @@ SFA_FUNC(089E6288, music_thread_entry) {
     }
     *W(SOUND + 168) = 0;
     ARG(0) = 0; hle_sceKernelExitDeleteThread(c);
-    c->r[2] = 0;
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x30;
+    RETURN(0);
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x30);
 }
 
 
@@ -648,8 +642,7 @@ SFA_FUNC(089E68A4, music_stream_thread) {
     for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
     sv[8] = c->r[30]; sv[9] = c->r[31];
     c->r[1] = 0x9A20;
-    c->r[29] -= 0x9A20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x9A20);
     *W(sp + 40) = sv[1]; *W(sp + 52) = sv[4]; *W(sp + 64) = sv[7];
     c->r[17] = stream;
     gaddr buf = (sp + 0x1A1C) & 0xFFFFFFC0u;
@@ -742,7 +735,7 @@ SFA_FUNC(089E68A4, music_stream_thread) {
     for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
     c->r[30] = sv[8]; c->r[31] = sv[9];
     c->r[1] = 0x9A20;
-    c->r[29] += 0x9A20;
+    frame_free(c, 0x9A20);
 }
 
 
@@ -752,7 +745,7 @@ SFA_FUNC(088098AC, round_up_2048) {
     int32_t n = (int32_t)(ARG(0) + 0x7FFu);
     ARG(1) = (uint32_t)(n >> 11) >> 21;           /* the sign's correction */
     int32_t q = (int32_t)((uint32_t)n + ARG(1)) >> 11;
-    c->r[2] = (uint32_t)q << 11;
+    RETURN((uint32_t)q << 11);
 }
 
 
@@ -790,7 +783,7 @@ SFA_FUNC(08809FA8, sound_thread_start_call) {
     frame_ra_in(c);
     ARG(0) &= 0xFFFF;
     call(c, f_089E63C0, 0x08809FB8u);
-    c->r[2] = 0;
+    RETURN(0);
     frame_out(c);
 }
 

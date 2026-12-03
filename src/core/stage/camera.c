@@ -4,6 +4,7 @@
  * and +70 (right).
  */
 #include "../decomp.h"
+#include "frames.h"
 
 #define L_CAMERA_X   34     /* s16 */
 #define L_LIMIT_LEFT 68     /* s16 */
@@ -111,12 +112,12 @@ void f_0881EA10(Cpu *c);   /* camera_height_by_layout (object/runners.c) */
    fighters' height is asked for (into a word on the guest stack, frame + 16) and y steps by 1 towards
    it less 0x60, kept within +66 - +64; then +86 is added, and +58 = 4 while the result is under +46. */
 SFA_FUNC(0881E538, camera_layer_follow_height) {
-    gaddr l = ARG(0), saved = c->r[16];
+    gaddr l = ARG(0), saved = get_s(c, 0);
     int16_t y = *S(l + 38);
     if (*(uint8_t *)guest_ptr(0x08B01560u) != 0) { *S(l + 38) = (int16_t)(y + *S(l + 86)); return; }
-    c->r[29] -= 0x20;
-    c->r[16] = l;
-    gaddr out = c->r[29] + 16;
+    frame_alloc(c, 0x20);
+    set_s(c, 0, l);
+    gaddr out = frame_at(c, 16);
     ARG(0) = out; f_0881EA10(c);
     y = *S(l + 38);
     int16_t d = (int16_t)(*S(out) - y - 0x60);
@@ -125,8 +126,8 @@ SFA_FUNC(0881E538, camera_layer_follow_height) {
     y = (int16_t)(y + *S(l + 86));
     *(uint8_t *)guest_ptr(l + 58) = y < *S(l + 46) ? 4 : 0;
     *S(l + 38) = y;
-    c->r[29] += 0x20;
-    c->r[16] = saved;
+    frame_free(c, 0x20);
+    set_s(c, 0, saved);
 }
 
 void f_0881E64C(Cpu *c);   /* camera_span_by_layout (object/runners.c) */
@@ -137,11 +138,11 @@ void f_0881E64C(Cpu *c);   /* camera_span_by_layout (object/runners.c) */
    its right end passes x + 0x120 or its left end x + 0x60. The steps are 0x0881E49C / 0x0881E4E4's;
    then +82 is added, and +59 = 8 below +42 (else 0xC). */
 SFA_FUNC(0881E320, camera_follow_span) {
-    gaddr l = ARG(0), saved = c->r[16];
+    gaddr l = ARG(0), saved = get_s(c, 0);
     if (*(uint8_t *)guest_ptr(0x08B01560u) != 0) { *S(l + L_CAMERA_X) = (int16_t)(*S(l + L_CAMERA_X) + *S(l + 82)); return; }
-    c->r[29] -= 0x20;
-    c->r[16] = l;
-    gaddr left_at = c->r[29] + 16, right_at = c->r[29] + 18;
+    frame_alloc(c, 0x20);
+    set_s(c, 0, l);
+    gaddr left_at = frame_at(c, 16), right_at = frame_at(c, 18);
     ARG(0) = left_at; ARG(1) = right_at; f_0881E64C(c);
     int32_t lo = *S(left_at), hi = *S(right_at), x = *S(l + L_CAMERA_X);
     int32_t nx;
@@ -162,8 +163,8 @@ SFA_FUNC(0881E320, camera_follow_span) {
     int16_t y = (int16_t)(nx + *S(l + 82));
     *(uint8_t *)guest_ptr(l + 59) = y < *S(l + 42) ? 8 : 0xC;
     *S(l + L_CAMERA_X) = y;
-    c->r[29] += 0x20;
-    c->r[16] = saved;
+    frame_free(c, 0x20);
+    set_s(c, 0, saved);
 }
 
 /* (fighter, ?, left, right) / (?, fighter, left, right): a fighter's edges, x less and plus half its

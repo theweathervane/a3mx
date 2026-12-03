@@ -111,7 +111,7 @@ SFA_FUNC(088D6D74, rect_pulse) {
     ARG(2) = (uint32_t)(int32_t)(int16_t)(w + x); ARG(3) = (uint32_t)(int32_t)(int16_t)(h + y);
     ARG(4) = ((uint32_t)alpha << 24) + (colour & 0x00FFFFFFu) + 0x30000000u;
     ARG(5) = depth;
-    c->r[2] = (uint32_t)h;
+    RETURN((uint32_t)h);
     f_0880E788(c);
 }
 

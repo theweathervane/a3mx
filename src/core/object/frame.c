@@ -211,9 +211,9 @@ extern int rt_widescreen;           /* WIDE NATIVE (extensions/widescreen.c; ext
    fixed to the screen with +14 = 0, else by its camera's x, and for +14 = 2 moved by the camera's
    +28 × its depth (+38). Out of it, +1 = 0. WIDE NATIVE: 112 to the left counted, within 0 - 607. */
 SFA_FUNC(08821424, object_draw_if_on_screen) {
-    gaddr o = ARG(0), saved = c->r[16];
+    gaddr o = ARG(0), saved = get_s(c, 0);
     if (*B(o) == 0) return;
-    c->r[16] = o;
+    set_s(c, 0, o);
     int16_t x;
     const int32_t left = rt_widescreen ? 0x40 + WIDE_MORE : 0x40, width = rt_widescreen ? 512 + 2 * WIDE_MORE : 512;
     if (*B(o + 14) == 0) x = (int16_t)(S16(o + 18) + left);
@@ -231,7 +231,7 @@ SFA_FUNC(08821424, object_draw_if_on_screen) {
     }
     if (x < width && x >= 0) { ARG(0) = o; f_088215C4(c); }
     else *B(o + 1) = 0;
-    c->r[16] = saved;
+    set_s(c, 0, saved);
 }
 
 /* ---- 0.76.0 ---- */
@@ -304,23 +304,23 @@ void f_089F3430(Cpu *c);
  * by ((x - base) >> 7) & 0xFF from the 16-entry offset table 0x08A04BA0 (copied to the stack first; s0..s2
  * and ra kept at +80, 0x60 frame). */
 SFA_FUNC(0880EC54, copy_pairs_to_column) {
-    c->r[29] -= 0x60;
-    *W(c->r[29] + 80) = c->r[16];
-    *W(c->r[29] + 84) = c->r[17];
-    *W(c->r[29] + 88) = c->r[18];
-    c->r[17] = ARG(1);
-    c->r[16] = ARG(2);
-    c->r[18] = ARG(0);
-    ARG(0) = c->r[29] + 0x10; ARG(1) = 0x08A04BA0u; ARG(2) = 0x40;
-    *W(c->r[29] + 92) = c->r[31];
+    frame_alloc(c, 0x60);
+    frame_keep_s(c, 80, 0);
+    frame_keep_s(c, 84, 1);
+    frame_keep_s(c, 88, 2);
+    gaddr s1 = set_s(c, 1, ARG(1));
+    gaddr s0 = set_s(c, 0, ARG(2));
+    gaddr s2 = set_s(c, 2, ARG(0));
+    ARG(0) = frame_at(c, 0x10); ARG(1) = 0x08A04BA0u; ARG(2) = 0x40;
+    frame_keep_ra(c, 92);
     call(c, f_089F3430, 0x0880EC88u);
-    ARG(0) = (((c->r[17] - c->r[18]) >> 7) & 0xFF) << 2;
-    ARG(0) = *W(c->r[29] + ARG(0) + 16);
-    ARG(3) = *W(c->r[16] + 4);
-    ARG(2) = *W(c->r[16]);
-    ARG(0) = c->r[18] + ARG(0);
+    ARG(0) = (((s1 - s2) >> 7) & 0xFF) << 2;
+    ARG(0) = *W(frame_at(c, 0) + ARG(0) + 16);
+    ARG(3) = *W(s0 + 4);
+    ARG(2) = *W(s0);
+    ARG(0) = s2 + ARG(0);
     *W(ARG(0) + 4) = ARG(3);
-    ARG(1) = c->r[16] + 8;
+    ARG(1) = s0 + 8;
     *W(ARG(0)) = ARG(2);
     for (int k = 1; k < 16; k++) {
         ARG(3) = *W(ARG(1) + 4);
@@ -330,11 +330,11 @@ SFA_FUNC(0880EC54, copy_pairs_to_column) {
         if (k < 15) ARG(1) += 8;
         *W(ARG(0)) = ARG(2);
     }
-    c->r[16] = *W(c->r[29] + 80);
-    c->r[17] = *W(c->r[29] + 84);
-    c->r[18] = *W(c->r[29] + 88);
-    c->r[31] = *W(c->r[29] + 92);
-    c->r[29] += 0x60;
+    frame_take_s(c, 80, 0);
+    frame_take_s(c, 84, 1);
+    frame_take_s(c, 88, 2);
+    frame_take_ra(c, 92);
+    frame_free(c, 0x60);
 }
 
 

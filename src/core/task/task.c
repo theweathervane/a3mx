@@ -281,27 +281,27 @@ void hle_sceKernelTerminateDeleteThread(Cpu *c);
 /* (): the eight worker threads (12-byte records at 0x08AD8FE8) stopped: each in use (+0) is
  * marked free and its thread (+8) ended (sceKernelTerminateDeleteThread). */
 SFA_FUNC(088055BC, workers_stop) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[17];
-    c->r[17] = 0;
-    c->r[16] = 0x08AD8FE8u;
-    *W(c->r[29] + 24) = c->r[31];
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 16, 0);
+    frame_keep_s(c, 20, 1);
+    gaddr s1 = set_s(c, 1, 0);
+    gaddr s0 = set_s(c, 0, 0x08AD8FE8u);
+    frame_keep_ra(c, 24);
     do {
-        ARG(0) = *H(c->r[16]);
+        ARG(0) = *H(s0);
         if (ARG(0) != 0) {
-            ARG(0) = *W(c->r[16] + 8);
-            *H(c->r[16]) = 0;
+            ARG(0) = *W(s0 + 8);
+            *H(s0) = 0;
             call(c, hle_sceKernelTerminateDeleteThread, 0x088055F0u);
         }
-        c->r[17] += 1;
-        ARG(0) = c->r[17] < 8u;
-        c->r[16] += 0xC;
+        s1 = set_s(c, 1, s1 + (1));
+        ARG(0) = s1 < 8u;
+        s0 = set_s(c, 0, s0 + (0xC));
     } while (ARG(0) != 0);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[31] = *W(c->r[29] + 24);
-    c->r[29] += 0x20;
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_ra(c, 24);
+    frame_free(c, 0x20);
 }
 
 
@@ -333,7 +333,7 @@ SFA_FUNC(08804A88, game_exit) {
     ARG(1) = 0x08A00000u;
     *W(0x08A02DE8u) = 1;
     call(c, hle_sceKernelExitGame, 0x08804AE8u);
-    c->r[2] = 0;
+    RETURN(0);
     frame_out(c);
 }
 
@@ -443,9 +443,9 @@ void hle_sceCtrlSetSamplingMode(Cpu *c);
    its fade), the save system readied, four more floats (0, 0, 8, 8), the two lists of 48 words
    at 0x08E75A18 and 0x08E75AD8 cleared, and the first routines of the game run. A 0x20 frame. */
 SFA_FUNC(08804CFC, game_start_4cfc) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = ra;
+    uint32_t ra = return_address(c);
+    frame_alloc(c, 0x20);
+    *W(frame_at(c, 16)) = ra;
     *W(0x08E759E8u) = 0x3F800000u;
     *W(0x08E759ECu) = 0x3F800000u;
     *W(0x08E759F0u) = 0x3F800000u;
@@ -483,6 +483,6 @@ SFA_FUNC(08804CFC, game_start_4cfc) {
     ARG(1) = 1;
     *B(0x08E75B98u) = 1;
     ARG(0) = 0; f_08804A74(c);
-    c->r[31] = ra; c->r[29] += 0x20;
+    set_return_address(c, ra); frame_free(c, 0x20);
 }
 

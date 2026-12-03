@@ -31,8 +31,7 @@ static uint32_t sound_of(Cpu *c, gaddr req, uint32_t back) {
 SFA_FUNC(08809C00, sound_request_do) {
     gaddr req = ARG(0);
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 16) = s0;
     c->r[16] = req;
     uint32_t what = (uint32_t)S16(req) & 0xFF;
@@ -78,8 +77,8 @@ SFA_FUNC(08809C00, sound_request_do) {
         *B(QUEUE_RD) = (uint8_t)(*B(QUEUE_RD) + 1);
         *B(QUEUE_RD) = (uint8_t)(*B(QUEUE_RD) & 0x3F);
     }
-    c->r[2] = c->r[17];
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    RETURN(c->r[17]);
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* The queue is served: requests are carried out in turn until one cannot be yet or the queue is
@@ -92,8 +91,7 @@ SFA_FUNC(08809C00, sound_request_do) {
 SFA_FUNC(08809A4C, sound_queue_serve) {
     uint32_t sv[7], ra = c->r[31];
     for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];
-    c->r[29] -= 0x50;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x50);
     *W(sp + 44) = sv[0];
     c->r[16] = 0x092E0000u;
     *W(sp + 48) = sv[1]; *W(sp + 52) = sv[2]; *W(sp + 68) = sv[6];
@@ -140,7 +138,7 @@ SFA_FUNC(08809A4C, sound_queue_serve) {
         *W(SOUNDS + 124) = ARG(0);
     }
     for (int i = 0; i < 7; i++) c->r[16 + i] = sv[i];
-    c->r[31] = ra; c->r[29] += 0x50;
+    c->r[31] = ra; frame_free(c, 0x50);
 }
 
 /* ---- the sound's thread and its memory ---- */
@@ -163,8 +161,7 @@ void hle_sceKernelDelayThread(Cpu *c); void hle_sceKernelExitDeleteThread(Cpu *c
 SFA_FUNC(089E5BEC, sound_thread) {
     uint32_t sv[8], ra = c->r[31];
     for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
-    c->r[29] -= 0x40;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x40);
     *W(sp + 36) = sv[5];
     c->r[21] = 0x08E70000u;
     *W(sp + 44) = sv[7];
@@ -201,9 +198,9 @@ SFA_FUNC(089E5BEC, sound_thread) {
         call1(c, 0x3E8, hle_sceKernelDelayThread, 0x089E5CC4u);
     }
     call1(c, 0, hle_sceKernelExitDeleteThread, 0x089E5CD4u);
-    c->r[2] = 0;
+    RETURN(0);
     for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
-    c->r[31] = ra; c->r[29] += 0x40;
+    c->r[31] = ra; frame_free(c, 0x40);
 }
 
 /* (bank, sequence, size): memory for a sequence's file: the sequence's slot (0 to 127) in the
@@ -212,15 +209,14 @@ SFA_FUNC(089E5BEC, sound_thread) {
    keeping s0, s1. */
 SFA_FUNC(089E2AA0, sequence_memory_take) {
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 20) = s1;
     int32_t seq_n = (int8_t)ARG(1);
     int32_t bank_n = (int8_t)ARG(0);
     c->r[17] = (uint32_t)seq_n;
     *W(sp + 16) = s0; *W(sp + 24) = ra;
     c->r[16] = ARG(2);
-    c->r[2] = 0;
+    RETURN(0);
     if (seq_n < 128) {
         int64_t m = (int64_t)bank_n * 0xA414;
         c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
@@ -236,7 +232,7 @@ SFA_FUNC(089E2AA0, sequence_memory_take) {
         call1(c, c->r[16], f_089E04EC, 0x089E2B48u);
         *W(seq + 20) = RESULT;
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* One of a music bank's two pieces is given new memory: when the piece is there already the
@@ -276,36 +272,35 @@ static void bank_piece_take(Cpu *c, uint32_t piece, uint32_t back) {
    when the size is under 4096, and piece 1 the place the table at 0x08ACCEB0 gives, when the
    size is under what it allows. A 0x30 frame keeping s0..s4. */
 SFA_FUNC(089E2E28, sound_file_place) {
-    uint32_t sv[5], ra = c->r[31];
+    uint32_t sv[5], ra = return_address(c);
     for (int i = 0; i < 5; i++) sv[i] = c->r[16 + i];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 28) = sv[3];
     int32_t tag = (int32_t)ARG(0);
     int32_t number = (int8_t)ARG(1);
     int32_t piece = (int8_t)ARG(3);
-    c->r[19] = (uint32_t)number;
+    set_s(c, 3, (uint32_t)number);
     ARG(1) = (uint32_t)tag;
     ARG(0) = (uint32_t)piece;
-    c->r[2] = 0;
+    RETURN(0);
     *W(sp + 16) = sv[0]; *W(sp + 20) = sv[1]; *W(sp + 24) = sv[2]; *W(sp + 32) = sv[4];
     *W(sp + 36) = ra;
     int32_t size = (int32_t)ARG(2);
-    c->r[16] = (uint32_t)size;
+    set_s(c, 0, (uint32_t)size);
     if (tag == 0x42504D53) {
         if (piece == 0) bank_piece_take(c, 0, 0x089E2F00u);
         else if (piece == 1) bank_piece_take(c, 4, 0x089E2F88u);
     } else if (tag == 0x42534F53) {
         if (piece == 0) {
-            if (size < 4096) c->r[2] = 0x08ACCEE0u + (uint32_t)number * 0x1204;
+            if (size < 4096) RETURN(0x08ACCEE0u + (uint32_t)number * 0x1204);
         } else if (piece == 1) {
             gaddr entry = 0x08ACCEB0u + ((uint32_t)number << 3);
-            c->r[19] = entry;
-            if (size < (int32_t)*W(entry + 4)) c->r[2] = *W(entry);
+            set_s(c, 3, entry);
+            if (size < (int32_t)*W(entry + 4)) RETURN(*W(entry));
         }
     }
     for (int i = 0; i < 5; i++) c->r[16 + i] = sv[i];
-    c->r[31] = ra; c->r[29] += 0x30;
+    set_return_address(c, ra); frame_free(c, 0x30);
 }
 
 #include "../guest_mem.h"
@@ -353,13 +348,12 @@ SFA_FUNC(089E2B60, bank_piece_loaded) {
     int32_t bank_n = (int8_t)ARG(2);
     uint32_t sv[7];
     for (int i = 0; i < 6; i++) sv[i] = c->r[16 + i];
-    sv[6] = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    sv[6] = return_address(c);
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 16) = sv[0]; *W(sp + 32) = sv[4]; *W(sp + 20) = sv[1]; *W(sp + 24) = sv[2];
     *W(sp + 28) = sv[3]; *W(sp + 36) = sv[5]; *W(sp + 40) = sv[6];
-    c->r[16] = req;
-    c->r[20] = (uint32_t)bank_n;
+    set_s(c, 0, req);
+    set_s(c, 4, (uint32_t)bank_n);
     if (tag == (int32_t)TAG_SMPB) {
         int32_t head = (int32_t)*W(*W(req + 4));
         if (head != (int32_t)TAG_SMPB) {
@@ -367,13 +361,13 @@ SFA_FUNC(089E2B60, bank_piece_loaded) {
             c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
             gaddr bank = 0x08D52380u + c->lo;
             if (head == (int32_t)TAG_PPHD) {
-                c->r[20] = bank;
+                set_s(c, 4, bank);
                 if (*W(bank) != 0 && *W(bank + 4) != 0) music_bank_enter(c, bank, 0x089E2C58u, 0x089E2C84u, 1);
             } else {
-                c->r[19] = bank;
-                c->r[20] = *W(bank + 4);
+                set_s(c, 3, bank);
+                set_s(c, 4, *W(bank + 4));
                 if (*W(bank + 4) != 0 && *W(bank) != 0) {
-                    c->r[21] = c->lo;
+                    set_s(c, 5, c->lo);
                     music_bank_enter(c, bank, 0x089E2CE8u, 0x089E2D14u, 0);
                 }
             }
@@ -395,12 +389,12 @@ SFA_FUNC(089E2B60, bank_piece_loaded) {
     uint32_t fn = *W(req + 12);
     if (fn != 0 && fn != 0xFFFFFFFFu) {
         ARG(1) = fn;
-        ARG(0) = *W(req + 16); c->r[31] = 0x089E2E00u;
+        ARG(0) = *W(req + 16); set_return_address(c, 0x089E2E00u);
         rt_call_indirect(c, fn);
     }
-    c->r[2] = 0;
+    RETURN(0);
     for (int i = 0; i < 6; i++) c->r[16 + i] = sv[i];
-    c->r[31] = sv[6]; c->r[29] += 0x30;
+    set_return_address(c, sv[6]); frame_free(c, 0x30);
 }
 
 
@@ -415,7 +409,7 @@ SFA_FUNC(089E3010, tail_record_by_s3) {
         ARG(0) <<= 7;
         ARG(1) += ARG(0);
         ARG(0) <<= 3;
-        c->r[2] = ARG(1) + ARG(0);
+        RETURN(ARG(1) + ARG(0));
         ARG(0) = 0x08ACCEE0u;
         c->r[2] += ARG(0);
     }
@@ -438,7 +432,7 @@ SFA_FUNC(089E2FFC, tail_pair_ceb0) {
         c->r[19] += ARG(0);
         ARG(0) = *W(c->r[19] + 4);
         ARG(0) = (int32_t)c->r[16] < (int32_t)ARG(0);
-        if (ARG(0) != 0) c->r[2] = *W(c->r[19]);
+        if (ARG(0) != 0) RETURN(*W(c->r[19]));
     }
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
@@ -503,7 +497,7 @@ SFA_FUNC(089E2CA4, open_bank_a414_then_callback) {
             rt_call_indirect(c, ARG(1));
         }
     }
-    c->r[2] = 0;
+    RETURN(0);
     for (int k = 0; k < 6; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
     c->r[31] = *W(c->r[29] + 40);
     c->r[29] += 0x30;
@@ -573,7 +567,7 @@ SFA_FUNC(089E2D34, bank_index_pphd_then_callback) {
             rt_call_indirect(c, ARG(1));
         }
     }
-    c->r[2] = 0;
+    RETURN(0);
     for (int k = 0; k < 6; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
     c->r[31] = *W(c->r[29] + 40);
     c->r[29] += 0x30;
@@ -670,7 +664,7 @@ callback:
         ARG(0) = *W(c->r[16] + 16);
         rt_call_indirect(c, t);
     }
-    c->r[2] = 0;
+    RETURN(0);
     for (int k = 0; k < 6; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
     c->r[31] = *W(c->r[29] + 40);
     c->r[29] += 0x30;

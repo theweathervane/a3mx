@@ -31,9 +31,9 @@ SFA_FUNC(089E3EB4, word_7cd4_by_event) {
 /* (flag, bits): 1 when any of the bits is set in the event flag, asked without waiting (the flag's
    bits come back through the frame, so it stays). */
 SFA_FUNC(089E5B68, event_flag_poll) {
-    c->r[29] -= 0x20;
-    ARG(2) = 1; ARG(3) = c->r[29] + 0x10; hle_sceKernelPollEventFlag(c);
-    c->r[29] += 0x20;
+    frame_alloc(c, 0x20);
+    ARG(2) = 1; ARG(3) = frame_at(c, 0x10); hle_sceKernelPollEventFlag(c);
+    frame_free(c, 0x20);
     RETURN(RESULT == 0 ? 1 : 0);
 }
 
@@ -42,11 +42,11 @@ SFA_FUNC(089E3A40, run_fourth) {
     uint32_t fn = ARG(3);
     ARG(0) = fn;
     if (fn != 0) {
-        uint32_t back = c->r[31];
-        c->r[29] -= 0x10;
+        uint32_t back = return_address(c);
+        frame_alloc(c, 0x10);
         rt_call_indirect(c, fn);
-        c->r[29] += 0x10;
-        c->r[31] = back;
+        frame_free(c, 0x10);
+        set_return_address(c, back);
     }
     RETURN(0);
 }
@@ -94,8 +94,7 @@ void f_088059E8(Cpu *c); void f_089E203C(Cpu *c); void f_089E3F00(Cpu *c); void 
    the slot kept at 0x08AD7CD8; deleted again when that fails). A 0x30 frame keeping s0, s1. */
 SFA_FUNC(089E3F00, callbacks_make) {
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 36) = s0; *W(sp + 40) = s1; *W(sp + 44) = ra;
     ARG(0) = 0x08A01DD4u; ARG(1) = 0x089E3EB4u; ARG(2) = 0; hle_sceKernelCreateCallback(c);
     c->r[17] = 0x08D60000u;
@@ -117,7 +116,7 @@ SFA_FUNC(089E3F00, callbacks_make) {
             if ((int32_t)RESULT < 0) { ARG(0) = *W(0x08D64DD8u); hle_sceKernelDeleteCallback(c); }
         }
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x30;
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x30);
 }
 
 
@@ -158,8 +157,7 @@ void f_088082D0(Cpu *c); void f_0887C6E4(Cpu *c); void f_089E6050(Cpu *c); void 
 SFA_FUNC(088082D0, module_load_start) {
     uint32_t sv[7], ra = c->r[31];
     for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];
-    c->r[29] -= 0xE0;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0xE0);
     *W(sp + 184) = sv[0]; *W(sp + 188) = sv[1]; *W(sp + 204) = sv[5];
     c->r[16] = ARG(1);
     c->r[17] = ARG(0);
@@ -201,9 +199,9 @@ SFA_FUNC(088082D0, module_load_start) {
     hle_sceKernelStartModule(c);
     ARG(0) = c->r[22]; hle_sceIoClose(c);
     *W(0x08A03788u) = 0;
-    c->r[2] = c->r[16];
+    RETURN(c->r[16]);
     for (int i = 0; i < 7; i++) c->r[16 + i] = sv[i];
-    c->r[31] = ra; c->r[29] += 0xE0;
+    c->r[31] = ra; frame_free(c, 0xE0);
 }
 
 #include "../guest_mem.h"
@@ -245,8 +243,7 @@ SFA_FUNC(089E5D04, file_read_blocking) {
     uint32_t sv[10];
     for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
     sv[8] = c->r[30]; sv[9] = c->r[31];
-    c->r[29] -= 0x50;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x50);
     *W(sp + 24) = ARG(0);
     *W(sp + 40) = sv[3]; *W(sp + 48) = sv[5];
     c->r[21] = *W(0x08AD80CCu);
@@ -292,10 +289,10 @@ SFA_FUNC(089E5D04, file_read_blocking) {
         answer = 0;
         break;
     }
-    c->r[2] = answer;
+    RETURN(answer);
     for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
     c->r[30] = sv[8]; c->r[31] = sv[9];
-    c->r[29] += 0x50;
+    frame_free(c, 0x50);
 }
 
 #include "../guest_mem.h"
@@ -325,8 +322,7 @@ void f_089E4C0C(Cpu *c); void f_089ECA14(Cpu *c);
    error word at +16 and the style wanted from +20. */
 SFA_FUNC(089E4C0C, font_open) {
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], s3 = c->r[19], ra = c->r[31];
-    c->r[29] -= 0xD0;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0xD0);
     gaddr err = sp + 0x10, style = sp + 0x14;
     *W(sp + 192) = s1; *W(sp + 188) = s0; *W(sp + 196) = s2; *W(sp + 200) = s3; *W(sp + 204) = ra;
     c->r[17] = err;
@@ -366,47 +362,47 @@ SFA_FUNC(089E4C0C, font_open) {
         if (RESULT != 0) break;
         *W(0x08AD7EFCu) = 1;
     } while (0);
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; c->r[29] += 0xD0;
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; frame_free(c, 0xD0);
 }
 
 
 
 /* Tail of the save start: the busy result 0xFFFFFF05. */
-SFA_FUNC(089E3B64, save_start_busy) { c->r[2] = 0xFFFFFF05u; }
+SFA_FUNC(089E3B64, save_start_busy) { RETURN(0xFFFFFF05u); }
 
 /* The stub library calls after 089E403C: each returns 0 or nothing. */
-SFA_FUNC(089E4044, stub_zero_1) { c->r[2] = 0; }
+SFA_FUNC(089E4044, stub_zero_1) { RETURN(0); }
 
 SFA_FUNC(089E404C, stub_none_1) { (void)c; }
 
-SFA_FUNC(089E4054, stub_zero_2) { c->r[2] = 0; }
+SFA_FUNC(089E4054, stub_zero_2) { RETURN(0); }
 
 SFA_FUNC(089E405C, stub_none_2) { (void)c; }
 
-SFA_FUNC(089E4064, stub_zero_3) { c->r[2] = 0; }
+SFA_FUNC(089E4064, stub_zero_3) { RETURN(0); }
 
-SFA_FUNC(089E406C, stub_zero_4) { c->r[2] = 0; }
+SFA_FUNC(089E406C, stub_zero_4) { RETURN(0); }
 
 SFA_FUNC(089E4074, stub_none_3) { (void)c; }
 
-SFA_FUNC(089E407C, stub_zero_5) { c->r[2] = 0; }
+SFA_FUNC(089E407C, stub_zero_5) { RETURN(0); }
 
-SFA_FUNC(089E4084, stub_zero_6) { c->r[2] = 0; }
+SFA_FUNC(089E4084, stub_zero_6) { RETURN(0); }
 
-SFA_FUNC(089E408C, stub_zero_7) { c->r[2] = 0; }
+SFA_FUNC(089E408C, stub_zero_7) { RETURN(0); }
 
-SFA_FUNC(089E4094, stub_zero_8) { c->r[2] = 0; }
+SFA_FUNC(089E4094, stub_zero_8) { RETURN(0); }
 
-SFA_FUNC(089E409C, stub_zero_9) { c->r[2] = 0; }
+SFA_FUNC(089E409C, stub_zero_9) { RETURN(0); }
 
-SFA_FUNC(089E40A4, stub_zero_10) { c->r[2] = 0; }
+SFA_FUNC(089E40A4, stub_zero_10) { RETURN(0); }
 
 
 
 /* Tail: with a1's top bit set the word at 0x08AD7CD4 cleared; 0. */
 SFA_FUNC(089E3EE4, save_flag_clear) {
     if (ARG(1) & 0x80000000u) *W(0x08AD7CD4u) = 0;
-    c->r[2] = 0;
+    RETURN(0);
 }
 
 
@@ -415,18 +411,18 @@ void f_089F3430(Cpu *c);
 
 /* (a, f): 0x089F3430 (a, f's +88, f's +92); f's +92 in 512-byte blocks returned. */
 SFA_FUNC(089E3A78, read_blocks) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(1);
-    ARG(1) = *W(c->r[16] + 88);
-    *W(c->r[29] + 20) = c->r[31];
-    ARG(2) = *W(c->r[16] + 92);
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 16, 0);
+    gaddr s0 = set_s(c, 0, ARG(1));
+    ARG(1) = *W(s0 + 88);
+    frame_keep_ra(c, 20);
+    ARG(2) = *W(s0 + 92);
     call(c, f_089F3430, 0x089E3A94u);
-    ARG(0) = *W(c->r[16] + 92);
-    c->r[2] = (ARG(0) + 0x1FF) >> 9;
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+    ARG(0) = *W(s0 + 92);
+    RETURN((ARG(0) + 0x1FF) >> 9);
+    frame_take_s(c, 16, 0);
+    frame_take_ra(c, 20);
+    frame_free(c, 0x20);
 }
 
 
@@ -438,12 +434,11 @@ void f_089E3868(Cpu *c);
  * whose two flag words are set, sized by its third word; then one 0x8000 page per 1024 parts
  * counted (the count starts at 3 and adds one per part present). A 0x30 frame keeping s0..s3. */
 SFA_FUNC(089E3890, object_set_memory_size) {
-    c->r[29] -= 0x30;
-    uint32_t sp = c->r[29];
-    *W(sp + 16) = c->r[16];
-    *W(sp + 20) = c->r[17];
-    *W(sp + 24) = c->r[18];
-    *W(sp + 28) = c->r[19];
+    gaddr sp = frame_alloc(c, 0x30);
+    *W(sp + 16) = get_s(c, 0);
+    *W(sp + 20) = get_s(c, 1);
+    *W(sp + 24) = get_s(c, 2);
+    *W(sp + 28) = get_s(c, 3);
     *W(sp + 32) = c->r[31];
     uint32_t o = ARG(0);
     ARG(0) = *W(o + 124); ARG(1) = 0x8000; call(c, f_089E3868, 0x089E38BCu);
@@ -461,10 +456,10 @@ SFA_FUNC(089E3890, object_set_memory_size) {
     }
     DIVU(c, count, 0x400u);
     ARG(0) = (c->lo + 1) << 15;
-    c->r[2] = total + ARG(0);
+    RETURN(total + ARG(0));
 
     c->r[31] = *W(sp + 32);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 
@@ -491,14 +486,14 @@ SFA_FUNC(089E4D54, font_shutdown) {
 
 /* (id, bits): waits for the bits (mode 1, the result on the stack, no timeout). */
 SFA_FUNC(089E5BA0, event_flag_wait) {
-    c->r[29] -= 0x30;
-    ARG(3) = c->r[29] + 0x20;
+    frame_alloc(c, 0x30);
+    ARG(3) = frame_at(c, 0x20);
     ARG(2) = 1;
-    *W(c->r[29] + 36) = c->r[31];
+    frame_keep_ra(c, 36);
     c->r[8] = 0;
     call(c, hle_sceKernelWaitEventFlag, 0x089E5BB8u);
-    c->r[31] = *W(c->r[29] + 36);
-    c->r[29] += 0x30;
+    frame_take_ra(c, 36);
+    frame_free(c, 0x30);
 }
 
 
@@ -511,10 +506,10 @@ void hle_scePowerUnregisterCallback(Cpu *c);
  * (0x08D64DD8), and the memory stick callback (0x08D64DD4, unregistered from the ms device
  * by devctl 0x02415822) deleted. A 0x30 frame keeping s0. */
 SFA_FUNC(089E3FC8, system_callbacks_remove) {
-    c->r[29] -= 0x30;
-    uint32_t sp = c->r[29];
-    *W(sp + 36) = c->r[16];
-    *W(sp + 40) = c->r[31];
+    gaddr s0 = get_s(c, 0);
+    gaddr sp = frame_alloc(c, 0x30);
+    *W(sp + 36) = s0;
+    *W(sp + 40) = return_address(c);
     ARG(0) = *W(0x08AD7CD8u);
     call(c, hle_scePowerUnregisterCallback, 0x089E3FE0u);
     ARG(0) = *W(0x08D64DD8u);
@@ -524,8 +519,8 @@ SFA_FUNC(089E3FC8, system_callbacks_remove) {
     call(c, hle_sceIoDevctl, 0x089E401Cu);
     ARG(0) = *W(0x08D64DD4u);
     call(c, hle_sceKernelDeleteCallback, 0x089E4024u);
-    c->r[31] = *W(sp + 40);
-    c->r[29] += 0x30;
+    set_return_address(c, *W(sp + 40));
+    frame_free(c, 0x30);
 }
 
 
@@ -549,8 +544,7 @@ SFA_FUNC(089E4D8C, words_draw) {
     uint32_t sv[10];
     for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
     sv[8] = c->r[30]; sv[9] = c->r[31];
-    c->r[29] -= 0xB0;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0xB0);
     int64_t m = (int64_t)(int32_t)h * (int32_t)w;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
     uint32_t half = (uint32_t)((int32_t)c->lo / 2);
@@ -596,7 +590,7 @@ SFA_FUNC(089E4D8C, words_draw) {
     }
     if (!failed) { ARG(0) = *W(sp + 116); ARG(1) = *W(sp + 120); hle_sceKernelDcacheWritebackRange(c); }
     for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
-    c->r[30] = sv[8]; c->r[31] = sv[9]; c->r[29] += 0xB0;
+    c->r[30] = sv[8]; c->r[31] = sv[9]; frame_free(c, 0xB0);
 }
 
 /* (buffer, text): the text's name drawn into the buffer as a strip of 256 by 32. Nothing without
@@ -604,8 +598,7 @@ SFA_FUNC(089E4D8C, words_draw) {
 SFA_FUNC(089E4F28, name_draw) {
     gaddr buf = ARG(0), text = ARG(1);
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    c->r[29] -= 0x220;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x220);
     *W(sp + 532) = s1; c->r[17] = buf;
     *W(sp + 528) = s0; *W(sp + 536) = s2; *W(sp + 540) = ra;
     c->r[16] = text;
@@ -616,7 +609,7 @@ SFA_FUNC(089E4F28, name_draw) {
         ARG(3) = 0x20;
         ARG(0) = buf; ARG(1) = sp + 0x10; ARG(2) = 0x100; f_089E4D8C(c);
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x220;
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; frame_free(c, 0x220);
 }
 
 
@@ -638,7 +631,7 @@ SFA_FUNC(089E3868, round_up_to_unit) {
     ARG(0) = c->lo;
     int64_t m = (int64_t)(int32_t)ARG(0) * (int32_t)unit;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
-    c->r[2] = c->lo;
+    RETURN(c->lo);
 }
 
 /* (n): the room a save of n bytes needs, in the stick's units (the word at 0x08D5CDC0): n, the
@@ -646,8 +639,7 @@ SFA_FUNC(089E3868, round_up_to_unit) {
    than four divided by a thirty-second of the unit. A frame keeping s0..s2. */
 SFA_FUNC(089E39B8, save_room_needed) {
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     ARG(1) = 0x08D60000u;
     *W(sp + 16) = s0; *W(sp + 20) = s1;
     uint32_t unit = *W(0x08D5CDC0u);
@@ -660,11 +652,11 @@ SFA_FUNC(089E39B8, save_room_needed) {
     ARG(0) = 0x2AFD; ARG(1) = unit; f_089E3868(c);
     ARG(1) = (uint32_t)((int32_t)unit >> 5);
     DIVU(c, 4, ARG(1));
-    c->r[2] = c->r[18] + RESULT;
+    RETURN(c->r[18] + RESULT);
     int64_t m = (int64_t)(int32_t)(c->lo + 1) * (int32_t)unit;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
     c->r[2] += c->lo;
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (.., a, d, n): a save of d: 0x089E3158's answer for a, the parameters with n blocks of 512
@@ -674,8 +666,7 @@ SFA_FUNC(089E39B8, save_room_needed) {
 SFA_FUNC(089E3AB0, save_start) {
     uint32_t a = ARG(1), d = ARG(2), n = ARG(3);
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 16) = s0; *W(sp + 20) = s1;
     c->r[16] = n; c->r[17] = d;
     *W(sp + 24) = s2; *W(sp + 28) = ra;
@@ -688,12 +679,12 @@ SFA_FUNC(089E3AB0, save_start) {
     ARG(0) = SAVE; hle_sceUtilitySavedataInitStart(c);
     if (RESULT & 0x80000000u) {
         f_089E3618(c);
-        c->r[2] = 0xFFFFFFFFu;
+        RETURN(0xFFFFFFFFu);
     } else {
         *W(0x08AD0000u + 15672) = 0x100;
-        c->r[2] = 0;
+        RETURN(0);
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 

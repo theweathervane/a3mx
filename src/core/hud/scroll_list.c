@@ -7,6 +7,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "frames.h"
 #include "../guest_mem.h"
 
 void f_08886454(Cpu *c);   /* (list): the scroll itself (below) */
@@ -223,11 +224,11 @@ void f_0882B8EC(Cpu *c);
    press, +5 on, +18 = 4 and its three entries from +32 (16 bytes each) step: +11 doubled, +10 flipped. */
 SFA_FUNC(08885F2C, screen_blink) {
     gaddr o = ARG(0);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = s0; c->r[16] = o;
-    *W(c->r[29] + 20) = s1; c->r[17] = 2;
-    *W(c->r[29] + 24) = ra;
+    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
+    frame_alloc(c, 0x20);
+    *W(frame_at(c, 16)) = s0; set_s(c, 0, o);
+    *W(frame_at(c, 20)) = s1; set_s(c, 1, 2);
+    *W(frame_at(c, 24)) = ra;
     ARG(0) = 0x08E75910u; ARG(1) = 0x092E1228u; f_0882B8EC(c);
     int skip = RESULT != 0 && (*B(o + 10) == 0 || *B(0x08E70000u + 0x6068 + 4) != 0);
     if (skip) { ARG(0) = o; f_08886590(c); }
@@ -243,7 +244,7 @@ SFA_FUNC(08885F2C, screen_blink) {
             p += 0x10;
             if (old == 0) break;
         }
-        c->r[17] = 0xFFFFFFFFu; c->r[16] = p;
+        set_s(c, 1, 0xFFFFFFFFu); set_s(c, 0, p);
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
 }

@@ -239,7 +239,7 @@ static void two_of_three(Cpu *c, uint32_t a, uint32_t b, uint32_t d) {
     if (ARG(2) != 0) ARG(1) = (ARG(1) + 1) & 0xFFFF;
     ARG(0) &= d;
     if (ARG(0) != 0) ARG(1) = (ARG(1) + 1) & 0xFFFF;
-    c->r[2] = ((int32_t)ARG(1) < 2) ^ 1;
+    RETURN(((int32_t)ARG(1) < 2) ^ 1);
 }
 
 SFA_FUNC(08869BE0, two_of_punches) { two_of_three(c, 0x10, 0x20, 0x40); }
@@ -293,7 +293,7 @@ SFA_FUNC(0882BA8C, by_5e44_or_57_bb68_or_b8ec) {
     if (three) { ARG(0) = c->r[17]; ARG(1) = c->r[16]; call(c, f_0882BB68, 0x0882BAF4u); }
     else { ARG(0) = c->r[17]; ARG(1) = c->r[16]; call(c, f_0882B8EC, 0x0882BAE0u); }
     c->r[17] = RESULT;
-    c->r[2] = c->r[17];
+    RETURN(c->r[17]);
     tail_s0_s1(c);
 }
 
@@ -352,43 +352,47 @@ void f_08821368(Cpu *c);
  * +248 without +13), +1 then from 0x08A0F13F by +5 & 15, +2 from 0x08A0F14F by the player's +357 (up to
  * 15), and the sum of +0..+2 into +3 (high) and +4 (low) (s0..s3 and ra kept at +0, 0x20 frame). */
 SFA_FUNC(0882BD74, score_record) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 8) = c->r[18];
-    c->r[18] = ARG(1);
-    ARG(0) = (uint32_t)S16(c->r[18] + 20) + 0x08A0EF44u;
-    *W(c->r[29]) = c->r[16];
-    *W(c->r[29] + 4) = c->r[17];
+    gaddr s3 = get_s(c, 3);
+    gaddr s2 = get_s(c, 2);
+    gaddr s1 = get_s(c, 1);
+    gaddr s0 = get_s(c, 0);
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 8, 2);
+    s2 = set_s(c, 2, ARG(1));
+    ARG(0) = (uint32_t)S16(s2 + 20) + 0x08A0EF44u;
+    *W(frame_at(c, 0)) = s0;
+    frame_keep_s(c, 4, 1);
     ARG(0) = (uint32_t)S8(ARG(0));
-    c->r[16] = ARG(3);
-    c->r[17] = ARG(2);
-    *W(c->r[29] + 12) = c->r[19];
-    *W(c->r[29] + 16) = c->r[31];
-    c->r[19] = ARG(0) << 5;
+    s0 = set_s(c, 0, ARG(3));
+    s1 = set_s(c, 1, ARG(2));
+    frame_keep_s(c, 12, 3);
+    frame_keep_ra(c, 16);
+    s3 = set_s(c, 3, ARG(0) << 5);
     call(c, f_08821368, 0x0882BDB4u);
-    *B(c->r[16] + 1) = (uint8_t)S8(c->r[19] + (RESULT & 0x1F) + 0x08A0EF60u);
-    ARG(0) = *B((uint32_t)S16(c->r[18] + 20) + 0x08A0F124u) + (uint32_t)S8(c->r[18] + 9);
-    ARG(2) = *B(c->r[16] + 1);
+    *B(s0 + 1) = (uint8_t)S8(s3 + (RESULT & 0x1F) + 0x08A0EF60u);
+    ARG(0) = *B((uint32_t)S16(s2 + 20) + 0x08A0F124u) + (uint32_t)S8(s2 + 9);
+    ARG(2) = *B(s0 + 1);
     ARG(1) = ARG(2) + (uint32_t)S8(ARG(0) + 0x08A0F020u);
-    *B(c->r[16]) = (uint8_t)ARG(1);
-    ARG(1) = (uint32_t)S8(c->r[18] + 13);
-    ARG(0) = ARG(1) != 0 ? 3 : ((uint32_t)S8(c->r[17] + 248) & 0xFF);
-    *B(c->r[16] + 5) = (uint8_t)ARG(0);
-    *B(c->r[16] + 1) = (uint8_t)S8((*B(c->r[16] + 5) & 0xF) + 0x08A0F13Fu);
-    c->r[17] = (uint32_t)S8(c->r[17] + 357);
-    if (!((int32_t)c->r[17] < 15)) c->r[17] = 0xF;
-    *B(c->r[16] + 2) = (uint8_t)S8(c->r[17] + 0x08A0F14Fu);
-    ARG(0) = *B(c->r[16]) + *B(c->r[16] + 1) + *B(c->r[16] + 2);
-    ARG(2) = *B(c->r[16] + 2);
+    *B(s0) = (uint8_t)ARG(1);
+    ARG(1) = (uint32_t)S8(s2 + 13);
+    ARG(0) = ARG(1) != 0 ? 3 : ((uint32_t)S8(s1 + 248) & 0xFF);
+    *B(s0 + 5) = (uint8_t)ARG(0);
+    *B(s0 + 1) = (uint8_t)S8((*B(s0 + 5) & 0xF) + 0x08A0F13Fu);
+    s1 = set_s(c, 1, (uint32_t)S8(s1 + 357));
+    if (!((int32_t)s1 < 15)) s1 = set_s(c, 1, 0xF);
+    *B(s0 + 2) = (uint8_t)S8(s1 + 0x08A0F14Fu);
+    ARG(0) = *B(s0) + *B(s0 + 1) + *B(s0 + 2);
+    ARG(2) = *B(s0 + 2);
     ARG(1) = (uint32_t)((int32_t)ARG(0) >> 8);
     ARG(0) &= 0xFF;
-    *B(c->r[16] + 3) = (uint8_t)ARG(1);
-    *B(c->r[16] + 4) = (uint8_t)ARG(0);
-    c->r[16] = *W(c->r[29]);
-    c->r[17] = *W(c->r[29] + 4);
-    c->r[18] = *W(c->r[29] + 8);
-    c->r[19] = *W(c->r[29] + 12);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    *B(s0 + 3) = (uint8_t)ARG(1);
+    *B(s0 + 4) = (uint8_t)ARG(0);
+    s0 = set_s(c, 0, *W(frame_at(c, 0)));
+    frame_take_s(c, 4, 1);
+    frame_take_s(c, 8, 2);
+    frame_take_s(c, 12, 3);
+    frame_take_ra(c, 16);
+    frame_free(c, 0x20);
 }
 
 
@@ -400,16 +404,16 @@ void f_0886A9FC(Cpu *c);
    +296 entry's +5 is set or it is held (+573), thrown by 0x0886A9FC; else 0. */
 SFA_FUNC(0886A66C, throw_any_state) {
     gaddr o = ARG(0); uint32_t n = ARG(1);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = s0; *W(c->r[29] + 20) = s1;
-    c->r[16] = n; c->r[17] = o;
-    *W(c->r[29] + 24) = ra;
+    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
+    frame_alloc(c, 0x20);
+    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = s1;
+    set_s(c, 0, n); set_s(c, 1, o);
+    *W(frame_at(c, 24)) = ra;
     ARG(0) = o; ARG(1) = 0; f_0886A2F4(c);
     gaddr p = *W(o + 92);
-    if (*B(*W(p + 296) + 5) != 0 || S8(p + 573) != 0) c->r[2] = 0;
+    if (*B(*W(p + 296) + 5) != 0 || S8(p + 573) != 0) RETURN(0);
     else { ARG(0) = o; ARG(1) = p; ARG(2) = n; f_0886A9FC(c); }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 
@@ -434,7 +438,7 @@ static void pressed_mask(Cpu *c, uint32_t mask, uint32_t b1, uint32_t b2) {
         ARG(0) = g; ARG(1) = a1; c->r[31] = b2; f_0882BB68(c);
         c->r[18] = RESULT;
     }
-    c->r[2] = c->r[18];
+    RETURN(c->r[18]);
     c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
 }
 
@@ -443,12 +447,12 @@ static void pressed_mask(Cpu *c, uint32_t mask, uint32_t b1, uint32_t b2) {
 SFA_FUNC(0882BCB0, slot_pressed) {
     gaddr g = ARG(0), f = ARG(2);
     int32_t k = S8(f + 337);
-    c->r[2] = 0;
+    RETURN(0);
     if ((S8(g + 57) & (1 << (k & 31))) == 0) return;
     int32_t i = S8(f + 775);
     if (i < 0) return;
     gaddr pad = *W(0x08A0EF10u + ((uint32_t)i << 2));
-    if (*W(pad + 12) & 0x83F0) c->r[2] = 1;
+    if (*W(pad + 12) & 0x83F0) RETURN(1);
 }
 
 /* (game, a1, mask): 1 when a pad pressed one of `mask`: both pads (0x08E75BA0 +12 / +56) when 0x088D5E44
@@ -459,8 +463,7 @@ SFA_FUNC(0882BB68, pads_pressed) {
     gaddr g = ARG(0); uint32_t a1 = ARG(1), mask = ARG(2) & 0xFFFF;
     uint32_t sv[4] = { c->r[16], c->r[17], c->r[18], c->r[19] };
     uint32_t ra = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 24) = sv[2]; *W(sp + 20) = sv[1]; *W(sp + 16) = sv[0]; *W(sp + 28) = sv[3]; *W(sp + 32) = ra;
     c->r[18] = g; c->r[17] = mask; c->r[16] = 0; c->r[19] = a1;
     int32_t m = S8(g + 114);
@@ -478,9 +481,9 @@ SFA_FUNC(0882BB68, pads_pressed) {
         if ((fl & 1) && (*W(pads + 12) & mask)) hit = 1;
         if ((fl & 2) && (*W(pads + 56) & mask)) hit = 1;
     }
-    c->r[2] = hit;
+    RETURN(hit);
     c->r[16] = sv[0]; c->r[17] = sv[1]; c->r[18] = sv[2]; c->r[19] = sv[3];
-    c->r[31] = ra; c->r[29] += 0x30;
+    c->r[31] = ra; frame_free(c, 0x30);
 }
 
 SFA_FUNC(0882BB10, menu_pressed_b) { pressed_mask(c, 0x83F0, 0x0882BB34u, 0x0882BB48u); }
@@ -528,9 +531,9 @@ SFA_FUNC(0886A3FC, pick_opponent) {
    0x092E4C68, with 3 those with it from 0x092E3EA0 / 0x092E4338. */
 SFA_FUNC(0886A2F4, pick_opponent_team) {
     gaddr o = ARG(0); uint32_t mode = ARG(1);
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = ra;
+    uint32_t ra = return_address(c);
+    frame_alloc(c, 0x20);
+    *W(frame_at(c, 16)) = ra;
     int32_t m = S8(0x08E75910u + 114);
     const gaddr g = 0x092E1228u;
     int skip = m == 0xF || (m == 7 && S8(g + 79) == 5) || m == 0x13 || (m == 0x10 && S8(g + 159) == 3);
@@ -545,7 +548,7 @@ SFA_FUNC(0886A2F4, pick_opponent_team) {
             f_0886A3FC(c);
         }
     }
-    c->r[31] = ra; c->r[29] += 0x20;
+    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (fighter, throw n): an air throw: in the air (+80), with +251 or the game not paused (0x092E1236), the
@@ -555,8 +558,7 @@ SFA_FUNC(0886A2F4, pick_opponent_team) {
 SFA_FUNC(0886A540, air_throw) {
     gaddr o = ARG(0); uint32_t n = ARG(1);
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 20) = s1; c->r[17] = o;
     *W(sp + 16) = s0; *W(sp + 24) = s2; *W(sp + 28) = ra;
     c->r[16] = n;
@@ -581,8 +583,8 @@ SFA_FUNC(0886A540, air_throw) {
         ok = 1;
     }
 out:
-    c->r[2] = ok;
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+    RETURN(ok);
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (fighter, throw n): a throw: in the air only from a special state (1 / 0 / 7) as an air throw; on the
@@ -591,32 +593,31 @@ out:
 SFA_FUNC(0886A6D4, throw_check) {
     gaddr o = ARG(0); uint32_t n = ARG(1);
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 20) = s1; c->r[17] = o;
     *W(sp + 16) = s0; *W(sp + 24) = ra;
     c->r[16] = n;
     if (S8(o + 80) != 0) {
         if (*B(o + 4) == 1 && *B(o + 5) == 0 && *B(o + 6) == 7) { ARG(0) = o; ARG(1) = n; f_0886A540(c); }
-        else c->r[2] = 0;
+        else RETURN(0);
         goto out;
     }
     ARG(0) = o; ARG(1) = 0; f_0886A2F4(c);
     {
         gaddr p = *W(o + 92);
-        if ((S8(p + 543) | S8(p + 573)) != 0) { c->r[2] = 0; goto out; }
+        if ((S8(p + 543) | S8(p + 573)) != 0) { RETURN(0); goto out; }
         uint32_t a4 = *B(p + 4), a5 = *B(p + 5);
         uint32_t back;
         if (a4 == 1 && a5 == 2) back = 0x0886A840u;
         else if (a4 == 1 && a5 == 0) back = 0x0886A81Cu;
         else if (*W(p + 816) != 0) back = 0x0886A7FCu;
-        else if (a4 != 1 || a5 != 1) { c->r[2] = 0; goto out; }
+        else if (a4 != 1 || a5 != 1) { RETURN(0); goto out; }
         else if (*B(p + 116) == 6) back = 0x0886A87Cu;
-        else { c->r[2] = 0; goto out; }
+        else { RETURN(0); goto out; }
         ARG(0) = o; ARG(1) = p; ARG(2) = n; call(c, f_0886A9FC, back);
     }
 out:
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 

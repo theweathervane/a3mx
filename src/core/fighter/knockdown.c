@@ -413,7 +413,7 @@ SFA_FUNC(08866CBC, throw_check_last) {
         ARG(0) = (S16(x + 22) - (int32_t)ARG(1)) < 48;
         ok = ARG(0) == 0;
     }
-    c->r[2] = ok ? 1 : 0;
+    RETURN(ok ? 1 : 0);
     c->r[16] = *W(c->r[29] + 16);
     c->r[31] = *W(c->r[29] + 20);
     c->r[29] += 0x20;

@@ -77,11 +77,11 @@ static void pals(Cpu *c, const uint8_t (*p)[2], int n, uint32_t back) {
 
 /* ---- 0x08819A20: the stage's setup ---- */
 SFA_FUNC(08819A20, stage_setup) {
-    c->r[29] -= 0x10;
+    frame_alloc(c, 0x10);
     call(c, f_08815818, 0x08819A30);
     uint32_t fn = *W(ROUTINES + (uint32_t)S16(BATTLE) * 4u);
-    if (fn != 0) { c->r[31] = 0x08819A5C; rt_call_indirect(c, fn); }
-    c->r[29] += 0x10;
+    if (fn != 0) { set_return_address(c, 0x08819A5C); rt_call_indirect(c, fn); }
+    frame_free(c, 0x10);
 }
 
 /* ---- 0x08819984: (a0): 0x08813818 with the stage (0 if the stage's 0x08A089E4 byte is 0) ---- */
@@ -317,14 +317,14 @@ void f_0880AEA8(Cpu *c);   /* loads palettes: (0, source, 0, first slot, count) 
 
 SFA_FUNC(0881F794, fighter_palettes) {
     gaddr f = ARG(0);
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     gaddr base = *W(list_palettes_at((uint32_t)S8(f + 337)));
     int32_t colour = S8(f + 376);
     ARG(0) = 0; ARG(2) = 0; ARG(3) = *B(f + 13);
-    if (S8(f + 338) == 0x29) { ARG(1) = base + (uint32_t)(colour << 8); c->r[8] = 8; c->r[31] = 0x0881F7E4; }
-    else { ARG(1) = base + (uint32_t)((colour << 7) + (colour << 5)); c->r[8] = 5; c->r[31] = 0x0881F814; }
+    if (S8(f + 338) == 0x29) { ARG(1) = base + (uint32_t)(colour << 8); c->r[8] = 8; set_return_address(c, 0x0881F7E4); }
+    else { ARG(1) = base + (uint32_t)((colour << 7) + (colour << 5)); c->r[8] = 5; set_return_address(c, 0x0881F814); }
     f_0880AEA8(c);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 SFA_FUNC(0881F6A0, fighters_palettes) {
@@ -335,12 +335,12 @@ SFA_FUNC(0881F6A0, fighters_palettes) {
     };
     int32_t layout = S16(BATTLE + 56);
     if (layout < 0 || layout > 3) return;
-    c->r[29] -= 0x20;
+    frame_alloc(c, 0x20);
     for (int i = 0; i < 3 && PLAYING[layout][i] != 0xFF; i++) {
-        ARG(0) = FIGHTER(PLAYING[layout][i]); c->r[31] = BACK[layout][i];
+        ARG(0) = FIGHTER(PLAYING[layout][i]); set_return_address(c, BACK[layout][i]);
         f_0881F794(c);
     }
-    c->r[29] += 0x20;
+    frame_free(c, 0x20);
 }
 
 /* ---- 0x0881CEF4 / 0x0881CE4C: a screen's backdrop palettes (the select and VS screens): slots

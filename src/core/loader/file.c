@@ -141,33 +141,33 @@ void f_08807A80(Cpu *c);
 /* The 16 queued sound slots (0x08E86E20, 0x24 apart): each live one stops its voice (0x08E76088 on,
  * 0xD8 apart: +188 cleared, 0x08807A80) and is cleared; then 0x08E87060 from 0x08E76084. */
 SFA_FUNC(088076C4, flush_voice_slots) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[17];
-    c->r[16] = 0x08E76088u;
-    c->r[17] = 0x08E86E20u;
-    *W(c->r[29] + 24) = c->r[18];
-    c->r[18] = 0;
-    *W(c->r[29] + 28) = c->r[31];
+    frame_alloc(c, 0x20);
+    frame_keep_s(c, 16, 0);
+    frame_keep_s(c, 20, 1);
+    gaddr s0 = set_s(c, 0, 0x08E76088u);
+    gaddr s1 = set_s(c, 1, 0x08E86E20u);
+    frame_keep_s(c, 24, 2);
+    gaddr s2 = set_s(c, 2, 0);
+    frame_keep_ra(c, 28);
     do {
-        ARG(0) = *W(c->r[17]);
+        ARG(0) = *W(s1);
         if (ARG(0) != 0) {
-            *W(c->r[16] + 188) = 0;
-            ARG(0) = c->r[16]; call(c, f_08807A80, 0x0880770Cu);
+            *W(s0 + 188) = 0;
+            ARG(0) = s0; call(c, f_08807A80, 0x0880770Cu);
         }
-        *W(c->r[17]) = 0;
-        c->r[18] += 1;
-        c->r[17] += 0x24;
-        ARG(0) = c->r[18] < 0x10u;
-        c->r[16] += 0xD8;
+        *W(s1) = 0;
+        s2 = set_s(c, 2, s2 + (1));
+        s1 = set_s(c, 1, s1 + (0x24));
+        ARG(0) = s2 < 0x10u;
+        s0 = set_s(c, 0, s0 + (0xD8));
     } while (ARG(0) != 0);
     ARG(0) = *B(0x08E76084u);
     ARG(1) = 0x08E80000u;
     *B(ARG(1) + 28768) = (uint8_t)ARG(0);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[18] = *W(c->r[29] + 24);
-    c->r[31] = *W(c->r[29] + 28);
-    c->r[29] += 0x20;
+    frame_take_s(c, 16, 0);
+    frame_take_s(c, 20, 1);
+    frame_take_s(c, 24, 2);
+    frame_take_ra(c, 28);
+    frame_free(c, 0x20);
 }
 

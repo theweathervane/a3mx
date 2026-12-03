@@ -27,7 +27,7 @@ SFA_FUNC(0880A68C, tail_string_reverse_loop) {
         ARG(0) = (int32_t)c->r[16] < (int32_t)ARG(3);
         *B(ARG(1)) = (uint8_t)ARG(2);
     } while (ARG(0) != 0);
-    c->r[2] = c->r[17];
+    RETURN(c->r[17]);
     c->r[16] = *W(c->r[29] + 16); c->r[17] = *W(c->r[29] + 20); c->r[31] = *W(c->r[29] + 24);
     c->r[29] += 0x20;
 }
@@ -51,7 +51,7 @@ SFA_FUNC(0880A3E4, text_to_grid_ca40) {
     ARG(1) <<= 4;
     c->r[11] = ARG(0);
     ARG(0) = ARG(2) + c->r[8] + ARG(1);
-    c->r[2] = (ARG(0) << 2) + 0x092DCA40u;
+    RETURN((ARG(0) << 2) + 0x092DCA40u);
     ARG(2) = c->r[11] & 7;
     c->r[10] = 0x23;
     c->r[9] = 0xA;
@@ -124,7 +124,7 @@ SFA_FUNC(0880A5CC, hex_text) {
     ARG(0) = buf; call(c, f_089F351C, 0x0880A67Cu);
     ARG(3) = RESULT - 1;
     if ((int32_t)c->r[16] < (int32_t)ARG(3)) { f_0880A68C(c); return; }
-    c->r[2] = c->r[17];
+    RETURN(c->r[17]);
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
     c->r[31] = *W(c->r[29] + 24);
@@ -234,7 +234,7 @@ SFA_FUNC(0880A4C8, text_cells_put) {
     ARG(2) = y << 6;
     if (!fits) return;
     ARG(0) = ARG(2) + (y << 4) + x;            /* y * 80 + x */
-    c->r[2] = (ARG(0) << 2) + 0x092DCA40u;
+    RETURN((ARG(0) << 2) + 0x092DCA40u);
     ARG(0) = 0x092DCA40u;
     c->r[10] = 0x23;
     c->r[9] = 0xA;

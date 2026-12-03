@@ -783,13 +783,13 @@ SFA_FUNC(0889EC8C, vs_portrait_2) {
             *W(o + 104) = 0x2B400u;
         }
         gaddr step = *W(VS_HALF_STEPS + (uint32_t)k * 4);
-        uint32_t back = c->r[31], s16 = c->r[16];
-        c->r[29] -= 0x20;
-        c->r[16] = o;   /* the steps read the object from s0 */
+        uint32_t back = return_address(c), s16 = get_s(c, 0);
+        frame_alloc(c, 0x20);
+        set_s(c, 0, o);   /* the steps read the object from s0 */
         ARG(0) = o; ARG(1) = step;
         rt_call_indirect(c, step);
-        c->r[29] += 0x20;
-        c->r[16] = s16; c->r[31] = back;
+        frame_free(c, 0x20);
+        set_s(c, 0, s16); set_return_address(c, back);
     } else if (S8(BATTLE + 81) != 0) { ARG(0) = o; f_0889EF00(c); }
     else if (((uint32_t)(int32_t)S16(GAME + 20) & 0xFF00) == 0x200) {
         *B(o + 5) = 0;
@@ -906,8 +906,8 @@ void f_0880AEA8(Cpu *c);   /* (set, colours, 0, slot, count) */
 SFA_FUNC(088965E4, vs_start) {
     static const uint8_t SIDES[4][3] = { { 0, 1, 9 }, { 0, 2, 3 }, { 1, 2, 3 }, { 0, 1, 2 } };
     gaddr o = ARG(0), m = ARG(1);
-    uint32_t back = c->r[31];
-    c->r[29] -= 0x30;
+    uint32_t back = return_address(c);
+    frame_alloc(c, 0x30);
     if (!(*B(VS_READY) & 0x80) || *B(LOADER_DONE) == 0) { f_08819144(c); goto done; }
     f_088D7C1C(c);
     if (RESULT != 0 && S8(o + 145) != 0) { f_08819144(c); goto done; }
@@ -925,13 +925,13 @@ SFA_FUNC(088965E4, vs_start) {
         ARG(2) = SIDES[lineup][2] == 9 ? 0 : fighter_at(SIDES[lineup][2]);
         f_0881304C(c);
     }
-    ARG(0) = 1; ARG(1) = *W(list_palettes_kept_at(VS_COLOURS_LIST)); ARG(2) = 0; ARG(3) = 0x38; c->r[8] = 6; f_0880AEA8(c);
+    ARG(0) = 1; ARG(1) = *W(list_palettes_kept_at(VS_COLOURS_LIST)); ARG(2) = 0; ARG(3) = 0x38; ARG(4) = 6; f_0880AEA8(c);
     *H(SELECT_FREED_VS) = *H(STAGE_LOADED);
     *H(o + 18) = 0x3C;
     *B(o + 157) = 0xFF;
 done:
-    c->r[29] += 0x30;
-    c->r[31] = back;
+    frame_free(c, 0x30);
+    set_return_address(c, back);
 }
 
 /* ---- the VS screen's name plate ---- */
@@ -1964,7 +1964,7 @@ SFA_FUNC(08896748, tail_304c_aea8_set_5c50) {
     ARG(0) = 1;
     ARG(2) = 0;
     ARG(3) = 0x38;
-    c->r[8] = 6; call(c, f_0880AEA8, 0x08896784u);
+    ARG(4) = 6; call(c, f_0880AEA8, 0x08896784u);
     ARG(0) = *H(0x092E89F8u);
     ARG(1) = 0x08E70000u;
     *H(0x08E75C50u) = (uint16_t)ARG(0);
@@ -1995,7 +1995,7 @@ SFA_FUNC(08896724, tail_304c_b_aea8_set_5c50) {
     ARG(0) = 1;
     ARG(2) = 0;
     ARG(3) = 0x38;
-    c->r[8] = 6; call(c, f_0880AEA8, 0x08896784u);
+    ARG(4) = 6; call(c, f_0880AEA8, 0x08896784u);
     ARG(0) = *H(0x092E89F8u);
     ARG(1) = 0x08E70000u;
     *H(0x08E75C50u) = (uint16_t)ARG(0);
@@ -2042,7 +2042,7 @@ SFA_FUNC(088966E8, round_setup_tail_304c) {
     ARG(0) = 1;
     ARG(2) = 0;
     ARG(3) = 0x38;
-    c->r[8] = 6; call(c, f_0880AEA8, 0x08896784u);
+    ARG(4) = 6; call(c, f_0880AEA8, 0x08896784u);
     ARG(0) = *H(0x092E89F8u);
     ARG(1) = 0x08E70000u;
     *H(0x08E75C50u) = (uint16_t)ARG(0);
@@ -2457,9 +2457,9 @@ void f_088215C4(Cpu *c);
 /* (object): drawn; kind 2 (+3) hides and moves on once GAME +2 reaches 5, kind 0 also draws the
    backdrop picture at (0x80, 0xB8). */
 SFA_FUNC(088A904C, draw_kind_0_backdrop) {
-    gaddr o = ARG(0), s16 = c->r[16];
+    gaddr o = ARG(0), s16 = get_s(c, 0);
     c->r[29] -= 0x20;
-    c->r[16] = o;
+    set_s(c, 0, o);
     f_088215C4(c);
     uint32_t k = *B(o + 3);
     if (k == 2) {
@@ -2472,7 +2472,7 @@ SFA_FUNC(088A904C, draw_kind_0_backdrop) {
         f_0881CFD0(c);
     }
     c->r[29] += 0x20;
-    c->r[16] = s16;
+    set_s(c, 0, s16);
 }
 
 

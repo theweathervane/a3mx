@@ -377,7 +377,7 @@ SFA_FUNC(0880775C, game_loader_thread)      { c->r[29] -= 0x20; for (;;) { loade
 SFA_FUNC(088095A8, tail_172_is_8) {
     ARG(0) = 8;
     *W(c->r[16] + 172) = 8;
-    c->r[2] = 0;
+    RETURN(0);
     c->r[16] = *W(c->r[29] + 24); c->r[17] = *W(c->r[29] + 28); c->r[18] = *W(c->r[29] + 32);
     c->r[19] = *W(c->r[29] + 36); c->r[20] = *W(c->r[29] + 40); c->r[31] = *W(c->r[29] + 44);
     c->r[29] += 0x30;
@@ -445,7 +445,7 @@ SFA_FUNC(088092DC, archive_open_read) {
         else { ARG(0) = 3; *W(f + 172) = 3; }
     }
     if (RESULT == ARG(1)) ARG(0) = 9;
-    c->r[2] = 0;
+    RETURN(0);
     uint32_t sp = c->r[29];
     c->r[16] = *W(sp + 32);
     c->r[17] = *W(sp + 36);

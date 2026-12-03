@@ -91,15 +91,15 @@ SFA_FUNC(088599EC, pair_share_252) {
    the cue 3 (0x0887C408), and for character 38 with +820 and +236 = 4 the cue 0x217. */
 SFA_FUNC(08859B44, dizzy_fall) {
     gaddr o = ARG(0), other = ARG(1);
-    uint32_t s0 = c->r[16], ra = c->r[31];
-    c->r[29] -= 0x20;
+    uint32_t s0 = get_s(c, 0), ra = return_address(c);
+    frame_alloc(c, 0x20);
     *B(o + 628) = 0; *B(o + 629) = 0; *B(o + 639) = 0;
     *B(o + 4) = 1; *B(o + 5) = 1; *B(o + 6) = 0; *B(o + 7) = 0; *B(o + 117) = 0xD;
     int32_t kind = S8(o + 810);
-    *W(c->r[29] + 16) = s0;
+    *W(frame_at(c, 16)) = s0;
     *B(o + 698) = 1;
-    c->r[16] = o;
-    *W(c->r[29] + 20) = ra;
+    set_s(c, 0, o);
+    *W(frame_at(c, 20)) = ra;
     if (kind != 7) *B(o + 702) = 1;
     *B(o + 699) = 0; *B(o + 700) = 0;
     *B(o + 134) = *B(other + 11);
@@ -110,16 +110,16 @@ SFA_FUNC(08859B44, dizzy_fall) {
         ARG(2) = 0x217;
         call2(c, o, (uint32_t)(int32_t)S8(o + 337), f_0887C408, 0x08859C00u);
     }
-    c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x20;
+    set_s(c, 0, s0); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (...): 0x0887E884 behind a frame of its own. */
 SFA_FUNC(0887E868, call_0887E884) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = ra;
+    uint32_t ra = return_address(c);
+    frame_alloc(c, 0x20);
+    *W(frame_at(c, 16)) = ra;
     call(c, f_0887E884, 0x0887E878u);
-    c->r[31] = ra; c->r[29] += 0x20;
+    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (fighter): the side's numbers at a round's start: +121, +122 and +263 by line-up and place (tables
@@ -130,8 +130,8 @@ SFA_FUNC(0887E868, call_0887E884) {
    with only the return address. */
 SFA_FUNC(0886499C, fighter_side_numbers) {
     gaddr o = ARG(0);
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
+    uint32_t ra = return_address(c);
+    frame_alloc(c, 0x20);
     int32_t side = S8(o + 337);
     uint32_t at = (uint32_t)((S16(BATTLE + B_LAYOUT) << 2) + side);
     *B(o + 121) = (uint8_t)S8(0x08A195F2u + at);
@@ -142,7 +142,7 @@ SFA_FUNC(0886499C, fighter_side_numbers) {
     int32_t half = S8(o + 308);
     *B(o + 556) = (uint8_t)S8(0x08A213CAu + (uint32_t)who);
     int32_t choice = S8(o + 386);
-    *W(c->r[29] + 16) = ra;
+    *W(frame_at(c, 16)) = ra;
     if (half != 0) *B(o + 701) = (uint8_t)(*B(o + 701) >> 1);
     int32_t change = limit_change(o);
     if (*W(o + 792) & 0x200) change -= 8;
@@ -155,7 +155,7 @@ SFA_FUNC(0886499C, fighter_side_numbers) {
     else { *W(o + 704) = 0x08A2026Eu; *W(o + 708) = 0x08A208FEu; }
     if (S8(GAME + 114) == 2 && !(S8(GAME + 53) & (1 << (side & 31))) && *B(0x0950FF69u) == 2)
         call2(c, o, 1, f_0884A264, 0x08864B8Cu);
-    c->r[31] = ra; c->r[29] += 0x20;
+    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (fighter): the handicaps of a round's start: the flags (+792), the four rates +796 to +802 (100
@@ -174,9 +174,8 @@ SFA_FUNC_WRAPPED(08865540, fighter_handicaps_set, anthology_abilities) {
     gaddr o = ARG(0);
     uint32_t sv[8];
     for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];
-    sv[7] = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    sv[7] = return_address(c);
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 16) = sv[0];
     *W(o + 792) = 0; *B(o + 789) = 0; *B(o + 790) = 0; *B(o + 810) = 0;
     *W(sp + 28) = sv[3];
@@ -198,8 +197,8 @@ SFA_FUNC_WRAPPED(08865540, fighter_handicaps_set, anthology_abilities) {
         uint32_t bit = (uint32_t)(int32_t)S8(BATTLE + 156) & (1u << (side & 31));
         if (bit == 0) *B(o + 790) = (uint8_t)S8(EDIT + 913);
         else {
-            c->r[16] = o; c->r[17] = BATTLE; c->r[18] = EDIT; c->r[19] = 100; c->r[20] = rec; c->r[21] = GAME;
-            c->r[22] = 1;
+            set_s(c, 0, o); set_s(c, 1, BATTLE); set_s(c, 2, EDIT); set_s(c, 3, 100); set_s(c, 4, rec); set_s(c, 5, GAME);
+            set_s(c, 6, 1);
             call2(c, bit, 1u << (side & 31), f_088D5E44, 0x0886562Cu);
             if (RESULT != 0) *W(o + 792) = *W(EDIT + 948);
             *H(o + 796) = (uint16_t)S16(0x08A197A0u + (uint32_t)(S8(EDIT + 914) * 2));
@@ -293,7 +292,7 @@ record:
     }
 out:
     for (int i = 0; i < 7; i++) c->r[16 + i] = sv[i];
-    c->r[31] = sv[7]; c->r[29] += 0x30;
+    set_return_address(c, sv[7]); frame_free(c, 0x30);
 }
 
 /* (fighter): a fighter's round start: its round's fields cleared (+0xC0 to +0x140 and +0x1E0 to
@@ -308,8 +307,7 @@ SFA_FUNC(08865290, fighter_round_start) {
     uint32_t sv[8];
     for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];
     sv[7] = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 16) = sv[0]; *W(sp + 20) = sv[1];
     c->r[16] = o; c->r[17] = 0;
     *B(o + 80) = 0; *B(o + 414) = 0; *B(o + 356) = 0; *B(o + 136) = 0; *B(o + 123) = 0; *B(o + 125) = 0;
@@ -372,7 +370,7 @@ SFA_FUNC(08865290, fighter_round_start) {
         call1(c, o, f_0885F79C, 0x08865518u);
     }
     for (int i = 0; i < 7; i++) c->r[16 + i] = sv[i];
-    c->r[31] = sv[7]; c->r[29] += 0x30;
+    c->r[31] = sv[7]; frame_free(c, 0x30);
 }
 
 /* The dizzy wait's last part: the count of tries (+628) down; when it runs out the fall, else the
@@ -396,21 +394,20 @@ SFA_FUNC(0886625C, dizzy_wait) {
     gaddr o = ARG(0);
     uint32_t sv[7];
     for (int i = 0; i < 6; i++) sv[i] = c->r[16 + i];
-    sv[6] = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    sv[6] = return_address(c);
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 20) = sv[1]; *W(sp + 24) = sv[2];
     gaddr other = *W(o + 92);
-    c->r[17] = other; c->r[18] = GAME;
+    set_s(c, 1, other); set_s(c, 2, GAME);
     int held = S8(GAME + 38) | (*B(o + 1) == 0);
     *W(sp + 28) = sv[3];
-    c->r[19] = BATTLE;
+    set_s(c, 3, BATTLE);
     held |= S8(BATTLE + 14) | S8(BATTLE + 13);
     *W(sp + 16) = sv[0];
-    c->r[16] = o;
+    set_s(c, 0, o);
     *W(sp + 32) = sv[4]; *W(sp + 36) = sv[5]; *W(sp + 40) = sv[6];
     if (held != 0) goto out;
-    c->r[20] = 1;
+    set_s(c, 4, 1);
     if (*B(o + 4) == 1 && (*B(o + 5) == 3 || *B(o + 5) == 2)) goto out;
     int32_t wait = S8(o + 629);
     if (S8(o + 237) != 0 || wait == 0) goto out;
@@ -429,7 +426,7 @@ SFA_FUNC(0886625C, dizzy_wait) {
     int32_t vital = S16(o + 112) - S16(o + 632);
     *H(o + 112) = (uint16_t)vital;
     if (!((int16_t)vital < 0)) { dizzy_try(c, o, other, 0x08866404u); goto out; }
-    c->r[21] = 1;
+    set_s(c, 5, 1);
     if (S8(GAME + 114) == 2) *H(o + 112) = 0;
     *B(o + 4) = 1; *B(o + 5) = 1; *B(o + 6) = 0; *B(o + 7) = 0; *B(o + 117) = 0xD; *B(o + 698) = 1;
     call1(c, o, f_0885C2B4, 0x08866448u);
@@ -458,7 +455,7 @@ SFA_FUNC(0886625C, dizzy_wait) {
     }
 out:
     for (int i = 0; i < 6; i++) c->r[16 + i] = sv[i];
-    c->r[31] = sv[6]; c->r[29] += 0x30;
+    set_return_address(c, sv[6]); frame_free(c, 0x30);
 }
 
 /* (fighter): the running fighter's timers, one frame each: the dizzy wait (unless in step 9); +573;
@@ -478,9 +475,8 @@ SFA_FUNC(08865DDC, fighter_timers) {
     gaddr o = ARG(0);
     uint32_t sv[6];
     for (int i = 0; i < 5; i++) sv[i] = c->r[16 + i];
-    sv[5] = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    sv[5] = return_address(c);
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 20) = sv[1];
     gaddr other = *W(o + 92);
     *W(sp + 28) = sv[3]; *W(sp + 32) = sv[4];
@@ -488,7 +484,7 @@ SFA_FUNC(08865DDC, fighter_timers) {
     *W(sp + 24) = sv[2];
     *B(o + 694) = 0;
     *W(sp + 16) = sv[0]; *W(sp + 36) = sv[5];
-    c->r[16] = o; c->r[17] = other; c->r[18] = 1; c->r[19] = BATTLE; c->r[20] = GAME;
+    set_s(c, 0, o); set_s(c, 1, other); set_s(c, 2, 1); set_s(c, 3, BATTLE); set_s(c, 4, GAME);
     if (step != 9) call1(c, o, f_0886625C, 0x08865E2Cu);
     int32_t t = S8(o + 573), kind = S8(o + 810);
     if (t != 0) *B(o + 573) = (uint8_t)(t - 1);
@@ -569,7 +565,7 @@ SFA_FUNC(08865DDC, fighter_timers) {
     }
     if ((S8(BATTLE + 14) | S8(BATTLE + 13) | S8(GAME + 38)) != 0 || S16(o + 112) < 0 || S8(BATTLE + 7) != 0)
         goto last;
-    c->r[17] = 5;
+    set_s(c, 1, 5);
     if (S8(o + 251) == 0 && (flags & 0x01080400u)) {
         int32_t g = S8(o + 776) - 1;
         *B(o + 776) = (uint8_t)g;
@@ -609,7 +605,7 @@ SFA_FUNC(08865DDC, fighter_timers) {
 last:
     if (flags & 0x04000000u) *B(o + 254) = 1;
     for (int i = 0; i < 5; i++) c->r[16 + i] = sv[i];
-    c->r[31] = sv[5]; c->r[29] += 0x30;
+    set_return_address(c, sv[5]); frame_free(c, 0x30);
 }
 
 /* (fighter): the running fighter's frame: a player's input (0x08863918, 0x0885DFB0) or the cpu's
@@ -719,8 +715,7 @@ SFA_FUNC(08858E80, fighters_frame) {
     uint32_t sv[10];
     for (int i = 0; i < 8; i++) sv[i] = c->r[16 + i];
     sv[8] = c->r[30]; sv[9] = c->r[31];
-    c->r[29] -= 0x40;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x40);
     *W(sp + 16) = sv[0];
     c->r[16] = GAME;
     for (int i = 1; i < 8; i++) *W(sp + 16 + 4 * i) = sv[i];
@@ -782,7 +777,7 @@ SFA_FUNC(08858E80, fighters_frame) {
     }
     for (int i = 0; i < 8; i++) c->r[16 + i] = sv[i];
     c->r[30] = sv[8]; c->r[31] = sv[9];
-    c->r[29] += 0x40;
+    frame_free(c, 0x40);
 }
 
 /* (a, b): a fight's frame, unless b's +15 holds it. While a's +89 is clear the fight itself
@@ -793,8 +788,7 @@ SFA_FUNC(08858E80, fighters_frame) {
 SFA_FUNC(088BE574, fight_frame_b) {
     gaddr a = ARG(0), b = ARG(1);
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 20) = s1;
     c->r[17] = a;
     *W(sp + 16) = s0; *W(sp + 24) = ra;
@@ -833,7 +827,7 @@ SFA_FUNC(088BE574, fight_frame_b) {
         call0(c, f_08870750, 0x088BE680u);
         call0(c, f_0880B6CC, 0x088BE688u);
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* ---- two more fight frames (moved as they are, 0.212.0): the usual one, and a wait with a message
@@ -854,8 +848,7 @@ void f_08870750(Cpu *c); void f_0880B6CC(Cpu *c); void f_0880A6CC(Cpu *c); void 
 SFA_FUNC(0882485C, fight_frame_a) {
     gaddr a = ARG(0), b = ARG(1);
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 20) = s1;
     c->r[17] = a;
     *W(sp + 16) = s0; *W(sp + 24) = ra;
@@ -898,7 +891,7 @@ SFA_FUNC(0882485C, fight_frame_a) {
         }
         call0(c, f_0880B6CC, 0x0882498Cu);
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (a, b): a wait of a's +16 frames: while it lasts both first fighters' +112 and +114 are held
@@ -908,8 +901,7 @@ SFA_FUNC(0882485C, fight_frame_a) {
 SFA_FUNC(088BE018, fight_wait_with_message) {
     gaddr a = ARG(0), b = ARG(1);
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 36) = s1;
     c->r[17] = a;
     *W(sp + 32) = s0;
@@ -932,7 +924,7 @@ SFA_FUNC(088BE018, fight_wait_with_message) {
         call(c, f_0880A6CC, 0x088BE088u);
         call2(c, a, b, f_088BE574, 0x088BE094u);
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x30;
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x30);
 }
 
 /* ---- a fighter's frame record set ---- */
@@ -1057,8 +1049,8 @@ static int32_t frame_row_height(gaddr f) {
    +135 set, else by their frame rows' heights, smallest first. The three live on the stack, where the
    swap works on them. */
 SFA_FUNC(0886D944, fighters_draw_order) {
-    c->r[29] -= 0x40;
-    gaddr sp = c->r[29], order = sp + 16;
+    gaddr sp = frame_alloc(c, 0x40);
+    gaddr order = sp + 16;
     *W(order) = ARG(0); *W(order + 4) = ARG(1); *W(order + 8) = ARG(2);
 #define SWAP(x, y) do { ARG(0) = order + (x); ARG(1) = order + (y); f_0886D860(c); } while (0)
     gaddr a = *W(order), b = *W(order + 4), d = *W(order + 8);
@@ -1080,7 +1072,7 @@ SFA_FUNC(0886D944, fighters_draw_order) {
     *W(DRAW_ORDER) = *W(order);
     *W(DRAW_ORDER + 4) = *W(order + 4);
     *W(DRAW_ORDER + 8) = *W(order + 8);
-    c->r[29] += 0x40;
+    frame_free(c, 0x40);
 }
 
 /* ---- the two fighters' drawing order ---- */
@@ -1089,8 +1081,8 @@ SFA_FUNC(0886D944, fighters_draw_order) {
    by their frame rows' heights (the larger behind). The two live on the stack, where the swap works
    on them. */
 SFA_FUNC(0886D764, fighters_order) {
-    c->r[29] -= 0x20;
-    gaddr order = c->r[29] + 16;
+    frame_alloc(c, 0x20);
+    gaddr order = frame_at(c, 16);
     *W(order) = fighter_at(0);
     *W(order + 4) = fighter_at(1);
     gaddr f1 = *W(order);
@@ -1103,7 +1095,7 @@ SFA_FUNC(0886D764, fighters_order) {
     *W(DRAW_ORDER) = *W(order);
     *W(DRAW_ORDER + 4) = *W(order + 4);
     ARG(0) = DRAW_ORDER;
-    c->r[29] += 0x20;
+    frame_free(c, 0x20);
 }
 
 
@@ -1494,9 +1486,9 @@ void f_08876894(Cpu *c);
 /* (fighter): +74 counts the frame down; at 0 the next record (+28) is +6 records on (ten bytes each),
    or with flag 0x40 +75 = 0xFF and it stays. */
 SFA_FUNC(088768F0, fighter_next_frame) {
-    gaddr f = ARG(0), s16 = c->r[16];
+    gaddr f = ARG(0), s16 = get_s(c, 0);
     c->r[29] -= 0x20;
-    c->r[16] = f;
+    set_s(c, 0, f);
     int32_t n = S8(f + 74) - 1;
     *B(f + 74) = (uint8_t)n;
     if ((int8_t)n == 0) {
@@ -1513,7 +1505,7 @@ SFA_FUNC(088768F0, fighter_next_frame) {
         }
     }
     c->r[29] += 0x20;
-    c->r[16] = s16;
+    set_s(c, 0, s16);
 }
 
 
@@ -1564,8 +1556,7 @@ void f_089F3430(Cpu *c);
 SFA_FUNC(0884A2D0, shortcut_buttons) {
     gaddr f = ARG(0);
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x40;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x40);
     *W(sp + 48) = s0; *W(sp + 52) = s1;
     uint32_t buttons = ARG(1) & 0xFFFF;
     c->r[17] = buttons;
@@ -1605,7 +1596,7 @@ SFA_FUNC(0884A2D0, shortcut_buttons) {
     ARG(0) = (buttons & 0xF) | out;
     *H(f + 752) = (uint16_t)ARG(0);
     *H(f + 764) = *H(f + 752);
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x40;
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x40);
 }
 
 
@@ -1649,8 +1640,7 @@ static void mark(Cpu *c, uint32_t value, int ask, uint32_t back) {
 SFA_FUNC(0884AB58, self_acting_marks) {
     gaddr a = ARG(0), f = ARG(1);
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], s3 = c->r[19], ra = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 16) = s0;
     c->r[16] = a;
     gaddr side = a + (ARG(3) & 0xFF);
@@ -1710,7 +1700,7 @@ SFA_FUNC(0884AB58, self_acting_marks) {
     }
     if (which == 1) mark(c, 1, S8(f + 127) == 0, 0x0884AD24u);
     else if (which == 2) mark(c, 2, S8(f + 127) == 0, 0x0884AD74u);
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; c->r[29] += 0x30;
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; frame_free(c, 0x30);
 }
 
 
@@ -1758,8 +1748,7 @@ SFA_FUNC(0884A4B4, practice_fighter_frame) {
     gaddr f = ARG(0), g = ARG(1);
     uint32_t sv[5], ra = c->r[31];
     for (int i = 0; i < 5; i++) sv[i] = c->r[16 + i];
-    c->r[29] -= 0x40;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x40);
     *W(sp + 32) = sv[0]; *W(sp + 40) = sv[2];
     c->r[16] = f;
     c->r[18] = PRACTICE;
@@ -1901,5 +1890,5 @@ SFA_FUNC(0884A4B4, practice_fighter_frame) {
     ARG(2) = g;
     call2(c, PRACTICE, f, f_088487E8, 0x0884AB38u);
     for (int i = 0; i < 5; i++) c->r[16 + i] = sv[i];
-    c->r[31] = ra; c->r[29] += 0x40;
+    c->r[31] = ra; frame_free(c, 0x40);
 }

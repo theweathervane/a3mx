@@ -509,19 +509,19 @@ void f_089F3224(Cpu *c); void f_089F339C(Cpu *c);
 
 /* (n): n bytes of memory, from the library's state. A 0x20 frame. */
 SFA_FUNC(089F339C, lib_malloc) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
+    uint32_t ra = return_address(c);
+    frame_alloc(c, 0x20);
     ARG(1) = ARG(0);
-    *W(c->r[29] + 16) = ra;
+    *W(frame_at(c, 16)) = ra;
     ARG(0) = *W(REENT);
     f_089F6CDC(c);
-    c->r[31] = ra; c->r[29] += 0x20;
+    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 
 
 /* Tail of memalign: the arena 0x08AD89D4. */
-SFA_FUNC(089F7B80, malloc_arena) { c->r[2] = 0x08AD89D4u; }
+SFA_FUNC(089F7B80, malloc_arena) { RETURN(0x08AD89D4u); }
 
 /* Tail of the malloc unlock: the pair at 0x08AD8A28 + 8 * (t4 < 0) returned in v0/v1, the 0x30
  * frame popped. */
@@ -530,7 +530,7 @@ SFA_FUNC(089F7F94, malloc_pair_return) {
     ARG(1) = 0x08AD8A28u;
     ARG(0) += ARG(1);
     c->r[3] = *W(ARG(0) + 4);
-    c->r[2] = *W(ARG(0));
+    RETURN(*W(ARG(0)));
     c->r[31] = *W(c->r[29] + 32);
     c->r[29] += 0x30;
 }
@@ -551,7 +551,7 @@ SFA_FUNC(089F7194, malloc_take_chunk) {
     *W(fd + 12) = bk;
     *W(bk + 8) = fd;
     t_call0(c, f_089F7C10, 0x089F71BCu);
-    c->r[2] = *W(c->r[29] + 20) + 8;
+    RETURN(*W(c->r[29] + 20) + 8);
     c->r[16] = *W(c->r[29] + 36);
     c->r[31] = *W(c->r[29] + 40);
     c->r[29] += 0x30;
@@ -563,7 +563,7 @@ SFA_FUNC(089F7684, malloc_trim_done) {
     *W(*W(c->r[17] + 8) + 4) = (c->r[19] - c->r[18]) | 1;
     *W(0x08AD89A4u) = *W(0x08AD89A4u) - c->r[18];
     call1(c, c->r[16], f_089F7C10, 0x089F76ACu);
-    c->r[2] = 1;
+    RETURN(1);
     for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
     c->r[31] = *W(c->r[29] + 36);
     c->r[29] += 0x30;
@@ -595,35 +595,34 @@ void f_089F351C(Cpu *c);
  * state keeps the category (+48) and name (+52); the full set returns the old name, else "C".
  * A 0x30 frame keeping s0..s5. */
 SFA_FUNC(089F7938, locale_set) {
-    c->r[29] -= 0x30;
-    uint32_t sp = c->r[29];
-    *W(sp + 20) = c->r[17];
-    *W(sp + 24) = c->r[18];
-    *W(sp + 28) = c->r[19];
-    c->r[19] = 2;
+    gaddr sp = frame_alloc(c, 0x30);
+    *W(sp + 20) = get_s(c, 1);
+    *W(sp + 24) = get_s(c, 2);
+    *W(sp + 28) = get_s(c, 3);
+    set_s(c, 3, 2);
     uint32_t st = ARG(0), cat = ARG(1), name = ARG(2);
-    c->r[18] = st; c->r[17] = cat;
-    *W(sp + 16) = c->r[16];
-    *W(sp + 32) = c->r[20];
-    *W(sp + 36) = c->r[21];
+    set_s(c, 2, st); set_s(c, 1, cat);
+    *W(sp + 16) = get_s(c, 0);
+    *W(sp + 32) = get_s(c, 4);
+    *W(sp + 36) = get_s(c, 5);
     *W(sp + 40) = c->r[31];
-    c->r[16] = name;
+    set_s(c, 0, name);
     const uint32_t cur = 0x08AD8A04u, old = 0x08AD8A0Cu, width = 0x08AD89D0u;
     if (name == 0) {
-        c->r[2] = cat != 2 ? 0x08A02D50u : cur;
+        RETURN(cat != 2 ? 0x08A02D50u : cur);
         goto out;
     }
-    c->r[21] = 0x08A02D50u;
+    set_s(c, 5, 0x08A02D50u);
     if (cat != 2) {
-        ARG(0) = name; ARG(1) = c->r[21]; call(c, f_089F34A4, 0x089F7984u);
+        ARG(0) = name; ARG(1) = get_s(c, 5); call(c, f_089F34A4, 0x089F7984u);
         ARG(1) = 0x08A00000u;
         if (RESULT != 0) {
             ARG(0) = name; ARG(1) = 0x08A02D4Cu; call(c, f_089F34A4, 0x089F7998u);
-            if (RESULT != 0) { c->r[2] = 0; goto out; }
+            if (RESULT != 0) { RETURN(0); goto out; }
         }
         ARG(0) = 0x08AE0000u;
         if (cat == 0) {
-            c->r[20] = cur;
+            set_s(c, 4, cur);
             ARG(0) = old; ARG(1) = cur; call(c, f_089F34D8, 0x089F79BCu);
             ARG(0) = cur; ARG(1) = name; call(c, f_089F34D8, 0x089F79C8u);
             ARG(0) = 1;
@@ -631,8 +630,8 @@ SFA_FUNC(089F7938, locale_set) {
             *W(width) = 1;
         }
     } else {
-        ARG(0) = name; ARG(1) = c->r[21]; call(c, f_089F34A4, 0x089F79E4u);
-        c->r[20] = 0x08A02D54u;
+        ARG(0) = name; ARG(1) = get_s(c, 5); call(c, f_089F34A4, 0x089F79E4u);
+        set_s(c, 4, 0x08A02D54u);
         int known = RESULT == 0;
         if (!known) {
             ARG(1) = 0x08A02D4Cu; ARG(0) = name; call(c, f_089F34A4, 0x089F7A00u);
@@ -644,38 +643,38 @@ SFA_FUNC(089F7938, locale_set) {
             static const uint32_t ra[4] = { 0x089F7A10u, 0x089F7A24u, 0x089F7A3Cu, 0x089F7A54u };
             for (int k = 0; k < 4 && !known; k++) {
                 ARG(0) = name; ARG(1) = more[k]; call(c, f_089F34A4, ra[k]);
-                if (k < 3) c->r[21] = c->r[20];
+                if (k < 3) set_s(c, 5, get_s(c, 4));
                 known = RESULT == 0;
             }
-            if (!known) { c->r[2] = 0; goto out; }
+            if (!known) { RETURN(0); goto out; }
         }
-        c->r[21] = c->r[20];
-        c->r[20] = cur;
+        set_s(c, 5, get_s(c, 4));
+        set_s(c, 4, cur);
         ARG(0) = old; ARG(1) = cur; f_089F34D8(c);
         ARG(0) = cur; ARG(1) = name; f_089F34D8(c);
-        c->r[20] = 8;
-        ARG(0) = name; ARG(1) = c->r[21]; f_089F34A4(c);
+        set_s(c, 4, 8);
+        ARG(0) = name; ARG(1) = get_s(c, 5); f_089F34A4(c);
         if (RESULT != 0) {
-            c->r[20] = 1;
+            set_s(c, 4, 1);
             ARG(0) = name; call(c, f_089F351C, 0x089F7AD4u);
             ARG(0) = RESULT < 2;
-            if (ARG(0) == 0) c->r[20] = c->r[19];
+            if (ARG(0) == 0) set_s(c, 4, get_s(c, 3));
         }
         ARG(0) = 0x08AE0000u;
-        *W(width) = c->r[20];
+        *W(width) = get_s(c, 4);
     }
     *W(st + 48) = cat;
     *W(st + 52) = name;
-    c->r[2] = cat != 2 ? 0x08A02D50u : old;
+    RETURN(cat != 2 ? 0x08A02D50u : old);
 out:
-    c->r[16] = *W(sp + 16);
-    c->r[17] = *W(sp + 20);
-    c->r[18] = *W(sp + 24);
-    c->r[19] = *W(sp + 28);
-    c->r[20] = *W(sp + 32);
-    c->r[21] = *W(sp + 36);
+    set_s(c, 0, *W(sp + 16));
+    set_s(c, 1, *W(sp + 20));
+    set_s(c, 2, *W(sp + 24));
+    set_s(c, 3, *W(sp + 28));
+    set_s(c, 4, *W(sp + 32));
+    set_s(c, 5, *W(sp + 36));
     c->r[31] = *W(sp + 40);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 
@@ -709,8 +708,7 @@ void f_089FB8CC(Cpu *c);
  * high word); from 52 x is already whole (inf / NaN return x + x). The result in v0 (lo) /
  * v1 (hi). A 0x30 frame keeping s0..s3. */
 SFA_FUNC(089F7C44, floor_d) {
-    c->r[29] -= 0x30;
-    uint32_t sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 4) = ARG(1);
     *W(sp) = ARG(0);
     *W(sp + 16) = c->r[16];
@@ -727,7 +725,7 @@ SFA_FUNC(089F7C44, floor_d) {
     ARG(2) = j0 < 20;
     *W(sp + 28) = c->r[19];
     *W(sp + 32) = c->r[31];
-    c->r[2] = ARG(0);
+    RETURN(ARG(0));
     const uint32_t huge = 0x08AD8A18u, zero = 0x08AD8A88u;
     /* huge + x > 0 */
 #undef INEXACT   /* the one above is the same steps written with ARG(n) */
@@ -774,7 +772,7 @@ SFA_FUNC(089F7C44, floor_d) {
             ARG(0) = RESULT;
         }
         c->r[3] = ARG(1);
-        c->r[2] = ARG(0);
+        RETURN(ARG(0));
         goto restore;
     }
     c->r[19] = 0xFFFFFFFFu >> (c->r[19] & 31);
@@ -802,7 +800,7 @@ store:
 store_lo:
     *W(sp + 8) = c->r[17];
     c->r[3] = *W(sp + 12);
-    c->r[2] = *W(sp + 8);
+    RETURN(*W(sp + 8));
     goto restore;
 whole:
     /* x is already whole: v0 / v1 still hold it. */
@@ -812,7 +810,7 @@ restore:
     c->r[18] = *W(sp + 24);
     c->r[19] = *W(sp + 28);
     c->r[31] = *W(sp + 32);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 
@@ -831,7 +829,7 @@ static void fmod_zero(Cpu *c) {
     ARG(1) = 0x08AD8A28u;
     ARG(0) += ARG(1);
     c->r[3] = *W(ARG(0) + 4);
-    c->r[2] = *W(ARG(0));
+    RETURN(*W(ARG(0)));
 }
 
 static void fmod_run(Cpu *c, int entry) {
@@ -858,7 +856,7 @@ static void fmod_run(Cpu *c, int entry) {
     c->r[3] = ARG(1);
     c->r[15] = c->r[14] | c->r[11];
     c->r[9] = ARG(3);
-    c->r[2] = ARG(0);
+    RETURN(ARG(0));
     *W(c->r[29] + 32) = c->r[31];
     c->r[8] = ARG(2);
     /* y 0, x not finite, or y NaN: (x * y) / (x * y) */
@@ -1005,7 +1003,7 @@ align:
             c->r[14] = (c->r[14] & c->r[8]) | ARG(0);
             c->r[8] = c->r[10] < c->r[11];
             c->r[9] = c->r[13] - c->r[14];
-            c->r[2] = c->r[10] - c->r[11];
+            RETURN(c->r[10] - c->r[11]);
         } else {
             c->r[8] -= ARG(1);
             c->r[9] = (int32_t)c->r[8] < 32;
@@ -1019,14 +1017,14 @@ align:
                 c->r[11] <<= c->r[8] & 31;
                 c->r[8] = c->r[10] < c->r[11];
                 c->r[9] = c->r[13] - c->r[14];
-                c->r[2] = c->r[10] - c->r[11];
+                RETURN(c->r[10] - c->r[11]);
             } else {
                 c->r[14] = c->r[8] - 32;
                 c->r[14] = c->r[11] << (c->r[14] & 31);
                 c->r[11] = 0;
                 c->r[8] = 0;
                 c->r[9] = c->r[13] - c->r[14];
-                c->r[2] = c->r[10];
+                RETURN(c->r[10]);
             }
         }
     }
@@ -1063,7 +1061,7 @@ align:
         c->r[8] = c->r[10] < c->r[11];
         c->r[3] = ARG(2) - 1;
         c->r[9] = c->r[13] - c->r[14];
-        c->r[2] = c->r[10] - c->r[11];
+        RETURN(c->r[10] - c->r[11]);
         c->r[15] = ARG(2);
         ARG(2) = c->r[3];
         if (c->r[15] == 0) break;
@@ -1105,7 +1103,7 @@ last:
         *W(c->r[29] + 20) = ARG(0);
         *W(c->r[29] + 16) = c->r[10];
         c->r[3] = *W(c->r[29] + 20);
-        c->r[2] = *W(c->r[29] + 16);
+        RETURN(*W(c->r[29] + 16));
         goto out;
     }
     /* a subnormal result: shifted down by -1022 - iy */
@@ -1138,7 +1136,7 @@ last:
     *W(c->r[29] + 28) = c->r[13];
     *W(c->r[29] + 24) = c->r[10];
     c->r[3] = *W(c->r[29] + 28);
-    c->r[2] = *W(c->r[29] + 24);
+    RETURN(*W(c->r[29] + 24));
     goto out;
 invalid:
     ARG(1) = c->r[3]; ARG(3) = c->r[9]; ARG(0) = RESULT; ARG(2) = c->r[8];
@@ -1318,7 +1316,7 @@ SFA_FUNC(089F8308, lib_log) {
             /* f == 0: k * ln2 (0 for k 0) */
             if (c->r[18] == 0) {
                 c->r[3] = c->r[17];
-                c->r[2] = c->r[16];
+                RETURN(c->r[16]);
                 log_out(c);
                 return;
             }

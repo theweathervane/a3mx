@@ -597,7 +597,7 @@ SFA_FUNC(08817950, demo_screen_setup) {
 /* (i, a signed byte): the signed byte i of the table at 0x09523C70. */
 SFA_FUNC(088179FC, table_3c70_byte) {
     ARG(0) = 0x09523C70u + (uint32_t)(int32_t)(int8_t)ARG(0);
-    c->r[2] = (uint32_t)S8(ARG(0));
+    RETURN((uint32_t)S8(ARG(0)));
 }
 
 /* (obj): with its +7 clear, +4 = 0x13 and +2 = 6; otherwise +2 = 2 and +9 = -1. */

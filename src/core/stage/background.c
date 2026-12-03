@@ -612,8 +612,8 @@ SFA_FUNC(08819144, screen_vs_backdrop_draw) {
    palette 0) at depth column 7, from a quad list on its own stack ---- */
 SFA_FUNC(0881CFD0, screen_backdrop_picture) {
     int32_t x = (int16_t)ARG(0), y = (int16_t)ARG(1);
-    c->r[29] -= 0x60;
-    gaddr sp = c->r[29], d = sp + 16, xy = sp + 0x20, col = sp + 0x30, uv = sp + 0x40;
+    gaddr sp = frame_alloc(c, 0x60);
+    gaddr d = sp + 16, xy = sp + 0x20, col = sp + 0x30, uv = sp + 0x40;
     *W(d) = xy; *W(d + 4) = col; *W(d + 8) = uv; *W(d + 12) = 4;
     for (int i = 0; i < 4; i++) *W(col + 4u * (uint32_t)i) = 0xFFFFFFFFu;
     static const uint16_t UV[8] = { 0, 0xC0, 0xA0, 0xC0, 0xA0, 0xE0, 0, 0xE0 };
@@ -635,7 +635,7 @@ SFA_FUNC(0881CFD0, screen_backdrop_picture) {
     set_float_arg(c, (float)depth);
     ARG(0) = d; ARG(1) = 4; ARG(2) = 0x80000060u; c->r[31] = 0x0881D194;
     f_089E1618(c);
-    c->r[29] += 0x60;
+    frame_free(c, 0x60);
 }
 
 

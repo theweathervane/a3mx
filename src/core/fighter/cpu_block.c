@@ -132,7 +132,7 @@ SFA_FUNC(08876D3C, foe_near_check) {
             ARG(0) = (int32_t)c->r[18] < 4;
         }
     }
-    c->r[2] = hit ? c->r[17] : 0;
+    RETURN(hit ? c->r[17] : 0);
     c->r[16] = *W(c->r[29] + 16);
     c->r[17] = *W(c->r[29] + 20);
     c->r[18] = *W(c->r[29] + 24);

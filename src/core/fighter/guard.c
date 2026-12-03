@@ -11,6 +11,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "frames.h"
 #include "../guest_mem.h"
 
 void f_08864044(Cpu *c); void f_08863F80(Cpu *c); void f_0885CD4C(Cpu *c); void f_08862C48(Cpu *c);
@@ -505,11 +506,11 @@ static void land_from_hit(Cpu *c, gaddr o, const uint32_t back[6]) {
    A frame keeping s0, s1 (the opponent). */
 SFA_FUNC(0885DB78, hit_fall_land) {
     gaddr o = ARG(0);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = s0; c->r[16] = o;
-    *W(c->r[29] + 20) = s1; *W(c->r[29] + 24) = ra;
-    gaddr p = *W(o + 92); c->r[17] = p;
+    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
+    frame_alloc(c, 0x20);
+    *W(frame_at(c, 16)) = s0; set_s(c, 0, o);
+    *W(frame_at(c, 20)) = s1; *W(frame_at(c, 24)) = ra;
+    gaddr p = *W(o + 92); set_s(c, 1, p);
     ARG(0) = o; f_08866A84(c);
     if (RESULT != 0) { ARG(0) = o; f_08866D4C(c); }
     else {
@@ -521,18 +522,18 @@ SFA_FUNC(0885DB78, hit_fall_land) {
             land_from_hit(c, o, b);
         }
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (fighter): 0x08862004 and, falling on landing, the common landing from a hit; in the air ticked
    (unless the opponent's +251 while rising). A frame keeping s0, s1 (the opponent). */
 SFA_FUNC(0885E6B0, hit_fall_land_b) {
     gaddr o = ARG(0);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = s0; c->r[16] = o;
-    *W(c->r[29] + 20) = s1; *W(c->r[29] + 24) = ra;
-    gaddr p = *W(o + 92); c->r[17] = p;
+    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
+    frame_alloc(c, 0x20);
+    *W(frame_at(c, 16)) = s0; set_s(c, 0, o);
+    *W(frame_at(c, 20)) = s1; *W(frame_at(c, 24)) = ra;
+    gaddr p = *W(o + 92); set_s(c, 1, p);
     ARG(0) = o; f_08862004(c);
     if (RESULT == 0) {
         if (S8(p + 251) == 0 || (int32_t)*W(o + 100) < 0) { ARG(0) = o; f_08861848(c); }
@@ -540,5 +541,5 @@ SFA_FUNC(0885E6B0, hit_fall_land_b) {
         static const uint32_t b[6] = { 0x0885E77Cu, 0x0885E784u, 0x0885E78Cu, 0x0885E79Cu, 0x0885E7ACu, 0x0885E7C4u };
         land_from_hit(c, o, b);
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
 }

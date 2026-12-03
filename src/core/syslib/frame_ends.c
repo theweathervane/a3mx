@@ -17,7 +17,7 @@ SFA_FUNC(089E6CA4, tail_e6ca4) {
     c->r[18] = *W(sp + 24);
     c->r[17] = *W(sp + 20);
     c->r[16] = *W(sp + 16);
-    c->r[2] = c->r[3];
+    RETURN(c->r[3]);
     c->r[29] += 0x30;
 }
 
@@ -58,7 +58,7 @@ SFA_FUNC(089ECEF0, tail_ecef0) {
 SFA_FUNC(089EA740, tail_ea740) {
     gaddr sp = c->r[29];
     (void)sp;
-    c->r[2] = c->r[3];
+    RETURN(c->r[3]);
     c->r[29] += 0x10;
 }
 
@@ -70,7 +70,7 @@ SFA_FUNC(089EAC54, tail_eac54) {
     c->r[18] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = c->r[3];
+    RETURN(c->r[3]);
     c->r[29] += 0x20;
 }
 
@@ -79,7 +79,7 @@ SFA_FUNC(089ED33C, tail_ed33c) {
     gaddr sp = c->r[29];
     c->r[31] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = c->r[3];
+    RETURN(c->r[3]);
     c->r[29] += 0x10;
 }
 
@@ -88,7 +88,7 @@ SFA_FUNC(089EDA4C, tail_eda4c) {
     gaddr sp = c->r[29];
     c->r[31] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = ARG(1);
+    RETURN(ARG(1));
     c->r[29] += 0x10;
 }
 
@@ -96,7 +96,7 @@ SFA_FUNC(089EDA4C, tail_eda4c) {
 SFA_FUNC(089EDE3C, tail_ede3c) {
     gaddr sp = c->r[29];
     c->r[31] = *W(sp);
-    c->r[2] = ARG(3);
+    RETURN(ARG(3));
     c->r[29] += 0x10;
 }
 
@@ -105,7 +105,7 @@ SFA_FUNC(089EEF3C, tail_eef3c) {
     gaddr sp = c->r[29];
     c->r[17] = *W(sp + 20);
     c->r[16] = *W(sp + 16);
-    c->r[2] = ARG(2);
+    RETURN(ARG(2));
     c->r[29] += 0x20;
 }
 
@@ -113,7 +113,7 @@ SFA_FUNC(089EEF3C, tail_eef3c) {
 SFA_FUNC(089EF08C, tail_ef08c) {
     gaddr sp = c->r[29];
     (void)sp;
-    c->r[2] = ARG(3);
+    RETURN(ARG(3));
     c->r[29] += 0x20;
 }
 
@@ -121,7 +121,7 @@ SFA_FUNC(089EF08C, tail_ef08c) {
 SFA_FUNC(089EF110, tail_ef110) {
     gaddr sp = c->r[29];
     (void)sp;
-    c->r[2] = ARG(3);
+    RETURN(ARG(3));
     c->r[29] += 0x20;
 }
 
@@ -129,7 +129,7 @@ SFA_FUNC(089EF110, tail_ef110) {
 SFA_FUNC(089EF194, tail_ef194) {
     gaddr sp = c->r[29];
     (void)sp;
-    c->r[2] = ARG(3);
+    RETURN(ARG(3));
     c->r[29] += 0x20;
 }
 
@@ -140,7 +140,7 @@ SFA_FUNC(089EF2B0, tail_ef2b0) {
     c->r[18] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = ARG(2);
+    RETURN(ARG(2));
     c->r[29] += 0x10;
 }
 
@@ -150,7 +150,7 @@ SFA_FUNC(089F0248, tail_f0248) {
     c->r[31] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = 0;
+    RETURN(0);
     c->r[29] += 0x10;
 }
 
@@ -162,7 +162,7 @@ SFA_FUNC(089F06CC, tail_f06cc) {
     c->r[18] = *W(sp + 24);
     c->r[17] = *W(sp + 20);
     c->r[16] = *W(sp + 16);
-    c->r[2] = 0;
+    RETURN(0);
     c->r[29] += 0x30;
 }
 
@@ -172,7 +172,7 @@ SFA_FUNC(089F1670, tail_f1670) {
     c->r[31] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = ARG(1);
+    RETURN(ARG(1));
     c->r[29] += 0x10;
 }
 
@@ -181,7 +181,7 @@ SFA_FUNC(089F1898, tail_f1898) {
     gaddr sp = c->r[29];
     c->r[31] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = ARG(2);
+    RETURN(ARG(2));
     c->r[29] += 0x10;
 }
 
@@ -190,7 +190,7 @@ SFA_FUNC(089F1CE0, tail_f1ce0) {
     gaddr sp = c->r[29];
     ARG(1) = 0;
     c->r[31] = *W(sp);
-    c->r[2] = 0;
+    RETURN(0);
     c->r[29] += 0x10;
 }
 
@@ -198,7 +198,7 @@ SFA_FUNC(089F1CE0, tail_f1ce0) {
 SFA_FUNC(089F1F48, tail_f1f48) {
     gaddr sp = c->r[29];
     c->r[31] = *W(sp);
-    c->r[2] = ARG(2);
+    RETURN(ARG(2));
     c->r[29] += 0x10;
 }
 
@@ -213,7 +213,7 @@ SFA_FUNC(089FB958, tail_fb958) {
 SFA_FUNC(089FBA78, tail_fba78) {
     gaddr sp = c->r[29];
     c->r[31] = *W(sp + 48);
-    c->r[2] = ARG(1);
+    RETURN(ARG(1));
     c->r[29] += 0x40;
 }
 
@@ -230,12 +230,12 @@ SFA_FUNC(089E3E78, save_status_fetch) {
 
 /* 0. */
 SFA_FUNC(089E4034, zero_e4034) {
-    c->r[2] = 0;
+    RETURN(0);
 }
 
 /* 0. */
 SFA_FUNC(089E403C, zero_e403c) {
-    c->r[2] = 0;
+    RETURN(0);
 }
 
 /* (v): the byte at 0x08E65C65. */
@@ -279,13 +279,13 @@ SFA_FUNC(089E7064, tail_intr_resume) {
     c->r[31] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = ARG(1);
+    RETURN(ARG(1));
     c->r[29] += 0x10;
 }
 
 /* (v): the low 24 bits of v go to +72 of the record the word at 0x08E69348 points at. */
 SFA_FUNC(089E8290, record_72_set_24) {
-    c->r[2] = 0x08E70000u;
+    RETURN(0x08E70000u);
     ARG(2) = *W(0x08E69348u);
     ARG(3) = 0x00FF0000u;
     ARG(1) = 0x00FFFFFFu;
@@ -320,7 +320,7 @@ SFA_FUNC(089EAB00, word_8e69c38_flip) {
 /* (a, b, d): the words at 0x08E71C48, 0x08E71C54 and 0x08E71C58. */
 SFA_FUNC(089EAB14, three_words_1c48) {
     *W(0x08E71C48u) = ARG(0);
-    c->r[2] = 0x08E70000u;
+    RETURN(0x08E70000u);
     c->r[3] = 0x08E70000u;
     *W(0x08E71C54u) = ARG(1);
     *W(0x08E71C58u) = ARG(2);
@@ -329,14 +329,14 @@ SFA_FUNC(089EAB14, three_words_1c48) {
 /* (.., b, d): the words at 0x08E71C4C and 0x08E71C50. */
 SFA_FUNC(089EAB30, two_words_1c4c) {
     c->r[3] = 0x08E70000u;
-    c->r[2] = 0x08E70000u;
+    RETURN(0x08E70000u);
     *W(0x08E71C4Cu) = ARG(1);
     *W(0x08E71C50u) = ARG(2);
 }
 
 /* r7. */
 SFA_FUNC(089ED51C, tail_return_r7) {
-    c->r[2] = ARG(3);
+    RETURN(ARG(3));
 }
 
 /* (i, v): the i-th word of the table at 0x08E74084. */

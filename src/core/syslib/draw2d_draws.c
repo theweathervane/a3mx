@@ -231,18 +231,18 @@ static void state_on(Cpu *c, uint32_t s) { ARG(0) = s; f_089E7E34(c); }
 static void state_off(Cpu *c, uint32_t s) { ARG(0) = s; f_089E7E8C(c); }
 
 /* The blend the plain things are drawn with: (0, 2, 3, 0, 0). */
-static void blend_plain(Cpu *c) { ARG(0) = 0; ARG(1) = 2; ARG(2) = 3; ARG(3) = 0; c->r[8] = 0; f_089E8C8C(c); }
+static void blend_plain(Cpu *c) { ARG(0) = 0; ARG(1) = 2; ARG(2) = 3; ARG(3) = 0; ARG(4) = 0; f_089E8C8C(c); }
 
 /* A record's blend by its +26: 0 plain, 1 (0, 0xA, 0xA, -1, -1). */
 static void blend_by(Cpu *c, gaddr rec) {
     uint32_t blend = *B(rec + 26);
     if (blend == 0) blend_plain(c);
-    else if (blend == 1) { ARG(0) = 0; ARG(1) = 0xA; ARG(2) = 0xA; ARG(3) = 0xFFFFFFFFu; c->r[8] = 0xFFFFFFFFu; f_089E8C8C(c); }
+    else if (blend == 1) { ARG(0) = 0; ARG(1) = 0xA; ARG(2) = 0xA; ARG(3) = 0xFFFFFFFFu; ARG(4) = 0xFFFFFFFFu; f_089E8C8C(c); }
 }
 
 /* `count` vertices drawn as `kind` with the vertex type given. */
 static void draw_vertices(Cpu *c, uint32_t kind, uint32_t type, uint32_t count, gaddr v) {
-    ARG(0) = kind; ARG(1) = type; ARG(2) = count; ARG(3) = 0; c->r[8] = v; f_089E8010(c);
+    ARG(0) = kind; ARG(1) = type; ARG(2) = count; ARG(3) = 0; ARG(4) = v; f_089E8010(c);
 }
 
 /* A colour with its red and blue changed over. */
@@ -253,7 +253,7 @@ static uint32_t turned(uint32_t colour) {
 /* A record's texture (+8, its size at +20 / +22) and format (+24); for formats 0 and 1 its palette
    (+4, starting by +25) is sent when it is not the one last sent. */
 static void record_texture(Cpu *c, gaddr rec) {
-    ARG(0) = 0; ARG(1) = *H(rec + 20); ARG(2) = *H(rec + 22); ARG(3) = *H(rec + 20); c->r[8] = *W(rec + 8); f_089E8914(c);
+    ARG(0) = 0; ARG(1) = *H(rec + 20); ARG(2) = *H(rec + 22); ARG(3) = *H(rec + 20); ARG(4) = *W(rec + 8); f_089E8914(c);
     ARG(0) = *W(FORMATS + ((uint32_t)*B(rec + 24) << 2)); ARG(1) = 0; ARG(2) = 0; ARG(3) = 0; f_089E8740(c);
     uint32_t format = *B(rec + 24);
     if (format >= 2 || (*B(PALETTE_SENT_FORMAT) == format && *W(PALETTE_SENT) == *W(rec + 4))) return;
@@ -333,7 +333,7 @@ SFA_FUNC(089E4668, screen_draw) {
     ARG(0) = 0; ARG(1) = 0; f_089E87A8(c);
     ARG(0) = 7; ARG(1) = 1; f_089E877C(c);
     ARG(0) = 1; ARG(1) = 0; ARG(2) = 0; ARG(3) = 0; f_089E8740(c);
-    ARG(0) = 0; ARG(1) = 0x200; ARG(2) = 0x100; ARG(3) = 0x200; c->r[8] = *W(SCREEN_PICTURE); f_089E8914(c);
+    ARG(0) = 0; ARG(1) = 0x200; ARG(2) = 0x100; ARG(3) = 0x200; ARG(4) = *W(SCREEN_PICTURE); f_089E8914(c);
     state_on(c, 9);
     state_off(c, 4);
     blend_plain(c);
@@ -379,19 +379,18 @@ void f_089E4408(Cpu *c); void f_089E8EE8(Cpu *c); void f_089EEC08(Cpu *c); void 
 SFA_FUNC(089E4408, frame_list_run) {
     uint32_t sv[8];
     for (int i = 0; i < 7; i++) sv[i] = c->r[16 + i];
-    sv[7] = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    sv[7] = return_address(c);
+    gaddr sp = frame_alloc(c, 0x30);
     for (int i = 0; i < 7; i++) *W(sp + 16 + 4 * (uint32_t)i) = sv[i];
     *W(sp + 44) = sv[7];
     f_089E43FC(c);
-    c->r[16] = 0x08AD7EC4u; c->r[17] = 0x08E60000u; c->r[20] = 0x08E55C40u; c->r[21] = 0x08E60000u;
+    set_s(c, 0, 0x08AD7EC4u); set_s(c, 1, 0x08E60000u); set_s(c, 4, 0x08E55C40u); set_s(c, 5, 0x08E60000u);
     int32_t count = *H(0x08E65C42u);
     for (uint32_t layer = 0; layer < 24; layer++) {
-        c->r[22] = layer;
+        set_s(c, 6, layer);
         gaddr e = ((uint32_t)*B(0x08E65C64u) << 15) + 0x08E55C40u;
         for (uint32_t i = 0; (int32_t)i < count; i = (i + 1) & 0xFFFF, e += 8) {
-            c->r[18] = i; c->r[19] = e;
+            set_s(c, 2, i); set_s(c, 3, e);
             if (*H(e + 6) == layer) {
                 uint32_t fn = *W(0x08AD7EC4u + ((uint32_t)*H(e + 4) << 2));
                 ARG(2) = fn;
@@ -402,7 +401,7 @@ SFA_FUNC(089E4408, frame_list_run) {
         }
     }
     for (int i = 0; i < 7; i++) c->r[16 + i] = sv[i];
-    c->r[31] = sv[7]; c->r[29] += 0x30;
+    set_return_address(c, sv[7]); frame_free(c, 0x30);
 }
 
 
@@ -530,7 +529,7 @@ SFA_FUNC(089E11E4, free_held_texture) {
     frame_ra_in(c);
     ARG(0) = *W(ARG(0));
     call(c, f_089E06BC, 0x089E11F4u);
-    c->r[2] = 0;
+    RETURN(0);
     frame_out(c);
 }
 
@@ -667,11 +666,11 @@ void f_089E8BC0(Cpu *c);
    the screen's own drawing. The list is finished, and its size as a part of 0x18000 bytes, out
    of 240, is kept at 0x08E67160. A 0x20 frame. */
 SFA_FUNC(089E47C4, frame_draw) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
+    uint32_t ra = return_address(c);
+    frame_alloc(c, 0x20);
     ARG(1) = *W(0x08E65C48u);
     *H(0x08E65C42u) = *H(0x08E65C40u);
-    *W(c->r[29] + 16) = ra;
+    *W(frame_at(c, 16)) = ra;
     ARG(0) = 0; ARG(2) = 4; f_089E6CEC(c);
     ARG(0) = 0; f_089E7E34(c);
     ARG(0) = 2; f_089E7E34(c);
@@ -692,7 +691,7 @@ SFA_FUNC(089E47C4, frame_draw) {
     DIVU(c, ARG(0), ARG(1));
 
     *H(0x08E67160u) = (uint16_t)c->lo;
-    c->r[31] = ra; c->r[29] += 0x20;
+    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 

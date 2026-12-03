@@ -233,41 +233,41 @@ void f_088679BC(Cpu *c);
  * facing (+11), and goes to step 1, 9, 3, 0 when bits 4..9 of its +760 are 0x110 or 0x088679BC answers
  * 1, else to step 1, 9, 3, 1 (s0..s4 kept, 0x30 frame). */
 SFA_FUNC(08862210, partner_step_1_9_by_79bc) {
-    c->r[29] -= 0x30;
+    frame_alloc(c, 0x30);
     ARG(1) = *W(ARG(0) + 1168);
-    *W(c->r[29] + 32) = c->r[20];
-    c->r[20] = 1;
-    *W(c->r[29] + 28) = c->r[19];
-    c->r[19] = 1;
+    frame_keep_s(c, 32, 4);
+    gaddr s4 = set_s(c, 4, 1);
+    frame_keep_s(c, 28, 3);
+    set_s(c, 3, 1);
     *B(ARG(1) + 270) = 1;
-    *W(c->r[29] + 24) = c->r[18];
-    c->r[18] = 9;
+    frame_keep_s(c, 24, 2);
+    set_s(c, 2, 9);
     *B(ARG(1) + 4) = 1;
     *B(ARG(1) + 5) = 9;
     *B(ARG(1) + 6) = 0;
     *B(ARG(1) + 7) = 0;
     ARG(2) = *H(ARG(0) + 760);
     ARG(1) = *B(ARG(1) + 11);
-    *W(c->r[29] + 20) = c->r[17];
+    frame_keep_s(c, 20, 1);
     *B(ARG(0) + 11) = (uint8_t)ARG(1);
     ARG(2) &= 0x3F0;
     ARG(1) = 0x110;
-    c->r[17] = 3;
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 36) = c->r[31];
-    c->r[16] = ARG(0);
+    set_s(c, 1, 3);
+    frame_keep_s(c, 16, 0);
+    frame_keep_ra(c, 36);
+    gaddr s0 = set_s(c, 0, ARG(0));
     int last = 1;
     if (ARG(2) != ARG(1)) {
-        ARG(0) = c->r[16]; call(c, f_088679BC, 0x08862278u);
-        last = RESULT == c->r[20];
+        ARG(0) = s0; call(c, f_088679BC, 0x08862278u);
+        last = RESULT == s4;
     }
-    *B(c->r[16] + 4) = 1;
-    *B(c->r[16] + 5) = 9;
-    *B(c->r[16] + 6) = 3;
-    *B(c->r[16] + 7) = last ? 0 : 1;
-    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
-    c->r[31] = *W(c->r[29] + 36);
-    c->r[29] += 0x30;
+    *B(s0 + 4) = 1;
+    *B(s0 + 5) = 9;
+    *B(s0 + 6) = 3;
+    *B(s0 + 7) = last ? 0 : 1;
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(frame_at(c, 16) + 4 * k);
+    frame_take_ra(c, 36);
+    frame_free(c, 0x30);
 }
 
 

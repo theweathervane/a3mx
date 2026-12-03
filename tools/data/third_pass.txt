@@ -1,5 +1,5 @@
 # The third readability pass: the routines still register-level after the second pass (0.275.0).
-# address file name [keep: stays register-level by nature; keep tail = the end of another routine, closing a frame it did not open; keep head = the start of one, opening a frame another piece closes]. tools/progress.py counts how many of them now read without register code.
+# address file name [keep: stays register-level by nature; keep tail = the end of another routine, closing a frame it did not open; keep head = the start of one, opening a frame another piece closes; keep piece = a middle piece with no frame of its own, entered with registers the code before it set]. tools/progress.py counts how many of them now read without register code.
 0891841C fighter/arrivals.c count_82_mark_side_by_78
 08918AA4 fighter/arrivals.c step_3_3a50_by_540_1674_by_78
 08918348 fighter/arrivals.c step_by_level_42f8_163c
@@ -13,10 +13,10 @@
 08872794 fighter/buttons.c flags_by_slots_90_tail keep tail
 0882BD74 fighter/buttons.c score_record
 0886A66C fighter/buttons.c throw_any_state
-0882BB68 fighter/buttons.c pads_pressed
+0882BB68 fighter/buttons.c pads_pressed keep piece
 0886A2F4 fighter/buttons.c pick_opponent_team
-0886A540 fighter/buttons.c air_throw
-0886A6D4 fighter/buttons.c throw_check
+0886A540 fighter/buttons.c air_throw keep piece
+0886A6D4 fighter/buttons.c throw_check keep piece
 08869B70 fighter/buttons.c fighter_press_count
 0885EACC fighter/cancels.c fighter_routine_by_cpu
 0890E03C fighter/character_setups.c step_up_60_turn_then_6163c
@@ -408,9 +408,9 @@
 08865DDC fighter/fighter_frame.c fighter_timers
 08859964 fighter/fighter_frame.c fighter_running
 08858E80 fighter/fighter_frame.c fighters_frame
-088BE574 fighter/fighter_frame.c fight_frame_b
-0882485C fighter/fighter_frame.c fight_frame_a
-088BE018 fighter/fighter_frame.c fight_wait_with_message
+088BE574 fighter/fighter_frame.c fight_frame_b keep piece
+0882485C fighter/fighter_frame.c fight_frame_a keep piece
+088BE018 fighter/fighter_frame.c fight_wait_with_message keep piece
 0886D944 fighter/fighter_frame.c fighters_draw_order
 0886D764 fighter/fighter_frame.c fighters_order
 0886D8D0 fighter/fighter_frame.c tail_d944_three keep tail
@@ -422,8 +422,8 @@
 0884A674 fighter/fighter_frame.c round_intro_tail keep tail
 0884A988 fighter/fighter_frame.c demo_pad_tail keep tail
 088768F0 fighter/fighter_frame.c fighter_next_frame
-0884A2D0 fighter/fighter_frame.c shortcut_buttons
-0884AB58 fighter/fighter_frame.c self_acting_marks
+0884A2D0 fighter/fighter_frame.c shortcut_buttons keep piece
+0884AB58 fighter/fighter_frame.c self_acting_marks keep piece
 0884A4B4 fighter/fighter_frame.c practice_fighter_frame
 0885BA48 fighter/free_steps.c idle_checks_3b40_1d5c
 0885BD70 fighter/free_steps.c idle_air_checks_3b40_1d5c
@@ -447,7 +447,7 @@
 08870F10 fighter/hit.c grab_check_644c
 08870FA4 fighter/hit.c grab_check_616c
 08871358 fighter/hit_check.c take_hit
-0882A47C fighter/hit_check.c tail_bits_by_112
+0882A47C fighter/hit_check.c tail_bits_by_112 keep piece
 08875870 fighter/hit_check.c tail_set_117_four_calls keep tail
 0886B880 fighter/hit_check.c by_373_7258_or_760_1848_twice
 0886B954 fighter/hit_check.c hold_struggle
@@ -1553,7 +1553,7 @@
 0894A394 fighter/move_ticks.c slide_kick_steps
 0894BED0 fighter/move_ticks.c hop_arc_pick
 089BF528 fighter/move_ticks.c step_moves_tail
-089B493C fighter/move_ticks.c hop_rows_tail
+089B493C fighter/move_ticks.c hop_rows_tail keep piece
 0892D7C4 fighter/move_ticks.c flag696_then_d7f4
 0893FF88 fighter/move_ticks.c step_on_timer_b4
 0892DFDC fighter/move_ticks.c mask_then_move16
@@ -1711,7 +1711,7 @@
 08862210 fighter/partners.c partner_step_1_9_by_79bc
 08824DA8 fighter/partners.c side_pick_char keep tail
 08824C2C fighter/partners.c side_flag_select
-088D41B0 fighter/partners.c link_loop_b
+088D41B0 fighter/partners.c link_loop_b keep piece
 08828378 fighter/round_setup.c win_marks_fill
 08829788 fighter/round_setup.c round_setup
 0882E920 fighter/round_setup.c list_of_pairs
@@ -1768,7 +1768,7 @@
 0894DAD8 fighter/special_steps.c leap_kick_pick
 0894DFA0 fighter/special_steps.c catch_throw_steps
 0894E23C fighter/special_steps.c hold_effect_steps
-0894E548 fighter/special_steps.c fighter_parts_set_11_13
+0894E548 fighter/special_steps.c fighter_parts_set_11_13 keep piece
 088F333C fighter/specials.c fighter_free_251_or_not_542
 0893DC44 fighter/specials.c fighter_ready_u48_536
 0894CC08 fighter/specials.c by_696
@@ -1829,41 +1829,41 @@
 089749D0 fighter/specials.c slide_brake_23
 08974BB8 fighter/specials.c grab_start
 0886EDA8 fighter/state.c fighter_run_move
-08877564 fighter/state.c fighter_run_script
+08877564 fighter/state.c fighter_run_script keep piece
 088632C4 fighter/state.c fighters_both_in_step_6
-08877258 fighter/state.c fighter_chance_by_level
+08877258 fighter/state.c fighter_chance_by_level keep piece
 08879FC4 fighter/state.c script_set_544_above_level
 0887B1B8 fighter/state.c fighter_pick_script
 0887C25C fighter/state.c fighter_pick_script_at_random
 088771DC fighter/state.c fighter_cpu_acts
-0887B48C fighter/state.c fighter_cpu_set_wait
+0887B48C fighter/state.c fighter_cpu_set_wait keep piece
 0887A350 fighter/state.c fighter_restart_script
-08877BC4 fighter/state.c fighter_cpu_wait_then_read
+08877BC4 fighter/state.c fighter_cpu_wait_then_read keep piece
 0887BAD8 fighter/state.c fighter_asks_of_opponent
-08878B30 fighter/state.c fighter_script_if_random
-08878EEC fighter/state.c fighter_script_if_layout
+08878B30 fighter/state.c fighter_script_if_random keep piece
+08878EEC fighter/state.c fighter_script_if_layout keep piece
 08879E10 fighter/state.c fighter_script_call_random
 0887A188 fighter/state.c fighter_start_random_script
-08862DF8 fighter/state.c fighter_keep_on_screen
+08862DF8 fighter/state.c fighter_keep_on_screen keep piece
 08876A0C fighter/state.c fighter_asks_08876A0C
 08876AA8 fighter/state.c fighter_ask_by_492
-08877A38 fighter/state.c fighter_cpu_wait_or_read
+08877A38 fighter/state.c fighter_cpu_wait_or_read keep piece
 088774A8 fighter/state.c fighter_script_step
 08863A50 fighter/state.c fighter_keep_button
-08879E58 fighter/state.c fighter_script_maybe_call_random
+08879E58 fighter/state.c fighter_script_maybe_call_random keep piece
 088639CC fighter/state.c fighter_start_routine_1_5
 0886DB2C fighter/state.c fighter_attack_starts_1_5
-0887A1D8 fighter/state.c fighter_script_restart
-0885E9A4 fighter/state.c fighter_cpu_chance_by_character
+0887A1D8 fighter/state.c fighter_script_restart keep piece
+0885E9A4 fighter/state.c fighter_cpu_chance_by_character keep piece
 08863850 fighter/state.c fighter_jittered_copy_by_117
 088597F0 fighter/state.c fighter_character_values
-0887B308 fighter/state.c fighter_pick_script_by_opponent
-0887B6B8 fighter/state.c fighter_cpu_may_chance
+0887B308 fighter/state.c fighter_pick_script_by_opponent keep piece
+0887B6B8 fighter/state.c fighter_cpu_may_chance keep piece
 08858D54 fighter/state.c fighter_held_history
 0886BE50 fighter/state.c fighter_button_attack
-08878798 fighter/state.c fighter_script_routine_1_5
-08864BC8 fighter/state.c fighter_start_place
-088711F0 fighter/state.c fighter_start
+08878798 fighter/state.c fighter_script_routine_1_5 keep piece
+08864BC8 fighter/state.c fighter_start_place keep piece
+088711F0 fighter/state.c fighter_start keep piece
 08861138 fighter/state.c tail_fighter_clear_then_08864740 keep tail
 08877E64 fighter/state.c fighter_482_483_then_7f44
 0887BB9C fighter/state.c bbc8_unless_owner_543
@@ -1898,8 +1898,8 @@
 088611D4 fighter/state.c knock_away_163c_14
 08966998 fighter/state.c step_by_692_b754_163c
 088610BC fighter/state.c count_82_move_x_1848
-08872A1C fighter/state.c stun_meter_add
-088729FC fighter/state.c stun_meter_add_k2
+08872A1C fighter/state.c stun_meter_add keep piece
+088729FC fighter/state.c stun_meter_add_k2 keep piece
 08860758 fighter/state.c drop_in_by_partner
 08860F60 fighter/state.c land_round_start
 088613C8 fighter/state.c knockback_fall_start
@@ -1918,13 +1918,13 @@
 08877DCC fighter/state.c reset_or_a10c
 08861300 fighter/state.c partner_or_2210
 0886E4CC fighter/state.c dump_blocks_file
-08872A98 fighter/state.c push_carry
+08872A98 fighter/state.c push_carry keep piece
 0883465C fighter/state.c player_joins
 08864DFC fighter/state.c fighter_read_pad
 08861674 fighter/state.c fighter_move_pick
 08861848 fighter/state.c fighter_anim_tick_main
-08862FF0 fighter/state.c fighters_push_apart
-0887A2A4 fighter/state.c fighter_restart_or_random
+08862FF0 fighter/state.c fighters_push_apart keep piece
+0887A2A4 fighter/state.c fighter_restart_or_random keep piece
 088773E8 fighter/state.c fighter_cpu_script_frame
 089229C0 fighter/step_choosers.c object_9229c0
 0899F678 fighter/step_choosers.c done_77_step_up_then_61848
@@ -1983,12 +1983,12 @@
 08962180 fighter/step_choosers.c timer82_part_on
 0899F5EC fighter/step_choosers.c hit_launch_37
 089BC110 fighter/step_choosers.c hold_wall_50
-08909888 fighter/supers.c super_1_s2
-08919068 fighter/supers.c super_4_s2
-089B0F2C fighter/supers.c super_9_or_b
-0896C6C4 fighter/supers.c super_5_button
+08909888 fighter/supers.c super_1_s2 keep piece
+08919068 fighter/supers.c super_4_s2 keep piece
+089B0F2C fighter/supers.c super_9_or_b keep piece
+0896C6C4 fighter/supers.c super_5_button keep piece
 08914E84 fighter/supers.c super_3_buttons
-0897BEDC fighter/supers.c super_c_or_f
+0897BEDC fighter/supers.c super_c_or_f keep piece
 0899B69C fighter/supers.c fighter_ready_536_48_c
 0892AB20 fighter/supers.c steps_1_0_7_0_owner_17
 08906620 fighter/supers.c steps_1_0_7_5_owner_1b
@@ -2002,12 +2002,12 @@
 089BC280 fighter/throws.c hold_wall_50b
 0882D684 fighter/trail.c lists_3ca8_reset
 0880AF14 gfx/palettes.c entry_list_release
-0880B398 gfx/palettes.c scale_multiply
+0880B398 gfx/palettes.c scale_multiply keep piece
 0881584C gfx/picture_lists.c record_54c8_on
 089E0AE8 gfx/textures.c percent_of_49fc
 089E4BC4 gfx/textures.c e04ec_at_least_1
 089E4BE8 gfx/textures.c e0540_if_set
-089E4A18 gfx/textures.c utf8_next
+089E4A18 gfx/textures.c utf8_next keep piece
 089E4AE4 gfx/textures.c name_to_words
 08857BD0 hud/bar_numbers.c hit_effect_step
 08887798 hud/bar_numbers.c corner_count
@@ -2052,14 +2052,14 @@
 08834C00 hud/menu_screen.c menu_three_choices_tail keep tail
 08848AC4 hud/menu_screen.c menu_pick_tail keep tail
 08849624 hud/menu_screen.c options_values_tail keep tail
-08849488 hud/menu_screen.c options_reset_tail
+08849488 hud/menu_screen.c options_reset_tail keep piece
 088356E8 hud/menu_screen.c chosen_side_character
 08848A78 hud/menu_screen.c menu_pick_tail_8 keep tail
 08848A2C hud/menu_screen.c menu_item_page_tail keep tail
 088489A4 hud/menu_screen.c menu_confirm_tail keep tail
-08849564 hud/menu_screen.c options_line_change_tail
+08849564 hud/menu_screen.c options_line_change_tail keep piece
 088488DC hud/menu_screen.c main_menu_keys
-08849440 hud/menu_screen.c options_menu_keys_tail
+08849440 hud/menu_screen.c options_menu_keys_tail keep piece
 08849370 hud/menu_screen.c training_options
 088351E0 hud/menu_screen.c game_step_35210
 088484D8 hud/menu_screen.c mode_menu_with_3c98
@@ -2086,7 +2086,7 @@
 08888CC0 hud/menu_screen.c config_green_bar
 088BD8B0 hud/menu_screen.c copy_parent_start_anim
 088CE120 hud/menu_screen.c step_hide_6_7
-08848654 hud/menu_screen.c text_lines_draw
+08848654 hud/menu_screen.c text_lines_draw keep piece
 08848728 hud/menu_screen.c byte_to_text
 088487E8 hud/menu_screen.c numbers_show
 08849DB4 hud/menu_screen.c setting_to_flags
@@ -2168,11 +2168,11 @@
 088095A8 loader/async.c tail_172_is_8 keep tail
 088092DC loader/async.c archive_open_read keep tail
 088076C4 loader/file.c flush_voice_slots
-088156FC misc.c record_clear_and_run_5
-088DF288 misc.c record_set_name
+088156FC misc.c record_clear_and_run_5 keep piece
+088DF288 misc.c record_set_name keep piece
 088DEB10 misc.c record_23740_reset
-088081D4 misc.c records_reset
-08836AA8 misc.c growing_value_limit
+088081D4 misc.c records_reset keep piece
+08836AA8 misc.c growing_value_limit keep piece
 088E0B9C network/link.c link_peers_reset
 088E2D78 network/link.c link_handshake_wait
 088E1518 network/link.c link_send_queue
@@ -2201,7 +2201,7 @@
 088E4FF8 network/lobby.c timed_text_row
 088E49A4 network/lobby.c text_slots_reset
 088E4C80 network/lobby.c slots_from_count
-088E4B5C network/lobby.c player_line_show
+088E4B5C network/lobby.c player_line_show keep piece
 088D5704 network/menu.c lobby_setup
 088ED1C8 network/menu.c net_menu_item_step
 088EB898 network/menu.c mark_129_unless_eb790
@@ -2238,9 +2238,9 @@
 088E69CC network/room.c bracket_draw
 088E84CC network/room.c link_vs_steps
 088E8EB8 network/room.c vs_result_steps
-088DDC30 network/room.c object_name_show
-088DDCBC network/room.c kept_name
-088DDD30 network/room.c kept_name_show
+088DDC30 network/room.c object_name_show keep piece
+088DDCBC network/room.c kept_name keep piece
+088DDD30 network/room.c kept_name_show keep piece
 0895FED0 network/screens.c x_distance_to_21330
 0895FE94 network/screens.c x_distance_to_21330_less_180
 08960D24 network/screens.c by_62004_g
@@ -2273,7 +2273,7 @@
 0895FF08 network/screens.c timer_840_move4f
 0895FF6C network/screens.c wait_place_m50
 0896006C network/screens.c direction_78_turn
-088DC080 network/state.c net_block_reset
+088DC080 network/state.c net_block_reset keep piece
 088E0E64 network/state.c net_entries_sum
 088E114C network/state.c net_list_smallest
 088E32F0 network/state.c entries_mark_after
@@ -2285,8 +2285,8 @@
 088DF2F4 network/state.c name_from_mac
 088DF5B4 network/state.c net_scan_results
 088E40D8 network/state.c game_text_8
-088DDAEC network/state.c box_text_record
-088DCA5C network/state.c adhoc_target_set
+088DDAEC network/state.c box_text_record keep piece
+088DCA5C network/state.c adhoc_target_set keep piece
 088E428C network/state.c link_message_pass
 088E2E9C network/state.c link_handshake_send
 088DFA48 network/state.c net_recv
@@ -2355,7 +2355,7 @@
 088E6380 network/state.c demo_screen_steps
 088E657C network/state.c timed_screen_steps
 088DD5D0 network/state.c list_menu_cursor
-088DD9BC network/state.c name_record_new
+088DD9BC network/state.c name_record_new keep piece
 088D68C8 network/state.c link_own_line
 088E9D38 network/state.c link_step_by_22
 08904568 object/animation.c set_7_then_616ec
@@ -2365,12 +2365,12 @@
 08904744 object/animation.c special_92_turn_4
 089043AC object/animation.c state1_move_2b_b keep head
 088AA6B0 object/director.c director_run_22_then_9
-088A9AD8 object/director.c director_make_row
+088A9AD8 object/director.c director_make_row keep piece
 088ABA4C object/director.c director_grow_27F8
-088A9D58 object/director.c director_make_every_8th
-088AB948 object/director.c director_make_pair_then_run
+088A9D58 object/director.c director_make_every_8th keep piece
+088AB948 object/director.c director_make_pair_then_run keep piece
 088AA6F4 object/director.c director_by_93
-088AB814 object/director.c director_start_kind_7f
+088AB814 object/director.c director_start_kind_7f keep piece
 088AC420 object/director.c aea8_blank_record
 0880F4FC object/draw_kinds.c game_draw_plain
 0881032C object/draw_kinds.c game_draw_textured
@@ -3029,14 +3029,14 @@
 08941768 object/effect_steps.c helper_follow_owner
 0893A5F8 object/effect_steps.c burst_effect_step
 08917CD0 object/effect_steps.c move_inputs_17cd0
-089B3DB8 object/effect_steps.c move_inputs_b3db8
+089B3DB8 object/effect_steps.c move_inputs_b3db8 keep piece
 088CE578 object/entry_screen.c set_picture_12_196c
 088CE66C object/entry_screen.c effect_palette_by_32_aea8_c
 088CE710 object/entry_screen.c panel_slot_name_4af0
 088CDA04 object/entry_screen.c option_rows_build
 088CDCF4 object/entry_screen.c record_save_page
 08821424 object/frame.c object_draw_if_on_screen
-088214E8 object/frame.c object_draw_if_on_screen_margin
+088214E8 object/frame.c object_draw_if_on_screen_margin keep piece
 0880EC54 object/frame.c copy_pairs_to_column
 08855D44 object/intro_steps.c intro_make_owned
 088551D0 object/intro_steps.c intro_wait_then_stage_5
@@ -3044,20 +3044,20 @@
 088563BC object/intro_steps.c intro_setup_from_a_side
 08857A3C object/intro_steps.c intro_make_pair
 08855AA4 object/intro_steps.c intro_make_first
-08855B3C object/intro_steps.c intro_make_crossing_pair
+08855B3C object/intro_steps.c intro_make_crossing_pair keep piece
 08855F44 object/intro_steps.c intro_setup_by_side_b
-088561C0 object/intro_steps.c intro_setup_by_side_c
+088561C0 object/intro_steps.c intro_setup_by_side_c keep piece
 08857620 object/intro_steps.c intro_numbers_until_stage_2
 088573BC object/intro_steps.c intro_setup_numbers
-08857E98 object/intro_steps.c setup_parts_by_fighter
+08857E98 object/intro_steps.c setup_parts_by_fighter keep piece
 088585B0 object/intro_steps.c count_reward
 08856820 object/intro_steps.c window_rows_6ef0
 088566E0 object/intro_steps.c score_readout_setup
 08855268 object/intro_steps.c step_by_4_6da8
-08837854 object/lists.c run_list_09511090
-088377A8 object/lists.c run_lists_0950ffb0
-088059E8 object/lists.c frame_start
-088071E4 object/lists.c adpcm_step_tail
+08837854 object/lists.c run_list_09511090 keep piece
+088377A8 object/lists.c run_lists_0950ffb0 keep piece
+088059E8 object/lists.c frame_start keep piece
+088071E4 object/lists.c adpcm_step_tail keep piece
 08805D98 object/lists.c emit_particle_by_slot
 0880728C object/lists.c adpcm_nibble_2fd8
 08806028 object/lists.c script_step
@@ -3068,10 +3068,10 @@
 08805AC0 object/lists.c main_loop_enter keep head
 08806860 object/lists.c logo_scene_step
 08806204 object/lists.c logo_scene_start
-08837A44 object/lists.c link_loop_a
+08837A44 object/lists.c link_loop_a keep piece
 08812C74 object/mask_layer.c release_screen_slots
 08812520 object/mask_layer.c text_pass_layer
-08812284 object/mask_layer.c text_line_draw
+08812284 object/mask_layer.c text_line_draw keep piece
 08881E2C object/motion.c object_start_falling
 0889995C object/motion.c object_place_on_grid
 0887E10C object/motion.c object_animate_draw_end
@@ -3079,7 +3079,7 @@
 088BBDFC object/motion.c rise_then_make_71
 08857188 object/object_steps.c make_5_9_at_stage_6
 0885708C object/object_steps.c make_5_8_at_stage_4
-088D08E8 object/object_steps.c pool_7_run
+088D08E8 object/object_steps.c pool_7_run keep piece
 08856F00 object/object_steps.c part_5_at_stage_5
 089216B4 object/object_steps.c object_9216b4
 088839C8 object/object_steps.c obj_move_and_accelerate
@@ -3233,8 +3233,8 @@
 088935D8 object/ranking.c ranking_entry_add
 088BC33C object/ranking.c palette_rows_copy keep tail
 088926F4 object/ranking.c versus_round_result
-0888D64C object/runners.c ticker_frame
-0888DA7C object/runners.c object_run_two_parts
+0888D64C object/runners.c ticker_frame keep piece
+0888DA7C object/runners.c object_run_two_parts keep piece
 088192C0 object/runners.c stage_routine
 0882D614 object/runners.c trails_1_2
 0880F160 object/screen.c game_text_layer
@@ -3246,7 +3246,7 @@
 088AAC80 object/screen_pieces.c make_9_10_12_then_step
 088BD1D4 object/screen_pieces.c make_23_pair_then_drop
 088AA184 object/screen_pieces.c make_2_3_8_11_then_step
-089CD29C object/screen_pieces.c start_at_118
+089CD29C object/screen_pieces.c start_at_118 keep piece
 089D2454 object/screen_pieces.c obj_5_up_then_21aa8
 089D9F20 object/screen_pieces.c obj_4_up_then_da5dc
 088CF9E0 object/screen_pieces.c tail_clear_93_below_3 keep tail
@@ -3396,63 +3396,63 @@
 0889E5AC object/screen_steps.c step_scroll_draw
 08885A44 object/screen_steps.c logo_start_step
 0889AB10 object/screen_steps.c step_on_flag_1_and_free
-0887D8A0 object/screen_steps.c owned_follow_and_animate
+0887D8A0 object/screen_steps.c owned_follow_and_animate keep piece
 088997BC object/screen_steps.c animate_for_side_and_draw
 088B1AD0 object/screen_steps.c set_random_96
-08889E80 object/screen_steps.c setup_08889E80
-08899810 object/screen_steps.c place_animate_draw
+08889E80 object/screen_steps.c setup_08889E80 keep piece
+08899810 object/screen_steps.c place_animate_draw keep piece
 0889A754 object/screen_steps.c animate_draw_lit
 0889EF1C object/screen_steps.c step_scroll_96_draw
-088B18FC object/screen_steps.c set_animation_at_random_a
-088B1978 object/screen_steps.c set_animation_at_random_b
+088B18FC object/screen_steps.c set_animation_at_random_a keep piece
+088B1978 object/screen_steps.c set_animation_at_random_b keep piece
 088BBBEC object/screen_steps.c move_to_368_then_next_row
-0887D9D0 object/screen_steps.c jitter_once
-08886314 object/screen_steps.c parts_animate_then_step_3
-08899590 object/screen_steps.c setup_by_side
+0887D9D0 object/screen_steps.c jitter_once keep piece
+08886314 object/screen_steps.c parts_animate_then_step_3 keep piece
+08899590 object/screen_steps.c setup_by_side keep piece
 08899DF0 object/screen_steps.c show_character_draw
 0887D684 object/screen_steps.c jitter_make_second
-0889BD08 object/screen_steps.c arrive_y_report_18
-0889F810 object/screen_steps.c leave_by_owner_side
+0889BD08 object/screen_steps.c arrive_y_report_18 keep piece
+0889F810 object/screen_steps.c leave_by_owner_side keep piece
 0887D63C object/screen_steps.c jitter_then_animate
-088B1D10 object/screen_steps.c draw_by_game_16
+088B1D10 object/screen_steps.c draw_by_game_16 keep piece
 0889EE08 object/screen_steps.c show_eight_from_72
-0889C1E0 object/screen_steps.c arrive_y_stop_then_scroll_character
-0889C290 object/screen_steps.c arrive_y_or_81_then_scroll_character
+0889C1E0 object/screen_steps.c arrive_y_stop_then_scroll_character keep piece
+0889C290 object/screen_steps.c arrive_y_or_81_then_scroll_character keep piece
 088B1314 object/screen_steps.c animate_then_draw_by_game_16
-0887E6EC object/screen_steps.c make_jittered_copy
+0887E6EC object/screen_steps.c make_jittered_copy keep piece
 08881EB4 object/screen_steps.c swing_and_fall
 08897B80 object/screen_steps.c arrive_then_y_120
-0889AB98 object/screen_steps.c setup_by_side_unless_flag_2
-0889AE58 object/screen_steps.c setup_side_23_unless_flag_8
-0889B544 object/screen_steps.c setup_side_8_unless_flag_2
+0889AB98 object/screen_steps.c setup_by_side_unless_flag_2 keep piece
+0889AE58 object/screen_steps.c setup_side_23_unless_flag_8 keep piece
+0889B544 object/screen_steps.c setup_side_8_unless_flag_2 keep piece
 088B19F0 object/screen_steps.c place_left_random_y
-0889B71C object/screen_steps.c setup_side_45_unless_flag_4
+0889B71C object/screen_steps.c setup_side_45_unless_flag_4 keep piece
 0889592C object/screen_steps.c line_objects_until_target
 088957EC object/screen_steps.c make_six_by_character
 08897E2C object/screen_steps.c arrive_then_report_18
 0889BC30 object/screen_steps.c substep_then_wrap_96
 088B2800 object/screen_steps.c count_bounces
-08889BA8 object/screen_steps.c setup_corners_by_type
-088EB1E8 object/screen_steps.c record_setup_by_92
+08889BA8 object/screen_steps.c setup_corners_by_type keep piece
+088EB1E8 object/screen_steps.c record_setup_by_92 keep piece
 088ACE00 object/screen_steps.c setup_routine_by_3
-0889C738 object/screen_steps.c setup_side_45_with_marker
-0889B15C object/screen_steps.c setup_side_6_unless_flag_1
-0889C3D8 object/screen_steps.c setup_ism_row_with_two
-0889C0D4 object/screen_steps.c row_by_width
-08881FB8 object/screen_steps.c make_beside_jittered
+0889C738 object/screen_steps.c setup_side_45_with_marker keep piece
+0889B15C object/screen_steps.c setup_side_6_unless_flag_1 keep piece
+0889C3D8 object/screen_steps.c setup_ism_row_with_two keep piece
+0889C0D4 object/screen_steps.c row_by_width keep piece
+08881FB8 object/screen_steps.c make_beside_jittered keep piece
 08818F1C object/screen_steps.c record_setup_from_tables
-0889682C object/screen_steps.c make_nineteen_and_final
+0889682C object/screen_steps.c make_nineteen_and_final keep piece
 08897C64 object/screen_steps.c setup_then_wait_20_3
-0889A4E8 object/screen_steps.c setup_side_19_with_marker
+0889A4E8 object/screen_steps.c setup_side_19_with_marker keep piece
 088892C4 object/screen_steps.c record_flash_or_fade
-08899258 object/screen_steps.c setup_by_game_41
-0889F5F8 object/screen_steps.c round_pictures
-0889E46C object/screen_steps.c row_of_nine_by_width
-0889BAE8 object/screen_steps.c setup_slide_by_side
-0889A8C0 object/screen_steps.c setup_side_43_with_marker
-0888D924 object/screen_steps.c gauge_markers
+08899258 object/screen_steps.c setup_by_game_41 keep piece
+0889F5F8 object/screen_steps.c round_pictures keep piece
+0889E46C object/screen_steps.c row_of_nine_by_width keep piece
+0889BAE8 object/screen_steps.c setup_slide_by_side keep piece
+0889A8C0 object/screen_steps.c setup_side_43_with_marker keep piece
+0888D924 object/screen_steps.c gauge_markers keep piece
 0889DE64 object/screen_steps.c travel_to_stage
-08899B6C object/screen_steps.c setup_by_side_or_10
+08899B6C object/screen_steps.c setup_by_side_or_10 keep piece
 08895DD8 object/screen_steps.c make_fourteen_by_layout
 088AF72C object/screen_steps.c tail_1196c_table_then_23338 keep tail
 08882358 object/screen_steps.c next_step_if_75_then_219b0
@@ -3580,8 +3580,8 @@
 089D8538 object/small_steps.c held_pair_step
 088BD334 object/small_steps.c make_five_23
 088CF388 object/small_steps.c setup_by_screen_6
-089DFED4 object/small_steps.c make_objects_from_list
-088AE240 object/small_steps.c draw_until_16_changes
+089DFED4 object/small_steps.c make_objects_from_list keep piece
+088AE240 object/small_steps.c draw_until_16_changes keep piece
 0880E898 object/sprite.c draw_scaled_line
 0880E788 object/sprite.c rect_draw
 08810D84 object/sprite_grid.c game_draw_cells_cached16
@@ -3612,7 +3612,7 @@
 088D4DE8 object/steps.c title_pieces_spawn
 0888A590 object/steps.c row_window_pulse
 0888ACAC object/steps.c options_texts_pulse_b
-08830D9C object/steps.c versus_menu_confirm
+08830D9C object/steps.c versus_menu_confirm keep piece
 08830C78 object/steps.c versus_menu_step keep head
 088EB4B4 object/steps.c sprite_fade_by_stage
 0888A3CC object/steps.c menu_window_by_kind
@@ -3764,7 +3764,7 @@
 08935B08 object/steps_fighters.c part_jump_07c8
 08935B9C object/steps_fighters.c part_land_e6c
 088C3F1C object/survival_ranking.c survival_ranking keep head
-088C4158 object/survival_ranking.c survival_ranking_from_4158
+088C4158 object/survival_ranking.c survival_ranking_from_4158 keep piece
 088CBC84 object/survival_ranking.c obj_18_to_40_then_end
 088CBF98 object/survival_ranking.c fade_then_next_then_19cfc
 088CBC44 object/survival_ranking.c count_82_next_step_then_end
@@ -3784,7 +3784,7 @@
 088CC270 object/survival_ranking.c game_over_prompt
 088CC2D4 object/survival_ranking.c game_over_close
 088108D8 object/text_boxes.c text_box_draw
-08805318 reset.c clear_08AD8FE8
+08805318 reset.c clear_08AD8FE8 keep piece
 08822600 reset.c queues_and_flags_clear
 088397B0 reset.c mark_entry_kind
 08836EBC reset.c take_by_361_random_6e60
@@ -3840,9 +3840,9 @@
 08817834 save/dialog.c save_screen_loop_7834
 089E3620 save/dialog.c save_params_save
 08817B50 save/dialog.c save_screen_wait_job
-08817D68 save/dialog.c save_screen_wait_check
-08817EC4 save/dialog.c save_screen_wait_space
-0881725C save/dialog.c auto_save
+08817D68 save/dialog.c save_screen_wait_check keep piece
+08817EC4 save/dialog.c save_screen_wait_space keep piece
+0881725C save/dialog.c auto_save keep piece
 08816BBC save/dialog.c boot_load
 08816FC4 save/dialog.c save_job_step
 0889EC8C select/battle_display.c vs_portrait_2
@@ -3930,10 +3930,10 @@
 0893A8CC sound/cues.c setup_handlers
 088D3DD8 sound/cues.c part_anim_tick
 088D3D94 sound/cues.c part_anim_set
-08809C00 sound/engine.c sound_request_do
+08809C00 sound/engine.c sound_request_do keep piece
 08809A4C sound/engine.c sound_queue_serve
 089E5BEC sound/engine.c sound_thread
-089E2AA0 sound/engine.c sequence_memory_take
+089E2AA0 sound/engine.c sequence_memory_take keep piece
 089E2E28 sound/engine.c sound_file_place
 089E2B60 sound/engine.c bank_piece_loaded
 089E3010 sound/engine.c tail_record_by_s3 keep tail
@@ -3950,15 +3950,15 @@
 089F08D0 sound/sequencer.c sequence_controller keep head
 089F29C0 sound/sequencer.c voice_sound_set keep head
 089EDC8C sound/sequencer.c sound_engine_tick
-089F035C sound/sequencer.c tail_track_event
+089F035C sound/sequencer.c tail_track_event keep piece
 089EF238 sound/sequencer.c sequence_load keep head
 089EEC08 sound/sequencer.c tail_pitch_split
-089EF4E4 sound/sequencer.c sequence_start
+089EF4E4 sound/sequencer.c sequence_start keep piece
 089F0104 sound/sequencer.c sequence_reset
 089ED320 sound/sequencer.c sequences_init keep head
 089F0554 sound/sequencer.c sequence_file_open
-089EF6E0 sound/sequencer.c sequence_stop
-089EDC34 sound/sequencer.c sequences_shutdown
+089EF6E0 sound/sequencer.c sequence_stop keep piece
+089EDC34 sound/sequencer.c sequences_shutdown keep piece
 089ED40C sound/sequencer.c tail_ed33c_end keep tail
 089EDD4C sound/sequencer.c ee6fc_d
 089EDD7C sound/sequencer.c ee6fc_ff_d
@@ -3967,7 +3967,7 @@
 089ED424 sound/sequencer.c voice_tables_reset
 089ED3E4 sound/sequencer.c voice_start keep head
 089EF5C0 sound/sequencer.c seq_slot_release
-089F15D8 sound/sequencer.c file_loop_body
+089F15D8 sound/sequencer.c file_loop_body keep piece
 089EDDAC sound/sequencer.c image_draw_alpha_a
 089EDDE0 sound/sequencer.c image_draw_alpha_b
 089EDCDC sound/sequencer.c sound_guarded_1280
@@ -3978,9 +3978,9 @@
 089ED9B0 sound/voices.c voices_call_checked
 089EDC1C sound/voices.c channel_value_get
 089F0CB0 sound/voices.c tail_f0cb0
-089F1974 sound/voices.c tail_f1974
+089F1974 sound/voices.c tail_f1974 keep piece
 089F2794 sound/voices.c voice_word100_set
-089F27EC sound/voices.c voice_settings_get
+089F27EC sound/voices.c voice_settings_get keep piece
 089EE210 sound/voices.c sequence_slot_release_checked
 089F2DB4 sound/voices.c voice_oldest_in_list keep head
 089F1628 sound/voices.c voice_find keep head
@@ -3994,31 +3994,31 @@
 089EEE44 sound/voices.c bank_entry_16
 089EEFE0 sound/voices.c bank_word_there
 089EEEC4 sound/voices.c bank_entry_96 keep head
-089EDA30 sound/voices.c tail_reverb_volumes
+089EDA30 sound/voices.c tail_reverb_volumes keep piece
 089F1D20 sound/voices.c tail_list_move_a
 089F2064 sound/voices.c tail_list_move_b keep tail
-089F2E50 sound/voices.c tail_volume_pan
+089F2E50 sound/voices.c tail_volume_pan keep piece
 089EEA60 sound/voices.c tail_record_fill keep tail
-089EECB8 sound/voices.c tail_volume_scale
-089F295C sound/voices.c tail_list_move
-089F2E78 sound/voices.c tail_two_over_127
-089EDA3C sound/voices.c tail_reverb_switches
+089EECB8 sound/voices.c tail_volume_scale keep piece
+089F295C sound/voices.c tail_list_move keep piece
+089F2E78 sound/voices.c tail_two_over_127 keep piece
+089EDA3C sound/voices.c tail_reverb_switches keep piece
 089EEB70 sound/voices.c tail_voice_report keep tail
-089F22D4 sound/voices.c voices_bits_by_pair
-089F23A4 sound/voices.c voices_bits_by_owner
-089F2460 sound/voices.c voices_bits_by_byte
-089F2534 sound/voices.c voices_bits_by_byte_4
-089F2928 sound/voices.c list_find_by_byte
-089ED7D4 sound/voices.c voices_let_go_by_mask
-089ED8C0 sound/voices.c voices_hold_by_mask
+089F22D4 sound/voices.c voices_bits_by_pair keep piece
+089F23A4 sound/voices.c voices_bits_by_owner keep piece
+089F2460 sound/voices.c voices_bits_by_byte keep piece
+089F2534 sound/voices.c voices_bits_by_byte_4 keep piece
+089F2928 sound/voices.c list_find_by_byte keep piece
+089ED7D4 sound/voices.c voices_let_go_by_mask keep piece
+089ED8C0 sound/voices.c voices_hold_by_mask keep piece
 089ED95C sound/voices.c voices_let_go_by_mask_b keep tail
 089ED9EC sound/voices.c reverb_set keep head
-089F29FC sound/voices.c tail_note_pitch
+089F29FC sound/voices.c tail_note_pitch keep piece
 089F2CA8 sound/voices.c voices_update_rest keep tail
-089EDA24 sound/voices.c tail_reverb_params
+089EDA24 sound/voices.c tail_reverb_params keep piece
 089EDE14 sound/voices.c voices_on_channel keep head
 089EEAD0 sound/voices.c bank_instrument_report
-089EEF64 sound/voices.c bank_word_place
+089EEF64 sound/voices.c bank_word_place keep piece
 089F1E98 sound/voices.c voice_hold keep head
 089F2ABC sound/voices.c tail_note_start keep tail
 089F0E28 sound/voices.c voices_setup
@@ -4030,19 +4030,19 @@
 089ED71C sound/voices.c note_off keep head
 089ED808 sound/voices.c channel_hold keep head
 089ED8F4 sound/voices.c owner_all_off
-089EDAC0 sound/voices.c sequence_load_for_bank
+089EDAC0 sound/voices.c sequence_load_for_bank keep piece
 089F1FB8 sound/voices.c voice_take_or_free
 089EE8E4 sound/voices.c note_ready
 089ED490 sound/voices.c bank_enter
 089F1C68 sound/voices.c voice_let_go
 089EDF0C sound/voices.c voice_take_or_free_checked
 089EE17C sound/voices.c voice_bit_return keep tail
-089EEDEC sound/voices.c pitch_from_note
+089EEDEC sound/voices.c pitch_from_note keep piece
 089EE850 sound/voices.c next_voice_result keep tail
 089EE00C sound/voices.c voice_size_call
 089EE0E8 sound/voices.c voices_stop_all
 089EE14C sound/voices.c checked_voice_cecc
-089EED98 sound/voices.c pitch_note_search
+089EED98 sound/voices.c pitch_note_search keep piece
 089EF1CC sound/voices.c seq_track_word72
 089EE1D4 sound/voices.c checked_seq_track_word
 089EED18 sound/voices.c pitch_octave_search
@@ -4050,7 +4050,7 @@
 089EDE5C sound/voices.c voice_state_query
 089F1E24 sound/voices.c sequence_slot_call
 089F2570 sound/voices.c sequence_busy_mask
-089EE8B4 sound/voices.c voice_stop_loop
+089EE8B4 sound/voices.c voice_stop_loop keep piece
 089EE7E0 sound/voices.c voice_sound_start
 0881EF38 stage/animators.c stage_palette_cycle_random
 0881F48C stage/animators.c stage_palette_entry_wait
@@ -4063,7 +4063,7 @@
 08819F60 stage/background.c round_tail_b_look_ab28 keep tail
 08819F04 stage/background.c round_tail_look_c354 keep tail
 08819EB8 stage/background.c portraits_step_tail keep tail
-08819E1C stage/background.c three_objects_by_look
+08819E1C stage/background.c three_objects_by_look keep piece
 0881E760 stage/camera.c camera_span_by_pair
 0881E538 stage/camera.c camera_layer_follow_height
 0881E320 stage/camera.c camera_follow_span
@@ -4073,7 +4073,7 @@
 0881D1A8 stage/camera_frame.c camera_frame
 0881E260 stage/camera_frame.c layers_follow_scroll_3
 0881DE34 stage/camera_frame.c stage_scroll_tail_8940 keep tail
-0881ED74 stage/camera_frame.c stage_layer_88a0_start
+0881ED74 stage/camera_frame.c stage_layer_88a0_start keep piece
 0881DE18 stage/camera_frame.c stage_scroll_tail_1d keep tail
 0881D79C stage/camera_frame.c scroll_rows_93bc
 0880A68C stage/depth.c tail_string_reverse_loop keep tail
@@ -4128,8 +4128,8 @@
 0881CBDC stage/setup.c screen_map_backdrop
 0881CD20 stage/setup.c screen_profile_backdrop
 088207C4 stage/setup.c new_obj_f1fc
-088162FC stage/stage_load111.c stage_load
-089DF21C stage/stage_start110.c stage_start
+088162FC stage/stage_load111.c stage_load keep piece
+089DF21C stage/stage_start110.c stage_start keep piece
 0881B898 stage/tiles.c tile_map_draw_tail keep tail
 089E57D0 syslib/callbacks.c table_enter_7_kind1
 089E59D4 syslib/callbacks.c table_enter_5_kind1
@@ -4145,21 +4145,21 @@
 089E7C88 syslib/display_list.c tail_buffers_swap keep tail
 089EA5D0 syslib/display_list.c record_routine_run keep head
 089EA70C syslib/display_list.c list_stall_update keep head
-089E6D9C syslib/display_list.c tail_list_begin_first
+089E6D9C syslib/display_list.c tail_list_begin_first keep piece
 089E6DAC syslib/display_list.c tail_list_begin
 089E7008 syslib/display_list.c tail_list_finish
 089E6BB8 syslib/display_list.c draw_hardware_start keep head
 089E7894 syslib/display_list.c list_finish_0
 089EA600 syslib/display_list.c draw_state_reset
-089E73F0 syslib/display_list.c draw_buffer_set
+089E73F0 syslib/display_list.c draw_buffer_set keep piece
 089E6E40 syslib/display_list.c tail_e6e40 keep tail
 089E77C8 syslib/display_list.c list_cmd_5b_float
 089E97F0 syslib/display_list.c tail_viewport
 089E99E0 syslib/display_list.c list_cmd_c8_float
 089E732C syslib/display_list.c display_mode_set keep head
 089EA1E8 syslib/display_list.c list_colour
-089E8EE8 syslib/display_list.c list_primitive
-089E6D94 syslib/display_list.c tail_list_enqueue
+089E8EE8 syslib/display_list.c list_primitive keep piece
+089E6D94 syslib/display_list.c tail_list_enqueue keep piece
 089E7AE4 syslib/display_list.c draw_sync keep head
 089E6F70 syslib/display_list.c list_finish
 089E75A4 syslib/display_list.c list_dither_matrix
@@ -4167,7 +4167,7 @@
 089E7C4C syslib/display_list.c screens_swap keep head
 089E48B4 syslib/display_list.c frame_draw_end
 089E6CEC syslib/display_list.c list_begin keep head
-089E4110 syslib/display_list.c display_setup
+089E4110 syslib/display_list.c display_setup keep piece
 089E724C syslib/display_list.c intr_resume_end keep tail
 089E7A04 syslib/display_list.c list_finish_end_a keep tail
 089E7A7C syslib/display_list.c list_finish_end_b keep tail
@@ -4180,7 +4180,7 @@
 089E8648 syslib/display_list.c list_shade_model
 089E8C30 syslib/display_list.c list_logic_op
 089EA288 syslib/display_list.c list_colour_put
-089EA37C syslib/display_list.c list_colour_cmd
+089EA37C syslib/display_list.c list_colour_cmd keep piece
 089E8BFC syslib/display_list.c list_stencil_func
 089E8C58 syslib/display_list.c list_stencil_op
 089EA17C syslib/display_list.c list_material
@@ -4190,22 +4190,22 @@
 089E84E4 syslib/display_list.c list_colour_call
 089E798C syslib/display_list.c list_room_left
 089E9588 syslib/display_list.c list_primitive_d3_tail keep tail
-089E7F50 syslib/display_list.c draw_state_bit_clear
+089E7F50 syslib/display_list.c draw_state_bit_clear keep piece
 089E8580 syslib/display_list.c list_material_call
 089E7EE8 syslib/display_list.c draw_state_set keep head
 089E85BC syslib/display_list.c list_cmd_9b_call keep head
 089E8478 syslib/display_list.c list_cmd_37_call
 089E7CD0 syslib/display_list.c draw_buffer_keep
-089EA2A4 syslib/display_list.c list_light
+089EA2A4 syslib/display_list.c list_light keep piece
 089E860C syslib/display_list.c list_light_call
 089E9B40 syslib/display_list.c list_cmd_0e
 089E79D8 syslib/display_list.c list_cmd_0e_call keep head
-089E90AC syslib/display_list.c list_bezier
+089E90AC syslib/display_list.c list_bezier keep piece
 089E80B8 syslib/display_list.c list_bezier_call keep head
-089E917C syslib/display_list.c list_spline
+089E917C syslib/display_list.c list_spline keep piece
 089E8108 syslib/display_list.c list_spline_call keep head
-089E8DF0 syslib/display_list.c list_object_begin
-089E8FBC syslib/display_list.c list_draw_array_n
+089E8DF0 syslib/display_list.c list_object_begin keep piece
+089E8FBC syslib/display_list.c list_draw_array_n keep piece
 089E93B4 syslib/display_list.c list_copy_image
 089E96EC syslib/display_list.c sprite_draw_tail keep tail
 089E7FD0 syslib/display_list.c list_object_begin_call
@@ -4213,7 +4213,7 @@
 089E81FC syslib/display_list.c list_copy_image_call
 089E9694 syslib/display_list.c sprite_draw_by_kind keep head
 089E832C syslib/display_list.c sprite_draw_tail_b
-089E94E4 syslib/display_list.c list_strip_inline
+089E94E4 syslib/display_list.c list_strip_inline keep piece
 089E925C syslib/display_list.c list_sprite_inline
 089E94A8 syslib/display_list.c list_strip_by_kind keep head
 089E82CC syslib/display_list.c sprite_draw_flags keep head
@@ -4229,13 +4229,13 @@
 089EA550 syslib/display_list.c ring_push_notify keep head
 089E74F8 syslib/display_list.c light_mask_first keep head
 089EA764 syslib/display_list.c debug_print_begin
-089EA7E4 syslib/display_list.c debug_print_glyph
+089EA7E4 syslib/display_list.c debug_print_glyph keep piece
 089E71C8 syslib/display_list.c list_call_list keep head
 089E76D0 syslib/display_list.c list_return keep head
 089E7550 syslib/display_list.c light_mask_loop keep tail
-089EA82C syslib/display_list.c debug_print_loop
-089E7258 syslib/display_list.c list_call_queued
-089E775C syslib/display_list.c list_return_stall
+089EA82C syslib/display_list.c debug_print_loop keep piece
+089E7258 syslib/display_list.c list_call_queued keep piece
+089E775C syslib/display_list.c list_return_stall keep piece
 089E4940 syslib/display_list.c wait_vblank
 089EA5A8 syslib/display_list.c event_flag_set_1 keep tail
 089E7A4C syslib/display_list.c ge_break
@@ -4250,7 +4250,7 @@
 089E9934 syslib/display_list.c list_light_params
 089E9AB4 syslib/display_list.c list_fog
 089EA344 syslib/display_list.c list_light_colour
-089EA864 syslib/display_list.c debug_print_format
+089EA864 syslib/display_list.c debug_print_format keep piece
 089E48D8 syslib/display_list.c draw_sync_all
 089E0BA8 syslib/draw2d.c fade_alpha_set_wide
 089E12F0 syslib/draw2d.c path_segments
@@ -4294,36 +4294,36 @@
 089EC9A0 syslib/sas.c sound_core_start
 089ECBF8 syslib/sas.c voice_volume
 089EAB44 syslib/sas.c output_channels_reserve keep head
-089EB67C syslib/sas.c output_channels_release
+089EB67C syslib/sas.c output_channels_release keep piece
 089ED080 syslib/sas.c sound_core_stop
 089ECA14 syslib/sas.c sound_core_start_rest keep tail
 089EBE28 syslib/sas.c channel_rest_end keep tail
 089EAD70 syslib/sas.c channel_release_clear keep tail
-089EC14C syslib/sas.c channel_entry_clear
+089EC14C syslib/sas.c channel_entry_clear keep piece
 089EB0C4 syslib/sas.c channel_word28
 089EB7C0 syslib/sas.c channel_take
-089EC0C8 syslib/sas.c channel_rest_next_38
-089EC1A8 syslib/sas.c channel_rest_next_70
+089EC0C8 syslib/sas.c channel_rest_next_38 keep piece
+089EC1A8 syslib/sas.c channel_rest_next_70 keep piece
 089EC314 syslib/sas.c channel_rest_next_lo
 089EAF18 syslib/sas.c channel_steps_get
-089EB214 syslib/sas.c channel_take_scaled
-089EAF80 syslib/sas.c channel_steps_store
+089EB214 syslib/sas.c channel_take_scaled keep piece
+089EAF80 syslib/sas.c channel_steps_store keep piece
 089EB2D0 syslib/sas.c channel_take_twin
 089EB264 syslib/sas.c channel_take_checked
 089EAEAC syslib/sas.c channel_steps_pair
-089EC378 syslib/sas.c channel_ring_copy
+089EC378 syslib/sas.c channel_ring_copy keep piece
 089EB35C syslib/sas.c channel_stop
 089EAE0C syslib/sas.c channel_range_scaled
 089EB804 syslib/sas.c channels_stop_all
 089EB0F8 syslib/sas.c channel_set_levels
 089EBC5C syslib/sas.c adpcm_decode_block
-089EBE88 syslib/sas.c voice_decode_next_block
+089EBE88 syslib/sas.c voice_decode_next_block keep piece
 089EBDA0 syslib/sas.c voice_next_block keep head
 089EBB5C syslib/sas.c voice_loop_body
 089EB590 syslib/sas.c channel_call_checked
 089EC5BC syslib/sas.c voice_volume_begin keep head
 089EADBC syslib/sas.c channel_setup_last keep tail
-089EC540 syslib/sas.c voice_fill_loop
+089EC540 syslib/sas.c voice_fill_loop keep piece
 089EB83C syslib/sas.c audio_channel_mode
 089ECB18 syslib/sas.c sas_pause_voice
 089ECB70 syslib/sas.c sas_pause_mask
@@ -4340,58 +4340,58 @@
 089EC76C syslib/sas.c volume_mix_step keep tail
 089EBA74 syslib/sas.c voice_mix_first keep head
 089EBAF0 syslib/sas.c voice_mix_next keep tail
-089EC6C8 syslib/sas.c volume_sample_pair
-089EC648 syslib/sas.c volume_ramp_step
+089EC6C8 syslib/sas.c volume_sample_pair keep piece
+089EC648 syslib/sas.c volume_ramp_step keep piece
 089EC04C syslib/sas.c stream_block_fetch
 089E5F54 syslib/sound_calls.c sound_thread_stop
 089E600C syslib/sound_calls.c loader_thread_end
 089E6244 syslib/sound_calls.c sound_wait_167
 089E62F0 syslib/sound_calls.c sound_thread_start
 089E6458 syslib/sound_calls.c sound_thread_restart
-089E63C8 syslib/sound_calls.c music_change
+089E63C8 syslib/sound_calls.c music_change keep piece
 0887C6E4 syslib/sound_calls.c music_play_by_number
-089E6050 syslib/sound_calls.c music_read_ahead
-089E6628 syslib/sound_calls.c sound_start
+089E6050 syslib/sound_calls.c music_read_ahead keep piece
+089E6628 syslib/sound_calls.c sound_start keep piece
 089E5FB8 syslib/sound_calls.c music_preload_thread
-089E6130 syslib/sound_calls.c music_stream_open
+089E6130 syslib/sound_calls.c music_stream_open keep piece
 0880986C syslib/sound_calls.c game_sound_start
-089E6288 syslib/sound_calls.c music_thread_entry
+089E6288 syslib/sound_calls.c music_thread_entry keep piece
 089E68A4 syslib/sound_calls.c music_stream_thread
 088098E8 syslib/sound_calls.c power_hold
 08809FA8 syslib/sound_calls.c sound_thread_start_call
 089E5B68 syslib/system.c event_flag_poll
 089E3A40 syslib/system.c run_fourth
-089E3F00 syslib/system.c callbacks_make
+089E3F00 syslib/system.c callbacks_make keep piece
 088082D0 syslib/system.c module_load_start
 089E5D04 syslib/system.c file_read_blocking
-089E4C0C syslib/system.c font_open
+089E4C0C syslib/system.c font_open keep piece
 089E3A78 syslib/system.c read_blocks
 089E3890 syslib/system.c object_set_memory_size
 089E4D54 syslib/system.c font_shutdown
 089E5BA0 syslib/system.c event_flag_wait
 089E3FC8 syslib/system.c system_callbacks_remove
 089E4D8C syslib/system.c words_draw
-089E4F28 syslib/system.c name_draw
-089E39B8 syslib/system.c save_room_needed
-089E3AB0 syslib/system.c save_start
-089E3248 syslib/tables.c save_params_init
-089E203C syslib/tables.c entry_report
-089E2174 syslib/tables.c entry_effect_play
+089E4F28 syslib/system.c name_draw keep piece
+089E39B8 syslib/system.c save_room_needed keep piece
+089E3AB0 syslib/system.c save_start keep piece
+089E3248 syslib/tables.c save_params_init keep piece
+089E203C syslib/tables.c entry_report keep piece
+089E2174 syslib/tables.c entry_effect_play keep piece
 089E1DB4 syslib/tables.c record_sequence_load
-089E23E8 syslib/tables.c voice_bend_factor_set
+089E23E8 syslib/tables.c voice_bend_factor_set keep piece
 089E2794 syslib/tables.c lib_ignore_args
 089E20DC syslib/tables.c slot_check_ee594
 089E29F4 syslib/tables.c load_index_tail keep tail
 089E27E0 syslib/tables.c sound_bank_load
 08827AD8 task/after_fight.c fight_record_keep
-08827910 task/after_fight.c game_to_step3
-08827720 task/after_fight.c game_to_step1
-088271DC task/after_fight.c fight_over
+08827910 task/after_fight.c game_to_step3 keep piece
+08827720 task/after_fight.c game_to_step1 keep piece
+088271DC task/after_fight.c fight_over keep piece
 08827668 task/after_fight.c next_pick_setup_1924 keep tail
 088279C0 task/after_fight.c side_char_step
 0882744C task/after_fight.c round_result_set
 08809934 task/boot.c load_and_wait
-089DE2C0 task/ending.c ending_step
+089DE2C0 task/ending.c ending_step keep piece
 089DE390 task/ending.c ending_draw_wait
 089DE444 task/ending.c ending_layers_place
 089DE7C0 task/ending.c ending_timed
@@ -4487,12 +4487,12 @@
 0880AAC4 task/fade.c fade_reset
 0880ADF0 task/fade.c fade_out_wait
 0880AD60 task/fade.c fade_in_wait
-0882453C task/fight.c game_fight_frame_end
-0883021C task/fight.c game_pick_at_random
+0882453C task/fight.c game_fight_frame_end keep piece
+0883021C task/fight.c game_pick_at_random keep piece
 0882FC2C task/fight.c game_round_pick
 0883168C task/fight.c setup_tail_371_430 keep tail
 08831670 task/fight.c row_371_430_tail keep tail
-088237DC task/fight.c set_72_from_159
+088237DC task/fight.c set_72_from_159 keep piece
 088BDFBC task/fight.c reset_and_effects
 088E30FC task/fight_network.c game_net_frame_start
 088944AC task/fight_round.c screen_wait_then_fight
@@ -4711,17 +4711,17 @@
 088B7778 task/option_mode.c menu_four_lines_seven_tail keep tail
 088B99B0 task/option_mode.c menu_four_lines_seven_tail_b keep tail
 088C0B70 task/option_mode.c portrait_by_cursor
-088B996C task/option_mode.c menu_five_lines_tail
+088B996C task/option_mode.c menu_five_lines_tail keep piece
 088B8C08 task/option_mode.c stats_page_tail
-088B8BC4 task/option_mode.c stats_page_tail_a
+088B8BC4 task/option_mode.c stats_page_tail_a keep piece
 088B8B3C task/option_mode.c stats_page_tail_c
 088B8B80 task/option_mode.c stats_page_tail_b
 088B8AF8 task/option_mode.c stats_page_tail_d
-088B8AB4 task/option_mode.c stats_page_from_line5
-088B8A70 task/option_mode.c stats_page_from_line4
-088B8A2C task/option_mode.c stats_page_from_line3
-088B89E8 task/option_mode.c stats_page_from_line2
-088B89A4 task/option_mode.c stats_page_from_title
+088B8AB4 task/option_mode.c stats_page_from_line5 keep piece
+088B8A70 task/option_mode.c stats_page_from_line4 keep piece
+088B8A2C task/option_mode.c stats_page_from_line3 keep piece
+088B89E8 task/option_mode.c stats_page_from_line2 keep piece
+088B89A4 task/option_mode.c stats_page_from_title keep piece
 088CD490 task/option_mode.c grid_cursor
 088CC8A4 task/option_mode.c leave_unless_93
 088BEF70 task/option_mode.c screen_loop keep head

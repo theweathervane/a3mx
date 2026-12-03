@@ -159,42 +159,42 @@ void f_08822EAC(Cpu *c);
  * 0 in turn, its +12, +13, +14 and +24, +86 = 5 and the target (x, y) in +112 / +114; r2 = 1, or 0 when
  * one cannot be had (s0..s4 kept, 0x30 frame). */
 SFA_FUNC(0887FF58, spawn_three_7_targets) {
-    c->r[29] -= 0x30;
-    *W(c->r[29] + 28) = c->r[19];
-    *W(c->r[29] + 32) = c->r[20];
-    c->r[20] = (uint32_t)(int32_t)(int16_t)ARG(1);
-    c->r[19] = (uint32_t)(int32_t)(int16_t)ARG(2);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 24) = c->r[18];
-    c->r[18] = 2;
-    c->r[17] = 5;
-    c->r[16] = ARG(0);
-    *W(c->r[29] + 36) = c->r[31];
-    c->r[2] = 1;
+    frame_alloc(c, 0x30);
+    frame_keep_s(c, 28, 3);
+    frame_keep_s(c, 32, 4);
+    gaddr s4 = set_s(c, 4, (uint32_t)(int32_t)(int16_t)ARG(1));
+    gaddr s3 = set_s(c, 3, (uint32_t)(int32_t)(int16_t)ARG(2));
+    frame_keep_s(c, 16, 0);
+    frame_keep_s(c, 20, 1);
+    frame_keep_s(c, 24, 2);
+    gaddr s2 = set_s(c, 2, 2);
+    gaddr s1 = set_s(c, 1, 5);
+    gaddr s0 = set_s(c, 0, ARG(0));
+    frame_keep_ra(c, 36);
+    RETURN(1);
     do {
         ARG(0) = 7;
         ARG(1) = 2; call(c, f_08822EAC, 0x0887FF9Cu);
         ARG(0) = RESULT;
-        if (ARG(0) == 0) { c->r[2] = 0; break; }
+        if (ARG(0) == 0) { RETURN(0); break; }
         *B(ARG(0) + 9) = 0;
-        *B(ARG(0) + 12) = *B(c->r[16] + 12);
-        ARG(1) = *B(c->r[16] + 13);
+        *B(ARG(0) + 12) = *B(s0 + 12);
+        ARG(1) = *B(s0 + 13);
         *B(ARG(0) + 73) = 0;
         *B(ARG(0) + 13) = (uint8_t)ARG(1);
-        *B(ARG(0) + 78) = (uint8_t)c->r[18];
-        *B(ARG(0) + 14) = *B(c->r[16] + 14);
-        c->r[18] -= 1;
-        ARG(1) = *H(c->r[16] + 24);
-        *H(ARG(0) + 86) = (uint16_t)c->r[17];
+        *B(ARG(0) + 78) = (uint8_t)s2;
+        *B(ARG(0) + 14) = *B(s0 + 14);
+        s2 = set_s(c, 2, s2 - (1));
+        ARG(1) = *H(s0 + 24);
+        *H(ARG(0) + 86) = (uint16_t)s1;
         *H(ARG(0) + 24) = (uint16_t)ARG(1);
-        *W(ARG(0) + 88) = c->r[16];
-        *H(ARG(0) + 112) = (uint16_t)c->r[20];
-        *H(ARG(0) + 114) = (uint16_t)c->r[19];
-        c->r[2] = 1;
-    } while ((int32_t)c->r[18] >= 0);
-    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
-    c->r[31] = *W(c->r[29] + 36);
-    c->r[29] += 0x30;
+        *W(ARG(0) + 88) = s0;
+        *H(ARG(0) + 112) = (uint16_t)s4;
+        *H(ARG(0) + 114) = (uint16_t)s3;
+        RETURN(1);
+    } while ((int32_t)s2 >= 0);
+    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(frame_at(c, 16) + 4 * k);
+    frame_take_ra(c, 36);
+    frame_free(c, 0x30);
 }
 

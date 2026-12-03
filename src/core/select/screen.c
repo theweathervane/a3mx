@@ -250,8 +250,8 @@ static gaddr portrait_fighter(void) {
    (0x13 as 0x11, 0x25 as 0x15), and slot 2's character loading. The character lives on the stack, as
    the PSP code keeps it. */
 SFA_FUNC(08814384, select_portrait_buffers) {
-    c->r[29] -= 0x20;
-    gaddr kept = c->r[29] + 16;
+    frame_alloc(c, 0x20);
+    gaddr kept = frame_at(c, 16);
     ARG(0) = 1; f_088D7EA0(c);
     f_08814320(c);
     uint32_t ch = (uint32_t)(int32_t)S8(portrait_fighter() + 338) & 0xFFFF;
@@ -271,7 +271,7 @@ SFA_FUNC(08814384, select_portrait_buffers) {
     ARG(0) = (uint32_t)*H(kept) + 0xC0; f_08808424(c);
     *H(slot_character_live_at(2)) = 0xFFFF;
     ARG(0) = 0; f_088D7EA0(c);
-    c->r[29] += 0x20;
+    frame_free(c, 0x20);
 }
 
 /* ---- leaving the select screen: for good, or on to the fight ---- */
@@ -437,7 +437,7 @@ SFA_FUNC(08814670, alloc_slot_29) {
         loader_record_clear_sel();
         ARG(0) = 0x10; f_08808424(c);
     }
-    ARG(0) = 1; ARG(1) = *W(list_palettes_at(BIG_PORTRAIT_LIST)); ARG(2) = 0; ARG(3) = 0; c->r[8] = 0x1D; f_0880AEA8(c);
+    ARG(0) = 1; ARG(1) = *W(list_palettes_at(BIG_PORTRAIT_LIST)); ARG(2) = 0; ARG(3) = 0; ARG(4) = 0x1D; f_0880AEA8(c);
     ARG(0) = 0; f_088D7EA0(c);
 }
 
@@ -623,7 +623,7 @@ SFA_FUNC(08813818, vs_stage_load) {
         ARG(0) = *W(STAGE_ARCHIVES + (stage << 2)); ARG(1) = 0; ARG(2) = 0; f_088075F8(c);
         if (wait != 0) {
             loader_wait(c);
-            ARG(0) = 1; ARG(1) = *W(list_palettes_kept_at(STAGE_LIST)); ARG(2) = 0; ARG(3) = 0x38; c->r[8] = 6; f_0880AEA8(c);
+            ARG(0) = 1; ARG(1) = *W(list_palettes_kept_at(STAGE_LIST)); ARG(2) = 0; ARG(3) = 0x38; ARG(4) = 6; f_0880AEA8(c);
             *H(SELECT_FREED) = *H(STAGE_SHOWN);
         }
     }
@@ -922,7 +922,7 @@ SFA_FUNC(08814770, load_buffers_once) {
     ARG(0) = 1;
     ARG(2) = 0;
     ARG(3) = 0;
-    c->r[8] = 0x1D; call(c, f_0880AEA8, 0x08814880u);
+    ARG(4) = 0x1D; call(c, f_0880AEA8, 0x08814880u);
     ARG(0) = 0; call(c, f_088D7EA0, 0x08814888u);
     frame_close(c, 0x40, 32, 4, 48);
 }
@@ -950,7 +950,7 @@ static void pressed_mask(Cpu *c, uint32_t mask, uint32_t b1, uint32_t b2) {
         ARG(0) = g; ARG(1) = a1; c->r[31] = b2; f_0882BB68(c);
         c->r[18] = RESULT;
     }
-    c->r[2] = c->r[18];
+    RETURN(c->r[18]);
     c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
 }
 
@@ -964,15 +964,15 @@ SFA_FUNC(0882B894, pressed_8000) { pressed_mask(c, 0x8000, 0x0882B8B8u, 0x0882B8
    without any. */
 SFA_FUNC(0882B944, menu_pressed_any) {
     gaddr g = ARG(0); uint32_t a1 = ARG(1);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = s0; c->r[16] = a1;
-    *W(c->r[29] + 20) = s1; *W(c->r[29] + 24) = ra;
-    c->r[17] = g;
+    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
+    frame_alloc(c, 0x20);
+    *W(frame_at(c, 16)) = s0; set_s(c, 0, a1);
+    *W(frame_at(c, 20)) = s1; *W(frame_at(c, 24)) = ra;
+    set_s(c, 1, g);
     f_088D5E44(c);
-    if (RESULT != 0) c->r[2] = 0;
+    if (RESULT != 0) RETURN(0);
     else if (S8(g + 57) == 0) { ARG(0) = g; ARG(1) = a1; f_0882B9BC(c); }
     else { ARG(0) = g; ARG(1) = a1; f_0882B8EC(c); }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
 }
 

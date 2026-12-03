@@ -77,8 +77,8 @@ void f_0887C6E4(Cpu *c);
    music 0x101. */
 SFA_FUNC(088D5704, lobby_setup) {
     gaddr record = ARG(0), game = ARG(1), d = ARG(2);
-    uint32_t back = c->r[31];   /* it waits for frames: its own frame, and the caller's return address back */
-    c->r[29] -= 0x30;
+    uint32_t back = return_address(c);   /* it waits for frames: its own frame, and the caller's return address back */
+    frame_alloc(c, 0x30);
     int32_t kept_64 = S16(game + 64), kept_114 = S8(game + 114);
     ARG(0) = 0; f_08804A74(c);
     f_08814320(c); f_08814574(c); f_08813770(c); f_08822BD8(c); f_0882E0D0(c); f_0880A39C(c);
@@ -109,8 +109,8 @@ SFA_FUNC(088D5704, lobby_setup) {
     f_0880ABD4(c);
     ARG(0) = 0x101; f_0887C6E4(c);
     *B(LOBBY_SEEN) = 1;
-    c->r[29] += 0x30;
-    c->r[31] = back;
+    frame_free(c, 0x30);
+    set_return_address(c, back);
 }
 
 /* ---- a network menu item placed by type ---- */
@@ -300,13 +300,13 @@ SFA_FUNC(088ED1C8, net_menu_item_step) {
         }
         if (type == 20 || type == 25) run = 0;
         if (run) {
-            uint32_t back = c->r[31], s16 = c->r[16];
-            c->r[29] -= 0x20;
-            c->r[16] = o;   /* the routines read the item from s0 */
+            uint32_t back = return_address(c), s16 = get_s(c, 0);
+            frame_alloc(c, 0x20);
+            set_s(c, 0, o);   /* the routines read the item from s0 */
             ARG(0) = o; ARG(1) = type; ARG(2) = 1;
             rt_call_indirect(c, *W(ITEM_ROUTINES + type * 4));
-            c->r[29] += 0x20;
-            c->r[16] = s16; c->r[31] = back;
+            frame_free(c, 0x20);
+            set_s(c, 0, s16); set_return_address(c, back);
         } else *B(o + 1) = 0;
     }
     if (*B(o + 1) != 0) { ARG(0) = o; f_088215C4(c); }
@@ -457,11 +457,11 @@ SFA_FUNC(088EC96C, tail_text_15b8) { tail_text(c, 0x08A015B8u, 0x088EC988u); }
 /* (rec): 1 when its +42 is 2 or 3, else 0. */
 SFA_FUNC(088D58F4, rec_42_is_2_or_3) {
     ARG(0) = *B(ARG(0) + 42);
-    c->r[2] = 0;
+    RETURN(0);
     if (ARG(0) != 3) {
         if (ARG(0) != 2) return;
     }
-    c->r[2] = 1;
+    RETURN(1);
 }
 
 /* (obj): its +129 becomes 1 when 0x088EB790 (0) answers no (0x20 frame, s0 the object). */
@@ -539,7 +539,7 @@ SFA_FUNC(088EB960, tail_a6cc_by_46_b790) {
     ARG(1) = 2;
     ARG(2) = 0x90;
     ARG(3) = 0x60;
-    c->r[8] = k; call(c, f_0880A6CC, back);
+    ARG(4) = k; call(c, f_0880A6CC, back);
     ARG(0) = 3; call(c, f_088EB790, 0x088EBA44u);
     int yes = RESULT != 0;
     ARG(0) = 1;
@@ -569,7 +569,7 @@ SFA_FUNC(088ED0E0, text_by_39af_a6cc) {
     ARG(0) = 0x08A3F7A2u;
     ARG(1) = 1;
     ARG(2) = 0xC0;
-    c->r[8] = 0xB; call(c, f_0880A6CC, 0x088ED138u);
+    ARG(4) = 0xB; call(c, f_0880A6CC, 0x088ED138u);
     frame_out_at(c, 0x30, 32);
 }
 
@@ -588,7 +588,7 @@ static void tail_a6cc_by_46_b790_at(Cpu *c, int o, uint32_t x, uint32_t n, uint3
     ARG(1) = 2;
     ARG(2) = x;
     ARG(3) = 0x60;
-    c->r[8] = k; c->r[31] = back; f_0880A6CC(c);
+    ARG(4) = k; c->r[31] = back; f_0880A6CC(c);
     ARG(0) = n; c->r[31] = b790; f_088EB790(c);
     int yes = RESULT != 0;
     ARG(0) = 1;
@@ -621,8 +621,8 @@ static void tail_a6cc_by_46_at(Cpu *c, uint32_t w, uint32_t x, uint32_t n, const
         ARG(1) = 2;
         ARG(2) = x;
         ARG(3) = 0x70;
-        if (one) { c->r[8] = choice_colour(ARG(0), 0xB); c->r[31] = b[0]; f_0880A6CC(c); }
-        else { c->r[8] = choice_colour(ARG(0), 0xA); c->r[31] = b[1]; f_0880A6CC(c); }
+        if (one) { ARG(4) = choice_colour(ARG(0), 0xB); c->r[31] = b[0]; f_0880A6CC(c); }
+        else { ARG(4) = choice_colour(ARG(0), 0xA); c->r[31] = b[1]; f_0880A6CC(c); }
     }
     ARG(0) = n; c->r[31] = b[2]; f_088EB790(c);
     int yes = RESULT != 0;
@@ -669,7 +669,7 @@ SFA_FUNC(088ED144, draw_two_digits_a6cc) {
     ARG(0) += ARG(1);
     c->r[11] = 0x08A40000u;
     ARG(3) = *B(ARG(0) + 10);
-    c->r[2] = c->lo + 0x30;
+    RETURN(c->lo + 0x30);
     *B(c->r[11] - 2140) = (uint8_t)RESULT;
     c->r[10] = (uint32_t)S8(c->r[10] + 266);
     DIV(c, c->r[10], c->r[9]);
@@ -751,7 +751,7 @@ SFA_FUNC(088ED63C, start_label_ed_aea8) {
     ARG(0) = 0;
     ARG(2) = 0;
     ARG(3) = 0;
-    c->r[8] = 1; call(c, f_0880AEA8, 0x088ED6C8u);
+    ARG(4) = 1; call(c, f_0880AEA8, 0x088ED6C8u);
     frame_out_at(c, 0x30, 32);
 }
 
@@ -776,8 +776,8 @@ SFA_FUNC(088EB944, menu_item_tail_f698) {
         ARG(1) = 2;
         ARG(2) = 0x90;
         ARG(3) = 0x70;
-        if (hit) { c->r[8] = 0xB; call(c, f_0880A6CC, 0x088EB9D4u); }
-        else { c->r[8] = 0xA; call(c, f_0880A6CC, 0x088EB9F0u); }
+        if (hit) { ARG(4) = 0xB; call(c, f_0880A6CC, 0x088EB9D4u); }
+        else { ARG(4) = 0xA; call(c, f_0880A6CC, 0x088EB9F0u); }
     } else if (ARG(1) != 0) {
         ARG(1) = (uint32_t)S8(ARG(0) + 46);
         ARG(2) = 2;
@@ -786,8 +786,8 @@ SFA_FUNC(088EB944, menu_item_tail_f698) {
         ARG(1) = 2;
         ARG(2) = 0x70;
         ARG(3) = 0x80;
-        if (hit) { c->r[8] = 0xB; call(c, f_0880A6CC, 0x088EBA20u); }
-        else { c->r[8] = 0xA; call(c, f_0880A6CC, 0x088EBA3Cu); }
+        if (hit) { ARG(4) = 0xB; call(c, f_0880A6CC, 0x088EBA20u); }
+        else { ARG(4) = 0xA; call(c, f_0880A6CC, 0x088EBA3Cu); }
     }
     ARG(0) = 3; call(c, f_088EB790, 0x088EBA44u);
     int busy = RESULT != 0;
@@ -823,7 +823,7 @@ static void draw_choice_f698_at(Cpu *c, uint32_t w0, uint32_t x0, uint32_t w1, u
         ARG(1) = 2;
         ARG(2) = x0;
         ARG(3) = 0x60;
-        c->r[8] = lit ? 0xB : 0xA; c->r[31] = lit ? b[0] : b[1]; f_0880A6CC(c);
+        ARG(4) = lit ? 0xB : 0xA; c->r[31] = lit ? b[0] : b[1]; f_0880A6CC(c);
     } else {
         ARG(2) = 1;
         if (ARG(1) == ARG(2)) {
@@ -833,7 +833,7 @@ static void draw_choice_f698_at(Cpu *c, uint32_t w0, uint32_t x0, uint32_t w1, u
             ARG(1) = 2;
             ARG(2) = x1;
             ARG(3) = 0x70;
-            c->r[8] = choice_colour(ARG(0), lit ? 0xB : 0xA); c->r[31] = lit ? b[2] : b[3]; f_0880A6CC(c);
+            ARG(4) = choice_colour(ARG(0), lit ? 0xB : 0xA); c->r[31] = lit ? b[2] : b[3]; f_0880A6CC(c);
         }
     }
     ARG(0) = n; c->r[31] = b[4]; f_088EB790(c);

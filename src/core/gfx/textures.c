@@ -391,7 +391,7 @@ SFA_FUNC(089E0AE8, percent_of_49fc) {
     ARG(0) -= ARG(2);
     ARG(1) -= RESULT;
     DIVU(c, ARG(0), ARG(1));
-    c->r[2] = c->lo;
+    RETURN(c->lo);
     frame_out_at(c, 0x10, 0);
 }
 
@@ -432,7 +432,7 @@ void f_089E4A08(Cpu *c); void f_089E4A18(Cpu *c);
 
 /* (v): 1 when v fits sixteen bits. */
 SFA_FUNC(089E4A08, fits_16_bits) {
-    c->r[2] = (0xFFFFu < ARG(0)) ^ 1;
+    RETURN((0xFFFFu < ARG(0)) ^ 1);
 }
 
 /* (place): the next character of the UTF-8 text the place points at, and the place moved past
@@ -441,8 +441,7 @@ SFA_FUNC(089E4A08, fits_16_bits) {
 SFA_FUNC(089E4A18, utf8_next) {
     gaddr place = ARG(0);
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 20) = s1; c->r[17] = place;
     gaddr p = *W(place);
     *W(sp + 16) = s0;
@@ -469,8 +468,8 @@ SFA_FUNC(089E4A18, utf8_next) {
     c->r[17] = 0xFF1F;
     ARG(0) = ch; f_089E4A08(c);
     if (RESULT != 0) c->r[17] = ch & 0xFFFF;
-    c->r[2] = c->r[17];
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
+    RETURN(c->r[17]);
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (to, text): at most nine characters of the text as sixteen-bit words with a 0 after them; a
@@ -481,23 +480,22 @@ SFA_FUNC(089E4AE4, name_to_words) {
     gaddr text = ARG(1);
     uint32_t sv[5];
     for (int i = 0; i < 4; i++) sv[i] = c->r[16 + i];
-    sv[4] = c->r[31];
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    sv[4] = return_address(c);
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 24) = sv[1];
     *W(sp + 16) = text;
-    c->r[17] = 0;
+    set_s(c, 1, 0);
     *W(sp + 20) = sv[0]; *W(sp + 28) = sv[2]; *W(sp + 32) = sv[3]; *W(sp + 36) = sv[4];
-    c->r[16] = to;
+    set_s(c, 0, to);
     uint32_t n = 0;
     if (text != 0) {
-        c->r[19] = sp + 0x10; c->r[18] = 9;
+        set_s(c, 3, sp + 0x10); set_s(c, 2, 9);
         while (n != 9) {
             ARG(0) = sp + 0x10; f_089E4A18(c);
             if ((RESULT & 0xFFFF) == 0) break;
             *H(to) = (uint16_t)RESULT;
             n++; to += 2;
-            c->r[17] = n; c->r[16] = to;
+            set_s(c, 1, n); set_s(c, 0, to);
         }
     }
     if (text != 0 && n == 9) {
@@ -508,7 +506,7 @@ SFA_FUNC(089E4AE4, name_to_words) {
         *H(to + 6) = 0;
     } else *H(to) = 0;
     for (int i = 0; i < 4; i++) c->r[16 + i] = sv[i];
-    c->r[31] = sv[4]; c->r[29] += 0x30;
+    set_return_address(c, sv[4]); frame_free(c, 0x30);
 }
 
 

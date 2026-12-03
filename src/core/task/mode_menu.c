@@ -842,7 +842,7 @@ void f_0880AEA8(Cpu *c);   /* (1, colours, 0, slot, count): a palette loaded */
 void f_088AD2D8(Cpu *c);   /* (screen) */
 void f_0882196C(Cpu *c);   /* (object, animation) */
 
-static void palette_into_1(Cpu *c, uint32_t colours) { ARG(0) = 1; ARG(1) = colours; ARG(2) = 0; ARG(3) = 1; c->r[8] = 2; f_0880AEA8(c); }
+static void palette_into_1(Cpu *c, uint32_t colours) { ARG(0) = 1; ARG(1) = colours; ARG(2) = 0; ARG(3) = 1; ARG(4) = 2; f_0880AEA8(c); }
 
 /* (screen): a mode screen's set-up by its kind (+3, from 3) and +78: its row's halves into +100 / +108
    and +22, the high halves of +96 / +104 from the kind's speeds (+16 = +96), the palette into slot 1,
@@ -929,14 +929,14 @@ void f_088B01A0(Cpu *c);   /* (object) */
 SFA_FUNC(088AFE7C, mode_flash) {
     gaddr o = ARG(0);
     if (*B(o + 3) == 7) {
-        ARG(0) = 1; ARG(1) = FLASH_COLOURS + ((uint32_t)*B(o + 10) << 5); ARG(2) = 0; ARG(3) = 0x1F; c->r[8] = 1; f_0880AEA8(c);
+        ARG(0) = 1; ARG(1) = FLASH_COLOURS + ((uint32_t)*B(o + 10) << 5); ARG(2) = 0; ARG(3) = 0x1F; ARG(4) = 1; f_0880AEA8(c);
         if (*B(o + 10) >= 28) *B(o + 10) = 0;
         int16_t t = (int16_t)(S16(o + 34) + 1);
         *H(o + 34) = (uint16_t)t;
         if (t == 3) { *H(o + 34) = 0; *B(o + 10) = (uint8_t)(*B(o + 10) + 1); }
     } else if (S16(o + 34) >= 13) {
         ARG(0) = S8(GAME + 93) != 0 ? 0 : 1;
-        ARG(1) = FLASH_COLOURS + ((uint32_t)*B(o + 10) << 5); ARG(2) = 0; ARG(3) = 0x1F; c->r[8] = 1; f_0880AEA8(c);
+        ARG(1) = FLASH_COLOURS + ((uint32_t)*B(o + 10) << 5); ARG(2) = 0; ARG(3) = 0x1F; ARG(4) = 1; f_0880AEA8(c);
         uint32_t v = *B(o + 10) + 1u;
         *B(o + 10) = (uint8_t)v;
         if ((v & 0xFF) >= 28) *B(o + 10) = 0;
@@ -980,7 +980,7 @@ SFA_FUNC(088AF3E0, mode_panel_setup) {
     int own = S8(SCREEN_OWN_MM) != 0;
     gaddr colours = *W((own ? PANEL_COLOURS_OWN : PANEL_COLOURS_PLAIN) + idx);
     ARG(0) = o; ARG(1) = *W((own ? PANEL_ANIMS_OWN : PANEL_ANIMS_PLAIN) + (step << 2)); f_0882196C(c);
-    ARG(0) = 1; ARG(1) = colours; ARG(2) = 0; ARG(3) = 0x20; c->r[8] = 8; f_0880AEA8(c);
+    ARG(0) = 1; ARG(1) = colours; ARG(2) = 0; ARG(3) = 0x20; ARG(4) = 8; f_0880AEA8(c);
     *W(o + 96) += 1;
 }
 

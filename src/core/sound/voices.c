@@ -27,7 +27,7 @@ SFA_FUNC(089ECD08, voice_noise_set) {
     ARG(3) = ARG(0);
     c->r[29] -= 0x10;
     c->r[3] = 0x80420000u;
-    c->r[2] = 0x08E70000u;
+    RETURN(0x08E70000u);
     ARG(2) = ARG(1);
     *W(c->r[29]) = ra;
     ARG(1) = ARG(3);
@@ -37,7 +37,7 @@ SFA_FUNC(089ECD08, voice_noise_set) {
         call(c, hle___sceSasSetNoise, 0x089ECD40u);
         ARG(3) = RESULT;
     }
-    c->r[2] = ARG(3);
+    RETURN(ARG(3));
     c->r[31] = ra; c->r[29] += 0x10;
 }
 
@@ -48,7 +48,7 @@ SFA_FUNC(089ED0F8, tail_ed0f8) {
     c->r[18] = *W(sp + 40);
     c->r[17] = *W(sp + 36);
     c->r[16] = *W(sp + 32);
-    c->r[2] = ARG(0);
+    RETURN(ARG(0));
     c->r[29] += 0x30;
 }
 
@@ -67,7 +67,7 @@ static void slot_release(Cpu *c, int ready, uint32_t not_ready, gaddr table, uin
             ARG(1) = 0;
         }
     }
-    c->r[2] = ARG(1);
+    RETURN(ARG(1));
 }
 
 /* (n): the bank in slot n (0 to 128) is let go. */
@@ -82,18 +82,18 @@ SFA_FUNC(089EF304, sequence_slot_release) {
 
 /* The routine at 0x089F1E98, or 0x80450001 before the sequences are ready. A 0x10 frame. */
 SFA_FUNC(089ED9B0, voices_call_checked) {
-    uint32_t ra = c->r[31];
+    uint32_t ra = return_address(c);
     c->r[8] = *W(SEQ_READY);
-    c->r[29] -= 0x10;
+    frame_alloc(c, 0x10);
     ARG(3) = 0xFFFFFFFFu;
-    *W(c->r[29]) = ra;
+    *W(frame_at(c, 0)) = ra;
     ARG(2) = 0x80450001u;
     if (c->r[8] != 0xFFFFFFFFu) {
         call(c, f_089F1E98, 0x089ED9D8u);
         ARG(2) = RESULT;
     }
-    c->r[2] = ARG(2);
-    c->r[31] = ra; c->r[29] += 0x10;
+    RETURN(ARG(2));
+    set_return_address(c, ra); frame_free(c, 0x10);
 }
 
 /* (n): the word n of the table at 0x08E74084. */
@@ -101,7 +101,7 @@ SFA_FUNC(089EDC1C, channel_value_get) {
     ARG(1) = ARG(0) << 2;
     ARG(2) = 0x08E74084u;
     c->r[3] = ARG(1) + 0x08E74084u;
-    c->r[2] = *W(c->r[3]);
+    RETURN(*W(c->r[3]));
 }
 
 /* Three ends of the sequence's event routine. */
@@ -110,7 +110,7 @@ SFA_FUNC(089F029C, tail_f029c) {
     f_089F0244(c);
 }
 SFA_FUNC(089F0354, tail_f0354) {
-    c->r[2] = ARG(1) + ARG(0);
+    RETURN(ARG(1) + ARG(0));
     f_089F0358(c);
 }
 SFA_FUNC(089F0CB0, tail_f0cb0) {
@@ -121,7 +121,7 @@ SFA_FUNC(089F0CB0, tail_f0cb0) {
 
 /* A part of a voice's start: two words copied from where r6 points to where r8 does. */
 SFA_FUNC(089F1974, tail_f1974) {
-    c->r[2] = *W(ARG(2));
+    RETURN(*W(ARG(2)));
     c->r[3] = *W(ARG(2) + 4);
     *W(c->r[8]) = RESULT;
     *W(c->r[8] + 4) = c->r[3];
@@ -137,7 +137,7 @@ static void voice_byte_set(Cpu *c, uint32_t at) {
     ARG(2) = 0x80450001u;
     if (c->r[8] != 0xFFFFFFFFu) {
         c->r[9] = *W(VOICE_COUNT);
-        c->r[2] = value < 0x80;
+        RETURN(value < 0x80);
         ARG(3) = voice < c->r[9];
         ARG(2) = 0x80540011u;
         if (ARG(3) != 0) {
@@ -151,7 +151,7 @@ static void voice_byte_set(Cpu *c, uint32_t at) {
             }
         }
     }
-    c->r[2] = ARG(2);
+    RETURN(ARG(2));
 }
 
 SFA_FUNC(089F25F4, voice_byte96_set) { voice_byte_set(c, 96); }
@@ -176,7 +176,7 @@ SFA_FUNC(089F2794, voice_word100_set) {
             *W(ARG(0) + 100) = ARG(1);
         }
     }
-    c->r[2] = ARG(2);
+    RETURN(ARG(2));
 }
 
 /* (voice, seven places): seven of a voice's settings read out, each as a word: its +80, +79,
@@ -192,7 +192,7 @@ SFA_FUNC(089F27EC, voice_settings_get) {
     *W(ARG(3)) = *B(v + 93);
     *W(c->r[8]) = (uint32_t)S8(v + 76);
     *W(c->r[9]) = *B(v + 77);
-    c->r[2] = (uint32_t)S8(v + 78);
+    RETURN((uint32_t)S8(v + 78));
     *W(c->r[10]) = RESULT;
     c->r[3] = *W(v + 44);
     *W(c->r[11]) = c->r[3];
@@ -218,7 +218,7 @@ static void when_ready(Cpu *c, void (*fn)(Cpu *), uint32_t back) {
     c->r[3] = 0x08AE0000u;
     c->r[8] = *W(SEQ_READY);
     c->r[29] -= 0x10;
-    c->r[2] = 0x80450000u;
+    RETURN(0x80450000u);
     ARG(3) = 0xFFFFFFFFu;
     *W(c->r[29]) = ra;
     ARG(2) = 0x80450001u;
@@ -226,7 +226,7 @@ static void when_ready(Cpu *c, void (*fn)(Cpu *), uint32_t back) {
         c->r[31] = back; fn(c);
         ARG(2) = RESULT;
     }
-    c->r[2] = ARG(2);
+    RETURN(ARG(2));
     c->r[31] = ra; c->r[29] += 0x10;
 }
 
@@ -238,20 +238,20 @@ SFA_FUNC(089EE0AC, voice_byte99_set_checked) { when_ready(c, f_089F272C, 0x089EE
 
 /* (n): the sequence in slot n let go, with the same check; the answer travels in r5 here. */
 SFA_FUNC(089EE210, sequence_slot_release_checked) {
-    uint32_t ra = c->r[31];
+    uint32_t ra = return_address(c);
     c->r[3] = 0x08AE0000u;
     ARG(3) = *W(SEQ_READY);
-    c->r[29] -= 0x10;
-    c->r[2] = 0x80450000u;
+    frame_alloc(c, 0x10);
+    RETURN(0x80450000u);
     ARG(2) = 0xFFFFFFFFu;
-    *W(c->r[29]) = ra;
+    *W(frame_at(c, 0)) = ra;
     ARG(1) = 0x80450001u;
     if (ARG(3) != 0xFFFFFFFFu) {
         call(c, f_089EF304, 0x089EE238u);
         ARG(1) = RESULT;
     }
-    c->r[2] = ARG(1);
-    c->r[31] = ra; c->r[29] += 0x10;
+    RETURN(ARG(1));
+    set_return_address(c, ra); frame_free(c, 0x10);
 }
 
 /* A note's start, in three parts the original enters separately. The eight arguments are worked
@@ -307,7 +307,7 @@ find:
     ARG(0) = *W(sp + 88);
     call(c, f_089F1628, 0x089EE738u);
     c->r[16] = RESULT;
-    c->r[2] = 0x80540000u;
+    RETURN(0x80540000u);
     c->r[3] = 0x80540010u;
     if ((int32_t)c->r[16] >= 0) {
         ARG(0) = c->r[16];
@@ -321,7 +321,7 @@ done:
     c->r[18] = *W(sp + 120);
     c->r[17] = *W(sp + 116);
     c->r[16] = *W(sp + 112);
-    c->r[2] = c->r[3];
+    RETURN(c->r[3]);
     c->r[29] += 0x80;
 }
 
@@ -430,7 +430,7 @@ SFA_FUNC(089F2DB4, voice_oldest_in_list) {
     gaddr sp = c->r[29];
     uint32_t kept = 0, oldest = 0xFFFFFFFFu;
     c->r[12] = 0; c->r[11] = 0xFFFFFFFFu; c->r[8] = 0;
-    c->r[2] = 0xFFFFFFFFu;
+    RETURN(0xFFFFFFFFu);
     if (count != 0) {
         for (uint32_t i = 0; i < count; i++) {
             gaddr v = *W(list + 4 * i);
@@ -444,7 +444,7 @@ SFA_FUNC(089F2DB4, voice_oldest_in_list) {
         for (uint32_t i = 0; i < kept; i++) {
             gaddr v = *W(sp + 4 * i);
             ARG(1) = v;
-            if (*W(v + 4) == oldest) { c->r[2] = *B(v); break; }
+            if (*W(v + 4) == oldest) { RETURN(*B(v)); break; }
         }
     }
     f_089F2E40(c);
@@ -471,7 +471,7 @@ static void voice_take_from(Cpu *c, int from) {
         ARG(1) = RESULT;
         if (RESULT != 0xFFFFFFFFu) { f_089F1670(c); return; }
     }
-    c->r[2] = 0x80540000u;
+    RETURN(0x80540000u);
     ARG(1) = 0x80540010u;
     f_089F1670(c);
 }
@@ -518,10 +518,10 @@ static void group_voices(Cpu *c, int from) {
         ARG(3) = *W(VOICES_READY);
         c->r[10] = 0;
         ARG(1) = 0;
-        if (ARG(3) == 0xFFFFFFFFu || group == 0 || group >= 0x80) { c->r[2] = 0; return; }
-        c->r[2] = *W(VOICE_COUNT);
+        if (ARG(3) == 0xFFFFFFFFu || group == 0 || group >= 0x80) { RETURN(0); return; }
+        RETURN(*W(VOICE_COUNT));
         c->r[8] = 0;
-        if (RESULT == 0) { ARG(1) = 0; c->r[2] = 0; return; }
+        if (RESULT == 0) { ARG(1) = 0; RETURN(0); return; }
         ARG(2) = VOICES;
         c->r[9] = RESULT;
         c->r[11] = 7; c->r[12] = 8; c->r[14] = 9; c->r[13] = 1;
@@ -542,7 +542,7 @@ next:
         ARG(2) += 0x68;
     }
     ARG(1) = c->r[10];
-    c->r[2] = c->r[10];
+    RETURN(c->r[10]);
 }
 
 SFA_FUNC(089F2188, group_voices_mask) { group_voices(c, 0); }
@@ -586,7 +586,7 @@ SFA_FUNC(089F1808, voice_note_set) {
     int64_t m = (int64_t)(int32_t)voice * 0x68;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
     uint32_t state = (uint32_t)S8(c->lo + VOICES + 1);
-    c->r[2] = state;
+    RETURN(state);
     ARG(2) = 0;
     if (state >= 10) { f_089F1898(c); return; }
     static const struct { uint32_t from_n, from_list, to_n, to_list, back; uint8_t state; } MOVES[10] = {
@@ -636,7 +636,7 @@ SFA_FUNC(089ED620, tail_ed620) {
     c->r[31] = *W(sp + 52);
     c->r[30] = *W(sp + 48);
     for (int i = 7; i >= 0; i--) c->r[16 + i] = *W(sp + 16 + 4 * (uint32_t)i);
-    c->r[2] = ARG(2);
+    RETURN(ARG(2));
     c->r[29] += 0x40;
 }
 
@@ -645,7 +645,7 @@ SFA_FUNC(089ED778, tail_ed778) {
     gaddr sp = c->r[29];
     c->r[31] = *W(sp + 36);
     for (int i = 4; i >= 0; i--) c->r[16 + i] = *W(sp + 16 + 4 * (uint32_t)i);
-    c->r[2] = ARG(0);
+    RETURN(ARG(0));
     c->r[29] += 0x30;
 }
 
@@ -654,7 +654,7 @@ SFA_FUNC(089ED860, tail_ed860) {
     gaddr sp = c->r[29];
     c->r[31] = *W(sp + 24);
     for (int i = 5; i >= 0; i--) c->r[16 + i] = *W(sp + 4 * (uint32_t)i);
-    c->r[2] = ARG(2);
+    RETURN(ARG(2));
     c->r[29] += 0x20;
 }
 
@@ -663,7 +663,7 @@ SFA_FUNC(089EF3F4, tail_ef3f4) {
     gaddr sp = c->r[29];
     c->r[30] = *W(sp + 32);
     for (int i = 7; i >= 0; i--) c->r[16 + i] = *W(sp + 4 * (uint32_t)i);
-    c->r[2] = 0;
+    RETURN(0);
     c->r[29] += 0x30;
 }
 
@@ -671,7 +671,7 @@ SFA_FUNC(089EF3F4, tail_ef3f4) {
 SFA_FUNC(089F0930, tail_f0930) {
     gaddr sp = c->r[29];
     for (int i = 6; i >= 0; i--) c->r[16 + i] = *W(sp + 4 * (uint32_t)i);
-    c->r[2] = 0;
+    RETURN(0);
     c->r[29] += 0x20;
 }
 
@@ -689,7 +689,7 @@ SFA_FUNC(089F092C, tail_f092c) {
 
 /* The end of a routine: two words copied from the place in r6 to the one in r7, and 0 returned. */
 SFA_FUNC(089F1910, tail_copy_two_words) {
-    c->r[2] = *W(ARG(2));
+    RETURN(*W(ARG(2)));
     c->r[3] = *W(ARG(2) + 4);
     *W(ARG(3)) = RESULT;
     *W(ARG(3) + 4) = c->r[3];
@@ -736,8 +736,8 @@ SFA_FUNC(089EE24C, sequence_start_checked) {
 SFA_FUNC(089EEE44, bank_entry_16) {
     uint32_t i = ARG(1);
     gaddr out = ARG(2);
-    c->r[29] -= 0x20;
-    gaddr found = c->r[29];
+    frame_alloc(c, 0x20);
+    gaddr found = frame_at(c, 0);
     ARG(1) = found; f_089EF040(c);
     uint32_t answer = 0xFFFFFFFFu;
     if ((int32_t)RESULT >= 0) {
@@ -749,7 +749,7 @@ SFA_FUNC(089EEE44, bank_entry_16) {
             if (*W(e) != 0xFFFFFFFFu) answer = 0;
         }
     }
-    c->r[29] += 0x20;
+    frame_free(c, 0x20);
     RETURN(answer);
 }
 
@@ -757,15 +757,15 @@ SFA_FUNC(089EEE44, bank_entry_16) {
    not -1; -1 otherwise. The chunk comes back through the frame, so it stays. */
 SFA_FUNC(089EEFE0, bank_word_there) {
     uint32_t i = ARG(1);
-    c->r[29] -= 0x20;
-    gaddr found = c->r[29];
+    frame_alloc(c, 0x20);
+    gaddr found = frame_at(c, 0);
     *W(found) = 0;
     uint32_t answer = 0xFFFFFFFFu;
     if (i < 0x80) {
         ARG(1) = found; f_089EF148(c);
         if ((int32_t)RESULT >= 0 && *W((i << 2) + *W(found) + 32) != 0xFFFFFFFFu) answer = 0;
     }
-    c->r[29] += 0x20;
+    frame_free(c, 0x20);
     RETURN(answer);
 }
 
@@ -788,7 +788,7 @@ SFA_FUNC(089EEEC4, bank_entry_96) {
         uint32_t first = *W(chunk + 16);
         if (!(i < first)) {
             ARG(3) = *W(chunk + 20);
-            c->r[2] = chunk + (i - first) * 96;
+            RETURN(chunk + (i - first) * 96);
             ARG(0) = RESULT + 0x20;
             if (!(ARG(3) < i)) {
                 c->r[3] = *W(RESULT + 32);
@@ -828,7 +828,7 @@ SFA_FUNC(089F1D20, tail_list_move_a) {
     ARG(2) = 0x08E7451Cu; ARG(3) = 0x08E75434u;
     f_089F2928(c);
     c->r[3] = RESULT;
-    c->r[2] = 4;
+    RETURN(4);
     f_089F1D3C(c);
 }
 
@@ -842,7 +842,7 @@ SFA_FUNC(089F2064, tail_list_move_b) {
     ARG(2) = 0;
     c->r[31] = *W(c->r[29] + 4);
     c->r[16] = *W(c->r[29]);
-    c->r[2] = 0;
+    RETURN(0);
     c->r[29] += 0x10;
 }
 
@@ -852,7 +852,7 @@ SFA_FUNC(089F2064, tail_list_move_b) {
    scaled. */
 SFA_FUNC(089F2E50, tail_volume_pan) {
     uint32_t volume = ARG(0);
-    c->r[2] = ARG(2) + ARG(3);
+    RETURN(ARG(2) + ARG(3));
     int32_t pan = (int32_t)(RESULT - 0x40);
     c->r[10] = 0;
     if (pan < 0) pan = 0;
@@ -860,7 +860,7 @@ SFA_FUNC(089F2E50, tail_volume_pan) {
     ARG(3) = 0x7F;
     if (pan > 0x7F) pan = 0x7F;
     ARG(2) = (uint32_t)pan;
-    c->r[2] = pan < 64;
+    RETURN(pan < 64);
     if (pan == 0) {
         *W(c->r[8]) = volume;
         *W(c->r[9]) = 0;
@@ -904,7 +904,7 @@ SFA_FUNC(089EEA60, tail_record_fill) {
     *W(rec + 4) = c->r[18];
     c->r[31] = *W(sp + 32);
     for (int i = 7; i >= 0; i--) c->r[16 + i] = *W(sp + 4 * (uint32_t)i);
-    c->r[2] = 0;
+    RETURN(0);
     c->r[29] += 0x30;
 }
 
@@ -917,7 +917,7 @@ SFA_FUNC(089EECB8, tail_volume_scale) {
     c->r[9] = ARG(3) << 1;
     c->r[24] = 1;
     ARG(0) = 0x08AD80D4u; ARG(1) = 0x08AD80ECu;
-    c->r[2] = c->r[9] + 0x08AD80ECu;
+    RETURN(c->r[9] + 0x08AD80ECu);
     ARG(2) = 1u << (c->r[10] & 31);
     c->r[10] = c->r[15] + 0x08AD80D4u;
     c->r[25] = *H(RESULT);
@@ -925,10 +925,10 @@ SFA_FUNC(089EECB8, tail_volume_scale) {
     int64_t m = (int64_t)(int32_t)c->r[12] * (int32_t)c->r[25];
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
     ARG(3) = c->lo;
-    c->r[2] = (uint32_t)((int32_t)ARG(3) >> 16);
+    RETURN((uint32_t)((int32_t)ARG(3) >> 16));
     if ((int32_t)c->r[8] < 0) {
         c->r[8] = RESULT + ARG(2);
-        c->r[2] = c->r[8] >> (c->r[11] & 31);
+        RETURN(c->r[8] >> (c->r[11] & 31));
     }
     f_089EECF8(c);
 }
@@ -955,7 +955,7 @@ SFA_FUNC(089F295C, tail_list_move) {
     }
     c->r[24] = c->r[11] - 1;
     *W(ARG(0)) = c->r[24];
-    c->r[2] = c->r[12];
+    RETURN(c->r[12]);
     c->r[8] = *W(ARG(2));
     c->r[9] = c->r[8] << 2;
     ARG(1) = c->r[9] + ARG(3);
@@ -981,7 +981,7 @@ SFA_FUNC(089F2E78, tail_two_over_127) {
     gaddr first = c->r[8], second = c->r[9];
     uint32_t product, high;
     c->r[13] = *W(first);
-    c->r[2] = 0x02040000u;
+    RETURN(0x02040000u);
     c->r[24] = 0x02040811u;
     ARG(3) = over_127(c, c->r[13], &product, &high);
     c->r[12] = product; ARG(2) = high;
@@ -1041,11 +1041,11 @@ SFA_FUNC(089EEB70, tail_voice_report) {
     c->r[9] = *W(v + 8); *W(out + 56) = c->r[9];
     c->r[8] = *W(v + 4); *W(out + 60) = c->r[8];
     c->r[3] = *B(v + 64); *B(out + 51) = (uint8_t)c->r[3];
-    c->r[2] = *B(v + 68); *B(out + 52) = (uint8_t)RESULT;
+    RETURN(*B(v + 68)); *B(out + 52) = (uint8_t)RESULT;
     c->r[31] = *W(sp + 24);
     c->r[17] = *W(sp + 20);
     c->r[16] = *W(sp + 16);
-    c->r[2] = 0;
+    RETURN(0);
     c->r[29] += 0x20;
 }
 
@@ -1064,7 +1064,7 @@ static void bank_chunk(Cpu *c, gaddr tag, uint32_t off, void (*tail)(Cpu *)) {
         c->r[9] = 0x08A028C4u;
         c->r[3] = word_at(0x08A028C4u);
         *W(sp + 16) = c->r[3];
-        c->r[2] = *W(bank);
+        RETURN(*W(bank));
         ARG(2) = *W(sp + 16);
         if (RESULT == ARG(2)) {
             ARG(2) = 0xFFFFFFFFu;
@@ -1123,17 +1123,17 @@ SFA_FUNC(089F22D4, voices_bits_by_pair) {
         gaddr v = ARG(3);
         ARG(2) = (uint32_t)(int32_t)S8(v + 1);
         c->r[8] = c->r[8] + 1;
-        c->r[2] = ARG(2) - 2;
+        RETURN(ARG(2) - 2);
         c->r[24] = ARG(2) ^ 6;
         c->r[25] = RESULT < 2;
-        c->r[2] = c->r[24] < 1;
+        RETURN(c->r[24] < 1);
         c->r[24] = c->r[25] | RESULT;
         c->r[9] = c->r[8] < c->r[10];
         if (!state_taken(ARG(2), c->r[12], c->r[13], c->r[14])) continue;
         c->r[25] = *B(v + 92);
         ARG(2) = *B(ARG(0));
         if (c->r[25] != ARG(2)) continue;
-        c->r[2] = *B(v + 93);
+        RETURN(*B(v + 93));
         c->r[24] = *B(ARG(0) + 1);
         if (RESULT != c->r[24]) continue;
         c->r[3] = *W(v + 16);
@@ -1143,7 +1143,7 @@ SFA_FUNC(089F22D4, voices_bits_by_pair) {
         c->r[11] |= ARG(2);
     }
     ARG(2) = c->r[11];
-    c->r[2] = c->r[11];
+    RETURN(c->r[11]);
 }
 
 /* The same over voices at r6 (r8 of r9 done, r7 saying whether to go on): the bits (r13 shifted)
@@ -1157,7 +1157,7 @@ SFA_FUNC(089F23A4, voices_bits_by_owner) {
         ARG(1) = (uint32_t)(int32_t)S8(v + 1);
         c->r[8] = c->r[8] + 1;
         c->r[15] = ARG(1) ^ 6;
-        c->r[2] = ARG(1) - 2;
+        RETURN(ARG(1) - 2);
         c->r[24] = RESULT < 2;
         c->r[25] = c->r[15] < 1;
         c->r[15] = c->r[24] | c->r[25];
@@ -1170,7 +1170,7 @@ SFA_FUNC(089F23A4, voices_bits_by_owner) {
         c->r[10] |= ARG(1);
     }
     ARG(1) = c->r[10];
-    c->r[2] = c->r[10];
+    RETURN(c->r[10]);
 }
 
 /* The same over voices at r7 (r9 of r10 done, r8 saying whether to go on): those whose +92 is r4
@@ -1183,10 +1183,10 @@ SFA_FUNC(089F2460, voices_bits_by_byte) {
         gaddr v = ARG(3);
         ARG(2) = (uint32_t)(int32_t)S8(v + 1);
         c->r[9] = c->r[9] + 1;
-        c->r[2] = ARG(2) - 2;
+        RETURN(ARG(2) - 2);
         c->r[24] = ARG(2) ^ 6;
         c->r[25] = RESULT < 2;
-        c->r[2] = c->r[24] < 1;
+        RETURN(c->r[24] < 1);
         c->r[24] = c->r[25] | RESULT;
         c->r[8] = c->r[9] < c->r[10];
         if (!state_taken(ARG(2), c->r[12], c->r[13], c->r[14])) continue;
@@ -1199,7 +1199,7 @@ SFA_FUNC(089F2460, voices_bits_by_byte) {
         c->r[11] |= c->r[25];
     }
     ARG(2) = c->r[11];
-    c->r[2] = c->r[11];
+    RETURN(c->r[11]);
 }
 
 /* The same with a fourth state of the caller's (r15) taken as well, and r24 shifted. */
@@ -1211,10 +1211,10 @@ SFA_FUNC(089F2534, voices_bits_by_byte_4) {
         gaddr v = ARG(3);
         ARG(2) = (uint32_t)(int32_t)S8(v + 1);
         c->r[9] = c->r[9] + 1;
-        c->r[2] = ARG(2) - 2;
+        RETURN(ARG(2) - 2);
         c->r[25] = ARG(2) ^ 6;
         c->r[3] = RESULT < 2;
-        c->r[2] = c->r[25] < 1;
+        RETURN(c->r[25] < 1);
         c->r[25] = c->r[3] | RESULT;
         c->r[8] = c->r[9] < c->r[10];
         if (!state_taken(ARG(2), c->r[12], c->r[13], c->r[14]) && ARG(2) != c->r[15]) continue;
@@ -1227,7 +1227,7 @@ SFA_FUNC(089F2534, voices_bits_by_byte_4) {
         c->r[11] |= c->r[25];
     }
     ARG(2) = c->r[11];
-    c->r[2] = c->r[11];
+    RETURN(c->r[11]);
 }
 
 /* (count place, list, .., .., key): the first of the list's entries (words pointing at records)
@@ -1390,7 +1390,7 @@ SFA_FUNC(089ED95C, voices_let_go_by_mask_b) {
     c->r[18] = *W(sp + 8);
     c->r[17] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = ARG(1);
+    RETURN(ARG(1));
     c->r[29] += 0x20;
 }
 
@@ -1455,7 +1455,7 @@ SFA_FUNC(089F29FC, tail_note_pitch) {
     c->r[11] = *W(voice + 100);
     c->r[9] = 0x4000;
     ARG(0) = *B(c->r[16]);
-    c->r[2] = 1;
+    RETURN(1);
     c->r[14] = c->lo;
     uint64_t u = (uint64_t)c->r[14] * 0xBE37C63Bu;
     c->lo = (uint32_t)u; c->hi = (uint32_t)(u >> 32);
@@ -1584,8 +1584,7 @@ SFA_FUNC(089EDE14, voices_on_channel) {
 SFA_FUNC(089EEAD0, bank_instrument_report) {
     uint32_t n = ARG(0);
     gaddr out = ARG(2);
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 20) = c->r[17];
     gaddr slot = 0x08E73E80u + (n << 2);
     *W(sp + 16) = c->r[16];
@@ -1632,8 +1631,8 @@ SFA_FUNC(089EEAD0, bank_instrument_report) {
     c->r[31] = *W(sp + 24);
     c->r[17] = *W(sp + 20);
     c->r[16] = *W(sp + 16);
-    c->r[2] = 0x80540005u;
-    c->r[29] += 0x20;
+    RETURN(0x80540005u);
+    frame_free(c, 0x20);
 }
 
 /* (bank, i, out): the place of the bank's i-th word (0x089EEFE0 says whether it is there): the
@@ -1643,8 +1642,7 @@ SFA_FUNC(089EEF64, bank_word_place) {
     uint32_t i = ARG(1);
     gaddr out = ARG(2);
     uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 24) = s2; *W(sp + 20) = s1; *W(sp + 16) = s0; *W(sp + 28) = ra;
     c->r[18] = out; c->r[17] = bank; c->r[16] = i;
     f_089EEFE0(c);
@@ -1657,8 +1655,8 @@ SFA_FUNC(089EEF64, bank_word_place) {
             *W(out) = bank + *W((i << 2) + *W(sp) + 32);
         }
     }
-    c->r[2] = answer;
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+    RETURN(answer);
+    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (voice, mode): a voice's hold (+24). Mode 0 lets go: one in the state 7 moves to the list at
@@ -1737,7 +1735,7 @@ SFA_FUNC(089F2ABC, tail_note_start) {
     *B(t + 10) = (uint8_t)c->r[19];
     *B(t + 11) = (uint8_t)c->r[18];
     f_089ECAA0(c);
-    c->r[2] = (int32_t)RESULT < 0 ? 0xFFFFFFFFu : 0;
+    RETURN((int32_t)RESULT < 0 ? 0xFFFFFFFFu : 0);
     c->r[31] = *W(sp + 32);
     c->r[19] = *W(sp + 28);
     c->r[18] = *W(sp + 24);
@@ -1784,8 +1782,7 @@ SFA_FUNC(089F0E28, voices_setup) {
     uint32_t sv[6];
     for (int i = 0; i < 5; i++) sv[i] = c->r[16 + i];
     sv[5] = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 20) = sv[5];
     for (int i = 4; i >= 0; i--) *W(sp + 4 * (uint32_t)i) = sv[i];
     uint32_t answer = 0x8054000Au;
@@ -1811,9 +1808,9 @@ SFA_FUNC(089F0E28, voices_setup) {
         answer = 0;
     }
     c->r[3] = answer;
-    c->r[2] = answer;
+    RETURN(answer);
     for (int i = 0; i < 5; i++) c->r[16 + i] = sv[i];
-    c->r[31] = sv[5]; c->r[29] += 0x20;
+    c->r[31] = sv[5]; frame_free(c, 0x20);
 }
 
 /* (pair, owner): the bits of the voices in a taken state that play the two bytes at `pair` for
@@ -1821,7 +1818,7 @@ SFA_FUNC(089F0E28, voices_setup) {
 SFA_FUNC(089F224C, voices_playing_pair) {
     c->r[11] = 0;
     ARG(2) = 0;
-    if (!voices_ready(c) || ARG(0) == 0 || *W(VOICE_COUNT) == 0) { c->r[2] = 0; return; }
+    if (!voices_ready(c) || ARG(0) == 0 || *W(VOICE_COUNT) == 0) { RETURN(0); return; }
     c->r[10] = *W(VOICE_COUNT);
     ARG(3) = VOICES - 0x68;
     c->r[8] = 0; c->r[9] = 1;
@@ -1833,7 +1830,7 @@ SFA_FUNC(089F224C, voices_playing_pair) {
 SFA_FUNC(089F2324, voices_playing_for) {
     c->r[10] = 0;
     ARG(1) = 0;
-    if (!voices_ready(c) || *W(VOICE_COUNT) == 0) { c->r[2] = 0; return; }
+    if (!voices_ready(c) || *W(VOICE_COUNT) == 0) { RETURN(0); return; }
     c->r[9] = *W(VOICE_COUNT);
     ARG(2) = VOICES - 0x68;
     c->r[8] = 0; ARG(3) = 1;
@@ -1846,7 +1843,7 @@ SFA_FUNC(089F2324, voices_playing_for) {
 SFA_FUNC(089F23D4, voices_playing_on) {
     c->r[11] = 0;
     ARG(2) = 0;
-    if (!voices_ready(c) || !(ARG(0) < 0x10) || *W(VOICE_COUNT) == 0) { c->r[2] = 0; return; }
+    if (!voices_ready(c) || !(ARG(0) < 0x10) || *W(VOICE_COUNT) == 0) { RETURN(0); return; }
     c->r[10] = *W(VOICE_COUNT);
     ARG(3) = VOICES - 0x68;
     c->r[9] = 0; c->r[8] = 1;
@@ -1858,7 +1855,7 @@ SFA_FUNC(089F23D4, voices_playing_on) {
 SFA_FUNC(089F249C, voices_playing_on_5) {
     c->r[11] = 0;
     ARG(2) = 0;
-    if (!voices_ready(c) || !(ARG(0) < 0x10) || *W(VOICE_COUNT) == 0) { c->r[2] = 0; return; }
+    if (!voices_ready(c) || !(ARG(0) < 0x10) || *W(VOICE_COUNT) == 0) { RETURN(0); return; }
     c->r[10] = *W(VOICE_COUNT);
     ARG(3) = VOICES - 0x68;
     c->r[9] = 0; c->r[8] = 1;
@@ -1894,28 +1891,27 @@ void f_089ED71C(Cpu *c); void f_089ED808(Cpu *c); void f_089ED8F4(Cpu *c); void 
    each; it is entered the way the original falls into it, a voice before the first). A 0x30
    frame keeping s0..s3. */
 SFA_FUNC(089F2BC8, voices_update) {
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
-    *W(sp + 28) = c->r[19];
-    c->r[19] = 0x08E70000u;
+    gaddr sp = frame_alloc(c, 0x30);
+    *W(sp + 28) = get_s(c, 3);
+    set_s(c, 3, 0x08E70000u);
     uint32_t n = *W(0x08E74508u);
-    *W(sp + 20) = c->r[17];
-    c->r[17] = 0;
+    *W(sp + 20) = get_s(c, 1);
+    set_s(c, 1, 0);
     *W(sp + 32) = c->r[31];
-    *W(sp + 24) = c->r[18];
-    *W(sp + 16) = c->r[16];
+    *W(sp + 24) = get_s(c, 2);
+    *W(sp + 16) = get_s(c, 0);
     if (n == 0) {
         c->r[31] = *W(sp + 32);
-        c->r[19] = *W(sp + 28);
-        c->r[18] = *W(sp + 24);
-        c->r[17] = *W(sp + 20);
-        c->r[16] = *W(sp + 16);
-        c->r[29] += 0x30;
+        set_s(c, 3, *W(sp + 28));
+        set_s(c, 2, *W(sp + 24));
+        set_s(c, 1, *W(sp + 20));
+        set_s(c, 0, *W(sp + 16));
+        frame_free(c, 0x30);
         return;
     }
-    c->r[18] = 0x51EB851Fu;
-    c->r[16] = VOICES - 0x68;
-    c->r[17] = 0xFFFFFFFFu;
+    set_s(c, 2, 0x51EB851Fu);
+    set_s(c, 0, VOICES - 0x68);
+    set_s(c, 1, 0xFFFFFFFFu);
     ARG(0) = *W(VOICES - 0x68 + 100);
     f_089F2CA8(c);
 }
@@ -1991,34 +1987,33 @@ SFA_FUNC(089ED808, channel_hold) {
    A 0x20 frame keeping s0..s4. */
 SFA_FUNC(089ED8F4, owner_all_off) {
     ARG(3) = *W(0x08AD80D0u);
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
-    *W(sp + 8) = c->r[18];
+    gaddr sp = frame_alloc(c, 0x20);
+    *W(sp + 8) = get_s(c, 2);
     ARG(1) = 0;
-    c->r[18] = 0;
+    set_s(c, 2, 0);
     *W(sp + 20) = c->r[31];
-    *W(sp + 16) = c->r[20]; *W(sp + 12) = c->r[19]; *W(sp + 4) = c->r[17]; *W(sp) = c->r[16];
+    *W(sp + 16) = get_s(c, 4); *W(sp + 12) = get_s(c, 3); *W(sp + 4) = get_s(c, 1); *W(sp) = get_s(c, 0);
     if (ARG(3) != 0xFFFFFFFFu) {
         f_089F2324(c);
-        c->r[17] = RESULT;
+        set_s(c, 1, RESULT);
         if (RESULT != 0) {
-            c->r[19] = 0x08E70000u;
+            set_s(c, 3, 0x08E70000u);
             if (*W(0x08E74080u) != 0) {
-                c->r[20] = 1;
-                c->r[16] = 0xFFFFFFFFu;
+                set_s(c, 4, 1);
+                set_s(c, 0, 0xFFFFFFFFu);
                 f_089ED95C(c);
                 return;
             }
         }
     }
     c->r[31] = *W(sp + 20);
-    c->r[20] = *W(sp + 16);
-    c->r[19] = *W(sp + 12);
-    c->r[18] = *W(sp + 8);
-    c->r[17] = *W(sp + 4);
-    c->r[16] = *W(sp);
-    c->r[2] = 0;
-    c->r[29] += 0x20;
+    set_s(c, 4, *W(sp + 16));
+    set_s(c, 3, *W(sp + 12));
+    set_s(c, 2, *W(sp + 8));
+    set_s(c, 1, *W(sp + 4));
+    set_s(c, 0, *W(sp));
+    RETURN(0);
+    frame_free(c, 0x20);
 }
 
 /* (state, data, n): a sequence is loaded for the n-th sound bank (it must be entered; else
@@ -2028,8 +2023,7 @@ SFA_FUNC(089EDAC0, sequence_load_for_bank) {
     uint32_t n = ARG(2);
     uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
     c->r[9] = *W(0x08AD80D0u);
-    c->r[29] -= 0x10;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x10);
     *W(sp + 4) = s1;
     c->r[17] = n;
     *W(sp + 8) = ra;
@@ -2048,8 +2042,8 @@ SFA_FUNC(089EDAC0, sequence_load_for_bank) {
         }
     }
     ARG(3) = answer;
-    c->r[2] = answer;
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x10;
+    RETURN(answer);
+    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x10);
 }
 
 /* (voice, on): a voice is taken or given back. Taking (1) one that is free moves it from the
@@ -2061,8 +2055,7 @@ SFA_FUNC(089EDAC0, sequence_load_for_bank) {
 SFA_FUNC(089F1FB8, voice_take_or_free) {
     uint32_t v = ARG(0), on = ARG(1);
     ARG(3) = *W(0x08AD81ECu);
-    c->r[29] -= 0x10;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x10);
     c->r[8] = v;
     *W(sp) = c->r[16];
     c->r[16] = on;
@@ -2097,8 +2090,8 @@ SFA_FUNC(089F1FB8, voice_take_or_free) {
     }
     c->r[31] = *W(sp + 4);
     c->r[16] = *W(sp);
-    c->r[2] = answer;
-    c->r[29] += 0x10;
+    RETURN(answer);
+    frame_free(c, 0x10);
 }
 
 /* (bank, i, a, key, pitch, mode, d, pair, and a record on the stack): a note is made ready for a
@@ -2110,8 +2103,7 @@ SFA_FUNC(089F1FB8, voice_take_or_free) {
 SFA_FUNC(089EE8E4, note_ready) {
     uint32_t n = ARG(0), key = ARG(3);
     c->r[13] = *W(0x08AD80D0u);
-    c->r[29] -= 0x30;
-    gaddr sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 8) = c->r[18]; *W(sp + 28) = c->r[23]; *W(sp + 24) = c->r[22]; *W(sp + 20) = c->r[21];
     *W(sp + 16) = c->r[20]; *W(sp + 12) = c->r[19]; *W(sp + 4) = c->r[17]; *W(sp) = c->r[16];
     *W(sp + 32) = c->r[31];
@@ -2133,8 +2125,8 @@ SFA_FUNC(089EE8E4, note_ready) {
     if (error != 0) {
         c->r[31] = *W(sp + 32);
         for (int i = 7; i >= 0; i--) c->r[16 + i] = *W(sp + 4 * (uint32_t)i);
-        c->r[2] = error;
-        c->r[29] += 0x30;
+        RETURN(error);
+        frame_free(c, 0x30);
         return;
     }
     c->r[9] = key & 0xFF;
@@ -2217,7 +2209,7 @@ SFA_FUNC(089ED490, bank_enter) {
                 for (int k = 0; k < 32; k++, e += 0x10) {
                     *W(e + 4) = 0; *W(e) = 0; *W(e + 12) = 0; *W(e + 8) = 0;
                 }
-                c->r[2] = e;
+                RETURN(e);
                 ARG(3) = 0x8054000Fu;
             }
         }
@@ -2274,7 +2266,7 @@ static void voice_move(Cpu *c, gaddr count, gaddr words, gaddr to_count, gaddr t
     ARG(0) = count; ARG(1) = words; ARG(2) = to_count; ARG(3) = to_words;
     c->r[31] = back; f_089F2928(c);
     c->r[3] = RESULT;
-    c->r[2] = state;
+    RETURN(state);
     f_089F1D3C(c);
 }
 
@@ -2285,9 +2277,9 @@ static void voice_move(Cpu *c, gaddr count, gaddr words, gaddr to_count, gaddr t
 SFA_FUNC(089F1C68, voice_let_go) {
     uint32_t v = ARG(0);
     ARG(2) = *W(VOICES_READY);
-    c->r[29] -= 0x10;
+    frame_alloc(c, 0x10);
     c->r[8] = v;
-    *W(c->r[29]) = c->r[31];
+    frame_keep_ra(c, 0);
     uint32_t error = 0;
     int32_t state = 0;
     gaddr voice = 0;
@@ -2301,9 +2293,9 @@ SFA_FUNC(089F1C68, voice_let_go) {
         if (state == 0) error = 0x80540012u;
     }
     if (error != 0 || (state != 2 && state != 3 && state != 6 && !(state < 3))) {
-        c->r[31] = *W(c->r[29]);
-        c->r[2] = error;
-        c->r[29] += 0x10;
+        set_return_address(c, *W(frame_at(c, 0)));
+        RETURN(error);
+        frame_free(c, 0x10);
         return;
     }
     uint32_t held = state == 2 || state == 3 || state == 6 ? *W(voice + 24) : 0;
@@ -2351,7 +2343,7 @@ SFA_FUNC(089EDF0C, voice_take_or_free_checked) {
             ARG(3) = RESULT;
         }
     }
-    c->r[2] = ARG(3);
+    RETURN(ARG(3));
     c->r[31] = ra; c->r[29] += 0x10;
 }
 
@@ -2362,7 +2354,7 @@ SFA_FUNC(089EDF0C, voice_take_or_free_checked) {
 static void pop16_return(Cpu *c, int via) {
     c->r[via] = RESULT;
     c->r[31] = *W(c->r[29]);
-    c->r[2] = c->r[via];
+    RETURN(c->r[via]);
     c->r[29] += 0x10;
 }
 
@@ -2376,7 +2368,7 @@ SFA_FUNC(089EE17C, voice_bit_return) {
     ARG(1) = ARG(0) & 1;
     c->r[31] = *W(c->r[29] + 4);
     c->r[16] = *W(c->r[29]);
-    c->r[2] = ARG(1);
+    RETURN(ARG(1));
     c->r[29] += 0x10;
 }
 
@@ -2405,7 +2397,7 @@ SFA_FUNC(089EE544, sequence_stop_end_h) { pop16_return(c, 6); }
 SFA_FUNC(089EE580, sequence_stop_end_i) { pop16_return(c, 5); }
 
 /* (a, b, d, v): v returned. */
-SFA_FUNC(089EF228, tail_ef194_return_a3) { c->r[2] = ARG(3); }
+SFA_FUNC(089EF228, tail_ef194_return_a3) { RETURN(ARG(3)); }
 
 
 
@@ -2415,7 +2407,7 @@ SFA_FUNC(089EEDEC, pitch_from_note) {
     uint32_t fine = (c->r[11] + ARG(1) + 1) & 0xFFFF;
     uint32_t note = (c->r[10] + c->r[9] * 12 + c->r[12] - 0x90) & 0xFFFF;
     c->r[3] = note;
-    c->r[2] = ((((note + (fine >> 7)) & 0xFFFF) << 8) + (fine & 0x7E)) & 0xFFFF;
+    RETURN(((((note + (fine >> 7)) & 0xFFFF) << 8) + (fine & 0x7E)) & 0xFFFF);
 }
 
 
@@ -2433,7 +2425,7 @@ SFA_FUNC(089EE850, next_voice_result) {
     c->r[18] = *W(c->r[29] + 120);
     c->r[17] = *W(c->r[29] + 116);
     c->r[16] = *W(c->r[29] + 112);
-    c->r[2] = c->r[12];
+    RETURN(c->r[12]);
     c->r[29] += 0x80;
 }
 
@@ -2451,13 +2443,13 @@ static void voice_pair(Cpu *c, uint32_t off) {
     c->r[8] = 0xFFFFFFFFu;
     ARG(3) = 0x80450001u;
     if (c->r[9] != 0xFFFFFFFFu) {
-        c->r[2] = *W(ARG(0) + off);
+        RETURN(*W(ARG(0) + off));
         ARG(3) = 0;
         *W(ARG(1)) = RESULT;
         ARG(1) = *W(ARG(0) + off + 4);
         *W(ARG(2)) = ARG(1);
     }
-    c->r[2] = ARG(3);
+    RETURN(ARG(3));
 }
 
 SFA_FUNC(089EDB7C, voice_pair_0) { voice_pair(c, 0); }
@@ -2490,30 +2482,31 @@ SFA_FUNC(089EE00C, voice_size_call) {
     }
     c->r[31] = *W(c->r[29] + 4);
     c->r[16] = *W(c->r[29]);
-    c->r[2] = ARG(2);
+    RETURN(ARG(2));
     c->r[29] += 0x10;
 }
 
 /* (): every one of the 32 voices stopped (0x089ED9B0 (v, 0), 0x089F1C68 (v)): 0, or 0x80450001
  * while the voice state at 0x08AD80D0 is unset. */
 SFA_FUNC(089EE0E8, voices_stop_all) {
-    c->r[29] -= 0x10;
-    *W(c->r[29] + 4) = c->r[31];
-    *W(c->r[29]) = c->r[16];
+    gaddr s0 = get_s(c, 0);
+    frame_alloc(c, 0x10);
+    frame_keep_ra(c, 4);
+    *W(frame_at(c, 0)) = s0;
     ARG(0) = 0x80450001u;
     if (*W(0x08AD80D0u) != 0xFFFFFFFFu) {
-        for (c->r[16] = 0; c->r[16] < 0x20;) {
-            ARG(0) = c->r[16]; ARG(1) = 0;
+        for (s0 = set_s(c, 0, 0); s0 < 0x20;) {
+            ARG(0) = s0; ARG(1) = 0;
             call(c, f_089ED9B0, 0x089EE11Cu);
-            ARG(0) = c->r[16]; c->r[16] += 1;
+            ARG(0) = s0; s0 = set_s(c, 0, s0 + (1));
             call(c, f_089F1C68, 0x089EE128u);
         }
         ARG(0) = 0;
     }
-    c->r[31] = *W(c->r[29] + 4);
-    c->r[16] = *W(c->r[29]);
-    c->r[2] = ARG(0);
-    c->r[29] += 0x10;
+    frame_take_ra(c, 4);
+    s0 = set_s(c, 0, *W(frame_at(c, 0)));
+    RETURN(ARG(0));
+    frame_free(c, 0x10);
 }
 
 /* (n): the +1 byte of sound bank n (0x08E74534, 0x68 each, under the 0x08E74508 count), or
@@ -2528,7 +2521,7 @@ SFA_FUNC(089F2844, bank_byte1) {
             r = (uint32_t)S8(c->lo + 0x08E74534u + 1);
         }
     }
-    c->r[2] = r;
+    RETURN(r);
 }
 
 
@@ -2561,12 +2554,12 @@ static void checked_then(Cpu *c, int err, void (*fn)(Cpu *), uint32_t back, void
     c->r[3] = 0x08AE0000u;
     uint32_t st = *W(VOICE_STATE);
     c->r[29] -= 0x10;
-    c->r[2] = 0x80450000u;
+    RETURN(0x80450000u);
     *W(c->r[29]) = c->r[31];
     c->r[err] = 0x80450001u;
     if (st == 0xFFFFFFFFu) {
         c->r[31] = *W(c->r[29]);
-        c->r[2] = c->r[err];
+        RETURN(c->r[err]);
         c->r[29] += 0x10;
         return;
     }
@@ -2579,12 +2572,12 @@ static void checked_inline(Cpu *c, int err, void (*fn)(Cpu *), uint32_t back) {
     c->r[3] = 0x08AE0000u;
     uint32_t st = *W(VOICE_STATE);
     c->r[29] -= 0x10;
-    c->r[2] = 0x80450000u;
+    RETURN(0x80450000u);
     *W(c->r[29]) = c->r[31];
     c->r[err] = 0x80450001u;
     if (st != 0xFFFFFFFFu) { c->r[31] = back; fn(c); c->r[err] = RESULT; }
     c->r[31] = *W(c->r[29]);
-    c->r[2] = c->r[err];
+    RETURN(c->r[err]);
     c->r[29] += 0x10;
 }
 
@@ -2613,7 +2606,7 @@ SFA_FUNC(089EE14C, checked_voice_cecc) {
     uint32_t st = *W(VOICE_STATE);
     c->r[29] -= 0x10;
     *W(c->r[29]) = c->r[16];
-    c->r[2] = 0x80450000u;
+    RETURN(0x80450000u);
     c->r[16] = ARG(0);
     ARG(0) = 0xFFFFFFFFu;
     *W(c->r[29] + 4) = c->r[31];
@@ -2621,7 +2614,7 @@ SFA_FUNC(089EE14C, checked_voice_cecc) {
     if (st == 0xFFFFFFFFu) {
         c->r[31] = *W(c->r[29] + 4);
         c->r[16] = *W(c->r[29]);
-        c->r[2] = ARG(1);
+        RETURN(ARG(1));
         c->r[29] += 0x10;
         return;
     }
@@ -2642,7 +2635,7 @@ SFA_FUNC(089EED98, pitch_note_search) {
     c->r[13] = c->r[10] << 1;
     ARG(3) = c->r[13] + c->r[14];
     c->r[8] = *H(ARG(3));
-    c->r[2] = ARG(2) << 15;
+    RETURN(ARG(2) << 15);
     ARG(0) = 0x08AE0000u;
     DIVU(c, RESULT, c->r[8]);
     c->r[3] = 0x08AD80ECu;
@@ -2670,7 +2663,7 @@ SFA_FUNC(089EF1CC, seq_track_word72) {
     ARG(3) = 0x08E70000u;
     c->r[8] = *W(0x08E74304u);
     c->r[3] = 0x80450000u;
-    c->r[2] = ARG(0) < 0x80;
+    RETURN(ARG(0) < 0x80);
     ARG(3) = 0x80450001u;
     if (c->r[8] != 0) {
         c->r[8] = 0x80540000u;
@@ -2682,7 +2675,7 @@ SFA_FUNC(089EF1CC, seq_track_word72) {
         c->r[10] = ARG(0) << 2;
         c->r[9] = 0x08E74308u;
         ARG(0) = 0x80540000u;
-        c->r[2] = c->r[10] + c->r[9];
+        RETURN(c->r[10] + c->r[9]);
         ARG(1) <<= 4;
         ARG(3) = 0x8054000Au;
         if (c->r[8] != 0) {
@@ -2706,14 +2699,14 @@ void f_089EF1CC(Cpu *c);
 SFA_FUNC(089EE1D4, checked_seq_track_word) {
     c->r[3] = 0x08AE0000u;
     uint32_t st = *W(0x08AD80D0u);
-    c->r[29] -= 0x10;
-    c->r[2] = 0x80450000u;
-    *W(c->r[29]) = c->r[31];
+    frame_alloc(c, 0x10);
+    RETURN(0x80450000u);
+    frame_keep_ra(c, 0);
     ARG(3) = 0x80450001u;
     if (st == 0xFFFFFFFFu) {
-        c->r[31] = *W(c->r[29]);
-        c->r[2] = ARG(3);
-        c->r[29] += 0x10;
+        set_return_address(c, *W(frame_at(c, 0)));
+        RETURN(ARG(3));
+        frame_free(c, 0x10);
         return;
     }
     call(c, f_089EF1CC, 0x089EE1FCu);
@@ -2736,7 +2729,7 @@ void f_089EEE3C(Cpu *c);
 SFA_FUNC(089EED18, pitch_octave_search) {
     ARG(2) &= 0xFFFF;
     ARG(3) = 0x3FFF;
-    c->r[2] = ARG(2) < 0x4000;
+    RETURN(ARG(2) < 0x4000);
     if (RESULT == 0) ARG(2) = ARG(3);
     c->r[11] = (uint32_t)(int32_t)(int16_t)ARG(1);
     c->r[12] = ARG(0) & 0xFFFF;
@@ -2781,14 +2774,14 @@ void f_089EF5C0(Cpu *c);
 SFA_FUNC(089EE288, checked_seq_release) {
     c->r[3] = 0x08AE0000u;
     uint32_t st = *W(0x08AD80D0u);
-    c->r[29] -= 0x10;
-    c->r[2] = 0x80450000u;
-    *W(c->r[29]) = c->r[31];
+    frame_alloc(c, 0x10);
+    RETURN(0x80450000u);
+    frame_keep_ra(c, 0);
     ARG(1) = 0x80450001u;
     if (st != 0xFFFFFFFFu) { call(c, f_089EF5C0, 0x089EE2B0u); ARG(1) = RESULT; }
-    c->r[31] = *W(c->r[29]);
-    c->r[2] = ARG(1);
-    c->r[29] += 0x10;
+    set_return_address(c, *W(frame_at(c, 0)));
+    RETURN(ARG(1));
+    frame_free(c, 0x10);
 }
 
 
@@ -2799,17 +2792,17 @@ void f_089F2570(Cpu *c);
 SFA_FUNC(089EDE5C, voice_state_query) {
     c->r[3] = 0x08AE0000u;
     ARG(2) = *W(0x08AD80D0u);
-    c->r[29] -= 0x10;
+    frame_alloc(c, 0x10);
     ARG(1) = 0xFFFFFFFFu;
-    *W(c->r[29]) = c->r[31];
+    frame_keep_ra(c, 0);
     ARG(0) = 0;
     if (ARG(2) != ARG(1)) {
         call(c, f_089F2570, 0x089EDE80u);
         ARG(0) = RESULT;
     }
-    c->r[31] = *W(c->r[29]);
-    c->r[2] = ARG(0);
-    c->r[29] += 0x10;
+    set_return_address(c, *W(frame_at(c, 0)));
+    RETURN(ARG(0));
+    frame_free(c, 0x10);
 }
 
 
@@ -2830,13 +2823,13 @@ static void sound_guarded(Cpu *c, void (*work)(Cpu *), uint32_t ra, void (*tail)
     c->r[3] = 0x08AE0000u;
     c->r[8] = *W(0x08AD80D0u);
     c->r[29] -= 0x10;
-    c->r[2] = 0x80450000u;
+    RETURN(0x80450000u);
     ARG(3) = 0xFFFFFFFFu;
     *W(c->r[29]) = c->r[31];
     ARG(2) = 0x80450001u;
     if (c->r[8] == ARG(3)) {
         c->r[31] = *W(c->r[29]);
-        c->r[2] = ARG(2);
+        RETURN(ARG(2));
         c->r[29] += 0x10;
         return;
     }
@@ -2864,12 +2857,12 @@ void f_089ECB18(Cpu *c);
 SFA_FUNC(089F1E24, sequence_slot_call) {
     c->r[3] = 0x08E70000u;
     ARG(3) = *W(0x08E74508u);
-    c->r[2] = 0x80540000u;
+    RETURN(0x80540000u);
     c->r[29] -= 0x10;
     c->r[8] = ARG(0) < ARG(3);
     *W(c->r[29]) = c->r[31];
     ARG(3) = 0x80540011u;
-    c->r[2] = ARG(1) < 2;
+    RETURN(ARG(1) < 2);
     if (c->r[8] != 0) {
         c->r[8] = 0x80540000u;
         ARG(3) = 0x8054000Au;
@@ -2891,7 +2884,7 @@ SFA_FUNC(089F1E24, sequence_slot_call) {
         }
     }
     c->r[31] = *W(c->r[29]);
-    c->r[2] = ARG(3);
+    RETURN(ARG(3));
     c->r[29] += 0x10;
 }
 
@@ -2912,7 +2905,7 @@ SFA_FUNC(089F2570, sequence_busy_mask) {
         call(c, f_089ECBBC, 0x089F2594u);
         ARG(0) = 0x08E70000u;
         ARG(2) = RESULT;
-        c->r[2] = *W(0x08E74508u);
+        RETURN(*W(0x08E74508u));
         ARG(1) = 0;
         if (RESULT != 0) {
             c->r[8] = 0x08E70000u;
@@ -2935,7 +2928,7 @@ SFA_FUNC(089F2570, sequence_busy_mask) {
         ARG(0) = ARG(2);
     }
     c->r[31] = *W(c->r[29]);
-    c->r[2] = ARG(0);
+    RETURN(ARG(0));
     c->r[29] += 0x10;
 }
 
@@ -2980,8 +2973,7 @@ void f_089F2188(Cpu *c);
  * group (+84), 0x089F2188 gives the voices to stop, the stop loop 0x089EE8B4 runs from voice 0;
  * the end goes on at 0x089EE850. A 0x80 frame keeping s0..s2. */
 SFA_FUNC(089EE7E0, voice_sound_start) {
-    c->r[29] -= 0x80;
-    uint32_t sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x80);
     *W(sp + 116) = c->r[17];
     c->r[13] = 0x80540000u;
     c->r[12] = *W(0x08E74080u);
@@ -3030,6 +3022,6 @@ SFA_FUNC(089EE7E0, voice_sound_start) {
     return;
 fail:
     c->r[31] = *W(sp + 124);
-    c->r[2] = c->r[12];
-    c->r[29] += 0x80;
+    RETURN(c->r[12]);
+    frame_free(c, 0x80);
 }

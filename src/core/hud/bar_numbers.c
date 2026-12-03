@@ -574,9 +574,9 @@ SFA_FUNC(08857810, score_panel_digits) {
    The steps may read the effect and fighter from s1 / s0, so those are set as the PSP code sets them. */
 SFA_FUNC(08857BD0, hit_effect_step) {
     gaddr effect = ARG(0), fighter = ARG(1);
-    uint32_t s0 = c->r[16], s1 = c->r[17];
+    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1);
     c->r[29] -= 0x20;
-    c->r[17] = effect; c->r[16] = fighter;
+    set_s(c, 1, effect); set_s(c, 0, fighter);
     int32_t asked = S8(fighter + F_STEP_ASKED);
     if (asked != 0) {
         *B(effect + E_STEP) = (uint8_t)(asked >> 1);
@@ -605,7 +605,7 @@ SFA_FUNC(08857BD0, hit_effect_step) {
     ARG(0) = effect; ARG(1) = fighter;
     rt_call_indirect(c, step);
     c->r[29] += 0x20;
-    c->r[16] = s0; c->r[17] = s1;
+    set_s(c, 0, s0); set_s(c, 1, s1);
 }
 
 /* ---- the score shown for a record ---- */
@@ -820,12 +820,12 @@ static void count_digits(Cpu *c) {
     ARG(2) &= 0xFFFF;
     DIV(c, ARG(2), c->r[11]);
     if (c->r[12] != 0) {
-        c->r[2] = c->lo + c->r[10];
+        RETURN(c->lo + c->r[10]);
     } else {
         c->r[12] = c->lo;
-        c->r[2] = c->r[12] + RESULT;
+        RETURN(c->r[12] + RESULT);
     }
-    c->r[2] = (uint32_t)S8(RESULT);
+    RETURN((uint32_t)S8(RESULT));
     *B(ARG(3)) = (uint8_t)RESULT;
     ARG(3) += 1;
 }
@@ -852,7 +852,7 @@ SFA_FUNC(08887798, corner_count) {
     ARG(2) = (uint32_t)S8(ARG(3) + 16);
     int cpu_side = 0;
     if (c->r[10] == c->r[3]) {
-        c->r[2] = (uint32_t)S8(ARG(3) + 79);
+        RETURN((uint32_t)S8(ARG(3) + 79));
         c->r[11] = 4;
         int k4 = RESULT == c->r[11];
         c->r[11] = 5;
@@ -869,7 +869,7 @@ SFA_FUNC(08887798, corner_count) {
     c->r[11] = 0x08A20000u;
     if (c->r[10] != c->r[3]) goto score;
     ARG(2) = ((uint32_t)S16(ARG(3) + 20) + 1) & 0xFFFF;
-    c->r[2] = (uint32_t)S8(ARG(3) + 79);
+    RETURN((uint32_t)S8(ARG(3) + 79));
     if (ARG(2) == 0 && RESULT == 0) goto no_count;
     c->r[10] = 0x08A20000u;
     c->r[12] = (int32_t)RESULT < 7;
@@ -878,10 +878,10 @@ SFA_FUNC(08887798, corner_count) {
     if (c->r[12] != 0) {
         ARG(3) = 0x08A20000u;
         c->r[3] = *W(ARG(3) + 23168);
-        c->r[2] = 0x08A20000u;
+        RETURN(0x08A20000u);
         c->r[12] = (int32_t)ARG(2) < 1000;
         ARG(3) = c->r[3] + 5;
-        c->r[2] = 0x08A25A8Cu;
+        RETURN(0x08A25A8Cu);
         if (c->r[12] == 0) ARG(2) = 999;
         count_digits(c);
     } else {
@@ -892,10 +892,10 @@ SFA_FUNC(08887798, corner_count) {
             c->r[3] = *W(ARG(2) + 8);
             ARG(2) = (uint32_t)S8(ARG(3) + 108);
             ARG(3) = (uint32_t)S16(0x095179E0u + 10);
-            c->r[2] = 0x08A20000u;
+            RETURN(0x08A20000u);
             ARG(2) = (ARG(3) + ARG(2)) & 0xFFFF;
             ARG(3) = (int32_t)ARG(2) < 1000;
-            c->r[2] = 0x08A25A8Cu;
+            RETURN(0x08A25A8Cu);
             if (ARG(3) == 0) ARG(2) = 999;
             ARG(3) = c->r[3];
             count_digits(c);
@@ -926,7 +926,7 @@ score:
     ARG(3) = *W(c->r[11] + 4);
     c->r[9] = *W(ARG(0) + 352);
     c->r[10] = 1000000;
-    c->r[2] = 0; ARG(2) = 0; c->r[8] = 0x20; ARG(0) = 0xA;
+    RETURN(0); ARG(2) = 0; c->r[8] = 0x20; ARG(0) = 0xA;
     do {
         DIVU(c, c->r[9], c->r[10]);
         c->r[12] = c->lo | RESULT;
@@ -935,7 +935,7 @@ score:
             *B(ARG(3)) = (uint8_t)c->r[8];
         } else {
             DIVU(c, c->r[9], c->r[10]);
-            c->r[2] = 1;
+            RETURN(1);
             c->r[12] = c->lo + 0x30;
             *B(ARG(3)) = (uint8_t)c->r[12];
         }
@@ -969,51 +969,51 @@ void f_08887798(Cpu *c);
 /* The two fighters' 0x08887798 colours (0x48 / 0x118): in mode 7 with 0x092E12A1 5 and 0x092E1260 3
  * by the third side's +92 (order by 0x08E75945 2); otherwise for 0x092E12B0 and 0x092E12B4. */
 SFA_FUNC(088876C0, fighter_colours) {
-    c->r[29] -= 0x20;
+    frame_alloc(c, 0x20);
     ARG(0) = 0x08E75910u;
     ARG(2) = (uint32_t)S8(ARG(0) + 114);
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = 0x092E0000u;
+    frame_keep_s(c, 16, 0);
+    gaddr s0 = set_s(c, 0, 0x092E0000u);
     ARG(1) = 7;
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] += 0x1228;
+    frame_keep_ra(c, 20);
+    s0 = set_s(c, 0, s0 + (0x1228));
     int normal = 1;
     if (ARG(2) == ARG(1)) {
-        ARG(1) = (uint32_t)S8(c->r[16] + 79);
+        ARG(1) = (uint32_t)S8(s0 + 79);
         ARG(2) = 5;
         if (ARG(1) == ARG(2)) {
-            ARG(1) = (uint32_t)S16(c->r[16] + 56);
+            ARG(1) = (uint32_t)S16(s0 + 56);
             ARG(2) = 3;
             int three = ARG(1) == ARG(2);
-            c->r[16] = 0x092E0000u;
+            s0 = set_s(c, 0, 0x092E0000u);
             if (!three) goto done;
             ARG(1) = (uint32_t)S8(ARG(0) + 53);
-            c->r[16] += 0x47D0;
+            s0 = set_s(c, 0, s0 + (0x47D0));
             ARG(2) = 2;
             int two = ARG(1) == ARG(2);
-            ARG(0) = *W(c->r[16] + 92);
+            ARG(0) = *W(s0 + 92);
             if (two) {
                 ARG(1) = 0x118; call(c, f_08887798, 0x08887724u);
-                ARG(0) = c->r[16];
+                ARG(0) = s0;
                 ARG(1) = 0x48; call(c, f_08887798, 0x08887730u);
             } else {
                 ARG(1) = 0x48; call(c, f_08887798, 0x08887740u);
-                ARG(0) = c->r[16];
+                ARG(0) = s0;
                 ARG(1) = 0x118; call(c, f_08887798, 0x0888774Cu);
             }
             goto done;
         }
         normal = 0;
-        ARG(0) = *W(c->r[16] + 136);
+        ARG(0) = *W(s0 + 136);
     }
-    if (normal) ARG(0) = *W(c->r[16] + 136);
+    if (normal) ARG(0) = *W(s0 + 136);
     ARG(1) = 0x48; call(c, f_08887798, 0x08887760u);
-    ARG(0) = *W(c->r[16] + 140);
+    ARG(0) = *W(s0 + 140);
     ARG(1) = 0x118; call(c, f_08887798, 0x0888776Cu);
 done:
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+    frame_take_s(c, 16, 0);
+    frame_take_ra(c, 20);
+    frame_free(c, 0x20);
 }
 
 

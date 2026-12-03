@@ -62,6 +62,23 @@ static inline void wrap(Cpu *c, uint32_t size, uint32_t slot, uint32_t back, voi
 /* A 0x20 frame with ra at +16. Closed by frame_out(). */
 static inline void frame_ra_in(Cpu *c) { c->r[29] -= 0x20; *W(c->r[29] + 16) = c->r[31]; }
 
+/* A frame of `size` bytes for the routine's own stack data; its address (the new sp) returned. Closed by frame_free(). */
+static inline uint32_t frame_alloc(Cpu *c, uint32_t size) { c->r[29] -= size; return c->r[29]; }
+static inline void frame_free(Cpu *c, uint32_t size) { c->r[29] += size; }
+
+/* The steps of a frame one at a time, for routines whose frame code is spread between their other statements: */
+/* the address `at` bytes into the routine's frame (sp + at) */
+static inline uint32_t frame_at(Cpu *c, uint32_t at) { return c->r[29] + at; }
+/* ra kept in the frame at +at / ra back from +at */
+static inline void frame_keep_ra(Cpu *c, uint32_t at) { *W(c->r[29] + at) = c->r[31]; }
+static inline void frame_take_ra(Cpu *c, uint32_t at) { c->r[31] = *W(c->r[29] + at); }
+/* sN kept in the frame at +at / sN back from +at */
+static inline void frame_keep_s(Cpu *c, uint32_t at, int n) { *W(c->r[29] + at) = c->r[16 + n]; }
+static inline void frame_take_s(Cpu *c, uint32_t at, int n) { c->r[16 + n] = *W(c->r[29] + at); }
+/* the return address the routine was called with, and setting it back (or to another one) */
+static inline uint32_t return_address(Cpu *c) { return c->r[31]; }
+static inline void set_return_address(Cpu *c, uint32_t ra) { c->r[31] = ra; }
+
 /* A frame of `size` bytes with ra at +at. Closed by frame_out_at() with the same numbers. */
 static inline void frame_ra_in_at(Cpu *c, uint32_t size, uint32_t at) { c->r[29] -= size; *W(c->r[29] + at) = c->r[31]; }
 static inline void frame_out_at(Cpu *c, uint32_t size, uint32_t at) { c->r[31] = *W(c->r[29] + at); c->r[29] += size; }
@@ -111,6 +128,9 @@ static inline uint32_t set_s1(Cpu *c, uint32_t v) { c->r[17] = v; return v; }
 
 /* sN = v (s0 - s7; kept for the code the routine calls), v returned */
 static inline uint32_t set_s(Cpu *c, int n, uint32_t v) { c->r[16 + n] = v; return v; }
+
+/* sN as the caller left it (s0 - s7), to be put back with set_s() before the routine returns */
+static inline uint32_t get_s(Cpu *c, int n) { return c->r[16 + n]; }
 
 /* A frame of `size` bytes keeping s0 .. s(n-1) at +at, +at+4, ... and ra at +ra_at. Closed by frame_close(). */
 static inline void frame_open(Cpu *c, uint32_t size, uint32_t at, int n, uint32_t ra_at) {

@@ -79,8 +79,7 @@ void f_088047B4(Cpu *c);
  * buffer going out whenever it fills, and the count copied (0 when a write fails) is returned.
  * A 0x30 frame keeping s0..s6. */
 SFA_FUNC(089F3E94, buffered_write) {
-    c->r[29] -= 0x30;
-    uint32_t sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 20) = c->r[17];
     *W(sp + 24) = c->r[18];
     c->r[8] = 1;
@@ -120,13 +119,13 @@ SFA_FUNC(089F3E94, buffered_write) {
                     call(c, f_088047B4, 0x089F3F7Cu);
                     *W(pos) = buf;
                     *W(count) = 0;
-                    if (RESULT == 0) { c->r[2] = 0; goto out; }
+                    if (RESULT == 0) { RETURN(0); goto out; }
                 }
                 c->r[19]++;
                 ARG(0) = src + c->r[19];
             } while (c->r[19] < n);
         } else ARG(0) = 0;
-        c->r[2] = c->r[19];
+        RETURN(c->r[19]);
     }
 out:
     c->r[16] = *W(sp + 16);
@@ -137,7 +136,7 @@ out:
     c->r[21] = *W(sp + 36);
     c->r[22] = *W(sp + 40);
     c->r[31] = *W(sp + 44);
-    c->r[29] += 0x30;
+    frame_free(c, 0x30);
 }
 
 
@@ -202,8 +201,7 @@ static void fcall_k(Cpu *c, void (*fn)(Cpu *), uint32_t back, uint32_t alo, uint
  * and for an exponent format its sign and digits (0x089F3670). A 0x80 frame keeping s0..s7,
  * fp and ra. */
 SFA_FUNC(089F370C, lib_cvt_double) {
-    c->r[29] -= 0x80;
-    uint32_t sp = c->r[29];
+    gaddr sp = frame_alloc(c, 0x80);
     *W(sp + 20) = ARG(1);
     *W(sp + 104) = c->r[22];
     *W(sp + 16) = ARG(0);
@@ -223,7 +221,7 @@ SFA_FUNC(089F370C, lib_cvt_double) {
     *W(sp + 100) = c->r[21];
     ARG(2) = *W(sp + 16);
     c->r[11] &= 0x7FF;
-    c->r[2] = 0x7FF;
+    RETURN(0x7FF);
     c->r[19] = ARG(1);
     c->r[17] = c->r[9];
     c->r[18] = ARG(0);
@@ -575,7 +573,7 @@ SFA_FUNC(089F370C, lib_cvt_double) {
     ARG(0) = c->r[17]; ARG(2) = 10;
     call(c, f_089F3670, 0x089F3E28u);
 out:
-    c->r[2] = *W(sp + 48);
+    RETURN(*W(sp + 48));
     c->r[16] = *W(sp + 80);
     c->r[17] = *W(sp + 84);
     c->r[18] = *W(sp + 88);
@@ -586,5 +584,5 @@ out:
     c->r[23] = *W(sp + 108);
     c->r[30] = *W(sp + 112);
     c->r[31] = *W(sp + 116);
-    c->r[29] += 0x80;
+    frame_free(c, 0x80);
 }

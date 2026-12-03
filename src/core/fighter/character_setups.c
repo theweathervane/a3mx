@@ -379,16 +379,17 @@ SFA_FUNC(089664AC, up_5_then_df88_if_owner_73) {
 /* (fighter): its +692 becomes the byte the low four bits of 0x08821368's answer pick at 0x08A5AC70
    (0x10 frame, s0 at +0). */
 SFA_FUNC(0890DFCC, fighter_692_from_ac70) {
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = c->r[16];
-    *W(c->r[29] + 4) = c->r[31];
-    c->r[16] = ARG(0);
+    gaddr s0 = get_s(c, 0);
+    frame_alloc(c, 0x10);
+    *W(frame_at(c, 0)) = s0;
+    frame_keep_ra(c, 4);
+    s0 = set_s(c, 0, ARG(0));
     call(c, f_08821368, 0x0890DFE0u);
     ARG(1) = 0x08A5AC70u;
     ARG(0) = *B((RESULT & 0xF) + 0x08A5AC70u);
-    *B(c->r[16] + 692) = (uint8_t)ARG(0);
-    c->r[16] = *W(c->r[29]); c->r[31] = *W(c->r[29] + 4);
-    c->r[29] += 0x10;
+    *B(s0 + 692) = (uint8_t)ARG(0);
+    s0 = set_s(c, 0, *W(frame_at(c, 0))); frame_take_ra(c, 4);
+    frame_free(c, 0x10);
 }
 
 
