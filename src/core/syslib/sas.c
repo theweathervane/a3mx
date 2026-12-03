@@ -173,6 +173,7 @@ void f_089ECA14(Cpu *c); void hle___sceSasInit(Cpu *c);
    made neutral by the loop's own routine (0x089ECA14, which goes on with what this leaves in s0 - s3
    and its frame, sets the started flag and returns 0). The core's own error is given as it is. */
 SFA_FUNC(089EC9A0, sound_core_start) {
+    uint32_t v1;
     uint32_t a = ARG(0);
     gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 4) = get_s(c, 1);
@@ -180,13 +181,13 @@ SFA_FUNC(089EC9A0, sound_core_start) {
     ARG(2) = *W(SAS_UP);
     *W(sp + 16) = return_address(c);
     ARG(1) = a;
-    set_reg(c, R_V1, 0x80420101u);
+    v1 = 0x80420101u;
     *W(sp + 12) = get_s(c, 3); *W(sp + 8) = get_s(c, 2); *W(sp) = get_s(c, 0);
     if (ARG(2) == 0) {
         set_s(c, 2, 0x08E70000u);
         ARG(0) = SAS; ARG(2) = 0x20; ARG(3) = 0; ARG(4) = 0xAC44;
         hle___sceSasInit(c);
-        set_reg(c, R_V1, RESULT);
+        v1 = RESULT;
         if (RESULT == 0) {
             set_s(c, 0, 0);
             set_s(c, 3, get_s(c, 1));
@@ -200,7 +201,7 @@ SFA_FUNC(089EC9A0, sound_core_start) {
     set_s(c, 2, *W(sp + 8));
     set_s(c, 1, *W(sp + 4));
     set_s(c, 0, *W(sp));
-    RETURN(get_reg(c, R_V1));
+    RETURN(v1);
     frame_free(c, 0x20);
 }
 
@@ -1114,6 +1115,13 @@ SFA_FUNC(089EB0F8, channel_set_levels) {
  * the shift plus the filtered history, >> 6 and clamped to 16 bits. A 0x20 frame keeping
  * s0..s4. */
 SFA_FUNC(089EBC5C, adpcm_decode_block) {
+    uint32_t t8;
+    uint32_t t6;
+    uint32_t t5;
+    uint32_t t2;
+    uint32_t t1;
+    uint32_t t0;
+    uint32_t v1;
     gaddr sp = frame_alloc(c, 0x20);
     *W(sp + 16) = get_s(c, 4);
     *W(sp + 12) = get_s(c, 3);
@@ -1121,32 +1129,30 @@ SFA_FUNC(089EBC5C, adpcm_decode_block) {
     *W(sp + 4) = get_s(c, 1);
     *W(sp) = get_s(c, 0);
     uint32_t out = ARG(0), in = ARG(1), h1p = ARG(2), h2p = ARG(3);
-    set_reg(c, R_T7, in); set_s(c, 3, h1p); set_s(c, 4, h2p);
+    set_s(c, 3, h1p); set_s(c, 4, h2p);
     RETURN(0x08A02878u);
-    set_reg(c, R_T4, 2);
     uint32_t head = *B(in);
     set_s(c, 1, *B(in + 1));
-    set_reg(c, R_T2, *W(h2p));
-    set_reg(c, R_T1, *W(h1p));
-    set_reg(c, R_T0, (uint32_t)((int32_t)head >> 4) + 0x08A02878u);
+    t2 = *W(h2p);
+    t1 = *W(h1p);
+    t0 = (uint32_t)((int32_t)head >> 4) + 0x08A02878u;
     ARG(2) = 7;
     ARG(1) = head & 0xF;
-    set_reg(c, R_T6, (uint32_t)S8(get_reg(c, R_T0) + 5));
-    set_reg(c, R_T5, (uint32_t)S8(get_reg(c, R_T0)));
-    set_reg(c, R_V1, 7);
+    t6 = (uint32_t)S8(t0 + 5);
+    t5 = (uint32_t)S8(t0);
+    v1 = 7;
     if (get_s(c, 1) != 7) {
         uint32_t shift = ARG(1);
-        int32_t k0 = (int32_t)get_reg(c, R_T5), k1 = (int32_t)get_reg(c, R_T6);
+        int32_t k0 = (int32_t)t5, k1 = (int32_t)t6;
         set_s(c, 0, 14 - shift);
-        set_reg(c, R_T8, shift + 10);
-        set_reg(c, R_T9, 0x7FFF);
+        t8 = shift + 10;
         set_s(c, 2, 0xFFFFFFF0u);
-        int32_t h1 = (int32_t)get_reg(c, R_T1), h2 = (int32_t)get_reg(c, R_T2);
+        int32_t h1 = (int32_t)t1, h2 = (int32_t)t2;
         int64_t last = 0;
         uint32_t o = out;
         for (int k = 0; k < 14; k++) {
             int32_t b = S8(in + 2 + k);
-            int32_t lo = (int32_t)((uint32_t)b << 28) >> (get_reg(c, R_T8) & 31);
+            int32_t lo = (int32_t)((uint32_t)b << 28) >> (t8 & 31);
             int32_t hi = (int32_t)((uint32_t)(b & -16) << (get_s(c, 0) & 31));
             int32_t s1 = (int32_t)((uint32_t)lo + (uint32_t)(h1 * k0) + (uint32_t)(h2 * k1)) >> 6;
             if (s1 > 0x7FFF) s1 = 0x7FFF;
@@ -1162,12 +1168,12 @@ SFA_FUNC(089EBC5C, adpcm_decode_block) {
             h1 = s2;
         }
         c->lo = (uint32_t)last; c->hi = (uint32_t)(last >> 32);
-        ARG(0) = (uint32_t)h1; set_reg(c, R_T1, (uint32_t)h1);
-        ARG(1) = (uint32_t)h2; set_reg(c, R_T2, (uint32_t)h2);
+        ARG(0) = (uint32_t)h1; t1 = (uint32_t)h1;
+        ARG(1) = (uint32_t)h2; t2 = (uint32_t)h2;
         ARG(2) = 0x7FFF; ARG(3) = 0xFFFF8000u;
-        set_reg(c, R_T0, o); set_reg(c, R_T3, 0xFFFFFFFFu); set_reg(c, R_T4, 16);
+        t0 = o;
         *W(h1p) = (uint32_t)h1;
-        set_reg(c, R_V1, get_s(c, 1));
+        v1 = get_s(c, 1);
         *W(h2p) = (uint32_t)h2;
     }
     set_s(c, 4, *W(sp + 16));
@@ -1175,7 +1181,7 @@ SFA_FUNC(089EBC5C, adpcm_decode_block) {
     set_s(c, 2, *W(sp + 8));
     set_s(c, 1, *W(sp + 4));
     set_s(c, 0, *W(sp));
-    RETURN(get_reg(c, R_V1));
+    RETURN(v1);
     frame_free(c, 0x20);
 }
 
@@ -1868,9 +1874,10 @@ void hle_sceKernelExitThread(Cpu *c);
  * argp's +4 channel) and the buffer index flipped; the loop goes on at 0x089EBA0C. Opens the
  * 0x30 frame (s0..s7, fp, ra) the loop keeps. */
 SFA_FUNC(089EB958, sound_thread_pass) {
+    uint32_t v1;
     gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 28) = get_s(c, 7);
-    set_reg(c, R_V1, *W(0x08E71C60u));
+    v1 = *W(0x08E71C60u);
     *W(sp + 20) = get_s(c, 5);
     *W(sp + 12) = get_s(c, 3);
     *W(sp + 36) = return_address(c);
@@ -1880,7 +1887,7 @@ SFA_FUNC(089EB958, sound_thread_pass) {
     *W(sp + 8) = get_s(c, 2);
     *W(sp + 4) = get_s(c, 1);
     *W(sp) = get_s(c, 0);
-    if (get_reg(c, R_V1) != 0) {
+    if (v1 != 0) {
         ARG(0) = *W(get_s(c, 5) + 4); ARG(1) = 0; ARG(2) = 0;
         call(c, hle_sceAudioOutputBlocking, 0x089EBA28u);
         ARG(0) = 0; call(c, hle_sceKernelExitThread, 0x089EBA30u);
@@ -1891,7 +1898,7 @@ SFA_FUNC(089EB958, sound_thread_pass) {
         return;
     }
     const uint32_t bufs = 0x08E71CE4u;
-    set_reg(c, R_V1, 0x08E70000u);
+    v1 = 0x08E70000u;
     ARG(1) = get_s(c, 3) << 3;
     ARG(0) = ARG(1) - get_s(c, 3);
     /* the buffer's offset, 0x700 each */
@@ -1934,10 +1941,13 @@ void f_089EB0C4(Cpu *c);
  * 0x08E72AE4 entry starts (+0 data, +4 length, +24 mode, +12 0x1000, +60 0x70, +64 0), on
  * at 0x089EAD70. A 0x20 frame keeping s0..s3. */
 SFA_FUNC(089EACB4, channel_setup) {
+    uint32_t t4;
+    uint32_t t3;
+    uint32_t t0;
     gaddr sp = frame_alloc(c, 0x20);
     RETURN(0x80440000u);
     uint32_t ch = ARG(0);
-    set_reg(c, R_T0, ch < 8);
+    t0 = ch < 8;
     *W(sp + 12) = get_s(c, 3);
     set_reg(c, R_V1, 0x80440005u);
     set_s(c, 3, ARG(3));
@@ -1948,7 +1958,7 @@ SFA_FUNC(089EACB4, channel_setup) {
     *W(sp) = get_s(c, 0);
     set_s(c, 0, ARG(2));
     *W(sp + 16) = return_address(c);
-    if (get_reg(c, R_T0) == 0) goto fail;
+    if (t0 == 0) goto fail;
     set_reg(c, R_V1, 0x01800000u);
     ARG(1) = get_reg(c, R_V1) < ARG(2);
     ARG(2) = 0x80440000u;
@@ -1961,22 +1971,18 @@ SFA_FUNC(089EACB4, channel_setup) {
     ARG(3) = get_s(c, 3) & 0x400;
     set_reg(c, R_T7, 0x80440000u);
     if (ARG(3) != 0) { f_089EADBC(c); return; }
-    set_reg(c, R_T0, 0x80440000u);
+    t0 = 0x80440000u;
     set_reg(c, R_V1, 0x80440006u);
     if (get_s(c, 2) == 0) goto fail;
-    set_reg(c, R_T1, 0x80440000u);
     set_reg(c, R_V1, 0x80440007u);
     if (get_s(c, 0) == 0) goto fail;
     {
-        set_reg(c, R_T6, 0x4C);
         int64_t m = (int64_t)(int32_t)get_s(c, 1) * 0x4C;
         c->lo = (uint32_t)m; c->hi = (uint32_t)((uint64_t)m >> 32);
-        set_reg(c, R_T5, 0x08E70000u);
-        set_reg(c, R_T4, 0x08E72AE4u);
+        t4 = 0x08E72AE4u;
         ARG(0) = 0x1000;
-        set_reg(c, R_T2, 0x70);
-        set_reg(c, R_T3, c->lo);
-        uint32_t e = get_reg(c, R_T3) + get_reg(c, R_T4);
+        t3 = c->lo;
+        uint32_t e = t3 + t4;
         set_reg(c, R_V1, e);
         *W(e) = get_s(c, 2);
         *W(e + 4) = get_s(c, 0);

@@ -656,6 +656,12 @@ void f_089F3430(Cpu *c);
  * touched and begin is returned; missing arguments return 0; else dst. An fp frame of 0x30
  * with the buffer below it, keeping s0..s2. */
 SFA_FUNC(089F54CC, number_group_digits) {
+    uint32_t t6;
+    uint32_t t5;
+    uint32_t t2;
+    uint32_t t1;
+    uint32_t t0;
+    uint32_t v1;
     frame_alloc(c, 0x30);
     uint32_t fp = frame_at(c, 0);
     *W(fp + 36) = get_reg(c, R_S8);
@@ -666,71 +672,71 @@ SFA_FUNC(089F54CC, number_group_digits) {
     uint32_t len = end - begin + 10;
     ARG(0) = len;
     *W(fp + 28) = get_s(c, 1);
-    set_reg(c, R_T0, len + 15);
-    set_reg(c, R_T1, 0xFFFFFFF0u);
+    t0 = len + 15;
+    t1 = 0xFFFFFFF0u;
     set_s(c, 1, ARG(3));
-    ARG(3) = get_reg(c, R_T0) & get_reg(c, R_T1);
+    ARG(3) = t0 & t1;
     *W(fp + 32) = get_s(c, 2);
     *W(fp + 40) = return_address(c);
     frame_alloc(c, ARG(3));
     uint32_t w = frame_at(c, 0x10) + len - 1;      /* the buffer is filled from its end */
     ARG(3) = w;
-    set_reg(c, R_T0, 0);
+    t0 = 0;
     if (dst == 0 || begin == 0 || end == 0) { RETURN(0); goto out; }
 
     /* Find the decimal point and any exponent. */
     *W(fp + 16) = 0;
-    set_reg(c, R_T5, begin);
+    t5 = begin;
     *W(fp + 20) = end;
     set_reg(c, R_T3, 2);
-    RETURN('e'); set_reg(c, R_V1, 'E'); set_reg(c, R_T4, '.');
-    set_reg(c, R_T1, 0);                                  /* 0 none yet, 1 a point, 2 an exponent */
-    set_reg(c, R_T6, end);                               /* where the point is */
-    set_reg(c, R_T2, end < get_reg(c, R_T5));
-    while (get_reg(c, R_T2) == 0 && get_reg(c, R_T1) != 2) {
-        set_reg(c, R_T2, (uint32_t)S8(get_reg(c, R_T5)));
-        if (get_reg(c, R_T2) == 'e' || get_reg(c, R_T2) == 'E') set_reg(c, R_T1, 2);
-        else if (get_reg(c, R_T2) == '.') {
-            set_reg(c, R_T6, get_reg(c, R_T5));
-            if (get_reg(c, R_T1) == 0) set_reg(c, R_T1, 1);
+    RETURN('e'); v1 = 'E';
+    t1 = 0;                                  /* 0 none yet, 1 a point, 2 an exponent */
+    t6 = end;                               /* where the point is */
+    t2 = end < t5;
+    while (t2 == 0 && t1 != 2) {
+        t2 = (uint32_t)S8(t5);
+        if (t2 == 'e' || t2 == 'E') t1 = 2;
+        else if (t2 == '.') {
+            t6 = t5;
+            if (t1 == 0) t1 = 1;
         }
-        set_reg(c, R_T5, get_reg(c, R_T5) + 1);
-        set_reg(c, R_T2, end < get_reg(c, R_T5));
+        t5 = t5 + 1;
+        t2 = end < t5;
     }
-    *W(fp + 16) = get_reg(c, R_T1);
-    *W(fp + 20) = get_reg(c, R_T6);
-    set_reg(c, R_T1, *W(fp + 16));
-    set_reg(c, R_T2, begin < end);
-    if (get_reg(c, R_T1) == 2) { RETURN(begin); goto out; }
-    set_reg(c, R_T1, (uint32_t)S8(end));
-    if (get_reg(c, R_T2) != 0) {
+    *W(fp + 16) = t1;
+    *W(fp + 20) = t6;
+    t1 = *W(fp + 16);
+    t2 = begin < end;
+    if (t1 == 2) { RETURN(begin); goto out; }
+    t1 = (uint32_t)S8(end);
+    if (t2 != 0) {
         /* Copy backwards, a comma before every third digit left of the point. */
-        set_reg(c, R_T2, *W(fp + 20));
+        t2 = *W(fp + 20);
         set_reg(c, R_T3, 3);
         RETURN(',');
         uint32_t pos = end;
         do {
-            *B(ARG(3)) = (uint8_t)get_reg(c, R_T1);
-            set_reg(c, R_T1, get_reg(c, R_T2) < pos);
+            *B(ARG(3)) = (uint8_t)t1;
+            t1 = t2 < pos;
             ARG(3)--;
-            if (get_reg(c, R_T1) == 0) {
-                DIV(c, get_reg(c, R_T0), get_reg(c, R_T3));
-                set_reg(c, R_T1, c->hi);
-                if (get_reg(c, R_T1) == 0 && get_reg(c, R_T0) != 0) {
+            if (t1 == 0) {
+                DIV(c, t0, get_reg(c, R_T3));
+                t1 = c->hi;
+                if (t1 == 0 && t0 != 0) {
                     *B(ARG(3)) = ',';
                     ARG(3)--;
                     ARG(0)++;
                 }
-                set_reg(c, R_T0, get_reg(c, R_T0) + 1);
+                t0 = t0 + 1;
             }
             pos--;
             ARG(2) = pos;
-            set_reg(c, R_V1, begin < pos);
-            set_reg(c, R_T1, (uint32_t)S8(pos));
-        } while (get_reg(c, R_V1) != 0);
+            v1 = begin < pos;
+            t1 = (uint32_t)S8(pos);
+        } while (v1 != 0);
     }
     set_s(c, 2, ARG(0) - 10);
-    *B(ARG(3)) = (uint8_t)get_reg(c, R_T1);
+    *B(ARG(3)) = (uint8_t)t1;
     ARG(0) = dst; ARG(1) = ARG(3); ARG(2) = get_s(c, 2);
     call(c, f_089F3430, 0x089F5674u);
     *W(get_s(c, 1)) = get_s(c, 2);

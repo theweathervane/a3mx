@@ -13679,21 +13679,22 @@ void f_089870D8(Cpu *c);
  * homing step toward a random (0x08821368) 0x08A94738 offset by the 0x08A94718 table from its
  * owner: the distance scaled by 2..8 (at 128 / 64 apart) into x/y speed, +82 the frames. */
 SFA_FUNC(08986CE0, home_to_owner) {
+    uint32_t s0;
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
     frame_keep_ra(c, 20);
-    set_s(c, 0, ARG(0)); call(c, f_089870B0, 0x08986CF4u);
-    if (RESULT != 0) { ARG(0) = get_s(c, 0); call(c, f_089870D8, 0x08986D04u); goto done; }
-    ARG(0) = (uint32_t)S16(get_s(c, 0) + 82) - 1;
+    s0 = ARG(0); call(c, f_089870B0, 0x08986CF4u);
+    if (RESULT != 0) { ARG(0) = s0; call(c, f_089870D8, 0x08986D04u); goto done; }
+    ARG(0) = (uint32_t)S16(s0 + 82) - 1;
     ARG(1) = ARG(0) << 16;
-    *H(get_s(c, 0) + 82) = (uint16_t)ARG(0);
+    *H(s0 + 82) = (uint16_t)ARG(0);
     ARG(0) = (uint32_t)((int32_t)ARG(1) >> 16);
     if (ARG(0) != 0) goto done;
-    ARG(0) = *B(get_s(c, 0) + 7) + 1;
-    *B(get_s(c, 0) + 7) = (uint8_t)ARG(0); call(c, f_08821368, 0x08986D34u);
+    ARG(0) = *B(s0 + 7) + 1;
+    *B(s0 + 7) = (uint8_t)ARG(0); call(c, f_08821368, 0x08986D34u);
     ARG(0) = (RESULT & 0x1F) + 0x08A94718u;
     ARG(0) = *B(ARG(0));
-    ARG(1) = *W(get_s(c, 0) + 92);
+    ARG(1) = *W(s0 + 92);
     ARG(0) <<= 1;
     ARG(0) += ARG(0);
     ARG(2) = (uint32_t)S16(ARG(1) + 18);
@@ -13703,9 +13704,9 @@ SFA_FUNC(08986CE0, home_to_owner) {
     ARG(3) = (uint32_t)S16(ARG(0));
     ARG(0) = (uint32_t)S16(ARG(0) + 2);
     ARG(3) = ARG(2) + ARG(3);
-    ARG(2) = (uint32_t)S16(get_s(c, 0) + 18);
+    ARG(2) = (uint32_t)S16(s0 + 18);
     ARG(0) = ARG(1) + ARG(0);
-    ARG(1) = (uint32_t)S16(get_s(c, 0) + 22);
+    ARG(1) = (uint32_t)S16(s0 + 22);
     ARG(3) -= ARG(2);
     ARG(2) = ARG(0) - ARG(1);
     ARG(1) = ARG(3);
@@ -13729,12 +13730,12 @@ SFA_FUNC(08986CE0, home_to_owner) {
     ARG(2) &= get_reg(c, R_T1);
     ARG(0) |= ARG(2);
     ARG(1) <<= 8;
-    *H(get_s(c, 0) + 82) = (uint16_t)get_reg(c, R_T0);
+    *H(s0 + 82) = (uint16_t)get_reg(c, R_T0);
     ARG(0) <<= 8;
-    *W(get_s(c, 0) + 96) = ARG(1);
-    *W(get_s(c, 0) + 100) = ARG(0);
-    *W(get_s(c, 0) + 108) = 0;
-    *W(get_s(c, 0) + 104) = 0;
+    *W(s0 + 96) = ARG(1);
+    *W(s0 + 100) = ARG(0);
+    *W(s0 + 108) = 0;
+    *W(s0 + 104) = 0;
 done:
     frame_take_s(c, 16, 0);
     frame_take_ra(c, 20);

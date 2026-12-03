@@ -201,19 +201,23 @@ static void fcall_k(Cpu *c, void (*fn)(Cpu *), uint32_t back, uint32_t alo, uint
  * and for an exponent format its sign and digits (0x089F3670). A 0x80 frame keeping s0..s7,
  * fp and ra. */
 SFA_FUNC(089F370C, lib_cvt_double) {
+    uint32_t t4;
+    uint32_t t2;
+    uint32_t t1 = get_reg(c, R_T1);
+    uint32_t t0 = get_reg(c, R_T0);
     gaddr sp = frame_alloc(c, 0x80);
     *W(sp + 20) = ARG(1);
     *W(sp + 104) = get_s(c, 6);
     *W(sp + 16) = ARG(0);
     set_s(c, 6, (uint32_t)(int32_t)(int8_t)ARG(3));   /* the format */
-    set_reg(c, R_T2, get_reg(c, R_T0));
+    t2 = t0;
     ARG(3) = *W(sp + 20);
-    set_reg(c, R_T0, 0x000FFFFFu);
+    t0 = 0x000FFFFFu;
     set_reg(c, R_T3, ARG(3) >> 20);
-    ARG(3) &= get_reg(c, R_T0);
+    ARG(3) &= t0;
     *W(sp + 80) = get_s(c, 0);
-    set_reg(c, R_T4, ARG(2));
-    set_reg(c, R_T0, get_reg(c, R_T3) & 0x800);
+    t4 = ARG(2);
+    t0 = get_reg(c, R_T3) & 0x800;
     set_s(c, 0, 0x08E70000u);
     *W(sp + 84) = get_s(c, 1);
     *W(sp + 88) = get_s(c, 2);
@@ -223,14 +227,14 @@ SFA_FUNC(089F370C, lib_cvt_double) {
     set_reg(c, R_T3, get_reg(c, R_T3) & (0x7FF));
     RETURN(0x7FF);
     set_s(c, 3, ARG(1));
-    set_s(c, 1, get_reg(c, R_T1));
+    set_s(c, 1, t1);
     set_s(c, 2, ARG(0));
     set_s(c, 5, CVT_BUF);
     *W(sp + 96) = get_s(c, 4);
     *W(sp + 108) = get_s(c, 7);
     *W(sp + 112) = get_reg(c, R_S8);
     *W(sp + 116) = return_address(c);
-    *W(sp + 60) = get_reg(c, R_T2);
+    *W(sp + 60) = t2;
     if (get_reg(c, R_T3) == RESULT) {
         /* inf or NaN */
         ARG(0) = ARG(3) | ARG(2);
@@ -238,14 +242,14 @@ SFA_FUNC(089F370C, lib_cvt_double) {
         *W(sp + 48) = get_s(c, 5);
         uint32_t text, back;
         if (ARG(0) != 0) { text = 0x08A02944u; back = 0x089F37E8u; }
-        else if (get_reg(c, R_T0) == 0) { text = 0x08A02940u; back = 0x089F37D0u; }
+        else if (t0 == 0) { text = 0x08A02940u; back = 0x089F37D0u; }
         else { text = 0x08A02938u; back = 0x089F37B8u; }
         ARG(0) = get_s(c, 5); ARG(1) = text;
         call(c, f_089F34D8, back);
         goto out;
     }
-    *W(sp + 56) = get_reg(c, R_T4);
-    set_s(c, 4, get_reg(c, R_T4));
+    *W(sp + 56) = t4;
+    set_s(c, 4, t4);
     set_s(c, 7, 0);
     fcall_k(c, FCMP, 0x089F3814u, get_s(c, 2), get_s(c, 3), C_ZERO);
     *W(sp + 48) = get_s(c, 5);
@@ -311,14 +315,14 @@ SFA_FUNC(089F370C, lib_cvt_double) {
         if (ARG(3) != 0) {
             ARG(3) = *W(sp + 36);
             do {
-                set_reg(c, R_T0, ARG(2) + ARG(3));
+                t0 = ARG(2) + ARG(3);
                 ARG(3) = ARG(1) + ARG(3);
-                set_reg(c, R_T1, (uint32_t)S8(get_reg(c, R_T0)));
-                set_reg(c, R_T2, (uint32_t)S8(ARG(3)));
+                t1 = (uint32_t)S8(t0);
+                t2 = (uint32_t)S8(ARG(3));
                 ARG(1) = ARG(0) - 1;
-                *B(get_reg(c, R_T0)) = (uint8_t)get_reg(c, R_T2);
+                *B(t0) = (uint8_t)t2;
                 ARG(2)++;
-                *B(ARG(3)) = (uint8_t)get_reg(c, R_T1);
+                *B(ARG(3)) = (uint8_t)t1;
                 ARG(0) = ARG(1);
                 ARG(3) = (int32_t)ARG(2) < (int32_t)ARG(0);
                 if (ARG(3) == 0) break;
@@ -491,9 +495,9 @@ SFA_FUNC(089F370C, lib_cvt_double) {
         if (ARG(3) != 0) {
             ARG(3) = ARG(0) + ARG(2);
             do {
-                set_reg(c, R_T0, (uint32_t)S8(ARG(3) - 1));
+                t0 = (uint32_t)S8(ARG(3) - 1);
                 ARG(0) -= 1;
-                *B(ARG(3)) = (uint8_t)get_reg(c, R_T0);
+                *B(ARG(3)) = (uint8_t)t0;
                 ARG(3) = (int32_t)ARG(1) < (int32_t)ARG(0);
                 int more = ARG(3) != 0;
                 ARG(3) = ARG(0) + ARG(2);
@@ -509,13 +513,13 @@ SFA_FUNC(089F370C, lib_cvt_double) {
     if (ARG(0) != 0) {
         /* trailing zeroes off, and a point left last */
         ARG(3) = *W(sp + 32);
-        set_reg(c, R_T0, *W(sp + 36));
+        t0 = *W(sp + 36);
         ARG(0) = 0x30;
-        ARG(2) = (uint32_t)S8(get_reg(c, R_T0) + ARG(3));
+        ARG(2) = (uint32_t)S8(t0 + ARG(3));
         ARG(1) = 0x2E;
         while (ARG(3) != 0 && ARG(2) == ARG(0)) {
             ARG(3) -= 1;
-            ARG(2) = (uint32_t)S8(get_reg(c, R_T0) + ARG(3));
+            ARG(2) = (uint32_t)S8(t0 + ARG(3));
         }
         *W(sp + 32) = ARG(3);
         if (ARG(2) == ARG(1)) {

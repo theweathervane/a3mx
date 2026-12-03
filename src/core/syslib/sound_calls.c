@@ -641,7 +641,6 @@ SFA_FUNC(089E68A4, music_stream_thread) {
     uint32_t sv[10];
     for (int i = 0; i < 8; i++) sv[i] = get_s(c, i);
     sv[8] = get_reg(c, R_S8); sv[9] = return_address(c);
-    set_reg(c, R_AT, 0x9A20);
     gaddr sp = frame_alloc(c, 0x9A20);
     *W(sp + 40) = sv[1]; *W(sp + 52) = sv[4]; *W(sp + 64) = sv[7];
     set_s(c, 1, stream);
@@ -734,7 +733,6 @@ SFA_FUNC(089E68A4, music_stream_thread) {
     ARG(0) = stream; f_089E5BC4(c);
     for (int i = 0; i < 8; i++) set_s(c, i, sv[i]);
     set_reg(c, R_S8, sv[8]); set_return_address(c, sv[9]);
-    set_reg(c, R_AT, 0x9A20);
     frame_free(c, 0x9A20);
 }
 

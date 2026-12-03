@@ -1041,6 +1041,8 @@ static void obj_show(Cpu *c, uint32_t slot) {
  * out after +16, the fourth's +44 down to 0; 10 the frame counter 0x08E75912. Each step
  * ends in 0x08805ECC (and 1..3 in 0x08805CC0). A 0x30 frame keeping s0 / s1 / f20..f24. */
 SFA_FUNC(08806860, logo_scene_step) {
+    uint32_t t1;
+    uint32_t t0;
     gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 28) = get_s(c, 0);
     set_s(c, 0, SC);
@@ -1053,7 +1055,7 @@ SFA_FUNC(08806860, logo_scene_step) {
     *W(sp + 32) = get_s(c, 1);
     *W(sp + 36) = return_address(c);
     if (ARG(1) == 0) goto tail;
-    set_reg(c, R_AT, *W(0x089FD180u + (step << 2)));    /* the original's jump table */
+       /* the original's jump table */
     switch (step) {
     case 0: {
         ARG(0) = step + 1;
@@ -1392,15 +1394,15 @@ SFA_FUNC(08806860, logo_scene_step) {
         if (ARG(1) != ARG(0)) {
             /* the colour ramp: three words up by 0x111111 a frame until the first is white */
             ARG(3) = 0x111111;
-            set_reg(c, R_T0, 0x08AD9258u);
+            t0 = 0x08AD9258u;
             ARG(1) += ARG(3);
-            set_reg(c, R_T1, *W(get_reg(c, R_T0) + 4));
+            t1 = *W(t0 + 4);
             *W(0x08AD9258u) = ARG(1);
-            ARG(2) = *W(get_reg(c, R_T0) + 8);
-            set_reg(c, R_T1, get_reg(c, R_T1) + (ARG(3)));
-            *W(get_reg(c, R_T0) + 4) = get_reg(c, R_T1);
+            ARG(2) = *W(t0 + 8);
+            t1 = t1 + (ARG(3));
+            *W(t0 + 4) = t1;
             ARG(2) += ARG(3);
-            *W(get_reg(c, R_T0) + 8) = ARG(2);
+            *W(t0 + 8) = ARG(2);
             if (ARG(1) == ARG(0)) {
                 ARG(0) = *W(SC + 108);
                 ARG(1) = 1;

@@ -2876,7 +2876,6 @@ SFA_FUNC(088E84CC, link_vs_steps) {
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
     uint32_t m = ARG(0);
-    set_s(c, 0, m);
     uint32_t step = *H(m + 2);
     ARG(0) = step;
     frame_keep_s(c, 20, 1);
@@ -2887,7 +2886,7 @@ SFA_FUNC(088E84CC, link_vs_steps) {
         if (step == 0x64) { ARG(0) = m; call(c, f_088D56C4, 0x088E8930u); }
         goto common;
     }
-    set_reg(c, R_AT, *W(0x08A01490u + (step << 2)));    /* the original's jump table */
+       /* the original's jump table */
     switch (step) {
     case 0:
         ARG(0) = *B(m + 44);

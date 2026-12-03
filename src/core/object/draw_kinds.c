@@ -501,8 +501,6 @@ SFA_FUNC(0880F820, cursor_gem_draw) {
     *W(sp + 52) = gem_colour(x, alpha, 1);
     /* the registers the original leaves from this part */
     ARG(3) = *B(x + 43);
-    set_reg(c, R_T0, *B(x + 48));
-    set_reg(c, R_T1, sy_tails624(c, by + S16(x + 26)));
     set_s(c, 7, alpha);
     layer_depth(c);
     set_s(c, 4, sp + 0x10);

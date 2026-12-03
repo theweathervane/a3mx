@@ -1584,6 +1584,11 @@ SFA_FUNC(089EDE14, voices_on_channel) {
    fields follow from the instrument. 0x80540005 when the bank has no such entry. A frame keeping
    s0, s1, with the two places found at its start. */
 SFA_FUNC(089EEAD0, bank_instrument_report) {
+    uint32_t t9;
+    uint32_t t8;
+    uint32_t t7;
+    uint32_t t5;
+    uint32_t t4;
     uint32_t n = ARG(0);
     gaddr out = ARG(2);
     gaddr sp = frame_alloc(c, 0x20);
@@ -1615,17 +1620,16 @@ SFA_FUNC(089EEAD0, bank_instrument_report) {
         if (!failed) {
             *W(out) = 0;
             gaddr entry = *W(sp + 4);
-            set_reg(c, R_T6, entry);
-            set_reg(c, R_T9, *W(slot));
+            t9 = *W(slot);
             ARG(3) = *W(sp);
-            set_reg(c, R_T8, *W(entry + 8));
+            t8 = *W(entry + 8);
             set_s(c, 1, *W(entry));
-            set_reg(c, R_T7, *W(get_reg(c, R_T9) + 4));
-            *W(out + 8) = get_reg(c, R_T8);
-            set_reg(c, R_T5, get_reg(c, R_T7) + get_s(c, 1));
-            set_reg(c, R_T4, *W(entry + 4));
-            *W(out + 4) = get_reg(c, R_T5);
-            *W(out + 16) = get_reg(c, R_T4);
+            t7 = *W(t9 + 4);
+            *W(out + 8) = t8;
+            t5 = t7 + get_s(c, 1);
+            t4 = *W(entry + 4);
+            *W(out + 4) = t5;
+            *W(out + 16) = t4;
             f_089EEB70(c);
             return;
         }
@@ -2103,8 +2107,9 @@ SFA_FUNC(089F1FB8, voice_take_or_free) {
    before the sound is started, 0x8054000A for a key past 0x7F or a mode past 1, 0x80450002 for a
    bank that is not entered, or the report's error. A 0x30 frame keeping s0..s7. */
 SFA_FUNC(089EE8E4, note_ready) {
+    uint32_t t5;
     uint32_t n = ARG(0), key = ARG(3);
-    set_reg(c, R_T5, *W(0x08AD80D0u));
+    t5 = *W(0x08AD80D0u);
     gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 8) = get_s(c, 2); *W(sp + 28) = get_s(c, 7); *W(sp + 24) = get_s(c, 6); *W(sp + 20) = get_s(c, 5);
     *W(sp + 16) = get_s(c, 4); *W(sp + 12) = get_s(c, 3); *W(sp + 4) = get_s(c, 1); *W(sp) = get_s(c, 0);
@@ -2114,7 +2119,7 @@ SFA_FUNC(089EE8E4, note_ready) {
     gaddr rec = *W(sp + 48);
     set_s(c, 1, rec);
     uint32_t error = 0;
-    if (get_reg(c, R_T5) == 0xFFFFFFFFu) error = 0x80450001u;
+    if (t5 == 0xFFFFFFFFu) error = 0x80450001u;
     else if (!(key < 0x80) && key != 0xFF) error = 0x8054000Au;
     else if (!(get_s(c, 6) < 2)) error = 0x8054000Au;
     else if (!(n < 0x81) || *W(0x08E73E80u + (n << 2)) == 0) error = 0x80450002u;
@@ -2985,27 +2990,28 @@ void f_089F2188(Cpu *c);
  * group (+84), 0x089F2188 gives the voices to stop, the stop loop 0x089EE8B4 runs from voice 0;
  * the end goes on at 0x089EE850. A 0x80 frame keeping s0..s2. */
 SFA_FUNC(089EE7E0, voice_sound_start) {
+    uint32_t t4;
+    uint32_t v1;
     gaddr sp = frame_alloc(c, 0x80);
     *W(sp + 116) = get_s(c, 1);
-    set_reg(c, R_T5, 0x80540000u);
-    set_reg(c, R_T4, *W(0x08E74080u));
+    t4 = *W(0x08E74080u);
     *W(sp + 112) = get_s(c, 0);
-    set_reg(c, R_V1, ARG(1) < get_reg(c, R_T4));
+    v1 = ARG(1) < t4;
     *W(sp + 124) = return_address(c);
     ARG(1) = ARG(2);
-    set_reg(c, R_T4, 0x80540011u);
+    t4 = 0x80540011u;
     ARG(2) = ARG(3);
     *W(sp + 120) = get_s(c, 2);
     ARG(3) = get_reg(c, R_T0);
     set_reg(c, R_T0, get_reg(c, R_T1));
     set_reg(c, R_T1, get_reg(c, R_T2));
     set_reg(c, R_T2, get_reg(c, R_T3));
-    if (get_reg(c, R_V1) == 0) goto fail;
+    if (v1 == 0) goto fail;
     set_reg(c, R_T3, *W(sp + 128));
-    set_reg(c, R_V1, sp + 0x10);
-    *W(sp) = get_reg(c, R_V1);
+    v1 = sp + 0x10;
+    *W(sp) = v1;
     call(c, f_089EE8E4, 0x089EE838u);
-    set_reg(c, R_T4, RESULT);
+    t4 = RESULT;
     if (RESULT != 0) goto fail;
     ARG(0) = *W(sp + 84);
     if (ARG(0) != 0) {
@@ -3034,6 +3040,6 @@ SFA_FUNC(089EE7E0, voice_sound_start) {
     return;
 fail:
     set_return_address(c, *W(sp + 124));
-    RETURN(get_reg(c, R_T4));
+    RETURN(t4);
     frame_free(c, 0x80);
 }

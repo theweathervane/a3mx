@@ -377,6 +377,14 @@ static void copy_palette_354(Cpu *c, uint32_t src, uint32_t dst) {
  * cursor (0x12), the two labels (0x26 looks 0 / 2) and the shine (0x7D), each tied to its parent
  * (+88) and row (+78) (s0..s7, fp and ra kept at +32, 0x50 frame). */
 SFA_FUNC(088CDA04, option_rows_build) {
+    uint32_t s7;
+    uint32_t s6;
+    uint32_t s5;
+    uint32_t s4;
+    uint32_t s3;
+    uint32_t s2;
+    uint32_t s1;
+    uint32_t s0;
     frame_alloc(c, 0x50);
     ARG(1) = (uint32_t)S8(ARG(0) + 1) + 1;
     *B(ARG(0) + 1) = (uint8_t)ARG(1);
@@ -397,23 +405,23 @@ SFA_FUNC(088CDA04, option_rows_build) {
     frame_keep_s(c, 44, 3);
     frame_keep_s(c, 52, 5);
     frame_keep_s(c, 56, 6);
-    set_s(c, 2, 0);
+    s2 = 0;
     *W(frame_at(c, 16)) = ARG(2);
-    set_s(c, 6, 0x20);
-    set_s(c, 5, 0x90);
-    set_s(c, 1, ARG(1));
-    set_s(c, 3, ARG(0));
+    s6 = 0x20;
+    s5 = 0x90;
+    s1 = ARG(1);
+    s3 = ARG(0);
     set_reg(c, R_S8, 0x08A3C665u);
-    set_s(c, 7, 0x0951A980u);
-    set_s(c, 4, 0x08B02E70u);
+    s7 = 0x0951A980u;
+    s4 = 0x08B02E70u;
     frame_keep_s(c, 32, 0);
     frame_keep_ra(c, 68);
     do {
-        ARG(0) = (uint32_t)S8(get_s(c, 3) + 9);
+        ARG(0) = (uint32_t)S8(s3 + 9);
         ARG(1) = 0x08A00000u;
         ARG(2) = ARG(0) + ARG(0);
         ARG(1) = *W(ARG(1) + 22680);
-        ARG(0) = ARG(0) + ARG(2) + get_s(c, 2);
+        ARG(0) = ARG(0) + ARG(2) + s2;
         uint32_t tab, blocks;
         if (ARG(1) == 0) {
             ARG(1) = *W(frame_at(c, 20));
@@ -424,85 +432,85 @@ SFA_FUNC(088CDA04, option_rows_build) {
         } else {
             tab = get_reg(c, R_S8);
             ARG(1) = 0x354;
-            blocks = get_s(c, 7);
+            blocks = s7;
         }
         ARG(0) = (uint32_t)S8(ARG(0) + tab);
         int64_t m = (int64_t)(int32_t)ARG(0) * 0x354;
         c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
-        copy_palette_354(c, c->lo + blocks, get_s(c, 1));
+        copy_palette_354(c, c->lo + blocks, s1);
 
         ARG(0) = 0x85; ARG(1) = 8;
         call(c, f_08822EAC, 0x088CDB80u);
-        set_s(c, 0, RESULT);
-        ARG(0) = get_s(c, 2) << 5;
-        if (get_s(c, 0) != 0) {
+        s0 = RESULT;
+        ARG(0) = s2 << 5;
+        if (s0 != 0) {
             /* the frame */
-            *H(get_s(c, 0) + 18) = (uint16_t)get_s(c, 6);
-            ARG(0) = get_s(c, 5) - ARG(0);
-            frame_keep_s(c, 28, 5);
-            *H(get_s(c, 0) + 22) = (uint16_t)ARG(0);
-            *W(get_s(c, 0) + 88) = get_s(c, 4);
-            frame_keep_s(c, 24, 4);
-            *B(get_s(c, 0) + 78) = (uint8_t)get_s(c, 2);
+            *H(s0 + 18) = (uint16_t)s6;
+            ARG(0) = s5 - ARG(0);
+            *W(frame_at(c, 28)) = s5;
+            *H(s0 + 22) = (uint16_t)ARG(0);
+            *W(s0 + 88) = s4;
+            *W(frame_at(c, 24)) = s4;
+            *B(s0 + 78) = (uint8_t)s2;
             /* its first part, 0xF0 right and 8 down */
             ARG(0) = 0x85; ARG(1) = 9;
             call(c, f_08822EAC, 0x088CDBB4u);
-            ARG(0) = (uint32_t)S16(get_s(c, 0) + 18);
-            set_s(c, 4, RESULT);
-            *H(get_s(c, 4) + 18) = (uint16_t)(ARG(0) + 0xF0);
-            ARG(0) = (uint32_t)S16(get_s(c, 0) + 22);
-            *W(get_s(c, 4) + 88) = get_s(c, 0);
-            *H(get_s(c, 4) + 22) = (uint16_t)(ARG(0) + 8);
-            *B(get_s(c, 4) + 78) = (uint8_t)get_s(c, 2);
-            ARG(1) = (uint32_t)S8(get_s(c, 1) + 1);
+            ARG(0) = (uint32_t)S16(s0 + 18);
+            s4 = RESULT;
+            *H(s4 + 18) = (uint16_t)(ARG(0) + 0xF0);
+            ARG(0) = (uint32_t)S16(s0 + 22);
+            *W(s4 + 88) = s0;
+            *H(s4 + 22) = (uint16_t)(ARG(0) + 8);
+            *B(s4 + 78) = (uint8_t)s2;
+            ARG(1) = (uint32_t)S8(s1 + 1);
             ARG(0) = 0x85;
-            *H(get_s(c, 4) + 32) = (uint16_t)ARG(1);
+            *H(s4 + 32) = (uint16_t)ARG(1);
             /* its second part */
             ARG(1) = 0xD; call(c, f_08822EAC, 0x088CDBF4u);
-            set_s(c, 5, RESULT);
-            *W(get_s(c, 5) + 88) = get_s(c, 4);
-            *B(get_s(c, 5) + 78) = (uint8_t)get_s(c, 2);
+            s5 = RESULT;
+            *W(s5 + 88) = s4;
+            *B(s5 + 78) = (uint8_t)s2;
             /* the cursor, 360 left of the part and 1 down */
             ARG(0) = 0x12; ARG(1) = 0;
             call(c, f_08823338, 0x088CDC0Cu);
-            *W(RESULT + 124) = get_s(c, 4);
-            ARG(0) = (uint32_t)S16(get_s(c, 4) + 18);
+            *W(RESULT + 124) = s4;
+            ARG(0) = (uint32_t)S16(s4 + 18);
             ARG(1) = 0;
             *H(RESULT + 6) = (uint16_t)(ARG(0) - 360);
-            ARG(0) = (uint32_t)S16(get_s(c, 4) + 22);
-            *H(RESULT + 94) = (uint16_t)get_s(c, 2);
+            ARG(0) = (uint32_t)S16(s4 + 22);
+            *H(RESULT + 94) = (uint16_t)s2;
             *H(RESULT + 10) = (uint16_t)(ARG(0) + 1);
             /* the first label, 44 right and 24 up of the part */
             ARG(0) = 0x26; call(c, f_08822F54, 0x088CDC38u);
-            *W(RESULT + 88) = get_s(c, 4);
-            ARG(0) = (uint32_t)S16(get_s(c, 4) + 18);
-            *W(get_s(c, 4) + 40) = RESULT;
+            *W(RESULT + 88) = s4;
+            ARG(0) = (uint32_t)S16(s4 + 18);
+            *W(s4 + 40) = RESULT;
             *H(RESULT + 18) = (uint16_t)(ARG(0) + 0x2C);
-            ARG(0) = (uint32_t)S16(get_s(c, 4) + 22);
+            ARG(0) = (uint32_t)S16(s4 + 22);
             *H(RESULT + 22) = (uint16_t)(ARG(0) - 24);
-            ARG(1) = (uint32_t)S8(get_s(c, 1) + 1);
+            ARG(1) = (uint32_t)S8(s1 + 1);
             ARG(0) = 0x26;
             *H(RESULT + 32) = (uint16_t)ARG(1);
             /* the second label */
             ARG(1) = 2; call(c, f_08822F54, 0x088CDC74u);
-            *W(RESULT + 88) = get_s(c, 5);
-            *W(get_s(c, 5) + 40) = RESULT;
-            *B(RESULT + 78) = (uint8_t)get_s(c, 2);
+            *W(RESULT + 88) = s5;
+            *W(s5 + 40) = RESULT;
+            *B(RESULT + 78) = (uint8_t)s2;
             /* the shine, as the first part */
             ARG(0) = 0x7D; ARG(1) = 0;
             call(c, f_08822F1C, 0x088CDC8Cu);
-            ARG(0) = (uint32_t)S16(get_s(c, 0) + 18);
+            ARG(0) = (uint32_t)S16(s0 + 18);
             *H(RESULT + 18) = (uint16_t)(ARG(0) + 0xF0);
-            ARG(0) = (uint32_t)S16(get_s(c, 0) + 22);
-            *W(RESULT + 88) = get_s(c, 0);
+            ARG(0) = (uint32_t)S16(s0 + 22);
+            *W(RESULT + 88) = s0;
             *H(RESULT + 22) = (uint16_t)(ARG(0) + 8);
-            *B(RESULT + 78) = (uint8_t)get_s(c, 2);
-            frame_take_s(c, 24, 4);
-            frame_take_s(c, 28, 5);
+            *B(RESULT + 78) = (uint8_t)s2;
+            s4 = *W(frame_at(c, 24));
+            s5 = *W(frame_at(c, 28));
         }
-        set_s(c, 2, get_s(c, 2) + (1));
-        ARG(0) = (int32_t)get_s(c, 2) < 3;
-        set_s(c, 1, get_s(c, 1) + (0x354));
+        s2 = s2 + (1);
+        ARG(0) = (int32_t)s2 < 3;
+        s1 = s1 + (0x354);
     } while (ARG(0) != 0);
     frame_take_s(c, 32, 0);
     frame_take_s(c, 36, 1);

@@ -1167,17 +1167,18 @@ void f_08869FC4(Cpu *c);
 
 /* (fighter): 0x08869C88 set goes on to 0x08869FC4; else 1 when 0x08869E20 is set, 0 otherwise. */
 SFA_FUNC(08869F90, check_9c88_9e20) {
+    uint32_t s0;
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
     frame_keep_ra(c, 20);
-    set_s(c, 0, ARG(0));
+    s0 = ARG(0);
     call(c, f_08869C88, 0x08869FA4u);
-    ARG(0) = get_s(c, 0);
+    ARG(0) = s0;
     if (RESULT != 0) { f_08869FC4(c); return; }
-    set_s(c, 0, 0);
+    s0 = 0;
     call(c, f_08869E20, 0x08869FB4u);
-    if (RESULT != 0) set_s(c, 0, 1);
-    RETURN(get_s(c, 0));
+    if (RESULT != 0) s0 = 1;
+    RETURN(s0);
     frame_take_s(c, 16, 0);
     frame_take_ra(c, 20);
     frame_free(c, 0x20);

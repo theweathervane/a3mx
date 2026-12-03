@@ -18,16 +18,17 @@ void f_08804660(Cpu *c);   /* heap_grow's other part: the system's block asked f
 /* (n): n more bytes of the heap: where they start, or -1 when the heap does not reach. The first call
    (no block yet) goes on into 0x08804660 with the block's size in s1. */
 SFA_FUNC(08804618, heap_grow) {
+    uint32_t v1;
     uint32_t n = ARG(0);
     frame_alloc(c, 0x10);
     gaddr frame = frame_at(c, 0);
     *W(frame) = get_s(c, 0); set_s(c, 0, 0x08AE0000u);
-    set_reg(c, R_V1, *W(HEAP_START));
+    v1 = *W(HEAP_START);
     *W(frame + 8) = get_s(c, 2); set_s(c, 2, n);
     *W(frame + 12) = return_address(c);
     *W(frame + 4) = get_s(c, 1);
-    if (get_reg(c, R_V1) == 0) {
-        set_reg(c, R_V1, 0x08A00000u);
+    if (v1 == 0) {
+        v1 = 0x08A00000u;
         ARG(0) = HEAP_KB;
         RETURN(*W(HEAP_KB));
         set_s(c, 1, RESULT != 0 ? RESULT << 10 : 0x10000);

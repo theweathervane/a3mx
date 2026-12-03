@@ -38,48 +38,52 @@ SFA_FUNC(0880A68C, tail_string_reverse_loop) {
  * off it): each character a cell of 8, the low bits of the colour and the character; a space clears the
  * cell's character (0xFFFF) and moves on, a newline moves 0x80 bytes down, and 0 or '#' ends it. */
 SFA_FUNC(0880A3E4, text_to_grid_ca40) {
-    set_reg(c, R_T0, ARG(2));
+    uint32_t t3;
+    uint32_t t2;
+    uint32_t t1;
+    uint32_t t0;
+    t0 = ARG(2);
     ARG(2) = ARG(0) & 0xFFFF;
-    ARG(0) = get_reg(c, R_T0) & 0xFFFF;
-    set_reg(c, R_T0, (int32_t)ARG(2) < 81);
+    ARG(0) = t0 & 0xFFFF;
+    t0 = (int32_t)ARG(2) < 81;
     ARG(1) &= 0xFFFF;
-    if (get_reg(c, R_T0) == 0) return;
-    set_reg(c, R_T0, (int32_t)ARG(1) < 33);
-    int fits = get_reg(c, R_T0) != 0;
-    set_reg(c, R_T0, ARG(1) << 6);
+    if (t0 == 0) return;
+    t0 = (int32_t)ARG(1) < 33;
+    int fits = t0 != 0;
+    t0 = ARG(1) << 6;
     if (!fits) return;
     ARG(1) <<= 4;
-    set_reg(c, R_T3, ARG(0));
-    ARG(0) = ARG(2) + get_reg(c, R_T0) + ARG(1);
+    t3 = ARG(0);
+    ARG(0) = ARG(2) + t0 + ARG(1);
     RETURN((ARG(0) << 2) + 0x092DCA40u);
-    ARG(2) = get_reg(c, R_T3) & 7;
-    set_reg(c, R_T2, 0x23);
-    set_reg(c, R_T1, 0xA);
-    set_reg(c, R_T0, 0x20);
+    ARG(2) = t3 & 7;
+    t2 = 0x23;
+    t1 = 0xA;
+    t0 = 0x20;
     ARG(1) = 0xFFFFFFFFu;
     ARG(0) = 8;
-    set_reg(c, R_T3, *B(ARG(3)));
+    t3 = *B(ARG(3));
     for (;;) {
-        if (get_reg(c, R_T3) == 0 || get_reg(c, R_T3) == get_reg(c, R_T2)) return;
-        if (get_reg(c, R_T3) == get_reg(c, R_T1)) {
+        if (t3 == 0 || t3 == t2) return;
+        if (t3 == t1) {
             ARG(3) += 1;
             RESULT += 0x80;
-            set_reg(c, R_T3, *B(ARG(3)));
+            t3 = *B(ARG(3));
         }
-        if (get_reg(c, R_T3) == get_reg(c, R_T0)) {
+        if (t3 == t0) {
             *H(RESULT + 2) = (uint16_t)ARG(1);
             ARG(3) += 1;
             RESULT += 4;
-            set_reg(c, R_T3, *B(ARG(3)));
+            t3 = *B(ARG(3));
         }
-        if (get_reg(c, R_T3) == get_reg(c, R_T1) || get_reg(c, R_T3) == get_reg(c, R_T0) || get_reg(c, R_T3) == 0 || get_reg(c, R_T3) == get_reg(c, R_T2)) continue;
-        set_reg(c, R_T3, *B(ARG(3)));
+        if (t3 == t1 || t3 == t0 || t3 == 0 || t3 == t2) continue;
+        t3 = *B(ARG(3));
         *B(RESULT) = (uint8_t)ARG(0);
         *B(RESULT + 1) = (uint8_t)ARG(2);
         ARG(3) += 1;
-        *H(RESULT + 2) = (uint16_t)get_reg(c, R_T3);
+        *H(RESULT + 2) = (uint16_t)t3;
         RESULT += 4;
-        set_reg(c, R_T3, *B(ARG(3)));
+        t3 = *B(ARG(3));
     }
 }
 
@@ -92,6 +96,7 @@ void f_089F351C(Cpu *c);
  * at 0x08AD92E4 (digits written lowest first, then turned round by 0x0880A68C); returns the
  * buffer. */
 SFA_FUNC(0880A5CC, hex_text) {
+    uint32_t t0;
     frame_alloc(c, 0x20);
     ARG(2) = ARG(0) & 0xFF;
     frame_keep_s(c, 20, 1);
@@ -110,14 +115,14 @@ SFA_FUNC(0880A5CC, hex_text) {
         v >>= 4;
     } while (v != 0);
     ARG(1) = v;
-    set_reg(c, R_T0, n);
+    t0 = n;
     ARG(3) = n + buf;
     if ((int32_t)n < (int32_t)width) {
         do {
             *B(ARG(3)) = 0x30;
-            set_reg(c, R_T0, get_reg(c, R_T0) + (1));
-            ARG(3) = get_reg(c, R_T0) + buf;
-        } while ((int32_t)get_reg(c, R_T0) < (int32_t)width);
+            t0 = t0 + (1);
+            ARG(3) = t0 + buf;
+        } while ((int32_t)t0 < (int32_t)width);
     }
     *B(ARG(3)) = 0;
     set_s(c, 0, 0);

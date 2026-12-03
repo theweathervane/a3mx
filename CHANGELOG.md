@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.284.0
+### For players
+- **A fourth readability pass:** in 58 of the 134 routines the third pass left in named register steps, the values that nothing else reads are now ordinary C variables. Nothing plays or looks different.
+
+### Technical
+- A liveness check over the original program (kept with the pass's notes, outside the repository) says, for every register a routine writes, whether anything outside it reads the value it leaves there: a routine it calls or falls into (direct calls, jump tables read from the code, imports by what their C versions read), a piece of split code it hands over to, or its caller after the return. Where nothing does, and the routine puts a saved register back from its frame before returning, the register becomes a local.
+- 126 scratch registers (at, v1, t0 - t9) in 34 routines: `set_reg` / `get_reg` became plain locals; writes nothing reads were removed (the compiler's set-but-not-used warnings).
+- 84 saved registers (s0 - s7) in 34 routines: `set_s` / `get_s` became locals. The frame steps stay, so the frame holds the same values; a `frame_take_s` from a slot other than the one the caller's value is kept in (a stack value loaded into the register) became a load into the local.
+- Left as they are: registers a callee, piece or caller reads; helpers given register numbers (byte_loop, bcd_two_digits and others); s8 (put back with set_reg). 25 routines whose saved registers also pass the check are held back: they give the same memory and registers, but their callees now keep the caller's sN in the dead stack below sp where they kept the routine's, which the strict snapshot test counts.
+- Each change passed the strict snapshot test (50 cases, none worse) and the ordinary one (200 cases); parity identical in 38 scenarios. Register helper calls in the 134 routines: 6,035 to 4,841.
+
 ## 0.283.0
 ### For players
 - **GitHub is the project's home:** [github.com/theweathervane/a3mx](https://github.com/theweathervane/a3mx) has the code, the releases (and the nightly) and the pull requests. GitLab ([gitlab.com/theweathervane-group/a3mx](https://gitlab.com/theweathervane-group/a3mx)) and Gitea ([gitea.com/theweathervane/a3mx](https://gitea.com/theweathervane/a3mx)) are mirrors of it. Issues opened on any of the three are still read and handled.

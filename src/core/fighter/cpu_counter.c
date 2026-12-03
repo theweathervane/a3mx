@@ -456,28 +456,29 @@ void f_0887B7CC(Cpu *c);
 /* (fighter): 0x0887B7CC when 0x0887B6B8 is set; else 0x0887B1A8 unless its owner (+92) has +536 set
  * and a live target (+228, +4 set) that 0x08879C00 (its +296) puts above +490. */
 SFA_FUNC(0887A754, target_check_b1a8) {
+    uint32_t s0;
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
     frame_keep_ra(c, 20);
-    set_s(c, 0, ARG(0));
+    s0 = ARG(0);
     call(c, f_0887B6B8, 0x0887A768u);
-    if (RESULT != 0) { ARG(0) = get_s(c, 0); call(c, f_0887B7CC, 0x0887A778u); goto done; }
-    ARG(0) = *W(get_s(c, 0) + 92);
+    if (RESULT != 0) { ARG(0) = s0; call(c, f_0887B7CC, 0x0887A778u); goto done; }
+    ARG(0) = *W(s0 + 92);
     ARG(1) = *B(ARG(0) + 536);
-    if (ARG(1) == 0) { ARG(0) = get_s(c, 0); call(c, f_0887B1A8, 0x0887A794u); goto done; }
+    if (ARG(1) == 0) { ARG(0) = s0; call(c, f_0887B1A8, 0x0887A794u); goto done; }
     ARG(0) = *W(ARG(0) + 228);
-    if (ARG(0) == 0) { ARG(0) = get_s(c, 0); call(c, f_0887B1A8, 0x0887A7ACu); goto done; }
+    if (ARG(0) == 0) { ARG(0) = s0; call(c, f_0887B1A8, 0x0887A7ACu); goto done; }
     ARG(1) = *B(ARG(0) + 4);
     {
         int live = ARG(1) != 0;
         ARG(1) = ARG(0);
-        if (!live) { ARG(0) = get_s(c, 0); call(c, f_0887B1A8, 0x0887A7C4u); goto done; }
+        if (!live) { ARG(0) = s0; call(c, f_0887B1A8, 0x0887A7C4u); goto done; }
     }
     ARG(2) = *W(ARG(1) + 296);
-    ARG(0) = get_s(c, 0); call(c, f_08879C00, 0x0887A7D8u);
-    ARG(0) = (uint32_t)S16(get_s(c, 0) + 490);
+    ARG(0) = s0; call(c, f_08879C00, 0x0887A7D8u);
+    ARG(0) = (uint32_t)S16(s0 + 490);
     ARG(0) = (int32_t)ARG(0) < (int32_t)RESULT;
-    if (ARG(0) == 0) { ARG(0) = get_s(c, 0); call(c, f_0887B1A8, 0x0887A7F0u); }
+    if (ARG(0) == 0) { ARG(0) = s0; call(c, f_0887B1A8, 0x0887A7F0u); }
 done:
     frame_take_s(c, 16, 0);
     frame_take_ra(c, 20);

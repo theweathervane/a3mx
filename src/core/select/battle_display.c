@@ -2247,32 +2247,34 @@ void f_088A8E64(Cpu *c);
 /* (obj, arg): the state (+4) on, +148 / +82 cleared, +86 8, 0x088A8664 (0), 0x088A8540 (arg), the
  * +22 timer 180 (179 with +160 0x80 when +10 has 0x10). */
 SFA_FUNC(088A8488, setup_8664_8540) {
+    uint32_t s1;
+    uint32_t s0;
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
-    set_s(c, 0, ARG(0));
-    ARG(0) = *B(get_s(c, 0) + 4) + 1;
-    *B(get_s(c, 0) + 4) = (uint8_t)ARG(0);
+    s0 = ARG(0);
+    ARG(0) = *B(s0 + 4) + 1;
+    *B(s0 + 4) = (uint8_t)ARG(0);
     ARG(0) = 8;
-    *W(get_s(c, 0) + 148) = 0;
-    *H(get_s(c, 0) + 86) = (uint16_t)ARG(0);
+    *W(s0 + 148) = 0;
+    *H(s0 + 86) = (uint16_t)ARG(0);
     frame_keep_s(c, 20, 1);
-    set_s(c, 1, ARG(1));
-    *H(get_s(c, 0) + 82) = 0;
-    ARG(0) = get_s(c, 0);
+    s1 = ARG(1);
+    *H(s0 + 82) = 0;
+    ARG(0) = s0;
     frame_keep_ra(c, 24);
     ARG(1) = 0; call(c, f_088A8664, 0x088A84C8u);
-    ARG(0) = get_s(c, 0);
-    ARG(1) = get_s(c, 1); call(c, f_088A8540, 0x088A84D4u);
+    ARG(0) = s0;
+    ARG(1) = s1; call(c, f_088A8540, 0x088A84D4u);
     ARG(0) = 0xB4;
-    ARG(1) = *B(get_s(c, 0) + 10);
-    *H(get_s(c, 0) + 22) = (uint16_t)ARG(0);
+    ARG(1) = *B(s0 + 10);
+    *H(s0 + 22) = (uint16_t)ARG(0);
     ARG(0) = ARG(1) & 0x10;
     if (ARG(0) != 0) {
-        ARG(0) = (uint32_t)S16(get_s(c, 0) + 22);
+        ARG(0) = (uint32_t)S16(s0 + 22);
         ARG(1) = 0x80;
-        *B(get_s(c, 0) + 160) = (uint8_t)ARG(1);
+        *B(s0 + 160) = (uint8_t)ARG(1);
         ARG(0) -= 1;
-        *H(get_s(c, 0) + 22) = (uint16_t)ARG(0);
+        *H(s0 + 22) = (uint16_t)ARG(0);
     }
     frame_take_s(c, 16, 0);
     frame_take_s(c, 20, 1);

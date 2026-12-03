@@ -218,16 +218,18 @@ SFA_FUNC(089F0DE4, pitch_bend_voices_rest) {
    0x3FFF), which is kept for the channel and given to every voice sounding for its group.
    Returns 0. A 0x10 frame keeping s0..s2. */
 SFA_FUNC(089F0D78, sequence_pitch_bend) {
+    uint32_t t0;
+    uint32_t v1;
     set_reg(c, R_T1, ARG(2) & 0xFF);
     gaddr sp = frame_alloc(c, 0x10);
-    set_reg(c, R_T0, ARG(1) & 0xFF);
-    set_reg(c, R_V1, get_reg(c, R_T1) << 7);
+    t0 = ARG(1) & 0xFF;
+    v1 = get_reg(c, R_T1) << 7;
     ARG(0) &= 0xF;
     *W(sp + 8) = get_s(c, 2);
     gaddr ch = ARG(3) + (ARG(0) << 4);
     ARG(2) = ch;
     *W(sp + 4) = get_s(c, 1);
-    set_s(c, 1, get_reg(c, R_V1) | get_reg(c, R_T0));
+    set_s(c, 1, v1 | t0);
     ARG(3) = 0x3FFF;
     if (get_s(c, 1) >= 0x4000) set_s(c, 1, 0x3FFF);
     *W(sp + 12) = return_address(c);
@@ -1636,39 +1638,46 @@ void f_089ED8F4(Cpu *c);
  * voice), 0x089ED8F4 (voice)) and moves to state 2: 0, 0x80540007 or 0x8054000B. A 0x10 frame
  * keeping s0..s2. */
 SFA_FUNC(089EF5C0, seq_slot_release) {
+    uint32_t t7;
+    uint32_t t6;
+    uint32_t t5;
+    uint32_t t4;
+    uint32_t t3;
+    uint32_t t2;
+    uint32_t v1;
     frame_alloc(c, 0x10);
     RETURN(0x80540000u);
-    set_reg(c, R_V1, ARG(0) < 0x81);
+    v1 = ARG(0) < 0x81;
     frame_keep_ra(c, 12);
     ARG(1) = 0x80540007u;
     frame_keep_s(c, 8, 2);
     frame_keep_s(c, 4, 1);
     frame_keep_s(c, 0, 0);
-    if (get_reg(c, R_V1) != 0) {
+    if (v1 != 0) {
         uint32_t ent = 0x08E74308u + (ARG(0) << 2);
         RETURN(*W(ent));
         if (RESULT != 0) {
             ARG(1) = 0x8054000Bu;
             if (*B(RESULT) == 1) {
-                set_reg(c, R_T6, *W(get_s(c, 2)));
+                t6 = *W(get_s(c, 2));
                 for (;;) {
                     ARG(0) = get_s(c, 1);
-                    set_reg(c, R_T5, get_s(c, 0) + get_reg(c, R_T6));
-                    ARG(2) = *W(get_reg(c, R_T5) + 72);
+                    t5 = get_s(c, 0) + t6;
+                    ARG(2) = *W(t5 + 72);
                     ARG(1) = 0;
                     set_s(c, 1, get_s(c, 1) + (1));
                     call(c, f_089ED808, 0x089EF640u);
-                    set_reg(c, R_T4, *W(get_s(c, 2)));
-                    set_reg(c, R_T3, get_s(c, 0) + get_reg(c, R_T4));
-                    ARG(0) = *W(get_reg(c, R_T3) + 72);
+                    t4 = *W(get_s(c, 2));
+                    t3 = get_s(c, 0) + t4;
+                    ARG(0) = *W(t3 + 72);
                     call(c, f_089ED8F4, 0x089EF650u);
-                    set_reg(c, R_T2, get_s(c, 1) < 16);
-                    if (get_reg(c, R_T2) == 0) break;
-                    set_reg(c, R_T6, *W(get_s(c, 2)));
+                    t2 = get_s(c, 1) < 16;
+                    if (t2 == 0) break;
+                    t6 = *W(get_s(c, 2));
                 }
-                set_reg(c, R_T7, *W(get_s(c, 2)));
+                t7 = *W(get_s(c, 2));
                 ARG(1) = 0;
-                *B(get_reg(c, R_T7)) = 2;
+                *B(t7) = 2;
             }
         }
     }
@@ -2099,7 +2108,17 @@ void f_089F2BC8(Cpu *c);
  * state 5 / 3 / 7 moving to its list's end (0x089F15D8), the rest on to the next (0x089F1584).
  * With no voices it returns 0. A 0x30 frame keeping s0..s7, fp and ra. */
 SFA_FUNC(089F1280, voices_update) {
-    set_reg(c, R_V1, 0x08AE0000u);
+    uint32_t t9;
+    uint32_t t8;
+    uint32_t t7;
+    uint32_t t6;
+    uint32_t t4;
+    uint32_t t3;
+    uint32_t t2;
+    uint32_t t1;
+    uint32_t t0;
+    uint32_t v1;
+    v1 = 0x08AE0000u;
     ARG(3) = *W(0x08AD81ECu);
     gaddr sp = frame_alloc(c, 0x30);
     *W(sp + 28) = get_s(c, 7);
@@ -2130,49 +2149,49 @@ SFA_FUNC(089F1280, voices_update) {
         set_s(c, 2, VBASE);
         set_s(c, 4, 5);
         do {
-            set_reg(c, R_T6, *W(get_s(c, 0)));
+            t6 = *W(get_s(c, 0));
             set_s(c, 1, get_s(c, 1) + 1);
-            ARG(0) = *B(get_reg(c, R_T6)); call(c, f_089ECADC, 0x089F1304u);
-            set_reg(c, R_T4, *W(get_s(c, 2) + 17696));
-            set_reg(c, R_T1, *W(get_s(c, 0)));
-            set_reg(c, R_T5, get_reg(c, R_T4) << 2);
-            set_reg(c, R_T3, get_reg(c, R_T5) + get_s(c, 5));
-            set_reg(c, R_T2, get_reg(c, R_T4) + 1);
-            *W(get_reg(c, R_T3)) = get_reg(c, R_T1);
-            *W(get_s(c, 2) + 17696) = get_reg(c, R_T2);
-            *B(get_reg(c, R_T1) + 1) = (uint8_t)get_s(c, 4);
-            set_reg(c, R_T0, *W(get_s(c, 3) + 17692));
-            ARG(2) = get_s(c, 1) < get_reg(c, R_T0);
+            ARG(0) = *B(t6); call(c, f_089ECADC, 0x089F1304u);
+            t4 = *W(get_s(c, 2) + 17696);
+            t1 = *W(get_s(c, 0));
+            set_reg(c, R_T5, t4 << 2);
+            t3 = get_reg(c, R_T5) + get_s(c, 5);
+            t2 = t4 + 1;
+            *W(t3) = t1;
+            *W(get_s(c, 2) + 17696) = t2;
+            *B(t1 + 1) = (uint8_t)get_s(c, 4);
+            t0 = *W(get_s(c, 3) + 17692);
+            ARG(2) = get_s(c, 1) < t0;
             set_s(c, 0, get_s(c, 0) + (4));
         } while (ARG(2) != 0);
     }
     /* list 4 -> list 1, keyed off and let go */
     set_s(c, 4, VBASE);
-    set_reg(c, R_T7, *W(VBASE + 17700));
+    t7 = *W(VBASE + 17700);
     *W(get_s(c, 3) + 17692) = 0;
     set_s(c, 1, 0);
-    if (get_reg(c, R_T7) != 0) {
+    if (t7 != 0) {
         set_s(c, 0, VBASE); set_s(c, 2, VBASE);
         set_s(c, 5, VBASE + 0x53B4);
         set_s(c, 3, 3);
         set_s(c, 0, VBASE + 0x5534);
         do {
-            set_reg(c, R_T0, *W(get_s(c, 0)));
+            t0 = *W(get_s(c, 0));
             set_s(c, 1, get_s(c, 1) + 1);
-            ARG(0) = *B(get_reg(c, R_T0)); call(c, f_089ECADC, 0x089F1370u);
+            ARG(0) = *B(t0); call(c, f_089ECADC, 0x089F1370u);
             ARG(0) = *W(get_s(c, 0)); call(c, f_089F29C0, 0x089F1378u);
             ARG(2) = *W(get_s(c, 2) + 17688);
             ARG(3) = *W(get_s(c, 0));
-            set_reg(c, R_V1, ARG(2) << 2);
-            ARG(1) = get_reg(c, R_V1) + get_s(c, 5);
+            v1 = ARG(2) << 2;
+            ARG(1) = v1 + get_s(c, 5);
             ARG(0) = ARG(2) + 1;
             *W(ARG(1)) = ARG(3);
             *W(get_s(c, 2) + 17688) = ARG(0);
             *B(ARG(3) + 1) = (uint8_t)get_s(c, 3);
-            set_reg(c, R_T9, *W(get_s(c, 4) + 17700));
-            set_reg(c, R_T8, get_s(c, 1) < get_reg(c, R_T9));
+            t9 = *W(get_s(c, 4) + 17700);
+            t8 = get_s(c, 1) < t9;
             set_s(c, 0, get_s(c, 0) + (4));
-        } while (get_reg(c, R_T8) != 0);
+        } while (t8 != 0);
     }
     /* list 6 -> list 5, keyed off and let go */
     set_s(c, 2, VBASE);
@@ -2180,28 +2199,28 @@ SFA_FUNC(089F1280, voices_update) {
     *W(get_s(c, 4) + 17700) = 0;
     set_s(c, 1, 0);
     if (get_s(c, 3) != 0) {
-        set_s(c, 4, VBASE); set_reg(c, R_T1, VBASE);
+        set_s(c, 4, VBASE); t1 = VBASE;
         set_s(c, 0, VBASE + 0x5634);
         set_s(c, 5, VBASE + 0x55B4);
         set_s(c, 3, VBASE);
         set_s(c, 4, 7);
         do {
-            set_reg(c, R_T9, *W(get_s(c, 0)));
+            t9 = *W(get_s(c, 0));
             set_s(c, 1, get_s(c, 1) + 1);
-            ARG(0) = *B(get_reg(c, R_T9)); call(c, f_089ECADC, 0x089F13E4u);
+            ARG(0) = *B(t9); call(c, f_089ECADC, 0x089F13E4u);
             ARG(0) = *W(get_s(c, 0)); call(c, f_089F29C0, 0x089F13ECu);
-            set_reg(c, R_T7, *W(get_s(c, 3) + 17704));
-            set_reg(c, R_T4, *W(get_s(c, 0)));
-            set_reg(c, R_T8, get_reg(c, R_T7) << 2);
-            set_reg(c, R_T6, get_reg(c, R_T8) + get_s(c, 5));
-            set_reg(c, R_T5, get_reg(c, R_T7) + 1);
-            *W(get_reg(c, R_T6)) = get_reg(c, R_T4);
+            t7 = *W(get_s(c, 3) + 17704);
+            t4 = *W(get_s(c, 0));
+            t8 = t7 << 2;
+            t6 = t8 + get_s(c, 5);
+            set_reg(c, R_T5, t7 + 1);
+            *W(t6) = t4;
             *W(get_s(c, 3) + 17704) = get_reg(c, R_T5);
-            *B(get_reg(c, R_T4) + 1) = (uint8_t)get_s(c, 4);
-            set_reg(c, R_T3, *W(get_s(c, 2) + 17708));
-            set_reg(c, R_T2, get_s(c, 1) < get_reg(c, R_T3));
+            *B(t4 + 1) = (uint8_t)get_s(c, 4);
+            t3 = *W(get_s(c, 2) + 17708);
+            t2 = get_s(c, 1) < t3;
             set_s(c, 0, get_s(c, 0) + (4));
-        } while (get_reg(c, R_T2) != 0);
+        } while (t2 != 0);
     }
     /* list 0 -> list 1, let go */
     set_s(c, 3, VBASE);
@@ -2217,12 +2236,12 @@ SFA_FUNC(089F1280, voices_update) {
             ARG(0) = *W(get_s(c, 0));
             set_s(c, 1, get_s(c, 1) + 1);
             call(c, f_089F29C0, 0x089F1454u);
-            set_reg(c, R_T1, *W(get_s(c, 2) + 17688));
+            t1 = *W(get_s(c, 2) + 17688);
             ARG(1) = *W(get_s(c, 0));
-            set_reg(c, R_V1, get_reg(c, R_T1) << 2);
-            set_reg(c, R_T0, get_reg(c, R_V1) + get_s(c, 5));
-            ARG(2) = get_reg(c, R_T1) + 1;
-            *W(get_reg(c, R_T0)) = ARG(1);
+            v1 = t1 << 2;
+            t0 = v1 + get_s(c, 5);
+            ARG(2) = t1 + 1;
+            *W(t0) = ARG(1);
             *W(get_s(c, 2) + 17688) = ARG(2);
             *B(ARG(1) + 1) = (uint8_t)get_s(c, 4);
             ARG(0) = *W(get_s(c, 3) + 17684);
@@ -2245,18 +2264,18 @@ SFA_FUNC(089F1280, voices_update) {
             ARG(0) = *W(get_s(c, 0));
             set_s(c, 1, get_s(c, 1) + 1);
             call(c, f_089F29C0, 0x089F14BCu);
-            set_reg(c, R_T7, *W(get_s(c, 3) + 17704));
-            set_reg(c, R_T4, *W(get_s(c, 0)));
-            set_reg(c, R_T8, get_reg(c, R_T7) << 2);
-            set_reg(c, R_T6, get_reg(c, R_T8) + get_s(c, 5));
-            set_reg(c, R_T5, get_reg(c, R_T7) + 1);
-            *W(get_reg(c, R_T6)) = get_reg(c, R_T4);
+            t7 = *W(get_s(c, 3) + 17704);
+            t4 = *W(get_s(c, 0));
+            t8 = t7 << 2;
+            t6 = t8 + get_s(c, 5);
+            set_reg(c, R_T5, t7 + 1);
+            *W(t6) = t4;
             *W(get_s(c, 3) + 17704) = get_reg(c, R_T5);
-            *B(get_reg(c, R_T4) + 1) = (uint8_t)get_s(c, 4);
-            set_reg(c, R_T3, *W(get_s(c, 2) + 17712));
-            set_reg(c, R_T2, get_s(c, 1) < get_reg(c, R_T3));
+            *B(t4 + 1) = (uint8_t)get_s(c, 4);
+            t3 = *W(get_s(c, 2) + 17712);
+            t2 = get_s(c, 1) < t3;
             set_s(c, 0, get_s(c, 0) + (4));
-        } while (get_reg(c, R_T2) != 0);
+        } while (t2 != 0);
     }
     *W(get_s(c, 2) + 17712) = 0;
     call(c, f_089F2BC8, 0x089F14F4u);
@@ -2286,28 +2305,28 @@ SFA_FUNC(089F1280, voices_update) {
     ARG(3) = *B(get_s(c, 0));
     *W(get_s(c, 0) + 4) = RESULT;
     RETURN(get_s(c, 2) >> (ARG(3) & 31));
-    set_reg(c, R_T9, RESULT & 1);
+    t9 = RESULT & 1;
     set_reg(c, R_T5, *W(get_s(c, 3) + 17672));
-    if (get_reg(c, R_T9) == 0) { f_089F1584(c); return; }
-    set_reg(c, R_V1, (uint32_t)S8(get_s(c, 0) + 1));
-    if (get_reg(c, R_V1) == get_s(c, 4)) {
+    if (t9 == 0) { f_089F1584(c); return; }
+    v1 = (uint32_t)S8(get_s(c, 0) + 1);
+    if (v1 == get_s(c, 4)) {
         /* state 5: to list 3 */
-        set_reg(c, R_V1, VBASE);
-        set_reg(c, R_T1, VBASE);
+        v1 = VBASE;
+        t1 = VBASE;
         ARG(0) = VBASE + 0x4520; ARG(1) = VBASE + 0x54B4;
         f_089F15D8(c); return;
     }
-    ARG(0) = (int32_t)get_reg(c, R_V1) < 6;
+    ARG(0) = (int32_t)v1 < 6;
     ARG(1) = 3;
     if (ARG(0) == 0) {
-        if (get_reg(c, R_V1) != get_reg(c, R_S8)) { set_reg(c, R_T5, *W(get_s(c, 3) + 17672)); f_089F1584(c); return; }
+        if (v1 != get_reg(c, R_S8)) { set_reg(c, R_T5, *W(get_s(c, 3) + 17672)); f_089F1584(c); return; }
         /* state 7: to list 5 */
-        set_reg(c, R_T3, VBASE); set_reg(c, R_T2, VBASE);
+        t3 = VBASE; t2 = VBASE;
         ARG(0) = VBASE + 0x4528; ARG(1) = VBASE + 0x55B4;
         f_089F15D8(c); return;
     }
-    set_reg(c, R_T0, VBASE);
-    if (get_reg(c, R_V1) == ARG(1)) {
+    t0 = VBASE;
+    if (v1 == ARG(1)) {
         /* state 3: to list 1 */
         ARG(2) = VBASE;
         ARG(0) = VBASE + 0x4518; ARG(1) = VBASE + 0x53B4;

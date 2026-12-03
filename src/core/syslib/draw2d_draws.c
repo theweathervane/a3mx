@@ -416,11 +416,15 @@ void f_089E44EC(Cpu *c);
  * +40), its row (0x09525E08 + 32 * row), and queued by 0x089E44EC (the first vertex's +4 low byte, 1)
  * (s0..s7, fp and ra kept at +24, 0x40 frame). */
 SFA_FUNC(089E1B34, textured_polygon_queue) {
+    uint32_t s1;
+    uint32_t s0;
+    uint32_t t2;
+    uint32_t t1 = get_reg(c, R_T1);
     frame_alloc(c, 0x40);
     ARG(2) <<= 3;
-    set_reg(c, R_T2, ARG(2) + ARG(2));
+    t2 = ARG(2) + ARG(2);
     frame_keep_s(c, 48, 6);
-    set_s(c, 6, ARG(2) + get_reg(c, R_T2) + 0x08B0C334u);
+    set_s(c, 6, ARG(2) + t2 + 0x08B0C334u);
     frame_keep_s(c, 44, 5);
     set_s(c, 5, *W(get_s(c, 6) + 20));
     frame_keep_s(c, 36, 3);
@@ -432,10 +436,10 @@ SFA_FUNC(089E1B34, textured_polygon_queue) {
     set_s(c, 2, 0xFF000000u);
     frame_keep_s(c, 28, 1);
     ARG(0) = (ARG(1) & get_s(c, 2)) >> 24;
-    set_s(c, 1, 0xFF0000);
-    ARG(1) &= get_s(c, 1);
+    s1 = 0xFF0000;
+    ARG(1) &= s1;
     *W(frame_at(c, 56)) = get_reg(c, R_S8);
-    set_reg(c, R_S8, (get_reg(c, R_T1) << 4) & 0xFFFF);
+    set_reg(c, R_S8, (t1 << 4) & 0xFFFF);
     ARG(0) &= 0xFF;
     ARG(1) = (ARG(1) >> 16) & 0xFF;
     *W(frame_at(c, 16)) = get_reg(c, R_T0);
@@ -460,11 +464,11 @@ SFA_FUNC(089E1B34, textured_polygon_queue) {
     }
     ARG(0) = 0x1C;
     call(c, f_089E40C0, 0x089E1BFCu);
-    set_s(c, 0, RESULT);
+    s0 = RESULT;
     ARG(0) = get_s(c, 3) << 4;
     call(c, f_089E40C0, 0x089E1C08u);
     ARG(1) = 0;
-    *W(get_s(c, 0)) = RESULT;
+    *W(s0) = RESULT;
     ARG(2) = ARG(1) < get_s(c, 3);
     ARG(0) = RESULT;
     if (ARG(2) != 0) {
@@ -474,12 +478,12 @@ SFA_FUNC(089E1B34, textured_polygon_queue) {
             *H(ARG(0) + 10) = (uint16_t)((uint32_t)S16(ARG(2) + 2) - 8);
             ARG(3) = *W(ARG(2) + 12);
             set_reg(c, R_T0, (ARG(3) & 0xFF) << 16);
-            set_reg(c, R_T1, ARG(3) & 0xFF00);
-            set_reg(c, R_T2, ARG(3) & get_s(c, 1));
-            set_reg(c, R_T0, get_reg(c, R_T0) | (get_reg(c, R_T1)));
-            set_reg(c, R_T1, get_reg(c, R_T2) >> 16);
+            t1 = ARG(3) & 0xFF00;
+            t2 = ARG(3) & s1;
+            set_reg(c, R_T0, get_reg(c, R_T0) | (t1));
+            t1 = t2 >> 16;
             ARG(3) &= get_s(c, 2);
-            ARG(3) = get_reg(c, R_T0) | get_reg(c, R_T1) | ARG(3);
+            ARG(3) = get_reg(c, R_T0) | t1 | ARG(3);
             *W(ARG(0) + 4) = ARG(3);
             ARG(3) = *H(ARG(2) + 6);
             ARG(1) += 1;
@@ -493,22 +497,22 @@ SFA_FUNC(089E1B34, textured_polygon_queue) {
     }
     ARG(0) = *W(get_s(c, 5) + 36);
     ARG(1) = get_reg(c, R_S8) + get_reg(c, R_S8);
-    *H(get_s(c, 0) + 20) = (uint16_t)ARG(0);
+    *H(s0 + 20) = (uint16_t)ARG(0);
     ARG(0) = *W(get_s(c, 5) + 40);
-    *H(get_s(c, 0) + 22) = (uint16_t)ARG(0);
+    *H(s0 + 22) = (uint16_t)ARG(0);
     ARG(0) = *W(0x09520000u + 24072) + ARG(1);
-    *W(get_s(c, 0) + 4) = ARG(0);
+    *W(s0 + 4) = ARG(0);
     ARG(0) = *W(frame_at(c, 20));
     ARG(1) = *W(get_s(c, 6));
-    *W(get_s(c, 0) + 12) = ARG(0);
-    *W(get_s(c, 0) + 8) = ARG(1);
-    *W(get_s(c, 0) + 16) = get_s(c, 3);
+    *W(s0 + 12) = ARG(0);
+    *W(s0 + 8) = ARG(1);
+    *W(s0 + 16) = get_s(c, 3);
     ARG(0) = *W(frame_at(c, 16));
-    *B(get_s(c, 0) + 24) = (uint8_t)get_s(c, 4);
-    *B(get_s(c, 0) + 25) = 0;
-    *B(get_s(c, 0) + 26) = (uint8_t)ARG(0);
+    *B(s0 + 24) = (uint8_t)get_s(c, 4);
+    *B(s0 + 25) = 0;
+    *B(s0 + 26) = (uint8_t)ARG(0);
     ARG(0) = *H(get_s(c, 7) + 4) & 0xFF;
-    ARG(1) = get_s(c, 0); ARG(2) = 1;
+    ARG(1) = s0; ARG(2) = 1;
     call(c, f_089E44EC, 0x089E1CE4u);
     frame_take_s(c, 24, 0);
     frame_take_s(c, 28, 1);

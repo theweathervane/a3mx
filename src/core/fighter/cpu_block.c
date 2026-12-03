@@ -105,27 +105,29 @@ static int near_foe_in(Cpu *c, uint32_t base) {
  * of its four +263 checks of 0x08A17F88 takes by 0x08876EA0; else 0 (s0..s3 and ra kept at +16, 0x30
  * frame). */
 SFA_FUNC(08876D3C, foe_near_check) {
+    uint32_t s3;
+    uint32_t s0;
     frame_alloc(c, 0x30);
     frame_keep_s(c, 16, 0);
-    set_s(c, 0, ARG(0));
-    ARG(1) = (uint32_t)S8(get_s(c, 0) + 121);
+    s0 = ARG(0);
+    ARG(1) = (uint32_t)S8(s0 + 121);
     frame_keep_s(c, 20, 1);
     frame_keep_s(c, 24, 2);
     set_s(c, 2, 0);
     set_s(c, 1, 1);
-    ARG(0) = (uint32_t)S16(get_s(c, 0) + 18);
+    ARG(0) = (uint32_t)S16(s0 + 18);
     frame_keep_s(c, 28, 3);
     frame_keep_ra(c, 32);
     int hit = near_foe_in(c, 0x0950FFB0u) || near_foe_in(c, 0x09511090u);
     if (!hit) {
-        set_s(c, 3, 0x08A17F88u);
-        for (set_s(c, 2, 0); (int32_t)get_s(c, 2) < 4; set_s(c, 3, get_s(c, 3) + (4))) {
-            ARG(0) = (uint32_t)S8(get_s(c, 0) + 263);
+        s3 = 0x08A17F88u;
+        for (set_s(c, 2, 0); (int32_t)get_s(c, 2) < 4; (s3 = s3 + (4))) {
+            ARG(0) = (uint32_t)S8(s0 + 263);
             ARG(1) = get_s(c, 1) << (get_s(c, 2) & 31);
             ARG(0) &= ARG(1);
             if (ARG(0) != 0) {
-                ARG(1) = *W(get_s(c, 3));
-                ARG(0) = get_s(c, 0); call(c, f_08876EA0, 0x08876E48u);
+                ARG(1) = *W(s3);
+                ARG(0) = s0; call(c, f_08876EA0, 0x08876E48u);
                 if (RESULT != 0) { hit = 1; break; }
             }
             set_s(c, 2, get_s(c, 2) + (1));

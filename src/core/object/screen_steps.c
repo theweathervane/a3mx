@@ -4226,33 +4226,35 @@ SFA_FUNC(08886660, three_parts_init) {
  * +11 from the 0x08A25988 entry by +16 (stepped on), +18 the entry's wait: with none left the step
  * (+5) on, +16 cleared and +18 3. */
 SFA_FUNC(08886864, parts_wait_step) {
+    uint32_t s1;
+    uint32_t s0;
     frame_alloc(c, 0x20);
     frame_keep_s(c, 20, 1);
-    set_s(c, 1, ARG(0) + 0x12);
-    ARG(1) = (uint32_t)S8(get_s(c, 1));
+    s1 = ARG(0) + 0x12;
+    ARG(1) = (uint32_t)S8(s1);
     frame_keep_s(c, 16, 0);
-    set_s(c, 0, ARG(0));
+    s0 = ARG(0);
     ARG(0) = ARG(1) - 1;
     ARG(1) = ARG(0) << 24;
-    *B(get_s(c, 1)) = (uint8_t)ARG(0);
+    *B(s1) = (uint8_t)ARG(0);
     ARG(0) = (uint32_t)((int32_t)ARG(1) >> 24);
     frame_keep_ra(c, 24);
     {
         int out = (int32_t)ARG(0) < 0;
         ARG(0) = 2;
-        if (!out) { ARG(0) = get_s(c, 0); call(c, f_08886C98, 0x088868A0u); goto done; }
+        if (!out) { ARG(0) = s0; call(c, f_08886C98, 0x088868A0u); goto done; }
     }
     ARG(1) = 0; call(c, f_08823338, 0x088868B0u);
     ARG(0) = 2;
     ARG(1) = 1; call(c, f_08823338, 0x088868BCu);
-    ARG(0) = get_s(c, 0) + 0x10;
+    ARG(0) = s0 + 0x10;
     ARG(1) = (uint32_t)S8(ARG(0));
     ARG(2) = 0x08A25988u;
     ARG(1) <<= 2;
     ARG(1) += ARG(2);
     ARG(3) = (uint32_t)S8(ARG(1) + 1);
     ARG(1) = (uint32_t)S8(ARG(1) + 2);
-    set_reg(c, R_T0, get_s(c, 0) + 0x20);
+    set_reg(c, R_T0, s0 + 0x20);
     *B(get_reg(c, R_T0) + 11) = (uint8_t)ARG(3);
     set_reg(c, R_T0, get_reg(c, R_T0) + (0x10));
     *B(get_reg(c, R_T0) + 11) = (uint8_t)ARG(3);
@@ -4268,14 +4270,14 @@ SFA_FUNC(08886864, parts_wait_step) {
     *B(ARG(0)) = (uint8_t)ARG(1);
     ARG(0) = ARG(3) + ARG(2);
     ARG(0) = (uint32_t)S8(ARG(0));
-    *B(get_s(c, 1)) = (uint8_t)ARG(0);
-    if ((int32_t)ARG(0) >= 0) { ARG(0) = get_s(c, 0); call(c, f_08886C98, 0x08886948u); goto done; }
-    ARG(0) = *B(get_s(c, 0) + 5);
-    *H(get_s(c, 0) + 16) = 0;
+    *B(s1) = (uint8_t)ARG(0);
+    if ((int32_t)ARG(0) >= 0) { ARG(0) = s0; call(c, f_08886C98, 0x08886948u); goto done; }
+    ARG(0) = *B(s0 + 5);
+    *H(s0 + 16) = 0;
     ARG(0) += 1;
-    *B(get_s(c, 0) + 5) = (uint8_t)ARG(0);
+    *B(s0 + 5) = (uint8_t)ARG(0);
     ARG(0) = 3;
-    *B(get_s(c, 1)) = (uint8_t)ARG(0);
+    *B(s1) = (uint8_t)ARG(0);
 done:
     frame_take_s(c, 16, 0);
     frame_take_s(c, 20, 1);

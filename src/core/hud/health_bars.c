@@ -533,33 +533,40 @@ static void stock_blink(Cpu *c) {
  * + side) tracking the gauge for the in-play fighter, the colour by +194 or the bar's mode, and the
  * picture's palette (0x092D9E00's +64 + frame * 32, 0x0880AEA8 slot 0xF / 0x11) (ra kept at +32). */
 SFA_FUNC(0889192C, super_gauge) {
+    uint32_t t9;
+    uint32_t t8;
+    uint32_t t7;
+    uint32_t t6;
+    uint32_t t5;
+    uint32_t t4;
+    uint32_t v1;
     frame_alloc(c, 0x30);
     ARG(0) = ARG(2) << 4;
     ARG(3) = ARG(2) << 2;
     set_reg(c, R_T2, ARG(0) + ARG(3));
     ARG(0) = 0x092E51C0u;
-    set_reg(c, R_V1, 0x08B00000u);
-    set_reg(c, R_T4, 0x08B02714u);
-    set_reg(c, R_T8, (uint32_t)S16(ARG(1) + 366));
+    v1 = 0x08B00000u;
+    t4 = 0x08B02714u;
+    t8 = (uint32_t)S16(ARG(1) + 366);
     set_reg(c, R_T2, ARG(0) + get_reg(c, R_T2));
     set_reg(c, R_T3, 1);
     RETURN(2);
-    set_reg(c, R_T5, ARG(2) + get_reg(c, R_T4));
+    t5 = ARG(2) + t4;
     frame_keep_ra(c, 32);
-    set_reg(c, R_T6, 0x092D9E00u);
+    t6 = 0x092D9E00u;
     int right = ARG(2) != 0;
     ARG(3) = ARG(0) + (right ? 0xAB4 : 0x474);
-    set_reg(c, R_T0, get_reg(c, R_T8) + (right ? 0x3DD : 0x34C));
+    set_reg(c, R_T0, t8 + (right ? 0x3DD : 0x34C));
     *H(ARG(3) + 60) = (uint16_t)get_reg(c, R_T0);
-    set_reg(c, R_T8, (uint32_t)S16(ARG(1) + 366));
-    set_reg(c, R_T7, (uint32_t)S8(get_reg(c, R_T2) + 17));
-    ARG(3) = (int32_t)get_reg(c, R_T8) < 48;
-    set_reg(c, R_T0, (int32_t)get_reg(c, R_T8) < 96);
-    set_reg(c, R_T1, (int32_t)get_reg(c, R_T8) < 144);
+    t8 = (uint32_t)S16(ARG(1) + 366);
+    t7 = (uint32_t)S8(get_reg(c, R_T2) + 17);
+    ARG(3) = (int32_t)t8 < 48;
+    set_reg(c, R_T0, (int32_t)t8 < 96);
+    set_reg(c, R_T1, (int32_t)t8 < 144);
     /* the stocks */
-    set_reg(c, R_T9, ARG(3));
+    t9 = ARG(3);
     ARG(3) = 0;
-    if (get_reg(c, R_T9) == 0) ARG(3) = get_reg(c, R_T3);
+    if (t9 == 0) ARG(3) = get_reg(c, R_T3);
     if (get_reg(c, R_T0) == 0) ARG(3) += 1;
     if (get_reg(c, R_T1) == 0) ARG(3) += 1;
     /* the gauge picture */
@@ -569,9 +576,9 @@ SFA_FUNC(0889192C, super_gauge) {
         int under3 = get_reg(c, R_T1) != 0;
         set_reg(c, R_T1, (int32_t)ARG(3) < 4);
         if (under3) {
-            if (get_reg(c, R_T7) == get_reg(c, R_T3)) {
-                set_reg(c, R_T9, *B(ARG(0) + 9));
-                set_reg(c, R_T1, get_reg(c, R_T9) & 1);
+            if (t7 == get_reg(c, R_T3)) {
+                t9 = *B(ARG(0) + 9);
+                set_reg(c, R_T1, t9 & 1);
                 if (get_reg(c, R_T1) != 0) set_reg(c, R_T0, (ARG(3) + 0x1F) & 0xFFFF);
             }
         } else if (get_reg(c, R_T1) != 0) {
@@ -579,9 +586,9 @@ SFA_FUNC(0889192C, super_gauge) {
             stock_blink(c);
         }
     }
-    set_reg(c, R_T1, (int32_t)get_reg(c, R_T8) < 72);
+    set_reg(c, R_T1, (int32_t)t8 < 72);
     int shifted = 0;
-    if (get_reg(c, R_T7) == RESULT) {
+    if (t7 == RESULT) {
         int blink = 1;
         if (get_reg(c, R_T1) != 0) {
             set_reg(c, R_T1, (uint32_t)S8(ARG(1) + 251));
@@ -596,41 +603,41 @@ SFA_FUNC(0889192C, super_gauge) {
     set_reg(c, R_T0, get_reg(c, R_T0) << (2));
     /* the MAX sign */
     set_reg(c, R_T1, ARG(0) + (right ? 0xAF4 : 0x4B4));
-    set_reg(c, R_T7, 3);
-    int full = ARG(3) == get_reg(c, R_T7);
-    set_reg(c, R_T7, 0x8000);
+    t7 = 3;
+    int full = ARG(3) == t7;
+    t7 = 0x8000;
     if (!full) {
-        *H(get_reg(c, R_T1) + 60) = (uint16_t)get_reg(c, R_T7);
+        *H(get_reg(c, R_T1) + 60) = (uint16_t)t7;
     } else {
-        set_reg(c, R_T7, 0x167);
-        *H(get_reg(c, R_T1) + 60) = (uint16_t)get_reg(c, R_T7);
-        set_reg(c, R_T7, *H(ARG(0) + 6) & 0x7F);
-        set_reg(c, R_T7, (int32_t)get_reg(c, R_T7) < 43);
-        if (get_reg(c, R_T7) == 0) *H(get_reg(c, R_T1) + 60) = (uint16_t)(*H(get_reg(c, R_T1) + 60) + 1);
-        set_reg(c, R_T7, *H(ARG(0) + 6) & 0x7F);
-        set_reg(c, R_T7, (int32_t)get_reg(c, R_T7) < 85);
-        if (get_reg(c, R_T7) == 0) *H(get_reg(c, R_T1) + 60) = (uint16_t)(*H(get_reg(c, R_T1) + 60) + 1);
+        t7 = 0x167;
+        *H(get_reg(c, R_T1) + 60) = (uint16_t)t7;
+        t7 = *H(ARG(0) + 6) & 0x7F;
+        t7 = (int32_t)t7 < 43;
+        if (t7 == 0) *H(get_reg(c, R_T1) + 60) = (uint16_t)(*H(get_reg(c, R_T1) + 60) + 1);
+        t7 = *H(ARG(0) + 6) & 0x7F;
+        t7 = (int32_t)t7 < 85;
+        if (t7 == 0) *H(get_reg(c, R_T1) + 60) = (uint16_t)(*H(get_reg(c, R_T1) + 60) + 1);
     }
-    set_reg(c, R_T7, (uint32_t)S8(ARG(1) + 251));
-    int hidden = get_reg(c, R_T7) != 0;
-    set_reg(c, R_T7, 0x8000);
-    if (hidden) *H(get_reg(c, R_T1) + 60) = (uint16_t)get_reg(c, R_T7);
+    t7 = (uint32_t)S8(ARG(1) + 251);
+    int hidden = t7 != 0;
+    t7 = 0x8000;
+    if (hidden) *H(get_reg(c, R_T1) + 60) = (uint16_t)t7;
     /* the stock digit */
-    set_reg(c, R_T7, ARG(0) + (right ? 0xB34 : 0x4F4));
+    t7 = ARG(0) + (right ? 0xB34 : 0x4F4);
     set_reg(c, R_T1, 0x8000);
-    if (ARG(3) == 0) *H(get_reg(c, R_T7) + 60) = (uint16_t)get_reg(c, R_T1);
-    else { set_reg(c, R_T1, ARG(3) + 0x344); *H(get_reg(c, R_T7) + 60) = (uint16_t)get_reg(c, R_T1); }
+    if (ARG(3) == 0) *H(t7 + 60) = (uint16_t)get_reg(c, R_T1);
+    else { set_reg(c, R_T1, ARG(3) + 0x344); *H(t7 + 60) = (uint16_t)get_reg(c, R_T1); }
     set_reg(c, R_T1, (uint32_t)S8(get_reg(c, R_T2) + 17));
     ARG(3) = (int32_t)ARG(3) < 3;
     if (get_reg(c, R_T1) != get_reg(c, R_T3)) {
         int under3 = ARG(3) != 0;
         ARG(3) = 0x8000;
-        if (under3) *H(get_reg(c, R_T7) + 60) = (uint16_t)ARG(3);
+        if (under3) *H(t7 + 60) = (uint16_t)ARG(3);
     }
     ARG(3) = (uint32_t)S8(ARG(1) + 251);
     hidden = ARG(3) != 0;
     ARG(3) = 0x8000;
-    if (hidden) *H(get_reg(c, R_T7) + 60) = (uint16_t)ARG(3);
+    if (hidden) *H(t7 + 60) = (uint16_t)ARG(3);
     /* the bar's x */
     ARG(3) = (uint32_t)S16(ARG(1) + 366);
     if (!right) {
@@ -645,19 +652,19 @@ SFA_FUNC(0889192C, super_gauge) {
     }
     /* the shown stock */
     ARG(3) = (uint32_t)S8(ARG(1) + 237);
-    set_reg(c, R_T1, *B(get_reg(c, R_T5)));
+    set_reg(c, R_T1, *B(t5));
     if (ARG(3) == 0) {
-        if (get_reg(c, R_T1) != 0) *B(get_reg(c, R_T5)) = 0;
+        if (get_reg(c, R_T1) != 0) *B(t5) = 0;
     } else if (get_reg(c, R_T1) == 0) {
         ARG(3) = (uint32_t)S16(ARG(1) + 366);
-        *B(get_reg(c, R_T5)) = (uint8_t)ARG(3);
+        *B(t5) = (uint8_t)ARG(3);
         ARG(3) = (uint32_t)S8(get_reg(c, R_T2) + 17);
         if (ARG(3) != RESULT) {
             ARG(3) = (uint32_t)S8(ARG(1) + 194);
-            set_reg(c, R_T1, *B(get_reg(c, R_T5)));
+            set_reg(c, R_T1, *B(t5));
             set_reg(c, R_T3, ARG(3) << 4);
-            set_reg(c, R_T7, get_reg(c, R_T3) + get_reg(c, R_T3));
-            set_reg(c, R_T3, get_reg(c, R_T3) + get_reg(c, R_T7));
+            t7 = get_reg(c, R_T3) + get_reg(c, R_T3);
+            set_reg(c, R_T3, get_reg(c, R_T3) + t7);
             set_reg(c, R_T1, get_reg(c, R_T3) + get_reg(c, R_T1) + 0x30);
             set_reg(c, R_T1, (int32_t)get_reg(c, R_T1) < 145);
             int fits = get_reg(c, R_T1) != 0;
@@ -666,7 +673,7 @@ SFA_FUNC(0889192C, super_gauge) {
                 int64_t m = (int64_t)(int32_t)ARG(3) * (int32_t)get_reg(c, R_T1);
                 c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
                 ARG(3) = c->lo + 0x60;
-                *B(get_reg(c, R_T5)) = (uint8_t)ARG(3);
+                *B(t5) = (uint8_t)ARG(3);
             }
         }
     }
@@ -679,34 +686,34 @@ SFA_FUNC(0889192C, super_gauge) {
         if (!right) {
             ARG(0) += 0x474;
             if (get_reg(c, R_T2) != RESULT) {
-                set_reg(c, R_V1, *B(get_reg(c, R_V1) + 10004));
+                v1 = *B(v1 + 10004);
                 if (ARG(3) != 0) {
                     ARG(1) = (uint32_t)S8(ARG(1) + 194) << 4;
                     ARG(3) = ARG(1) + ARG(1);
-                    ARG(1) = get_reg(c, R_V1) + ARG(1) + ARG(3) + 0x37C;
-                } else ARG(1) = get_reg(c, R_V1) + 0x34C;
+                    ARG(1) = v1 + ARG(1) + ARG(3) + 0x37C;
+                } else ARG(1) = v1 + 0x34C;
             } else {
                 ARG(1) = 0x34C;
-                if (ARG(3) != 0) ARG(1) = *B(get_reg(c, R_V1) + 10004) + 0x34C;
+                if (ARG(3) != 0) ARG(1) = *B(v1 + 10004) + 0x34C;
             }
         } else {
             ARG(0) += 0xAB4;
             if (get_reg(c, R_T2) != RESULT) {
-                set_reg(c, R_T4, *B(get_reg(c, R_T4) + 1));
+                t4 = *B(t4 + 1);
                 if (ARG(3) != 0) {
                     ARG(1) = (uint32_t)S8(ARG(1) + 194) << 4;
                     ARG(3) = ARG(1) + ARG(1);
-                    ARG(1) = get_reg(c, R_T4) + ARG(1) + ARG(3) + 0x40D;
-                } else ARG(1) = get_reg(c, R_T4) + 0x3DD;
+                    ARG(1) = t4 + ARG(1) + ARG(3) + 0x40D;
+                } else ARG(1) = t4 + 0x3DD;
             } else {
                 ARG(1) = 0x3DD;
-                if (ARG(3) != 0) ARG(1) = *B(get_reg(c, R_T4) + 1) + 0x3DD;
+                if (ARG(3) != 0) ARG(1) = *B(t4 + 1) + 0x3DD;
             }
         }
         *H(ARG(0) + 60) = (uint16_t)ARG(1);
     }
-    set_reg(c, R_T6, *W(get_reg(c, R_T6) + 64) + get_reg(c, R_T0));
-    ARG(0) = 0; ARG(1) = get_reg(c, R_T6); ARG(2) = 0; ARG(3) = right ? 0x11 : 0xF; set_reg(c, R_T0, 1);
+    t6 = *W(t6 + 64) + get_reg(c, R_T0);
+    ARG(0) = 0; ARG(1) = t6; ARG(2) = 0; ARG(3) = right ? 0x11 : 0xF; set_reg(c, R_T0, 1);
     set_return_address(c, right ? 0x08891DE4u : 0x08891DC0u); f_0880AEA8(c);
     frame_take_ra(c, 32);
     frame_free(c, 0x30);

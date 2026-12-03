@@ -1564,6 +1564,7 @@ void f_088D5E44(Cpu *c);
  * the place and size moved by the stage's +0 step (+12 back by 384 / 320 of it, +24 by twice it, +14
  * on by 768 / 320 of it, +26 by 4 times it) and the count on (+93 set). */
 SFA_FUNC(088EB4B4, sprite_fade_by_stage) {
+    uint32_t v1;
     set_reg(c, R_T2, 0x08A3F5CCu);
     ARG(1) = 0;
     set_reg(c, R_T3, *B(ARG(0) + 140));
@@ -1602,13 +1603,13 @@ SFA_FUNC(088EB4B4, sprite_fade_by_stage) {
     for (int k = 0; k < 12; k++) *B(ARG(0) + at[k]) = (uint8_t)get_reg(c, R_T2);
     set_reg(c, R_T2, (uint32_t)S16(get_reg(c, R_T1)) << 7);
     RETURN(0x140);
-    set_reg(c, R_V1, get_reg(c, R_T2) + get_reg(c, R_T2));
-    set_reg(c, R_T2, get_reg(c, R_T2) + (get_reg(c, R_V1)));
+    v1 = get_reg(c, R_T2) + get_reg(c, R_T2);
+    set_reg(c, R_T2, get_reg(c, R_T2) + (v1));
     DIV(c, get_reg(c, R_T2), RESULT);
     set_reg(c, R_T2, get_reg(c, R_T3) + 1);
     set_reg(c, R_T3, 1);
-    set_reg(c, R_V1, c->lo);
-    set_reg(c, R_T0, get_reg(c, R_T0) - (get_reg(c, R_V1)));
+    v1 = c->lo;
+    set_reg(c, R_T0, get_reg(c, R_T0) - (v1));
     *H(ARG(0) + 12) = (uint16_t)get_reg(c, R_T0);
     set_reg(c, R_T0, (uint32_t)S16(get_reg(c, R_T1)) * 2);
     ARG(3) -= get_reg(c, R_T0);
@@ -2171,20 +2172,23 @@ void f_0887C4CC(Cpu *c);
  * cursor (0x09525DCF, 0..count/6) with 0x0887C4CC (0x38) on a change; button 2 (or with up to 6
  * entries) on 0x08833220 +6 cleared and 0x0887C4CC (0x2F), the cursor kept. */
 SFA_FUNC(088D48E8, menu_cursor_page) {
+    uint32_t s2;
+    uint32_t s1;
+    uint32_t s0;
     frame_alloc(c, 0x20);
     ARG(3) = *W(0x09525DF0u);
     frame_keep_s(c, 16, 0);
-    set_s(c, 0, ARG(0));
+    s0 = ARG(0);
     ARG(0) = *W(ARG(3) + 12);
     ARG(1) = *W(ARG(3) + 20);
     frame_keep_s(c, 24, 2);
-    set_s(c, 2, 0x09525DA0u);
+    s2 = 0x09525DA0u;
     ARG(2) = ARG(0) | ARG(1);
-    ARG(1) = (uint32_t)S8(get_s(c, 2) + 47);
-    ARG(0) = (uint32_t)S8(get_s(c, 2) + 44);
+    ARG(1) = (uint32_t)S8(s2 + 47);
+    ARG(0) = (uint32_t)S8(s2 + 44);
     frame_keep_s(c, 20, 1);
     ARG(2) &= 0xFFFF;
-    set_s(c, 1, ARG(1));
+    s1 = ARG(1);
     ARG(0) -= 1;
     frame_keep_ra(c, 28);
     if ((int32_t)ARG(0) < 0) ARG(0) = 0;
@@ -2197,11 +2201,11 @@ SFA_FUNC(088D48E8, menu_cursor_page) {
         if (one) {
             ARG(0) = ARG(3); call(c, f_08833220, 0x088D4A00u);
             if (RESULT != 0) {
-                *H(get_s(c, 0) + 6) = 0;
+                *H(s0 + 6) = 0;
                 ARG(0) = 0;
                 ARG(1) = 0x2F; ARG(2) = 0xC0; call(c, f_0887C4CC, 0x088D4A1Cu);
             }
-            *B(get_s(c, 2) + 47) = (uint8_t)get_s(c, 1);
+            *B(s2 + 47) = (uint8_t)s1;
             goto done;
         }
     }
@@ -2210,13 +2214,13 @@ SFA_FUNC(088D48E8, menu_cursor_page) {
         ARG(2) &= 1;
         if (up) {
             ARG(0) = ARG(1) - 1;
-            *B(get_s(c, 2) + 47) = (uint8_t)ARG(0);
-            ARG(1) = (uint32_t)S8(get_s(c, 2) + 47);
+            *B(s2 + 47) = (uint8_t)ARG(0);
+            ARG(1) = (uint32_t)S8(s2 + 47);
             if ((int32_t)ARG(1) < 0) {
-                *B(get_s(c, 2) + 47) = 0;
-                ARG(1) = (uint32_t)S8(get_s(c, 2) + 47);
+                *B(s2 + 47) = 0;
+                ARG(1) = (uint32_t)S8(s2 + 47);
             }
-            int same = get_s(c, 1) == ARG(1);
+            int same = s1 == ARG(1);
             ARG(0) = 0;
             if (!same) { ARG(1) = 0x38; ARG(2) = 0xC0; call(c, f_0887C4CC, 0x088D4984u); }
             goto done;
@@ -2226,14 +2230,14 @@ SFA_FUNC(088D48E8, menu_cursor_page) {
         int down = ARG(2) != 0;
         ARG(1) += 1;
         if (down) {
-            *B(get_s(c, 2) + 47) = (uint8_t)ARG(1);
-            ARG(1) = (uint32_t)S8(get_s(c, 2) + 47);
+            *B(s2 + 47) = (uint8_t)ARG(1);
+            ARG(1) = (uint32_t)S8(s2 + 47);
             ARG(2) = (int32_t)ARG(0) < (int32_t)ARG(1);
             if (ARG(2) != 0) {
-                *B(get_s(c, 2) + 47) = (uint8_t)ARG(0);
-                ARG(1) = (uint32_t)S8(get_s(c, 2) + 47);
+                *B(s2 + 47) = (uint8_t)ARG(0);
+                ARG(1) = (uint32_t)S8(s2 + 47);
             }
-            int same = get_s(c, 1) == ARG(1);
+            int same = s1 == ARG(1);
             ARG(0) = 0;
             if (!same) { ARG(1) = 0x38; ARG(2) = 0xC0; call(c, f_0887C4CC, 0x088D49C4u); }
             goto done;
@@ -2241,7 +2245,7 @@ SFA_FUNC(088D48E8, menu_cursor_page) {
     }
     ARG(0) = ARG(3); call(c, f_08833220, 0x088D49D4u);
     if (RESULT != 0) {
-        *H(get_s(c, 0) + 6) = 0;
+        *H(s0 + 6) = 0;
         ARG(0) = 0;
         ARG(1) = 0x2F; ARG(2) = 0xC0; call(c, f_0887C4CC, 0x088D49F0u);
     }

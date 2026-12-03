@@ -3654,6 +3654,8 @@ void f_089FBA04(Cpu *c);
 
 /* (obj): below +92 4, 0x088BFCE8 and both +12 and +14 scaled by the double at 0x08A3B170. */
 SFA_FUNC(088BFC3C, scale_12_14) {
+    uint32_t s3;
+    uint32_t s2;
     frame_alloc(c, 0x20);
     ARG(1) = *B(ARG(0) + 92);
     frame_keep_s(c, 16, 0);
@@ -3665,16 +3667,16 @@ SFA_FUNC(088BFC3C, scale_12_14) {
     if (ARG(0) != 0) {
         ARG(0) = get_s(c, 0); call(c, f_088BFCE8, 0x088BFC6Cu);
         ARG(0) = (uint32_t)S16(get_s(c, 0) + 12); call(c, f_089FB928, 0x088BFC74u);
-        set_s(c, 3, *W(0x08A3B174u));
-        set_s(c, 2, *W(0x08A3B170u));
-        ARG(1) = get_reg(c, R_V1); ARG(3) = get_s(c, 3); ARG(2) = get_s(c, 2);
+        s3 = *W(0x08A3B174u);
+        s2 = *W(0x08A3B170u);
+        ARG(1) = get_reg(c, R_V1); ARG(3) = s3; ARG(2) = s2;
         ARG(0) = RESULT; call(c, f_089FB6A8, 0x088BFC94u);
         ARG(1) = get_reg(c, R_V1);
         ARG(0) = RESULT; call(c, f_089FBA04, 0x088BFCA0u);
         ARG(0) = (uint32_t)S16(get_s(c, 0) + 14);
         *H(get_s(c, 0) + 12) = (uint16_t)RESULT;
         call(c, f_089FB928, 0x088BFCACu);
-        ARG(1) = get_reg(c, R_V1); ARG(3) = get_s(c, 3); ARG(2) = get_s(c, 2);
+        ARG(1) = get_reg(c, R_V1); ARG(3) = s3; ARG(2) = s2;
         ARG(0) = RESULT; call(c, f_089FB6A8, 0x088BFCC0u);
         ARG(1) = get_reg(c, R_V1);
         ARG(0) = RESULT; call(c, f_089FBA04, 0x088BFCCCu);
@@ -3753,6 +3755,8 @@ void f_089FBA04(Cpu *c);
 
 /* (obj): below +92 4, 0x088BFDD8 and +12, +14 and +6 scaled by the double at 0x08A3B170. */
 SFA_FUNC(088BFB64, scale_12_14_6) {
+    uint32_t s3;
+    uint32_t s2;
     frame_alloc(c, 0x20);
     ARG(1) = *B(ARG(0) + 92);
     frame_keep_s(c, 16, 0);
@@ -3764,23 +3768,23 @@ SFA_FUNC(088BFB64, scale_12_14_6) {
     if (ARG(0) != 0) {
         ARG(0) = get_s(c, 0); call(c, f_088BFDD8, 0x088BFB94u);
         ARG(0) = (uint32_t)S16(get_s(c, 0) + 12); call(c, f_089FB928, 0x088BFB9Cu);
-        set_s(c, 3, *W(0x08A3B174u));
-        set_s(c, 2, *W(0x08A3B170u));
-        ARG(1) = get_reg(c, R_V1); ARG(3) = get_s(c, 3); ARG(2) = get_s(c, 2);
+        s3 = *W(0x08A3B174u);
+        s2 = *W(0x08A3B170u);
+        ARG(1) = get_reg(c, R_V1); ARG(3) = s3; ARG(2) = s2;
         ARG(0) = RESULT; call(c, f_089FB6A8, 0x088BFBBCu);
         ARG(1) = get_reg(c, R_V1);
         ARG(0) = RESULT; call(c, f_089FBA04, 0x088BFBC8u);
         ARG(0) = (uint32_t)S16(get_s(c, 0) + 14);
         *H(get_s(c, 0) + 12) = (uint16_t)RESULT;
         call(c, f_089FB928, 0x088BFBD4u);
-        ARG(1) = get_reg(c, R_V1); ARG(3) = get_s(c, 3); ARG(2) = get_s(c, 2);
+        ARG(1) = get_reg(c, R_V1); ARG(3) = s3; ARG(2) = s2;
         ARG(0) = RESULT; call(c, f_089FB6A8, 0x088BFBE8u);
         ARG(1) = get_reg(c, R_V1);
         ARG(0) = RESULT; call(c, f_089FBA04, 0x088BFBF4u);
         ARG(0) = (uint32_t)S16(get_s(c, 0) + 6);
         *H(get_s(c, 0) + 14) = (uint16_t)RESULT;
         call(c, f_089FB928, 0x088BFC00u);
-        ARG(1) = get_reg(c, R_V1); ARG(3) = get_s(c, 3); ARG(2) = get_s(c, 2);
+        ARG(1) = get_reg(c, R_V1); ARG(3) = s3; ARG(2) = s2;
         ARG(0) = RESULT; call(c, f_089FB6A8, 0x088BFC14u);
         ARG(1) = get_reg(c, R_V1);
         ARG(0) = RESULT; call(c, f_089FBA04, 0x088BFC20u);
