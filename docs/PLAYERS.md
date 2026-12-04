@@ -110,10 +110,17 @@ DRAMATIC and R.DRAMATIC, World Tour's pair matches) those rows follow the side
 
 (ITALIANO: COMBATTI DAL LATO 1P O 2P. / TRUCCHI: TU 1P, CPU 2P, SOCIO 3P, and TU 2P, CPU 1P for 2P SIDE.)
 
+On the 2P SIDE the pads go by side too: your pad (and the keyboard) plays 2P, the next pad plugged in
+is 1P's and the one after that 3P's. A box says JOIN only when a pad that could press Start for it is
+plugged in; alone on the 2P SIDE (one pad, or the keyboard) no box says JOIN, as on the 1P SIDE
+(before 0.295.7 the 1P box said JOIN in Dramatic and Variable Battle, Survival's Dramatic and Variable
+and every Free Battle kind, as the keyboard was counted as a second player).
+
 ## Mode by mode
 
 "Starter" is whoever chose the mode on the MODE MENU. "First free pad" and "second free pad" are the
 pads that neither started nor joined, in order (P1 started: pads 2 then 3; P2 started: pads 1 then 3).
+Pad numbers are the players' (1P, 2P, 3P): on GAME OPTION's PLAYER SIDE 2P SIDE, pad 1 is the second pad plugged in.
 
 Rows marked **(not checked)** come from reading the code, not from a scripted run. Phase 10 of the
 roadmap checks them.

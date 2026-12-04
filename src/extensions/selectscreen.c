@@ -30,8 +30,7 @@ int hooks_join_first_state(void);
 int hooks_join_boxes(int out[4], int *pad3_box);
 enum { JK_NONE, JK_SURVIVAL, JK_ARCADE, JK_TEAM, JK_VARIABLE, JK_DRAMATIC, JK_RDRAMATIC };   /* (hooks.c) */
 int dramatic_select(void);
-int host_pad_connected(int i);
-extern int rt_human[3];
+int hooks_slot_plugged(int k);              /* (hooks.c: whether slot k's host pad is plugged in) */
 void f_089E0CF4(Cpu *c);                    /* 2D library: a0 = texture list {descriptors, count} */
 void f_089E1618(Cpu *c);                    /* 2D library: draw a0 = {xy, colours, uv, n}, a1 = n, a2 = flags, f12 = depth */
 
@@ -203,7 +202,7 @@ int textpass_after(Cpu *c, uint32_t a0, int after) {
     return 0;
 }
 
-static int plugged(int k) { return k == 0 || (rt_human[k] >= 0 ? rt_human[k] : host_pad_connected(k)); }
+static int plugged(int k) { return hooks_slot_plugged(k); }   /* slot k's host pad (hooks.c: on the 2P side slot 0 is host pad 1) */
 static int blink_on(void) { return (rt_vblank_count() / 30) % 2 == 0; }   /* half a second on, half off */
 
 /* ---------------------------------------------------------------- Survival Dramatic, Free Battle */

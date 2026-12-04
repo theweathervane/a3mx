@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.295.7
+### For players
+- **PLAYER SIDE 2P SIDE with one pad (or the keyboard): no JOIN on the other box any more.** In Dramatic Battle, Variable Battle, Survival's DRAMATIC and VARIABLE and every Free Battle kind (ARCADE, TEAM, VARIABLE, DRAMATIC, R.DRAMATIC), the 1P box said JOIN though nobody else could play: the keyboard was counted as a second player. JOIN now shows only when another pad is plugged in, as on the 1P SIDE.
+- On the 2P SIDE the pads now go by side everywhere: the second pad plugged in is 1P's (it joins with Start and plays the 1P box), the third 3P's. Before, your own Start on Survival's and Free Battle's select screens could join the 1P box for you, and 1P PRIORITY PLAYER gave the 1P fighter to a pad that wasn't there (it stood still).
+- 1P SIDE, the network modes and PSP original (extensions off) are unchanged.
+
+### Technical
+- src/extensions/hooks.c: hooks_slot_host (k): the host pad feeding the game's player slot k, as hooks_input_records already fed them (the local pad, host pad 0 with the keyboard, to the slot 0x08AD8FE4 names, PLAYER SIDE; the other slots the next host pads), and hooks_slot_plugged (k): that pad is plugged in (host pad 0 always). The select-screen Start join (apply_local_players) reads slot k's own host pad, and PRIORITY's plugged-in check uses hooks_slot_plugged instead of treating slot 0 as the keyboard's. hooks_input_records uses hooks_slot_host (the same numbers).
+- src/extensions/selectscreen.c: plugged (k), which decides JOIN on Survival's / Free Battle's boxes (selectscreen_speed) and Dramatic / Variable Battle's (selectscreen_frame), is hooks_slot_plugged: it said slot 0 was always plugged in (the keyboard), which on the 2P SIDE is the other player's slot.
+- docs/PLAYERS.md: the pads on the 2P SIDE (PLAYER SIDE section, Mode by mode).
+
 ## 0.295.6
 ### For players
 - **EX. FIGHTERS: the 1P / 2P / 3P rows (HEALTH, GUARD, SUPER) go by the fighters on screen in the fights of two against one**: DRAMATIC, R.DRAMATIC (its other versions too), Free Battle's DRAMATIC and R.DRAMATIC, and World Tour's matches laid out the same way. 1P and 2P are the first fighter on each side, 3P the pair's second. Playing 1P against a computer pair, 2P is the pair's first fighter and 3P its partner, so 2P and 3P HEALTH NONE make both one-hit knock-outs (before, 2P acted on nobody, as that fighter slot is not in play there). In Dramatic Battle 2P is now the boss and 3P the partner.

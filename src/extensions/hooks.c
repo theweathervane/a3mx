@@ -74,6 +74,21 @@ int hooks_join_kind(void) {
 int dramatic_select(void) { return hooks_join_kind() != JK_NONE; }   /* (a select screen with joining) */
 int hooks_join_first_state(void) { return hooks_join_kind() == JK_TEAM ? 0 : 1; }
 static int8_t join_to[3] = { -1, -1, -1 };     /* the fighter pad k joined, or -1 */
+/* "Pad k" here is the game's player slot k. The host pad feeding it (hooks_input_records): the local pad
+ * (host pad 0, with the keyboard) feeds the slot GAME OPTION's PLAYER SIDE names (0x08AD8FE4: 0 1P, 1 2P),
+ * the other slots the next host pads in turn. On the 1P side slot k is host pad k; on the 2P side slot 1
+ * is host pad 0 and slot 0 host pad 1 (slot 2 is host pad 2 either way). */
+int hooks_slot_host(int k) {
+    int local = (int)RB(0x08AD8FE4);
+    return k == local ? 0 : k > local ? k : k + 1;
+}
+/* whether someone can play slot k: its host pad is plugged in (host pad 0 always: it has the keyboard) */
+int hooks_slot_plugged(int k) {
+    int h = hooks_slot_host(k);
+    if (h == 0) return 1;
+    if (h > 2) return 0;
+    return rt_human[h] >= 0 ? rt_human[h] : host_pad_connected(h);
+}
 static int starter_box(void) {                  /* fighter 0 or 1: the one whose player started */
     uint32_t gp = RB(0x08E75910u + 0x35) & 7;
     return (gp & 1) ? 0 : 1;
@@ -131,7 +146,7 @@ static void apply_local_players(void) {
        and Start in a fight is the pause */
     int select_join = RB(0x08E75910u + 2) == 1 && dramatic_select();
     for (int k = 0; k < 3; k++) {
-        uint32_t b = rt_pad_buttons[k];
+        uint32_t b = rt_pad_buttons[hooks_slot_host(k)];   /* (slot k's own pad: on the 2P side not host pad k) */
         if (((b & ~prev[k]) & 0x8u) && select_join) {
             int t = hooks_join_target(k);
             if (t >= 0 && RB(FIGHTER(t) + 4) == (uint32_t)hooks_join_first_state()) {   /* (only while that box has not chosen) */
@@ -168,7 +183,7 @@ static void apply_local_players(void) {
            Free Battle had no computer opponent while pad 2 was plugged in). The pad is still used up, so
            the fighters after it get the same pads as before. */
         if (joinable_box(i)) { if (take[i].slot >= 0 || take[i].freed) give_back(i, 1); continue; }
-        int human = rt_join_in[j] && (j == 0 || (rt_human[j] >= 0 ? rt_human[j] : host_pad_connected(j)));
+        int human = rt_join_in[j] && hooks_slot_plugged(j);
         if (!human) { if (take[i].slot >= 0 || take[i].freed) give_back(i, 1); continue; }
         give_to(i, j);
     }
@@ -230,7 +245,7 @@ int hooks_input_records(Cpu *c, uint32_t a0, int after) {
         uint32_t b = 0;
         if (k == local) b = pad;
         else if (!net && (int)k < rt_local_players) {
-            int other = (int)(k > local ? k : k + 1);           /* the next local pad: 2, then 3 */
+            int other = hooks_slot_host((int)k);                /* the next local pad: 2, then 3 */
             if (other < 4 && rt_pad_buttons[other]) {
                 c->r[4] = rt_pad_buttons[other]; c->r[31] = 0x088052F4; f_088E3660(c);
                 b = c->r[2];
