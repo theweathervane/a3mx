@@ -100,17 +100,17 @@
         "windows-x64": {
           "url": "https://github.com/theweathervane/a3mx/releases/download/librashader-0.12.1-full/librashader-windows-x64.dll",
           "kind": "opengl+vulkan+d3d12",
-          "sha256": ""
+          "sha256": "1d070430c7e76ff92098142bcd2403aef7241f874320b72ad5390ad7abcada1c"
         },
         "linux-x64": {
           "url": "https://github.com/theweathervane/a3mx/releases/download/librashader-0.12.1-full/librashader-linux-x64.so",
           "kind": "opengl+vulkan",
-          "sha256": ""
+          "sha256": "932cd6e6333221b5d3394e83b6597192999df57d4501b019237c4de041b2795f"
         },
         "macos-arm64": {
           "url": "https://github.com/theweathervane/a3mx/releases/download/librashader-0.12.1-full/librashader-macos-arm64.dylib",
           "kind": "opengl+metal",
-          "sha256": ""
+          "sha256": "20cbba96cfebe930de758e27612013c76c42bd968b9de596107566c0dff82a09"
         }
       },
       "used_by": "tools/librashader.py, which downloads the published library (prebuilt, checked against its SHA-256) or builds it from that commit with Rust (OpenGL, Vulkan, and Direct3D 12 on Windows / Metal on macOS); the same tag as third_party/librashader/'s headers"

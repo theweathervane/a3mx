@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.295.2
+### For players
+- **The FILTER library (librashader) is now downloaded, not compiled.** The launcher's **Get librashader...** and the build fetch the ready-made file for Windows, Linux or macOS from the project's GitHub release in seconds, so they no longer need Rust or Visual Studio's C++ tools. A copy you already have is kept.
+
+### Technical
+- tools/data/pins.json: librashader's `prebuilt` SHA-256s, for the files `.github/workflows/librashader.yml` put on the pre-release `librashader-0.12.1-full` (each checked against the release download). tools/librashader.py, the launcher and the pipelines now download and check that file; Rust builds only with `--build`, or if the download fails or doesn't match. The pipelines' kept librashader is keyed on pins.json, so their next run downloads it once.
+
 ## 0.295.1
 ### For players
 - **The globe / notepad icon on a character's own screens:** ENTRY MODE's VIEW (the character's data) and World Tour's SET UP show the World Tour globe or the EDIT MODE notepad at the bottom right of the portrait panel, right of the EXP and under the Lv box, by the character's kind.
