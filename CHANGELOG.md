@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.295.8
+### For players
+- **WIDE NATIVE no longer changes a fight.** An object coming onto the screen (a stage prop, an effect) was already counted as on the screen, and could be hit or touch a fighter, while it was still in the 48 pixels WIDE NATIVE adds on each side, before it would be on the 4:3 screen. It is still drawn there, but now plays as on the 4:3 screen.
+
+### Technical
+- src/core/object/frame.c: the two "drawn when on the screen" tests (0x08821424, 0x088214E8) take in 48 more pixels each side in WIDE NATIVE (0.97.0). Drawing an object (0x088215C4) also marks it drawn (+1) and puts it on the fight's lists (0x08821600), among them the objects that hit and can be hit (0x09517700 / 0x09517760, counts 0x095177C0 / C1), which fighter/hit_pass.c tries against the fighters. An object drawn only in the added margin is now taken off those two lists and left at +1 = 0, as off the 4:3 screen (draw_in_margin_only). Its layer's draw queue keeps it, so it is still drawn. parity_wide_walls failed at frame 5633 (player 1's box-test scratch at +714 / +716 written by an object at x 705 one frame early); it had failed since before 0.289.0.
+- tests/assets_test.py: the disc run is `--assets assets/us --disc-archives` (new, src/platform/main.c and hle_io.c: every archive from the disc, the folder's own files still read) instead of `--no-assets`. Since the save corner's icon (0.267.0) and the English text in place of pictures (strings.txt), a run without assets/ draws differently, and assets_in_game's identity run differed from frame 217 (LOADING... in words against the icon). The texture and larger runs' folders get strings.txt and the extensions' pictures too.
+- docs: WIDESCREEN.md, ASSET_LOADING.md, BUILDING.md.
+- Checked: parity_wide_walls, parity_wide_fight, parity_wide_left_wall, parity_arcade_fight, parity_free_battle, assets_in_game, stage_strips pass (one at a time).
+
 ## 0.295.7
 ### For players
 - **PLAYER SIDE 2P SIDE with one pad (or the keyboard): no JOIN on the other box any more.** In Dramatic Battle, Variable Battle, Survival's DRAMATIC and VARIABLE and every Free Battle kind (ARCADE, TEAM, VARIABLE, DRAMATIC, R.DRAMATIC), the 1P box said JOIN though nobody else could play: the keyboard was counted as a second player. JOIN now shows only when another pad is plugged in, as on the 1P SIDE.

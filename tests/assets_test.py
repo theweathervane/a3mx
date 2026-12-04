@@ -4,6 +4,11 @@ against Dan on Dan's stage, st0c) up to the fight:
 
   identity  every archive from an unedited assets/ folder: the same game, frame for frame, as from
             the disc (memory and picture hashes), with every archive open served from assets/
+
+The disc run has the same assets/ folder with --disc-archives: every archive from the disc, but
+assets/'s own files (strings.txt, the extensions' pictures: the save corner's icon, the character
+tags) read as in the other runs, which draw by them (with --no-assets the save corner showed LOADING...
+in words, and the identity run differed from frame 217; 0.295.8).
   texture   one texture of st0c (entry 7) repainted in its PNG (solid red, saved after the raw file):
             converted back to ABGR1555 (the PSP's 5551), its new pixels are where the old ones were in memory, the
             stage looks different once it is on screen, and nothing else in memory differs but the
@@ -39,7 +44,7 @@ def start(a, out, name, assets):
     cmd = [a.exe, '--work', a.work, '--save-dir', d, '--log', os.path.join(d, 'run.log'), '--headless', '--fast',
            '--renderer', 'soft', '--frames', str(FRAMES), '--hash-log', os.path.join(d, 'hashes.txt'),
            '--snap', '%d:%s' % (SNAP, os.path.join(d, 'ram.bin')), '--input', a.input, '--features', TEST_FEATURES]
-    cmd += ['--assets', assets] if assets else ['--no-assets']
+    cmd += ['--assets', assets] if assets else ['--assets', a.assets, '--disc-archives']
     return name, cmd, subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
 
 
@@ -80,11 +85,17 @@ def archive_dir(root, archive):
 
 def entry_folder(src, dst, archive):
     """A copy of one archive's folder in an assets folder of its own, with an index.json naming only
-    it: every other archive then comes from the disc. Returns its manifest and its folder."""
+    it: every other archive then comes from the disc. Its strings.txt is copied too, and the extensions'
+    pictures beside it (assets/extensions), as the other runs read them. Returns its manifest and its
+    folder."""
     rel = json.load(open(os.path.join(src, 'index.json')))['archives'][archive]
     folder = os.path.join(dst, *rel.split('/'))
     shutil.copytree(archive_dir(src, archive), folder)
     os.makedirs(dst, exist_ok=True)
+    if os.path.exists(os.path.join(src, 'strings.txt')): shutil.copy2(os.path.join(src, 'strings.txt'), dst)
+    pictures = os.path.join(os.path.dirname(os.path.abspath(src)), 'extensions')
+    beside = os.path.join(os.path.dirname(os.path.abspath(dst)), 'extensions')
+    if os.path.isdir(pictures) and not os.path.isdir(beside): shutil.copytree(pictures, beside)
     json.dump({'archives': {archive: rel}}, open(os.path.join(dst, 'index.json'), 'w'))
     return json.load(open(os.path.join(folder, 'manifest.json'))), folder
 

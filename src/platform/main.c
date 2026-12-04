@@ -67,6 +67,9 @@
  *   --no-extensions      none of them: the PSP program alone
  *   --custom-assets      as before 0.60.0: also turns stage_extensions on (the project's own stage edge art)
  *   --no-assets          load everything from the disc
+ *   --disc-archives      every archive from the disc, but assets/'s own files still used (strings.txt, the
+ *                        extensions' pictures): tests/assets_test.py's disc run, so that it differs from
+ *                        an assets/ run only by where the archives come from
  *   --palette-census FILE   record which palette colours each indexed texture is drawn with (tools/pair_palettes.py)
  *   --io-faults busy=N,error=N,poll=N,read=N  every Nth async read busy (two in a row) / failing, poll not done, read failing (tests)
  *   --save-fails         every save the game makes fails, as on a full or missing memory stick (tests: the save
@@ -838,6 +841,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--assets") && i + 1 < argc) assets = argv[++i];
         else if (!strcmp(argv[i], "--custom-assets")) rt_custom_assets = 1;       /* before 0.60.0: now the stage_extensions feature */
         else if (!strcmp(argv[i], "--no-assets")) no_assets = 1;
+        else if (!strcmp(argv[i], "--disc-archives")) { extern int rt_disc_archives; rt_disc_archives = 1; }
         else if (!strcmp(argv[i], "--palette-census") && i + 1 < argc) { extern const char *ge_census_path; ge_census_path = argv[++i]; }
         else if (!strcmp(argv[i], "--renderer") && i + 1 < argc) {
             const char *r = argv[++i];

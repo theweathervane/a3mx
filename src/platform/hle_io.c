@@ -21,6 +21,8 @@
 char rt_disc_root[1024];
 char rt_save_root[1024];
 char rt_assets_root[1024];             /* assets/<region>, or empty: everything from the disc */
+int rt_disc_archives;                  /* --disc-archives: the archives from the disc all the same (assets/'s
+                                          own files, strings.txt and the extensions' pictures, still read) */
 
 /* f: a host file; or mem: an archive built from assets/ (f then NULL), read at mem_pos */
 typedef struct { FILE *f; char path[512]; int64_t async_result; int async_pending;
@@ -109,7 +111,7 @@ static uint8_t *read_whole(const char *path, size_t *n) {
    folder cannot be used: the reason is logged). */
 static int asset_archive(const char *psp, const char *disc_path, PacImage *img) {
     char stem[48], folder[1200], manifest[1300];
-    if (!rt_assets_root[0] || !data_archive(psp, stem, sizeof stem)) return 0;
+    if (!rt_assets_root[0] || rt_disc_archives || !data_archive(psp, stem, sizeof stem)) return 0;
     int where = asset_index_folder(rt_assets_root, stem, folder, sizeof folder);
     if (where > 0) return 0;                   /* the index has no folder for it */
     if (where < 0 && !old_layout_said) {
@@ -218,7 +220,8 @@ static void warm_end(void) {}
 #endif
 
 void rt_io_report(void) {
-    if (rt_assets_root[0]) rt_log("assets: %u archive opens served from %s, %u from the disc instead", asset_opens, rt_assets_root, asset_fallbacks);
+    if (rt_assets_root[0] && rt_disc_archives) rt_log("assets: every archive from the disc (--disc-archives), %s's own files used", rt_assets_root);
+    else if (rt_assets_root[0]) rt_log("assets: %u archive opens served from %s, %u from the disc instead", asset_opens, rt_assets_root, asset_fallbacks);
     warm_end();
 }
 

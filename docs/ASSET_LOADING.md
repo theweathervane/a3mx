@@ -110,6 +110,8 @@ way, as it is opened: [SPRITE_FORMAT.md](SPRITE_FORMAT.md), "Edited sprites".
 - `--assets DIR`: the folder holding `index.json` and the archives' folders (default: `assets/<region>` beside the work folder, the
   region from `work/disc.json`, used when it exists).
 - `--no-assets`: everything from the disc.
+- `--disc-archives`: every archive from the disc, but the folder's own files still read (`strings.txt`, the
+  extensions' pictures in `assets/extensions/`): the assets test's disc run (0.295.8).
 - The parity tests run with `--no-assets`: they test the code, not the mods.
 
 ## Tests

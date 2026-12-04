@@ -28,7 +28,10 @@ works, what doesn't, and the rules for refining it.
   - the other three sprite cell drawers (0x08810D84, 0x088112A8, 0x088117D0) have the -96 left limit
     too, so fighters are drawn into the left margin (Blanka's shoulder, 0.95.0);
   - the two "drawn when on the screen" tests objects use (0x08821424, 0x088214E8, `object/frame.c`)
-    take in 48 more pixels each side, so props don't pop in (0.97.0);
+    take in 48 more pixels each side, so props don't pop in (0.97.0); an object drawn only in those
+    48 is taken off the fight's lists of objects that hit or can be hit and left marked not drawn, as
+    off the 4:3 screen, so the fight is the same (0.295.8: one coming in at the right edge was tried
+    against player 1 a frame early, parity_wide_walls);
   - the tile drawers' extra left columns wrap round within their row (0.97.0; 0x0881B7C8 in 0.99.1):
     the patch moved the map pointer back, which read the end of the row above when the grid's first
     map column was smaller (layer 0 at the left wall on Ryu, Akuma, Sagat, Dhalsim, Balrog and Cammy's

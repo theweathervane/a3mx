@@ -204,8 +204,22 @@ void f_088215C4(Cpu *c);   /* object_draw */
 extern int rt_widescreen;           /* WIDE NATIVE (extensions/widescreen.c; extensions_off.c: 0) */
 /* WIDE NATIVE shows 48 pixels more on each side, so the two tests below take in 48 more on each side
    there: else an object whose art reaches into those pixels is not drawn until it is near the 4:3
-   picture, and pops in (the foreground posts on Guy's and Dan's stages). Only what is drawn changes. */
+   picture, and pops in (the foreground posts on Guy's and Dan's stages). Only what is drawn may change:
+   drawing an object also marks it drawn (+1) and puts it on the fight's lists (0x08821600): its layer's
+   queue, which only draws, and the objects that hit or can be hit (0x09517700 / 0x09517760, counts
+   0x095177C0 / C1), which the fight tries against the fighters. An object drawn only in the added 48
+   on each side is drawn, but taken off those two and left at +1 = 0, as off the 4:3 screen (0.295.8: in
+   wide_walls an object coming in at the right edge was tried against player 1 a frame early in WIDE
+   NATIVE, and the fighters differed from the 4:3 run). */
 #define WIDE_MORE 48
+#define HIT_COUNTS 0x095177C0u   /* u8 × 2: the objects that hit, that can be hit (fighter/hit_pass.c) */
+static void draw_in_margin_only(Cpu *c, gaddr o, int on_43) {
+    uint8_t hitters = *B(HIT_COUNTS), hittable = *B(HIT_COUNTS + 1);
+    ARG(0) = o; f_088215C4(c);
+    if (on_43) return;
+    *B(HIT_COUNTS) = hitters; *B(HIT_COUNTS + 1) = hittable;
+    *B(o + 1) = 0;
+}
 
 /* An object in use drawn while its x on the screen (64 to the left of it counted) is within 0 - 511:
    fixed to the screen with +14 = 0, else by its camera's x, and for +14 = 2 moved by the camera's
@@ -228,7 +242,7 @@ SFA_FUNC(08821424, object_draw_if_on_screen) {
             x = (int16_t)(x + ((int32_t)c->lo >> 16));
         }
     }
-    if (x < width && x >= 0) { ARG(0) = o; f_088215C4(c); }
+    if (x < width && x >= 0) draw_in_margin_only(c, o, !rt_widescreen || (x >= WIDE_MORE && x < 512 + WIDE_MORE));
     else *B(o + 1) = 0;
 }
 
@@ -255,7 +269,8 @@ SFA_FUNC(088214E8, object_draw_if_on_screen_margin) {
             x = (int16_t)(x + ((int32_t)c->lo >> 16));
         }
     }
-    if (x < margin * 2 + 0x180 && x >= 0) { ARG(0) = o; f_088215C4(c); }
+    if (x < margin * 2 + 0x180 && x >= 0)
+        draw_in_margin_only(c, o, !rt_widescreen || (x >= WIDE_MORE && x < margin * 2 + 0x180 - WIDE_MORE));
     else *B(o + 1) = 0;
     c->r[16] = s16; c->r[17] = s17;
 }
