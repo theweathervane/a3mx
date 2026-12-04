@@ -730,6 +730,17 @@ static int edit_wt_character(void) {
     return edit_entry >= 0 && in_edit_mode() && RB(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE) &&
            !RB(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE + REC_EDITED_MARK);
 }
+/* chartags.c: the level of the character EDIT MODE is editing (record +4, the level less 1), and whether
+   EDIT MODE made it (+58); a new character is level 1, EDIT MODE's own (Dan, 2026-12-04) */
+int saves_edit_character(int *edit_made) {
+    if (edit_entry >= 0 && in_edit_mode() && RB(ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE)) {
+        uint32_t e = ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE;
+        *edit_made = (int8_t)RB(e + REC_EDITED_MARK) != 0;
+        return RB(e + 4) + 1;
+    }
+    *edit_made = 1;
+    return 1;
+}
 static uint32_t edit_wt_earned(void) {
     uint32_t e = ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE;
     return RW(e + REC_ISM_OWNED) | RW(e + REC_ISM_OWNED + 4);

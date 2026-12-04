@@ -489,6 +489,33 @@ static int cap_make(int s, int k) {
     return 1;
 }
 
+/* The record screen (ENTRY MODE's VIEW, World Tour's SET UP) and EDIT MODE dim a panel that is not the one
+   chosen with a black, see-through box of the third list over it (kind 0x13 or 0x1B, a plain rectangle,
+   all four corners black, alpha under 0xFF): the game's pictures under it come out darker, as the
+   ISM-PLUS panel's "You do not have / ISM-PLUS.". Ours are drawn after the text pass, over that box, so
+   they take its shade here: the colour our lines are drawn in (ABGR), at (mx, my) of the text grid
+   (Dan, 2026-12-04: in ITALIANO the message stayed bright). */
+#define SHADE_ALPHA   136
+static int shade_black(uint32_t p) {
+    for (uint32_t j = 0; j < 4; j++) if (RB(p + 36 + j) | RB(p + 42 + j) | RB(p + 48 + j)) return 0;
+    return 1;
+}
+static uint32_t shade_at(float mx, float my) {
+    float keep = 1.0f;
+    for (uint32_t i = 0; i < 32; i++) {
+        uint32_t p = PIECES + 0x94u * i;
+        int kind = RB(p + 91), a = RB(p + SHADE_ALPHA);
+        if (!RB(p + 90) || (kind != 0x13 && kind != 0x1B) || RB(p + 88) != 0 || RB(p + 3) != 0 || a == 0 || a >= 0xFF || !shade_black(p)) continue;
+        int flip = RB(p + 89) != 0, x = (int16_t)RH(p + 6), y = (int16_t)RH(p + 10);
+        if (!flip) y = 240 - y;
+        int x0 = x + (int16_t)RH(p + 12), x1 = x0 + (int16_t)RH(p + 14);
+        int y0 = flip ? y + (int16_t)RH(p + 24) : y - (int16_t)RH(p + 24), y1 = y0 + (int16_t)RH(p + 26);
+        if (mx >= x0 && mx < x1 && my >= y0 && my < y1) keep *= 1.0f - a / 255.0f;
+    }
+    uint32_t v = (uint32_t)(255.0f * keep + 0.5f);
+    return 0xFF000000u | v << 16 | v << 8 | v;
+}
+
 /* slot s's lines centred on (mid_x, mid_y) of the text grid, at scale */
 static void cap_quad(Cpu *c, int s, float mid_x, float mid_y, float scale) {
     float w = (float)(slot[s].width * GLYPH_W) * scale, h = (float)(slot[s].lines * GLYPH_H) * scale;
@@ -499,7 +526,8 @@ static void cap_quad(Cpu *c, int s, float mid_x, float mid_y, float scale) {
     int x1 = (int)((x + w) * sx + ox + 0.5f), y1 = (int)((y + h) * sy + oy + 0.5f);
     int v0 = s * CAP_TEX_H, v1 = v0 + slot[s].lines * GLYPH_H, u1 = slot[s].width * GLYPH_W;
     WH(xy + 0, x0); WH(xy + 2, y0); WH(xy + 4, x1); WH(xy + 6, y0); WH(xy + 8, x1); WH(xy + 0xA, y1); WH(xy + 0xC, x0); WH(xy + 0xE, y1);
-    for (int i = 0; i < 4; i++) WW(col + 4u * (uint32_t)i, 0xFFFFFFFFu);
+    uint32_t colour = shade_at(mid_x, mid_y);
+    for (int i = 0; i < 4; i++) WW(col + 4u * (uint32_t)i, colour);
     WH(uv + 0, 0); WH(uv + 2, v0); WH(uv + 4, u1); WH(uv + 6, v0); WH(uv + 8, u1); WH(uv + 0xA, v1); WH(uv + 0xC, 0); WH(uv + 0xE, v1);
     WW(prim, xy); WW(prim + 4, col); WW(prim + 8, uv); WW(prim + 0xC, 4);
     c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x80000060u; c->f[12] = fbits(LAYER);

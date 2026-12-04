@@ -7339,8 +7339,9 @@ void f_08885234(Cpu *c);
  * digits) at 0x68/0x66; the five stats at 0x88 down from 0x88 by 0x10, each colour 0xA under
  * its 0x08A3E87A limit (row +42) else 0xB; the six marks of the cell's row (0x08A3E850 bits of
  * +16 clear) from the 0x08A2539C places; the +40 value at 0x128/0x6F unless -1. Every text's +3
- * gets 5. */
-SFA_FUNC(08885328, stat_editor_draw) {
+ * gets 5.
+ * (Enhanced saves: the character's Lv box, its level and its icon by the portrait, src/extensions/chartags.c) */
+SFA_FUNC_WRAPPED(08885328, stat_editor_draw, saves_tag_edit_level) {
     uint32_t s7;
     uint32_t s6;
     uint32_t s5;
@@ -7505,8 +7506,9 @@ static uint32_t rec_rank(Cpu *c, uint32_t v, uint32_t field, uint32_t table, uin
 /* (): the record's page (the 0x0951CE38 record, texts at 0x08A12C54): the level (+4 + 1) at
  * 0x8F/0x24; for the three ranks rows (y 0x47 then 0x6B/0x88/0xA5) their labels, the +8 / +12 /
  * +16 / +20 numbers, the +5..+7 levels at 0x64 and the ranks; the five stats at 0x140 (+38..+46,
- * colour 0xA under their +48..+56 limit, else 0xB). Every text's +3 gets 5. */
-SFA_FUNC(08842108, record_info_draw) {
+ * colour 0xA under their +48..+56 limit, else 0xB). Every text's +3 gets 5.
+ * (Enhanced saves: the character's globe or notepad icon under the Lv box, src/extensions/chartags.c) */
+SFA_FUNC_WRAPPED(08842108, record_info_draw, saves_tag_record_info) {
     gaddr s3 = get_s(c, 3);
     gaddr s2 = get_s(c, 2);
     gaddr s1 = get_s(c, 1);

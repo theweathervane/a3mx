@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.295.1
+### For players
+- **The globe / notepad icon on a character's own screens:** ENTRY MODE's VIEW (the character's data) and World Tour's SET UP show the World Tour globe or the EDIT MODE notepad at the bottom right of the portrait panel, right of the EXP and under the Lv box, by the character's kind.
+- **EDIT MODE shows the Lv box:** editing a character from an ENTRY slot shows its level in the same Lv box as World Tour's (Lv 2 for a level 2 World Tour character), with its globe or notepad under it. A new EDIT MODE character shows Lv 1 and the notepad.
+- **ITALIANO (and any translated language): "Non possiedi l'ISM-PLUS." fades like the English** when the ISM-PLUS panel is not the one chosen (World Tour's SET UP), and so do EDIT MODE's ISM-PLUS descriptions. Before, the translated words stayed at full brightness over the dimmed panel.
+- PSP original (extensions off) is unchanged.
+
+### Technical
+- src/extensions/chartags.c: saves_tag_record_info (around record_info_draw 0x08842108, now SFA_FUNC_WRAPPED in src/core/object/object_steps.c) notes the icon by the shown record's +58 (0x0951CE28 +16). saves_tag_edit_level (around stat_editor_draw 0x08885328, also wrapped) writes the level as record_info_draw does (0x08842014, font 2, colour 0xB) and draws the record screen's sunk Lv box (its edge colours as the record screen shows them) and its "Lv" (sprite set 29's picture 29, unpacked from the game's tile by 0x088D2B64) beside EDIT MODE's portrait. Places are given on the 480 x 272 screen and turned into the 2D library's units (272 / 224 down).
+- src/extensions/saves.c: saves_edit_character gives the edited ENTRY slot's level and EDIT MODE mark (a new character: level 1, EDIT MODE's).
+- src/extensions/translations_menu.c: our caption lines take the shade of a black see-through box of the third list over them (kind 0x13 / 0x1B, plain, alpha under 0xFF), as the game's pictures under it do (shade_at), since ours are drawn after the text pass, over the box.
+- Checked: headless frame dumps before / after of ENTRY VIEW (World Tour and EDIT MODE characters), World Tour SET UP in ENGLISH and ITALIANO, EDIT MODE with a World Tour ENTRY character, an EDIT MODE ENTRY character and a new one (and ITALIANO); parity 38/38.
+
 ## 0.295.0
 ### For players
 - No change in the game. This is a readability batch (the code is rewritten, the game behaves as before).

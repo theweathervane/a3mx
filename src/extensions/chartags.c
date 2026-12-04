@@ -15,7 +15,11 @@
  * Each still runs, then the object is kept hidden and, for a slot in use, its place noted; the icons
  * are drawn there at the end of the text pass (selectscreen.c), through the game's 2D library like the
  * other words and pictures of ours, on a page of our own only while drawing. Without the pictures the
- * stars stay as the game has them. */
+ * stars stay as the game has them.
+ *
+ * The same icon also goes under the Lv box of a character's own screens, where the game has no star:
+ * the record screen (ENTRY MODE's VIEW, World Tour's SET UP) and EDIT MODE's screen, which gets the
+ * record screen's Lv box too (below: "the character's own screens"). */
 #include "rt.h"
 #include "png_decode.h"
 #include <string.h>
@@ -33,9 +37,10 @@ extern char rt_assets_root[1024];
 #define TEXT_TEXTURES 0x08A05080u
 #define OUR_PAGE      0x3B                  /* (saves.c's too: each only while drawing) */
 #define LAYER         22
-#define TEX_W         32
+#define TEX_W         64
 #define TEX_H         16
 #define TAG_U         16                    /* the second icon's column in the texture */
+#define LV_U          32                    /* the Lv box's "Lv" (sprite set 29's picture 29), filled on the EDIT MODE screen */
 #define TAGS_MAX      24
 #define MODE_EDIT     14                    /* the game's mode (0x08E75910 +114); 3 World Tour */
 
@@ -163,6 +168,147 @@ static void quad(Cpu *c, int k, int x, int y) {
     c->r[31] = 0x0880B0E8; f_089E1618(c);
 }
 
+/* ---- the character's own screens (Dan, 2026-12-04) ----
+ * ENTRY MODE's VIEW and World Tour's SET UP show one character's record (0x0951CE28 +16) on the record
+ * screen, whose text step (record_info_draw, 0x08842108) writes its level in the Lv box and its EXP
+ * under the portrait. The icon goes at the portrait panel's bottom right: right of the EXP, under the
+ * Lv box's right end. EDIT MODE's screen (its text step stat_editor_draw, 0x08885328) has no Lv box:
+ * the record screen's is drawn there, beside the portrait as on the record screen (4 left and 18 lower
+ * on the screen, where EDIT MODE's portrait is), with its "Lv" (sprite set 29's picture 29, in the
+ * record screen's yellow) and the level as record_info_draw writes it (0x08842014, then font 2 in colour
+ * 0xB), and the icon under it in the same place. The level is that of the ENTRY slot's character being
+ * edited (saves.c), or 1 for a new one, which is EDIT MODE's.
+ *
+ * Places are given on the 480 x 272 screen as these screens show them (the 2D library's 384 x 224 a
+ * pixel across from 48 in, and 272 / 224 down): PX() / PY() turn them into the library's units, which
+ * the game's text and the quads below take. */
+#define DATA_BLOCK    0x0951CE28u           /* the record screen's: +16 the record shown */
+#define MODE_GAME     0x08E75910u           /* +114 the mode */
+#define SCREEN_X0     48                    /* (the library's x 0 on the screen) */
+#define PX(x)         ((x) - SCREEN_X0)
+#define PY(y)         ((y) * 224 / 272.0f)
+#define DATA_BOX_X    170                   /* the record screen's Lv box: its left and top edges on the screen */
+#define DATA_BOX_Y    41
+#define EDIT_BOX_X    (DATA_BOX_X - 4)      /* EDIT MODE's: beside its portrait */
+#define EDIT_BOX_Y    (DATA_BOX_Y + 18)
+#define BOX_W         53                    /* screen pixels, its edges in */
+#define BOX_H         42
+#define ICON_DX       45                    /* the icon's middle from the box's top left: under its right end */
+#define DATA_ICON_DY  50                    /* (on the EXP's row) */
+#define EDIT_ICON_DY  49                    /* (clear of the panel's foot) */
+#define LABEL_DX      2                     /* "Lv" (16 x 16 of the library's units) from the box's top left */
+#define LABEL_DY      3
+#define LEVEL_DX      21                    /* the level's two places, as record_info_draw writes them (0x8F, 0x24) */
+#define LEVEL_DY      3
+#define LEVEL_FONT    2
+#define LEVEL_COLOUR  0xB
+#define LV_SET        29                    /* sprite set 29 (the record and EDIT MODE screens'): picture 29 "Lv" */
+#define LV_PIC        29
+#define MENU_SPRITES  0x08E75AD8u           /* picture lists by sprite set */
+#define MENU_TILES    0x092D9D40u           /* tile sets by sprite set */
+void f_088D2B64(Cpu *c);                    /* unpack a picture's tile (src, dst: rows 32 bytes apart) */
+void f_08842014(Cpu *c);                    /* (buffer, value, width): the value in decimal, right-aligned */
+void f_0880A6CC(Cpu *c);                    /* text(string, font, x, y, colour) */
+int saves_edit_character(int *edit_made);   /* saves.c: the level of the character EDIT MODE edits */
+
+/* an icon noted with its middle at (x, y) on the screen */
+static void note_at(int x, int y, int kind) {
+    if (ntags >= TAGS_MAX) return;
+    tags[ntags].x = (int16_t)(PX(x) - STAR_DX);
+    tags[ntags].y = (int16_t)(240 - (int)(PY(y) + 0.5f) + STAR_DY);   /* (quad's place: y up from 240) */
+    tags[ntags].kind = (uint8_t)kind;
+    ntags++;
+}
+
+int saves_tag_record_info(Cpu *c, uint32_t a0, int after) {      /* 0x08842108 */
+    (void)c; (void)a0;
+    uint32_t rec = RW(DATA_BLOCK + 16);
+    if (!after || rec < 0x08800000u || rec >= 0x0A000000u || !load()) return 0;
+    note_at(DATA_BOX_X + ICON_DX, DATA_BOX_Y + DATA_ICON_DY, (int8_t)RB(rec + REC_EDITED) ? TAG_EDIT_MODE : TAG_WORLD_TOUR);
+    return 0;
+}
+
+/* the "Lv" picture, from the game's own tile, in the record screen's colours: 0 until set 29 has it */
+static int lv_ready;
+static int lv_fill(Cpu *c) {
+    if (lv_ready) return 1;
+    uint32_t pics = RW(MENU_SPRITES + 4u * LV_SET), tiles = RW(MENU_TILES + 4u * LV_SET);
+    if (!pics || !tiles) return 0;
+    uint32_t e = pics + 12u * LV_PIC, cell = pics + RW(e);
+    if (RB(e + 4) != 1 || RB(e + 5) != 1 || RB(cell) == 0xFF) return 0;   /* (one 16 x 16 tile) */
+    static uint32_t buf;
+    if (!buf && !(buf = rt_alloc_ext(512, 64, "character tags Lv"))) return 0;
+    uint32_t tile = RB(cell) << 8 | RB(cell + 1), fl = RB(cell + 2);
+    uint32_t keep[32]; memcpy(keep, c->r, sizeof keep);
+    c->r[4] = tiles + RW(tiles + tile * 4); c->r[5] = buf; c->r[31] = 0x0880B0E8; f_088D2B64(c);
+    memcpy(c->r, keep, sizeof keep);
+    for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+        uint8_t b = (uint8_t)RB(buf + (uint32_t)(y * 32 + x / 2));
+        int i = (x & 1) ? b >> 4 : b & 15;
+        int xx = (fl & 0x40) ? 15 - x : x, yy = (fl & 0x80) ? 15 - y : y;
+        /* the record screen's yellow (index 12), its shade (13) and its dark edge (15), as it shows them */
+        uint16_t px = i == 12 ? 0x8000 | 30 | 30 << 5 : i == 13 ? 0x8000 | 25 | 25 << 5 | 1 << 10 : i == 15 ? 0x8000 | 10 | 6 << 5 | 10 << 10 : 0;
+        WH(tex + (uint32_t)((yy * TEX_W + LV_U + xx) * 2), px);
+    }
+    lv_ready = 1;
+    return 1;
+}
+
+static int edit_box;                        /* EDIT MODE's Lv box this frame */
+int saves_tag_edit_level(Cpu *c, uint32_t a0, int after) {       /* 0x08885328 */
+    (void)a0;
+    if (!after || (int8_t)RB(MODE_GAME + 114) != MODE_EDIT || !load() || !lv_fill(c)) return 0;
+    int edit_made, level = saves_edit_character(&edit_made);
+    static uint32_t text;
+    if (!text && !(text = rt_alloc_ext(16, 16, "character tags level"))) return 0;
+    uint32_t keep[32]; memcpy(keep, c->r, sizeof keep);
+    c->r[4] = text; c->r[5] = (uint32_t)level; c->r[6] = 2; c->r[31] = 0x0880B0E8; f_08842014(c);
+    c->r[4] = text; c->r[5] = LEVEL_FONT; c->r[6] = (uint32_t)PX(EDIT_BOX_X + LEVEL_DX);
+    c->r[7] = (uint32_t)(int)(PY(EDIT_BOX_Y + LEVEL_DY) + 0.5f); c->r[8] = LEVEL_COLOUR;
+    c->r[31] = 0x0880B0E8; f_0880A6CC(c);
+    memcpy(c->r, keep, sizeof keep);
+    edit_box = 1;
+    note_at(EDIT_BOX_X + ICON_DX, EDIT_BOX_Y + EDIT_ICON_DY, edit_made ? TAG_EDIT_MODE : TAG_WORLD_TOUR);
+    return 0;
+}
+
+/* a plain quad in one colour (0xAARRGGBB, as the library takes it here), untextured: screen pixels (x, y), w x h of them, placed by the
+   library's scale and offset at its top left */
+static void solid(Cpu *c, int x, int y, int w, int h, uint32_t abgr) {
+    float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
+    int X0 = (int)(PX(x) * sx + ox + 0.5f), Y0 = (int)(PY(y) * sy + oy + 0.5f), X1 = X0 + w, Y1 = Y0 + h;
+    uint32_t xy = prim + 0x10, col = xy + 0x10, uv = col + 0x10;
+    WH(xy + 0, X0); WH(xy + 2, Y0); WH(xy + 4, X1); WH(xy + 6, Y0); WH(xy + 8, X1); WH(xy + 0xA, Y1); WH(xy + 0xC, X0); WH(xy + 0xE, Y1);
+    for (int i = 0; i < 4; i++) { WW(col + 4u * (uint32_t)i, abgr); WW(uv + 4u * (uint32_t)i, 0); }
+    WW(prim, xy); WW(prim + 4, col); WW(prim + 8, uv); WW(prim + 0xC, 4);
+    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x00000060u; c->f[12] = fbits(LAYER);
+    c->r[31] = 0x0880B0E8; f_089E1618(c);
+}
+/* the "Lv" texels with their top left at (x, y) on the screen, 16 x 16 of the library's units */
+static void label(Cpu *c, int x, int y) {
+    float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
+    uint32_t xy = prim + 0x10, col = xy + 0x10, uv = col + 0x10;
+    float gx = (float)PX(x), gy = (float)(int)(PY(y) + 0.5f);
+    int x0 = (int)(gx * sx + ox + 0.5f), y0 = (int)(gy * sy + oy + 0.5f), x1 = (int)((gx + 16) * sx + ox + 0.5f), y1 = (int)((gy + 16) * sy + oy + 0.5f);
+    WH(xy + 0, x0); WH(xy + 2, y0); WH(xy + 4, x1); WH(xy + 6, y0); WH(xy + 8, x1); WH(xy + 0xA, y1); WH(xy + 0xC, x0); WH(xy + 0xE, y1);
+    for (int i = 0; i < 4; i++) WW(col + 4u * (uint32_t)i, 0xFFFFFFFFu);
+    WH(uv + 0, LV_U); WH(uv + 2, 0); WH(uv + 4, LV_U + 16); WH(uv + 6, 0); WH(uv + 8, LV_U + 16); WH(uv + 0xA, 16); WH(uv + 0xC, LV_U); WH(uv + 0xE, 16);
+    WW(prim, xy); WW(prim + 4, col); WW(prim + 8, uv); WW(prim + 0xC, 4);
+    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x80000060u; c->f[12] = fbits(LAYER);
+    c->r[31] = 0x0880B0E8; f_089E1618(c);
+}
+/* the record screen's Lv box with its top left at (x, y) on the screen: sunk, two dark rows on top and a
+   dark column at the left, a light column at the right and two light rows at the bottom, in the colours
+   it shows them */
+static void lv_box(Cpu *c, int x, int y) {
+    solid(c, x, y, BOX_W - 1, 1, 0xFF394263u);
+    solid(c, x, y + 1, BOX_W - 1, 1, 0xFF424A6Bu);
+    solid(c, x, y + 2, 1, BOX_H - 4, 0xFF424263u);
+    solid(c, x + BOX_W - 1, y, 1, BOX_H - 2, 0xFFADBDCEu);
+    solid(c, x, y + BOX_H - 2, BOX_W, 1, 0xFF8494ADu);
+    solid(c, x, y + BOX_H - 1, BOX_W, 1, 0xFF8C9CB5u);
+}
+
 /* selectscreen.c, at the end of the text pass: the icons noted since the last time */
 /* The SAVE DATA screens' boxes (third-list pieces of kind 0x17: the help / message box type 7 and the
  * Yes / No box type 8, purple, and the Yes / No highlight bar): the game draws these boxes twice over, so
@@ -206,6 +352,8 @@ void saves_tags_draw(Cpu *c) {
     for (int i = 0; i < 6; i++) keep_page[i] = RW(e + 4u * (uint32_t)i);
     WW(e, tex); WW(e + 4, tex); WW(e + 8, 0); WW(e + 0xC, 0); WW(e + 0x10, 0x80000000u); WW(e + 0x14, desc);
     c->r[4] = list; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
+    if (edit_box && lv_ready) { lv_box(c, EDIT_BOX_X, EDIT_BOX_Y); label(c, EDIT_BOX_X + LABEL_DX, EDIT_BOX_Y + LABEL_DY); }
+    edit_box = 0;
     for (int i = 0; i < n; i++) quad(c, tags[i].kind, tags[i].x, tags[i].y);
     c->r[4] = TEXT_TEXTURES; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     for (int i = 0; i < 6; i++) WW(e + 4u * (uint32_t)i, keep_page[i]);
