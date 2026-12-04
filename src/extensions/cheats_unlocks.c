@@ -246,6 +246,40 @@ static void entry_max(uint32_t e, const int rows[4], int status) {
     }
 }
 
+/* Which fighter slot a 1P / 2P / 3P row acts on. Plainly slot k (1P slot 0, 2P slot 1, 3P slot 2), but
+   in the pair line-ups of DRAMATIC, R.DRAMATIC (its O / X versions too: the same mode), Free Battle's
+   DRAMATIC and R.DRAMATIC and the World Tour matches laid out the same way, the rows go by the people
+   on screen: 1P the first fighter on the 1P side, 2P the first on the 2P side, 3P the pair's second.
+   (VARIABLE, Survival, the team modes and the 1-on-1 fights keep slot k.) The game's slots, line-ups and
+   KO rules are untouched; the layout (BATTLE + 56) says where the fighters stand (round_setup.c):
+     1: slot 0 alone on the 1P side against the pair, slots 2 (first) and 3, on the 2P side
+     2: the pair, slots 2 (first) and 3, on the 1P side against slot 1 alone on the 2P side
+     3: slots 0 and 1 together against slot 2 alone; the side leader word (BATTLE + 136) says which
+        side slot 2 stands on, and the pair's first is the other side's leader, slot 0 or slot 1. */
+#define BATTLE        0x092E1228u
+#define B_KIND_FREE   159                   /* s8: Free Battle's kind (4 DRAMATIC, 5 R.DRAMATIC) */
+#define B_LAYOUT      56                    /* s16 */
+#define B_LEADERS     136                   /* two words: the 1P side's and the 2P side's leader */
+#define MODE_DRAMATIC   8
+#define MODE_R_DRAMATIC 17
+#define MODE_FREE       16
+static int pair_lineup_mode(int mode) {
+    if (mode == MODE_DRAMATIC || mode == MODE_R_DRAMATIC || mode == MODE_WORLD_TOUR) return 1;
+    int kind = (int8_t)RB(BATTLE + B_KIND_FREE);
+    return mode == MODE_FREE && (kind == 4 || kind == 5);
+}
+static int row_slot(int k, int mode) {
+    if (!pair_lineup_mode(mode)) return k;
+    switch ((int16_t)RH(BATTLE + B_LAYOUT)) {
+    case 1: { static const int8_t s[3] = { 0, 2, 3 }; return s[k]; }
+    case 2: { static const int8_t s[3] = { 2, 1, 3 }; return s[k]; }
+    case 3:
+        if (RW(BATTLE + B_LEADERS) == FIGHTER(2)) { static const int8_t s[3] = { 2, 1, 0 }; return s[k]; }
+        else { static const int8_t s[3] = { 0, 2, 1 }; return s[k]; }
+    default: return k;
+    }
+}
+
 /* object/hud.c: whether side SIDE's guard gauge is off (GUARD OFF on that fighter slot, where the cheats
    act: not in the network battles) */
 int hud_guard_off(int side) {
@@ -258,7 +292,10 @@ void cheats_unlocks_frame(int ready) {
     int mode = (int8_t)RB(GAME + G_MODE);
     if (mode == MODE_NETWORK_BATTLE || mode == MODE_NETWORK) return;
     if ((int16_t)RH(GAME + 2) == 2 && (int16_t)RH(GAME + 6) == 3)
-        for (int k = 0; k < 3; k++) if (RB(FIGHTER(k)) == 1) fighter(FIGHTER(k), k);
+        for (int k = 0; k < 3; k++) {
+            int slot = row_slot(k, mode);
+            if (RB(FIGHTER(slot)) == 1) fighter(FIGHTER(slot), k);
+        }
     for (uint32_t n = 0; n < 2; n++) {
         uint32_t e = ENTRIES + ENTRY_SIZE * n;
         if (mode == MODE_WORLD_TOUR && RB(e) == 1) entry_max(e, rt_cheat_wt, 1);

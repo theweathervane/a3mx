@@ -71,8 +71,12 @@ OFF always goes back to what you really earned. All ON by default.
 
 (The first four are one flag in the game's save; the game is told to bar the ones that are OFF.)
 
-**Pages 2/5 and 3/5, the fighters.** 1P, 2P and 3P are the fighter slots, whoever plays them: in Arcade
-2P is the computer's fighter, in Dramatic Battle 3P is the boss. 4P is shown greyed out (solid grey; lighter
+**Pages 2/5 and 3/5, the fighters.** 1P and 2P are the fighters on the 1P and 2P sides, whoever plays them
+(in Arcade 2P is the computer's fighter). In the fights of two against one (DRAMATIC, R.DRAMATIC and its
+other versions, Free Battle's DRAMATIC and R.DRAMATIC, and World Tour's matches laid out the same way) 1P
+and 2P are the first fighter on each side and 3P is the pair's second: 1P against a computer pair, 2P is
+the pair's first fighter and 3P its partner; in Dramatic Battle 2P is the boss and 3P the partner. Every
+other mode (VARIABLE, Survival, the team modes) keeps the game's fighter slots: 1P, 2P, 3P in order. 4P is shown greyed out (solid grey; lighter
 with a red outline under the cursor) and can't be changed: there is no fourth fighter yet. They act while a round is on, in every mode but the network battles, and never in
 the attract mode's demos.
 
@@ -90,6 +94,21 @@ the attract mode's demos.
 | WORLD TOUR X- / A- / V-ISM EXP | NORMAL, MAX | that ISM's experience at its most and its level at 32 (MASTER) |
 | EDIT MODE EXP | NORMAL, MAX | the character EDIT MODE is making: experience at its most and Lv 32 (its STATUS is still EDIT MODE's, set with its points) |
 | EDIT MODE X- / A- / V-ISM EXP | NORMAL, MAX | that ISM's experience and Lv 32 (MASTER), for the character being made |
+
+## GAME OPTION: PLAYER SIDE (page 2/2)
+
+The side a single player fights from, 1P or 2P (`player_side` in a3mx.cfg). Its description says it
+(FIGHT FROM THE 1P OR 2P SIDE.) and, on the second line, which numbers the EX. FIGHTERS cheat rows give
+the fighters for that value. In the fights of two against one (DRAMATIC, R.DRAMATIC, Free Battle's
+DRAMATIC and R.DRAMATIC, World Tour's pair matches) those rows follow the side
+([the fighter rows](#cheats-and-unlocks-ex-setting-pages-15---45)):
+
+- **1P SIDE**: you are 1P, the other side's first fighter 2P, the pair's second 3P (Dramatic: 1P + 3P
+  vs 2P; R.Dramatic: 1P vs 2P + 3P). Description: CHEATS: YOU 1P, CPU 2P, PAIR 3P.
+- **2P SIDE**: you are 2P, the other side's first fighter 1P, the pair's second 3P (Dramatic: 1P vs
+  2P + 3P; R.Dramatic: 1P + 3P vs 2P). Description: CHEATS: YOU 2P, CPU 1P, PAIR 3P.
+
+(ITALIANO: COMBATTI DAL LATO 1P O 2P. / TRUCCHI: TU 1P, CPU 2P, SOCIO 3P, and TU 2P, CPU 1P for 2P SIDE.)
 
 ## Mode by mode
 

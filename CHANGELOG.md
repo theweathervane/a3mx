@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.295.6
+### For players
+- **EX. FIGHTERS: the 1P / 2P / 3P rows (HEALTH, GUARD, SUPER) go by the fighters on screen in the fights of two against one**: DRAMATIC, R.DRAMATIC (its other versions too), Free Battle's DRAMATIC and R.DRAMATIC, and World Tour's matches laid out the same way. 1P and 2P are the first fighter on each side, 3P the pair's second. Playing 1P against a computer pair, 2P is the pair's first fighter and 3P its partner, so 2P and 3P HEALTH NONE make both one-hit knock-outs (before, 2P acted on nobody, as that fighter slot is not in play there). In Dramatic Battle 2P is now the boss and 3P the partner.
+- Every other mode keeps the plain 1P / 2P (/ 3P) as before. Who is in which slot, the line-ups and the knock-out rules are the game's own, unchanged (in World Tour some pairs still lose as soon as the first fighter is down: the original rule). PSP original (extensions off) is unchanged.
+- **GAME OPTION > PLAYER SIDE says which cheat numbers you get**: its description is now FIGHT FROM THE 1P OR 2P SIDE. and, by the value, CHEATS: YOU 1P, CPU 2P, PAIR 3P. (1P SIDE) or CHEATS: YOU 2P, CPU 1P, PAIR 3P. (2P SIDE). ITALIANO: COMBATTI DAL LATO 1P O 2P. and TRUCCHI: TU 1P, CPU 2P, SOCIO 3P / TRUCCHI: TU 2P, CPU 1P, SOCIO 3P. docs/PLAYERS.md has a PLAYER SIDE entry with the line-ups.
+
+### Technical
+- src/extensions/cheats_unlocks.c: row_slot (k, mode): the fighter slot a row acts on. Slot k, except in the pair line-ups (modes 8, 17, World Tour 3, and Free Battle 16 with kind BATTLE + 159 4 or 5), by the layout BATTLE + 56 (round_setup.c): 1 -> slots 0, 2, 3; 2 -> 2, 1, 3; 3 -> 0, 2, 1, or 2, 1, 0 when the 1P side's leader (BATTLE + 136) is slot 2. Only the lookup in cheats_unlocks_frame changes; hud_guard_off already goes by HUD side, which now matches the 1P / 2P rows in these modes.
+- src/extensions/gameoption.c: PLAYER SIDE's description: line 1 in `what`, line 2 from `side_cheats` by the value (SYS + 511: 0 1P, 1 2P), chosen in gameoption_text. assets/translations/italiano.txt: the three new lines (the old the_side_a_single_player / fights_from_1p_or_2p removed).
+- docs/PLAYERS.md: the fighter rows' paragraph; a new GAME OPTION: PLAYER SIDE section.
+
 ## 0.295.5
 ### For players
 - **World Tour's ISM PLUS gain screen is translated:** YOU GOT, KEEP IT (TENERLO?), ARE YOU SURE? (SEI SICURO?) and their YES / NO (SI / NO) in ITALIANO, and the ISM PLUS's description beside it uses our Italian descriptions, fitted to that box as on EDIT MODE.

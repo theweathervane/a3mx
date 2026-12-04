@@ -61,11 +61,15 @@ static const char *const what[G_ROWS][2] = {
     { "THE GAME SPEED. FREE - CHOSEN", "AFTER SELECT. TURBO 1 - 7 FIXED." },
     { "THE SUPER COMBO GAUGE AT THE", "START OF A FIGHT: 0 OR MAX." },
     { "ON - CHOOSE NORMAL, CLASSIC,", "SAIKYO OR MAZI AFTER SELECT." },
-    { "THE SIDE A SINGLE PLAYER", "FIGHTS FROM: 1P OR 2P." },
+    { "FIGHT FROM THE 1P OR 2P SIDE.", "" },    /* line 2 by the value: side_cheats */
     { "THE MUSIC VOLUME, 0 TO 15.", "" },
     { "THE SOUND EFFECTS VOLUME,", "0 TO 15." },
     { "EVERY GAME OPTION, ON BOTH", "PAGES, BACK TO ITS DEFAULT." },
     { "BACK TO OPTION MODE.", "" } };
+
+/* PLAYER SIDE's second line, by its value (SYS + 511: 0 1P, 1 2P): which fighter EX. FIGHTERS' 1P / 2P /
+   3P rows act on in the fights of two against one (cheats_unlocks.c, row_slot) */
+static const char *const side_cheats[2] = { "CHEATS: YOU 1P, CPU 2P, PAIR 3P.", "CHEATS: YOU 2P, CPU 1P, PAIR 3P." };
 
 static int page;                            /* the page shown, 0 or 1 */
 
@@ -156,7 +160,8 @@ int gameoption_text(Cpu *c, uint32_t a0, int after) {
     MenuRow mr[8];
     for (int i = 0; i < n; i++) mr[i] = all[page_rows[page][i]];
     menu_rows(c, mr, n, pos_of(page, r), MENU_VALUE_X);
-    menu_description(c, what[r][0], what[r][1][0] ? what[r][1] : NULL);
+    const char *line2 = r == G_SIDE ? side_cheats[RB(SYS + 511) & 1] : what[r][1];
+    menu_description(c, what[r][0], line2[0] ? line2 : NULL);
     menu_page(c, page, PAGES);
     if (shown()) exsetting_other_arrows(c, menu_row_y(0, n), 0, -1, -1);
     return 1;
