@@ -368,7 +368,7 @@ void f_08831924(Cpu *c);
 /* (pick, -, fighter, list): the list's index (+1) one up and the fighter's +338, +386, +376 and +439
  * from the entry bytes 3, 6, 9 and 12 past it, +420, +114 and +112 = 0x90; with +441 clear +422 its
  * +366, else +366 and +422 = 0x90 when the pick's +119 or +137 is set (+366 cleared alone with +313 set,
- * both cleared otherwise); then +357 cleared and 0x08831924 (0x20 frame). */
+ * both cleared otherwise); then +357 cleared and 0x08831924. */
 SFA_FUNC(08827668, next_pick_setup_1924) {
     ARG(1) = ARG(3);
     ARG(3) = (uint32_t)S8(ARG(1) + 1) + 1;

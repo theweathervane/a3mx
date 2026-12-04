@@ -425,7 +425,7 @@ void f_0881F1FC(Cpu *c);
 void f_08823074(Cpu *c);
 
 /* A new object from 0x08823074, when there is one: +8 the word at 0x08A0D888, +12 = 0x08A0D894, +16
- * = 0x092EEA00, +20 = 0x0881EEF4, then 0x0881F1FC on it (0x20 frame). */
+ * = 0x092EEA00, +20 = 0x0881EEF4, then 0x0881F1FC on it. */
 SFA_FUNC(088207C4, new_obj_f1fc) {
     run_at(c, f_08823074, 0x088207D4u);
     ARG(0) = RESULT;

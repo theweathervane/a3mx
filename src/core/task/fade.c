@@ -136,7 +136,7 @@ SFA_FUNC(08804E68, frame_fade_apply) {
 void f_088054C8(Cpu *c);
 
 /* Unless the byte at 0x08E7596D is set, it becomes -1 and task 3 starts at `routine` (0x088054C8)
-   (0x20 frame). Two routines. */
+. Two routines. */
 static void start_task_3_once(Cpu *c, gaddr routine, uint32_t back) {
     ARG(0) = 0x08E75910u;
     ARG(1) = (uint32_t)S8(0x08E75910u + 93);

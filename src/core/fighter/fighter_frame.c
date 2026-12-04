@@ -1129,7 +1129,7 @@ SFA_FUNC(08859A28, lower_partner_366) {
 
 
 
-/* The end of a check (fighter in a0, n in a1, no frame): for n below 4 and bit 1 of its +337 clear, the
+/* The end of a check (fighter in a0, n in a1): for n below 4 and bit 1 of its +337 clear, the
  * least +252 kept at +366 of the record at 0x092E3EA0 (0x092E4338 when +337 is clear). */
 SFA_FUNC(08859A14, tail_least_252_366) {
     ARG(1) = (int32_t)ARG(1) < 4;

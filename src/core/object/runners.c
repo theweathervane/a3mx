@@ -128,7 +128,7 @@ void f_0881E8B0(Cpu *c);
 void f_0881EBCC(Cpu *c);
 
 /* (n): 0x0881EBCC on (record, the records at 0x092E47D0 and 0x092E4C68, n) for the record at
-   0x092E3EA0 (or 0x092E4338) (0x20 frame). */
+   0x092E3EA0 (or 0x092E4338). */
 static void ebcc_with(Cpu *c, gaddr first, uint32_t back) {
     ARG(3) = ARG(0);
     ARG(0) = first; ARG(1) = 0x092E47D0u;
@@ -137,7 +137,7 @@ static void ebcc_with(Cpu *c, gaddr first, uint32_t back) {
 }
 
 /* (a, b): 0x0881E8B0 on (record, the records at 0x092E47D0 and 0x092E4C68, a, b) for the record at
-   0x092E3EA0 (or 0x092E4338) (0x30 frame). */
+   0x092E3EA0 (or 0x092E4338). */
 static void e8b0_with(Cpu *c, gaddr first, uint32_t back) {
     ARG(4) = ARG(1); ARG(3) = ARG(0);
     ARG(0) = first; ARG(1) = 0x092E47D0u;

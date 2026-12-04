@@ -1809,7 +1809,7 @@ SFA_FUNC(0889B388, tail_6_up_then_9b3b4) {
     c->r[29] += 0x20;
 }
 
-/* (obj): swapped as 088B07E8 (+96 with +74, +100 with +28), then 0x088215C4 (0x20 frame). */
+/* (obj): swapped as 088B07E8 (+96 with +74, +100 with +28), then 0x088215C4. */
 SFA_FUNC(088A8D8C, obj_swap_then_215c4) {
     gaddr o = ARG(0);
     ARG(1) = *W(o + 96);
@@ -1826,7 +1826,7 @@ SFA_FUNC(088A8D8C, obj_swap_then_215c4) {
 
 
 /* (obj): the byte at 0x08B02748 set to 1, then the handler its +3 picks from the table at 0x08A2BE68
-   (0x20 frame). */
+. */
 SFA_FUNC(088A89E4, mark_2748_then_step_be68) {
     ARG(1) = 1;
     *B(0x08B02748u) = 1;
@@ -1839,7 +1839,7 @@ SFA_FUNC(088A89E4, mark_2748_then_step_be68) {
 
 void f_088215C4(Cpu *c);
 
-/* (obj): 0x088215C4 on it, then its step one up unless the half-word at 0x08E75910 is 1 (0x20 frame). */
+/* (obj): 0x088215C4 on it, then its step one up unless the half-word at 0x08E75910 is 1. */
 static void c4_then_step_unless_5910(Cpu *c, uint32_t back) { uint32_t s0;
     s0 = ARG(0);
     run_at(c, f_088215C4, back);
@@ -1877,7 +1877,7 @@ SFA_FUNC(088A8E0C, place_by_3_and_2748) {
 }
 
 /* (obj): the handler the table at 0x08A2BEC4 holds for its +5, called; then its step (+4) one up unless
- * the half-word at 0x08E75910 is 1 (0x20 frame). */
+ * the half-word at 0x08E75910 is 1. */
 SFA_FUNC(088A8CCC, step_5_bec4_next_by_5910) {
     gaddr o = ARG(0);
     ARG(0) = *B(o + 5);
@@ -2048,7 +2048,7 @@ SFA_FUNC(088966E8, round_setup_tail_304c) {
 }
 
 /* (obj): +26 = 1 (3 when the first half is zero) and 0x0882196C (obj, the script at 0x08A2BE28 for the
- * second half) of the pair at 0x08A2BF14 for its +3 * 4 + the byte at 0x08B02748 * 2 (0x20 frame). */
+ * second half) of the pair at 0x08A2BF14 for its +3 * 4 + the byte at 0x08B02748 * 2. */
 SFA_FUNC(088A8E64, script_by_3_2748_bf14) {
     ARG(1) = *B(ARG(0) + 3) & 0xFF;
     ARG(1) = (uint32_t)((int32_t)(ARG(1) << 16) >> 16);
@@ -2124,7 +2124,7 @@ void f_088A8540(Cpu *c);
 void f_088A8D8C(Cpu *c);
 void f_088A8DC4(Cpu *c);
 
-/* Two steps on the same object (s0 kept at +16, ra at +20, 0x20 frame). */
+/* Two steps on the same object. */
 static void two_steps(Cpu *c, void (*f1)(Cpu *), uint32_t b1, void (*f2)(Cpu *), uint32_t b2) { uint32_t s0;
     s0 = ARG(0);
     run_at(c, f1, b1);
@@ -2294,7 +2294,7 @@ void f_088231C8(Cpu *c);
 /* (t): one kind of select screen display task: while the game's +196 bit 0x80 holds, its timer
  * (+82) runs by 0x80 up to 2560 and wraps, and its step (+4) handler from the 0x08A2BC40 table
  * runs (a0 the task, a1 its +92); otherwise the task ends (0x088231C8). selectscreen.c keeps
- * each player on its own side in Dramatic Battle. A 0x20 frame keeping ra. */
+ * each player on its own side in Dramatic Battle. */
 SFA_FUNC_WRAPPED(088A8404, select_display_task, selectscreen_own_side) {
     uint32_t t = ARG(0);
     ARG(1) = (uint32_t)S8(0x08E759D4u) & 0x80;

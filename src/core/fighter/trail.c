@@ -138,7 +138,7 @@ void f_0882D794(Cpu *c);
 void f_0882D82C(Cpu *c);
 void f_0882D8C4(Cpu *c);
 
-/* The three lists at 0x09523CA8, +0x480 and +0x900 each set up by its own routine (0x20 frame, s0
+/* The three lists at 0x09523CA8, +0x480 and +0x900 each set up by its own routine (s0
    the first). */
 SFA_FUNC(0882D684, lists_3ca8_reset) {
     ARG(0) = 0x09520000u;

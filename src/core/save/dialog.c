@@ -364,7 +364,7 @@ SFA_FUNC(08818B20, tail_set_2_and_13_frame20) {
     c->r[29] += 0x20;
 }
 
-/* The end of a routine with s0..s5 kept (0x30 frame): 0x08816FBC on (3, s1's +6), then 0xFFFFFF41
+/* The end of a routine with s0..s5 kept: 0x08816FBC on (3, s1's +6), then 0xFFFFFF41
    (an error number) returned. */
 SFA_FUNC(088170A8, tail_6fbc_error) {
     ARG(1) = (uint32_t)S8(c->r[17] + 6);
@@ -476,7 +476,7 @@ SFA_FUNC(08818368, by_7_or_buttons_8180) {
 void f_0887C4CC(Cpu *c);
 
 /* (obj): when any of the buttons 0x8180 in the word at 0x08B014D8 is down: step (+4) 0x13 becomes 0x35;
- * any other step, 0x0887C4CC (0, 0x2F, 0xC0), +2 = 5, +9 = 1 and step 1 (0x20 frame). */
+ * any other step, 0x0887C4CC (0, 0x2F, 0xC0), +2 = 5, +9 = 1 and step 1. */
 SFA_FUNC(088188A8, by_buttons_8180_step_88a8) {
     gaddr o = ARG(0);
     ARG(1) = *W(0x08B014D8u);
@@ -512,7 +512,7 @@ void f_088D2B54(Cpu *c);
 
 /* (rec): +2 = 1, +4 = 0x4F, +3 cleared, then 0x0880A39C, 0x08822934, 0x08823304, 0x088D2B54, new
  * objects 0x08822EAC (0x99, 12) and (0x99, 13), 0x08823338 (0x18, k) for k 0..2 and 0x08823338 (6,
- * 0x10) and (6, 0x19) (s0 kept, 0x20 frame). */
+ * 0x10) and (6, 0x19). */
 SFA_FUNC(0881817C, start_scene_objects) {
     gaddr o;
     ARG(1) = 1;
@@ -549,7 +549,7 @@ void f_088D2B54(Cpu *c);
 
 /* (rec): 0x0880A39C, 0x08822934, 0x08823304, 0x088D2B54, new objects 0x08822EAC (0x99, 12) and (0x99,
  * 13), 0x08823338 (0x18, 0), (0x18, 1) and (6, k) for k 0x10, 0x19, 0x11..0x14, then +2 = 2, +4 = 0x34
- * and +9 = -1 (s0 kept, 0x20 frame). */
+ * and +9 = -1. */
 SFA_FUNC(088187DC, start_scene_objects_b) {
     gaddr s0 = ARG(0);
     run_at(c, f_0880A39C, 0x088187F0u);
@@ -580,7 +580,7 @@ void f_0887C4CC(Cpu *c);
 /* (menu): the three-line choice (+1) moved by the pad word 0x08B014D8 (bit 8 up, bit 4 down, wrapped
  * 0..2; sound 0x38), bit 0x100 cancels (sound 0x2F, +0 4), 0x8080 confirms (sound 0x39, +0 the choice
  * + 2, 0x0881781C); then the three texts 0x089FE080 / 0x089FE088 / 0x089FE090 at (0x98, 0x68 / 0x88 /
- * 0xA8) lit from the choice's row of 0x08A077E4 (s0, s1 and ra kept at +32, 0x30 frame). */
+ * 0xA8) lit from the choice's row of 0x08A077E4. */
 SFA_FUNC(0881753C, three_choice_menu) {
     gaddr s1 = 0x08B00000u;
     ARG(1) = *W(s1 + 5336);
@@ -1403,16 +1403,17 @@ void f_08816FC4(Cpu *c);
 
 /* Starts the loader (0x08816AC8) and waits a frame at a time until 0x08816FC4 answers. */
 SFA_FUNC(08818B5C, load_start_wait) {
-    gaddr s0 = get_s(c, 0);
     frame_alloc(c, 0x20);
     frame_keep_s(c, 16, 0);
     frame_keep_ra(c, 20);
     call(c, f_08816AC8, 0x08818B70u);
+    gaddr s0 = set_s(c, 0, 0xFFFFFFFFu);   /* waits while the answer is -1 (0x08818B70): not the caller's s0 */
     for (;;) {
         call(c, f_08816FC4, 0x08818B7Cu);
         if (RESULT != s0) break;
         ARG(0) = 1; call(c, f_088054F0, 0x08818B8Cu);
     }
+    frame_take_s(c, 16, 0);
     frame_take_ra(c, 20);
     frame_free(c, 0x20);
 }

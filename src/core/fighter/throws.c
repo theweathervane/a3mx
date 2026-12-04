@@ -265,7 +265,7 @@ void f_088D3960(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 /* (fighter): 0x088D3EC0, 0x08862004 and 0x088D35D0; when that answers 1, +73 cleared, +7 one up,
- * 0x088616EC (fighter, k), 0x088D2DBC, 0x088D36D0 and 0x088D3960 (fighter, 0, 0) (0x20 frame). Three
+ * 0x088616EC (fighter, k), 0x088D2DBC, 0x088D36D0 and 0x088D3960 (fighter, 0, 0). Three
  * copies. */
 static void d35d0_1_up_landing_at(Cpu *c, uint32_t k, uint32_t b1, uint32_t b2, uint32_t b3, uint32_t b4, uint32_t b5, uint32_t b6, uint32_t b7) { uint32_t s0;
     s0 = ARG(0);
@@ -295,7 +295,7 @@ void f_088D34F4(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 /* (fighter): 0x088D3EC0 and 0x088D31AC; then unless its +77 is set, +7 = 1, 0x088D34F4 (fighter, 4), +82
- * = 60, +96 = 0x80000 its way (+11), +104 = 0 and 0x088D2DB4 (0x20 frame). */
+ * = 60, +96 = 0x80000 its way (+11), +104 = 0 and 0x088D2DB4. */
 SFA_FUNC(089BA9D8, f3ec0_31ac_unless_77_34f4) {
     gaddr o = ARG(0);
     run_at(c, f_088D3EC0, 0x089BA9ECu);
@@ -327,8 +327,7 @@ void f_0886DEC8(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 /* (fighter): 0x088D3EC0; then unless its +76 is set, +7 one up, in the air (+73 = 1), its speeds set
- * (+96 0x30000 its way, +11; +104 0, +100 0x40000, +108 -0x6000) and 0x0886DDCC; else 0x0886DEC8 (s0
- * kept, 0x20 frame). */
+ * (+96 0x30000 its way, +11; +104 0, +100 0x40000, +108 -0x6000) and 0x0886DDCC; else 0x0886DEC8. */
 SFA_FUNC(089BA764, f3ec0_unless_76_leap_ddcc) {
     gaddr o = ARG(0);
     run_at(c, f_088D3EC0, 0x089BA778u);
@@ -370,7 +369,7 @@ void f_088D3EC0(Cpu *c);
 /* (fighter): 0x088D3EC0, 0x08862004 and 0x088D35D0; when that answers 1, +73 cleared, +7 one up,
  * 0x088D36D0, 0x088D2DBC, 0x088616EC (fighter, 0x11), 0x0886DDCC, 0x088D3960 (fighter, 0, 0),
  * 0x088D3968 (fighter, -0x2E, 0), 0x088D2D54, 0x088D2D74 (owner +92) and 0x0886B68C (fighter, 0x29);
- * then 0x0886DDCC (s0, s1 kept, 0x20 frame). */
+ * then 0x0886DDCC. */
 SFA_FUNC(089BA7F0, f35d0_land_36d0_16ec_11_b68c_29) {
     gaddr s1;
     gaddr s0;
@@ -405,8 +404,7 @@ void f_088D3EC0(Cpu *c);
 
 /* (fighter): 0x088D3EC0; when its +77 is set, +77 cleared, 0x0886B144 (fighter, 0x53) and +262 cleared;
  * then with +76 set, +7 one up, in the air (+73 = 1) and its speeds set (+96 0x30000, the other way when
- * it faces right (+11), +104 0, +100 0x40000, +108 -0x6000), else 0x0886DB2C; then 0x0886DDCC (s0 kept,
- * 0x20 frame). */
+ * it faces right (+11), +104 0, +100 0x40000, +108 -0x6000), else 0x0886DB2C; then 0x0886DDCC. */
 SFA_FUNC(089BA8B4, d3ec0_by_76_leap_or_db2c_ddcc) {
     uint32_t s0;
     s0 = ARG(0); run_at(c, f_088D3EC0, 0x089BA8C8u);
@@ -456,7 +454,7 @@ void f_088D4144(Cpu *c);
 /* (fighter): 0x088D3EC0, 0x08862004 and 0x088D35D0; at 1 +7 = 0xD, +73 cleared, 0x088D36D0, 0x088D2DBC,
  * 0x088D3960 (fighter, 0, 0) and 0x088616EC (fighter, 0xF); then at +123 = 1 a target from 0x088D4144
  * with its +135 clear becomes its opponent (+92) and +7 = 9, 0x088616EC (fighter, 0x10), 0x0886AAE8
- * (fighter, it, +224 + 0x520) and 0x0886DEC8; else +123 cleared (s0, s1 kept, 0x20 frame). */
+ * (fighter, it, +224 + 0x520) and 0x0886DEC8; else +123 cleared. */
 SFA_FUNC(089BA41C, d3ec0_2004_35d0_target_4144) {
     gaddr s1;
     gaddr s0;

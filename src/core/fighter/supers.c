@@ -531,7 +531,7 @@ SFA_FUNC(0899B69C, fighter_ready_536_48_c) {
 void f_088616EC(Cpu *c);
 
 /* (fighter): steps 1, 0, 7, 0, +236 = 2, +235 = 1, +127 and +696 cleared, facing (+11) from +697, +573
- * = 0x1B, +777 = 1, its owner's (+92) +127 = 0x17, then 0x088616EC (fighter, 2) (0x20 frame). */
+ * = 0x1B, +777 = 1, its owner's (+92) +127 = 0x17, then 0x088616EC (fighter, 2). */
 SFA_FUNC(0892AB20, steps_1_0_7_0_owner_17) {
     ARG(1) = 1;
     *B(ARG(0) + 4) = 1;
@@ -561,8 +561,7 @@ SFA_FUNC(0892AB20, steps_1_0_7_0_owner_17) {
 void f_088616EC(Cpu *c);
 
 /* (fighter): steps 1, 0, 7, 5, +236 and +235 = 1, +194 = 2, facing (+11) from +697, +696 and +127
- * cleared, its owner's (+92) +127 = 0x1B, +573 = 0x1F, +777 = 1, then 0x088616EC (fighter, 1) (0x20
- * frame). */
+ * cleared, its owner's (+92) +127 = 0x1B, +573 = 0x1F, +777 = 1, then 0x088616EC (fighter, 1). */
 SFA_FUNC(08906620, steps_1_0_7_5_owner_1b) {
     ARG(1) = *W(ARG(0) + 92);
     ARG(2) = 1;

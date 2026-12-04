@@ -1939,7 +1939,7 @@ SFA_FUNC(08888B0C, obj_128_up_unless_ff4a) {
     *B(ARG(0) + 128) = (uint8_t)ARG(1);
 }
 
-/* (a0, a1, rec): the handler the table at 0x08A0F99C holds for the rec's +1, called (0x20 frame). */
+/* (a0, a1, rec): the handler the table at 0x08A0F99C holds for the rec's +1, called. */
 SFA_FUNC(08835210, step_by_rec_1_f99c) {
     ARG(4) = 0x08A0F99Cu;
     ARG(3) = *W(0x08A0F99Cu + *B(ARG(2) + 1) * 4u);
@@ -2078,7 +2078,7 @@ SFA_FUNC(088486CC, a6cc_by_rec) {
 }
 
 /* (obj): shown (+1 = 1) at its owner's (+88) place moved by (-0xB0, 9), then 0x0880AEA8 (2, the 32-byte
- * record for its +32 at 0x08ACC480, 0, 7, 1) (0x30 frame). */
+ * record for its +32 at 0x08ACC480, 0, 7, 1). */
 SFA_FUNC(08846AB0, on_owner_aea8_by_32) {
     ARG(1) = *W(ARG(0) + 88);
     ARG(2) = 1;
@@ -2532,7 +2532,7 @@ SFA_FUNC(08845E10, effect_5_at_owner) {
 
 /* (): the round's halves at 0x08E75910 (+0..+22) cleared, the bytes +15 and +81 at 0x092E1228 and +72,
  * +69, +89, +90, +57 of the round cleared, +43 = 1, +41 its +53, both fighters' +424 cleared, then
- * 0x08821F9C (the second fighter) and 0x0882E264 (0) (0x20 frame). */
+ * 0x08821F9C (the second fighter) and 0x0882E264 (0). */
 SFA_FUNC(08848438, round_reset_1f9c_e264) {
     ARG(0) = 0x08E75910u;
     static const uint8_t hs[11] = { 22, 20, 18, 16, 10, 8, 6, 4, 14, 2, 0 };
@@ -2640,7 +2640,7 @@ SFA_FUNC(088461C0, effect_93_by_owner_state) {
     *B(ARG(0) + 93) = 1;
 }
 
-/* The same as 0x08844D18 with +86 = 0x1D, +24 = 5 and +84 from 0x08ACCBB8 + 0x77 (0x30 frame). */
+/* The same as 0x08844D18 with +86 = 0x1D, +24 = 5 and +84 from 0x08ACCBB8 + 0x77. */
 SFA_FUNC(088467B8, effect_palette_by_32_aea8_b) {
     ARG(1) = *B(ARG(0) + 4) + 1u;
     ARG(2) = 1;
@@ -2728,9 +2728,8 @@ typedef struct {
 
 /* (effect): with its side +102 (0x354-byte blocks at 0x09524AF0) nonzero, +136 = 0xB8 when the block's
  * +58 is set, else 0x50; with side 0, 0x088BAC18, +136 halved, then with +58 set +136 0x50 more and kind
- * 7, 7 (+55, +56), else 6, 4 (s0, s1 kept, 0x20 frame). */
+ * 7, 7 (+55, +56), else 6, 4. */
 SFA_FUNC(08845B08, effect_136_by_side_58) {
-    frame_s0_s1_save(c);
     gaddr o, p;
     ARG(1) = (uint32_t)S16(ARG(0) + 102);
     ARG(2) = 0x354;
@@ -2745,10 +2744,9 @@ SFA_FUNC(08845B08, effect_136_by_side_58) {
         int none = ARG(0) == 0;
         ARG(0) = 0x50;
         if (!none) ARG(0) = 0xB8;
-        *B(o + 136) = (uint8_t)ARG(0);
-        tail_s0_s1(c); return;
+        *B(o + 136) = (uint8_t)ARG(0); return;
     }
-    ARG(0) = o; call(c, f_088BAC18, 0x08845B44u);
+    ARG(0) = o; run_at(c, f_088BAC18, 0x08845B44u);
     ARG(0) = (uint32_t)*B(o + 136) >> 1;
     *B(o + 136) = (uint8_t)ARG(0);
     ARG(0) = (uint32_t)S8(p + 58);
@@ -2765,7 +2763,6 @@ SFA_FUNC(08845B08, effect_136_by_side_58) {
         *B(o + 55) = 6;
         *B(o + 56) = 4;
     }
-    tail_s0_s1(c);
 }
 
 
@@ -2813,7 +2810,7 @@ void f_0880AEA8(Cpu *c);
 
 /* (effect): +4 one up, +1 = 1, +148 = 3, +86 = 0x1D, +164, +9, +14 and +11 cleared, +24 = 5, +12 = 1, +13 =
  * 7, placed 0xB0 left of and 9 below its owner (+88), +84 the byte for its +32 at 0x08ACCBB8 + 0x77 and
- * 0x0880AEA8 (2, the 0x20 bytes for +32 at 0x08ACC480, 0, its +78 + 4, 1) (0x30 frame). */
+ * 0x0880AEA8 (2, the 0x20 bytes for +32 at 0x08ACC480, 0, its +78 + 4, 1). */
 SFA_FUNC(088469F0, effect_palette_by_owner_32) {
     ARG(1) = *B(ARG(0) + 4);
     ARG(2) = *W(ARG(0) + 88);
@@ -3499,7 +3496,7 @@ SFA_FUNC(088489A4, menu_confirm_tail) {
  * (+27, wrapping 0..7, +48 / +118 of the mode, +22 of 0x092E1228 from 0x08A13824), line 0 the +20
  * flag, line 1 the +45 setting (wrapping by 8), each with sound 0x38; then 0x08848654 (0x08A13690, 7)
  * and the four values drawn (0x08A137CC / 0x08A137D4 / 0x08A137F4 / 0x08A13804 by +20, +45, +46, +27)
- * (s0..s2 and ra back from +32, 0x30 frame). */
+ * (s0..s2 and ra back from +32). */
 SFA_FUNC(08849564, options_line_change_tail) {
     ARG(1) = 3;
     if (c->r[18] == ARG(1)) {

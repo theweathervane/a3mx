@@ -94,7 +94,7 @@ void f_088616EC(Cpu *c);
 void f_08861848(Cpu *c);
 void f_0886B144(Cpu *c);
 
-/* (fighter): its +7 = step, then f1 (fighter, arg) and f2 (fighter) (0x20 frame, s0 the fighter). */
+/* (fighter): its +7 = step, then f1 (fighter, arg) and f2 (fighter). */
 static void set_step_then_two(Cpu *c, uint32_t step, GuestFn f1, uint32_t arg, GuestFn f2, uint32_t back) { uint32_t s0;
     s0 = ARG(0);
     ARG(0) = step;
@@ -131,8 +131,7 @@ SFA_FUNC(0890496C, step_5_b144_93_then_61848) { set_step_then_two(c, 5, f_0886B1
 void f_08861848(Cpu *c);
 void f_0886B144(Cpu *c);
 
-/* (fighter): with its +77 set, +7 = step and 0x0886B144 (fighter, n); then 0x08861848 (0x20 frame,
-   s0). Two copies. */
+/* (fighter): with its +77 set, +7 = step and 0x0886B144 (fighter, n); then 0x08861848. Two copies. */
 static void if_77_step_b144_then_go(Cpu *c, uint32_t step, uint32_t n, uint32_t back) { uint32_t s0;
     ARG(1) = (uint32_t)S8(ARG(0) + 77);
     s0 = ARG(0);
@@ -155,18 +154,17 @@ void f_08864888(Cpu *c);
 void f_089049E4(Cpu *c);
 
 /* (fighter): 0x08864888 when 0x089049E4 answers below zero and it is on or below its floor (+132 not
- * below y +22); else 0x08861848 (0x20 frame). */
+ * below y +22); else 0x08861848. */
 SFA_FUNC(0890490C, f49e4_then_4888) {
-    gaddr o = frame_x_in(c);
-    call(c, f_089049E4, 0x08904920u);
+    gaddr o = ARG(0);
+    run_at(c, f_089049E4, 0x08904920u);
     if ((int32_t)RESULT < 0) {
         ARG(0) = (uint32_t)S16(o + 132);
         ARG(1) = (uint32_t)S16(o + 22);
         ARG(0) = (int32_t)ARG(0) < (int32_t)ARG(1);
-        if (ARG(0) == 0) { ARG(0) = o; call(c, f_08864888, 0x08904944u); frame_s0_out(c); return; }
+        if (ARG(0) == 0) { ARG(0) = o; run_at(c, f_08864888, 0x08904944u); return; }
     }
-    ARG(0) = o; call(c, f_08861848, 0x0890495Cu);
-    frame_s0_out(c);
+    ARG(0) = o; run_at(c, f_08861848, 0x0890495Cu);
 }
 
 
@@ -176,7 +174,7 @@ void f_08861848(Cpu *c);
 void f_0886469C(Cpu *c);
 
 /* (fighter): at +7 = 0, +262 and +7 = 1, its count at +254 one down unless +80 is set, and 0x088616EC
- * (fighter, 8); else 0x0886469C when bit 7 of its +75 is set, or 0x08861848 (0x20 frame). */
+ * (fighter, 8); else 0x0886469C when bit 7 of its +75 is set, or 0x08861848. */
 SFA_FUNC(089042B8, start_count_254_or_by_75) {
     ARG(1) = *B(ARG(0) + 7);
     int started = ARG(1) != 0;
@@ -206,7 +204,7 @@ void f_089049E4(Cpu *c);
 
 /* (fighter): 0x089049E4; when it answers below zero and the fighter is down to its floor (+132), step 4,
  * 0x0887C614, it stands on the floor, +73 cleared and 0x088616EC (fighter, 5); otherwise, when its +77
- * is set, step 3 and 0x0886B144 (fighter, 0x92), and 0x08861848 (s0 kept, 0x20 frame). */
+ * is set, step 3 and 0x0886B144 (fighter, 0x92), and 0x08861848. */
 SFA_FUNC(08904870, f49e4_land_16ec_5_or_b144_92) {
     gaddr o = ARG(0);
     run_at(c, f_089049E4, 0x08904884u);
@@ -248,7 +246,7 @@ void f_0886A6D4(Cpu *c);
 
 /* Two copies: the fighter (a0): until bit 7 of +75 is set 0x08861848; then +7 = 2 and with 0x0886A6D4 (fighter, 0x91)
  * failing +7 = 3 and the move 1; else it turns (+11) when +373 is set and it is left of the layer
- * 0x092E88A0's x + 0xC0 (from facing right), or by bit 0 of +754, and the move 3 (s0 kept, 0x20 frame). */
+ * 0x092E88A0's x + 0xC0 (from facing right), or by bit 0 of +754, and the move 3. */
 static void special_91_turn_754_at(Cpu *c, const uint32_t *b) { uint32_t s0;
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
     s0 = ARG(0);
@@ -296,7 +294,7 @@ void f_089049E4(Cpu *c);
 /* (fighter): +7 = 1 and the special 0x0886AE04 (fighter, 0x92): holding, it turns (+11) when +373 is set
  * and it is left of the layer 0x092E88A0's x + 0xC0 (from facing right), or by bit 0 of +754, +82 = 0xC
  * and the move 4; else falling onto the floor +132 (0x089049E4 negative) 0x08864888, and otherwise +7 two
- * up and the move 2 (s0 kept, 0x20 frame). */
+ * up and the move 2. */
 SFA_FUNC(08904744, special_92_turn_4) {
     gaddr o = ARG(0);
     *B(o + 7) = 1;

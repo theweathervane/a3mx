@@ -1340,7 +1340,7 @@ SFA_FUNC(088D8838, tail_44_50_46_count) {
 void f_088DD124(Cpu *c);
 
 /* (k): v0 = the 24-byte entry at 0x095239BE for the larger (k set) or smaller of 0x088DD124's answer
- * and the word at 0x0952398C (s0, s1 kept, 0x10 frame). */
+ * and the word at 0x0952398C. */
 SFA_FUNC(088E516C, entry_by_dd124_or_398c) {
     gaddr s1;
     gaddr s0;

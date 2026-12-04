@@ -352,7 +352,7 @@ void f_08821368(Cpu *c);
 /* (-, object, player, out): a 5-byte score record: +1 a roll & 31 of the object's (+20) 32-byte row of
  * 0x08A0EF60, +0 that plus the 0x08A0F020 bonus for its 0x08A0F124 row + +9, +5 3 (or the player's
  * +248 without +13), +1 then from 0x08A0F13F by +5 & 15, +2 from 0x08A0F14F by the player's +357 (up to
- * 15), and the sum of +0..+2 into +3 (high) and +4 (low) (s0..s3 and ra kept at +0, 0x20 frame). */
+ * 15), and the sum of +0..+2 into +3 (high) and +4 (low). */
 SFA_FUNC(0882BD74, score_record) {
     gaddr s3;
     gaddr s2;

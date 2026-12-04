@@ -544,7 +544,7 @@ SFA_FUNC(0885BA48, idle_checks_3b40_1d5c) {
 /* (fighter): with +373 set 0x08864740 once bit 7 of +75 is set, else +11 = +697 and 0x08861848;
  * otherwise the first of these checks that holds runs its action: 0x08863B40 → 0x08863D4C, 0x088639C0 →
  * 0x088639CC, 0x08861E94 → 0x08861EDC, 0x08862484 → +7 = 2, +696 = 1, +11 = +697 and 0x0886163C (fighter,
- * 0x19), 0x08861D5C → 0x08861D78; failing all the same as with +373 set (s0 kept, 0x20 frame). */
+ * 0x19), 0x08861D5C → 0x08861D78; failing all the same as with +373 set. */
 SFA_FUNC(0885BD70, idle_air_checks_3b40_1d5c) {
     ARG(1) = (uint32_t)S8(ARG(0) + 373);
     gaddr s0 = ARG(0);

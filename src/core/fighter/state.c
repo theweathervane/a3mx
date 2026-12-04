@@ -2161,7 +2161,7 @@ void f_08877F44(Cpu *c);
 void f_0887A10C(Cpu *c);
 void f_0887BBC8(Cpu *c);
 
-/* (fighter): its +7 one up, +82 = time and +1 = 1, then f on (fighter, arg) (0x20 frame); `a2` is
+/* (fighter): its +7 one up, +82 = time and +1 = 1, then f on (fighter, arg); `a2` is
    what the original leaves in a2 for the call (the time, or the 1). */
 static void step_up_timed_then(Cpu *c, uint32_t time, uint32_t a2, GuestFn f, uint32_t arg, uint32_t back) {
     ARG(1) = *B(ARG(0) + 7) + 1u;
@@ -2197,7 +2197,7 @@ SFA_FUNC(08871A10, fighter_set_117_698) {
     *B(f + 698) = 1;
 }
 
-/* (fighter): +123 and +482 cleared, +483 = 5, then 0x08877F44 on it (0x20 frame). */
+/* (fighter): +123 and +482 cleared, +483 = 5, then 0x08877F44 on it. */
 SFA_FUNC(08877E64, fighter_482_483_then_7f44) {
     *B(ARG(0) + 123) = 0;
     ARG(2) = 5;
@@ -2206,7 +2206,7 @@ SFA_FUNC(08877E64, fighter_482_483_then_7f44) {
     run_at(c, f_08877F44, 0x08877E80u);
 }
 
-/* (obj): 0x0887BBC8's answer, or 0 when its owner's (+92) +543 is set (0x20 frame). */
+/* (obj): 0x0887BBC8's answer, or 0 when its owner's (+92) +543 is set. */
 SFA_FUNC(0887BB9C, bbc8_unless_owner_543) {
     ARG(1) = (uint32_t)S8(*W(ARG(0) + 92) + 543);
     RETURN(0);
@@ -2214,7 +2214,7 @@ SFA_FUNC(0887BB9C, bbc8_unless_owner_543) {
 }
 
 /* (fighter, list): +506 takes the list's first half-word (a1 left past it), +482 cleared, +483 = 8,
-   then 0x08877F44 (0x20 frame). */
+   then 0x08877F44. */
 SFA_FUNC(08877C5C, fighter_506_from_list_then_7f44) {
     ARG(2) = (uint32_t)S16(ARG(1));
     *H(ARG(0) + 506) = (uint16_t)ARG(2);
@@ -2231,7 +2231,7 @@ SFA_FUNC(0885F988, step_up_30_then_61724_1b) { step_up_timed_then(c, 0x1E, 0x1E,
 
 SFA_FUNC(0885FC74, step_up_30_then_61724_1a) { step_up_timed_then(c, 0x1E, 1, f_08861724, 0x1A, 0x0885FCA0u); }
 
-/* (fighter, n): unless its owner's (+92) +599 is set, 0x0887A10C (fighter, n) (0x20 frame; n left in
+/* (fighter, n): unless its owner's (+92) +599 is set, 0x0887A10C (fighter, n) (n left in
    v0 and a0). */
 SFA_FUNC(08877F08, a10c_unless_owner_599) {
     ARG(2) = *W(ARG(0) + 92);
@@ -2254,7 +2254,7 @@ void f_08861848(Cpu *c);
 void f_0886469C(Cpu *c);
 
 /* (fighter): its +692 becomes the signed byte the low four bits of 0x08821368's answer pick in
-   `table` (0x10 frame, s0 at +0). Several tables. */
+   `table`. Several tables. */
 static void fighter_692_from_s8(Cpu *c, gaddr table, uint32_t back) { uint32_t s0;
     s0 = ARG(0);
     run_at(c, f_08821368, back);
@@ -2263,7 +2263,7 @@ static void fighter_692_from_s8(Cpu *c, gaddr table, uint32_t back) { uint32_t s
     *B(s0 + 692) = (uint8_t)ARG(0);
 }
 
-/* (fighter): 0x0886469C when the half-word at 0x08E75916 is 2, else 0x08861848 (0x20 frame). */
+/* (fighter): 0x0886469C when the half-word at 0x08E75916 is 2, else 0x08861848. */
 static void by_5916_is_2(Cpu *c, uint32_t back_go, uint32_t back_469c) {
     ARG(2) = *H(0x08E75910u + 6);
     ARG(1) = 2;
@@ -2271,7 +2271,7 @@ static void by_5916_is_2(Cpu *c, uint32_t back_go, uint32_t back_469c) {
     else run_at(c, f_0886469C, back_469c);
 }
 
-/* (fighter): its +82 count one down: 0x0886469C when it reaches zero, else 0x08861848 (0x20 frame). */
+/* (fighter): its +82 count one down: 0x0886469C when it reaches zero, else 0x08861848. */
 static void count_82_469c_or_go(Cpu *c, uint32_t back_go, uint32_t back_469c) {
     ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1u;
     ARG(3) = ARG(2) << 16;
@@ -2315,7 +2315,7 @@ void f_0886163C(Cpu *c);
 void f_08861724(Cpu *c);
 void f_08861848(Cpu *c);
 
-/* (fighter): when bit 7 of its +75 is set, +372 cleared, +7 one up and f (fighter, k); else 0x08861848 (0x20 frame). */
+/* (fighter): when bit 7 of its +75 is set, +372 cleared, +7 one up and f (fighter, k); else 0x08861848. */
 static void up_372_by_bit7(Cpu *c, uint32_t k, GuestFn f, uint32_t b1, uint32_t b2) {
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
     ARG(1) &= 0x80;
@@ -2328,7 +2328,7 @@ static void up_372_by_bit7(Cpu *c, uint32_t k, GuestFn f, uint32_t b1, uint32_t 
     run_at(c, f, b1);
 }
 
-/* (fighter): when the half-word at 0x08E75916 is 2, +7 one up and +82 = 60; then 0x08861848 (0x20 frame). */
+/* (fighter): when the half-word at 0x08E75916 is 2, +7 one up and +82 = 60; then 0x08861848. */
 static void up_60_if_5916_is_2(Cpu *c, uint32_t back) {
     ARG(2) = *H(0x08E75916u);
     ARG(1) = 2;
@@ -2342,7 +2342,7 @@ static void up_60_if_5916_is_2(Cpu *c, uint32_t back) {
 }
 
 /* (fighter): when bit 7 of its +75 is set, its +7 one up and 0x0886163C (fighter, 0); else
- * 0x08861848 (0x20 frame). */
+ * 0x08861848. */
 SFA_FUNC(08860D28, step_by_75_high) {
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
     ARG(1) &= 0x80;
@@ -2360,7 +2360,7 @@ SFA_FUNC(0885FBA8, up_372_by_bit7_b) { up_372_by_bit7(c, 0, f_0886163C, 0x0885FB
 SFA_FUNC(0885FE1C, up_372_by_bit7_c) { up_372_by_bit7(c, 0x1A, f_08861724, 0x0885FE4Cu, 0x0885FE60u); }
 
 /* (fighter): when the half-word at 0x08E75916 is 2, +7 one up and 0x08861724 (fighter, 0x19); else
- * 0x08861848 (0x20 frame). */
+ * 0x08861848. */
 SFA_FUNC(0885FFE0, up_19_if_5916_is_2) {
     ARG(2) = *H(0x08E75916u);
     ARG(1) = 2;
@@ -2384,7 +2384,7 @@ SFA_FUNC(08860A38, up_60_if_5916_e) { up_60_if_5916_is_2(c, 0x08860A74u); }
 SFA_FUNC(08860E88, up_60_if_5916_f) { up_60_if_5916_is_2(c, 0x08860EC4u); }
 
 /* (fighter): its count at +82 one down; when out, +6, +7 and +771 cleared (nothing called), else
- * 0x08861848 (0x20 frame). */
+ * 0x08861848. */
 SFA_FUNC(088606D8, count_82_then_restart) {
     ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1;
     ARG(3) = ARG(2) << 16;
@@ -2397,7 +2397,7 @@ SFA_FUNC(088606D8, count_82_then_restart) {
 }
 
 /* (fighter): +82 one down; when its low byte runs out, +6 = 1 and the low byte set to 1; then
- * 0x08861848 (0x20 frame). */
+ * 0x08861848. */
 SFA_FUNC(0886118C, count_82_low_byte) {
     ARG(1) = (uint32_t)S16(ARG(0) + 82) - 1;
     *H(ARG(0) + 82) = (uint16_t)ARG(1);
@@ -2421,7 +2421,7 @@ void f_08861724(Cpu *c);
 void f_08861848(Cpu *c);
 
 /* (fighter): its count at +82 one down; while running 0x08861848, when out +7 one up and
- * 0x08861724 (fighter, 0x19) (0x20 frame). */
+ * 0x08861724 (fighter, 0x19). */
 static void count_82_or_up_19(Cpu *c, uint32_t b_up, uint32_t b_run) {
     ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1;
     ARG(3) = ARG(2) << 16;
@@ -2439,7 +2439,7 @@ SFA_FUNC(0885F9C0, count_82_or_up_19_a) { count_82_or_up_19(c, 0x0885FA08u, 0x08
 SFA_FUNC(0885FDC8, count_82_or_up_19_b) { count_82_or_up_19(c, 0x0885FE10u, 0x0885FDF0u); }
 
 /* (fighter): unless the round's byte +151 (0x092E12BF) is clear, +7 one up and 0x088616EC (fighter, 0);
- * else 0x08861848 (0x20 frame). */
+ * else 0x08861848. */
 SFA_FUNC(08860CD4, up_if_round_151) {
     ARG(1) = (uint32_t)S8(0x092E1228u + 151);
     ARG(1) = ARG(1) < 1u;
@@ -2451,7 +2451,7 @@ SFA_FUNC(08860CD4, up_if_round_151) {
 }
 
 /* (fighter): when the half-word at 0x08E75916 is 2, +7 one up, +82 = 60 and 0x0886163C (fighter, 0);
- * else 0x08861848 (0x20 frame). */
+ * else 0x08861848. */
 SFA_FUNC(0885FE6C, up_60_163c_if_5916) {
     ARG(2) = *H(0x08E75916u);
     ARG(1) = 2;
@@ -2469,7 +2469,7 @@ SFA_FUNC(0885FE6C, up_60_163c_if_5916) {
 void f_0886163C(Cpu *c);
 
 /* (fighter): +7 one up, +1 = 1, +82 = 60, then 0x0886163C (fighter, 0x36 for move 12, 0x23 for move
- * 0x1D, else 0) (0x20 frame). */
+ * 0x1D, else 0). */
 SFA_FUNC(088604D0, up_163c_by_move) {
     ARG(1) = *B(ARG(0) + 7) + 1u;
     ARG(2) = 1;
@@ -2519,7 +2519,7 @@ void f_0887199C(Cpu *c);
 void f_0887A10C(Cpu *c);
 
 /* (fighter, x): 0x0887199C (fighter, x) unless its +599 is set; else +117 = 0x1E, +73 cleared, y (+22)
- * its floor (+132) and +698 = 1 (0x20 frame). */
+ * its floor (+132) and +698 = 1. */
 SFA_FUNC(088719B0, f199c_unless_599_land) {
     ARG(2) = ARG(1);
     ARG(3) = (uint32_t)S8(ARG(0) + 599);
@@ -2541,7 +2541,7 @@ SFA_FUNC(088719B0, f199c_unless_599_land) {
 }
 
 /* (fighter, rec): +490 and +506 from the rec's first two half-words; 0x0887A10C (fighter, rec + 4)
- * while +490 is below +508, else +482 cleared and +483 = 0xC (0x20 frame). */
+ * while +490 is below +508, else +482 cleared and +483 = 0xC. */
 SFA_FUNC(08877D00, a10c_while_490_below_508) {
     frame_ra_in(c);
     ARG(2) = (uint32_t)S16(ARG(1));
@@ -2561,7 +2561,7 @@ SFA_FUNC(08877D00, a10c_while_490_below_508) {
 }
 
 /* (fighter): y (+22) 4 up; while it is still past its floor (+132), 0x08861848; else +7 one up, y
- * +20 the floor and 0x088616EC (fighter, 0) (0x20 frame). */
+ * +20 the floor and 0x088616EC (fighter, 0). */
 SFA_FUNC(0885FB40, rise_4_until_floor) {
     ARG(2) = (uint32_t)S16(ARG(0) + 22);
     ARG(1) = (uint32_t)S16(ARG(0) + 132);
@@ -2580,7 +2580,7 @@ SFA_FUNC(0885FB40, rise_4_until_floor) {
 }
 
 /* (fighter): while its count at +127 is set, 0x088619EC and one down; else the handler the table at
- * 0x08A19588 holds for its +6, called; then 0x08828C04 (0x20 frame). */
+ * 0x08A19588 holds for its +6, called; then 0x08828C04. */
 SFA_FUNC(088615D4, count_127_or_step_6_9588) {
     gaddr o = ARG(0);
     ARG(1) = (uint32_t)S8(ARG(0) + 127);
@@ -2598,7 +2598,7 @@ SFA_FUNC(088615D4, count_127_or_step_6_9588) {
 }
 
 /* (fighter, rec): when the rec's first half-word is below +375, the bits of its second cleared from
- * +544; then 0x0887A10C (fighter, rec + 4) (0x20 frame). */
+ * +544; then 0x0887A10C (fighter, rec + 4). */
 SFA_FUNC(0887A018, clear_544_bits_a10c) {
     ARG(2) = ARG(1) + 2;
     ARG(3) = (uint32_t)S16(ARG(2));
@@ -2655,7 +2655,7 @@ void f_08862004(Cpu *c);
 void f_0887C614(Cpu *c);
 
 /* (fighter): 0x08862004; when it says so, +7 one up, it lands (y +20 its floor +132; +100, +108, +73
- * cleared), 0x0887C614 and 0x0886163C (fighter, 0x11); else 0x08861848 (0x20 frame). */
+ * cleared), 0x0887C614 and 0x0886163C (fighter, 0x11); else 0x08861848. */
 SFA_FUNC(088608AC, f2004_land_stop_c614_163c) {
     gaddr o = ARG(0);
     run_at(c, f_08862004, 0x088608C0u);
@@ -2697,7 +2697,7 @@ void f_0886163C(Cpu *c);
 void f_08861848(Cpu *c);
 
 /* (fighter): 0x08861848 while the byte at 0x092E124C or 0x092E1244 is set; else +7 one up, +82 = 60,
- * +78 cleared and 0x0886163C (fighter, the byte for its +692 at 0x08A9D4A4) (0x20 frame). */
+ * +78 cleared and 0x0886163C (fighter, the byte for its +692 at 0x08A9D4A4). */
 SFA_FUNC(089A28C4, unless_round_flags_163c_by_692_b) {
     ARG(1) = 0x092E1228u;
     ARG(2) = (uint32_t)S8(ARG(1) + 36);
@@ -2727,7 +2727,7 @@ void f_0887A10C(Cpu *c);
 
 /* (fighter): 0x08862004; when it says so and the fighter is falling (+100 below zero), it lands (y +20
  * its floor +132; +73, +235, +768, +773, +282 cleared), 0x0886163C (fighter, 0x11) and +6 one up;
- * otherwise 0x08861848 (0x20 frame). */
+ * otherwise 0x08861848. */
 SFA_FUNC(08861284, f2004_land_163c_11_up_6) {
     gaddr o = ARG(0);
     run_at(c, f_08862004, 0x08861298u);
@@ -2751,8 +2751,7 @@ SFA_FUNC(08861284, f2004_land_163c_11_up_6) {
 }
 
 /* (fighter, list): +490 and +506 from the list's first two half-words; when +490 is below its +508, +482
- * cleared, +483 = 11 and steps 1, 0, 0, 0; else 0x0887A10C (fighter, the list past them) (0x20
- * frame). */
+ * cleared, +483 = 11 and steps 1, 0, 0, 0; else 0x0887A10C (fighter, the list past them). */
 SFA_FUNC(08877C8C, take_490_506_or_a10c) {
     ARG(2) = (uint32_t)S16(ARG(1));
     ARG(1) += 2;
@@ -2781,17 +2780,15 @@ void f_08876BE4(Cpu *c);
 void f_0887A10C(Cpu *c);
 
 /* (fighter, list): when 0x08876BE4 (fighter, list) says so, +482 = 6, +483 = 1, steps 1, 0, 6, 4 and v0
- * the list; else 0x0887A10C (fighter, list) (s0, s1 kept, 0x20 frame). */
+ * the list; else 0x0887A10C (fighter, list). */
 SFA_FUNC(08877E8C, by_6be4_steps_or_a10c) {
-    frame_s0_s1_save(c);
     gaddr o, p;
     p = ARG(0);
-    o = ARG(1); call(c, f_08876BE4, 0x08877EA8u);
+    o = ARG(1); run_at(c, f_08876BE4, 0x08877EA8u);
     int yes = RESULT != 0;
     ARG(0) = 6;
     if (!yes) {
-        ARG(0) = p; ARG(1) = o; call(c, f_0887A10C, 0x08877EBCu);
-        tail_s0_s1(c); return;
+        ARG(0) = p; ARG(1) = o; run_at(c, f_0887A10C, 0x08877EBCu); return;
     }
     ARG(1) = 1;
     *B(p + 482) = 6;
@@ -2802,7 +2799,6 @@ SFA_FUNC(08877E8C, by_6be4_steps_or_a10c) {
     *B(p + 6) = 6;
     *B(p + 7) = 4;
     RETURN(o);
-    tail_s0_s1(c);
 }
 
 
@@ -2847,7 +2843,7 @@ void f_08861848(Cpu *c);
 void f_08862004(Cpu *c);
 
 /* (fighter): x (+16) by +96; once it is within 0x60 of the edge it faces (x +18 against 0x280), +372
- * cleared, +7 one up and 0x0886163C (fighter, 0); else 0x08861848 (0x20 frame). */
+ * cleared, +7 one up and 0x0886163C (fighter, 0); else 0x08861848. */
 SFA_FUNC(08860B80, slide_to_edge_163c_0) {
     ARG(1) = *W(ARG(0) + 16);
     ARG(2) = *W(ARG(0) + 96);
@@ -2872,7 +2868,7 @@ SFA_FUNC(08860B80, slide_to_edge_163c_0) {
 
 /* (fighter): 0x08862004; when it says so and the fighter is falling (+100 below zero), it lands (y +20
  * its floor +132; +73, +235, +768, +773, +591, +573 cleared), 0x0886163C (fighter, 0x11), steps 1, 0,
- * 1, 0 and +502 cleared; otherwise 0x08861848 (0x20 frame). */
+ * 1, 0 and +502 cleared; otherwise 0x08861848. */
 SFA_FUNC(08861548, f2004_land_163c_11_steps) {
     gaddr o = ARG(0);
     run_at(c, f_08862004, 0x0886155Cu);
@@ -2905,7 +2901,7 @@ SFA_FUNC(08861548, f2004_land_163c_11_steps) {
 void f_0886163C(Cpu *c);
 
 /* (fighter): +7 one up, +1 = 1, 0x0886163C (fighter, 2), its speeds set (+96 0x2E000 its way, +11; the
- * rest cleared) and x (+18) 0x80 back from the way it faces (s0 kept, 0x20 frame). */
+ * rest cleared) and x (+18) 0x80 back from the way it faces. */
 SFA_FUNC(08860AFC, start_163c_2_push_back) {
     gaddr o = ARG(0);
     ARG(0) = *B(o + 7) + 1u;
@@ -3105,8 +3101,7 @@ SFA_FUNC(0887C2D4, voice_pick_tail) {
 
 /* (fighter): knocked away: +282, +579, +270 and +373 = 1, +497 = -1, +266, +696, +251 and +252
  * cleared, +543 = 5, its speeds set (+96 0x80000, +100 0x60000, +104 -0x500, +108 -0x4000, +96 and +104
- * turned the other way facing right), +78 = -1, 0x0886163C (fighter, 0x14) and +6 one up (s0 kept, 0x20
- * frame). */
+ * turned the other way facing right), +78 = -1, 0x0886163C (fighter, 0x14) and +6 one up. */
 SFA_FUNC(088611D4, knock_away_163c_14) {
     gaddr o = ARG(0);
     ARG(1) = 1;
@@ -3147,7 +3142,7 @@ SFA_FUNC(088611D4, knock_away_163c_14) {
 
 /* (fighter): +6 one up, +82 = 0x3C and 0x0886163C (fighter, the step for its +692 from the halves at
  * 0x08A8B762 (0x08A8B76E with bit 7 of +386 set), or with +692 clear for the byte for 0x08821368 & 0xF
- * at 0x08A8B754) (s0 kept, 0x20 frame). */
+ * at 0x08A8B754). */
 SFA_FUNC(08966998, step_by_692_b754_163c) {
     gaddr s0 = ARG(0);
     ARG(0) = *B(s0 + 6) + 1u;
@@ -3184,7 +3179,7 @@ void f_08864740(Cpu *c);
 /* (fighter): while bit 7 of +75 is set and +74 is 1, the low byte of +82 counts down and its high byte
  * one down; once that is zero +698 is cleared, +541 and +239 too, +11 = +697 and 0x08864740 runs.
  * Otherwise (or before that) with look 2 of +752 x moves by +96, else the low byte of +82 set back to
- * 0x100 once it is zero and x moves too; then 0x08861848 (0x20 frame). */
+ * 0x100 once it is zero and x moves too; then 0x08861848. */
 SFA_FUNC(088610BC, count_82_move_x_1848) {
     ARG(1) = ((uint32_t)S8(ARG(0) + 75) & 0x80) == 0;
     ARG(2) = ((uint32_t)S8(ARG(0) + 74) ^ 1) != 0;

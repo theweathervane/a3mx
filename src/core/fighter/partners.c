@@ -418,7 +418,7 @@ static void loop_begin(Cpu *c, uint32_t s0, uint32_t s1, uint32_t ra, uint32_t b
 
 /* The other (it never returns either): the same set-up with one more routine; each turn the
    game's count goes up and the frame's routines run, the last of them (0x0882362C) in place of
-   the frame's end. A 0x20 frame. */
+   the frame's end. */
 SFA_FUNC(088D41B0, link_loop_b) {
     loop_begin(c, c->r[16], c->r[17], c->r[31], 0x088D41E0u);
     *B(GAME + 82) = 0; *B(GAME + 81) = 0; *B(GAME + 93) = 0; *B(GAME + 92) = 0;

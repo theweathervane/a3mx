@@ -1711,8 +1711,7 @@ void f_088214E8(Cpu *c);
 void f_0882196C(Cpu *c);
 void f_0884D0B4(Cpu *c);
 
-/* (obj): its +78 becomes the low four bits of 0x08821368's answer (0x10 frame, s0 at +0 and the
-   return address at +4). */
+/* (obj): its +78 becomes the low four bits of 0x08821368's answer. */
 SFA_FUNC(0884F738, obj_78_from_21368) {
     gaddr s0;
     s0 = ARG(0);
@@ -1721,7 +1720,7 @@ SFA_FUNC(0884F738, obj_78_from_21368) {
     *B(s0 + 78) = (uint8_t)ARG(0);
 }
 
-/* (obj): its +82 becomes 0x7F + the low byte of 0x08821368's answer (0x10 frame, s0 at +0). */
+/* (obj): its +82 becomes 0x7F + the low byte of 0x08821368's answer. */
 SFA_FUNC(0884F708, obj_82_from_21368) {
     gaddr s0;
     s0 = ARG(0);
@@ -1865,7 +1864,7 @@ SFA_FUNC(0884CF88, tail_random_d0b4_or_196c) {
 }
 
 /* (obj): its count at +82 one down; once it is below zero step 2, else it flies one step (x +16 by +96,
- * y +20 by +100) and 0x088215C4 (0x20 frame). */
+ * y +20 by +100) and 0x088215C4. */
 SFA_FUNC(0887EB24, count_82_fly_215c4) {
     ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1;
     ARG(3) = ARG(2) << 16;
@@ -1948,7 +1947,7 @@ void f_0887EF10(Cpu *c);
 
 /* (fighter): unless its +81 is set, its count at +127 one down; once below zero, the next pair at
  * 0x08A244F0 + its +82: +127 from the first byte and, unless the second is negative, +82 two on and a
- * new object 0x08822EAC (6, the second byte); then 0x0887EF10 and 0x088215C4 (0x20 frame). */
+ * new object 0x08822EAC (6, the second byte); then 0x0887EF10 and 0x088215C4. */
 SFA_FUNC(0887EA70, count_127_script_spawn_6) {
     gaddr o = ARG(0);
     ARG(1) = (uint32_t)S8(ARG(0) + 81);
@@ -1984,7 +1983,7 @@ void f_0882196C(Cpu *c);
 void f_08823220(Cpu *c);
 
 /* (obj): 0x08823220 from step 2 on; at step 0, +15 and step (+4) 1, +12 = 0xFF, +13 = 0x29 and
- * 0x0882196C (obj, the word at 0x08A14C84); then 0x088214E8 (obj, 16) (0x20 frame). */
+ * 0x0882196C (obj, the word at 0x08A14C84); then 0x088214E8 (obj, 16). */
 SFA_FUNC(0884D250, start_picture_29_14e8) {
     gaddr o = ARG(0);
     ARG(0) = *B(o + 4);
@@ -2158,8 +2157,7 @@ void f_08823220(Cpu *c);
 
 /* (obj): at its first step (+4 clear) +15 and +4 = 1, +12 = -1, +13 = 0x29, +86 = 0xF, +148 cleared and
  * 0x0882196C (obj, the script at 0x08A15F20); at step 1 0x088219B0 while the round's bytes at
- * 0x092E124D and 0x092E125C are clear, 0x08821424 and step 2 once its +75 is set; at step 2 0x08823220
- * (s0 kept, 0x20 frame). */
+ * 0x092E124D and 0x092E125C are clear, 0x08821424 and step 2 once its +75 is set; at step 2 0x08823220. */
 SFA_FUNC(08852838, steps_5f20_19b0_3220) {
     gaddr o = ARG(0);
     ARG(0) = *B(o + 4);

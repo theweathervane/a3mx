@@ -536,16 +536,14 @@ void f_08855D80(Cpu *c);
 
 /* (obj): 0x08855D80 (obj, 5, -0x90, 0x78), one step on (+4) with +148 and +164 = 1, +86 = 6 and +73 =
  * 4; the window halves at 0x08A1674E (from 0x08A16EF8 by the low bits of +3 of 0x095179D8) and four more
- * six bytes apart from 0x08A16EF0; then 0x0882196C (obj, the word +16 of 0x08A16B0C) (s0, s1 kept, 0x20
- * frame). */
+ * six bytes apart from 0x08A16EF0; then 0x0882196C (obj, the word +16 of 0x08A16B0C). */
 SFA_FUNC(08856820, window_rows_6ef0) {
-    frame_s0_s1_save(c);
     gaddr o, p;
     o = ARG(0);
     p = 0;
     ARG(1) = 5;
     ARG(2) = 0xFFFFFF70u;
-    ARG(3) = 0x78; call(c, f_08855D80, 0x08856848u);
+    ARG(3) = 0x78; run_at(c, f_08855D80, 0x08856848u);
     *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
     ARG(1) = 1;
     *W(o + 148) = 1;
@@ -571,8 +569,7 @@ SFA_FUNC(08856820, window_rows_6ef0) {
         ARG(2) = ARG(1);
     } while (ARG(3) != 0);
     ARG(1) = *W(0x08A16B0Cu + 16);
-    ARG(0) = o; call(c, f_0882196C, 0x088568F4u);
-    tail_s0_s1(c);
+    ARG(0) = o; run_at(c, f_0882196C, 0x088568F4u);
 }
 
 
@@ -584,7 +581,7 @@ void f_088576EC(Cpu *c);
  * 0x08A16B0C), then the digits of 0x095179D8 (three by 10 and its half by 1000) written by 0x088576EC
  * from the +28 entry's 6-byte row of 0x08A166D8, the last one's flag (0x8000 at -2) set. */
 SFA_FUNC(088566E0, score_readout_setup) {
-    gaddr o = frame_s0_s1_keep(c);
+    gaddr o = ARG(0);
     *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
     *H(o + 82) = 0x17;
     *B(o + 78) = 3;
@@ -601,21 +598,20 @@ SFA_FUNC(088566E0, score_readout_setup) {
     ARG(1) = *W(0x08A16B0Cu + 36);
     ARG(2) = 0x09510000u;
     ARG(0) = o;
-    gaddr p = set_s1(c, 0x095179D8u);
-    call(c, f_0882196C, 0x08856770u);
+    gaddr p = (0x095179D8u);
+    run_at(c, f_0882196C, 0x08856770u);
     ARG(0) = *H(*W(o + 28) + 4);
     ARG(0) = ARG(0) * 6 + 0x08A166D8u;
     ARG(1) = *B(p); ARG(2) = 0xA;
-    call(c, f_088576EC, 0x0885679Cu);
+    run_at(c, f_088576EC, 0x0885679Cu);
     ARG(1) = *B(p + 1); ARG(0) = RESULT; ARG(2) = 0xA;
-    call(c, f_088576EC, 0x088567ACu);
+    run_at(c, f_088576EC, 0x088567ACu);
     ARG(1) = *B(p + 2); ARG(0) = RESULT; ARG(2) = 0xA;
-    call(c, f_088576EC, 0x088567BCu);
+    run_at(c, f_088576EC, 0x088567BCu);
     ARG(1) = *H(p + 4); ARG(0) = RESULT; ARG(2) = 0x3E8;
-    call(c, f_088576EC, 0x088567CCu);
+    run_at(c, f_088576EC, 0x088567CCu);
     ARG(0) = *H(RESULT - 2) | 0x8000;
     *H(RESULT - 2) = (uint16_t)ARG(0);
-    tail_s0_s1(c);
 }
 
 

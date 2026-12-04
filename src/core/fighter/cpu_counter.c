@@ -293,7 +293,7 @@ SFA_FUNC(0885CC1C, cpu_aggression_nudge) {
 
 void f_0887B1A8(Cpu *c);
 
-/* (obj): 0x0887B1A8 on it unless its +6 is set (0x20 frame). */
+/* (obj): 0x0887B1A8 on it unless its +6 is set. */
 SFA_FUNC(0887B0B4, b1a8_unless_6) {
     ARG(1) = *B(ARG(0) + 6);
     if (ARG(1) == 0) { run_at(c, f_0887B1A8, 0x0887B0D0u); }
@@ -304,7 +304,7 @@ SFA_FUNC(0887B0B4, b1a8_unless_6) {
 void f_0885CE18(Cpu *c);
 
 /* (fighter): +116 = 7, +631, +587 and +73 cleared, +599 = 1 unless its +112 is below zero, then
-   0x0885CE18 (0x20 frame). */
+   0x0885CE18. */
 SFA_FUNC(0885CD0C, fighter_reset_116_then_5ce18) {
     *B(ARG(0) + 116) = 7;
     *B(ARG(0) + 631) = 0;
@@ -321,7 +321,7 @@ void f_0887B1A8(Cpu *c);
 void f_0887B6B8(Cpu *c);
 void f_0887B7CC(Cpu *c);
 
-/* (obj): 0x0887B7CC when 0x0887B6B8 says so; else 0x0887B1A8 unless its owner's (+92) +73 is 1 (0x20 frame). */
+/* (obj): 0x0887B7CC when 0x0887B6B8 says so; else 0x0887B1A8 unless its owner's (+92) +73 is 1. */
 SFA_FUNC(0887A59C, b6b8_b7cc_or_b1a8) {
     gaddr o = ARG(0);
     run_at(c, f_0887B6B8, 0x0887A5B0u);
@@ -341,7 +341,7 @@ void f_0887B1A8(Cpu *c);
 void f_0887B6B8(Cpu *c);
 void f_0887B7CC(Cpu *c);
 
-/* (obj): 0x0887B7CC when 0x0887B6B8 says so; else 0x0887B1A8 when its +6 is clear or its +696 is (0x20 frame). */
+/* (obj): 0x0887B7CC when 0x0887B6B8 says so; else 0x0887B1A8 when its +6 is clear or its +696 is. */
 SFA_FUNC(0887A538, b6b8_b7cc_or_b1a8_by_6) {
     gaddr o = ARG(0);
     run_at(c, f_0887B6B8, 0x0887A54Cu);
@@ -360,7 +360,7 @@ void f_0887B7CC(Cpu *c);
 
 /* (fighter): 0x0887B7CC when 0x0887B6B8 says so; else 0x0887B1A8 unless its owner (+92) is in the air
  * (+73 is 1), or once the owner is falling (+100 below zero) and its y (+22) is no more than this
- * fighter's +490 above the owner's floor (+132) (0x20 frame). */
+ * fighter's +490 above the owner's floor (+132). */
 SFA_FUNC(0887A5F0, b6b8_b7cc_or_b1a8_by_owner) {
     gaddr o = ARG(0);
     run_at(c, f_0887B6B8, 0x0887A604u);
@@ -381,7 +381,7 @@ SFA_FUNC(0887A5F0, b6b8_b7cc_or_b1a8_by_owner) {
 }
 
 /* (fighter): 0x0887B7CC when 0x0887B6B8 says so; else its count at +506 one down, and 0x0887B1A8 once
- * it was or becomes zero, or once its +490 is no less than its +508 (0x20 frame). */
+ * it was or becomes zero, or once its +490 is no less than its +508. */
 SFA_FUNC(0887A904, b6b8_b7cc_or_count_506) {
     gaddr o = ARG(0);
     run_at(c, f_0887B6B8, 0x0887A918u);
@@ -400,7 +400,7 @@ SFA_FUNC(0887A904, b6b8_b7cc_or_count_506) {
 }
 
 /* (fighter): 0x0887B7CC when 0x0887B6B8 says so; else its count at +506 one down, and 0x0887B1A8 once
- * it was or becomes zero, or while its +490 is below its +508 (0x20 frame). */
+ * it was or becomes zero, or while its +490 is below its +508. */
 SFA_FUNC(0887A990, b6b8_b7cc_or_count_506_b) {
     gaddr o = ARG(0);
     run_at(c, f_0887B6B8, 0x0887A9A4u);

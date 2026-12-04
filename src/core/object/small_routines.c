@@ -220,13 +220,13 @@ static void tail_75_is_minus_one(Cpu *c) {
 SFA_FUNC(0887695C, tail_75_is_minus_one_a) { tail_75_is_minus_one(c); }
 SFA_FUNC(088D3E58, tail_75_is_minus_one_b) { tail_75_is_minus_one(c); }
 
-/* (obj): its +9 cleared, then 0x0887D990 (0x20 frame). */
+/* (obj): its +9 cleared, then 0x0887D990. */
 SFA_FUNC(0887D71C, clear_9_then_d990) {
     *B(ARG(0) + 9) = 0;
     run_at(c, f_0887D990, 0x0887D72Cu);
 }
 
-/* (obj): 0x08880B84 (obj, 4 or 6) (0x20 frame). */
+/* (obj): 0x08880B84 (obj, 4 or 6). */
 SFA_FUNC(08880C70, b84_with_4) { ARG(1) = 4; framed20(c, f_08880B84, 0x08880C80u); }
 SFA_FUNC(08880C8C, b84_with_6) { ARG(1) = 6; framed20(c, f_08880B84, 0x08880C9Cu); }
 
@@ -247,12 +247,12 @@ SFA_FUNC(088F3370, obj_228_clear) {
     if (ARG(0) == 0) RETURN(1);
 }
 
-/* (obj): its +78 cleared, then 0x0890DAA8 (0x20 frame). */
+/* (obj): its +78 cleared, then 0x0890DAA8. */
 SFA_FUNC(0890D62C, clear_78_then_daa8) {
     *B(ARG(0) + 78) = 0;
     run_at(c, f_0890DAA8, 0x0890D63Cu);
 }
-/* (obj): 0x0890DAC8 (obj, 0x16) (0x20 frame). */
+/* (obj): 0x0890DAC8 (obj, 0x16). */
 SFA_FUNC(0890D6D8, dac8_with_16) { ARG(1) = 0x16; framed20(c, f_0890DAC8, 0x0890D6E8u); }
 
 /* (fighter): +196..+199 cleared; 1 returned. Two copies (in either order). */
@@ -324,7 +324,7 @@ SFA_FUNC(0895FE7C, obj_depth_below_132) {
     RETURN((uint32_t)(int32_t)(int16_t)ARG(0));
 }
 
-/* (obj): 0x0896A34C on its owner (+92) (0x20 frame). */
+/* (obj): 0x0896A34C on its owner (+92). */
 SFA_FUNC(0896A3A8, owner_a34c) {
     ARG(0) = *W(ARG(0) + 92);
     run_at(c, f_0896A34C, 0x0896A3B8u);
@@ -338,7 +338,7 @@ SFA_FUNC(089732B4, tail_61674_20) {
     c->r[29] += 0x20;
 }
 
-/* (a0, fighter): 0x08861BE8 on the fighter (0x20 frame). Three copies. */
+/* (a0, fighter): 0x08861BE8 on the fighter. Three copies. */
 static void fighter_61be8(Cpu *c, uint32_t back) {
     ARG(0) = ARG(1);
     run_at(c, f_08861BE8, back);
@@ -347,7 +347,7 @@ SFA_FUNC(089905D8, fighter_61be8_a) { fighter_61be8(c, 0x089905E8u); }
 SFA_FUNC(08991344, fighter_61be8_b) { fighter_61be8(c, 0x08991354u); }
 SFA_FUNC(0899789C, fighter_61be8_c) { fighter_61be8(c, 0x089978ACu); }
 
-/* (obj): 0x08861674 (obj, 0x1F) (0x20 frame). */
+/* (obj): 0x08861674 (obj, 0x1F). */
 SFA_FUNC(0899ABDC, f61674_with_1f) { ARG(1) = 0x1F; framed20(c, f_08861674, 0x0899ABECu); }
 
 /* (fighter): its +0x33A takes the low two bits of +290; 1 returned (a0 left at +0x334). */
@@ -413,7 +413,7 @@ SFA_FUNC(089DFE60, obj_33_37_41) {
     *B(ARG(0) + 41) = 1;
 }
 
-/* (dst, src, n): n 32-byte blocks copied with the library's memcpy (0x20 frame). */
+/* (dst, src, n): n 32-byte blocks copied with the library's memcpy. */
 SFA_FUNC(089E14BC, lib_copy_blocks) { ARG(2) <<= 5; framed20(c, f_089F3430, 0x089E14CCu); }
 
 void f_08822EAC(Cpu *c); void f_0886ABB4(Cpu *c); void f_0889995C(Cpu *c); void f_0887C408(Cpu *c);
@@ -484,7 +484,7 @@ SFA_FUNC(08888440, obj_128_unless_5100) {
     if (!set) *B(ARG(0) + 128) = 2;
 }
 
-/* (fighter): 0x0887C408 (fighter, its +337, 0x2B / 0x22 / 0x20) (0x20 frame). */
+/* (fighter): 0x0887C408 (fighter, its +337, 0x2B / 0x22 / 0x20). */
 static void c408_with(Cpu *c, uint32_t kind, uint32_t back) {
     ARG(1) = (uint32_t)S8(ARG(0) + 337);
     ARG(2) = kind;
@@ -503,21 +503,21 @@ SFA_FUNC(088D5664, obj_restart_count_24) {
     *B(ARG(0) + 47) = 0;
 }
 
-/* (a, b): whether the library's memcmp of 6 bytes finds them equal (0x20 frame). */
+/* (a, b): whether the library's memcmp of 6 bytes finds them equal. */
 SFA_FUNC(088DC46C, same_6_bytes) {
     ARG(2) = 6;
     framed20(c, f_089F33E4, 0x088DC47Cu);
     RETURN(RESULT == 0);
 }
 
-/* 0x088DF690 on what 0x088DD2A8 answers (0x20 frame). */
+/* 0x088DF690 on what 0x088DD2A8 answers. */
 SFA_FUNC(088DF6B0, df690_of_dd2a8) {
     run_at(c, f_088DD2A8, 0x088DF6C0u);
     ARG(0) = RESULT;
     run_at(c, f_088DF690, 0x088DF6C8u);
 }
 
-/* The byte at +2 of what 0x088DD370 answers (0x10 frame, the return address at +0). */
+/* The byte at +2 of what 0x088DD370 answers (the return address at +0). */
 SFA_FUNC(088E44EC, dd370_byte_2) {
     run_at(c, f_088DD370, 0x088E44FCu);
     RETURN(*B(RESULT + 2));
@@ -545,7 +545,7 @@ static void clear_192_if_386_negative(Cpu *c) {
 SFA_FUNC(089023E0, clear_192_if_negative_a) { clear_192_if_386_negative(c); }
 SFA_FUNC(0894FEA8, clear_192_if_negative_b) { clear_192_if_386_negative(c); }
 
-/* (obj): its +78 = 0x10 / its +72 = 1, then the next routine (0x20 frame). */
+/* (obj): its +78 = 0x10 / its +72 = 1, then the next routine. */
 SFA_FUNC(0890D648, set_78_then_daa8) {
     ARG(1) = 0x10;
     *B(ARG(0) + 78) = 0x10;
@@ -585,7 +585,7 @@ SFA_FUNC(0897F148, fighter_362_to_3ffa) {
     RETURN(*H(0x08B03FFAu) != 0);
 }
 
-/* (obj): its record's (+88) +108 cleared, then 0x088231C8 (0x20 frame). */
+/* (obj): its record's (+88) +108 cleared, then 0x088231C8. */
 SFA_FUNC(089820F4, clear_rec_108_then_231c8) {
     ARG(1) = *W(ARG(0) + 88);
     *W(ARG(1) + 108) = 0;
@@ -615,7 +615,7 @@ SFA_FUNC(089D78D0, obj_82_from_120_5_up) {
     *B(ARG(0) + 5) = (uint8_t)ARG(1);
 }
 
-/* 0x089E3400 on the record at 0x08D5C7C0 (0x20 frame). */
+/* 0x089E3400 on the record at 0x08D5C7C0. */
 SFA_FUNC(089E345C, e3400_on_c7c0) { ARG(0) = 0x08D5C7C0u; framed20(c, f_089E3400, 0x089E3470u); }
 
 /* ---- objects moved, counted down and freed; records stepped; small tables ---- */

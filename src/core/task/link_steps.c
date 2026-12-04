@@ -209,7 +209,7 @@ SFA_FUNC(088E998C, link_before_fight_step) {
 
 void f_08855BD8(Cpu *c);
 
-/* (obj): its step (+8, a half-word) one up and +20 = 180, then 0x08855BD8 on it (0x10 frame, the
+/* (obj): its step (+8, a half-word) one up and +20 = 180, then 0x08855BD8 on it (the
    return address at +0). */
 SFA_FUNC(08826B54, obj_next_step_b4_then_55bd8) {
     ARG(1) = *H(ARG(0) + 8) + 1u;

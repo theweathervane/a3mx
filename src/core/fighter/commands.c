@@ -855,7 +855,7 @@ void f_08868214(Cpu *c);
 
 /* (fighter, rec, keys): the rec's count at +4 one down; at zero 0x088681F8 (rec); else 0x08868214 (rec)
  * when any of the keys' +2 directions (0x3F0) is in the fighter's +760 | +762, otherwise 0x08868208
- * (rec) (0x20 frame). */
+ * (rec). */
 SFA_FUNC(08868F8C, count_4_by_keys_760) {
     ARG(4) = *B(ARG(1) + 4) - 1u;
     ARG(3) = ARG(4) & 0xFF;
@@ -879,7 +879,7 @@ void f_08868214(Cpu *c);
 
 /* (fighter, rec, keys): the rec's count at +4 one down; at zero 0x088681F8 (rec); else, by the
  * fighter's directions (+760 & 0xF): none, 0x08868208 (rec); some of the keys, 0x08868214 (rec);
- * others, 0x088681F8 (rec) (0x20 frame). */
+ * others, 0x088681F8 (rec). */
 SFA_FUNC(08869950, count_4_by_dirs_760) {
     ARG(3) = *B(ARG(1) + 4) - 1u;
     *B(ARG(1) + 4) = (uint8_t)ARG(3);
@@ -932,7 +932,7 @@ void f_088699D8(Cpu *c);
 
 /* (fighter, rec, mask): the rec's +4 one down; at zero 0x088681F8 (rec); else when the fighter's +752 &
  * 0xF is clear 0x088699D8 (fighter, rec), when it shares bits with mask 0x08868208 (rec, them), and
- * otherwise 0x088681F8 (rec) (0x20 frame). */
+ * otherwise 0x088681F8 (rec). */
 SFA_FUNC(088698B4, rec_count_4_by_752_mask) {
     ARG(3) = ARG(1);
     ARG(1) = *B(ARG(3) + 4) - 1u;
@@ -962,7 +962,7 @@ void f_08868214(Cpu *c);
 
 /* (fighter, rec, table): the rec's +4 one down; at zero 0x088681F8 (rec); else by the half for the rec's
  * +1 in the table: when its low ten bits are not the fighter's +760 0x08868208 (rec, ...), else with bit
- * 10 0x08868214 (rec, ...) and without it 0x08868184 (fighter, rec) (0x20 frame). */
+ * 10 0x08868214 (rec, ...) and without it 0x08868184 (fighter, rec). */
 SFA_FUNC(0886859C, rec_count_4_by_760_table) {
     ARG(3) = ARG(1);
     ARG(4) = *B(ARG(3) + 4);
@@ -998,8 +998,7 @@ void f_08868214(Cpu *c);
 /* (fighter, script, table): the script's count +4 one down, at 0 0x088681F8 (script); else its step +1's
  * half of the table checked against the held buttons +760: none held 0x08868208, a 0x2000 step needs any
  * of its buttons (0x08868208 when not), else the new buttons +752 must be exactly its buttons
- * (0x088681F8 when not); a met step with 0x400 runs 0x08868214, else 0x08868184 (fighter, script) (0x20
- * frame). */
+ * (0x088681F8 when not); a met step with 0x400 runs 0x08868214, else 0x08868184 (fighter, script). */
 SFA_FUNC(08868368, script_input_step) {
     ARG(3) = ARG(1);
     ARG(4) = *B(ARG(3) + 4);
@@ -1049,7 +1048,6 @@ void f_0886892C(Cpu *c);
  * 15) 0x08868208; otherwise 0x0886892C (player, direction, the next or last (+3 at 1) of the four halves
  * of 0x08A1B674 by +1) and, when it takes, +0 on and 0x08868100, else 0x08868208. */
 SFA_FUNC(08868E74, menu_wait_or_move) {
-    frame_s0_s1_save(c);
     gaddr o, p;
     ARG(2) = *B(ARG(1) + 4);
     p = ARG(0);
@@ -1058,14 +1056,12 @@ SFA_FUNC(08868E74, menu_wait_or_move) {
     ARG(0) &= 0xFF;
     o = ARG(1);
     if (ARG(0) == 0) {
-        ARG(0) = o; call(c, f_088681F8, 0x08868F08u);
-        tail_s0_s1(c); return;
+        ARG(0) = o; run_at(c, f_088681F8, 0x08868F08u); return;
     }
     ARG(2) = *H(p + 362) & 0xF;
     ARG(0) = ARG(2);
     if (ARG(0) == 0) {
-        ARG(0) = o; call(c, f_08868208, 0x08868EECu);
-        tail_s0_s1(c); return;
+        ARG(0) = o; run_at(c, f_08868208, 0x08868EECu); return;
     }
     ARG(3) = *B(o + 3);
     ARG(4) = 1;
@@ -1075,16 +1071,15 @@ SFA_FUNC(08868E74, menu_wait_or_move) {
     ARG(0) = *H(ARG(1) + 0x08A1B674u);
     ARG(1) = ARG(2);
     ARG(2) = ARG(0);
-    ARG(0) = p; call(c, f_0886892C, 0x08868F40u);
+    ARG(0) = p; run_at(c, f_0886892C, 0x08868F40u);
     if (RESULT != 0) {
         ARG(1) = *B(o) + 1;
         *B(o) = (uint8_t)ARG(1);
         ARG(0) = p; ARG(1) = o;
-        call(c, f_08868100, 0x08868F78u);
+        run_at(c, f_08868100, 0x08868F78u);
     } else {
-        ARG(0) = o; call(c, f_08868208, 0x08868F50u);
+        ARG(0) = o; run_at(c, f_08868208, 0x08868F50u);
     }
-    tail_s0_s1(c);
 }
 
 
@@ -1097,7 +1092,7 @@ void f_0886892C(Cpu *c);
 /* (player, menu): the same as 0x08868E74 (batch 473) with a +2 count of moves: the menu's +4 wait run
  * down (0x088681F8 at its end); with no pad direction 0x08868208; otherwise 0x0886892C with the next or
  * last cursor (+1, by +3) of 0x08A1B674 and, when it takes, +2 counted down (its end moving +0 on), the
- * cursor stored and 0x08868100, else 0x08868208 (s0..s2 and ra kept at +16). */
+ * cursor stored and 0x08868100, else 0x08868208. */
 SFA_FUNC(08868D28, menu_wait_or_move_b) {
     gaddr s2;
     gaddr s1;

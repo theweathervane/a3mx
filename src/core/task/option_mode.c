@@ -1584,7 +1584,7 @@ static void obj_84_by_3(Cpu *c, gaddr pair) {
     *H(ARG(0) + 18) = 0x138;
 }
 
-/* (a0, rec): the rec's +48 cleared when it is a0, then 0x0882324C (0x20 frame). */
+/* (a0, rec): the rec's +48 cleared when it is a0, then 0x0882324C. */
 SFA_FUNC(088BEF48, forget_48_then_2324c) {
     ARG(2) = *W(ARG(1) + 48);
     if (ARG(2) == ARG(0)) *W(ARG(1) + 48) = 0;
@@ -1607,7 +1607,7 @@ SFA_FUNC(088CCEBC, forget_choice_5894) {
     if (same) *W(0x08A05894u) = 0xFFFFFFFFu;
 }
 
-/* 0x0880AA74 and 0x0880A39C, then the half-word at 0x08E75912 one up (0x10 frame, the return
+/* 0x0880AA74 and 0x0880A39C, then the half-word at 0x08E75912 one up (the return
    address at +0). */
 SFA_FUNC(088CD0E8, fade_fill_then_count_5912) {
     run_at(c, f_0880AA74, 0x088CD0F8u);
@@ -1756,7 +1756,7 @@ SFA_FUNC(088C195C, obj_84_by_kind_b) {
 }
 
 /* (obj): its +79 stepped by 0x088B7D08 through the lists at 0x08E75BA0 and 0x08E75BCC (+79, 1), then
- * 0x08816EC4 (s0, s1 kept, 0x20 frame). */
+ * 0x08816EC4. */
 SFA_FUNC(088B7214, step_79_twice_then_6ec4) {
     gaddr s0 = ARG(0);
     ARG(0) = 0x08E70000u;
@@ -1783,7 +1783,7 @@ void f_08823338(Cpu *c);
 void f_0887C4CC(Cpu *c);
 
 /* The +123 of the record at 0x092E88A0 cleared and 0x08823304 on it; the byte at 0x08E75916 = 4,
- * 0x0887C4CC (0, 0x39, 0xC0), 0x0880A39C, then the byte at 0x08E75912 one up (0x20 frame). */
+ * 0x0887C4CC (0, 0x39, 0xC0), 0x0880A39C, then the byte at 0x08E75912 one up. */
 SFA_FUNC(088BF7F0, reset_88a0_c4cc_39) {
     ARG(0) = 0x092E88A0u;
     *B(ARG(0) + 123) = 0;
@@ -1801,7 +1801,7 @@ SFA_FUNC(088BF7F0, reset_88a0_c4cc_39) {
 }
 
 /* (obj): the handler the table at 0x08A3C53C holds for its step (+4), called; then 0x08821424 while
- * the step is below 2; +1 = 1 (0x20 frame). */
+ * the step is below 2; +1 = 1. */
 SFA_FUNC(088C35D0, step_c53c_then_1424) {
     gaddr o = ARG(0);
     ARG(0) = *B(o + 4);
@@ -1834,7 +1834,7 @@ SFA_FUNC(088BF908, objects_6_1c_and_15) {
 void f_0880AEA8(Cpu *c);
 
 /* (obj): step (+4) one up, the eight half-words at 0x08B02E2C cleared, then 0x0880AEA8 (0, the word at
- * 0x092D9E48, 0, 0, 0x10) (0x30 frame). */
+ * 0x092D9E48, 0, 0, 0x10). */
 SFA_FUNC(088BFF94, next_clear_2e2c_aea8) {
     ARG(1) = *B(ARG(0) + 4) + 1u;
     ARG(2) = 0x08B00000u;
@@ -1955,7 +1955,7 @@ void f_08823304(Cpu *c);
 void f_08823338(Cpu *c);
 
 /* (): 0x08823304, 0x08823338 (0xF, k) for each of the four whose byte at 0x095176F9 is 4 or more, then
- * 0x08823338 (6, k) for k 0x10..0x14 and 0x19 while each answers (s0, s1 kept, 0x20 frame). */
+ * 0x08823338 (6, k) for k 0x10..0x14 and 0x19 while each answers. */
 SFA_FUNC(088BF854, objects_by_76f9_and_6_run) {
     run_at(c, f_08823304, 0x088BF86Cu);
     gaddr s1 = 0;
@@ -2028,7 +2028,7 @@ void f_0880AEA8(Cpu *c);
 
 /* (obj): +9, +14 and +11 cleared, +4 one up, +12 = -1, +24 = 7, +13 = 0x11, at x 0x140 and y the half for
  * its kind (+3) at 0x08A3C472 (less 21 entries below kind 27, 27 from there), +86 = 0x12, +148 = 3, +164
- * cleared and 0x0880AEA8 (0, the word at 0x092D9E48 + 0x200, 0, 0x11, 0x14) (0x30 frame). */
+ * cleared and 0x0880AEA8 (0, the word at 0x092D9E48 + 0x200, 0, 0x11, 0x14). */
 SFA_FUNC(088C3E68, setup_by_kind_c472_aea8) {
     ARG(1) = *B(ARG(0) + 4);
     *B(ARG(0) + 9) = 0;
@@ -2071,7 +2071,7 @@ void f_0880AEA8(Cpu *c);
 
 /* (obj): +38, +15, +11, +14 and +9 cleared, +4 one up, +12 = -1, +13 = 1, +24 = 7, +84 the byte and x
  * (+18) the half for its kind (+3) in the two tables, y (+22) 0xD0, +86 = 0x12, +148 = 3, +164 cleared and
- * 0x0880AEA8 (0, the word at 0x092D9E48, 0, 0, 0x10) (0x30 frame). Two copies. */
+ * 0x0880AEA8 (0, the word at 0x092D9E48, 0, 0, 0x10). Two copies. */
 static void setup_by_kind_aea8_at(Cpu *c, uint32_t bytes, uint32_t halves, uint32_t ra) {
     ARG(1) = *B(ARG(0) + 4);
     *H(ARG(0) + 38) = 0;
@@ -2328,8 +2328,7 @@ void f_088D2B54(Cpu *c);
 
 /* (no arguments): the 27 bytes from 0x08E75912 and two at 0x08B02E2A cleared, the first set to 1; the
  * object 0xF for each of the four slots while +0x76F9 of 0x09510000 is at least 4 (0x08823338 (0xF, n)),
- * then the objects 6.0x10..0x14 and 6.0x19, and with all of them 0x0881CE4C (0, 1) and 0x088D2B54 (s0, s1
- * kept, 0x20 frame). */
+ * then the objects 6.0x10..0x14 and 6.0x19, and with all of them 0x0881CE4C (0, 1) and 0x088D2B54. */
 SFA_FUNC(088BEFE4, reset_menu_spawn_3338) {
     ARG(0) = 0x08E75912u;
     ARG(1) = ARG(0);
@@ -2457,7 +2456,7 @@ static void menu_cursor_at(Cpu *c, uint32_t timer, const uint32_t *b) {
 
 /* Two copies: (object): set up the cursor marker by its look +3 (3: 0xB8 at (0xA0, 0xD0); 4: 0xB9 at (0xA0, 0x40);
  * the given look: 0xB7 at (2, 0xCC); others 0xB7 at (0x174, 0xCC) facing left), +86 0x12, +148 3, then 0x0880AEA8
- * with +72 of 0x092D9E00 (0x30 frame). */
+ * with +72 of 0x092D9E00. */
 static void cursor_marker_at(Cpu *c, uint32_t left_look, uint32_t ra) {
     ARG(1) = *B(ARG(0) + 4) + 1;
     *H(ARG(0) + 38) = 0;
@@ -3451,21 +3450,15 @@ SFA_FUNC(088C36E8, unless_start_3734) { unless_start(c, f_088C3734, 0x088C3728u)
 
 /* (): unless 0x08E75910's +93 is set: slots 29..13 freed, 0x0880ABD4, and back to the mode menu. */
 SFA_FUNC(088CC8A4, leave_unless_93) {
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    gaddr s0 = set_s(c, 0, 0x08E75910u);
+    gaddr s0 = 0x08E75910u;
     ARG(0) = (uint32_t)S8(s0 + 93);
-    frame_keep_ra(c, 20);
     if (ARG(0) == 0) {
-        call(c, f_08814574, 0x088CC8CCu);
-        call(c, f_0880ABD4, 0x088CC8D4u);
+        run_at(c, f_08814574, 0x088CC8CCu);
+        run_at(c, f_0880ABD4, 0x088CC8D4u);
         ARG(1) = 0x092E1228u;
         ARG(0) = s0;
-        call(c, f_088325DC, 0x088CC8E4u);
+        run_at(c, f_088325DC, 0x088CC8E4u);
     }
-    frame_take_s(c, 16, 0);
-    frame_take_ra(c, 20);
-    frame_free(c, 0x20);
 }
 
 

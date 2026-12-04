@@ -3253,7 +3253,7 @@ SFA_FUNC(088AF72C, tail_1196c_table_then_23338) {
     c->r[29] += 0x20;
 }
 
-/* (obj): its step one up when its +75 is below zero, then 0x088219B0 (0x20 frame). */
+/* (obj): its step one up when its +75 is below zero, then 0x088219B0. */
 SFA_FUNC(08882358, next_step_if_75_then_219b0) {
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
     if ((int32_t)ARG(1) < 0) {
@@ -3263,7 +3263,7 @@ SFA_FUNC(08882358, next_step_if_75_then_219b0) {
     run_at(c, f_088219B0, 0x08882380u);
 }
 
-/* (obj): its step one up unless its owner's (+88) +237 is set, then 0x088219B0 (0x20 frame). */
+/* (obj): its step one up unless its owner's (+88) +237 is set, then 0x088219B0. */
 SFA_FUNC(08882320, next_step_unless_owner_237) {
     ARG(1) = (uint32_t)S8(*W(ARG(0) + 88) + 237);
     if (ARG(1) == 0) {
@@ -3303,7 +3303,7 @@ void f_0887E7AC(Cpu *c);
 void f_0892EA9C(Cpu *c);
 
 /* (a0, x, y): the request at `rec` filled in (+0 cleared, +1 = 1, +2 = kind, +4 = x, +6 = y), then
-   0x0887E7AC (a0, rec) (0x20 frame). Two requests. */
+   0x0887E7AC (a0, rec). Two requests. */
 static void request_e7ac(Cpu *c, gaddr rec, uint32_t kind, uint32_t back) {
     ARG(3) = 0x08B00000u;
     ARG(4) = rec;
@@ -3334,7 +3334,7 @@ SFA_FUNC(08886B38, count_18_then_up_5) {
     *B(ARG(1)) = 0x10;
 }
 
-/* (obj): 0x0892EA9C, then +20 moved by +100, which grows by +108 (0x20 frame, s0). */
+/* (obj): 0x0892EA9C, then +20 moved by +100, which grows by +108. */
 SFA_FUNC(0892EACC, ea9c_then_move_y) {
     gaddr o = ARG(0);
     run_at(c, f_0892EA9C, 0x0892EAE0u);
@@ -3362,7 +3362,7 @@ SFA_FUNC(0888239C, obj_x_by_owner_table) {
     *H(ARG(0) + 18) = (uint16_t)ARG(1);
 }
 
-/* (obj): step one up, +72 = 1, then the routine for its kind (+3) from the table at 0x08A24C68 (0x20 frame). */
+/* (obj): step one up, +72 = 1, then the routine for its kind (+3) from the table at 0x08A24C68. */
 SFA_FUNC(088821F4, up_then_kind_4c68) {
     ARG(1) = *B(ARG(0) + 4) + 1u;
     ARG(2) = *B(ARG(0) + 3);
@@ -3400,7 +3400,7 @@ void f_08823338(Cpu *c);
 void f_0882E0D0(Cpu *c);
 
 /* (obj): +5 one up, shown (+1 = 1), 0x0880AEA8 (0, the 32-byte record for the round's +102 at
- * 0x08A258E8, 0, 30, 1), an object 0x08823338 (4, 2), then 0x0882E0D0 (0x30 frame). */
+ * 0x08A258E8, 0, 30, 1), an object 0x08823338 (4, 2), then 0x0882E0D0. */
 SFA_FUNC(088867A0, show_aea8_by_round_102) {
     ARG(1) = *B(ARG(0) + 5) + 1u;
     ARG(2) = 1;
@@ -3426,7 +3426,7 @@ void f_0887DCCC(Cpu *c);
 void f_0887DD04(Cpu *c);
 
 /* (obj): unless the round's +78 is set: 0x0887DCCC when bit 7 of its +75 is set; else y (+22) 0x80
- * below what 0x08821330 answers and 0x088219B0; then 0x0887DD04 (0x20 frame). */
+ * below what 0x08821330 answers and 0x088219B0; then 0x0887DD04. */
 SFA_FUNC(0887DBDC, follow_1330_y_or_dccc) {
     gaddr o = ARG(0);
     ARG(1) = (uint32_t)S8(0x092E1228u + 78);
@@ -3452,7 +3452,7 @@ void f_0887DCCC(Cpu *c);
 
 /* (obj): 0x088219B0; then 0x0887DCCC when bit 7 of its +75 is set; else x (+18) 0xC0 past what
  * 0x08821330 answers when its +76 is set, x (+16) from +96 (and +77 cleared) when its +77 is set, and
- * 0x08821424 (0x20 frame). */
+ * 0x08821424. */
 SFA_FUNC(0887DB60, f19b0_by_75_76_77_1424) {
     gaddr o = ARG(0);
     run_at(c, f_088219B0, 0x0887DB74u);
@@ -3510,7 +3510,7 @@ SFA_FUNC(0888695C, count_18_flip_entries) {
 }
 
 /* (rec): when 0x0882B9BC says so, or its count at +18 runs out (below zero), its step (+4) = 3, the
- * byte at 0x08E75937 = -1 and the one at 0x092E1237 = 1 (s0 kept, 0x10 frame). */
+ * byte at 0x08E75937 = -1 and the one at 0x092E1237 = 1. */
 SFA_FUNC(08886B74, b9bc_or_count_18_step_3) {
     gaddr s0;
     s0 = ARG(0);
@@ -3543,7 +3543,7 @@ void f_08896068(Cpu *c);
 
 /* (obj): 0x08896068 when 0x0882B8EC (obj, 0x092E1228) says so; else the word at 0x092E8814 by the one
  * at 0x092E8888, which is sped by the one at 0x092E8890, and once that is no longer above zero
- * 0x08896068 and the byte at 0x092E1279 cleared (s0..s2 kept, 0x20 frame). */
+ * 0x08896068 and the byte at 0x092E1279 cleared. */
 SFA_FUNC(08895FE0, b8ec_or_count_8814) {
     gaddr s1 = 0x092E1228u;
     gaddr s2 = 0x092F0000u;
@@ -3574,7 +3574,7 @@ void f_08812F90(Cpu *c);
 
 /* (): the two fighters at 0x092E3EA0 and 0x092E4338 set up as sides 0 and 1 (+2, +337, +122) and each
  * other's opponent (+92), the four at 0x092E3EA0 + 0x498 * k given their blocks (+416) at 0x0951CE68,
- * 0x0951D910, 0x0951E3B8 and 0x0951EE60, and 0x08812F90 for the first two (s0 kept, 0x20 frame). */
+ * 0x0951D910, 0x0951E3B8 and 0x0951EE60, and 0x08812F90 for the first two. */
 SFA_FUNC(0881909C, pair_fighters_setup_2f90) {
     gaddr o;
     ARG(0) = 0x092E3EA0u;
@@ -3659,7 +3659,7 @@ void f_088231C8(Cpu *c);
 
 /* (obj): at step 0 +72 and +4 = 1 and +9 = 3; at step 1, once its owner (+88) has +127 set it takes the
  * owner's look (+28), position (+16, +20), facing (+11), +86, +164 and +148 and 0x088215C4, else step 2;
- * from step 2 0x088231C8 (0x20 frame). */
+ * from step 2 0x088231C8. */
 SFA_FUNC(08882570, follow_owner_127_15c4_31c8) {
     ARG(1) = *B(ARG(0) + 4);
     if ((int32_t)ARG(1) <= 0) {

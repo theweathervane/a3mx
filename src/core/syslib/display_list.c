@@ -2036,7 +2036,7 @@ SFA_FUNC(089E9340, list_primitive_tail) {
 
 void f_089EA70C(Cpu *c);
 
-SFA_FUNC(089E7B50, call_ea70c) { framed_call(c, 0x10, 0, f_089EA70C, 0x089E7B60u); }
+SFA_FUNC(089E7B50, call_ea70c) { run_at(c, f_089EA70C, 0x089E7B60u); }
 
 
 

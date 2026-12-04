@@ -221,8 +221,7 @@ SFA_FUNC(088CE61C, steps_c9bc_clear_1) { steps_then_clear_1_by_5881(c, 0x08A3C9B
 void f_0882196C(Cpu *c);
 
 /* (obj): step (+4) one up, shown (+1), its picture set (+148, +164 cleared, +86 = 0x12, +24 = 6, +9 =
- * 3, +13, +12, +38, +11 cleared, +14 = 2), then 0x0882196C (obj, the word at 0x08A3C89C) (0x20
- * frame). */
+ * 3, +13, +12, +38, +11 cleared, +14 = 2), then 0x0882196C (obj, the word at 0x08A3C89C). */
 SFA_FUNC(088CE578, set_picture_12_196c) {
     ARG(1) = *B(ARG(0) + 4) + 1u;
     ARG(3) = 1;
@@ -252,7 +251,7 @@ SFA_FUNC(088CE578, set_picture_12_196c) {
 
 void f_0880AEA8(Cpu *c);
 
-/* The same as 0x08844D18 with +86 = 0x12 and +84 from 0x08ACCC0C + 0x2B (0x30 frame). */
+/* The same as 0x08844D18 with +86 = 0x12 and +84 from 0x08ACCC0C + 0x2B. */
 SFA_FUNC(088CE66C, effect_palette_by_32_aea8_c) {
     ARG(1) = *B(ARG(0) + 4) + 1u;
     ARG(2) = 1;

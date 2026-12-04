@@ -1299,14 +1299,14 @@ void f_08877258(Cpu *c);
 
 /* (fighter): with +373 set, for each of two 0x08877258 (fighter, 0x08A229A0) answers +670 = 8, +669 = 1
  * and 0x08861848; with +373 clear and its +760 set, +670 = 8, +669 = 1 and 0x08861848 once for bits 0..3
- * and once for bits 4..9 (s0, s1 kept, 0x20 frame). */
+ * and once for bits 4..9. */
 SFA_FUNC(0886B880, by_373_7258_or_760_1848_twice) {
-    gaddr o = frame_s0_s1_keep(c);
+    gaddr o = ARG(0);
     ARG(1) = (uint32_t)S8(ARG(0) + 373);
     if (ARG(1) != 0) {
-        gaddr p = set_s1(c, 0x08A229A0u);
+        gaddr p = (0x08A229A0u);
         ARG(0) = o;
-        ARG(1) = p; call(c, f_08877258, 0x0886B8F8u);
+        ARG(1) = p; run_at(c, f_08877258, 0x0886B8F8u);
         int none = RESULT == 0;
         ARG(0) = o;
         if (!none) {
@@ -1314,19 +1314,18 @@ SFA_FUNC(0886B880, by_373_7258_or_760_1848_twice) {
             ARG(1) = 1;
             *B(o + 670) = 8;
             *B(o + 669) = 1;
-            ARG(0) = o; call(c, f_08861848, 0x0886B918u);
+            ARG(0) = o; run_at(c, f_08861848, 0x0886B918u);
             ARG(0) = o;
         }
-        ARG(1) = p; call(c, f_08877258, 0x0886B924u);
+        ARG(1) = p; run_at(c, f_08877258, 0x0886B924u);
         none = RESULT == 0;
         ARG(0) = 8;
         if (!none) {
             ARG(1) = 1;
             *B(o + 670) = 8;
             *B(o + 669) = 1;
-            ARG(0) = o; call(c, f_08861848, 0x0886B940u);
-        }
-        tail_s0_s1(c); return;
+            ARG(0) = o; run_at(c, f_08861848, 0x0886B940u);
+        } return;
     }
     ARG(0) = *H(o + 760);
     ARG(1) = 8;
@@ -1336,13 +1335,12 @@ SFA_FUNC(0886B880, by_373_7258_or_760_1848_twice) {
         ARG(1) = ARG(0) & 0xF;
         *B(o + 669) = 1;
         if (ARG(1) != 0) {
-            ARG(0) = o; call(c, f_08861848, 0x0886B8C4u);
+            ARG(0) = o; run_at(c, f_08861848, 0x0886B8C4u);
             ARG(0) = *H(o + 760);
         }
         ARG(0) &= 0x3F0;
-        if (ARG(0) != 0) { ARG(0) = o; call(c, f_08861848, 0x0886B8DCu); }
+        if (ARG(0) != 0) { ARG(0) = o; run_at(c, f_08861848, 0x0886B8DCu); }
     }
-    tail_s0_s1(c);
 }
 
 

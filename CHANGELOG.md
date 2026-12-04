@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.295.0
+### For players
+- No change in the game. This is a readability batch (the code is rewritten, the game behaves as before).
+
+### Technical
+- Readable pass, plain-C bar 80.36% -> 81.85% (12,180 / 14,881): routines with an s0/s1 frame rewritten with frame_s0_s1_save / keep (conv5), copied-frame notes dropped from routines' and helpers' comments, then conv6 / conv7 / conv5 once more.
+- After the 0.292.0 EDIT MODE SAVE crash: every s-register read the new code makes before setting it was checked against the original's live-in registers (audit_s_inputs3.py, mm_detail.py): all saves, put-backs or values never used. Six routines whose s0 local was read before it was set (0x0887E10C, 0x089CD7D4, 0x089DE61C, 0x089DEB88, 0x0896A4D4, 0x0887D900) stay as main has them.
+- Snapshot of 3,455 routines against the original: three that failed only in the new build put back (0x08945C8C, 0x08964F78, 0x089EA288); warnings tidied, the rest put back. Parity 38/38.
+
+## 0.294.1
+### For players
+- No visible change expected. Two routines now behave exactly as the PSP code does in every case: the wait at the start of LOAD (0x08818B5C) and a three-row menu cursor in the fight's menus (0x0883CABC). Before, each only worked because the code that called it happened to leave the right value behind, the same kind of fault as EDIT MODE's SAVE crash fixed in 0.293.0.
+
+### Technical
+- Audit after 0.293.0's fix (0x0883E120 read the caller's s0): every routine whose C reads an s-register before setting it was compared with the original's live-in registers (live2.pkl). 1,724 reads checked: 1,254 are saves or put-backs, 311 values are never used, the rest are pieces entered with the caller's registers by design, except two real ones.
+- src/core/save/dialog.c load_start_wait: s0 = -1 after 0x08816AC8, as the original sets it (it compared the answer with the caller's s0), and s0 is put back on the way out. src/core/task/fight_round.c three_row_cursor: s0 = a0 (it read the caller's s0), and s0 is put back.
+- Snapshot of 2,416 routines (those reads, plus every routine 0.279.0 changed, since 0.293.1's Yes / No fault came from 0.279.0): every failure also fails in a build of 0.278.0, so 0.279.0 added none the snapshot can see. Both fixed routines pass; parity 38/38.
+
 ## 0.294.0
 ### For players
 - **EDIT MODE can change a World Tour character's ISM-PLUS:** pick a World Tour character from its ENTRY slot in EDIT MODE and its ISM-PLUS can be switched on and off, then saved, without going back into World Tour. Only the ISM-PLUS it has earned in World Tour are offered, and they cost no points. Its stats stay as World Tour made them, and it keeps its globe icon. EDIT MODE characters work as before.

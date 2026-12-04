@@ -1147,7 +1147,7 @@ void f_088935D8(Cpu *c);
 /* (m, d): a versus round's result: the round count +8 on; when the 2P side's +337 bit is in m's
  * +53 the 2P fighter's +469..+472 and +478 are copied to the 1P fighter; both fighters'
  * 0x0889268C and 0x088935D8 (1P, 2P); a negative 1P +474 runs 0x08892A14 (m, d), else each side's
- * +474 picks 0x08892020 (it, 1) or +341 2. A 0x30 frame. */
+ * +474 picks 0x08892020 (it, 1) or +341 2. */
 SFA_FUNC(088926F4, versus_round_result) {
     gaddr s3;
     gaddr s2;

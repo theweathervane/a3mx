@@ -229,7 +229,7 @@ SFA_FUNC(088D0B40, tail_picture_by_index) {
 void f_088215C4(Cpu *c);
 
 /* (obj): while its +78 is below 2, every 4th frame (+82 counting to 4) its picture index +84 goes round
- * 0..5; then 0x088215C4 (0x20 frame). */
+ * 0..5; then 0x088215C4. */
 SFA_FUNC(088D1034, anim_84_every_4) {
     ARG(1) = (uint32_t)S8(ARG(0) + 78);
     ARG(1) = (int32_t)ARG(1) < 2;
@@ -472,7 +472,7 @@ SFA_FUNC(088D0F88, effect_setup_by_78_cd50) {
 }
 
 /* (effect): it animates (+84) every fourth frame (+82): with +76 = 0 through 6..11 (back to 6), with
- * +76 = 1 through 12..17 (back to 12); then 0x088215C4 (0x20 frame). */
+ * +76 = 1 through 12..17 (back to 12); then 0x088215C4. */
 SFA_FUNC(088D1468, animate_84_by_76) {
     ARG(1) = (uint32_t)S8(ARG(0) + 76);
     ARG(2) = 1;
@@ -503,7 +503,7 @@ SFA_FUNC(088D1468, animate_84_by_76) {
 
 /* (obj): unless at step +3 = 3, +86 = 0x1E, 0x1F or 0x20 by the state (0, 1 or 2, +1984 of the word
  * table 0x09358410) of the slot picked from 0x08A3D23A by the round's +56 and the +337 of the fighter
- * +76 from 0x08A17F88; then the handler for +3 from the list at 0x08A3D24C (0x20 frame). */
+ * +76 from 0x08A17F88; then the handler for +3 from the list at 0x08A3D24C. */
 SFA_FUNC(088D0E84, slot_state_86_then_d24c) {
     ARG(1) = *B(ARG(0) + 3);
     ARG(2) = 3;

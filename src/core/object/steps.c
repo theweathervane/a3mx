@@ -617,7 +617,7 @@ SFA_FUNC(088F7F30, fighter_ready_73_536) {
 void f_0882324C(Cpu *c);
 
 /* (obj): its record's (+88) first of four slots (0xC0 apart, the owner at +40) that holds it let go. As
- * the PSP code has it, only the first slot is looked at. Then 0x0882324C (0x20 frame). */
+ * the PSP code has it, only the first slot is looked at. Then 0x0882324C. */
 SFA_FUNC(088B1E8C, let_go_of_slot) {
     ARG(1) = *W(ARG(0) + 88);
     ARG(2) = 3;
@@ -666,7 +666,7 @@ SFA_FUNC(08994B08, above_floor_by) {
 void f_088A0594(Cpu *c);
 
 /* (obj, src): the next step, +148 cleared, +86 = 8, +14, +15, +38 from the src, +36 cleared, then
- * 0x088A0594 (0x20 frame). */
+ * 0x088A0594. */
 SFA_FUNC(0889FDC4, next_from_src_then_0594) {
     ARG(2) = *B(ARG(0) + 4) + 1u;
     *B(ARG(0) + 4) = (uint8_t)ARG(2);
@@ -701,7 +701,7 @@ SFA_FUNC(0895CDE0, at_or_above_floor_by) {
 void f_08823338(Cpu *c);
 
 /* (rec): the bytes at 0x0950FF4A and 0x0950FF48 = 1, objects 0x08823338 (0x1B, 5) and (0x1B, 6), then
- * the rec's step 2 (+4; +6 cleared) (0x20 frame). */
+ * the rec's step 2 (+4; +6 cleared). */
 SFA_FUNC(088D4AE4, two_1b_then_step_2) {
     gaddr o = ARG(0);
     ARG(1) = 0x0950FF40u;
@@ -724,7 +724,7 @@ void f_08994834(Cpu *c);
 void f_08999428(Cpu *c);
 
 /* (fighter): v0 = 1 after act when it has a partner (+600), its +386 is clear, its +366 is 144 or more
- * and chk says so; else v0 = 0 (0x20 frame). Two copies. */
+ * and chk says so; else v0 = 0. Two copies. */
 static void act_if_partner_ready_at(Cpu *c, void (*chk)(Cpu *), void (*act)(Cpu *), uint32_t b_chk, uint32_t b_act) { uint32_t s0;
     ARG(1) = *W(ARG(0) + 600);
     s0 = ARG(0);
@@ -779,8 +779,7 @@ void f_08861848(Cpu *c);
 void f_0886469C(Cpu *c);
 
 /* (fighter): at step 0, +7 = 1, +262 = 1, +254 one down unless its +80 is set, +696 cleared and
- * 0x088616EC (fighter, k); later 0x0886469C when bit 7 of its +75 is set, else 0x08861848 (0x20
- * frame). Two copies. */
+ * 0x088616EC (fighter, k); later 0x0886469C when bit 7 of its +75 is set, else 0x08861848. Two copies. */
 static void start_262_254_16ec_or_by_75_at(Cpu *c, uint32_t k, const uint32_t *b) {
     ARG(1) = *B(ARG(0) + 7);
     int later = ARG(1) != 0;
@@ -814,7 +813,7 @@ void f_088B0A50(Cpu *c);
 void f_088B0AA8(Cpu *c);
 
 /* (obj): step (+4) one up and its picture set (+148, +164 cleared, +86 = 12, +9 = 3, +38 and +11..+15
- * cleared, +24 = 5), then 0x088B0A50 and 0x088B0AA8 (0x20 frame). */
+ * cleared, +24 = 5), then 0x088B0A50 and 0x088B0AA8. */
 SFA_FUNC(088B04DC, set_picture_c_0a50_0aa8) {
     gaddr o = ARG(0);
     ARG(0) = *B(o + 4) + 1u;
@@ -934,7 +933,7 @@ void f_088B0A50(Cpu *c);
 void f_088B0AA8(Cpu *c);
 
 /* (obj): +4 one up, +148 and +164 cleared, +86 = 12, +9 = 3, +38, +15..+11 cleared, +24 = 5, then
- * 0x088B0A50 and 0x088B0AA8, and +82, +34, +32 cleared (s0 kept, 0x20 frame). */
+ * 0x088B0A50 and 0x088B0AA8, and +82, +34, +32 cleared. */
 SFA_FUNC(088B06B8, reset_obj_a50_aa8) {
     gaddr o = ARG(0);
     ARG(0) = *B(o + 4) + 1u;
@@ -1046,7 +1045,7 @@ void f_088B0AA8(Cpu *c);
 
 /* (fighter): at step 0, step 1, +262 = 1, +254 one down unless its +80 is set, +235 and +696 cleared,
  * +82 = 0x4F and 0x088616EC (fighter, 0x20); later its count at +82 one down and 0x0886469C once it runs
- * below zero, else 0x08861848 (0x20 frame). */
+ * below zero, else 0x08861848. */
 SFA_FUNC(089A39C4, start_16ec_20_count_82_469c) {
     ARG(1) = *B(ARG(0) + 7);
     int later = ARG(1) != 0;
@@ -1075,7 +1074,7 @@ SFA_FUNC(089A39C4, start_16ec_20_count_82_469c) {
 }
 
 /* (obj): +4 one up, +148, +164 cleared, +86 = 12, +9 its +78, +38 and +14..+11 cleared, +24 = 5, bit 0
- * set in the half at 0x08E75926, then 0x088B0A50 and 0x088B0AA8 (s0 kept, 0x20 frame). */
+ * set in the half at 0x08E75926, then 0x088B0A50 and 0x088B0AA8. */
 SFA_FUNC(088B02F0, reset_obj_mark_5926_a50_aa8) {
     gaddr o = ARG(0);
     ARG(0) = *B(o + 4) + 1u;
@@ -1162,24 +1161,16 @@ static void text_a6cc_layer_at(Cpu *c, uint32_t s, uint32_t x, uint32_t y, uint3
  * 0x78) and 0x08A0102C at (0xB4, 0x88), the first lit (layer 3) when +8 of the menu is 0 and the second
  * when it is not (else layer 9), all by 0x0880A6CC (s0, s1 kept, 0x30 frame). */
 SFA_FUNC(088D4CC8, draw_two_choices_by_8) {
-    frame_alloc(c, 0x30);
-    frame_keep_s(c, 32, 0);
-    gaddr s0 = set_s(c, 0, ARG(2));
+    gaddr s0 = ARG(2);
     *B(0x08A3E8E7u + 9) = 0x9C;
-    frame_keep_s(c, 36, 1);
-    frame_keep_ra(c, 40);
     text_a6cc_layer_at(c, 0x08A3E8E7u, 0x84, 0x68, 9, 0x088D4D00u);
     ARG(1) = *B(s0 + 8);
-    gaddr s1 = set_s(c, 1, 0x08A0102Cu);
+    gaddr s1 = 0x08A0102Cu;
     if (ARG(1) != 0) text_a6cc_layer_at(c, 0x08A01028u, 0xAE, 0x78, 9, 0x088D4D48u);
     else text_a6cc_layer_at(c, 0x08A01028u, 0xAE, 0x78, 3, 0x088D4D2Cu);
-    s0 = set_s(c, 0, *B(s0 + 8));
+    s0 = *B(s0 + 8);
     if (s0 == 0) text_a6cc_layer_at(c, s1, 0xB4, 0x88, 9, 0x088D4D88u);
     else text_a6cc_layer_at(c, s1, 0xB4, 0x88, 3, 0x088D4D6Cu);
-    frame_take_s(c, 32, 0);
-    frame_take_s(c, 36, 1);
-    frame_take_ra(c, 40);
-    frame_free(c, 0x30);
 }
 
 
@@ -1262,7 +1253,7 @@ static void versus_menu_end(Cpu *c) {
 
 /* (window): for rows 1..3 (+92) its place from the 0x08A269D8 pair for the cursor (+22 of 0x08E75910
  * plus 1, or 5 in mode 6 with 0x088D5E44) and its red-ish colour (+48..+51) pulsing between 0x40 and
- * 0xF0 by 4 (+131 the direction) (s0..s2 and ra kept at +0, 0x10 frame). */
+ * 0xF0 by 4 (+131 the direction). */
 SFA_FUNC(0888A590, row_window_pulse) {
     gaddr s2;
     gaddr s1;
@@ -1598,7 +1589,7 @@ SFA_FUNC(088EB4B4, sprite_fade_by_stage) {
 /* (window, +92 its kind): the next step (+128), shown (layer 7, frame 1 - kind, +136 0xA0) with its
  * place and size from the kind's 12-byte row of 0x08A269D8 (kinds 4.. from 0x08A269CC with frame 0;
  * kinds 1..3 the 6th row, or the 30th in mode 6 with 0x088D5E44) and its three colours from the kind's
- * 3 bytes of 0x08A26A38 (s0..s4 and ra kept at the 0x20 frame). */
+ * 3 bytes of 0x08A26A38. */
 SFA_FUNC(0888A3CC, menu_window_by_kind) {
     gaddr s4;
     gaddr s3;
@@ -1672,7 +1663,7 @@ void f_088765C0(Cpu *c);
 void f_088B07E8(Cpu *c);
 void f_088B09B8(Cpu *c);
 
-/* Two steps on the same object (s0 kept at +16, ra at +20, 0x20 frame). */
+/* Two steps on the same object. */
 static void two_steps(Cpu *c, void (*f1)(Cpu *), uint32_t b1, void (*f2)(Cpu *), uint32_t b2) { uint32_t s0;
     s0 = ARG(0);
     run_at(c, f1, b1);
@@ -1680,7 +1671,7 @@ static void two_steps(Cpu *c, void (*f1)(Cpu *), uint32_t b1, void (*f2)(Cpu *),
 }
 
 /* (obj, mask): the count by mask (0x088765C0). */
-SFA_FUNC(089A54FC, count_by_mask_f) { framed_call(c, 0x20, 16, f_088765C0, 0x089A550Cu); }
+SFA_FUNC(089A54FC, count_by_mask_f) { run_at(c, f_088765C0, 0x089A550Cu); }
 
 /* (obj): swapped, then its +32 / +34 ticked. */
 SFA_FUNC(088B07BC, obj_swap_tick_a) { two_steps(c, f_088B07E8, 0x088B07D0u, f_088B09B8, 0x088B07D8u); }

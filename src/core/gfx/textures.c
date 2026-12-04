@@ -378,7 +378,7 @@ SFA_FUNC(089E0A74, list_records_run) {
 
 void f_089E49FC(Cpu *c);
 
-/* How far 0x089E49FC's answer is between the words at 0x08B23354 and 0x08B23358, out of 100 (0x10 frame). */
+/* How far 0x089E49FC's answer is between the words at 0x08B23354 and 0x08B23358, out of 100. */
 SFA_FUNC(089E0AE8, percent_of_49fc) {
     run_at(c, f_089E49FC, 0x089E0AF8u);
     ARG(0) = *W(0x08B23354u) - RESULT;

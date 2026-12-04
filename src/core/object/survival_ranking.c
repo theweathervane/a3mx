@@ -425,7 +425,7 @@ static void on_button_100(Cpu *c, uint32_t at) {
 
 SFA_FUNC(088CBA6C, on_button_100_d) { on_button_100(c, 128); }
 
-/* (obj): its +18 moves 4 on until it reaches 0x40, then 0x08821424 on it (0x20 frame). */
+/* (obj): its +18 moves 4 on until it reaches 0x40, then 0x08821424 on it. */
 SFA_FUNC(088CBC84, obj_18_to_40_then_end) {
     ARG(1) = (uint32_t)S16(ARG(0) + 18);
     ARG(2) = 0x40;
@@ -435,7 +435,7 @@ SFA_FUNC(088CBC84, obj_18_to_40_then_end) {
     run_at(c, f_08821424, 0x088CBCA8u);
 }
 
-/* (obj): 0x0880AA74, its +4 (a half-word) one up, then 0x08819CFC (0x10 frame, s0 at +0). */
+/* (obj): 0x0880AA74, its +4 (a half-word) one up, then 0x08819CFC. */
 SFA_FUNC(088CBF98, fade_then_next_then_19cfc) {
     gaddr s0;
     s0 = ARG(0);
@@ -449,7 +449,7 @@ SFA_FUNC(088CBF98, fade_then_next_then_19cfc) {
 
 void f_08821424(Cpu *c);
 
-/* (obj): its +82 count one down; below zero its step goes one up; then 0x08821424 (0x20 frame). */
+/* (obj): its +82 count one down; below zero its step goes one up; then 0x08821424. */
 SFA_FUNC(088CBC44, count_82_next_step_then_end) {
     ARG(2) = (uint32_t)S16(ARG(0) + 82) - 1u;
     ARG(3) = ARG(2) << 16;
@@ -475,7 +475,7 @@ SFA_FUNC(088CBEA8, count_82_next_step_then_end_b) {
 }
 
 /* (obj): its +18 moves 4 back until it reaches 0x114, then its step goes one up; then 0x08821424
-   (0x20 frame). */
+. */
 SFA_FUNC(088CBEE8, obj_slide_to_114) {
     ARG(1) = (uint32_t)S16(ARG(0) + 18);
     ARG(2) = 0x114;
@@ -493,7 +493,7 @@ SFA_FUNC(088CBEE8, obj_slide_to_114) {
 
 void f_08821F9C(Cpu *c);
 
-/* (obj, rec): the rec's +150 cleared; the obj's step 3 and +6..+22 cleared, then 0x08821F9C (0x10 frame). */
+/* (obj, rec): the rec's +150 cleared; the obj's step 3 and +6..+22 cleared, then 0x08821F9C. */
 SFA_FUNC(088CC55C, step_3_clear_then_1f9c) {
     *B(ARG(1) + 150) = 0;
     ARG(1) = 3;
@@ -546,8 +546,7 @@ void f_0889693C(Cpu *c);
 
 /* (object): set up the pick portrait (+86 0xB, +164 1, look 7 at (-0xC0, 0x70) facing right, +82 8,
  * +12 -1, +13 0x18), 0x0889693C (character from +338 of the side's block 0x092E3EA0 / 0x092E4338, 0x15
- * for 0x25; its +386, +376) and 0x0882196C from the +386 table of 0x08A27A4C (+4) at 8 * the character
- * (s0..s2 and ra kept at +16). */
+ * for 0x25; its +386, +376) and 0x0882196C from the +386 table of 0x08A27A4C (+4) at 8 * the character. */
 SFA_FUNC(088CBB2C, pick_portrait_setup) {
     ARG(1) = (uint32_t)S8(0x08E75910u + 53);
     gaddr s0 = ARG(0);
@@ -925,61 +924,47 @@ static void fade_down(Cpu *c, uint32_t s, uint32_t bf) {
 /* (screen): the fade stepped; unless +93 is set 0x0880ABD4, the page (+4) on with the fade cleared,
  * 0x08823304, 0x08822934 and 0x0880AEA8 (1, 0x092D9E74, 0, 0, 0x1D); then 0x0881A614. */
 SFA_FUNC(088CC19C, fade_then_page) {
-    frame_alloc(c, 0x30);
-    frame_keep_s(c, 32, 0);
-    gaddr s0 = set_s(c, 0, ARG(0));
-    frame_keep_ra(c, 36);
+    gaddr s0 = ARG(0);
     fade_down(c, s0, 0x088CC204u);
     ARG(0) = (uint32_t)S8(s0 + 93);
     if (ARG(0) == 0) {
-        call(c, f_0880ABD4, 0x088CC218u);
+        run_at(c, f_0880ABD4, 0x088CC218u);
         ARG(0) = *H(s0 + 4);
         *H(s0 + 12) = 0;
         ARG(0) += 1;
         *H(s0 + 4) = (uint16_t)ARG(0);
         *H(s0 + 14) = 0;
-        call(c, f_08823304, 0x088CC230u);
-        call(c, f_08822934, 0x088CC238u);
+        run_at(c, f_08823304, 0x088CC230u);
+        run_at(c, f_08822934, 0x088CC238u);
         ARG(0) = 0x092D9E00u;
         ARG(1) = *W(ARG(0) + 116);
         ARG(0) = 1; ARG(2) = 0; ARG(3) = 0;
-        ARG(4) = 0x1D; call(c, f_0880AEA8, 0x088CC258u);
+        ARG(4) = 0x1D; run_at(c, f_0880AEA8, 0x088CC258u);
     }
-    call(c, f_0881A614, 0x088CC260u);
-    frame_take_s(c, 32, 0);
-    frame_take_ra(c, 36);
-    frame_free(c, 0x30);
+    run_at(c, f_0881A614, 0x088CC260u);
 }
 
 /* (screen, slot): the fade stepped; unless +93 is set 0x08809BE4 (60), the slot's +84 cleared, the
  * page (+4) on with +18 180, 0x08821F9C, a full 0x089E0B64 fade and 0x0880ABD4. */
 SFA_FUNC(088CC354, fade_then_page_b) {
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 20, 1);
-    gaddr s1 = set_s(c, 1, ARG(0));
-    frame_keep_s(c, 16, 0);
-    frame_keep_ra(c, 24);
-    gaddr s0 = set_s(c, 0, ARG(1));
+    gaddr s1 = ARG(0);
+    gaddr s0 = ARG(1);
     fade_down(c, s1, 0x088CC3C4u);
     ARG(0) = (uint32_t)S8(s1 + 93);
     if (ARG(0) == 0) {
-        ARG(0) = 0x3C; call(c, f_08809BE4, 0x088CC3D8u);
+        ARG(0) = 0x3C; run_at(c, f_08809BE4, 0x088CC3D8u);
         *B(s0 + 84) = 0;
         ARG(0) = *H(s1 + 4);
         ARG(1) = 0xB4;
         ARG(0) += 1;
         *H(s1 + 4) = (uint16_t)ARG(0);
         *H(s1 + 18) = (uint16_t)ARG(1);
-        call(c, f_08821F9C, 0x088CC3F4u);
+        run_at(c, f_08821F9C, 0x088CC3F4u);
         ARG(0) = 0xFF000000u;
         ARG(1) = ARG(0);
-        ARG(2) = ARG(0); call(c, f_089E0B64, 0x088CC404u);
-        call(c, f_0880ABD4, 0x088CC40Cu);
+        ARG(2) = ARG(0); run_at(c, f_089E0B64, 0x088CC404u);
+        run_at(c, f_0880ABD4, 0x088CC40Cu);
     }
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
 }
 
 

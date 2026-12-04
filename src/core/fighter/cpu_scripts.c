@@ -922,7 +922,7 @@ void f_0886163C(Cpu *c);
 void f_08879C8C(Cpu *c);
 void f_0887A10C(Cpu *c);
 
-/* (fighter, x): 0x08879C8C or 0x0887A10C (fighter, x) by its byte +o (0x20 frame). Three copies. */
+/* (fighter, x): 0x08879C8C or 0x0887A10C (fighter, x) by its byte +o. Three copies. */
 static void a10c_or_c8c(Cpu *c, int o, int c8c_when_set, uint32_t b_a10c, uint32_t b_c8c) {
     ARG(2) = ARG(1);
     ARG(3) = (uint32_t)S8(ARG(0) + o);
@@ -994,7 +994,7 @@ SFA_FUNC(08879708, a10c_or_c8c_by_random) {
 void f_08879C8C(Cpu *c);
 void f_0887A10C(Cpu *c);
 
-/* (fighter, x): 0x08879C8C (fighter, x) when its byte +o is (or is not) k, else 0x0887A10C (0x20 frame). */
+/* (fighter, x): 0x08879C8C (fighter, x) when its byte +o is (or is not) k, else 0x0887A10C. */
 static void a10c_or_c8c_by(Cpu *c, int o, uint32_t k, int c8c_if_other, uint32_t b_a10c, uint32_t b_c8c) {
     ARG(2) = ARG(1);
     ARG(3) = (uint32_t)S8(ARG(0) + o);
@@ -1018,7 +1018,7 @@ SFA_FUNC(088799C0, c8c_unless_386_one) { a10c_or_c8c_by(c, 386, 1, 1, 0x088799F0
 SFA_FUNC(08879A70, c8c_unless_123_one) { a10c_or_c8c_by(c, 123, 1, 1, 0x08879AA0u, 0x08879ABCu); }
 
 /* (fighter, list): 0x08879C8C (fighter, list + 2) unless its move (+338) is the list's first half-word,
- * else 0x0887A10C (0x20 frame). */
+ * else 0x0887A10C. */
 SFA_FUNC(088797BC, c8c_unless_move_listed) {
     ARG(2) = (uint32_t)S16(ARG(1));
     ARG(3) = ARG(1) + 2;
@@ -1034,7 +1034,7 @@ SFA_FUNC(088797BC, c8c_unless_move_listed) {
 }
 
 /* (obj, list): 0x08879C8C (obj, list + 2) unless its owner's (+92) move (+338) is the list's first
- * half-word, else 0x0887A10C (0x20 frame). */
+ * half-word, else 0x0887A10C. */
 SFA_FUNC(08879760, c8c_unless_owner_move_listed) {
     ARG(2) = (uint32_t)S16(ARG(1));
     ARG(3) = *W(ARG(0) + 92);
@@ -1056,7 +1056,7 @@ void f_08879C8C(Cpu *c);
 void f_0887A10C(Cpu *c);
 
 /* (obj, rec): 0x0887A10C (obj, rec + 2) while its +112 is below the rec's half-word, else 0x08879C8C
- * (obj, rec + 2) (0x20 frame). */
+ * (obj, rec + 2). */
 SFA_FUNC(088796A8, a10c_or_9c8c_by_112) {
     frame_ra_in(c);
     ARG(2) = *H(ARG(1));
@@ -1080,7 +1080,7 @@ void f_08879C8C(Cpu *c);
 void f_0887A10C(Cpu *c);
 
 /* (fighter, rec): +492 from the rec's half-word; 0x08879C8C (fighter, rec + 2) when its low five bits
- * are below +375 (above it when `above`), else 0x0887A10C (fighter, rec + 2) (0x20 frame). Two copies. */
+ * are below +375 (above it when `above`), else 0x0887A10C (fighter, rec + 2). Two copies. */
 static void by_492_vs_375_at(Cpu *c, int above, uint32_t b_a10c, uint32_t b_9c8c) {
     ARG(2) = (uint32_t)S16(ARG(1));
     ARG(3) = ARG(1) + 2;
@@ -1099,7 +1099,7 @@ static void by_492_vs_375_at(Cpu *c, int above, uint32_t b_a10c, uint32_t b_9c8c
 }
 
 /* (fighter, rec): 0x0887A10C (fighter, rec + 2) while its owner's (+92) +112 is below the rec's
- * half-word, else 0x08879C8C (fighter, rec + 2) (0x20 frame). */
+ * half-word, else 0x08879C8C (fighter, rec + 2). */
 SFA_FUNC(08879260, a10c_or_9c8c_by_owner_112) {
     ARG(2) = *H(ARG(1));
     ARG(3) = *W(ARG(0) + 92);
@@ -1160,7 +1160,7 @@ void f_0887A10C(Cpu *c);
 
 /* (fighter, rec): 0x08879C8C (fighter, rec + 2) when its owner's (+92) height (+22) is past (or, with
  * `above`, short of) the owner's floor (+132) raised by the rec's half-word, else 0x0887A10C (fighter,
- * rec + 2) (0x20 frame). Two copies. */
+ * rec + 2). Two copies. */
 static void by_owner_height_at(Cpu *c, int above, uint32_t b_a10c, uint32_t b_9c8c) {
     c->r[29] -= 0x20;
     ARG(2) = *H(ARG(1));
@@ -1183,7 +1183,7 @@ static void by_owner_height_at(Cpu *c, int above, uint32_t b_a10c, uint32_t b_9c
 }
 
 /* (fighter, rec): 0x08879C8C (fighter, rec) when its +536 or +228 is set, else 0x0887A10C (fighter,
- * rec) (0x20 frame). */
+ * rec). */
 SFA_FUNC(088791E8, by_536_228_9c8c_or_a10c) {
     ARG(2) = ARG(1);
     ARG(3) = *B(ARG(0) + 536);
@@ -1212,9 +1212,8 @@ void f_08879C8C(Cpu *c);
 void f_0887A10C(Cpu *c);
 
 /* (fighter, x): 0x0887A10C (fighter, x) when its owner's (+92) steps are 1, 0, 8; else 0x08879C8C
- * (fighter, x) (0x20 frame). */
+ * (fighter, x). */
 SFA_FUNC(08879B1C, by_owner_steps_a10c_or_9c8c) {
-    frame_ra_in(c);
     ARG(2) = *W(ARG(0) + 92);
     ARG(3) = ARG(1);
     c->r[8] = *B(ARG(2) + 4);
@@ -1229,14 +1228,12 @@ SFA_FUNC(08879B1C, by_owner_steps_a10c_or_9c8c) {
             int other = ARG(2) != 8;
             if (!other) {
                 ARG(2) = ARG(0); ARG(0) = ARG(1); ARG(1) = ARG(2);
-                call(c, f_0887A10C, 0x08879B6Cu);
-                frame_out(c); return;
+                run_at(c, f_0887A10C, 0x08879B6Cu); return;
             }
         }
     }
     ARG(2) = ARG(0);
-    ARG(0) = ARG(1); ARG(1) = ARG(2); call(c, f_08879C8C, 0x08879B88u);
-    frame_out(c);
+    ARG(0) = ARG(1); ARG(1) = ARG(2); run_at(c, f_08879C8C, 0x08879B88u);
 }
 
 
@@ -1313,8 +1310,7 @@ void f_0887B6B8(Cpu *c);
 void f_0887B7CC(Cpu *c);
 
 /* (fighter): 0x0887B7CC when 0x0887B6B8 says so; else 0x0887B1A8 when its +6 or +506 is clear, when
- * (+506 one down) its +490 is below its +508, or when its +78 and +238 are both set (s0 kept, 0x20
- * frame). */
+ * (+506 one down) its +490 is below its +508, or when its +78 and +238 are both set. */
 SFA_FUNC(0887ADAC, b6b8_b7cc_or_b1a8_by_506) {
     gaddr o = ARG(0);
     run_at(c, f_0887B6B8, 0x0887ADC0u);
@@ -1368,7 +1364,7 @@ SFA_FUNC(08879C00, dist_to_box_by_rec) {
 
 /* (fighter, move data): +482 = 2, +483 cleared, step 1, 0, 3, 7 (+4..+7), +688 = 1, the data's three
  * halves kept at +490..+495 (their bytes also as +192, +193, +496, +497), then the handler for +496 / 2
- * at 0x08A2257C called with (fighter, the data + 6) (0x20 frame). */
+ * at 0x08A2257C called with (fighter, the data + 6). */
 SFA_FUNC(088786DC, start_move_by_data_257c) {
     ARG(2) = 2;
     *B(ARG(0) + 482) = 2;
@@ -1506,7 +1502,7 @@ SFA_FUNC(08879508, by_held_2198_0_4_a10c_or_9c8c) {
 /* (fighter, script): +482 and +483 = 2, step 1.0.3.7 (+4..+7), +490, +492 and +494 the script's three
  * halves; with +251 clear, +366 at least 72 and +386 = 1 the move +492 (+496, +497 its +493) runs from
  * the list at 0x08A2256C by half of it (fighter, the script's rest) with +693 = 1; else +492 and +693
- * cleared (0x20 frame). */
+ * cleared. */
 SFA_FUNC(088785F4, start_script_256c) {
     *B(ARG(0) + 483) = 2;
     *B(ARG(0) + 482) = 2;

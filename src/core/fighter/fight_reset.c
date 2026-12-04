@@ -256,8 +256,7 @@ void f_088224DC(Cpu *c);
 void f_088226E0(Cpu *c);
 
 /* The fighters' set-up: 0x0882222C, 0x088222C4, 0x0882235C, the list at 0x092E22E8 = the four fighter
- * records (0x092E3EA0, 0x092E4338, 0x092E47D0, 0x092E4C68), then 0x088226E0 (1) and 0x088224DC (1)
- * (0x20 frame). */
+ * records (0x092E3EA0, 0x092E4338, 0x092E47D0, 0x092E4C68), then 0x088226E0 (1) and 0x088224DC (1). */
 SFA_FUNC(088221B8, set_up_fighter_list) {
     run_at(c, f_0882222C, 0x088221C8u);
     run_at(c, f_088222C4, 0x088221D0u);

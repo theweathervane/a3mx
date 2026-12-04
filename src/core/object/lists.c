@@ -1815,7 +1815,7 @@ static void loop_begin(Cpu *c, uint32_t s0, uint32_t s1, uint32_t ra, uint32_t b
 
 /* One of the link play's main loops (it never returns): after the set-up, each frame the game's
    count (+32) goes up and the frame's routines run with the course's object, again in the same
-   frame for as long as the battle's +23 is set; then the frame ends. A 0x20 frame. */
+   frame for as long as the battle's +23 is set; then the frame ends. */
 SFA_FUNC(08837A44, link_loop_a) {
     loop_begin(c, c->r[16], c->r[17], c->r[31], 0x08837A74u);
     f_08838688(c);

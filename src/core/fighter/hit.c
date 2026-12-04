@@ -929,7 +929,7 @@ SFA_FUNC(08870CE4, throw_check_mask_3) { throw_check_at(c, 3, 1); }
 
 /* (other, fighter, rec): v0 = 1 when the other is on the ground (+8 clear), faces away from the fighter
  * (+11), has bit 0 of +195, the rec's +19 is clear and its +21 has bit 1; then the byte at 0x0935843D =
- * 1 and the fighter's handler (+416, +140) called with it; else v0 = 0 (0x20 frame). */
+ * 1 and the fighter's handler (+416, +140) called with it; else v0 = 0. */
 SFA_FUNC(08870E7C, back_throw_check_handler) {
     ARG(3) = *B(ARG(0) + 8);
     int ok = 0;

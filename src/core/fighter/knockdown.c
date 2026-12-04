@@ -343,7 +343,7 @@ void f_0885C350(Cpu *c);
 void f_0885C374(Cpu *c);
 
 /* (fighter): +586 = 0x7F, +568 = 1, +116 = 8; when its +112 is not below zero, +538 set and +698 clear,
- * +655 = 0x16, +117 = 0xC and 0x0885C350; else +631 cleared and 0x0885C374 (0x20 frame). */
+ * +655 = 0x16, +117 = 0xC and 0x0885C350; else +631 cleared and 0x0885C374. */
 SFA_FUNC(0885C3E4, set_586_c350_or_c374) {
     ARG(1) = 0x7F;
     ARG(2) = 1;

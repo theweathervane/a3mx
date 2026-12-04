@@ -416,8 +416,7 @@ void f_089EE594(Cpu *c);
 void f_089F3470(Cpu *c);
 
 /* (entry, out): 0x089F3470 (out, 0, 0x1C); when the entry is one of the eight 0x18-byte slots at
- * 0x08AD3C38, out's +24 = 1 if 0x089EE594 (the slot's +16) answers 1; v0 = 0 (s0, s1 kept, 0x20
- * frame). */
+ * 0x08AD3C38, out's +24 = 1 if 0x089EE594 (the slot's +16) answers 1; v0 = 0. */
 SFA_FUNC(089E20DC, slot_check_ee594) {
     gaddr s0 = ARG(1);
     gaddr s1 = ARG(0);

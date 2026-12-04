@@ -357,7 +357,7 @@ SFA_FUNC(08826EC4, screen_start_black) {
 }
 
 /* (-, y): the flash the fighters ask for: it starts when none runs (y + 96) and y's +36 is clear
-   (+36 = -1, +43 = 0xB, the asks kept, 0xF frames at +97, the screen white); when the frames are out
+   (+36 = -1, +43 = 0xB, the asks kept, the screen white); when the frames are out
    +36, +96 and the four fighters' asks are cleared and the screen is black again. */
 SFA_FUNC(0882E28C, fight_flash) {
     gaddr y = ARG(1);
@@ -690,7 +690,7 @@ SFA_FUNC(08827080, count_20_then_next_step) {
 }
 
 /* (obj): the round state's (0x092E1228) +36 cleared when it is -1, the object's +1 = 1, then
-   0x0882E264 (0) (0x20 frame). */
+   0x0882E264 (0). */
 SFA_FUNC(0882E228, round_36_reset_then_2e264) {
     ARG(1) = 0x092E1228u;
     ARG(3) = (uint32_t)S8(0x092E1228u + 36);
@@ -855,8 +855,7 @@ void f_088386B0(Cpu *c);
 
 /* (mode, pad): 0x088386B0, then the side (+53) noted in +41 and +57 and its block (0x092E3EA0 /
  * 0x092E4338) reset (+407 1, +336 2, flags clear, 0x08822AEC, +388 0); the mode's +58 and +43 set, the
- * pad's flags clear, pages +2 2 and +4 5 and the halves +6..+22 cleared (s0..s3 and ra kept at +16,
- * 0x30 frame). */
+ * pad's flags clear, pages +2 2 and +4 5 and the halves +6..+22 cleared. */
 SFA_FUNC(08837CC4, mode_side_reset) {
     gaddr s0 = ARG(1);
     gaddr s1 = ARG(0);
@@ -911,12 +910,10 @@ SFA_FUNC(08838628, step_by_6) { run_at(c, f_0883BC3C, 0x08838638u); }
 
 /* (_, team): the team's pick counted on (+20) and the member picked (0x0882F794). */
 SFA_FUNC(0882FE94, team_pick_next) {
-    frame_ra_in(c);
     ARG(2) = (uint32_t)S16(ARG(1) + 20);
     ARG(2) += 1;
     *H(ARG(1) + 20) = (uint16_t)ARG(2);
-    call(c, f_0882F794, 0x0882FEACu);
-    frame_out(c);
+    run_at(c, f_0882F794, 0x0882FEACu);
 }
 
 /* (): the fight screen's seventh step, then the select portraits and slots 29..13 freed. */

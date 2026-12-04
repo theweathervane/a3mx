@@ -1626,8 +1626,7 @@ void f_088D595C(Cpu *c);   /* (): the peers the network state allows */
 
 /* (mode, option, option length): ad hoc matching for modes 1 - 3 (else -1): initialised, made (port
    0x22B, a 0x800 buffer, a 5 s hello, a 10 s ping, 3 tries every 0.5 s, the mode's handler), its id
-   kept, and started with the option. A failing step's result. Its arguments past the registers go on
-   a stack frame of its own. */
+   kept, and started with the option. A failing step's result. */
 SFA_FUNC(088DE734, net_matching_start) {
     static const uint32_t HANDLERS[3] = { 0x088DE664u, 0x088DE680u, 0x088DE69Cu };
     int32_t mode = (int32_t)ARG(0);
@@ -3169,7 +3168,7 @@ SFA_FUNC(088D7D28, mode_3980_is_3) {
     if (ARG(0) == ARG(1)) RETURN(1);
 }
 
-/* (a0, x): 0x088E1094 (the +228 of what 0x088DD1AC answers, x), or 0x81001000 when it answers none (0x20 frame). */
+/* (a0, x): 0x088E1094 (the +228 of what 0x088DD1AC answers, x), or 0x81001000 when it answers none. */
 SFA_FUNC(088E10FC, e1094_of_dd1ac) {
     gaddr o;
     o = ARG(1);
@@ -3204,7 +3203,7 @@ SFA_FUNC(088D7C90, mode_3980_both_clear) {
     RETURN(1);
 }
 
-/* (a0, word): what 0x088DD380 answers, when any, gets the word's bytes 0 and 2 at +2, +3, and 0x438 at +0 (0x20 frame). */
+/* (a0, word): what 0x088DD380 answers, when any, gets the word's bytes 0 and 2 at +2, +3, and 0x438 at +0. */
 SFA_FUNC(088E4114, dd380_set_438) {
     gaddr o;
     o = ARG(1);
@@ -3268,7 +3267,7 @@ SFA_FUNC(088D6F14, rec_restart_script) {
 }
 
 /* (obj): 1 unless one of its flags +254.. (as many as 0x088DD114 answers, plus one) is clear: their
- * AND (0x10 frame, s0 at +0, s1 at +4, the return address at +8). */
+ * AND (the return address at +8). */
 SFA_FUNC(088E5458, and_of_254s) {
     gaddr s1;
     gaddr s0;
@@ -3388,7 +3387,7 @@ SFA_FUNC_WRAPPED(088EA718, place_by_player_43, editmode_row) {
 void f_088DD124(Cpu *c);
 
 /* (entry, rec): v0 = the bits of the row for 0x088DD124's answer at 0x08B03F18 (seven bytes a row), one
- * per column up to the rec's +37 less one, set where the byte is above zero (s0, s1 kept, 0x10 frame). */
+ * per column up to the rec's +37 less one, set where the byte is above zero. */
 SFA_FUNC(088E60CC, row_bits_by_dd124) {
     gaddr s1;
     gaddr s0;
@@ -3424,7 +3423,7 @@ SFA_FUNC(088E60CC, row_bits_by_dd124) {
 void f_088DD114(Cpu *c);
 
 /* (rec): v0 = 1 when each of the flags at +254 up to a limit is set: 8 of them, or for modes 2 and 3
- * (+43) 4, 6 or 8 by 0x088DD114's answer (below 4, below 6, else) (s0, s1 kept, 0x10 frame). */
+ * (+43) 4, 6 or 8 by 0x088DD114's answer (below 4, below 6, else). */
 SFA_FUNC(088E54AC, all_flags_254_by_mode) {
     gaddr s1;
     gaddr s0;
@@ -3759,7 +3758,7 @@ static void quad_from_table_98_at(Cpu *c, uint32_t table) {
 
 /* (menu, settings): the nine bytes at 0x09523C00 copied out (the menu's +45; the settings' +73 and +45,
  * +47, +77 and +76, +46 and +116, +48, +118, +119, +156), then with the menu's +42 at 2 or 3 and
- * 0x088DD114 answering 2 or more +265 = 1 and +266 = 0x18, else both cleared (s0 kept, 0x10 frame). */
+ * 0x088DD114 answering 2 or more +265 = 1 and +266 = 0x18, else both cleared. */
 SFA_FUNC(088D64A4, settings_from_3c00_by_42) {
     gaddr s0;
     s0 = ARG(0);
@@ -3885,8 +3884,7 @@ void f_0882F9D0(Cpu *c);
 
 /* (state, slot): the slot's 24-byte row marked (+63 2, +85 1) and its three picks (+64, +65, +66) rolled
  * by 0x0882F9D0 into +67.. against +62 and the state's +84: the second re-rolled until it differs from the
- * first and the third until it differs from both, up to 16 tries each (s0..s5 and ra kept at +16, 0x30
- * frame). */
+ * first and the third until it differs from both, up to 16 tries each. */
 SFA_FUNC(088E553C, roll_three_picks) {
     gaddr s3 = ARG(0) + ARG(1) * 24;
     *B(s3 + 63) = 2;

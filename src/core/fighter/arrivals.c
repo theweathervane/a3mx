@@ -216,7 +216,7 @@ SFA_FUNC(08972670, helper_ride_in) {
 
 
 /* (fighter): its count at +82, when set, one down; at zero its side's bit (1 << +337) set in the byte
- * at 0x092E1233; then the handler the table at 0x08A64300 holds for its +78, called (0x20 frame). */
+ * at 0x092E1233; then the handler the table at 0x08A64300 holds for its +78, called. */
 SFA_FUNC(0891841C, count_82_mark_side_by_78) {
     ARG(1) = (uint32_t)S16(ARG(0) + 82);
     int none = ARG(1) == 0;
@@ -250,7 +250,7 @@ void f_0886CA2C(Cpu *c);
 
 /* (fighter): step 3, +192 = 2, +235 = 1, 0x08863A50, +502 = 1 (cleared with 0x0886CA2C (fighter, +194)
  * unless its +540 is set) and 0x08861674 (fighter, 0x18 (0x12 when its +78 is clear), 3 more with +193,
- * plus +194) (s0, s1 kept, 0x20 frame). */
+ * plus +194). */
 SFA_FUNC(08918AA4, step_3_3a50_by_540_1674_by_78) {
     gaddr s0 = ARG(0);
     ARG(0) = 3;
@@ -290,7 +290,7 @@ void f_0886D678(Cpu *c);
 /* (fighter): after its first step 0x0886D678; at it +7 = 1, it faces its +697 (+11), +235 = 1,
  * 0x08863114, 0x0886CA2C (fighter, +194) and 0x08861674 (fighter, +194 * 2, one more when (with +373 set
  * or +386 not above zero) the half for +194 in the table is below its +508, or (+373 clear, +386 above
- * zero) bit 0 of +290 is clear) (s0 kept, 0x20 frame). Two copies. */
+ * zero) bit 0 of +290 is clear). Two copies. */
 static void first_ca2c_1674_by_508_290_at(Cpu *c, uint32_t table, const uint32_t *b) { uint32_t s0;
     s0 = ARG(0);
     ARG(0) = *B(s0 + 7);
@@ -332,7 +332,7 @@ static void first_ca2c_1674_by_508_290_at(Cpu *c, uint32_t table, const uint32_t
 /* (fighter): 0x08861848 while the round's bytes at 0x092E124C or 0x092E1244 are set; else +6 one up,
  * +82 = 0x3C, +78 a level (6 with the round's byte at 0x092E126E set, else +692 less one, or with +692
  * clear by its +112: below 28, 56, 84, 112 as 0..3, 0x90 as 4, else 5) and 0x0886163C (fighter, the byte
- * for it at 0x08A642F8) (0x20 frame). */
+ * for it at 0x08A642F8). */
 SFA_FUNC(08918348, step_by_level_42f8_163c) {
     ARG(1) = 0x092E1228u;
     ARG(2) = (uint32_t)S8(ARG(1) + 36);
@@ -761,7 +761,7 @@ void f_088D2DDC(Cpu *c);
 void f_088D3848(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
-/* The part animation ticked (s0 kept), then `post` looks at the character. */
+/* The part animation ticked, then `post` looks at the character. */
 static void ptick_then(Cpu *c, void (*post)(Cpu *, gaddr), uint32_t back) { uint32_t s0;
     gaddr o = ARG(0);
     run_at1(c, o, f_088D3EC0, back);

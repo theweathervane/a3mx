@@ -1754,7 +1754,7 @@ SFA_FUNC(088A20F8, tail_eacc_3bec_1f9c) {
     c->r[29] += 0x20;
 }
 
-/* (obj): its +5 one up, bit 3 set in its +78, +82 = 8, then 0x088A4E90 (0x10 frame, the return
+/* (obj): its +5 one up, bit 3 set in its +78, +82 = 8, then 0x088A4E90 (the return
    address at +0). */
 SFA_FUNC(088A4164, obj_5_up_78_then_a4e90) {
     ARG(2) = (uint32_t)S8(ARG(0) + 78);
@@ -1983,7 +1983,7 @@ void f_088A4EB4(Cpu *c);
 
 /* (rec, a, b): with bit 1 of its +424, +82 = 1 and 0x088A373C (rec, a, b); else +6 cleared, +5 one up,
  * 0x08823338 (10, 0xB + 0x088A4EB4's answer) with the new object linked back (+124 the rec, +140 its +6)
- * and +82 = 0x258 (s0 kept, 0x20 frame). */
+ * and +82 = 0x258. */
 SFA_FUNC(088A31F8, by_424_373c_or_spawn_by_4eb4) {
     gaddr o = ARG(0);
     ARG(3) = (uint32_t)S16(ARG(0) + 424);
@@ -2325,7 +2325,7 @@ SFA_FUNC(088A0EA8, order_list_key) {
  * first press (+6) opens the 0x0A menu piece (kind 0xD + 0x088A4EB4's pick, +124 the cursor, +140) with
  * 600 at +82, the second closes it; elsewhere the cursor is done (+78 bit 4, +5 on, 8 at +82); both with
  * 0x088A4E90; the side keys (0xC) instead flip +79 or +81 (by +6) of the round's 0x09358410 block with
- * sound 0x38 (s0, s1 and ra kept at +16). */
+ * sound 0x38. */
 SFA_FUNC(088A3298, cursor_key_step) {
     uint32_t s0, s1;
     s0 = ARG(0);

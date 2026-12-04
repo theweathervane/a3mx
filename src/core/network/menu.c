@@ -464,7 +464,7 @@ SFA_FUNC(088D58F4, rec_42_is_2_or_3) {
     RETURN(1);
 }
 
-/* (obj): its +129 becomes 1 when 0x088EB790 (0) answers no (0x20 frame, s0 the object). */
+/* (obj): its +129 becomes 1 when 0x088EB790 (0) answers no. */
 SFA_FUNC(088EB898, mark_129_unless_eb790) {
     gaddr o = ARG(0);
     ARG(0) = 0;
@@ -478,8 +478,7 @@ SFA_FUNC(088EB898, mark_129_unless_eb790) {
 void f_08821424(Cpu *c);
 void f_088E3FD0(Cpu *c);
 
-/* (obj): 0x08821424 when 0x088E3FD0 answers 1 and the half-word at 0x08E75916 is 1 (0x20 frame,
-   s0). */
+/* (obj): 0x08821424 when 0x088E3FD0 answers 1 and the half-word at 0x08E75916 is 1. */
 SFA_FUNC(088ED6D4, end_if_e3fd0_and_5916) {
     gaddr o = ARG(0);
     run_at(c, f_088E3FD0, 0x088ED6E8u);
@@ -495,8 +494,7 @@ SFA_FUNC(088ED6D4, end_if_e3fd0_and_5916) {
 
 void f_0882196C(Cpu *c);
 
-/* (obj): unless its +6 is 1, 0x0882196C (obj, the picture at `pic`) and +6 = 1; +1 = 1 either way (s0,
- * s1 kept, 0x20 frame). Two copies. */
+/* (obj): unless its +6 is 1, 0x0882196C (obj, the picture at `pic`) and +6 = 1; +1 = 1 either way. Two copies. */
 static void picture_once(Cpu *c, uint32_t pic, uint32_t back) { uint32_t s0, s1;
     ARG(1) = *B(ARG(0) + 6);
     ARG(2) = 1;
@@ -544,7 +542,7 @@ SFA_FUNC(088EB960, tail_a6cc_by_46_b790) {
 }
 
 /* The byte at 0x08A3F7A2 = 0x34 + the byte at 0x09523A89; 0x0880A6CC (0x08A3F7A2, 1, 0xC0, the +9 of the
- * 11-byte entry for the byte at 0x095239AF in the table at 0x08A3EA34, 0xB) (0x30 frame). */
+ * 11-byte entry for the byte at 0x095239AF in the table at 0x08A3EA34, 0xB). */
 SFA_FUNC(088ED0E0, text_by_39af_a6cc) {
     ARG(0) = 0x09523980u;
     ARG(1) = (uint32_t)S8(ARG(0) + 47);
@@ -680,7 +678,7 @@ SFA_FUNC(088ED144, draw_two_digits_a6cc) {
 void f_0880A6CC(Cpu *c);
 
 /* (): 0x0880A6CC (0x08A0161C, or 0x08A01620 when the byte at 0x08B03F8E is clear, 1, 0xC0, the first
- * byte of the 11-byte record for 0x095239AF at 0x08A3EA34, 0xB) (0x30 frame). */
+ * byte of the 11-byte record for 0x095239AF at 0x08A3EA34, 0xB). */
 SFA_FUNC(088ECF24, draw_label_by_3f8e) {
     ARG(0) = 0x09523980u;
     ARG(0) = (uint32_t)S8(ARG(0) + 47);
@@ -707,8 +705,7 @@ SFA_FUNC(088ECF24, draw_label_by_3f8e) {
 void f_0880AEA8(Cpu *c);
 
 /* (obj): +4 one up, +9, +14, +13, +11, +1, +10, +164 cleared, +12 = 1, +24 = 8, +84 = 0xED, placed at
- * (0xC0, 0x64), +86 = 0x12, +148 = 3, +169 = 1, then 0x0880AEA8 (0, the word at 0x092D9E48, 0, 0, 1)
- * (0x30 frame). */
+ * (0xC0, 0x64), +86 = 0x12, +148 = 3, +169 = 1, then 0x0880AEA8 (0, the word at 0x092D9E48, 0, 0, 1). */
 SFA_FUNC(088ED63C, start_label_ed_aea8) {
     ARG(1) = *B(ARG(0) + 4);
     *B(ARG(0) + 9) = 0;

@@ -247,7 +247,7 @@ void f_08836E60(Cpu *c);
 void f_08836E90(Cpu *c);
 
 /* (fighter): the half-word at 0x09524A68 loses the byte for its +361 at 0x08A0FB58 (0x48 from 16 on);
- * then 0x08836E60 (the byte at 0x08A0FB68 for 0x08821368's answer & 0x1F) and 0x08836E90 (0x20 frame). */
+ * then 0x08836E60 (the byte at 0x08A0FB68 for 0x08821368's answer & 0x1F) and 0x08836E90. */
 SFA_FUNC(08836EBC, take_by_361_random_6e60) {
     ARG(0) = (uint32_t)S8(ARG(0) + 361);
     ARG(2) = (int32_t)ARG(0) < 16;

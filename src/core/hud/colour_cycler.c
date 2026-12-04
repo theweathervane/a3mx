@@ -155,7 +155,7 @@ void f_0889E318(Cpu *c);
 void f_0889E3F8(Cpu *c);
 
 /* (obj): its count at +82 one down; at zero its step (+4) one up and bit 0 of the half-word at
- * 0x08E75924 set; then on even counts 0x0889E318 and 0x0889E3F8 (0x20 frame). */
+ * 0x08E75924 set; then on even counts 0x0889E318 and 0x0889E3F8. */
 SFA_FUNC(0889E29C, count_82_mark_5924_even_calls) {
     gaddr o = ARG(0);
     ARG(1) = (uint32_t)S16(ARG(0) + 82);
