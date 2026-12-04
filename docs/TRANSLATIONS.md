@@ -58,7 +58,8 @@ press_start_button = "PREMI START"
   keep them about as long as the English, or they run into it.
 - **Check it fits:** `python tools/strings.py --check ITALIANO` lists the lines that won't: over 32
   letters (the widest our menus and the MODE MENU's bar take), or longer than their box allows, or with a
-  character their font hasn't, for the places `tools/data/limits.txt` lists. The pause menu is one: 14
+  character their font hasn't, for the places `tools/data/limits.txt` lists (a place with `wrap N` joins a
+  text's lines and wraps them again at its width: they must fit in N lines). The pause menu is one: 14
   letters for its box and highlight, and its big font has only capitals, digits and spaces (a full stop
   there is drawn as an arrow). Add a place there when a translation is found not to fit it.
 - **The characters** are the game's fonts': no accented letters. An accent is written as the
@@ -193,8 +194,12 @@ stay (`translations_menu.c`'s captions, looked up by id with `translations_id_ow
 - The ENTRY DATA view's "You do not have / ISM-PLUS." (`[entry_data]`): picture 100 of sprite set 29,
   in the picture's yellow-to-red, a little smaller than font 1.
 - WORLD TOUR's LOAD DATA help line (`[world_tour_load]`): picture 87 of sprite set 33.
-- EDIT MODE's ISM PLUS descriptions (`[ism_plus]`, `desc_NN_1` - `_3`): pictures 66 - 90 of sprite set
-  29, kind-0x9B objects, three small lines of up to 26 letters in their box.
+- The ISM PLUS descriptions (`[ism_plus]`, `desc_NN_1` - `_3`): pictures 66 - 90 and 116 - 118 of sprite
+  set 29, on EDIT MODE's ISM PLUS EDIT (kind-0x9B objects) and the record screen (ENTRY MODE's VIEW, World
+  Tour's SET UP: kind 0x7E). A text's lines are joined and wrapped again in as few lines of up to 32
+  letters as it takes, evened out, all at one size, centred in the box: write the sentence across the
+  lines as you like; it must fit in 3 lines of 32 (`limits.txt`'s `[ism_plus] ... wrap 3`). The options' names
+  (pictures 41 - 65, 113 - 115) stay English: they are the game's terms.
 - The ENTRY screen's tabs (`[entry_tabs]`) and EDIT MODE's SAVE / EXIT (`[edit_buttons]`):
   `translations_tabs.c`, in a blocky letter of ours like the pictures' (A - Z), the chosen tab's
   highlight as wide as its word.

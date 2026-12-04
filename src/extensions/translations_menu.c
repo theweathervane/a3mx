@@ -335,6 +335,12 @@ const char *translations_id_own(const char *id);     /* translations.c: an id's 
 #define CAP_FIT_W     288                   /* a line wider than this on the grid is drawn smaller (the save boxes) */
 #define CAP_SLOTS     4
 enum { ON_GRID, ON_SCREEN };
+#define ISM_DX         4                    /* EDIT MODE: the description's middle on the box's */
+#define ISM_DX_RECORD  4                    /* the record screen's */
+#define ISM_DY_RECORD  1
+#define ISM_WRAP       32                   /* letters a line at most, wrapped again (tools/data/limits.txt: ism_plus) */
+#define ISM_SCALE      0.56f                /* one size for all: 32 letters across the box (146 of the text grid), 3 lines down it */
+#define ISM_REF_PIC    67                   /* the box's middle is this 176-wide picture's: the others are 144 or 160 wide, placed each its own way */
 static const struct { uint8_t kind, set, pic, place; const char *section, *name; int8_t dx; uint8_t scale; int8_t dy; uint8_t en; } captions[] = {
     /* (text in English too since 0.286.0: Dan, "we cannot rely on the PSP system font") */
     { 0x85, 18, 9, ON_GRID, "entry_mode", "load", 0, 0, 0, 1 }, { 0x85, 18, 10, ON_GRID, "entry_mode", "entry", 0, 0, 0, 1 },
@@ -390,32 +396,15 @@ static const struct { uint8_t kind, set, pic, place; const char *section, *name;
     /* EDIT MODE's SAVE: "Data Saved" in place of "Save completed." (0.285.0, Dan), chosen below by
        saves_edit_saved (the table's first match is msg_014) */
     { 0x88, 28, 14, ON_GRID, "save_messages", "data_saved", 0, 0, 0, 1 },
-    /* EDIT MODE's ISM PLUS descriptions (kind-0x9B objects, the picture at +84): three lines, small */
-    { 0x9B, 29, 66, ON_SCREEN, "ism_plus", "desc_66", 0, 58, -16 },
-    { 0x9B, 29, 67, ON_SCREEN, "ism_plus", "desc_67", 0, 58, -16 },
-    { 0x9B, 29, 68, ON_SCREEN, "ism_plus", "desc_68", 0, 58, -16 },
-    { 0x9B, 29, 69, ON_SCREEN, "ism_plus", "desc_69", 0, 58, -16 },
-    { 0x9B, 29, 70, ON_SCREEN, "ism_plus", "desc_70", 0, 58, -16 },
-    { 0x9B, 29, 71, ON_SCREEN, "ism_plus", "desc_71", 0, 58, -16 },
-    { 0x9B, 29, 72, ON_SCREEN, "ism_plus", "desc_72", 0, 58, -16 },
-    { 0x9B, 29, 73, ON_SCREEN, "ism_plus", "desc_73", 0, 58, -16 },
-    { 0x9B, 29, 74, ON_SCREEN, "ism_plus", "desc_74", 0, 58, -16 },
-    { 0x9B, 29, 75, ON_SCREEN, "ism_plus", "desc_75", 0, 58, -16 },
-    { 0x9B, 29, 76, ON_SCREEN, "ism_plus", "desc_76", 0, 58, -16 },
-    { 0x9B, 29, 77, ON_SCREEN, "ism_plus", "desc_77", 0, 58, -16 },
-    { 0x9B, 29, 78, ON_SCREEN, "ism_plus", "desc_78", 0, 58, -16 },
-    { 0x9B, 29, 79, ON_SCREEN, "ism_plus", "desc_79", 0, 58, -16 },
-    { 0x9B, 29, 80, ON_SCREEN, "ism_plus", "desc_80", 0, 58, -16 },
-    { 0x9B, 29, 81, ON_SCREEN, "ism_plus", "desc_81", 0, 58, -16 },
-    { 0x9B, 29, 82, ON_SCREEN, "ism_plus", "desc_82", 0, 58, -16 },
-    { 0x9B, 29, 83, ON_SCREEN, "ism_plus", "desc_83", 0, 58, -16 },
-    { 0x9B, 29, 84, ON_SCREEN, "ism_plus", "desc_84", 0, 58, -16 },
-    { 0x9B, 29, 85, ON_SCREEN, "ism_plus", "desc_85", 0, 58, -16 },
-    { 0x9B, 29, 86, ON_SCREEN, "ism_plus", "desc_86", 0, 58, -16 },
-    { 0x9B, 29, 87, ON_SCREEN, "ism_plus", "desc_87", 0, 58, -16 },
-    { 0x9B, 29, 88, ON_SCREEN, "ism_plus", "desc_88", 0, 58, -16 },
-    { 0x9B, 29, 89, ON_SCREEN, "ism_plus", "desc_89", 0, 58, -16 },
-    { 0x9B, 29, 90, ON_SCREEN, "ism_plus", "desc_90", 0, 58, -16 },
+    /* The ISM PLUS descriptions: EDIT MODE's (kind-0x9B objects, the picture at +84) and the record
+       screen's (ENTRY MODE's VIEW, World Tour's SET UP: kind 0x7E), sprite set 29's pictures 66 - 90 and
+       116 - 118 (Air Chain Combo, Restart Knock Down, Restart Damage: 0.295.4). Their lines are joined and
+       wrapped again to the box, at the biggest size it takes (ism_wrap, ism_scale). */
+#define ISM_DESC(n) { 0x9B, 29, n, ON_SCREEN, "ism_plus", "desc_" #n, ISM_DX, 58, -16 }, { 0x7E, 29, n, ON_SCREEN, "ism_plus", "desc_" #n, ISM_DX_RECORD, 58, ISM_DY_RECORD }
+    ISM_DESC(66), ISM_DESC(67), ISM_DESC(68), ISM_DESC(69), ISM_DESC(70), ISM_DESC(71), ISM_DESC(72),
+    ISM_DESC(73), ISM_DESC(74), ISM_DESC(75), ISM_DESC(76), ISM_DESC(77), ISM_DESC(78), ISM_DESC(79),
+    ISM_DESC(80), ISM_DESC(81), ISM_DESC(82), ISM_DESC(83), ISM_DESC(84), ISM_DESC(85), ISM_DESC(86),
+    ISM_DESC(87), ISM_DESC(88), ISM_DESC(89), ISM_DESC(90), ISM_DESC(116), ISM_DESC(117), ISM_DESC(118),
 };
 #define N_CAPTIONS (int)(sizeof captions / sizeof *captions)
 #define SCREEN_SCALE  0.8f                  /* (ON_SCREEN: the picture's letters are smaller than font 1's) */
@@ -447,6 +436,28 @@ static uint16_t cap_fill(int k, int y) {
     return rgb(0xF8, 0xE8 - t * 20, 0x40 - t * 4);
 }
 
+/* text wrapped at width letters a line (into out, when given): at the last space that fits, a word longer
+   than a line cut; the number of lines, or CAP_LINES + 1 when they are more than a slot holds */
+static int ism_wrap(const char *text, int width, char out[][ISM_WRAP + 1]) {
+    int n = 0;
+    const char *p = text;
+    for (;;) {
+        while (*p == ' ') p++;
+        if (!*p) return n;
+        if (n == CAP_LINES) return CAP_LINES + 1;
+        int len = (int)strlen(p), cut = len;
+        if (len > width) {
+            cut = width;
+            while (cut > 0 && p[cut] != ' ') cut--;
+            if (cut == 0) cut = width;
+        }
+        int keep = cut;
+        while (keep > 0 && p[keep - 1] == ' ') keep--;
+        if (out) { memcpy(out[n], p, (size_t)keep); out[n][keep] = 0; }
+        n++; p += cut;
+    }
+}
+
 /* caption k's lines in the language into slot s; 0 if the language hasn't its first */
 static int cap_make(int s, int k) {
     char id[64];
@@ -465,6 +476,26 @@ static int cap_make(int s, int k) {
         line[j] = captions[k].en ? translations_id(id) : translations_id_own(id);   /* (en: the English as text too) */
     }
     if (!line[0]) return 0;
+    /* the ISM PLUS descriptions: the lines joined and wrapped again at ISM_WRAP letters, so a line takes
+       the box's width (Dan, 2026-12-04: the Italian sat in a narrow column); kept as written if that
+       makes more lines than a slot holds */
+    static char wrapped[CAP_LINES][ISM_WRAP + 1];
+    if (!strcmp(captions[k].section, "ism_plus")) {
+        char all[CAP_LINES * 64] = "";
+        for (int j = 0; j < CAP_LINES && line[j] && line[j][0]; j++) {
+            if (all[0]) strncat(all, " ", sizeof all - strlen(all) - 1);
+            strncat(all, line[j], sizeof all - strlen(all) - 1);
+        }
+        /* the fewest lines at ISM_WRAP letters, then as narrow as still gives that many: the lines come
+           out about even (no one word left alone on the last) */
+        int n = ism_wrap(all, ISM_WRAP, wrapped), ok = n > 0 && n <= CAP_LINES;
+        if (ok) {
+            int w = ISM_WRAP;
+            while (w > 8 && ism_wrap(all, w - 1, NULL) == n) w--;
+            ism_wrap(all, w, wrapped);
+        }
+        if (ok && n) for (int j = 0; j < CAP_LINES; j++) line[j] = j < n ? wrapped[j] : NULL;
+    }
     uint32_t base = cap_tex + (uint32_t)(s * CAP_TEX_W * CAP_TEX_H * 2);
     memset(HOST(base), 0, CAP_TEX_W * CAP_TEX_H * 2);
     slot[s].width = 0; slot[s].lines = 1;
@@ -629,8 +660,15 @@ void translations_captions_draw(Cpu *c) {
         }
         else {
             float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
-            float px = (float)(x - ax - 5 + cols * 8), py = (float)(y - ay - 50 + rows * 8 + captions[k].dy);   /* (where its letters sit) */
-            cap_quad(c, j, (px - ox) / sx, (py - oy) / sy, captions[k].scale ? captions[k].scale / 100.0f : SCREEN_SCALE);
+            int mid_x = x - ax + cols * 8;
+            if (!strcmp(captions[k].section, "ism_plus")) {   /* (the box's middle, whatever the picture's width) */
+                uint32_t re = pics + 12u * ISM_REF_PIC;
+                mid_x = x - (int16_t)RH(re + 6) + (int)RB(re + 4) * 8;
+            }
+            float px = (float)(mid_x - 5 + captions[k].dx), py = (float)(y - ay - 50 + rows * 8 + captions[k].dy);   /* (where its letters sit) */
+            float scale = captions[k].scale ? captions[k].scale / 100.0f : SCREEN_SCALE;
+            if (!strcmp(captions[k].section, "ism_plus")) scale = ISM_SCALE;
+            cap_quad(c, j, (px - ox) / sx, (py - oy) / sy, scale);
         }
     }
     if (!drawn) return;

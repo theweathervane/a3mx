@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.295.4
+### For players
+- **ITALIANO (and any translated language): Air Chain Combo's description is translated**, and so are the two others that had no line at all, Restart Knock Down's and Restart Damage's.
+- **ENTRY MODE > VIEW: the ISM PLUS descriptions show in the language** (before, always English), as on EDIT MODE.
+- **The translated ISM PLUS descriptions use the box's width:** their lines are wrapped again to the box (as few lines as they take, evened out), all at one size, centred across and down, on EDIT MODE and ENTRY MODE's VIEW (before, a narrow column, left of the middle for the descriptions whose picture is narrower: Status Plus, Supreme Guard Smash, Alpha Power, Auto Guard, Multiple Taunt).
+- **WIDE NATIVE: World Tour's screens after a fight keep their 4:3 layout**, centred: the see-through boxes of the result / level-up screen no longer run 48 pixels out each side (over Ryu's face), the SET UP reached from PREPARA dims its panels in place (before, the dark boxes were shifted and stretched past them), and the button pictures on screens reached from there stay where the game puts them (before, moved out to the screen's edges with HUD MESSAGES at EDGES). Seen on 0.295.2 too: World Tour had not been played through in WIDE NATIVE.
+- **ITALIANO: World Tour's "LIVELLO FINALE" is "LIV.FINALE"**, so it no longer runs into "VS" and the rival's name.
+- PSP original (extensions off) and the English pictures are unchanged.
+
+### Technical
+- src/extensions/widescreen.c: tour_after_fight (the game's mode 0x08E75982 is 3, World Tour; the fight's screen at step 4 or later): World Tour's own screens after a fight run where the other modes show the win screen, so the win screen's rules (the quote's band 48 out each side and in two halves, widescreen_plain_adjust / widescreen_plain_halves; the fight's messages at the edges, hud_edges) are not applied there.
+- tools/data/limits.txt: `[wt_stage_header] width 11` for World Tour's stage header ("FINAL STAGE").
+- src/extensions/translations_menu.c: the ISM PLUS captions cover sprite set 29's pictures 66 - 90 and 116 - 118 on both screens, EDIT MODE's (kind 0x9B) and the record screen's (kind 0x7E). Their lines are joined and wrapped again in the fewest lines of up to 32 letters (ISM_WRAP), then the narrowest width that keeps that many (ism_wrap), drawn at one scale (ISM_SCALE 0.56), centred on the box: the middle of a 176-wide picture (67), as some are 144 or 160 wide and placed each its own way (ISM_REF_PIC, ISM_DX, ISM_DX_RECORD, ISM_DY_RECORD).
+- tools/data/pictures.txt: the English of pictures 116 - 118 (desc_116 - desc_118); assets/translations/italiano.txt: their Italian.
+- tools/data/limits.txt: `[ism_plus] width 32 ... wrap 3` and `[no_ism_plus] width 20`; tools/strings.py --check reads a place's `wrap N`: a text's lines joined and wrapped at the width must fit in N lines. docs/TRANSLATIONS.md says so.
+
 ## 0.295.3
 ### For players
 - **ITALIANO (and any translated language): EDIT MODE's SALVA / ESCI dim like the English SAVE / EXIT** when they are not the chosen button. Before, the translated button names stayed at full brightness. The chosen button stays bright, as in English.

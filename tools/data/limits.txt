@@ -1,8 +1,10 @@
 # Where the game has no room for a longer word, or draws it in a font without some characters:
 # tools/strings.py --check LANGUAGE reports a translation that breaks one (docs/TRANSLATIONS.md).
 #
-# [name] width N letters "CHARACTERS" then the English strings it applies to, one a line in quotes.
+# [name] width N letters "CHARACTERS" [wrap L] then the English strings it applies to, one a line in quotes.
 #   width    the most letters the place has room for (its box and highlight bar)
+#   wrap     the game joins a text's lines (NAME_1, NAME_2, ...) and wraps them again at the width: they
+#            must then fit in L lines (the ISM PLUS descriptions)
 #   letters  the characters its font has ("*": any); any other is drawn as whatever glyph the font has there
 #            (the pause menu's big font has no full stop: "CONFIG. TASTI" showed an arrow)
 # Every other translation is held to 32 letters (the widest line our menus and the MODE MENU's bar take);
@@ -74,3 +76,18 @@ ids mode_menu_tiles.
 [entry_tabs] width 7 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ. "
 ids entry_tabs.
 ids edit_buttons.
+
+# The ISM PLUS descriptions (translations_menu.c), on EDIT MODE's ISM PLUS EDIT, ENTRY MODE's VIEW and
+# World Tour's SET UP: a text's lines are joined and wrapped again in as few lines of up to 32 letters as
+# it takes, the lines then evened out, all at one size (32 letters fill the box across, 3 lines down it).
+[ism_plus] width 32 letters "*" wrap 3
+ids ism_plus.
+
+# the record screen's "You do not have / ISM-PLUS." (two lines, a little smaller than font 1)
+[no_ism_plus] width 20 letters "*"
+ids entry_data.
+
+# World Tour's stage header (red, before "VS" and the rival's name): "VS" is drawn 11 letters on, so
+# a longer word runs into it (Dan, 2026-12-04: "LIVELLO FINAVS R.MIKA")
+[wt_stage_header] width 11 letters "*"
+"FINAL STAGE"

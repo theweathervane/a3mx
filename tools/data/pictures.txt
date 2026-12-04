@@ -189,9 +189,11 @@ entry           = "ENTRY"
 delete          = "DELETE"
 exit            = "EXIT"
 
-# EDIT MODE's ISM PLUS descriptions: sprite set 29, pictures 66 - 90 (kind-0x9B objects, the picture at
-# +84), three lines each (translations_menu.c's captions). The options' names (pictures 41 - 65) stay:
-# they are the game's terms.
+# The ISM PLUS descriptions: sprite set 29, pictures 66 - 90 and 116 - 118, on EDIT MODE's screen
+# (kind-0x9B objects, the picture at +84) and the record screen (ENTRY MODE's VIEW, World Tour's SET UP:
+# kind 0x7E) (translations_menu.c's captions). A translation's lines are joined and wrapped again to the
+# box (up to 32 letters a line, 3 lines). The options' names (pictures 41 - 65, 113 - 115) stay: they
+# are the game's terms.
 [ism_plus]
 desc_66_1       = "Normal punches and"
 desc_66_2       = "kicks will become"
@@ -263,6 +265,14 @@ desc_89_2       = "decrease and your offensive"
 desc_89_3       = "power will increase."
 desc_90_1       = "You can use the Taunt"
 desc_90_2       = "technique several time."
+desc_116_1      = "Chain together a"
+desc_116_2      = "combo in the air."
+desc_117_1      = "No matter what attack"
+desc_117_2      = "comes your way, you"
+desc_117_3      = "will never fall down."
+desc_118_1      = "Resist damage from"
+desc_118_2      = "from attacks of"
+desc_118_3      = "a certain degree."
 
 # EDIT MODE's SAVE and EXIT buttons: sprite set 29, pictures 111 and 112 (translations_tabs.c).
 [edit_buttons]

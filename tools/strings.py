@@ -261,21 +261,34 @@ def read_table(path):
 
 
 def read_limits(path=LIMITS):
-    """[(name, width, letters, set of English, [id prefixes])]: a place's lines by their English, or by
+    """[(name, width, letters, set of English, [id prefixes], wrap)]: a place's lines by their English, or by
     their ids (a line `ids PREFIX`: every id that starts with it, for text whose English is drawn elsewhere
-    too, as the menus' tiles' names are)"""
+    too, as the menus' tiles' names are); wrap N: the game joins an id's lines (NAME_1, NAME_2, ...) and
+    wraps them again at the width, in N lines at most (0: drawn as written)"""
     out = []
     for n, line in enumerate(open(path, encoding='utf-8'), 1):
         s = line.split('#', 1)[0].strip() if not line.lstrip().startswith('"') else line.strip()
         if not s: continue
-        m = re.fullmatch(r'\[(\w+)\]\s+width\s+(\d+)\s+letters\s+"([^"]*)"', s)
-        if m: out.append((m.group(1), int(m.group(2)), set(m.group(3)), set(), [])); continue
+        m = re.fullmatch(r'\[(\w+)\]\s+width\s+(\d+)\s+letters\s+"([^"]*)"(?:\s+wrap\s+(\d+))?', s)
+        if m: out.append((m.group(1), int(m.group(2)), set(m.group(3)), set(), [], int(m.group(4) or 0))); continue
         m = re.fullmatch(r'ids\s+(\S+)', s)
         if m and out: out[-1][4].append(m.group(1)); continue
         m = re.fullmatch(r'"([^"]*)"', s)
         if not m or not out: raise SystemExit('%s:%d: expected [name] width N letters "..." or "ENGLISH"' % (path, n))
         out[-1][3].add(m.group(1))
     return out
+
+
+def wrap_lines(text, width):
+    """text wrapped at width letters a line, as translations_menu.c wraps the ISM PLUS descriptions: at the
+    last space that fits, a word longer than a line cut"""
+    lines, rest = [], text.strip()
+    while rest:
+        if len(rest) <= width: lines.append(rest); break
+        cut = rest.rfind(' ', 0, width + 1)
+        if cut <= 0: cut = width
+        lines.append(rest[:cut].rstrip()); rest = rest[cut:].lstrip()
+    return lines
 
 
 def check(language, region='us'):
@@ -295,7 +308,7 @@ def check(language, region='us'):
             print('%s: %s has a line over %d letters: "%s"' % (language, k, most, t)); problems += 1
         if k.startswith('story.') and t.count('\n') > 1:
             print('%s: %s has more than two lines: "%s"' % (language, k, t)); problems += 1
-        for name, width, letters, which, prefixes in limits:
+        for name, width, letters, which, prefixes, wrap in limits:
             if en not in which and not any(k.startswith(p) for p in prefixes): continue
             longest = max(len(line) for line in t.split('\n'))   # (each line: a tile's name can have two)
             if longest > width:
@@ -303,6 +316,19 @@ def check(language, region='us'):
             bad = [] if '*' in letters else sorted(set(c for c in t if c not in letters and c != '\n'))
             if bad:
                 print('%s: %s is drawn in the %s font, which has no %s: "%s"' % (language, k, name, ' '.join(repr(c) for c in bad), t)); problems += 1
+    # the places that wrap their lines again: each text's lines joined must fit in its lines
+    for name, width, letters, which, prefixes, wrap in limits:
+        if not wrap: continue
+        texts = {}
+        for k, t in theirs.items():
+            if not any(k.startswith(p) for p in prefixes): continue
+            m = re.fullmatch(r'(.*)_(\d+)', k)
+            if m: texts.setdefault(m.group(1), []).append((int(m.group(2)), t))
+        for base, parts in sorted(texts.items()):
+            joined = ' '.join(t for _, t in sorted(parts))
+            lines = wrap_lines(joined, width)
+            if len(lines) > wrap:
+                print('%s: %s is wrapped again in the %s box, %d lines of %d letters at most: "%s" takes %d' % (language, base, name, wrap, width, joined, len(lines))); problems += 1
     print('%s: %d line(s), %d problem(s)' % (language, len(theirs), problems))
     return problems
 

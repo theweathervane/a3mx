@@ -132,6 +132,14 @@ static int units_x(uint32_t sp) {
     return (int)((float)(int16_t)RH(sp + 18) * scale);
 }
 static int round_win(void) { return RB(GAME + 2) == 2 && RH(GAME + 4) == 3; }
+/* World Tour (the game's mode, 0x08E75910 + 0x72, is 3) after a fight: its own screens (the result and
+   level-up screen, the ISM-PLUS gain, AVANTI / PREPARA, the SET UP and EDIT reached from it) run in the
+   fight's screen at step 4, where the other modes show the win screen. The win screen's moves (its band,
+   the fight's messages at the edges) are not for them: they stay as on the 4:3 screen, centred (Dan,
+   2026-12-04: the see-through boxes ran 48 out each side, over Ryu's face, and EDIT's button pictures
+   stood out at the edges) */
+#define GAME_MODE 0x08E75982u
+static int tour_after_fight(void) { return RB(GAME_MODE) == 3 && RB(GAME + 2) == 2 && RH(GAME + 4) >= 4; }
 static int win_piece(uint32_t kind, uint32_t type) { return (kind == 0 && type == 2) || (kind == 1 && type == 12); }
 /* the panel's two parts, as 0x08855BD8 picks them from 0x08A16DF8: types 9 / 15 (five rows: COMPLETE ...
    SCORE), or 8 / 7 (four rows: TIME, the ISM's score, MAX COMBO, VITAL) in Survival (mode 7), mode 6 and
@@ -165,7 +173,7 @@ static int find_piece(int panel, int *x) {
    underline at the edge. Health bars, gauges, portraits, the KO's
    FINISH (kind 1) and the round's pieces stay. Survival's timer is text: widescreen_hud_text. */
 extern int rt_hud_edges;                       /* settings.c */
-static int hud_edges(void) { return rt_widescreen && rt_hud_edges && RB(GAME + 2) == 2 && (RH(GAME + 4) == 3 || RH(GAME + 4) == 4); }
+static int hud_edges(void) { return rt_widescreen && rt_hud_edges && RB(GAME + 2) == 2 && (RH(GAME + 4) == 3 || RH(GAME + 4) == 4) && !tour_after_fight(); }
 static int hud_message(uint32_t sp, uint32_t kind, uint32_t type) {
     return sp >= 0x09512170u && sp < 0x09512170u + 8u * 0xC0u && ((kind == 2 && type <= 1) || kind == 3 || kind == 4);
 }
@@ -458,7 +466,7 @@ void widescreen_plain_adjust(uint32_t ob, int *left, int *right) {
         *left = *right = RANK_SHIFT[3];
         return;
     }
-    if (RB(GAME + 2) != 2 || (RB(ob + 88) & 0x3F) != 0) return;
+    if (RB(GAME + 2) != 2 || (RB(ob + 88) & 0x3F) != 0 || tour_after_fight()) return;
     uint32_t type = RB(ob + 92), step = RH(GAME + 4);
     int16_t w = (int16_t)RH(ob + 14);   /* the map screen (also step 1) has a full-width bar: by size */
     if (step == 4 && type == 1) { *left = -48; *right = 48; }
@@ -480,7 +488,7 @@ int widescreen_plain_halves(uint32_t ob) {
         /* (0.180.4) and the win screen's band under the quote (step 4, type 1): moved 48 out each side it
            spans the picture, and carried on to the screen's sides it ran behind both side columns; in two
            halves it stops at them, as on the 4:3 screen */
-        || (RB(GAME + 2) == 2 && RH(GAME + 4) == 4 && (RB(ob + 88) & 0x3F) == 0 && RB(ob + 92) == 1);
+        || (RB(GAME + 2) == 2 && RH(GAME + 4) == 4 && (RB(ob + 88) & 0x3F) == 0 && RB(ob + 92) == 1 && !tour_after_fight());
 }
 
 /* ... and the dialogue's lines (core/object/text_boxes.c): moved with the portrait (kind 14 type 6, in

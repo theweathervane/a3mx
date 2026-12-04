@@ -79,6 +79,8 @@ works, what doesn't, and the rules for refining it.
     moved 48 out, the plain middle stretched), its name plate's box and the box behind the text (plain
     rectangles) moved and widened with them (0.99.14), its side columns at the edges;
     the win screen after a fight: its side columns at the edges, the band under the quote wider;
+    not World Tour's screens after a fight (the same step: result / level-up, PREPARA's SET UP and what
+    is reached from it), which stay as on the 4:3 screen (0.295.4, tour_after_fight);
   - the dialogue before a rival or final fight (0.99.15): the portraits at the edges (flush since
     0.99.22: they stand 16 in on the 4:3 screen, so they move 64), each line centred where WIDE shows it
     (0.99.36; it had moved with its speaker's portrait);
