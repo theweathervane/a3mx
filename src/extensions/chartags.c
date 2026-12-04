@@ -50,7 +50,7 @@ static int tag_w[2], tag_h[2];
 static int loaded = -1;                     /* -1 not tried, 0 no pictures, 1 ready */
 static uint32_t tex, desc, list, prim;
 
-static struct { int16_t x, y; uint8_t kind; } tags[TAGS_MAX];
+static struct { int16_t x, y; uint8_t kind, under; } tags[TAGS_MAX];   /* (under: the character's own screens', drawn under a box over them) */
 static int ntags;
 
 static int load(void) {
@@ -95,6 +95,7 @@ static void tag(uint32_t o, uint32_t rec, int x, int y) {
     if (!RB(rec) || ntags >= TAGS_MAX) return;
     tags[ntags].x = (int16_t)x; tags[ntags].y = (int16_t)y;
     tags[ntags].kind = (int8_t)RB(rec + REC_EDITED) ? TAG_EDIT_MODE : TAG_WORLD_TOUR;
+    tags[ntags].under = 0;
     ntags++;
 }
 
@@ -125,6 +126,7 @@ int saves_tag_save_row(Cpu *c, uint32_t o, int after) {           /* 0x08846CFC:
     if (k == 0 && loaded == 1 && ntags < TAGS_MAX) {
         tags[ntags].x = (int16_t)((int16_t)RH(own + 18) + TOP_ROW_DX); tags[ntags].y = (int16_t)((int16_t)RH(own + 22) + TOP_ROW_DY);
         tags[ntags].kind = (int8_t)RB(0x08E75910u + 114) == MODE_EDIT ? TAG_EDIT_MODE : TAG_WORLD_TOUR;
+        tags[ntags].under = 0;
         ntags++;
     }
     return 0;
@@ -152,7 +154,7 @@ static float ffrom(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 /* the star's picture is centred 1 right and 5 up of the object's place (on the text grid, y up from 240) */
 #define STAR_DX 1
 #define STAR_DY 0
-static void quad(Cpu *c, int k, int x, int y) {
+static void quad(Cpu *c, int k, int x, int y, float layer) {
     float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
     float w = (float)tag_w[k], h = (float)tag_h[k];
     float mx = (float)(x + STAR_DX), my = (float)(240 - y - STAR_DY), gx = mx - w / 2, gy = my - h / 2;
@@ -164,7 +166,7 @@ static void quad(Cpu *c, int k, int x, int y) {
     for (int i = 0; i < 4; i++) WW(col + 4u * (uint32_t)i, 0xFFFFFFFFu);
     WH(uv + 0, u0); WH(uv + 2, 0); WH(uv + 4, u1); WH(uv + 6, 0); WH(uv + 8, u1); WH(uv + 0xA, v1); WH(uv + 0xC, u0); WH(uv + 0xE, v1);
     WW(prim, xy); WW(prim + 4, col); WW(prim + 8, uv); WW(prim + 0xC, 4);
-    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x80000060u; c->f[12] = fbits(LAYER);
+    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x80000060u; c->f[12] = fbits(layer);
     c->r[31] = 0x0880B0E8; f_089E1618(c);
 }
 
@@ -181,7 +183,32 @@ static void quad(Cpu *c, int k, int x, int y) {
  *
  * Places are given on the 480 x 272 screen as these screens show them (the 2D library's 384 x 224 a
  * pixel across from 48 in, and 272 / 224 down): PX() / PY() turn them into the library's units, which
- * the game's text and the quads below take. */
+ * the game's text and the quads below take.
+ *
+ * Where a see-through box of the game's is over them (a plain piece of the third list, its alpha under
+ * 0xFF: EDIT MODE's QUIT MODE? box, the black over a panel not chosen, on the 2D list's layer 16) they
+ * are drawn on the layer below that box's, as the panel's own pictures are, so it covers them as it
+ * covers the panel (Dan, 2026-12-04: the notepad stayed bright over the purple box); elsewhere on our
+ * usual layer (the record screen's panel is drawn above 15). */
+#define PIECES        0x092E2B88u           /* the third list: 32 of 0x94 bytes */
+#define DEPTHS        0x08AE03B8u           /* u16[]: the 2D list's layer by a piece's depth (+55) */
+/* our layer for a rectangle (x0, y0) - (x1, y1) of the library's units, y down */
+static float layer_under(float x0, float y0, float x1, float y1) {
+    int low = 0;
+    for (uint32_t i = 0; i < 32; i++) {
+        uint32_t p = PIECES + 0x94u * i;
+        int a = RB(p + 136);
+        if (!RB(p + 90) || !RB(p + 93) || RB(p + 88) != 0 || RB(p + 3) != 0 || a == 0 || a >= 0xFF) continue;
+        int flip = RB(p + 89) != 0, x = (int16_t)RH(p + 6), y = (int16_t)RH(p + 10);
+        if (!flip) y = 240 - y;
+        int px0 = x + (int16_t)RH(p + 12), px1 = px0 + (int16_t)RH(p + 14);
+        int py0 = flip ? y + (int16_t)RH(p + 24) : y - (int16_t)RH(p + 24), py1 = py0 + (int16_t)RH(p + 26);
+        if (x1 <= px0 || x0 >= px1 || y1 <= py0 || y0 >= py1) continue;
+        int d = (int16_t)RH(DEPTHS + 2u * RB(p + 55));
+        if (d > 0 && (!low || d < low)) low = d;
+    }
+    return low ? (float)(low - 1) : (float)LAYER;
+}
 #define DATA_BLOCK    0x0951CE28u           /* the record screen's: +16 the record shown */
 #define MODE_GAME     0x08E75910u           /* +114 the mode */
 #define SCREEN_X0     48                    /* (the library's x 0 on the screen) */
@@ -217,6 +244,7 @@ static void note_at(int x, int y, int kind) {
     tags[ntags].x = (int16_t)(PX(x) - STAR_DX);
     tags[ntags].y = (int16_t)(240 - (int)(PY(y) + 0.5f) + STAR_DY);   /* (quad's place: y up from 240) */
     tags[ntags].kind = (uint8_t)kind;
+    tags[ntags].under = 1;
     ntags++;
 }
 
@@ -272,20 +300,23 @@ int saves_tag_edit_level(Cpu *c, uint32_t a0, int after) {       /* 0x08885328 *
     return 0;
 }
 
-/* a plain quad in one colour (0xAARRGGBB, as the library takes it here), untextured: screen pixels (x, y), w x h of them, placed by the
-   library's scale and offset at its top left */
-static void solid(Cpu *c, int x, int y, int w, int h, uint32_t abgr) {
+/* a plain quad in one colour (0xAARRGGBB, as the library takes it here), untextured: screen pixels (x, y), w x h of them, both
+   corners placed by the library's scale and offset (the far one too, so the box's edges meet: 0.295.3) */
+static void solid(Cpu *c, int x, int y, int w, int h, uint32_t abgr, float layer) {
     float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
-    int X0 = (int)(PX(x) * sx + ox + 0.5f), Y0 = (int)(PY(y) * sy + oy + 0.5f), X1 = X0 + w, Y1 = Y0 + h;
+    int X0 = (int)(PX(x) * sx + ox + 0.5f), Y0 = (int)(PY(y) * sy + oy + 0.5f);
+    int X1 = (int)(PX(x + w) * sx + ox + 0.5f), Y1 = (int)(PY(y + h) * sy + oy + 0.5f);
+    if (X1 <= X0) X1 = X0 + 1;
+    if (Y1 <= Y0) Y1 = Y0 + 1;
     uint32_t xy = prim + 0x10, col = xy + 0x10, uv = col + 0x10;
     WH(xy + 0, X0); WH(xy + 2, Y0); WH(xy + 4, X1); WH(xy + 6, Y0); WH(xy + 8, X1); WH(xy + 0xA, Y1); WH(xy + 0xC, X0); WH(xy + 0xE, Y1);
     for (int i = 0; i < 4; i++) { WW(col + 4u * (uint32_t)i, abgr); WW(uv + 4u * (uint32_t)i, 0); }
     WW(prim, xy); WW(prim + 4, col); WW(prim + 8, uv); WW(prim + 0xC, 4);
-    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x00000060u; c->f[12] = fbits(LAYER);
+    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x00000060u; c->f[12] = fbits(layer);
     c->r[31] = 0x0880B0E8; f_089E1618(c);
 }
 /* the "Lv" texels with their top left at (x, y) on the screen, 16 x 16 of the library's units */
-static void label(Cpu *c, int x, int y) {
+static void label(Cpu *c, int x, int y, float layer) {
     float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
     uint32_t xy = prim + 0x10, col = xy + 0x10, uv = col + 0x10;
     float gx = (float)PX(x), gy = (float)(int)(PY(y) + 0.5f);
@@ -294,19 +325,21 @@ static void label(Cpu *c, int x, int y) {
     for (int i = 0; i < 4; i++) WW(col + 4u * (uint32_t)i, 0xFFFFFFFFu);
     WH(uv + 0, LV_U); WH(uv + 2, 0); WH(uv + 4, LV_U + 16); WH(uv + 6, 0); WH(uv + 8, LV_U + 16); WH(uv + 0xA, 16); WH(uv + 0xC, LV_U); WH(uv + 0xE, 16);
     WW(prim, xy); WW(prim + 4, col); WW(prim + 8, uv); WW(prim + 0xC, 4);
-    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x80000060u; c->f[12] = fbits(LAYER);
+    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x80000060u; c->f[12] = fbits(layer);
     c->r[31] = 0x0880B0E8; f_089E1618(c);
 }
 /* the record screen's Lv box with its top left at (x, y) on the screen: sunk, two dark rows on top and a
    dark column at the left, a light column at the right and two light rows at the bottom, in the colours
    it shows them */
 static void lv_box(Cpu *c, int x, int y) {
-    solid(c, x, y, BOX_W - 1, 1, 0xFF394263u);
-    solid(c, x, y + 1, BOX_W - 1, 1, 0xFF424A6Bu);
-    solid(c, x, y + 2, 1, BOX_H - 4, 0xFF424263u);
-    solid(c, x + BOX_W - 1, y, 1, BOX_H - 2, 0xFFADBDCEu);
-    solid(c, x, y + BOX_H - 2, BOX_W, 1, 0xFF8494ADu);
-    solid(c, x, y + BOX_H - 1, BOX_W, 1, 0xFF8C9CB5u);
+    float layer = layer_under((float)PX(x), PY(y), (float)PX(x + BOX_W), PY(y + BOX_H));
+    solid(c, x, y, BOX_W - 1, 1, 0xFF394263u, layer);
+    solid(c, x, y + 1, BOX_W - 1, 1, 0xFF424A6Bu, layer);
+    solid(c, x, y + 2, 1, BOX_H - 4, 0xFF424263u, layer);
+    solid(c, x + BOX_W - 1, y, 1, BOX_H - 2, 0xFFADBDCEu, layer);
+    solid(c, x, y + BOX_H - 2, BOX_W, 1, 0xFF8494ADu, layer);
+    solid(c, x, y + BOX_H - 1, BOX_W, 1, 0xFF8C9CB5u, layer);
+    label(c, x + LABEL_DX, y + LABEL_DY, layer);
 }
 
 /* selectscreen.c, at the end of the text pass: the icons noted since the last time */
@@ -315,7 +348,6 @@ static void lv_box(Cpu *c, int x, int y) {
  * at its half alpha they come out solid purple; at 0x4B the two passes give ENTRY MODE's notes box's
  * one pass at half, see-through alike. The bar as long as the box less 4 each side, for longer words
  * in other languages (Dan, 2026-12-03). */
-#define PIECES        0x092E2B88u           /* the third list: 32 of 0x94 bytes */
 #define P_X           6
 #define P_W           14
 #define P_COLOUR      36                    /* red by corner; the box's purple has 0x80 in each */
@@ -352,9 +384,12 @@ void saves_tags_draw(Cpu *c) {
     for (int i = 0; i < 6; i++) keep_page[i] = RW(e + 4u * (uint32_t)i);
     WW(e, tex); WW(e + 4, tex); WW(e + 8, 0); WW(e + 0xC, 0); WW(e + 0x10, 0x80000000u); WW(e + 0x14, desc);
     c->r[4] = list; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
-    if (edit_box && lv_ready) { lv_box(c, EDIT_BOX_X, EDIT_BOX_Y); label(c, EDIT_BOX_X + LABEL_DX, EDIT_BOX_Y + LABEL_DY); }
+    if (edit_box && lv_ready) lv_box(c, EDIT_BOX_X, EDIT_BOX_Y);
     edit_box = 0;
-    for (int i = 0; i < n; i++) quad(c, tags[i].kind, tags[i].x, tags[i].y);
+    for (int i = 0; i < n; i++) {
+        float mx = (float)(tags[i].x + STAR_DX), my = (float)(240 - tags[i].y - STAR_DY), hw = tag_w[tags[i].kind] / 2.0f, hh = tag_h[tags[i].kind] / 2.0f;
+        quad(c, tags[i].kind, tags[i].x, tags[i].y, tags[i].under ? layer_under(mx - hw, my - hh, mx + hw, my + hh) : (float)LAYER);
+    }
     c->r[4] = TEXT_TEXTURES; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     for (int i = 0; i < 6; i++) WW(e + 4u * (uint32_t)i, keep_page[i]);
     memcpy(c->r, keep_r, sizeof keep_r); c->f[12] = keep_f12;

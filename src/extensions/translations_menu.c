@@ -500,7 +500,8 @@ static int shade_black(uint32_t p) {
     for (uint32_t j = 0; j < 4; j++) if (RB(p + 36 + j) | RB(p + 42 + j) | RB(p + 48 + j)) return 0;
     return 1;
 }
-static uint32_t shade_at(float mx, float my) {
+/* (translations_tabs.c too: EDIT MODE's SAVE / EXIT under the same kind of box, 0.295.3) */
+uint32_t translations_shade_at(float mx, float my) {
     float keep = 1.0f;
     for (uint32_t i = 0; i < 32; i++) {
         uint32_t p = PIECES + 0x94u * i;
@@ -526,7 +527,7 @@ static void cap_quad(Cpu *c, int s, float mid_x, float mid_y, float scale) {
     int x1 = (int)((x + w) * sx + ox + 0.5f), y1 = (int)((y + h) * sy + oy + 0.5f);
     int v0 = s * CAP_TEX_H, v1 = v0 + slot[s].lines * GLYPH_H, u1 = slot[s].width * GLYPH_W;
     WH(xy + 0, x0); WH(xy + 2, y0); WH(xy + 4, x1); WH(xy + 6, y0); WH(xy + 8, x1); WH(xy + 0xA, y1); WH(xy + 0xC, x0); WH(xy + 0xE, y1);
-    uint32_t colour = shade_at(mid_x, mid_y);
+    uint32_t colour = translations_shade_at(mid_x, mid_y);
     for (int i = 0; i < 4; i++) WW(col + 4u * (uint32_t)i, colour);
     WH(uv + 0, 0); WH(uv + 2, v0); WH(uv + 4, u1); WH(uv + 6, v0); WH(uv + 8, u1); WH(uv + 0xA, v1); WH(uv + 0xC, 0); WH(uv + 0xE, v1);
     WW(prim, xy); WW(prim + 4, col); WW(prim + 8, uv); WW(prim + 0xC, 4);

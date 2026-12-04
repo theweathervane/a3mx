@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.295.3
+### For players
+- **ITALIANO (and any translated language): EDIT MODE's SALVA / ESCI dim like the English SAVE / EXIT** when they are not the chosen button. Before, the translated button names stayed at full brightness. The chosen button stays bright, as in English.
+- **EDIT MODE: the globe / notepad icon and the Lv box go under the QUIT MODE? box**, tinted purple with the rest of the panel, instead of staying bright on top of it.
+- **EDIT MODE's Lv box: no stray lines.** Its left and right edges stopped below its foot; now they meet it, as on World Tour's record screen.
+- PSP original (extensions off) is unchanged.
+
+### Technical
+- src/extensions/translations_tabs.c: EDIT MODE's two buttons (sprite set 29, pictures 111 / 112) take the shade of the game's see-through black box over the button not chosen (the third list's kind 0x1B, type 1, alpha 128), as the game's own pictures under it do; the ENTRY tabs are drawn as before.
+- src/extensions/translations_menu.c: shade_at is now translations_shade_at, shared with translations_tabs.c.
+- src/extensions/chartags.c: the icon and Lv box on the character's own screens are drawn on the layer below a see-through box of the game's that is over them (layer_under: a plain third-list piece, alpha under 0xFF, by its depth +55 in 0x08AE03B8: the QUIT MODE? box is on layer 16), elsewhere on layer 22 as before (the record screen's panel is above 15). solid() places the Lv box's far corner through PX / PY too (its heights had been left unscaled, so the columns ran 272 / 224 too long).
+- Checked: headless frame dumps before / after of EDIT MODE in ITALIANO with SAVE / EXIT not chosen and SAVE chosen, against ENGLISH; EDIT MODE with QUIT MODE? closed and open; ENTRY VIEW and World Tour SET UP (icon still shown); parity 38/38.
+
 ## 0.295.2
 ### For players
 - **The FILTER library (librashader) is now downloaded, not compiled.** The launcher's **Get librashader...** and the build fetch the ready-made file for Windows, Linux or macOS from the project's GitHub release in seconds, so they no longer need Rust or Visual Studio's C++ tools. A copy you already have is kept.

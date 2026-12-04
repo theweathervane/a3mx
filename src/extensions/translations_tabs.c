@@ -19,6 +19,7 @@ void f_089E1618(Cpu *c);                    /* 2D: draw (prim, count, flags; f12
 const char *translations_id_own(const char *id);
 int translations_generation(void);
 int saves_entry_tab_lit(int tab);          /* saves.c: the tab lit while its page runs as another's */
+uint32_t translations_shade_at(float mx, float my);   /* translations_menu.c: the colour under the game's see-through black boxes */
 
 #define SPRITES       0x09512770u           /* the first object list: 32 of 0xC0 bytes */
 #define PIECES        0x092E2B88u           /* the third list: 32 of 0x94 bytes */
@@ -150,7 +151,11 @@ static void quad(Cpu *c, int k, float mid_x, float mid_y) {
     int x1 = (int)((x + w) * sx + ox + 0.5f), y1 = (int)((y + h) * sy + oy + 0.5f);
     int v0 = k * ROW_H, v1 = v0 + 7, u1 = width[k] + 1;
     WH(xy + 0, x0); WH(xy + 2, y0); WH(xy + 4, x1); WH(xy + 6, y0); WH(xy + 8, x1); WH(xy + 0xA, y1); WH(xy + 0xC, x0); WH(xy + 0xE, y1);
-    for (int i = 0; i < 4; i++) WW(col + 4u * (uint32_t)i, 0xFFFFFFFFu);
+    /* EDIT MODE's SAVE / EXIT: the game dims the one not chosen with a see-through black box over it
+       (the third list's kind 0x1B, type 1); ours are drawn after it, so they take its shade here
+       (Dan, 2026-12-04: in ITALIANO SALVA / ESCI stayed bright) */
+    uint32_t colour = k >= ENTRY_TABS ? translations_shade_at(mid_x, mid_y) : 0xFFFFFFFFu;
+    for (int i = 0; i < 4; i++) WW(col + 4u * (uint32_t)i, colour);
     WH(uv + 0, 0); WH(uv + 2, v0); WH(uv + 4, u1); WH(uv + 6, v0); WH(uv + 8, u1); WH(uv + 0xA, v1); WH(uv + 0xC, 0); WH(uv + 0xE, v1);
     WW(prim, xy); WW(prim + 4, col); WW(prim + 8, uv); WW(prim + 0xC, 4);
     c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x80000060u; c->f[12] = fbits(LAYER);
