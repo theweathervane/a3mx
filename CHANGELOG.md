@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.295.5
+### For players
+- **World Tour's ISM PLUS gain screen is translated:** YOU GOT, KEEP IT (TENERLO?), ARE YOU SURE? (SEI SICURO?) and their YES / NO (SI / NO) in ITALIANO, and the ISM PLUS's description beside it uses our Italian descriptions, fitted to that box as on EDIT MODE.
+- **World Tour's condition lines in the INFO box are drawn in our own font, in every language, English included** ("Simply defeat the opponent who is challenging you!" and the 24 others), with Italian for every one; a long line is made a little smaller so it fits the box. When the ISM PLUS gain screen puts its description in the box, the condition line goes, as with the game's pictures. When GO NEXT / SET UP comes up and the screen dims behind it, the line (and the ISM PLUS description) dims with it.
+- **ENTRY MODE's CHARACTER DATA rows (DELETE and MANAGE's lists, every language): "LV 14" no longer shows as "LI 4" and "ISMPLUS 12" no longer runs into its label.** The two numbers sit right-aligned clear of their labels, as in the slot list above them.
+- **The same rows' slot numbers have a dot** ("1.", "2.", "7."), as the slot list above and the rest of the game.
+- PSP original (extensions off) is unchanged.
+
+### Technical
+- tools/data/strings.txt: a new section `[ism_plus_gain]` (0x08A12DF0 - 0x08A12DF8, 0x08A12E20 - 0x08A12E3E): YOU GOT, KEEP IT, ARE YOU SURE? (the help box 0x08843DB0 draws them, with `world_tour.yes_2` / `no_2`). New ids only; no id moved.
+- tools/data/pictures.txt: `[world_tour_info]`, the English of sprite set 29's pictures 216 - 230 and 18 - 27 (`info_NNN_1` / `_2`); assets/translations/italiano.txt: their Italian, `[ism_plus_gain]`, `world_tour.yes_2` / `no_2`.
+- tools/data/limits.txt: `[ism_plus_gain_you_got] width 18`, `[ism_plus_gain_question] width 16`, `[world_tour_info] width 36` (`ids world_tour_info.`: a longer line is drawn smaller, past 36 too small).
+- src/extensions/translations_menu.c: captions for kind-0x80 objects in set 29: the ISM PLUS descriptions on the gain screen (ISM_GAIN, as the record screen's, on the text grid) and the INFO lines (WT_INFO, `en` set, scaled to WT_INFO_FIT_W 232); info_box_shows: the INFO box (the type-7 object at 0x08B01F80) draws only the two it holds at +40 / +44, so a line the gain screen has replaced, still live, is no longer captioned. The INFO lines are white (cap_fill). translations_shade_at also takes World Tour's whole-screen dim behind GO NEXT / SET UP (a black see-through box of kind 0x16, 384 x 256; a smaller one of that kind is a panel's backdrop and does not count).
+- src/core/object/small_steps.c: record_list_line (0x088CEEEC) is wrapped (SFA_FUNC_WRAPPED, saves_record_line_numbers in src/extensions/chartags.c, Enhanced saves): after the game queues a row's texts (0x08A3C748, 18 bytes a row: slot +0, level +3, ISM PLUS count +6, font 2), the level is moved 16 and the count 12 to the right, and the slot's " 7" becomes "7." a letter on (the digit where it was).
+- Checked: headless frame dumps of the gain screen (an ISM PLUS forced by a temporary hook, since removed) in ENGLISH and ITALIANO, its KEEP IT and ARE YOU SURE? steps; all 25 INFO lines in both languages; ENTRY MODE's LOAD / VIEW / MANAGE / DELETE in both languages with a Lv 14 World Tour character and a 12-ISM PLUS EDIT MODE one.
+
 ## 0.295.4
 ### For players
 - **ITALIANO (and any translated language): Air Chain Combo's description is translated**, and so are the two others that had no line at all, Restart Knock Down's and Restart Damage's.

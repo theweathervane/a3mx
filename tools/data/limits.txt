@@ -91,3 +91,17 @@ ids entry_data.
 # a longer word runs into it (Dan, 2026-12-04: "LIVELLO FINAVS R.MIKA")
 [wt_stage_header] width 11 letters "*"
 "FINAL STAGE"
+
+# World Tour's ISM PLUS gain screen: YOU GOT left on the panel over the ISM's name (x 16 of its 168),
+# KEEP IT and ARE YOU SURE? from x 248 to the screen's edge (0.295.5)
+[ism_plus_gain_you_got] width 18 letters "*"
+"YOU GOT"
+[ism_plus_gain_question] width 16 letters "*"
+"KEEP IT"
+"ARE YOU SURE?"
+
+# World Tour's condition lines in the INFO box (pictures 216 - 230 and 18 - 27, as text in every language):
+# a line longer than the box (232 of the text grid) is drawn smaller to fit it; past 36 letters it gets
+# too small to read (0.295.5)
+[world_tour_info] width 36 letters "*"
+ids world_tour_info.

@@ -3202,7 +3202,8 @@ static void row_bcd_digits(Cpu *c, int rp, int rv, int rsh, int rd, int rnext, i
  * 0x08A05898, o's +9) at x + 0xD0, and for a used record its level (+4 + 1) at x + 0x178 and
  * the 0x088CE5F0 value of +24 at x + 0x1E8; an empty one 0x08A000C0. Without a list open
  * 0x088231C8. */
-SFA_FUNC(088CEEEC, record_list_line) {
+/* (Enhanced saves: the slot numbers with a dot, the two numbers clear of their labels, saves_record_line_numbers) */
+SFA_FUNC_WRAPPED(088CEEEC, record_list_line, saves_record_line_numbers) {
     frame_alloc(c, 0x60);
     ARG(2) = (uint32_t)S8(ARG(0) + 78);
     ARG(1) = 0x354;

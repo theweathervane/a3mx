@@ -194,12 +194,22 @@ stay (`translations_menu.c`'s captions, looked up by id with `translations_id_ow
 - The ENTRY DATA view's "You do not have / ISM-PLUS." (`[entry_data]`): picture 100 of sprite set 29,
   in the picture's yellow-to-red, a little smaller than font 1.
 - WORLD TOUR's LOAD DATA help line (`[world_tour_load]`): picture 87 of sprite set 33.
+- World Tour's ISM PLUS gain screen's YOU GOT, KEEP IT and ARE YOU SURE? (`[ism_plus_gain]`) are
+  strings of the program (0x08A12DF0, 0x08A12E20, 0x08A12E28), translated as the others; the YES / NO
+  under them are `world_tour.yes_2` / `no_2`.
 - The ISM PLUS descriptions (`[ism_plus]`, `desc_NN_1` - `_3`): pictures 66 - 90 and 116 - 118 of sprite
   set 29, on EDIT MODE's ISM PLUS EDIT (kind-0x9B objects) and the record screen (ENTRY MODE's VIEW, World
   Tour's SET UP: kind 0x7E). A text's lines are joined and wrapped again in as few lines of up to 32
   letters as it takes, evened out, all at one size, centred in the box: write the sentence across the
   lines as you like; it must fit in 3 lines of 32 (`limits.txt`'s `[ism_plus] ... wrap 3`). The options' names
   (pictures 41 - 65, 113 - 115) stay English: they are the game's terms.
+  World Tour's ISM PLUS gain screen (after a fight, beside YOU GOT) shows the same descriptions (kind-0x80
+  objects of type 3) and takes the same lines.
+- World Tour's condition lines in the INFO box before a fight (`[world_tour_info]`, `info_NNN_1` / `_2`):
+  pictures 216 - 230 and 18 - 27 of sprite set 29, kind-0x80 objects. Drawn as text in English too (our
+  font for every language), centred on the picture, made smaller to fit the box when a line is long (232
+  of the text grid). The box holds its own two objects (0x08B01F80's +40 / +44): a line it no longer holds
+  is not drawn.
 - The ENTRY screen's tabs (`[entry_tabs]`) and EDIT MODE's SAVE / EXIT (`[edit_buttons]`):
   `translations_tabs.c`, in a blocky letter of ours like the pictures' (A - Z), the chosen tab's
   highlight as wide as its word.

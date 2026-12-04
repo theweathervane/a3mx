@@ -338,6 +338,11 @@ enum { ON_GRID, ON_SCREEN };
 #define ISM_DX         4                    /* EDIT MODE: the description's middle on the box's */
 #define ISM_DX_RECORD  4                    /* the record screen's */
 #define ISM_DY_RECORD  1
+#define ISM_DX_GAIN    0                    /* World Tour's gain screen's */
+#define ISM_DY_GAIN    0
+#define WT_INFO_DX     0                    /* World Tour's INFO lines: their middle on the picture's */
+#define WT_INFO_DY     0
+#define WT_INFO_FIT_W  232                  /* their room: the INFO box from its tag to its edge, less a margin */
 #define ISM_WRAP       32                   /* letters a line at most, wrapped again (tools/data/limits.txt: ism_plus) */
 #define ISM_SCALE      0.56f                /* one size for all: 32 letters across the box (146 of the text grid), 3 lines down it */
 #define ISM_REF_PIC    67                   /* the box's middle is this 176-wide picture's: the others are 144 or 160 wide, placed each its own way */
@@ -405,6 +410,21 @@ static const struct { uint8_t kind, set, pic, place; const char *section, *name;
     ISM_DESC(73), ISM_DESC(74), ISM_DESC(75), ISM_DESC(76), ISM_DESC(77), ISM_DESC(78), ISM_DESC(79),
     ISM_DESC(80), ISM_DESC(81), ISM_DESC(82), ISM_DESC(83), ISM_DESC(84), ISM_DESC(85), ISM_DESC(86),
     ISM_DESC(87), ISM_DESC(88), ISM_DESC(89), ISM_DESC(90), ISM_DESC(116), ISM_DESC(117), ISM_DESC(118),
+    /* World Tour's ISM PLUS gain screen (after a fight): the description beside YOU GOT, a kind-0x80
+       object of type 3 (fight_round.c's 0x0883B510), the picture at +84 (0.295.5) */
+#define ISM_GAIN(n) { 0x80, 29, n, ON_GRID, "ism_plus", "desc_" #n, ISM_DX_GAIN, 0, ISM_DY_GAIN }
+    ISM_GAIN(66), ISM_GAIN(67), ISM_GAIN(68), ISM_GAIN(69), ISM_GAIN(70), ISM_GAIN(71), ISM_GAIN(72),
+    ISM_GAIN(73), ISM_GAIN(74), ISM_GAIN(75), ISM_GAIN(76), ISM_GAIN(77), ISM_GAIN(78), ISM_GAIN(79),
+    ISM_GAIN(80), ISM_GAIN(81), ISM_GAIN(82), ISM_GAIN(83), ISM_GAIN(84), ISM_GAIN(85), ISM_GAIN(86),
+    ISM_GAIN(87), ISM_GAIN(88), ISM_GAIN(89), ISM_GAIN(90), ISM_GAIN(116), ISM_GAIN(117), ISM_GAIN(118),
+    /* World Tour's condition lines in the INFO box before a fight: kind-0x80 objects of type 3 in set 29,
+       pictures 216 - 230 (and 18 - 27), the picture at +84; text in English too (0.295.5, Dan: "our own
+       font for all languages") */
+#define WT_INFO(n) { 0x80, 29, n, ON_GRID, "world_tour_info", "info_" #n, WT_INFO_DX, 0, WT_INFO_DY, 1 }
+    WT_INFO(18), WT_INFO(19), WT_INFO(20), WT_INFO(21), WT_INFO(22), WT_INFO(23), WT_INFO(24), WT_INFO(25),
+    WT_INFO(26), WT_INFO(27), WT_INFO(216), WT_INFO(217), WT_INFO(218), WT_INFO(219), WT_INFO(220),
+    WT_INFO(221), WT_INFO(222), WT_INFO(223), WT_INFO(224), WT_INFO(225), WT_INFO(226), WT_INFO(227),
+    WT_INFO(228), WT_INFO(229), WT_INFO(230),
 };
 #define N_CAPTIONS (int)(sizeof captions / sizeof *captions)
 #define SCREEN_SCALE  0.8f                  /* (ON_SCREEN: the picture's letters are smaller than font 1's) */
@@ -431,7 +451,7 @@ static int cap_build(void) {
 /* the fill of caption k's letters at row y of a 16-row line: white, or the ISM-PLUS message's yellow
    to red */
 static uint16_t cap_fill(int k, int y) {
-    if (captions[k].place != ON_SCREEN) return rgb(0xF8, 0xF8, 0xF8);
+    if (captions[k].place != ON_SCREEN || !strcmp(captions[k].section, "world_tour_info")) return rgb(0xF8, 0xF8, 0xF8);
     int t = y < 3 ? 0 : y > 12 ? 9 : y - 3;
     return rgb(0xF8, 0xE8 - t * 20, 0x40 - t * 4);
 }
@@ -525,8 +545,14 @@ static int cap_make(int s, int k) {
    all four corners black, alpha under 0xFF): the game's pictures under it come out darker, as the
    ISM-PLUS panel's "You do not have / ISM-PLUS.". Ours are drawn after the text pass, over that box, so
    they take its shade here: the colour our lines are drawn in (ABGR), at (mx, my) of the text grid
-   (Dan, 2026-12-04: in ITALIANO the message stayed bright). */
+   (Dan, 2026-12-04: in ITALIANO the message stayed bright).
+   World Tour's GO NEXT / SET UP question after a fight dims the whole screen the same way, with a box of
+   kind 0x16 over all of it (384 x 256 from the top left); a smaller one of that kind is a panel's own
+   see-through backdrop (the V-ISM EXP panel's), under its text, so only the whole-screen one counts
+   (Dan, 2026-12-04: the INFO line stayed bright under GO NEXT; 0.295.5). */
 #define SHADE_ALPHA   136
+#define SCREEN_W      384
+#define SCREEN_H      256
 static int shade_black(uint32_t p) {
     for (uint32_t j = 0; j < 4; j++) if (RB(p + 36 + j) | RB(p + 42 + j) | RB(p + 48 + j)) return 0;
     return 1;
@@ -537,7 +563,8 @@ uint32_t translations_shade_at(float mx, float my) {
     for (uint32_t i = 0; i < 32; i++) {
         uint32_t p = PIECES + 0x94u * i;
         int kind = RB(p + 91), a = RB(p + SHADE_ALPHA);
-        if (!RB(p + 90) || (kind != 0x13 && kind != 0x1B) || RB(p + 88) != 0 || RB(p + 3) != 0 || a == 0 || a >= 0xFF || !shade_black(p)) continue;
+        int whole_screen = kind == 0x16 && (int16_t)RH(p + 14) >= SCREEN_W && (int16_t)RH(p + 26) >= SCREEN_H;
+        if (!RB(p + 90) || (kind != 0x13 && kind != 0x1B && !whole_screen) || RB(p + 88) != 0 || RB(p + 3) != 0 || a == 0 || a >= 0xFF || !shade_black(p)) continue;
         int flip = RB(p + 89) != 0, x = (int16_t)RH(p + 6), y = (int16_t)RH(p + 10);
         if (!flip) y = 240 - y;
         int x0 = x + (int16_t)RH(p + 12), x1 = x0 + (int16_t)RH(p + 14);
@@ -610,6 +637,18 @@ static int saves_line_dx(int k) {
     return 0;
 }
 
+/* World Tour's INFO box (kind-0x80 objects, types 2 and 3: its tag and its line) is drawn by the box's
+   own object (type 7, at 0x08B01F80), the two it holds at +40 and +44: the ISM PLUS gain screen makes
+   the description and a new tag and puts them in their place, the old line staying live but no longer
+   drawn (0.295.5) */
+#define WT_INFO_BOX  0x08B01F80u
+static int info_box_shows(uint32_t o) {
+    if (RB(o + 2) != 0x80 || RB(o + 3) > 3) return 1;
+    uint32_t box = RW(WT_INFO_BOX);
+    if (box < 0x08800000u || box >= 0x0A000000u) return 0;
+    return RW(box + 40) == o || RW(box + 44) == o;
+}
+
 /* selectscreen.c, at the end of the text pass (after the MODE MENU's) */
 void translations_captions_draw(Cpu *c) {
     struct { uint32_t o; int k; } on[CAP_SLOTS]; int n = 0;
@@ -626,6 +665,7 @@ void translations_captions_draw(Cpu *c) {
         if (kind == 0x88 && set == 28 && (saves_edit_saving() || (FEATURE(SAVES) && memory_stick_pic(o)))) { away(o + 22, 1); continue; }   /* (the box empty while the icon shows; no memory stick text) */
         if (k < N_CAPTIONS && pic == 14 && set == 28 && saves_edit_saved()) k = data_saved_k();
         if (k < N_CAPTIONS && FEATURE(SAVES) && !strcmp(captions[k].section, "entry_mode") && saves_entry_box_open()) { away(o + 22, 1); continue; }   /* (saves.c's box in its place) */
+        if (k < N_CAPTIONS && !info_box_shows(o)) continue;   /* (no longer drawn: left as it is) */
         if (k == N_CAPTIONS || !RB(o + 1)) { if (y >= AWAY / 2) away(o + 22, 0); continue; }
         on[n].o = o; on[n].k = k; n++;
     }
@@ -655,8 +695,16 @@ void translations_captions_draw(Cpu *c) {
             drawn = 1;
         }
         if (captions[k].place == ON_GRID) {
-            float fit = slot[j].width * GLYPH_W > CAP_FIT_W ? (float)CAP_FIT_W / (float)(slot[j].width * GLYPH_W) : 1.0f;
-            cap_quad(c, j, (float)(x - ax + cols * 8 + captions[k].dx + saves_line_dx(k)), (float)(240 - y - ay + rows * 8), fit);
+            int fit_w = strcmp(captions[k].section, "world_tour_info") ? CAP_FIT_W : WT_INFO_FIT_W;
+            float fit = slot[j].width * GLYPH_W > fit_w ? (float)fit_w / (float)(slot[j].width * GLYPH_W) : 1.0f;
+            int mid_x = x - ax + cols * 8;
+            if (!strcmp(captions[k].section, "ism_plus")) {   /* (World Tour's gain screen: the box's middle, as below) */
+                uint32_t re = pics + 12u * ISM_REF_PIC;
+                mid_x = x - (int16_t)RH(re + 6) + (int)RB(re + 4) * 8;
+                fit = ISM_SCALE;
+            }
+            else if (captions[k].scale) fit = captions[k].scale / 100.0f;
+            cap_quad(c, j, (float)(mid_x + captions[k].dx + saves_line_dx(k)), (float)(240 - y - ay + rows * 8 + captions[k].dy), fit);
         }
         else {
             float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));

@@ -110,3 +110,8 @@ source src/extensions/gameoption.c
 [saves]
 source src/extensions/saves.c
 source src/extensions/bootmsg.c
+# World Tour's ISM PLUS gain screen (after a fight): YOU GOT over the ISM's name, the KEEP IT question
+# and its ARE YOU SURE? (0x0883B448 and the rest, fight_round.c; 0.295.5)
+[ism_plus_gain]
+08A12DF0-08A12DF8
+08A12E20-08A12E3E

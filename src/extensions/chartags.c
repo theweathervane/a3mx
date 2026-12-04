@@ -131,6 +131,39 @@ int saves_tag_save_row(Cpu *c, uint32_t o, int after) {           /* 0x08846CFC:
     }
     return 0;
 }
+/* The record list's lines (0x088CEEEC: ENTRY MODE's character data rows, every tab): the game writes each
+   row's numbers as two-letter texts, a leading blank for one digit, into 0x08A3C748 (18 bytes a row: the
+   slot +0, the level +3, the ISM-PLUS count +6) and queues them in font 2. Its LV and ISMPLUS labels
+   end where a second digit starts, so "LV 14" came out "LI 4" and "ISMPLUS 12" ran together (Dan,
+   2026-12-04). With Enhanced saves the two numbers are drawn a letter to the right, right-aligned clear
+   of their labels as the slot list above has them, and the slot number gets its dot ("7" -> "7.",
+   the digit where it was), as the list above and the rest of the game. PSP original: as the game. */
+#define LINE_TEXTS   0x08A3C748u
+#define LINE_SIZE    18
+#define TEXT_QUEUE   0x092DF240u             /* 96 requests of 16 bytes: +0 used, +4 x, +8 the text */
+#define TEXT_QUEUE_N 96
+#define FONT2_CELL   12                      /* a letter of font 2, in the queue's x */
+#define LV_GAP       4                       /* LV's V sits closer to its number than ISMPLUS's S */
+int saves_record_line_numbers(Cpu *c, uint32_t o, int after) {
+    (void)c;
+    static uint8_t used_before[TEXT_QUEUE_N];
+    if (!after) {
+        for (uint32_t i = 0; i < TEXT_QUEUE_N; i++) used_before[i] = RB(TEXT_QUEUE + 16 * i);
+        return 0;
+    }
+    uint32_t line = LINE_TEXTS + (uint32_t)((int8_t)RB(o + 78)) * LINE_SIZE;
+    for (uint32_t i = 0; i < TEXT_QUEUE_N; i++) {
+        uint32_t q = TEXT_QUEUE + 16 * i, text = RW(q + 8);
+        if (!RB(q) || used_before[i]) continue;
+        if (text == line + 3) WH(q + 4, (uint32_t)(uint16_t)((int16_t)RH(q + 4) + FONT2_CELL + LV_GAP));
+        else if (text == line + 6) WH(q + 4, (uint32_t)(uint16_t)((int16_t)RH(q + 4) + FONT2_CELL));
+        else if (text == line && RB(line) == ' ' && RB(line + 1) >= '0' && RB(line + 1) <= '9') {
+            WB(line, RB(line + 1)); WB(line + 1, '.');
+            WH(q + 4, (uint32_t)(uint16_t)((int16_t)RH(q + 4) + FONT2_CELL));
+        }
+    }
+    return 0;
+}
 int saves_tag_entry_slot(Cpu *c, uint32_t o, int after) {         /* 0x08847F2C */
     (void)c;
     if (!after) return 0;
