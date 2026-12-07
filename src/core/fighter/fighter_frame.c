@@ -128,7 +128,8 @@ SFA_FUNC(0887E868, call_0887E884) {
    edited one of kind 3 while GAME + 137), +232 (0x08A2019C) and the two tables at +704 / +708 by the
    choice (+386); in mode 2, for a side not present when 0x0950FF69 is 2, the limit halved. A frame
    with only the return address. */
-SFA_FUNC(0886499C, fighter_side_numbers) {
+/* twox.c: 2X DRAMATIC BATTLE gives the fourth fighter its side */
+SFA_FUNC_WRAPPED(0886499C, fighter_side_numbers, twox_side_numbers) {
     gaddr o = ARG(0);
     uint32_t ra = return_address(c);
     frame_alloc(c, 0x20);
@@ -709,7 +710,8 @@ static void call0(Cpu *c, void (*fn)(Cpu *), uint32_t back) { run_at(c, fn, back
    and, while any fighter's +237 is set, all but those with it set: a fighter's frame, once more
    when its +135 is 1 (which becomes 2), and its partner's (+92) when +135 is set. Four routines
    for all of them close the frame. A 0x40 frame keeping s0..s8. */
-SFA_FUNC(08858E80, fighters_frame) {
+/* twox.c: 2X DRAMATIC BATTLE: the fourth fighter's character, who faces whom */
+SFA_FUNC_WRAPPED(08858E80, fighters_frame, twox_fighters_frame) {
     uint32_t sv[10];
     for (int i = 0; i < 8; i++) sv[i] = get_s(c, i);
     sv[8] = get_reg(c, R_S8); sv[9] = return_address(c);

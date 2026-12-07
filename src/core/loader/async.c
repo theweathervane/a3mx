@@ -58,6 +58,13 @@ void f_089E1E40(Cpu *c);   /* sound library: close */
 void f_089E2AA0(Cpu *c);   /* sound library: buffer for a sequence */
 void f_089E2B60(Cpu *c);   /* sound library: register sample bank */
 void f_089E2E28(Cpu *c);   /* sound library: buffer for a bank */
+
+/* extensions/twox.c (2X DRAMATIC BATTLE): a fourth character's archive, loaded with fighter_heap
+   TWOX_FOURTH_HEAP (which the game never uses: it keeps three), goes into 2X's own memory: its
+   fighter data into its own heap, the rest (voices, select pictures, data) dropped. */
+#define TWOX_FOURTH_HEAP 3
+uint32_t twox_fourth_entry(uint32_t type, uint32_t size);
+void twox_fourth_finished(uint32_t type, uint32_t at);       /* an entry of it read */   /* where the entry goes */
 void f_089E64BC(Cpu *c);
 void rt_call_indirect(Cpu *c, uint32_t addr);
 
@@ -152,6 +159,7 @@ static int32_t st_header_done(Cpu *c, gaddr request) {
 static void entry_destination(Cpu *c, LoadRequest *r, uint32_t type) {
     uint32_t kind = type & 0xFFFF0000u, lo = type & 0xFF, mid = (type >> 8) & 0xFF;
     uint32_t size = (uint32_t)r->entry_left;
+    if (r->fighter_heap == TWOX_FOURTH_HEAP) { r->dest = twox_fourth_entry(type, size); return; }
     switch (kind) {
     case KIND_TEXTURE_B:
     case KIND_TEXTURE: {
@@ -214,6 +222,10 @@ static int32_t st_entry_start(Cpu *c, gaddr request) {
 /* An entry has all arrived: hand it over. */
 static void entry_finished(Cpu *c, LoadRequest *r) {
     uint32_t type = r->type, kind = type & 0xFFFF0000u;
+    if (r->fighter_heap == TWOX_FOURTH_HEAP) {                       /* 2X's fourth: nothing to hand on */
+        twox_fourth_finished(type, r->dest - (uint32_t)r->entry_done);
+        kind = 0xFFFF0000u;
+    }
     switch (kind) {
     case KIND_VOICE:
     case KIND_SOUND:
@@ -285,6 +297,9 @@ static void sound_taken(Cpu *c, gaddr request) {
 static int32_t st_finish(Cpu *c, gaddr request) {
     LoadRequest *r = guest_ptr(request);
     r->status = ST_OPEN;
+    /* 2X's fourth: its marker goes with it. The game sets fighter_heap only for its own fighter loads, so a
+       later load given this record (a menu's textures) would keep TWOX_FOURTH_HEAP and be dropped. */
+    if (r->fighter_heap == TWOX_FOURTH_HEAP) r->fighter_heap = 0;
     U8(LOADER_STATE)[7] = 0;
     *(uint16_t *)(U8(LOADER_STATE) + 2) = 0;
     loader_file_close(c, request);

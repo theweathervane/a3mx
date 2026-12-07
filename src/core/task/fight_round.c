@@ -706,7 +706,8 @@ void f_088268D4(Cpu *c);   /* (x, y): a round's last frames */
 
 /* (x, y): a round's last frames once y's +44 is 4 and its +11 is the side ROUND_END_SIDE names for the
    line-up. */
-SFA_FUNC(0882687C, round_last_frames_for_kind) {
+/* twox.c: 2X DRAMATIC BATTLE waits for all four fighters */
+SFA_FUNC_WRAPPED(0882687C, round_last_frames_for_kind, twox_round_end_wait) {
     gaddr y = ARG(1);
     if (S8(y + 44) == 4 && S8(y + 11) == S8(ROUND_END_SIDE + (uint32_t)(int32_t)S16(y + Y_LAYOUT))) f_088268D4(c);
 }
@@ -1915,8 +1916,9 @@ SFA_FUNC(0882A5B8, round_results_score) {
 
 #define FADE_BY_SLOT   0x092E11A0u   /* u8 by palette slot: its fade */
 
-/* (from, count, level): the fade of slots from .. from + count - 1 set to level. */
-SFA_FUNC(0882DE00, fade_slots) {
+/* (from, count, level): the fade of slots from .. from + count - 1 set to level. twox.c: 2X DRAMATIC
+   BATTLE's fourth fighter's slots follow fighter 2's. */
+SFA_FUNC_WRAPPED(0882DE00, fade_slots, twox_fade_slots) {
     int32_t from = (int32_t)ARG(0), end = (int32_t)(ARG(1) + ARG(0));
     for (int32_t i = from; i < end; i++) *B(FADE_BY_SLOT + (uint32_t)i) = (uint8_t)ARG(2);
 }
@@ -2020,8 +2022,9 @@ SFA_FUNC(08835B30, mark_slot_138) {
 }
 
 /* (level): the fade levels for this layout (BATTLE +56, its routine from 0x08A0F1B4 with the level) and
-   slots 0x38 - 0x3D, 0x15 - 0x18, 0x0F - 0x13, 0x1A - 0x1F; the rest (0x092E1220) and 0x08E75C44 = 0x60. */
-SFA_FUNC(0882DE3C, fade_layout_60) {
+   slots 0x38 - 0x3D, 0x15 - 0x18, 0x0F - 0x13, 0x1A - 0x1F; the rest (0x092E1220) and 0x08E75C44 = 0x60.
+   twox.c: 2X DRAMATIC BATTLE's fourth fighter dark with its side. */
+SFA_FUNC_WRAPPED(0882DE3C, fade_layout_60, twox_super_dark) {
     gaddr h = *W(0x08A0F1B4u + (uint32_t)((int32_t)S16(BATTLE + 56) * 4));
     uint32_t ra = return_address(c);
     ARG(0) = 0x60; ARG(1) = h; set_return_address(c, 0x0882DE74u);
@@ -4823,6 +4826,8 @@ SFA_FUNC(0882F220, pick_cpu_opponent) {
     *B(s0 + 17) = (uint8_t)s1;
 }
 
+void twox_next_stage(Cpu *c, uint32_t g, uint32_t b);   /* extensions/twox.c */
+
 /* (mode, state, player, block): unless +337 bit 2: with +79 0x0882EACC; otherwise both sides' +400
  * words and +404 halves merged, the state's +72 list (0x09517988) walked by 0x08830384 against side 0
  * to the first that fails, its index into +20 and, while in the list, its character and colour
@@ -4878,6 +4883,7 @@ SFA_FUNC(088300B0, next_cpu_in_list) {
                 ARG(0) = s0; ARG(1) = s1; ARG(2) = s2;
                 run_at(c, f_0882FC2C, 0x088301CCu);
             }
+            twox_next_stage(c, s0, s1);   /* 2X DRAMATIC BATTLE: R.DRAMATIC's next pair instead (twox.c) */
         }
     }
 }

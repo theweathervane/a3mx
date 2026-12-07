@@ -34,7 +34,8 @@ int rt_hud_edges = 1;                         /* [screen setting] hud_messages: 
 int rt_frame_timing = 2;                     /* [screen setting] frame_timing: 2 AUTO (pacing.c picks), 1 SMOOTH (60.00 Hz), 0 ORIGINAL (59.94 Hz); AUTO when missing */
 int rt_original_tiles = 1;                    /* [ex setting] original_tiles: EX. DISPLAY's ORIGINAL TILES (ON: the game's menu tiles; OFF: ours, tiles.c, in the language) */
 int rt_health_gradient = 1;                   /* [ex setting] health_gradient: EX. DISPLAY's HEALTH GRADIENT (ON: the PSP's shading; OFF: solid, hud_health_solid) */
-int rt_join_in[3] = { 0, 0, 0 }, rt_virtual_psps = 1;   /* EX. SETTING: 1P / 2P / 3P PRIORITY, PLAYER (1) or COM (0): docs/PLAYERS.md */
+int rt_separated_bars = 0;                    /* [ex setting] separated_bars: EX. MODES's SEPARATED BARS (2X DRAMATIC BATTLE, twox.c: ON a bar for each fighter; OFF one a side, switching as DRAMATIC BATTLE's) */
+int rt_join_in[4] = { 0, 0, 0, 0 }, rt_virtual_psps = 1;   /* EX. SETTING: 1P - 4P PRIORITY (4P: 2X DRAMATIC BATTLE's fourth fighter), PLAYER (1) or COM (0): docs/PLAYERS.md */
 extern int rt_hawk_walkback;              /* anthology.c: EX. SETTING > T.HAWK WALKBACK */
 extern int rt_alpha_select, rt_sism_select, rt_sism_presentation, rt_alpha_presentation;   /* anthology_select.c: ALPHA SELECT, S-ISM SELECT, S-ISM / ALPHA PRESENTATION */
 extern int rt_l2[4], rt_r2[4];
@@ -224,7 +225,7 @@ void settings_load(void) {
             *eq = 0; char *key = line, *val = eq + 1; trim(key); trim(val);
             for (char *s = key; *s; s++) *s = (char)tolower((unsigned char)*s);
             /* the project's options (and the flat names of the first versions) */
-            if (key[0] == 'p' && key[1] >= '1' && key[1] <= '3' && (!strcmp(key + 2, "_priority") || !strcmp(key + 2, "_join_in") || !strcmp(key + 2, "_override"))) {   /* (_join_in: before 0.86.0; _override: older still) */
+            if (key[0] == 'p' && key[1] >= '1' && key[1] <= '4' && (!strcmp(key + 2, "_priority") || !strcmp(key + 2, "_join_in") || !strcmp(key + 2, "_override"))) {   /* (_join_in: before 0.86.0; _override: older still) */
                 int v = lookup(val, v_human, 2);              /* PLAYER / COM (HUMAN / CPU before 0.86.0; the first versions' ON / OFF) */
                 if (v < 0) v = lookup(val, v_human_old, 2);
                 rt_join_in[key[1] - '1'] = v >= 0 ? v : is_on(val);
@@ -239,6 +240,7 @@ void settings_load(void) {
             if (!strcmp(key, "sism_presentation")) { rt_sism_presentation = is_on(val); continue; }
             if (!strcmp(key, "alpha_presentation")) { rt_alpha_presentation = is_on(val); continue; }
             if (!strcmp(key, "health_gradient")) { rt_health_gradient = is_on(val); continue; }
+            if (!strcmp(key, "separated_bars")) { rt_separated_bars = is_on(val); continue; }
             if (!strcmp(key, "original_tiles")) { rt_original_tiles = is_on(val); continue; }
             { int done_feat = 0;                          /* EX. GAME / EX. DISPLAY: the extensions (ext_features.h) */
               for (int k = 0; k < FEAT_COUNT; k++) if (FEATURES[k].key && !strcmp(key, FEATURES[k].key)) { rt_feature_setting[k] = is_on(val); done_feat = 1; }
@@ -324,7 +326,7 @@ void settings_load(void) {
     { extern char rt_language[32], rt_language_arg[32];   /* --language (the launcher's LANGUAGE): as if chosen on EX. DISPLAY */
       if (rt_language_arg[0]) memcpy(rt_language, rt_language_arg, sizeof rt_language); }
     features_from_settings();                  /* EX. GAME / EX. DISPLAY's extensions, as read */
-    rt_log("settings: 1P %s, 2P %s, 3P %s, virtual PSPs %d", v_human[!!rt_join_in[0]], v_human[!!rt_join_in[1]], v_human[!!rt_join_in[2]], rt_virtual_psps);
+    rt_log("settings: 1P %s, 2P %s, 3P %s, 4P %s, virtual PSPs %d", v_human[!!rt_join_in[0]], v_human[!!rt_join_in[1]], v_human[!!rt_join_in[2]], v_human[!!rt_join_in[3]], rt_virtual_psps);
 }
 
 /* ---------------------------------------------------------------- writing */
@@ -347,14 +349,16 @@ static void cfg_body(FILE *f) {
                "# Button settings: see docs/PLAYER_CONFIG.md.\n");
     fprintf(f, "\n[ex setting]\n");
     for (int k = 0; k < 3; k++) { char l[48]; snprintf(l, sizeof l, "p%d_priority=%s", k + 1, v_human[!!rt_join_in[k]]); fprintf(f, "%-24s # PLAYER: pad %d plays a fighter nobody started with; COM: the computer does\n", l, k + 1); }
+    { char l[48]; snprintf(l, sizeof l, "p4_priority=%s", v_human[!!rt_join_in[3]]); fprintf(f, "%-24s # PLAYER: pad 4 takes 2X DRAMATIC BATTLE's fourth fighter with Start; COM: the computer plays it\n", l); }
     { char l[48]; snprintf(l, sizeof l, "virtual_psps=%s", off_on[!!rt_virtual_psps]); fprintf(f, "%-24s # ON: NETWORK finds pads 2 and 3 (or the computer) as other PSPs, on this PC; OFF: no other PSPs\n", l); }
     { char l[48]; snprintf(l, sizeof l, "original_tiles=%s", off_on[!!rt_original_tiles]); fprintf(f, "%-24s # EX. DISPLAY: Original tiles. ON: the game's MODE MENU, NETWORK and SURVIVAL tiles; OFF: ours, a gradient with the names in the language\n", l); }
     { char l[48]; snprintf(l, sizeof l, "health_gradient=%s", off_on[!!rt_health_gradient]); fprintf(f, "%-24s # EX. DISPLAY: Health gradient. ON: the PSP's green-to-yellow health bars; OFF: solid yellow, as the arcade\n", l); }
+    { char l[48]; snprintf(l, sizeof l, "separated_bars=%s", off_on[!!rt_separated_bars]); fprintf(f, "%-24s # EX. MODES: Separated bars. ON: 2X DRAMATIC BATTLE shows every fighter's health bar; OFF: one a side, switching between the pair as DRAMATIC BATTLE's\n", l); }
     { extern char rt_language[32];              /* translations.c: written only once a language is chosen */
       if (rt_language[0]) { char l[48]; snprintf(l, sizeof l, "language=%s", rt_language); fprintf(f, "%-24s # the game's text from assets/translations/<language>.txt (docs/TRANSLATIONS.md); ENGLISH: the game's own\n", l); } }
     for (int k = 0; k < FEAT_COUNT; k++) if (FEATURES[k].key) {   /* EX. GAME / EX. DISPLAY */
         char l[48]; snprintf(l, sizeof l, "%s=%s", FEATURES[k].key, off_on[!!rt_feature_setting[k]]);
-        fprintf(f, "%-24s # %s: %s%s\n", l, FEATURES[k].where == WHERE_EX_GAME ? "EX. GAME" : FEATURES[k].where == WHERE_EX_ANTHOLOGY ? "EX. ANTHOLOGY" : "EX. DISPLAY", FEATURES[k].title,
+        fprintf(f, "%-24s # %s: %s%s\n", l, FEATURES[k].where == WHERE_EX_GAME ? "EX. GAME" : FEATURES[k].where == WHERE_EX_ANTHOLOGY ? "EX. ANTHOLOGY" : FEATURES[k].where == WHERE_EX_MODES ? "EX. MODES" : "EX. DISPLAY", FEATURES[k].title,
                 k == FEAT_BOOTMENU ? " (from the next start)" : "");
     }
     { extern int rt_save_notice_seen; char l[48]; snprintf(l, sizeof l, "save_notice_seen=%s", off_on[!!rt_save_notice_seen]); fprintf(f, "%-24s # ON once the first start has shown what SAVING... / LOADING... in the corner means\n", l); }

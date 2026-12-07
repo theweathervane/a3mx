@@ -103,7 +103,7 @@ SFA_FUNC(08873FC8, projectile_hits_0) { projectile_hits(c, PROJECTILES_B, COUNT_
 
 /* (fighter 0, 1, 2, 3): every fighter's attack on each fighter it targets (its target bits are read
    again before each try), then the hits that met, for the pairs that face each other in the layout. */
-SFA_FUNC(08874E6C, fighters_hits) {
+SFA_FUNC_WRAPPED(08874E6C, fighters_hits, twox_hit_clashes) {
     gaddr fighter[4] = { ARG(0), ARG(1), ARG(2), ARG(3) };
     static const struct { uint8_t attacker, defender; } TRIES[10] = {
         { 0, 1 }, { 0, 2 }, { 0, 3 }, { 1, 0 }, { 1, 2 }, { 1, 3 }, { 2, 0 }, { 2, 1 }, { 3, 0 }, { 3, 1 },

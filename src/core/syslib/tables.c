@@ -231,12 +231,13 @@ void f_089E2174(Cpu *c); void f_089E6F70(Cpu *c); void f_089E75A4(Cpu *c); void 
 
 
 /* (entry, bank, n, priority): one of the sixteen sound entries at 0x08AD3AF8 plays the n-th effect
-   of a bank (below 6; 0x1204 bytes each from 0x08ACCEE0, the count at +4096 and the effects from
+   of a bank (below 6, or 2X's seventh, twox_effect_bank; 0x1204 bytes each from 0x08ACCEE0, the count at +4096 and the effects from
    +4100): a request of kind 1 goes to the first callback table with the entry's number, the
    effect's samples (in the bank's data, listed at 0x08ACCEB0) and size, the entry's volume (+4)
    split left and right by its pan (+8, -0x7F to 0x7F), and the effect's pitch scaled by the
    entry's (+12) over 44100. The entry keeps the priority. Returns 0. A 0x30 frame keeping s0,
    s1. */
+uint32_t twox_effect_bank(int bank, uint32_t *samples);   /* extensions/twox.c: 2X's seventh bank, the fourth fighter's voices */
 SFA_FUNC(089E2174, entry_effect_play) {
     gaddr entry = ARG(0);
     int32_t bank = (int8_t)ARG(1), n = (int8_t)ARG(2), pr = (int8_t)ARG(3);
@@ -248,8 +249,10 @@ SFA_FUNC(089E2174, entry_effect_play) {
     uint32_t idx = 0;
     while (idx < 16 && e != entry) { idx++; e += 0x14; }
     c->r[16] = e;
-    if (idx != 16 && bank < 6) {
-        gaddr b = 0x08ACCEE0u + (uint32_t)bank * 0x1204;
+    uint32_t samples = 0;
+    gaddr b = bank >= 0 && bank < 6 ? 0x08ACCEE0u + (uint32_t)bank * 0x1204 : bank >= 6 ? twox_effect_bank(bank, &samples) : 0;
+    if (bank >= 0 && bank < 6) samples = *W(0x08ACCEB0u + ((uint32_t)bank << 3));
+    if (idx != 16 && b != 0) {
         if (n < (int32_t)*W(b + 4096)) {
             gaddr effect = *W(b + ((uint32_t)n << 2) + 4100);
             uint32_t place = *W(effect);
@@ -258,7 +261,7 @@ SFA_FUNC(089E2174, entry_effect_play) {
                 uint32_t left_n = (uint32_t)(volume * (0x7F - pan));
                 uint32_t right_n = (uint32_t)(volume * (pan + 0x7F));
                 uint32_t pitch_n = *W(effect + 4) * *W(e + 12);
-                uint32_t data = *W(0x08ACCEB0u + ((uint32_t)bank << 3)) + place;
+                uint32_t data = samples + place;
                 uint32_t size = *W(effect + 8);
                 DIV(c, left_n, 0x7F);
                 uint32_t left = c->lo;

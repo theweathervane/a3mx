@@ -37,11 +37,12 @@ that pad (PLAYER) or the computer (COM). Before 0.86.0 they were called JOIN-IN,
 |---|---|---|
 | 1P PRIORITY | COM / PLAYER | Pad 1 (and the keyboard) takes over a computer fighter when it **didn't** start the mode (player 2 started it) |
 | 2P PRIORITY | COM / PLAYER | Pad 2 takes over a computer fighter when it didn't start or join |
-| 3P PRIORITY | COM / PLAYER | Pad 3 takes over a computer fighter when it didn't join |
+| 3P PRIORITY | COM / PLAYER | Pad 3 takes over a computer fighter when it didn't join. In 2X DRAMATIC BATTLE only by pressing Start in a fight: it then plays the first enemy |
+| 4P PRIORITY | COM / PLAYER | 2X DRAMATIC BATTLE only: pad 4 presses Start in a fight to play the second enemy (the fourth fighter), with P4 CONFIG's buttons. Its Start pauses (titled 4P PAUSE) and pad 4 has the pause menu; its BUTTON CONFIG there is P4 CONFIG |
 | VIRTUAL PSPS | ON / OFF | The network modes: ON, NETWORK finds pads 2 and 3 (or the computer) as other PSPs on its wireless link, all on this PC; OFF leaves the network stubbed, as if no other PSP were found. Called COUCH CO-OP before 0.127.0 (`a3mx.cfg`: `virtual_psps`; the old `couch_coop` line is no longer read) |
 
 A pad set to PLAYER that isn't plugged in changes nothing: the computer keeps the fighter. DEFAULT puts
-the three PRIORITY rows back to COM and VIRTUAL PSPS to ON.
+the four PRIORITY rows back to COM and VIRTUAL PSPS to ON.
 
 These rows are EX. SETTING's last page. With the **Cheats and Unlocks** extension on (the launcher's
 Extensions tab, Extra; on by default) there are four pages before it, so this one is 5/5; without it,
@@ -135,6 +136,7 @@ roadmap checks them.
 | **Survival:** R.Dramatic | One player against two computer opponents at once | **No** | The two opponents go to the free pads, in order |
 | **Dramatic Battle** | You and a computer partner against a boss | **Yes**, player 2, on the select screen (an empty box says JOIN). Its box says WAIT until the starter has chosen, then player 2 picks the partner on pad 2 and plays it; the cursors take turns as on the PSP | Partner to the first free pad, boss to the second |
 | **R.Dramatic Battle** | One player against two computer opponents at once | **No**. Another pad's Start pauses the fight instead (the game would otherwise have made it the opponent) | The two opponents go to the free pads, in order |
+| **2X Dramatic Battle** (EX. MODE MENU, EX. SETTING > EX. MODES > EXTRA MODES) | New: you and a partner against an enemy pair on R.DRAMATIC's ladder; the computer plays the pair | **Yes**, player 2, on the select screen, as in Dramatic Battle. In a fight, pad 3 (3P PRIORITY PLAYER) and pad 4 (4P PRIORITY PLAYER) press Start to take the first and second enemy | Only by Start in a fight, as in the previous column |
 | **Variable Battle** | A tag team (you and a computer partner) against computer opponents | **Yes**, player 2, on the select screen, as in Dramatic Battle (JOIN, then WAIT, then picks the partner on pad 2) | Partner to the first free pad, next opponent to the second |
 | **VS 100 Kumite** | One player against 100 computer opponents | Not offered by the project (not checked) | The opponent goes to the first free pad |
 | **Final Battle** | One player against the final boss | Not offered by the project (not checked) | The opponent goes to the first free pad |

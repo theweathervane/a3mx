@@ -1,10 +1,15 @@
-/* EX. MODE MENU (EX. SETTING > EX. GAME > EXTRA MODES, off by default; 0.276.0): a second page of the MODE
- * MENU for the project's own modes. Its first tile, 2X DRAMATIC BATTLE, is greyed and can't be chosen
- * yet, as NETWORK is with VIRTUAL PSPS off: its mode is to be built after the readability pass (the notes
- * in C:\_Notes\feature-2x-dramatic.md; Dan, 2026-12-02).
+/* EX. MODE MENU (EX. SETTING > EX. MODES > EXTRA MODES, off by default; 0.276.0): a second page of the MODE
+ * MENU for the project's own modes. Its first tile, 2X DRAMATIC BATTLE, starts twox.c's mode (your pair
+ * against an enemy pair; the notes in C:\_Notes\feature-2x-dramatic.md). A tile can still be greyed (not
+ * ready: can't be chosen, as NETWORK is with VIRTUAL PSPS off).
  *
- * L and R turn the page (either one goes to the other page; both on the same frame do nothing), and a
- * purple arrow on each side of the tiles says so, on both pages (menulist.c's arrows). On the EX. page:
+ * Left / right past the tiles turn the page (Dan, 4 Dec: L and R did, which took L + R + START, the game's
+ * mode variants, off the MODE MENU): right from the MODE MENU's last column or left from its first goes to
+ * the EX. page, and left / right there goes back, to the last column or the first, on the row the cursor
+ * left (a fresh press only: a held direction moving the cursor along never turns the page). A purple arrow
+ * on each side of the tiles says so, on both pages (menulist.c's arrows). L and R are the game's again, so
+ * L + R + START on an EX. tile is its mode's variant (on 2X DRAMATIC BATTLE: R.DRAMATIC's second ladder,
+ * twox.c). On the EX. page:
  *   - the background is the MODE MENU's own;
  *   - the title is EX. MODE MENU: in English the game's MODE and MENU letters (texture page 0x30, drawn
  *     there on their side) with an EX. made to match; in a translation, text as the MODE MENU's title is
@@ -17,7 +22,10 @@
  *   - the bottom bar's two lines are the tile's description (mode_menu.<name>_1 / _2), drawn by
  *     translations_menu.c as the MODE MENU's are, in the box a row taller (exmodemenu_description);
  *   - the cursor moves over our tiles as the MODE MENU's over its own (column * 5 + row); Cross / START
- *     on a greyed tile is the game's no (its sound 0x2F), nothing starts; Circle goes back.
+ *     on a greyed tile is the game's no (its sound 0x2F), nothing starts; on another, the tile's mode
+ *     (ExTile.mode) is put in GAME + 0x72 that same frame, so the MODE MENU's own Cross / START starts it
+ *     (until then GAME + 0x72 holds the mode of the cursor's place, which is what lights our tile piece and
+ *     keeps any other mode's description off our page); Circle goes back.
  *
  * Runs before the MODE MENU's running state (padicons_mode_menu, around 0x0888C5B0) and draws after the
  * text pass (selectscreen.c), as textured quads through the game's 2D library like padicons.c: our
@@ -57,8 +65,6 @@ int translations_generation(void);
 #define B_LEFT    0x0002u
 #define B_DOWN    0x0004u
 #define B_UP      0x0008u
-#define B_L       0x0040u
-#define B_R       0x0200u
 #define B_CANCEL  0x0100u
 #define B_CONFIRM 0x8080u
 #define B_DIRS    (B_RIGHT | B_LEFT | B_DOWN | B_UP)
@@ -79,9 +85,13 @@ typedef struct {
     const char *name;                       /* ids mode_menu_tiles.<name> and mode_menu.<name>_1 / _2 */
     const char *english;                    /* the tile's name without strings.txt */
     int greyed;                             /* not ready: greyed, can't be chosen */
+    int mode;                               /* the game's mode Cross / START starts (GAME + 0x72) */
+    void (*begin)(void);                    /* ours, set up before the game starts it */
 } ExTile;
+void twox_begin(void); void twox_end(void);  /* twox.c: 2X DRAMATIC BATTLE */
+#define MODE_DRAMATIC 8
 static const ExTile ex_tiles[] = {
-    { "two_x_dramatic", "2X DRAMATIC BATTLE", 1 },
+    { "two_x_dramatic", "2X DRAMATIC BATTLE", 0, MODE_DRAMATIC, twox_begin },
 };
 #define N_TILES ((int)(sizeof ex_tiles / sizeof *ex_tiles))
 #define ROWS 5
@@ -90,6 +100,11 @@ static int page;                            /* 0 the MODE MENU, 1 the EX. MODE M
 static int at;                              /* our cursor: an index into ex_tiles */
 static uint64_t last_frame = ~0ull;
 static uint32_t swallow;                    /* buttons the game must not see until they are let go */
+static uint32_t held_before;                /* the pads' held buttons last frame: a fresh press is new in held */
+static int8_t cursor_left_at = -1;          /* the MODE MENU's cursor when its page was left */
+#define MODE_ON     0x09525DD0u             /* u8 by mode: 0 = off (the MODE MENU's cursor skips it) */
+#define MENU_ROWS   5
+#define MENU_COLS   3
 
 /* ---------------------------------------------------------------- the pictures */
 #define TEX_W 256
@@ -307,14 +322,32 @@ static void move(Cpu *c, int dir) {          /* as the MODE MENU's: wrap round t
 void exmodemenu_menu_running(Cpu *c, uint32_t g) {
     (void)g;
     uint64_t now = rt_vblank_count();
-    if (last_frame == ~0ull || now - last_frame > 2) page = 0;   /* the menu has just opened: its own page */
+    if (last_frame == ~0ull || now - last_frame > 2) { page = 0; twox_end(); }   /* the menu has just opened: its own page, no mode of ours on */
     last_frame = now;
     uint32_t pressed = (pad_word(0, 12) | pad_word(1, 12)) & ~swallow;
     uint32_t held = pad_word(0, 4) | pad_word(1, 4);
     swallow &= held;                        /* a button that turned the page: kept from the game until let go */
     if (swallow) pads_clear(swallow);
-    uint32_t lr = pressed & (B_L | B_R);
-    if (lr == B_L || lr == B_R) to_page(c, !page, lr);
+    uint32_t fresh = held & ~held_before & ~swallow;
+    held_before = held;
+    uint32_t lr = fresh & (B_LEFT | B_RIGHT);
+    if (lr == B_LEFT || lr == B_RIGHT) {
+        int8_t k = (int8_t)RB(MODE_CURSOR);
+        if (page == 0 && k >= 0 && k < MENU_ROWS * MENU_COLS
+            && k / MENU_ROWS == (lr == B_RIGHT ? MENU_COLS - 1 : 0)) {           /* past the MODE MENU's side */
+            cursor_left_at = k;
+            to_page(c, 1, lr);
+            return;
+        }
+        if (page == 1) {                    /* back: to the column on that side, on the row it left */
+            int8_t was = cursor_left_at >= 0 ? cursor_left_at : 0;
+            int8_t to = (int8_t)((lr == B_LEFT ? MENU_COLS - 1 : 0) * MENU_ROWS + was % MENU_ROWS);
+            if (!RB(MODE_ON + RB(MENU_MODES + (uint32_t)to))) to = was;    /* a mode that is off there */
+            WB(MODE_CURSOR, (uint32_t)(uint8_t)to);
+            to_page(c, 0, lr);
+            return;
+        }
+    }
     if (page == 0) return;
 
     if (pressed & B_CANCEL) { pads_clear(B_DIRS | B_CONFIRM); to_page(c, 0, B_CANCEL); return; }
@@ -323,11 +356,28 @@ void exmodemenu_menu_running(Cpu *c, uint32_t g) {
     pads_clear(B_DIRS);
     /* the game lights the tile piece of the mode in GAME + 0x72: the mode at our cursor's place */
     WB(GAME + G_MODE, RB(MENU_MODES + (uint32_t)at));
-    if ((pad_word(0, 12) | pad_word(1, 12)) & B_CONFIRM) {    /* not ready: no, and the game doesn't see it */
-        if (ex_tiles[at].greyed) { pads_clear(B_CONFIRM); swallow |= B_CONFIRM; sound(c, SND_NO); }
+    if ((pad_word(0, 12) | pad_word(1, 12)) & B_CONFIRM) {
+        if (ex_tiles[at].greyed) { pads_clear(B_CONFIRM); swallow |= B_CONFIRM; sound(c, SND_NO); }   /* not ready: no, and the game doesn't see it */
+        else {                              /* the game's own Cross / START, this frame, starts the tile's mode */
+            WB(GAME + G_MODE, (uint32_t)(uint8_t)ex_tiles[at].mode);
+            if (ex_tiles[at].begin) ex_tiles[at].begin();
+            rt_log("exmodemenu: %s chosen (mode %d)", ex_tiles[at].english, ex_tiles[at].mode);
+            /* the game's dispatch, this same frame, frees layer 0x12's pages (0x08812DDC), page 0x34 among
+               them: with our tiles' texture still in it, our memory went back to the game's heap, was handed
+               out again in the fight and freed twice the next time (Dan, 4 Dec: quitting a 2X fight, then 2X
+               again, hung in the heap). Our page out first. */
+            tiles_off();
+            game_pictures(1);
+            return;
+        }
     }
     if (build()) tiles_on();
     game_pictures(1);
+}
+
+/* quitkey.c: 1 while the EX. MODE MENU is up, where F2 / SELECT + START do nothing, as on the MODE MENU */
+int exmodemenu_up(void) {
+    return FEATURE(EXTRA_MODES) && page == 1 && last_frame != ~0ull && rt_vblank_count() - last_frame <= 1;
 }
 
 /* translations_menu.c: the bottom bar's description while the EX. MODE MENU is up (ids mode_menu.<name>_1 /

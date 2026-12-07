@@ -34,6 +34,10 @@ int hud_health_solid(void);                         /* HEALTH GRADIENT OFF (abov
 int hud_guard_off(int side);                        /* EX. FIGHTERS GUARD OFF (part_guard; extensions/cheats_unlocks.c) */
 int anthology_guard_off(int side);                  /* an older ALPHA version's side: as GUARD OFF (extensions/anthology_rules.c) */
 extern float sprite_grid_clip_lo, sprite_grid_clip_hi;
+extern int sprite_grid_box_on;                     /* sprite_grid.c */
+extern int32_t sprite_grid_box[4];
+void twox_hud_partners(Cpu *c, gaddr hud);           /* extensions/twox.c: 2X DRAMATIC BATTLE's partners' bars */
+void twox_hud_portrait(Cpu *c, gaddr hud, int side); /* extensions/twox.c: and their portraits */
 
 #include "../guest_mem.h"
 static inline float     F(gaddr a) { float f; memcpy(&f, guest_ptr(a), 4); return f; }
@@ -163,13 +167,34 @@ static void draw_rect(Cpu *c, gaddr e, uint32_t alpha) {
 /* 0x0880DC08: the health bars */
 static void part_bars(Cpu *c, gaddr o) {
     draw_element(c, o + 0x234);
+    twox_hud_portrait(c, o, 0);
     int solid = hud_health_solid();
     draw_rect(c, o + 0x274, 0x80); draw_rect(c, o + 0x1F4, 0xFF);
     solid_from = solid ? 1 : -1; draw_rect(c, o + 0x1B4, 0xFF); solid_from = -1;
     draw_element(c, o + 0x8B4);
+    twox_hud_portrait(c, o, 1);
     draw_rect(c, o + 0x874, 0x80); draw_rect(c, o + 0x834, 0xFF);
     solid_from = solid ? 0 : -1; draw_rect(c, o + 0x7F4, 0xFF); solid_from = -1;
     draw_element(c, o + 0x34);
+}
+
+/* for extensions/twox.c's partners' bars: an element drawn as these are, a picture or a shaded rectangle
+   (a fill with `fill_side` 0 / 1: player 1's / player 2's, solid under HEALTH GRADIENT OFF) */
+void hud_element(Cpu *c, gaddr e) { draw_element(c, e); }
+/* ... and one drawn only inside game x x0 - x1 and rows y0 - y1 from the top (a copy of a piece of a picture) */
+void hud_element_boxed(Cpu *c, gaddr e, int x0, int x1, int y0, int y1) {
+    float sx = F(SCALE_X), sy = F(SCALE_Y), ox = F(OFFSET_X), oy = F(OFFSET_Y);
+    float a = (float)x0 * sx + ox, b = (float)x1 * sx + ox, t = (float)y0 * sy + oy, u = (float)y1 * sy + oy;
+    sprite_grid_box[0] = (int32_t)a; sprite_grid_box[1] = (int32_t)b;
+    sprite_grid_box[2] = (int32_t)t; sprite_grid_box[3] = (int32_t)u;
+    sprite_grid_box_on = 1;
+    draw_element(c, e);
+    sprite_grid_box_on = 0;
+}
+void hud_rect(Cpu *c, gaddr e, uint32_t alpha, int fill_side) {
+    solid_from = fill_side >= 0 && hud_health_solid() ? (fill_side == 0 ? 1 : 0) : -1;
+    draw_rect(c, e, alpha);
+    solid_from = -1;
 }
 
 /* 0x0880DC88: layer 0, the bottom of the screen: each side's super bar and its levels (+16 / +36: 0
@@ -230,6 +255,6 @@ SFA_FUNC(08810B74, hud_draw_rect)    { c->r[29] -= 0x20; draw_rect(c, ARG(0), AR
 SFA_FUNC(0880DC08, hud_bars)         { c->r[29] -= 0x20; part_bars(c, ARG(0)); c->r[29] += 0x20; }
 /* (wrapped by extensions/anthology_select.c: an S-ISM's side is drawn as Hyper's gauge) */
 SFA_FUNC_WRAPPED(0880DC88, hud_bottom, anthology_hud_bottom) { c->r[29] -= 0x40; part_bottom(c, ARG(0)); c->r[29] += 0x40; }
-SFA_FUNC(0880DE2C, hud_guard)        { c->r[29] -= 0x30; part_guard(c, ARG(0)); c->r[29] += 0x30; }
+SFA_FUNC(0880DE2C, hud_guard)        { gaddr o = ARG(0); c->r[29] -= 0x30; part_guard(c, o); twox_hud_partners(c, o); c->r[29] += 0x30; }
 SFA_FUNC(0880DF98, hud_two)          { c->r[29] -= 0x20; part_two(c, ARG(0)); c->r[29] += 0x20; }
 SFA_FUNC(0880DFC8, hud_ten)          { c->r[29] -= 0x20; part_ten(c, ARG(0)); c->r[29] += 0x20; }

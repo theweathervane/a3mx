@@ -183,7 +183,8 @@ SFA_FUNC(0882A410, hit_side) {
 }
 
 /* (game, battle): which sides are down, by whichever of the three rules applies. */
-SFA_FUNC(088261E0, hit_sides) {
+/* twox.c: in 2X DRAMATIC BATTLE a side is down when both of its pair are */
+SFA_FUNC_WRAPPED(088261E0, hit_sides, twox_hit_sides) {
     gaddr game = ARG(0), battle = ARG(1);
     if (S8(game + G_MODE) == 0x12) RETURN(CALL2(f_08826260, game, battle));
     else if (S8(battle + B_79) != 0) RETURN(CALL2(f_0882A410, game, battle));
@@ -1047,7 +1048,7 @@ static void push_pair(Cpu *c, gaddr a, gaddr b) {
 /* (): the pairs pushed apart by the line-up: 0 fighters 1 and 2 (2 first when fighter 1 is to be pushed
    first, which is then cleared on both), 1 fighter 1 with 3 and 4, 2 fighter 2 with 3 and 4, 3 fighters
    1 and 2 with 3. */
-SFA_FUNC(08873D5C, fighters_push_by_layout) {
+SFA_FUNC_WRAPPED(08873D5C, fighters_push_by_layout, twox_push_apart) {
     gaddr f0 = fighter_at(0), f1 = fighter_at(1), f2 = fighter_at(2), f3 = fighter_at(3);
     switch (S16(BATTLE + B_LAYOUT)) {
     case 0:

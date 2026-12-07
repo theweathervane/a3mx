@@ -451,13 +451,14 @@ static void start_fighting(Cpu *c) {
 }
 
 /* L + R held when confirming picks a mode's variant: Dramatic, Variable and R.Dramatic once unlocked
-   (bit 0x4000), Final Battle with bit 1. A variant gets its own sound. */
+   (bit 0x4000; 2X DRAMATIC BATTLE always, twox.c), Final Battle with bit 1. A variant gets its own sound. */
+int twox_on(void);
 static void choose_sound(Cpu *c, gaddr g) {
     int8_t mode = (int8_t)*B(g + G_MODE);
     uint32_t sound = 0x39;
     if (((*W(PADS + 4) | *W(PADS + 48)) & 0x240) == 0x240 && mode >= 8 && mode < 18) {
         uint32_t which = W(0x089FF0D0u)[mode - 8];   /* 0x0888CEC4, 0x0888CF0C or 0x0888CF54 */
-        if (which == 0x0888CEC4u && ((int32_t)(int16_t)*H(UNLOCKS) & 0x4000)) {
+        if (which == 0x0888CEC4u && (((int32_t)(int16_t)*H(UNLOCKS) & 0x4000) || twox_on())) {
             CALL3(f_0887C4CC, 0, 0x3A, 0xC0);
             *B(g + G_VARIANT) = 1;
             return;

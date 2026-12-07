@@ -107,7 +107,7 @@ SFA_FUNC(08864620, fighter_keep_move_0_3) {
 }
 
 /* +13 (the fighter's fade slot) from the table 0x08A19622 by layout and side. */
-SFA_FUNC(08864D40, fighter_set_slot) {
+SFA_FUNC_WRAPPED(08864D40, fighter_set_slot, twox_palette_slot) {
     gaddr f = ARG(0);
     *B(f + 13) = *B(0x08A19622u + (uint32_t)S16(BATTLE + 56) * 4u + (uint32_t)S8(f + 337));
 }

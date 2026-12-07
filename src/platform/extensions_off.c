@@ -21,7 +21,7 @@ int anthology_guard_off(int side) { (void)side; return 0; }   /* object/hud.c: n
 uint32_t preview_pad(int i, uint32_t raw) { (void)i; return raw; }   /* main.c: no PREVIEW fights */
 void preview_route(uint32_t raw[4]) { (void)raw; }
 int rt_unlock_blocked;                   /* unlocks.h: nothing barred beyond the save */
-int rt_human[3] = { 1, -1, -1 };         /* --p2 / --p3: no effect */
+int rt_human[4] = { 1, -1, -1, -1 };         /* --p2 / --p3: no effect */
 int rt_pads_forced;                      /* --pads: no effect */
 int store_save_fails;                    /* --save-fails: no effect */
 int sysdata_save_questions;              /* --save-questions: the game's questions are always shown */

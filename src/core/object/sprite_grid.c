@@ -243,6 +243,30 @@ static int clip_cell_x(gaddr v) {
     SET16(v + 6, nua); SET16(v + 22, nua); SET16(v + 38, nub); SET16(v + 54, nub);
     return 1;
 }
+/* extensions/twox.c (2X's partners' bars, by way of hud.c): cells cut to a box on the screen, x lo - hi and
+   y lo - hi, as clip_cell_x cuts to x (with the WIDE NATIVE cut too when that is on) */
+int sprite_grid_box_on;
+int32_t sprite_grid_box[4];
+static int clip_cell_y(gaddr v, int32_t lo, int32_t hi) {
+    int32_t ya = S16(v + 2), yb = S16(v + 18), va = S16(v + 8), vb = S16(v + 24);   /* top-left, bottom-left */
+    int32_t t = ya < yb ? ya : yb, b = ya < yb ? yb : ya;
+    if (b <= lo || t >= hi) return 0;
+    if (t >= lo && b <= hi) return 1;
+    int32_t na = ya < lo ? lo : ya > hi ? hi : ya, nb = yb < lo ? lo : yb > hi ? hi : yb;
+    int32_t nva = va + (vb - va) * (na - ya) / (yb - ya), nvb = va + (vb - va) * (nb - ya) / (yb - ya);
+    SET16(v + 2, na); SET16(v + 34, na); SET16(v + 18, nb); SET16(v + 50, nb);
+    SET16(v + 8, nva); SET16(v + 40, nva); SET16(v + 24, nvb); SET16(v + 56, nvb);
+    return 1;
+}
+static int clip_cell_box(gaddr v) {
+    float keep_lo = sprite_grid_clip_lo, keep_hi = sprite_grid_clip_hi;
+    float lo = (float)sprite_grid_box[0], hi = (float)sprite_grid_box[1];
+    if (sprite_grid_clip_x) { if (keep_lo > lo) lo = keep_lo; if (keep_hi < hi) hi = keep_hi; }
+    sprite_grid_clip_lo = lo; sprite_grid_clip_hi = hi;
+    int in = lo < hi && clip_cell_x(v) && clip_cell_y(v, sprite_grid_box[2], sprite_grid_box[3]);
+    sprite_grid_clip_lo = keep_lo; sprite_grid_clip_hi = keep_hi;
+    return in;
+}
 /* WIDE NATIVE: a pass that only measures a picture (sprite_drawers.c, an ending's character art): the
    leftmost and rightmost x its cells reach, nothing drawn */
 int sprite_grid_measure;
@@ -268,6 +292,13 @@ static void emit_cell(Cpu *c, gaddr ds, gaddr v, int32_t cols, uint32_t flags, u
         }
     }
     if (sprite_grid_margins_only) return;
+    if (sprite_grid_box_on) {
+        int16_t keep[4][4];
+        for (int i = 0; i < 4; i++) { keep[i][0] = S16(v + 16 * i); keep[i][1] = S16(v + 16 * i + 2); keep[i][2] = S16(v + 16 * i + 6); keep[i][3] = S16(v + 16 * i + 8); }
+        if (clip_cell_box(v)) CALL5(f_089E1950, v, 4, flags, blend, effect);
+        for (int i = 0; i < 4; i++) { SET16(v + 16 * i, keep[i][0]); SET16(v + 16 * i + 2, keep[i][1]); SET16(v + 16 * i + 6, keep[i][2]); SET16(v + 16 * i + 8, keep[i][3]); }
+        return;
+    }
     if (sprite_grid_clip_x) {
         int16_t keep[4][2];
         for (int i = 0; i < 4; i++) { keep[i][0] = S16(v + 16 * i); keep[i][1] = S16(v + 16 * i + 6); }

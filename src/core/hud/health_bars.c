@@ -21,6 +21,9 @@
    step counters, +12 / +32 the fighters shown; bars at +0x1B4 (side 1), +0x1F4 (its red part), +0x7F4
    (side 2), +0x834 (its red part), shades of the frames at +0x274 / +0x874. */
 
+int twox_on(void);   /* extensions/twox.c: a 2X DRAMATIC BATTLE fight */
+int twox_bars_separated(void);   /* extensions/twox.c: EX. MODES > SEPARATED BARS */
+
 static int32_t set16(gaddr a, int32_t v) { *H(a) = (uint16_t)v; return S16(a); }
 
 /* A fighter's partner (+92) or, without one, the given stand-in. */
@@ -82,6 +85,32 @@ SFA_FUNC(0888F0EC, hud_health_bars) {
             *H(o + 22) = *H(f1 + 112);
             *B(o + 2294) = 0;
             *B(o + 694) = (uint8_t)*W(MARKS + (uint32_t)(int32_t)S8(f1 + 337) * 4 - 4);
+        } else if (order == 3 && twox_on()) {
+            /* 2X DRAMATIC BATTLE (extensions/twox.c): each side shows its first fighter, fighter 0 and
+               fighter 2, on the side the game puts it, with its red part catching up as in a usual fight;
+               the partners' bars go under them (twox_hud_partners, object/hud.c) */
+            gaddr lead = *W(BATTLE + 136), players = fighter_at(0), enemy = fighter_at(2);
+            uint8_t mark = (uint8_t)*W(MARKS + (uint32_t)(int32_t)S8(players + 337) * 4);
+            int enemy_first = S8(lead + 337) == 2;
+            gaddr ps = players, es = enemy;
+            uint8_t pp = mark, ep = 0x48;
+            if (!twox_bars_separated()) {
+                /* SEPARATED BARS off: each side's bar shows one of its pair, as DRAMATIC BATTLE's pair side
+                   does (order 1 / 2 above: the fighter the other side faces, its +92): the players' bar the
+                   one fighter 2 faces, the enemy's the one that fighter faces; a fighter of the pair other
+                   than the first keeps its own palette (+13). The red part starts at the health shown when
+                   the bar switches to another fighter. */
+                static gaddr shown[2];
+                ps = partner(enemy, players); es = partner(ps, enemy);
+                if (ps != players) pp = *B(ps + 13);
+                if (es != enemy) ep = *B(es + 13);
+                gaddr s1 = enemy_first ? es : ps, s2 = enemy_first ? ps : es;
+                if (shown[0] != s1) { shown[0] = s1; *H(o + 22) = *H(s1 + 112); }
+                if (shown[1] != s2) { shown[1] = s2; *H(o + 42) = *H(s2 + 112); }
+            }
+            f1 = enemy_first ? es : ps; f2 = enemy_first ? ps : es;
+            *B(o + 694) = enemy_first ? ep : pp;
+            *B(o + 2294) = enemy_first ? pp : ep;
         } else if (order == 3) {
             gaddr lead = *W(BATTLE + 136);
             if (S8(lead + 337) == 2) {

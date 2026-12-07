@@ -1382,7 +1382,7 @@ SFA_FUNC(08823844, game_pair_start)       { FRAME(0x20, pair_start(c, ARG(0), AR
 SFA_FUNC(08836538, game_round_time)       { round_time(); }
 SFA_FUNC(08892018, game_fight_stub)       { }
 SFA_FUNC(088238E8, game_fight_screen_0)   { FRAME(0x20, screen_0(c, ARG(0), ARG(1))); }
-SFA_FUNC(08823A34, game_fight_screen_1)   { FRAME(0x10, f_088938C8(c)); }
+SFA_FUNC_WRAPPED(08823A34, game_fight_screen_1, twox_fight_screen_1) {   /* twox.c: the fourth fighter out off the fight */ FRAME(0x10, f_088938C8(c)); }
 SFA_FUNC(088938C8, game_fight_screen_1_steps) { FRAME(0x20, screen_1(c)); }
 SFA_FUNC(08823970, game_fight_start)      { FRAME(0x10, fight_start(c, ARG(0), ARG(1))); }
 SFA_FUNC(0882B204, game_fight_screen_3_steps) { FRAME(0x20, screen_3_steps(c, ARG(0))); }

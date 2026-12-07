@@ -18,7 +18,7 @@
  *     cleared (0x08804A74). The mode (GAME+0x72) goes back to NETWORK too: a network battle sets
  *     it to 1, and the MODE MENU then waits forever for a sprite cache it cannot fill.
  * The MODE MENU's auto-save is then skipped once (sysdata.c). Nothing happens before the MODE MENU has
- * first been reached, or on the MODE MENU.
+ * first been reached, or on the MODE MENU (its EX. MODE MENU page too).
  *
  * Restarting a task frees its thread's stack and fiber (kernel.c), so repeated F2 leaks nothing. */
 #include "rt.h"
@@ -55,6 +55,7 @@ static void leave_network(Cpu *c) {
     call(c, f_088DD8F4, 0); call(c, f_088DC080, 0);
     call(c, f_08804A74, 0);
 }
+int exmodemenu_up(void);                   /* exmodemenu.c */
 int quitkey_nosave;                         /* sysdata.c: skip the next auto-save */
 
 void quitkey_request(void) { requested = 1; }
@@ -65,7 +66,7 @@ void quitkey_request(void) { requested = 1; }
 static int frame_wait(Cpu *c) {
     uint32_t t = RW(CUR_TASK);
     if (t == TASK0) {
-        if (RW(TASK0 + 4) == MODE_MENU) { menu_seen = 1; requested = 0; }
+        if (RW(TASK0 + 4) == MODE_MENU || exmodemenu_up()) { menu_seen = 1; requested = 0; }   /* the MODE MENU or its EX. page: nothing to leave */
         else if (requested && menu_seen) {
             uint32_t task = RW(TASK0 + 4);
             int net = RB(NET_ON) || RB(GAME + 0x72) == 12 || task == NET_TASK || rt_net_session;

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.296.0
+### For players
+- **2X DRAMATIC BATTLE, a new mode on the EX. MODE MENU** (EX. SETTING > EX. MODES > EXTRA MODES ON, then left / right past the MODE MENU's tiles): DRAMATIC BATTLE's select screen, then two against two. You and your partner (the computer, or player 2 who joins on the select screen) fight an enemy pair, then R.DRAMATIC's ladder of pairs, one stage after another. Each fighter picks the nearer enemy in front of it, as R.DRAMATIC's do; the pairs swap enemies together. The fourth fighter is a character of its own, with its own voices, colours, VS screen portrait and name strip, and it darkens with its side in a super. The L + R variant needs no unlock. The ALL CLEAR screen names 2X DRAMATIC BATTLE, and clears are noted.
+- **Pads 3 and 4 can take the enemy pair**: with 3P PRIORITY / the new 4P PRIORITY on PLAYER (EX. GAME), pad 3 or 4 presses Start in a fight to play the first or second enemy (pad 4 with P4 CONFIG's buttons). Pad 4's Start pauses the fight, titled 4P PAUSE, and pad 4 has the pause menu. On COM the computer keeps them.
+- **The HUD shows both fighters of each side.** The enemy pair shares one super meter. EX. SETTING has a new page, **EX. MODES** (2/8), with EXTRA MODES (moved from EX. GAME) and **SEPARATED BARS** (OFF by default): ON, each partner has a health bar of its own under the first one (a copy of it, frame and all), its name under the first name and its portrait behind the first; OFF, one bar a side that switches between the pair as DRAMATIC BATTLE's does (the fighter the other side is facing), with its name and portrait.
+- ITALIANO for the new rows and descriptions.
+
+### Technical
+- src/extensions/twox.c (new): the mode. The fourth fighter is slot 3 (a record and lists of its own, put in at the fight proper's first frame and restored whole when it goes out), its own place in the pair (+122 = 1), its side's palette and darkening, its voices (group 2 and up from its own bank), the enemy choice (R.DRAMATIC's rule, pick_opponent 0x0886A3FC; no turning while holding, held or mid-move), R.DRAMATIC's ladder after the first fight, the VS screen's portrait and name strip, the shared super meter, and the HUD: twox_hud_partners (the copy bar: the side's empty part, red part and fill moved 12 rows down, solid empty in the main bar's colours, and the HUD's picture 0x34 drawn again cut to the bar's frame) and twox_hud_portrait.
+- Hooks for it in fighter (fighter_frame.c, hit.c, hit_check.c, hit_pass.c, round_setup.c, state.c), task (fight.c, fight_round.c, mode_menu.c), loader/async.c, object/small_steps.c, reset.c, select/battle_display.c and syslib/tables.c.
+- src/core/hud/health_bars.c: 2X's layout 3: each side's first fighter, or with SEPARATED BARS off the fighter the other side faces (+92), its palette (+13) and the red part restarted on a switch. src/core/object/hud.c: the partners' bars drawn after the guard gauges (hud_guard); hud_element_boxed draws an element cut to a box (src/core/object/sprite_grid.c: a box clip of the cells, as the WIDE NATIVE x cut).
+- src/extensions/hooks.c, playercfg.c, settings.c (p4_priority, separated_bars), main.c (--p4), netplay.c, padicons.c, extensions_off.c: rt_human / rt_join_in for 4 pads; pad 4 read into slot 2's place while it pauses or plays fighter 3. src/extensions/translations.c: 4P PAUSE from the translated 3P PAUSE.
+- src/extensions/exsetting.c: EX. MODES page; src/platform/ext_features.h: WHERE_EX_MODES for EXTRA MODES. src/extensions/exmodemenu.c: pages on left / right, the tile page out before the game's dispatch frees layer 0x12; F2 / SELECT + START do nothing there.
+- docs: PLAYERS.md (3P / 4P PRIORITY, 2X DRAMATIC BATTLE), BUILDING.md (EX. MODES).
+- Checked headless (soft renderer) along the way: the mode through several stages, pads 3 and 4 taking the enemies, pad 4's pause, the HUD with SEPARATED BARS on and off in a fight, a super and the pause, and the EX. MODES page.
+
 ## 0.295.8
 ### For players
 - **WIDE NATIVE no longer changes a fight.** An object coming onto the screen (a stage prop, an effect) was already counted as on the screen, and could be hit or touch a fighter, while it was still in the 48 pixels WIDE NATIVE adds on each side, before it would be on the 4:3 screen. It is still drawn there, but now plays as on the 4:3 screen.

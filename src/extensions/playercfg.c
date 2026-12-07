@@ -76,6 +76,10 @@ static int variable_slot(void) {               /* the slot every fighter reads i
     return var ? ((RB(0x08E75910u + 0x35) & 1) ? 0 : 1) : -1;
 }
 void inner_f_08864DFC(Cpu *c);   /* the pad read itself (decompiled, src/core/object) */
+int twox_on(void);
+int hooks_pad4_fighter(uint32_t f);            /* hooks.c: 2X's fighter 3, played by pad 4 */
+uint32_t hooks_pad4_held(void), hooks_pad4_new(void);
+#define TWOX_FOURTH 0x092E4C68u                /* fighter object 3: 2X's fourth fighter (player number 3) */
 int playercfg_read_pad(Cpu *c, uint32_t f, int after) {
     if (after) return 0;
     { int k = fighter_slot(f), p = fighter_player(f); uint32_t h = p >= 0 ? held_l2r2[p] : 0;
@@ -110,7 +114,23 @@ int playercfg_read_pad(Cpu *c, uint32_t f, int after) {
         }
     }
     else if (taken == 2 && m != 0xD && m != 0x13 && m != 2) WW(SLOTS + 0x2Cu + 4, RW(SLOTS + 0x2Cu * 2 + 4));
+    /* 2X's fighter 3 is player number 3, which has no held row (player 3's would be the hit table at
+       0x08B0267E) and no config: it is read as player 2, from slot 1 (any number but 0 reads slot 1). Played
+       by pad 4 (hooks.c), pad 4's word goes in slot 1's place and P4 CONFIG in player 3's config place, its
+       L2 / R2 in START's as for the others */
+    uint8_t keep_p3cfg[CFG_SZ]; int fourth = twox_on() && f == TWOX_FOURTH && RB(f + 2) == 3;
+    if (fourth) {
+        WB(f + 2, 2);
+        memcpy(keep_p3cfg, pcfg_block(2), CFG_SZ);
+        if (hooks_pad4_fighter(f)) {
+            uint32_t w = hooks_pad4_held();
+            memcpy(pcfg_block(2), rt_p4_config, CFG_SZ);
+            if (held_l2r2[3]) { w |= BIT_START; WH(CONFIGS + CFG_SZ * 2 + START_CFG, (uint32_t)((held_l2r2[3] & PAD_L2) ? rt_l2[3] : rt_r2[3])); }
+            WW(SLOTS + 0x2Cu + 4, w);
+        }
+    }
     inner_f_08864DFC(c);
+    if (fourth) { WB(f + 2, 3); memcpy(pcfg_block(2), keep_p3cfg, CFG_SZ); }
     for (int p = 0; p < 3; p++) {
         WW(SLOTS + 0x2Cu * (uint32_t)p + 4, keep_slot[p]);
         WH(CONFIGS + CFG_SZ * (uint32_t)p + START_CFG, keep_cfg[p]); WH(ALT_CONFIG + 0xD0u * (uint32_t)p + START_CFG, keep_alt[p]);
@@ -132,8 +152,9 @@ int playercfg_new_presses(Cpu *c, uint32_t f, int after) {
     if (after) return 0;
     int taken = hooks_taken_slot(f);
     if (taken < 0 && variable_slot() >= 0) taken = hooks_pad_of(f);   /* (Variable modes: its own pad, not the starter's) */
-    if (taken >= 0) {                             /* it reads the new presses of the pad it was given */
-        uint32_t b = RW(SLOTS + 0x2Cu * (uint32_t)taken + 0xC) & 0xFFFF, r = 0;
+    int pad4 = hooks_pad4_fighter(f);             /* (2X's fighter 3 played by pad 4: pad 4's, hooks.c) */
+    if (taken >= 0 || pad4) {                     /* it reads the new presses of the pad it was given */
+        uint32_t b = (pad4 ? hooks_pad4_new() : RW(SLOTS + 0x2Cu * (uint32_t)taken + 0xC)) & 0xFFFF, r = 0;
         static const uint16_t bit[8] = { 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x4000, 0x8000 };
         for (int i = 0; i < 8; i++) if (b & bit[i]) r |= 1u << i;
         c->r[2] = r;
@@ -169,8 +190,9 @@ void pcfg_swap_out(void) {
     rt_log("player config: pad %d's config back from the preview", pad + 1);
 }
 /* settings.c, around writing a3mx.cfg: 1 the configs as they live (for the write), 0 the preview's again */
+void hooks_pad4_pause_hold(int hold);          /* hooks.c: P4 CONFIG in player 3's place for pad 4's pause (2X) */
 void pcfg_swap_hold(int hold) {
     static int held, pad, slot;
-    if (hold) { held = swap.on; pad = swap.pad; slot = swap.slot; pcfg_swap_out(); }
-    else if (held) { held = 0; pcfg_swap_in(pad, slot); }
+    if (hold) { hooks_pad4_pause_hold(1); held = swap.on; pad = swap.pad; slot = swap.slot; pcfg_swap_out(); }
+    else { if (held) { held = 0; pcfg_swap_in(pad, slot); } hooks_pad4_pause_hold(0); }
 }

@@ -172,7 +172,7 @@ static void clone_off(void) {
  * (0x088B88F4): names in font 1, a row cursor in the option context's +7, colour 0xB on its row and 0xA
  * elsewhere, and GAME OPTION's green bar (object kind 0xC, type 4; once a frame 0x088BA8F4) under it.
  * (PLAYER CONFIG reused the menu's buttons as five tiles until 0.183.0.) */
-extern int rt_join_in[3], rt_virtual_psps, rt_l2[4], rt_r2[4], rt_health_gradient, rt_original_tiles;
+extern int rt_join_in[4], rt_virtual_psps, rt_l2[4], rt_r2[4], rt_health_gradient, rt_original_tiles;
 extern const uint8_t pcfg_default[20];
 uint8_t *pcfg_block(int p);
 void settings_save(void);
@@ -252,9 +252,10 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
 
 /* EX. SETTING: the project's options, on pages (0.127.0), each with its own banner in place of
  * "EX. SETTING" (0.165.0):
- *   EX. GAME      BOOT TO MODE MENU (from the next start), MODE MENU SHORTCUT, SHARED ENTRY POOL, EXTRA MODES
- *                 (the EX. MODE MENU: exmodemenu.c; off by default, 0.276.0), 1P - 3P PRIORITY
- *                 and VIRTUAL PSPS
+ *   EX. GAME      BOOT TO MODE MENU (from the next start), MODE MENU SHORTCUT, SHARED ENTRY POOL, 1P - 4P
+ *                 PRIORITY and VIRTUAL PSPS
+ *   EX. MODES     EXTRA MODES (the EX. MODE MENU: exmodemenu.c; off by default, 0.276.0) and SEPARATED BARS
+ *                 (2X DRAMATIC BATTLE's health bars, twox.c; off by default)
  *   EX. DISPLAY   LANGUAGE, ORIGINAL TILES, MODE MENU ICONS, ISM PRESENTATION, WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), STAGE EXTENSIONS, HEALTH GRADIENT (a
  *                 setting, not an extension: rt_health_gradient, object/hud.c's hud_health_solid)
  *                 LANGUAGE (0.242.0): ENGLISH and each assets/translations/ file, translations.c; greyed without one)
@@ -370,12 +371,19 @@ static const Row page_game[] = {
     FEAT_ROW("BOOT TO MODE MENU", FEAT_BOOTMENU, "START ON THE MODE MENU - NO", "TITLE. FROM THE NEXT START."),
     FEAT_ROW("MODE MENU SHORTCUT", FEAT_QUITKEY, "F2 OR SELECT AND START - BACK", "TO THE MODE MENU. NO SAVING."),
     FEAT_ROW("SHARED ENTRY POOL", FEAT_I_ISM_SELECT, "ENTRY CHARACTERS CAN BE PICKED", "FOR THE OTHER SIDE TOO."),
-    FEAT_ROW("EXTRA MODES", FEAT_EXTRA_MODES, "L / R ON THE MODE MENU - THE", "EX. MODE MENU'S NEW MODES."),
     { "1P PRIORITY", &rt_join_in[0], v_priority, { "PLAYER - PAD 1 PLAYS A FIGHTER", "NOBODY STARTED. COM - THE CPU." }, 0 },
     { "2P PRIORITY", &rt_join_in[1], v_priority, { "PLAYER - PAD 2 PLAYS A FIGHTER", "NOBODY STARTED. COM - THE CPU." }, 0 },
     { "3P PRIORITY", &rt_join_in[2], v_priority, { "PLAYER - PAD 3 PLAYS A FIGHTER", "NOBODY STARTED. COM - THE CPU." }, 0 },
+    { "4P PRIORITY", &rt_join_in[3], v_priority, { "PLAYER - PAD 4 TAKES 2X'S 4TH", "FIGHTER WITH START. COM - CPU." }, 0 },
     { "VIRTUAL PSPS", &rt_virtual_psps, v_off_on, { "NETWORK FINDS PADS 2 AND 3 OR", "THE CPU AS OTHER PSPS HERE." }, 0 },
-    R_DEFAULT_ROW("BOOT, EXTRA OFF - COM - REST ON"), R_EXIT_ROW,
+    R_DEFAULT_ROW("BOOT OFF - COM - REST ON."), R_EXIT_ROW,
+};
+/* EX. MODES (Dan, 6 Dec): the extra modes and how they play */
+extern int rt_separated_bars;       /* settings.c; twox.c, hud/health_bars.c */
+static const Row page_modes[] = {
+    FEAT_ROW("EXTRA MODES", FEAT_EXTRA_MODES, "LEFT / RIGHT PAST THE TILES -", "THE EX. MODE MENU'S NEW MODES."),
+    { "SEPARATED BARS", &rt_separated_bars, v_off_on, { "ON - A BAR FOR EACH 2X FIGHTER.", "OFF - ONE A SIDE, AS DRAMATIC." }, 0 },
+    R_DEFAULT_ROW("ALL OFF."), R_EXIT_ROW,
 };
 static const Row page_anthology[] = {
     { "ANTHOLOGY DATA", &anthology_data, v_found, { "THE ANTHOLOGY DISC IMPORTED BY", "THE LAUNCHER. NOT FOUND - GREY." }, 2 },
@@ -398,12 +406,12 @@ static const Row page_display[] = {
     { "HEALTH GRADIENT", &rt_health_gradient, v_off_on, { "ON - THE PSP SHADED HEALTH BARS.", "OFF - SOLID YELLOW, AS ARCADE." }, 0 },
     R_DEFAULT_ROW("ICONS, ENDINGS, GRADIENT, TILES."), R_EXIT_ROW,
 };
-/* EX. GAME and EX. DISPLAY always; EX. ANTHOLOGY with its extension; the cheats' pages after them, with
+/* EX. GAME, EX. MODES and EX. DISPLAY always; EX. ANTHOLOGY with its extension; the cheats' pages after them, with
    Cheats and Unlocks */
-enum { PG_GAME, PG_DISPLAY, PG_ANTHOLOGY, PG_UNLOCKS, PG_FIGHTERS12, PG_FIGHTERS34, PG_ENTRIES, N_PAGES };
+enum { PG_GAME, PG_MODES, PG_DISPLAY, PG_ANTHOLOGY, PG_UNLOCKS, PG_FIGHTERS12, PG_FIGHTERS34, PG_ENTRIES, N_PAGES };
 #define PAGE(t, r, x) { t, r, (int)(sizeof r / sizeof *r), x }
 static const struct { const char *title; const Row *rows; int n, value_x; } pages[N_PAGES] = {
-    PAGE("EX. GAME", page_game, 0xD8), PAGE("EX. DISPLAY", page_display, 0xD8), PAGE("EX. ANTHOLOGY", page_anthology, 0xD8),
+    PAGE("EX. GAME", page_game, 0xD8), PAGE("EX. MODES", page_modes, 0xD8), PAGE("EX. DISPLAY", page_display, 0xD8), PAGE("EX. ANTHOLOGY", page_anthology, 0xD8),
     PAGE("EX. UNLOCKS", page_unlocks, 0xD8),
     PAGE("EX. FIGHTERS", page_fighters12, 0xA0), PAGE("EX. FIGHTERS", page_fighters34, 0xA0), PAGE("EX. EXP", page_entries, 0xE0),
 };
@@ -431,8 +439,9 @@ static void page_defaults(int pg) {
     else if (pg == PG_FIGHTERS34) cheats_unlocks_default_fighters(2, 2);
     else if (pg == PG_ENTRIES) cheats_unlocks_default_entries();
     else if (pg == PG_ANTHOLOGY) { page_features_default(pg); rt_hawk_walkback = rt_alpha_select = rt_sism_select = rt_sism_presentation = 0; rt_alpha_presentation = 1; }
+    else if (pg == PG_MODES) { page_features_default(pg); rt_separated_bars = 0; }
     else if (pg == PG_DISPLAY) { page_features_default(pg); rt_health_gradient = 1; rt_original_tiles = 1; }
-    else { page_features_default(pg); rt_join_in[0] = rt_join_in[1] = rt_join_in[2] = 0; rt_virtual_psps = 1; }
+    else { page_features_default(pg); rt_join_in[0] = rt_join_in[1] = rt_join_in[2] = rt_join_in[3] = 0; rt_virtual_psps = 1; }
 }
 
 /* The side arrows: drawn into our page at ARROW_U / ARROW_V (left, then right), shown by two objects of

@@ -270,7 +270,8 @@ SFA_FUNC(08877564, fighter_run_script) {
 
 /* Whether both leading fighters are in routine 1, step 6 (the two are found by the layout's routine,
    which fills two pointers on the stack), and the fight is not at state 7 or 10 with BATTLE + 7 clear. */
-SFA_FUNC(088632C4, fighters_both_in_step_6) {
+/* twox.c: in 2X DRAMATIC BATTLE, both of one pair */
+SFA_FUNC_WRAPPED(088632C4, fighters_both_in_step_6, twox_both_down) {
     gaddr saved = get_s(c, 0);
     gaddr fn = *W(0x08A195A0u + (uint32_t)S16(BATTLE + BT_LAYOUT) * 4u);
     gaddr sp = frame_alloc(c, 0x20);
@@ -1294,7 +1295,7 @@ SFA_FUNC(0887335C, count_126_keep_highest) {
 
 /* Every fighter in play (by the layout: 0 the first two, 1 the first and the pair 3 / 4, 2 the second
    and 3 / 4, 3 the first three) notes its opponent's side. */
-SFA_FUNC(088592E4, fighters_note_opponent_side) {
+SFA_FUNC_WRAPPED(088592E4, fighters_note_opponent_side, twox_note_sides) {
     static const gaddr none[] = { 0 };
     static const gaddr l0[] = { FIGHTER_1, FIGHTER_2, 0 }, l1[] = { FIGHTER_1, FIGHTER_3, FIGHTER_4, 0 },
                        l2[] = { FIGHTER_2, FIGHTER_3, FIGHTER_4, 0 }, l3[] = { FIGHTER_1, FIGHTER_2, FIGHTER_3, 0 };
@@ -1630,8 +1631,8 @@ void f_088D5E44(Cpu *c);   /* game_network_battle (task/fight.c) */
    (+121 clear), else 0; turned round in the layouts 2 and 3 when GAME + 57 bit 0 is clear, or in a
    network battle; at x 0x280 (+16 / +20 cleared), y 0x28 (+132 too), moved back 0x60 (0x4A for the
    fighter on the side GAME + 57 names in layout 3, 0x40 for the third in layouts 1 and 2), towards
-   the way it faces. */
-SFA_FUNC(08864BC8, fighter_start_place) {
+   the way it faces. twox.c: 2X DRAMATIC BATTLE places its fourth fighter. */
+SFA_FUNC_WRAPPED(08864BC8, fighter_start_place, twox_start_place) {
     gaddr f = ARG(0), s[4] = { c->r[16], c->r[17], c->r[18], c->r[19] };
     c->r[16] = f; c->r[17] = 0xFFFFFFA0u; c->r[18] = 3; c->r[19] = BATTLE;
     uint8_t first = S8(f + 121) == 0;

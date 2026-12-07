@@ -19,7 +19,7 @@
 #include "padicon_art.h"                    /* the bubbles' pixels, shared with the launcher's Controllers tab */
 
 int host_pad_connected(int i);
-extern int rt_human[3];
+extern int rt_human[4];
 int rt_pads_forced = -1;                    /* --pads: the gamepads taken as plugged in (bit k = pad k + 1), tests */
 void f_089E0CF4(Cpu *c);
 void f_089E1618(Cpu *c);
@@ -189,7 +189,7 @@ void pacing_decide(const char *where);      /* pacing.c: FRAME TIMING AUTO choos
 int padicons_mode_menu(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
     { void exsetting_mode_menu(Cpu *c, uint32_t g); if (FEATURE(MENUS)) exsetting_mode_menu(c, a0); }   /* VIRTUAL PSPS off: NETWORK greyed, not chosen */
-    { void exmodemenu_menu_running(Cpu *c, uint32_t g); if (FEATURE(EXTRA_MODES)) exmodemenu_menu_running(c, a0); }   /* the EX. MODE MENU page (L / R) */
+    { void exmodemenu_menu_running(Cpu *c, uint32_t g); if (FEATURE(EXTRA_MODES)) exmodemenu_menu_running(c, a0); }   /* the EX. MODE MENU page (left / right past the tiles) */
     uint64_t now = rt_vblank_count();
     if (menu_frame == ~0ull || now - menu_frame > 2) pacing_decide("the MODE MENU");   /* it has just opened (the first time, or coming back) */
     menu_frame = now;

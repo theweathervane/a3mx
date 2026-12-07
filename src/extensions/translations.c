@@ -403,9 +403,25 @@ static void start_menu_highlight(void) {
     }
 }
 
+/* 2X's pad 4 pauses as 3P (hooks.c, the game's pause knows three slots): its title says 4P, the 3P title
+   (as the language has it) with its 3 made a 4 (Dan, 5 Dec) */
+#define PAUSE_3P 0x089FE378u                  /* "3P PAUSE", menu_screen.c's pause titles */
+int hooks_pad4_paused(void);
+static uint32_t pause_4p(uint32_t t) {
+    static uint32_t buf;
+    if (!buf) buf = rt_alloc_ext(32, 4, "4P pause title");
+    if (!buf) return t;
+    size_t n = strnlen((const char *)HOST(t), 31);
+    memcpy(HOST(buf), HOST(t), n); WB(buf + (uint32_t)n, 0);
+    char *three = memchr(HOST(buf), '3', n);
+    if (three) *three = '4';
+    return buf;
+}
+
 /* game_text(string, font, x, y, colour), 0x0880A6CC (text/queue.c): the string is a0 */
 int translations_text(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
+    { int twox_clear_text(Cpu *c, uint32_t s); if (twox_clear_text(c, a0)) return 0; }   /* twox.c: 2X DRAMATIC BATTLE's ALL CLEAR */
     text_log("game_text", a0, c->r[31], (int)c->r[5], (int16_t)c->r[6]);
     /* the character slots' "DATA" before their number (the two record panels' titles, 0x089FEA60 and
        0x089FEA98, and ENTRY MODE's list's, 0x08A000C8): with Enhanced saves only the number shows (Dan, 2026-12-03: "DATA7 > 7"; in Italian
@@ -418,6 +434,7 @@ int translations_text(Cpu *c, uint32_t a0, int after) {
        into DATA's place, Dan 2026-12-03) */
     if ((c->r[31] == 0x0884715Cu || c->r[31] == 0x08845020u) && FEATURE(SAVES)) { c->r[6] -= 26; return 0; }
     uint32_t t = translations_string(a0);
+    if (a0 == PAUSE_3P && hooks_pad4_paused()) t = pause_4p(t);
     /* ENTRY MODE's list title, CHARACTER DATA with Enhanced saves (saves.c, in place of the 15 letters of
        WORLD TOUR DATA): centred by its own length in English too */
     if (t == a0 && a0 == 0x08A00084u && c->r[5] == 2) {

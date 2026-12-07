@@ -10,7 +10,8 @@
  *   --fullscreen / --windowed   open full screen (the default) or in a window (F11 switches)
  *   --renderer gl|soft   GPU renderer (default) or the software reference renderer
  *   --scale N    GPU internal resolution, N x 480x272 (1-8; default: covers the monitor)
- *   --p2 / --p3 human|cpu|auto   who controls fighters 2 and 3 (auto: human if gamepad 2/3 is connected)
+ *   --p2 / --p3 / --p4 human|cpu|auto   who controls fighters 2 and 3 (auto: human if gamepad 2/3 is connected);
+ *                --p4: pad 4 taken as plugged in or not (2X DRAMATIC BATTLE's fourth fighter)
  *   --pads LIST                  the gamepads (1-4) shown as plugged in on the MODE MENU's pad icons (tests)
  *   --watch LO-HI  log loads/stores to that range by game address (build with -DA3MX_WATCH=ON)
  *   --watch-from N start watching at frame N
@@ -857,8 +858,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--scale") && i + 1 < argc) render_scale = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--perf-log") && i + 1 < argc) perf_open_csv(argv[++i]);
         else if (!strcmp(argv[i], "--frame-timing") && i + 1 < argc) { extern int rt_frame_timing_cli; const char *v = argv[++i]; rt_frame_timing_cli = !strcmp(v, "original") ? 0 : !strcmp(v, "smooth") ? 1 : !strcmp(v, "auto") ? 2 : -1; }
-        else if ((!strcmp(argv[i], "--p2") || !strcmp(argv[i], "--p3")) && i + 1 < argc) {
-            extern int rt_human[3]; int k = argv[i][3] - '1'; const char *v = argv[++i];
+        else if ((!strcmp(argv[i], "--p2") || !strcmp(argv[i], "--p3") || !strcmp(argv[i], "--p4")) && i + 1 < argc) {
+            extern int rt_human[4]; int k = argv[i][3] - '1'; const char *v = argv[++i];
             rt_human[k] = !strcmp(v, "human") ? 1 : !strcmp(v, "cpu") ? 0 : -1;
         }
         else if (!strcmp(argv[i], "--pads") && i + 1 < argc) {       /* e.g. 124: gamepads taken as plugged in for the pad icons */
@@ -908,7 +909,7 @@ int main(int argc, char **argv) {
         if (!replay_write_files(replay_dir)) rt_fatal("--replay: can't write the recording's settings and save to %s", replay_dir);
         dir_saves = dir_configs = replay_dir;
         if (replay_features()[0]) features_arg = replay_features();
-        extern int rt_human[3], rt_frame_timing_cli;
+        extern int rt_human[4], rt_frame_timing_cli;
         rt_human[1] = replay_human(0); rt_human[2] = replay_human(1);
         rt_frame_timing_cli = replay_frame_timing();
         if (!replay_assets()) no_assets = 1;
@@ -1008,7 +1009,7 @@ int main(int argc, char **argv) {
         json_file_string(dj, "region", region, sizeof region);
         snprintf(cfgp, sizeof cfgp, "%s/a3mx.cfg", rt_config_dir[0] ? rt_config_dir : save_dir);
         snprintf(datp, sizeof datp, "%s/a3mx.dat", save_dir);
-        extern int rt_human[3], rt_frame_timing_cli;
+        extern int rt_human[4], rt_frame_timing_cli;
         int human[2] = { rt_human[1], rt_human[2] };
         record_open(record_path, A3MX_VERSION, disc, region, features_spec(), !no_assets, human, rt_frame_timing_cli, cfgp, datp);
     }

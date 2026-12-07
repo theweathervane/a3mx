@@ -297,7 +297,8 @@ SFA_FUNC(08855550, count_down_82_battle_44_7) {
 }
 
 /* (fighter): the first time (+660 = 1), BATTLE + 28 / 29 / 30 = 0xF / 8 / 2. */
-SFA_FUNC(088748FC, set_battle_28_once) {
+/* twox.c: not in 2X DRAMATIC BATTLE while the fighter's partner still stands */
+SFA_FUNC_WRAPPED(088748FC, set_battle_28_once, twox_first_ko) {
     gaddr f = ARG(0);
     if (S8(f + 660) != 0) return;
     *B(f + 660) = 1;

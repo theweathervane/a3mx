@@ -1,0 +1,1047 @@
+/* 2X DRAMATIC BATTLE (EX. MODE MENU's first tile, exmodemenu.c; feature EXTRA_MODES): your pair against an
+ * enemy pair, all four fighting at once.
+ *
+ * DRAMATIC BATTLE's select screen with R.DRAMATIC's ladder (Dan, 2026-12-04): the mode runs on DRAMATIC
+ * BATTLE (mode 8: its select screen, the CPU partner when alone, 2P joining, its VS screen), and each stage's
+ * enemy pair is R.DRAMATIC's (twox_battle_setup, then twox_next_stage). Its line-up is the game's layout 3 (fighters 0 and 1
+ * against fighter 2, fighter 3 out); while 2X is on, fighter 3 joins fighter 2's side each round. The game
+ * keeps three characters loaded, so the pair's second character goes into a heap of 2X's own (build B:
+ * twox_fourth_entry, loader/async.c); fighter 3 then starts from a copy of fighter 2 made its own character,
+ * set up by the game's own round start. Without its heap (still loading, no room) it stays a copy of
+ * fighter 2. Fighter 3 is only in during the fight proper (from its first frame, after the VS screen and the
+ * entrances, to the next round's line-up); on the select, VS and continue screens it is out, so they never
+ * see a fourth fighter.
+ *
+ * Rules while fighter 3 is in:
+ *   - palettes: fighter 3 draws with palette line 80 of its own (fighter 2's when the two are one
+ *     character), its colours loaded into it as it comes in; the game's slot table by line-up gives layout
+ *     3's fighter 3 slot 0, fighter 0's, and swapped their colours;
+ *   - its place: fighter 2's partner, the players' pair mirrored; its sounds: side 2's sound numbers;
+ *   - hits: a fighter's hit only lands through the line-up's pairs (fighters_hits' clashes: layout 3 has
+ *     0 - 2 and 1 - 2), so fighter 3 could neither be hit nor hit back: the pairs 0 - 3 and 1 - 3 too;
+ *   - its place in the pair (+122) 1, fighter 2's being 0: the defenders keep the last hit seen, the hit
+ *     counts and block bits by it, and sharing fighter 2's made multi-hit moves stall and loop (Dan, 4 Dec);
+ *   - bodies: fighters 0 and 1 are pushed apart from fighter 3 too (layout 3 pushes only against fighter 2);
+ *   - sides: fighters 0 and 1 on side 0, fighters 2 and 3 on side 1; each hits the other pair;
+ *   - each fighter faces the nearer of the other pair (from 0 - 2, 1 - 3), never one that is down;
+ *   - a side is down only when both of its fighters are (the first knock-out's slow finish is held back
+ *     while its partner stands), and the round's win poses and end wait for the whole pair.
+ *
+ * Every hook here returns at once unless a 2X fight is on (twox_on), so the game's own modes run their
+ * PSP paths untouched. The hooks are SFA_FUNC_WRAPPED on the game's functions (the files are named at each).
+ * Its voices are its own (a seventh effects bank, twox_effect_bank) and the VS screen shows its portrait
+ * (twox_vs_frame); it dims with its side (twox_fade_slots, twox_super_dark). The mode ends as DRAMATIC
+ * does, named 2X DRAMATIC BATTLE, each clear noted in saves/2x_scores.txt (twox_clear_text). Each side's HUD
+ * shows both its fighters (twox_hud_partners). Its name strip on the VS screen is fighter 2's copied
+ * (vs_fourth). The enemy pair shares one super meter, as DRAMATIC's players' pair does (share_enemy_meter).
+ * Pads 3 and 4 take the enemy pair over by pressing Start in a fight, with 3P / 4P PRIORITY on PLAYER
+ * (hooks.c, playercfg.c). */
+#include "rt.h"
+#include "ext_features.h"
+#include <string.h>
+#include <stdio.h>
+#include <time.h>
+
+#define GAME          0x08E75910u
+#define G_SCREEN      0x02                  /* u16: the fight's screen (1 select / VS / continue, 2 the rounds) */
+#define G_MODE        0x72                  /* s8: the mode chosen */
+#define MODE_DRAMATIC 8
+#define SCREEN_ROUNDS 2
+#define BATTLE        0x092E1228u
+#define B_ROUND_DONE  11                    /* s8: a bit for each fighter whose round has finished */
+#define B_LAYOUT      56                    /* s16: the line-up */
+#define LAYOUT_PAIR_VS_ONE 3                /* fighters 0 and 1 against fighter 2 */
+#define ROUND_END_SIDE 0x08A0E280u          /* s8 by the line-up: the B_ROUND_DONE bits the round's end waits for */
+#define ALL_FOUR      0x0F
+
+#define FIGHTER(n)    (0x092E3EA0u + (uint32_t)(n) * 0x498u)
+#define F_IN          0                     /* u8: takes part */
+#define F_NUMBER      2
+#define F_ROUTINE     4                     /* u8: routine, +5 its step (1, 6: knocked out) */
+#define F_STEP        5
+#define F_OPPONENT    92                    /* u32: the fighter it faces */
+#define F_HEALTH      112                   /* s16: below 0 knocked out */
+#define F_SIDE        121                   /* u8: 0 the near side, 1 the far side */
+#define F_SIDE_B      122                   /* s8: its place in its pair, the defenders' per-attacker records index by it
+                                               (last hit seen +0x23A, hit counts, block bits): 0 or 1 as in the
+                                               team line-ups (0x08A19602); layout 3 gives fighter 3 none */
+#define F_PALETTE     13                    /* u8: its palette slot (+1 its shade) */
+#define F_TARGETS     263                   /* u8: the fighters it may hit, a bit each */
+#define F_ID          337                   /* s8: 0 - 3 */
+#define F_CHARACTER   338
+#define F_IS_CPU      373
+#define F_COLOUR      376
+#define F_ISM         386
+#define F_PAD         775                   /* its pad slot, 255 none */
+#define F_TABLES_SET  224                   /* u32: set once the character's tables are in */
+#define F_DRAW_LIST   86                    /* s16: which fighter's sprite lists draw it */
+#define F_COMPANION   40                    /* u32: an object of its own (shadow, stance), +44 a second */
+#define F_COMPANION_2 44
+#define F_ROUTINES    416                   /* u32: its routine record (RECORDS + n x RECORD_SIZE) */
+#define RECORDS       0x0951CE68u           /* each fighter's character record (+416), 0xAA8 bytes */
+#define RECORD_SIZE   0xAA8u
+
+/* the per-fighter sprite lists (fighters 0 - 3 each have an entry): picture lists, tile sets, palettes,
+   and the loader row each fighter took (select/slot_tables.h's list_*_at and side_heap_row_at) */
+static const uint32_t SPRITE_LISTS[4] = { 0x08E75AD8u, 0x092D9D40u, 0x092D9E00u, 0x092E89E8u };
+
+static int on;                              /* 2X chosen on the EX. MODE MENU, until the MODE MENU is back */
+static int joined;                          /* fighter 3 is in this round */
+static int wanted;                          /* this round's line-up is DRAMATIC's: fighter 3 joins at the fight */
+
+static void fighter_3_out(void);
+
+static int clear_noted;
+void twox_begin(void) { fighter_3_out(); clear_noted = 0; on = 1; joined = 0; wanted = 0; rt_log("2x: 2X DRAMATIC BATTLE starts (DRAMATIC BATTLE with a fourth fighter)"); }
+/* the MODE MENU again (exmodemenu.c), also after F2 in the middle of a fight: fighter 3 must not stay in
+   with fighter 2's pointers into a character heap the next mode loads again (Dan, 4 Dec: the next 2X
+   crashed, Ken and Ryu against Ryu) */
+void twox_end(void)   { fighter_3_out(); if (on) rt_log("2x: back on the MODE MENU"); on = 0; joined = 0; wanted = 0; }
+int twox_on(void)     { return on && FEATURE(EXTRA_MODES) && (int8_t)RB(GAME + G_MODE) == MODE_DRAMATIC; }
+static int in_fight(void) { return twox_on() && joined; }
+int twox_in_fight(void) { return in_fight(); }
+/* EX. MODES > SEPARATED BARS (Dan, 6 Dec; settings.c, off by default): ON, each pair's partner has its bar and
+   portrait under the first's (twox_hud_partners, twox_hud_portrait); OFF, one bar a side that switches between
+   the pair as DRAMATIC BATTLE's does (hud/health_bars.c) */
+extern int rt_separated_bars;
+int twox_bars_separated(void) { return rt_separated_bars != 0; }   /* (hooks.c: pads 3 and 4 take the enemy pair over with Start) */
+
+static int down(int n) { return (int16_t)RH(FIGHTER(n) + F_HEALTH) < 0; }
+static int knocked_out(int n) { return RB(FIGHTER(n) + F_ROUTINE) == 1 && RB(FIGHTER(n) + F_STEP) == 6; }
+
+#define F_X           18                    /* s16: its place across the stage */
+#define TURN_MARGIN   24                    /* how much better a swap of enemies must be */
+
+/* standing or walking (routine 1, step 0): not in the middle of a move, a hit or a throw, where the game
+   keeps reading the one it faces */
+#define F_HELD        135                   /* s8: bit 7 held by another (thrown): its frame is run by its holder,
+                                               through the holder's +92 (fighters_frame), set: holding one */
+static int free_to_turn(int n) {
+    uint32_t f = FIGHTER(n), o = RW(f + F_OPPONENT);
+    return RB(f + F_ROUTINE) == 1 && RB(f + F_STEP) == 0 && RB(f + F_HELD) == 0
+        && (o == 0 || RB(o + F_HELD) == 0);
+}
+static int apart(int a, int b) { int d = (int16_t)RH(FIGHTER(a) + F_X) - (int16_t)RH(FIGHTER(b) + F_X); return d < 0 ? -d : d; }
+
+#define F_ENEMY_SIDE  697                   /* s8: 1 while its enemy is to the right: the way it faces */
+
+/* the enemy is in front of fighter n: on the side it faces (+697, which the game turns it to) */
+static int in_front(int n, int k) {
+    int d = (int16_t)RH(FIGHTER(k) + F_X) - (int16_t)RH(FIGHTER(n) + F_X);
+    return RB(FIGHTER(n) + F_ENEMY_SIDE) ? d > 0 : d < 0;
+}
+
+static int target_of(int n, int first) {
+    uint32_t now = RW(FIGHTER(n) + F_OPPONENT);
+    return now == FIGHTER(first + 1) ? first + 1 : now == FIGHTER(first) ? first : first + (n & 1);
+}
+static void aim(int n, int k) { if (RW(FIGHTER(n) + F_OPPONENT) != FIGHTER(k)) WW(FIGHTER(n) + F_OPPONENT, FIGHTER(k)); }
+
+/* how well fighter n suits enemy k: one in front first (the game's rule for a pair, pick_opponent 0x0886A3FC,
+   buttons.c, as R.DRAMATIC picks when a throw starts; Dan, 4 Dec: follow R.DRAMATIC), then the nearer */
+static int cost(int n, int k) { return (in_front(n, k) ? 0 : 4096) + apart(n, k); }
+
+/* Who fights whom, a side at a time. While all four stand, the side keeps one enemy each (0 - 2 and 1 - 3
+   at the start) and the two swap only together, when the swapped pairs suit them better by TURN_MARGIN:
+   picking for each fighter alone sent both enemies to the nearer player (Dan, 4 Dec: with a second player,
+   both CPUs went for P2 and left P1 alone). With one of a side down its partner takes the nearer enemy in
+   front, and with an enemy down everyone takes the one still standing. Only fighters standing or walking,
+   neither holding nor held, are turned: a throw's holder runs the one it holds through its +92, so turning
+   it then froze the thrown one (Dan, 4 Dec, video 04). The side each faces follows its enemy (+697). */
+static void retarget(void) {
+    for (int side = 0; side < 2; side++) {
+        int a = side * 2, b = a + 1, first = side ? 0 : 2, x = first, y = first + 1;
+        int ta = target_of(a, first), tb = target_of(b, first);
+        if (down(x) || down(y)) {                                /* one enemy left: all on it */
+            int k = down(x) ? y : x;
+            if (down(k)) continue;
+            if (!down(a) && free_to_turn(a)) aim(a, k);
+            if (!down(b) && free_to_turn(b)) aim(b, k);
+            continue;
+        }
+        if (down(a) || down(b)) {                                /* one of the side left: the better enemy */
+            int n = down(a) ? b : a, t = n == a ? ta : tb, o = t == x ? y : x;
+            if (!down(n) && free_to_turn(n) && cost(n, o) + TURN_MARGIN < cost(n, t)) aim(n, o);
+            continue;
+        }
+        int fa = free_to_turn(a), fb = free_to_turn(b);
+        if (ta == tb) {                                          /* both on one enemy: the freer one moves */
+            int o = ta == x ? y : x;
+            if (fb) tb = o; else if (fa) ta = o;
+        } else if (fa && fb && cost(a, tb) + cost(b, ta) + TURN_MARGIN < cost(a, ta) + cost(b, tb)) {
+            int t = ta; ta = tb; tb = t;                         /* the pairs swap */
+        }
+        if (fa) aim(a, ta);
+        if (fb) aim(b, tb);
+    }
+}
+
+/* what fighter_3_in overwrites (fighter 3's sprite list entries, among them its side's loader row and
+   sound bank, 0x092E89E8, and its record), kept once and put back when fighter 3 goes out: kept only while
+   not already borrowed, so a later round never keeps fighter 2's values as the originals */
+static int borrowed;
+static uint32_t lists_kept[4];
+/* a side's sound number by line-up (BATTLE + 56), four sides each: added to each of its cues' own
+   (fighter/state.c sound_cue_from, syslib/sound_calls.c sound_cue_run) to name the sound that plays; the
+   game's line-up 3 has no side 3 and gives it -1, which takes most of its cues to no sound at all (Dan,
+   4 Dec: the fourth fighter was silent), so fighter 3 takes side 2's (3, as both have in line-up 1) */
+#define SIDE_VOLUMES 0x08A22D20u
+static uint32_t volume_at;
+static uint8_t volume_kept;
+static uint8_t record_kept[RECORD_SIZE];
+static uint8_t fighter_kept[0x498];         /* fighter 3 itself, as the game left it: its copy of fighter 2
+                                               holds fighter 2's object and heap pointers, which the game's
+                                               own clean-up on leaving a mode must never see */
+
+static void fighter_3_out(void) {
+    if (borrowed) {
+        for (int t = 0; t < 4; t++) WW(SPRITE_LISTS[t] + 12, lists_kept[t]);
+        memcpy(HOST(RECORDS + 3 * RECORD_SIZE), record_kept, RECORD_SIZE);
+        memcpy(HOST(FIGHTER(3)), fighter_kept, sizeof fighter_kept);
+        WB(volume_at, volume_kept);
+        borrowed = 0;
+    }
+    if (!joined) return;
+    WB(FIGHTER(3) + F_IN, 0);
+    joined = 0;
+    rt_log("2x: fighter 4 out (off the fight's screen)");
+}
+
+/* ---------------------------------------------------------------- R.DRAMATIC's ladder of pairs */
+/* 2X is DRAMATIC's select screen with R.DRAMATIC's ladder (Dan, 4 Dec): the enemy pair of each stage is
+   R.DRAMATIC's, picked as its pick_partner_pair (0x0882F630, task/fight_round.c) picks: the first row of
+   PAIR_ROWS whose first character the player has not beaten (a win marks the beaten character's bit in
+   the winner's +400 / +404, fight_round.c record_win), from row 10 in the game's second set (GAME + 191),
+   over the list's length (BATTLE + 72, 9 in both modes) and one more; the row's ISM for both (+386), -2 a roll
+   of -1, 0 or 1 (rows_eea8_with_rolls 0x0882F53C), and with -1 (0xFF) characters 4 and 6 as their shadow
+   forms 0x12 and 0x14. */
+#define PAIR_ROWS     0x08A0EEA8u           /* 3 bytes a row: first character, second, ISM */
+#define G_SECOND_SET  191                   /* s8: the second set of rows (from row 10) */
+#define G_PLAYER_SIDE 53                    /* s8: 2 when the 2P side plays */
+#define B_LIST_AT     20                    /* s16: the place on the ladder */
+#define B_LIST_LENGTH 72                    /* s16 */
+#define B_STAGE       100                   /* s16: the stage picked for the round */
+#define LADDER_LAST   9                     /* ten pairs a set */
+
+void f_08821368(Cpu *c);                    /* game_random, task/fight.c */
+void f_0882FC2C(Cpu *c);                    /* game_round_pick (game, battle, fighter, character): the stage */
+
+static int pair_second = -1;                /* the stage's second enemy, for fighter 3 */
+static int fourth_colours = -1;             /* the character << 8 | colour its palette line has, -1 none */
+
+static int shadow_form(int ch) { return ch == 4 ? 0x12 : ch == 6 ? 0x14 : ch; }
+
+static int beaten(uint32_t player, int ch) {
+    return ch < 32 ? (RW(player + 400) >> ch) & 1 : (RH(player + 404) >> (ch - 32)) & 1;
+}
+
+/* The stage's pair: R.DRAMATIC's first row whose first character the player has not beaten, the first as
+   fighter 2 and the second kept for fighter 3, the place on the ladder (so DRAMATIC's ending comes after
+   the pairs) and the stage by the first, as DRAMATIC picks it. */
+static void stage_pair(Cpu *c, uint32_t g, uint32_t b) {
+    uint32_t player = (int8_t)RB(g + G_PLAYER_SIDE) == 2 ? FIGHTER(1) : FIGHTER(0);
+    int first = RB(g + G_SECOND_SET) ? 10 : 0, length = (int16_t)RH(b + B_LIST_LENGTH), at = 0;
+    while (at < length && at < LADDER_LAST && beaten(player, RB(PAIR_ROWS + 3u * (uint32_t)(first + at)))) at++;
+    uint32_t row = PAIR_ROWS + 3u * (uint32_t)(first + at);
+    int one = RB(row), two = RB(row + 1), ism = (int8_t)RB(row + 2);
+    uint32_t keep[32];
+    memcpy(keep, c->r, sizeof keep);
+    if (ism == -2) { f_08821368(c); ism = (int)(c->r[2] % 3u) - 1; }
+    if (ism == -1) { one = shadow_form(one); two = shadow_form(two); }
+    WB(FIGHTER(2) + F_CHARACTER, one);
+    WB(FIGHTER(2) + F_ISM, ism);
+    pair_second = two;
+    WH(b + B_LIST_AT, at);
+    c->r[4] = g; c->r[5] = b; c->r[6] = player; c->r[7] = (uint32_t)one;
+    f_0882FC2C(c);
+    memcpy(c->r, keep, sizeof keep);
+    rt_log("2x: stage %d of R.DRAMATIC's ladder%s: characters %d and %d, ISM %d, stage %d",
+           at + 1, first ? " (second set)" : "", one, two, ism, (int16_t)RH(b + B_STAGE));
+}
+
+/* battle_setup (0x0882E380, task/fight_screens.c), after (from hooks_battle_setup): the first fight; DRAMATIC
+   picked its one enemy, the ladder's pair instead. */
+void twox_battle_setup(Cpu *c, uint32_t g, uint32_t b) {
+    if (twox_on()) stage_pair(c, g, b);
+}
+
+/* next_cpu_in_list (0x088300B0, task/fight_round.c), at its end: the fights after the first. DRAMATIC took
+   the first enemy of its list that the player has not beaten; the ladder's pair instead. */
+void twox_next_stage(Cpu *c, uint32_t g, uint32_t b) {
+    if (twox_on()) stage_pair(c, g, b);
+}
+
+/* ---------------------------------------------------------------- the fourth character's own heap */
+/* The game keeps three characters loaded (three fighter heaps, select/slot_tables.h), so 2X loads the
+   stage's second enemy into a heap of its own in the extensions' memory: the character's archive asked
+   for as select_slot_load (0x08813538, select/vs_slots.c) asks for one, with fighter heap
+   TWOX_FOURTH_HEAP, which the loader (loader/async.c) hands to twox_fourth_entry. Its fighter data
+   (pictures, sprites, palettes) goes into the heap, and its voices into a seventh effects bank of 2X's own
+   (below); its select pictures and other data are dropped. */
+#define CHARACTER_ARCHIVES (0x08A03140u + 1344)   /* the archive's name, by character */
+#define LOAD_REQUESTS      0x08E76088u            /* 16 x 216 bytes (loader/loader.h LoadRequest) */
+#define LOAD_REQUEST_NEXT  0x08E76084u            /* u8 */
+#define FOURTH_HEAP        3                      /* the request's fighter heap: async.c's TWOX_FOURTH_HEAP */
+#define FOURTH_HEAP_SIZE   0x170C00u              /* as the game's own (FIGHTER_HEAP_SIZE) */
+#define DROPPED_SIZE       0x100000u              /* room for the largest entry it drops */
+#define FOURTH_PALETTE     80                     /* palette line of its own (the game's three: 0, 64, 72) */
+
+void f_088075F8(Cpu *c);                    /* game_queue_load (name, kind, dest), loader/file.c */
+
+static uint32_t fourth_heap, fourth_dropped, fourth_used;
+static int fourth_char = -1;                /* the character in the fourth heap, or being loaded */
+static uint32_t fourth_lists[3];            /* its pictures, sprite tiles, palettes */
+static uint32_t fourth_data;                /* its lists (data entry 0x11) */
+
+/* Its voices. A fighter's voice cues (group 2 and up, fighter/state.c sound_cue_from) take their side's bank
+   number (0x092E89E8, the select slot its character is in: 0 - 2), which picks the cue list (the sound
+   queues' +160 words, one per group + bank: QUEUES + 160 + 4 x (2 + bank), filled by the archive's data
+   entry 0xD) and, for the cues that play the character's own effects, the effects bank 3 + bank (0x1204-byte
+   records from 0x08ACCEE0, six of them, filled by the archive's voice entries 0x40000002 / 0x40008002 through
+   the sound library). The fourth takes bank number 3: cue list word 5 (unused by the game: 0x092DA1A4) and
+   effects bank 6, which the game has no record for, so syslib/tables.c entry_effect_play asks
+   twox_effect_bank for it. */
+#define CUE_LISTS          0x092DA190u            /* QUEUES (0x092DA0F0) + 160: a cue list per group + bank */
+#define FOURTH_BANK        3                      /* its side's bank number */
+#define FOURTH_EFFECTS     6                      /* its effects bank: 3 + FOURTH_BANK */
+#define EFFECTS_RECORD     0x1204u                /* an effects bank's record: header, count at +4096, places from +4100 */
+#define EFFECTS_MAX        ((EFFECTS_RECORD - 4100) / 4)
+#define EFFECTS_DATA_SIZE  0x100000u
+#define CUE_LIST_SIZE      0x800u
+static uint32_t fourth_effects, fourth_effects_data, fourth_cues;   /* its effects bank's record and samples, its cue list */
+static int fourth_voices;                   /* its effects bank's table is built */
+
+/* the loader thread, an entry of the fourth's archive starting (loader/async.c entry_destination): its
+   fighter data (kinds 0x00100000 / 0x00200000 / 0x00400000) and its data 0x11 (the lists its routine table
+   unpacks: the record's +192, and +196 0x208 past it, as fighter_select_pictures in select/battle_display.c
+   sets them from the select slot's copy) into its heap; the rest dropped */
+uint32_t twox_fourth_entry(uint32_t type, uint32_t size) {
+    uint32_t kind = type & 0xFFFF0000u;
+    if (kind == 0x40000000u && (type & 0xFF) == 2) {            /* its voices: the bank's header, then its samples */
+        if (type & 0x8000) {
+            if (size <= EFFECTS_DATA_SIZE) return fourth_effects_data;
+            rt_warn("2x: fourth fighter's voices are %u bytes, more than their room", size);
+        } else if (size < 4096) return fourth_effects;
+        return fourth_dropped;
+    }
+    if (kind == 0 && (type & 0xFF) == 0xD) {                     /* its cue list */
+        if (size <= CUE_LIST_SIZE) return fourth_cues;
+        rt_warn("2x: fourth fighter's cue list is %u bytes, more than its room", size);
+        return fourth_dropped;
+    }
+    int k = kind == 0x00100000u ? 0 : kind == 0x00200000u ? 1 : kind == 0x00400000u ? 2 : -1;
+    int lists = kind == 0 && (type & 0xFF) == 0x11;
+    if (k < 0 && !lists) {
+        if (size > DROPPED_SIZE) rt_warn("2x: fourth fighter's entry %08X is %u bytes, more than the room to drop it", type, size);
+        return fourth_dropped;
+    }
+    uint32_t at = fourth_heap + fourth_used;
+    if (lists) fourth_data = at; else fourth_lists[k] = at;
+    fourth_used = (fourth_used + size + 63) & ~63u;
+    if (fourth_used > FOURTH_HEAP_SIZE) rt_warn("2x: fourth fighter's heap overflows (%u bytes)", fourth_used);
+    return at;
+}
+
+/* the loader thread, an entry of the fourth's archive read (loader/async.c entry_finished): with its voices'
+   header there, the effects bank's table is built from it as the sound library builds the game's own
+   (sound/engine.c bank_piece_loaded): the count at +4096, each effect's place from +4100 */
+void twox_fourth_finished(uint32_t type, uint32_t at) {
+    if ((type & 0xFFFF80FFu) != 0x40000002u || at != fourth_effects) return;
+    if (RW(at) != 0x44485050u) { rt_warn("2x: fourth fighter's voices: no PPHD header"); return; }
+    uint32_t chunk = at + RW(at + 24);
+    int32_t count = (int32_t)(RW(chunk + 20) - RW(chunk + 16) + 1);
+    if (count < 0 || count > (int32_t)EFFECTS_MAX) { rt_warn("2x: fourth fighter's voices: %d effects", count); return; }
+    WW(at + 4096, (uint32_t)count);
+    for (int32_t i = 0; i < count; i++) WW(at + 4100 + 4u * (uint32_t)i, chunk + 0x20 + RW(chunk + 8) * (uint32_t)i);
+    fourth_voices = 1;
+    rt_log("2x: the fourth fighter's voices loaded (%d effects)", count);
+}
+
+/* syslib/tables.c entry_effect_play: the record of an effects bank past the game's six (0 for none), and
+   where its samples are */
+uint32_t twox_effect_bank(int bank, uint32_t *samples) {
+    if (bank != FOURTH_EFFECTS || !fourth_voices) return 0;
+    *samples = fourth_effects_data;
+    return fourth_effects;
+}
+
+static int fourth_ready(void) {
+    return fourth_char >= 0 && fourth_char == pair_second && fourth_lists[0] && fourth_lists[1] && fourth_lists[2] && fourth_data;
+}
+
+static void fourth_load(Cpu *c, int ch) {
+    if (!fourth_heap) {
+        fourth_heap = rt_alloc_ext(FOURTH_HEAP_SIZE, 256, "2x fourth fighter heap");
+        fourth_dropped = rt_alloc_ext(DROPPED_SIZE, 256, "2x fourth fighter dropped entries");
+        fourth_effects = rt_alloc_ext(EFFECTS_RECORD, 64, "2x fourth fighter effects bank");
+        fourth_effects_data = rt_alloc_ext(EFFECTS_DATA_SIZE, 64, "2x fourth fighter voices");
+        fourth_cues = rt_alloc_ext(CUE_LIST_SIZE, 64, "2x fourth fighter cue list");
+        if (!fourth_heap || !fourth_dropped || !fourth_effects || !fourth_effects_data || !fourth_cues) { rt_warn("2x: no room for the fourth fighter's heap"); fourth_heap = 0; return; }
+    }
+    if (ch == fourth_char) return;                          /* already there (or on its way) */
+    fourth_char = ch; fourth_used = 0; fourth_data = 0; fourth_voices = 0;
+    memset(fourth_lists, 0, sizeof fourth_lists);
+    uint32_t rec = LOAD_REQUESTS + RB(LOAD_REQUEST_NEXT) * 216u;
+    WB(rec + 200, 3); WB(rec + 201, FOURTH_HEAP);           /* fighter list 3, the fourth heap */
+    WB(rec + 202, 0); WB(rec + 203, 0); WB(rec + 204, 0); WH(rec + 208, 0);
+    uint32_t keep[32];
+    memcpy(keep, c->r, sizeof keep);
+    c->r[4] = RW(CHARACTER_ARCHIVES + 4u * (uint32_t)ch); c->r[5] = 0; c->r[6] = 0;
+    f_088075F8(c);
+    memcpy(c->r, keep, sizeof keep);
+    rt_log("2x: character %d loading into the fourth fighter's own heap", ch);
+}
+
+/* fighters_select_slots_3 (0x08815F9C, select/battle_display.c), after: the VS screen loads the line-up's
+   three characters; 2X's fourth is asked for with them, so the VS screen's wait for the loader covers it */
+int twox_select_slots(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    if (!after || !twox_on() || pair_second < 0) return 0;
+    if ((int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return 0;
+    fourth_load(c, pair_second);
+    return 0;
+}
+
+/* ---------------------------------------------------------------- the partners' health bars */
+/* The fight's HUD has one health bar a side (object/hud.c part_bars: the empty bar, the red part, the fill,
+   then the name). In 2X each side shows its first fighter there (fighter 0 / fighter 2: hud/health_bars.c)
+   and its partner (fighter 1 / fighter 3) on a copy of that bar, COPY_DY lower, in front of the plain
+   guard bar (drawn after the guard gauges, object/hud.c hud_guard), the partner's name directly under the
+   first name (Dan, 5 Dec). The copy is
+   the side's own elements moved down: the empty bar, the red part (catching up as the HUD's does, a step
+   every fourth frame by the HUD's own counters +24 / +44) and the fill, in the colours the game gives a bar
+   (bar_colour as health_bars.c's, dimmed when the fight is paused or a super darkens the screen). Its frame,
+   which on the main bar is part of the HUD's own picture, is that picture again, moved down and drawn only
+   over the main bar's frame (hud_element_boxed), so its corners, edges and dark lines are the main bar's
+   pixel for pixel (Dan, 5 Dec: "look at the corners"). The main bar's empty part is see-through over the
+   side's wings, which the copy has nothing of under it: the copy's is drawn solid in the colours the main
+   one shows. Fighter 3 is in only during the fight proper: until
+   then its bar is shown full. */
+#define E_X           6
+#define E_Y           10                    /* the bars': up from the bottom (0xF0 - y their top) */
+#define E_WIDTH       14
+#define E_TOP         24
+#define E_HEIGHT      26
+#define E_PICTURE     60
+#define BAR_FULL      0x90
+#define COPY_DY       12                    /* the copy: this far under the main bar */
+#define NAME_DY       9                     /* the partner's name: this far under the first name */
+#define HUD_COLOURS   0x08A26CA8u           /* a bar's colour (BGR555) by the HUD's +16 / +36 */
+#define HUD_LOW       0x39E                 /* the colour under 43 health */
+#define NAME_PICTURES 0x08A26D4Cu           /* by character: added to the side's base */
+#define EMPTY_TOP     0x004229u             /* the empty part as it shows on the main bar (its see-through colour */
+#define EMPTY_BOTTOM  0x004242u             /*   over the wings), top row to bottom row, 0xBBGGRR; and dimmed */
+#define EMPTY_TOP_DIM 0x000008u
+#define EMPTY_BOTTOM_DIM 0x000018u
+#define HUD_PICTURE   0x34                  /* the HUD's picture: the bars' frames, the clock */
+#define FRAME_ABOVE   3                     /* the main bar's frame: these rows above the empty bar's top */
+#define FRAME_BELOW   10                    /*   to these under it, */
+#define FRAME_OUTER   20                    /*   this far past its outer end, */
+#define FRAME_INNER   2                     /*   this far past its inner end */
+void hud_element(Cpu *c, uint32_t e);
+void hud_element_boxed(Cpu *c, uint32_t e, int x0, int x1, int y0, int y1);
+void hud_rect(Cpu *c, uint32_t e, uint32_t alpha, int fill_side);
+
+static const struct { uint32_t empty, red, fill, name, name_base, colour, step; } HUD_SIDE[2] = {
+    { 0x274, 0x1F4, 0x1B4, 0x2F4, 0xF6, 16, 24 },
+    { 0x874, 0x834, 0x7F4, 0x934, 0x125, 36, 44 },
+};
+static uint32_t hud_scratch;
+static int partner_red[2] = { BAR_FULL, BAR_FULL };
+
+static void slim_colour(uint32_t e, uint32_t c, int bright, int mirrored) {   /* as health_bars.c bar_colour */
+    uint8_t r = (uint8_t)(bright ? (c & 0x7C00) >> 7 : (c & 0x7C00) >> 8);
+    uint8_t g = (uint8_t)(bright ? (c & 0x3E0) >> 2 : (c & 0x3E0) >> 3);
+    uint8_t bl = (uint8_t)(bright ? (c & 0x1F) << 3 : (c & 0x1F) << 2);
+    uint8_t fb = bright ? 0xF0 : 0x78, fg = bright ? 0xE0 : 0x70;
+    uint8_t ob = mirrored ? fb : bl, og = mirrored ? fg : g, orr = mirrored ? 0 : r;
+    uint8_t ib = mirrored ? bl : fb, ig = mirrored ? g : fg, ir = mirrored ? r : 0;
+    WB(e + 36, ob); WB(e + 39, ob); WB(e + 37, ib); WB(e + 38, ib);
+    WB(e + 42, og); WB(e + 45, og); WB(e + 43, ig); WB(e + 44, ig);
+    WB(e + 48, orr); WB(e + 51, orr); WB(e + 49, ir); WB(e + 50, ir);
+}
+
+/* scratch element k: a copy of `from` with its top `down` rows under the main bar's top, x, width, height */
+static uint32_t bar_part(int k, uint32_t from, uint32_t main, int down, int x, int w, int h) {
+    uint32_t e = hud_scratch + 0x40u * (uint32_t)k;
+    memcpy(HOST(e), HOST(from), 0x40);
+    WH(e + E_Y, (uint32_t)((int16_t)RH(main + E_Y) - down));
+    WH(e + E_X, (uint32_t)x); WH(e + E_WIDTH, (uint32_t)w);
+    if (h > 0) WH(e + E_HEIGHT, (uint32_t)h);           /* (else its own height) */
+    return e;
+}
+/* scratch element `slot` as a piece of side s's copy: `dx` along the bar from its outer end (side 1's left,
+   side 2's right), as many rows under its own place as the copy is under the main bar, its own height */
+static uint32_t piece(int slot, uint32_t from, uint32_t m, int s, int dx, int w) {
+    int x0 = (int16_t)RH(m + E_X);
+    int x = s == 0 ? x0 + dx : x0 + BAR_FULL - dx - w;
+    return bar_part(slot, from, from, COPY_DY, x, w, -1);
+}
+
+/* a rectangle, opaque, `top` colour (0xBBGGRR) along its top row to `bottom` along its bottom one */
+static void colour_rect(Cpu *c, uint32_t e, uint32_t top, uint32_t bottom) {
+    for (int ch = 0; ch < 3; ch++) {
+        uint32_t t = (top >> (8 * ch)) & 0xFF, u = (bottom >> (8 * ch)) & 0xFF, at = e + 36 + 6 * (uint32_t)ch;
+        WB(at, t); WB(at + 1, t); WB(at + 2, u); WB(at + 3, u);
+    }
+    hud_rect(c, e, 0xFF, -1);
+}
+/* picture element `e` again, COPY_DY lower, only where side s's main bar and its frame are (m: its empty part) */
+static void boxed_copy(Cpu *c, uint32_t e, uint32_t m, int s) {
+    uint32_t copy = hud_scratch;
+    memcpy(HOST(copy), HOST(e), 0x40);
+    WH(copy + E_Y, (uint32_t)((int16_t)RH(copy + E_Y) + COPY_DY));   /* (a picture's y runs down) */
+    int top = 0xF0 - (int16_t)RH(m + E_Y) + (int16_t)RH(m + E_TOP) + COPY_DY, x0 = (int16_t)RH(m + E_X);
+    int lo = x0 - (s == 0 ? FRAME_OUTER : FRAME_INNER), hi = x0 + BAR_FULL + (s == 0 ? FRAME_INNER : FRAME_OUTER);
+    hud_element_boxed(c, copy, lo, hi, top - FRAME_ABOVE, top + FRAME_BELOW);
+}
+
+void twox_hud_partners(Cpu *c, uint32_t o) {
+    if (!twox_on() || !rt_separated_bars || (int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return;
+    if (!hud_scratch && !(hud_scratch = rt_alloc_ext(6 * 0x40, 64, "2x partners' health bars"))) return;
+    int halted = (int8_t)RB(GAME + 89) != 0 || (int8_t)RB(GAME + 145) != 0;
+    int bright = !((int8_t)RB(BATTLE + 37) != 0 || halted);
+    for (int s = 0; s < 2; s++) {
+        uint32_t main = RW(o + (s ? 32 : 12));
+        int n = main == FIGHTER(0) ? 1 : main == FIGHTER(2) ? 3 : -1;
+        if (n < 0) continue;
+        uint32_t p = FIGHTER(n);
+        int in = n != 3 || RB(p + F_IN);
+        int hp = in ? (int16_t)RH(p + F_HEALTH) : BAR_FULL;
+        if (hp < 0) hp = 0;
+        if (hp > BAR_FULL) hp = BAR_FULL;
+        int *red = &partner_red[s];
+        if (!halted && (int16_t)RH(o + HUD_SIDE[s].step) == 0 && *red > hp) (*red)--;
+        if (*red < hp) *red = hp;
+        uint32_t m = o + HUD_SIDE[s].empty;
+        /* the bar: the empty part (see-through, as the main's), the red part and the fill run from the inner end */
+        colour_rect(c, piece(1, m, m, s, 0, BAR_FULL), bright ? EMPTY_TOP : EMPTY_TOP_DIM, bright ? EMPTY_BOTTOM : EMPTY_BOTTOM_DIM);
+        if (*red > 0) hud_rect(c, piece(2, o + HUD_SIDE[s].red, m, s, BAR_FULL - *red, *red), 0xFF, -1);
+        if (hp > 0) {
+            uint32_t fill = piece(3, o + HUD_SIDE[s].fill, m, s, BAR_FULL - hp, hp);
+            uint32_t colour = in && hp < 43 ? HUD_LOW : RH(HUD_COLOURS + 2u * (uint32_t)(int32_t)(int8_t)RB(o + HUD_SIDE[s].colour));
+            slim_colour(fill, colour, bright, s);
+            hud_rect(c, fill, 0xFF, s);
+        }
+        /* the frame: the HUD's picture COPY_DY lower, only where the main bar's frame is */
+        boxed_copy(c, o + HUD_PICTURE, m, s);
+        uint32_t name = hud_scratch + 4 * 0x40u;            /* its name, directly under the first */
+        memcpy(HOST(name), HOST(o + HUD_SIDE[s].name), 0x40);
+        int ch = (int8_t)RB(p + F_CHARACTER);
+        if (ch < 0) continue;
+        WH(name + E_PICTURE, (uint32_t)(RB(NAME_PICTURES + (uint32_t)ch) + HUD_SIDE[s].name_base));
+        WH(name + E_Y, (uint32_t)((int16_t)RH(name + E_Y) + NAME_DY));   /* (a picture's y runs down) */
+        hud_element(c, name);
+    }
+}
+
+/* The partner's portrait (Dan, 5 Dec): a copy of the side's portrait element with the partner's picture, set
+   a little in from the main one, level with it (Dan, 5 Dec), drawn by part_bars just after the side's
+   green wings and before its health bar (object/hud.c), so it is in front of the wings and behind the health
+   bar and the main portrait (drawn later, part_ten). Its palette is the partner's own line, as the main
+   portrait's is its fighter's (health_bars.c: +2 of the element = the fighter's palette slot, +13): it flashes
+   with the partner's hits as the main portrait does with its fighter's. Not before fighter 3 is in. */
+#define PORTRAIT_DX   12                    /* in from the main portrait, towards the middle */
+#define PORTRAITS     0x08A26D76u           /* the portrait picture by character: added to the side's base */
+void twox_hud_portrait(Cpu *c, uint32_t o, int s) {
+    if (!twox_on() || !rt_separated_bars || (int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return;
+    if (!hud_scratch && !(hud_scratch = rt_alloc_ext(6 * 0x40, 64, "2x partners' health bars"))) return;
+    uint32_t main = RW(o + (s ? 32 : 12));
+    int n = main == FIGHTER(0) ? 1 : main == FIGHTER(2) ? 3 : -1;
+    if (n < 0) return;
+    uint32_t p = FIGHTER(n);
+    if (n == 3 && !RB(p + F_IN)) return;
+    int ch = (int8_t)RB(p + F_CHARACTER);
+    if (ch < 0) return;
+    uint32_t e = hud_scratch + 5 * 0x40u;
+    memcpy(HOST(e), HOST(o + (s ? 0x8F4u : 0x2B4u)), 0x40);
+    WH(e + E_PICTURE, (uint32_t)(RB(PORTRAITS + (uint32_t)ch) + (s ? 0x1AA : 0x17D)));
+    WB(e + 2, RB(p + F_PALETTE));
+    WH(e + E_X, (uint32_t)((int16_t)RH(e + E_X) + (s ? -PORTRAIT_DX : PORTRAIT_DX)));
+    hud_element(c, e);
+}
+
+/* ---------------------------------------------------------------- the round's line-up */
+/* round_lineup (0x08829460, fighter/round_setup.c), after: DRAMATIC's layout 3, fighter 3 out. Fighter 3 is
+   NOT put in here: the round's line-up runs before the VS screen and the fighters' entrances (screen 2's
+   steps 1 and 2), which wait on the fighters in play and hung with a fourth one there (Dan, 4 Dec, Ryu and
+   Ken against Chun-Li). It is only noted that this round wants it; it joins once the fight proper runs. */
+int twox_round_lineup(Cpu *c, uint32_t g, int after) {
+    (void)c; (void)g;
+    if (!after || !twox_on()) return 0;
+    fighter_3_out();                        /* last round's: out, and what it borrowed back */
+    wanted = (int16_t)RH(BATTLE + B_LAYOUT) == LAYOUT_PAIR_VS_ONE;
+    if (!wanted) rt_warn("2x: line-up %d, not DRAMATIC's: no fourth fighter", (int16_t)RH(BATTLE + B_LAYOUT));
+    return 0;
+}
+
+/* the fight proper: the game's first three words 1, 2, 3 (task 0's fight loop, screen 2, its step 3; as the
+   game's own run_lines, task/fight_screens.c, asks it), after the VS screen and the entrances */
+static int fight_proper(void) { return RH(GAME) == 1 && RH(GAME + G_SCREEN) == SCREEN_ROUNDS && RH(GAME + 4) == 3; }
+
+/* Its place at the start: the game's line-up 3 puts fighter 2 0x60 from the middle (0x280) and the second
+   of the players' pair 0x4A (fighter/state.c fighter_start_place); fighter 3 as fighter 2's partner, 0x4A
+   on its side, the players' pair mirrored. It took fighter 2's own place, right behind it (Dan, 4 Dec: with
+   Ryu and Ken the one behind could not be seen). */
+#define F_FACING      11                    /* u8: 0 facing right */
+#define START_MIDDLE  0x280
+#define START_PARTNER 0x4A
+static void start_place(uint32_t f) {
+    WH(f + F_X, (uint16_t)(START_MIDDLE + (RB(f + F_FACING) == 0 ? START_PARTNER : -START_PARTNER)));
+}
+
+/* fighter_start_place (0x08864BC8, fighter/state.c), after: each round's start, fighter 3 too */
+int twox_start_place(Cpu *c, uint32_t f, int after) {
+    (void)c;
+    if (after && in_fight() && (int8_t)RB(f + F_ID) == 3) start_place(f);
+    return 0;
+}
+
+/* fade_layout_60 (0x0882DE3C, task/fight_round.c), after: a super's dark screen. The game dims each fighter by
+   its palette slot's fade (FADE_BY_SLOT, pool.c colour_dimmed): in line-up 3 the side that isn't doing the
+   super goes dark, a partner of the one doing it stays lit. Fighter 3's own slot (FOURTH_PALETTE) the same:
+   dark with its side when the near side does the super; lit with its partner when either of them does it,
+   and then the near side dark */
+#define FADE_BY_SLOT  0x092E11A0u           /* u8 by palette slot: how bright it is drawn, 0xFF full */
+#define FADE_ALL      0x092E1220u           /* u8: the level the dark screen set */
+#define F_FADES       237                   /* s8: its super darkens the fight */
+#define SLOT_LINES    8
+static void fade_lines(int first, uint8_t level) { for (int i = 0; i < SLOT_LINES; i++) WB(FADE_BY_SLOT + (uint32_t)(first + i), level); }
+int twox_super_dark(Cpu *c, uint32_t rec, int after) {
+    (void)c; (void)rec;
+    if (!after || !in_fight() || !RB(FIGHTER(3) + F_IN)) return 0;
+    int near = RB(FIGHTER(0) + F_FADES) || RB(FIGHTER(1) + F_FADES), far = RB(FIGHTER(2) + F_FADES) || RB(FIGHTER(3) + F_FADES);
+    uint8_t dark = RB(FADE_ALL);
+    if (far) {
+        fade_lines(0x48, 0xFF); fade_lines(FOURTH_PALETTE, 0xFF);
+        if (!near) { fade_lines(0, dark); fade_lines(0x40, dark); }
+    } else fade_lines(FOURTH_PALETTE, RB(FADE_BY_SLOT + 0x48));
+    return 0;
+}
+
+/* fade_slots (0x0882DE00, task/fight_round.c), before: whatever dims fighter 2's slots (0x48 - 0x4F: the
+   pause, a round's end, the super's dark screen) dims fighter 3's own (FOURTH_PALETTE) the same */
+int twox_fade_slots(Cpu *c, uint32_t first, int after) {
+    if (after || !in_fight()) return 0;
+    uint32_t count = c->r[5];
+    if (first <= 0x48 && first + count > 0x48) fade_lines(FOURTH_PALETTE, (uint8_t)c->r[6]);
+    return 0;
+}
+
+/* ---------------------------------------------------------------- the end of the mode */
+/* DRAMATIC's ending runs as it is (Dan, 4 Dec): CONGRATULATIONS!!, the mode's name and ALL CLEAR, the staff
+   roll, GAME OVER, the MODE MENU. The name is the records' DRAMATIC BATTLE (CLEAR_NAME, drawn as text by
+   0x088D18D4 through game_text, which translations.c hooks): 2X DRAMATIC BATTLE instead (its id
+   records.two_x_dramatic_battle in a translation), kept centred. There is no ranking of 2X yet (Dan: a
+   SCORE RANKING+ tile later, for every new mode): each clear is a line in saves/2x_scores.txt for it to read */
+#define CLEAR_NAME     0x08A00184u            /* "DRAMATIC BATTLE" */
+#define CLEAR_NAME_AT  0x088D18D4u            /* the ALL CLEAR screen's call */
+#define CLEAR_LETTER   16                     /* font 2 */
+#define F_SCORE        352                    /* u32 */
+static uint32_t clear_name;
+const char *translations_id(const char *id);
+
+static void clear_note(void) {
+    if (clear_noted) return;
+    clear_noted = 1;
+    int side = (int8_t)RB(GAME + G_PLAYER_SIDE) == 2;
+    uint32_t player = FIGHTER(side), partner = FIGHTER(side ^ 1);
+    char path[1200];
+    snprintf(path, sizeof path, "%s", rt_save_root);
+    char *ms = strrchr(path, '/');
+    if (ms && !strcmp(ms, "/ms0")) *ms = 0;
+    strncat(path, "/2x_scores.txt", sizeof path - strlen(path) - 1);
+    FILE *f = fopen(path, "a");
+    if (!f) { rt_warn("2x: can't write %s", path); return; }
+    time_t now = time(NULL);
+    char when[32]; strftime(when, sizeof when, "%Y-%m-%d %H:%M", localtime(&now));
+    fprintf(f, "%s\t2X DRAMATIC BATTLE ALL CLEAR\tscore %u\tcharacter %d\tpartner %d\tset %d\n", when,
+            RW(player + F_SCORE), (int8_t)RB(player + F_CHARACTER), (int8_t)RB(partner + F_CHARACTER), RB(GAME + G_SECOND_SET) ? 2 : 1);
+    fclose(f);
+    rt_log("2x: ALL CLEAR, score %u noted in %s", RW(player + F_SCORE), path);
+}
+
+/* game_text (0x0880A6CC), before (from translations_text): 1 when it has put the 2X name in */
+int twox_clear_text(Cpu *c, uint32_t s) {
+    if (s != CLEAR_NAME || c->r[31] != CLEAR_NAME_AT || !twox_on()) return 0;
+    const char *t = translations_id("records.two_x_dramatic_battle");
+    if (!t) t = "2X DRAMATIC BATTLE";
+    if (!clear_name) clear_name = rt_alloc_ext(64, 4, "2x all clear name");
+    if (!clear_name) return 0;
+    size_t n = strnlen(t, 63), en = strlen((const char *)HOST(CLEAR_NAME));
+    memcpy(HOST(clear_name), t, n); WB(clear_name + (uint32_t)n, 0);
+    c->r[4] = clear_name;
+    c->r[6] = (uint32_t)((int32_t)(int16_t)c->r[6] + CLEAR_LETTER * ((int)en - (int)n) / 2);
+    clear_note();
+    return 1;
+}
+
+/* fighter 3 joins as a copy of fighter 2 as it stands at the fight's first frame (a live, stepped fighter:
+   its animation, place and character tables; one set up by hand from fewer fields hangs the CPU's reach
+   check), then made a fighter of its own: number 3, played by the CPU, no pad; and fighter 2's record */
+static void fighter_3_in(void) {
+    uint32_t f2 = FIGHTER(2), f3 = FIGHTER(3);
+    if (!borrowed) {
+        for (int t = 0; t < 4; t++) lists_kept[t] = RW(SPRITE_LISTS[t] + 12);
+        memcpy(record_kept, HOST(RECORDS + 3 * RECORD_SIZE), RECORD_SIZE);
+        memcpy(fighter_kept, HOST(f3), sizeof fighter_kept);
+        volume_at = SIDE_VOLUMES + 4u * (uint32_t)(int16_t)RH(BATTLE + B_LAYOUT) + 3;
+        volume_kept = RB(volume_at);
+        borrowed = 1;
+    }
+    WB(volume_at, RB(volume_at - 1));   /* its sounds: the line-up has no side 3, whose -1 loses most of them */
+    int own = fourth_ready();
+    memcpy(HOST(f3), HOST(f2), 0x498);
+    WB(f3 + F_IN, 1); WB(f3 + F_NUMBER, 3); WB(f3 + F_ID, 3); WB(f3 + F_PAD, 255); WB(f3 + F_IS_CPU, 1);
+    for (int t = 0; t < 4; t++) WW(SPRITE_LISTS[t] + 12, RW(SPRITE_LISTS[t] + 8));
+    if (own) {
+        /* its own character: its heap's pictures, sprites and palettes, its own routine record, and the
+           game's round start (fighter_round_start 0x08865290, run by its frame while +4 is 0) sets it up
+           for that character as it does every fighter */
+        for (int t = 0; t < 3; t++) WW(SPRITE_LISTS[t] + 12, fourth_lists[t]);
+        WB(f3 + F_CHARACTER, pair_second);
+        WH(f3 + F_DRAW_LIST, 3);                            /* its own sprite lists: the VS screen sets this for the */
+        WW(f3 + F_COMPANION, 0); WW(f3 + F_COMPANION_2, 0); /* line-up's three; and not fighter 2's companions */
+        WW(f3 + F_ROUTINES, RECORDS + 3 * RECORD_SIZE);
+        WW(RECORDS + 3 * RECORD_SIZE + 192, fourth_data); WW(RECORDS + 3 * RECORD_SIZE + 196, fourth_data + 0x208);
+        WB(f3 + F_ROUTINE, 0); WB(f3 + F_STEP, 0); WB(f3 + 6, 0); WB(f3 + 7, 0);
+        if (fourth_voices) {                                /* its own voices: bank number 3 */
+            WW(SPRITE_LISTS[3] + 12, FOURTH_BANK);
+            WW(CUE_LISTS + 4u * (2 + FOURTH_BANK), fourth_cues);
+        }
+    } else {
+        memcpy(HOST(RECORDS + 3 * RECORD_SIZE), HOST(RECORDS + 2 * RECORD_SIZE), RECORD_SIZE);
+    }
+    start_place(f3);
+    WB(f3 + F_SIDE, 1); WB(f3 + F_SIDE_B, 1); WB(f3 + F_TARGETS, 0x03);   /* its own place: not fighter 2's 0 */ WB(FIGHTER(2) + F_TARGETS, 0x03);
+    WB(FIGHTER(0) + F_TARGETS, 0x0C); WB(FIGHTER(1) + F_TARGETS, 0x0C);
+    WW(FIGHTER(0) + F_OPPONENT, f2); WW(FIGHTER(1) + F_OPPONENT, f3);
+    WW(f2 + F_OPPONENT, FIGHTER(0)); WW(f3 + F_OPPONENT, FIGHTER(1));
+    joined = 1;
+    fourth_colours = -1;                    /* its palette line loaded afresh this round (twox_palette_slot) */
+    if (own) rt_log("2x: fighter 4 in at the fight's start, its own character %d", pair_second);
+    else rt_log("2x: fighter 4 in at the fight's start, character %d as fighter 3's", (int)RB(f2 + F_CHARACTER));
+}
+
+/* game_fight_screen_1 (0x08823A34, task/fight.c), before: the select, VS and continue screens: fighter 3 out */
+int twox_fight_screen_1(Cpu *c, uint32_t g, int after) {
+    (void)c; (void)g;
+    if (!after && on) { fighter_3_out(); wanted = 0; }
+    return 0;
+}
+
+/* ---------------------------------------------------------------- sides and character */
+/* fighter_side_numbers (0x0886499C, fighter/fighter_frame.c), after: the round start's side numbers come from
+   the layout's tables, where fighter 3 has none in layout 3: 2X's two pairs instead */
+int twox_side_numbers(Cpu *c, uint32_t f, int after) {
+    (void)c;
+    if (!after || !in_fight()) return 0;
+    int n = (int)RB(f + F_ID);
+    if (n < 0 || n > 3) return 0;
+    WB(f + F_SIDE, n < 2 ? 0 : 1);
+    WB(f + F_TARGETS, n < 2 ? 0x0C : 0x03);
+    if (n == 3) WB(f + F_SIDE_B, 1);
+    return 0;
+}
+
+/* fighters_frame (0x08858E80, fighter/fighter_frame.c), before: every frame the fighters run. Fighter 3 joins
+   on the fight proper's first frame, once fighter 2 is in with its character's tables; then who faces whom */
+/* The enemy pair's super meter (+366, 0 - 144), one for the two of them. On DRAMATIC's line-up the players'
+   pair already has one (fighter/meter.c meter_gain: fighter 0's, copied to fighter 1; their spending through
+   fighter_frame.c's pair helpers), and fighter 2 has its own. In 2X fighter 3 is fighter 2's partner: what
+   each of them spent since the last frame comes off the pair's meter, which both then hold; of what they
+   gained, the larger (DRAMATIC refills every fighter's meter by 2 a frame, gauge_fill in meter.c: taken from
+   both, the pair's would fill twice as fast). Fighter 3 comes in as a copy of fighter 2, with its ISM, so
+   the pair has one ISM too. */
+#define F_METER       366
+#define METER_FULL    0x90
+static int enemy_meter = -1;                /* the pair's meter last frame, -1 before fighter 3 is in */
+static void share_enemy_meter(void) {
+    int m2 = (int16_t)RH(FIGHTER(2) + F_METER), m3 = (int16_t)RH(FIGHTER(3) + F_METER);
+    int now = m2;
+    if (enemy_meter >= 0) {
+        int d2 = m2 - enemy_meter, d3 = m3 - enemy_meter;
+        int gain = d2 > d3 ? d2 : d3;
+        now = enemy_meter + (gain > 0 ? gain : 0) + (d2 < 0 ? d2 : 0) + (d3 < 0 ? d3 : 0);
+    }
+    if (now < 0) now = 0;
+    if (now > METER_FULL) now = METER_FULL;
+    WH(FIGHTER(2) + F_METER, (uint32_t)now); WH(FIGHTER(3) + F_METER, (uint32_t)now);
+    enemy_meter = now;
+}
+
+int twox_fighters_frame(Cpu *c, uint32_t a0, int after) {
+    (void)c; (void)a0;
+    if (after || !twox_on()) return 0;
+    if (wanted && !joined && fight_proper() && RB(FIGHTER(2) + F_IN) && RW(FIGHTER(2) + F_TABLES_SET)) fighter_3_in();
+    if (!in_fight() || !RB(FIGHTER(3) + F_IN)) { enemy_meter = -1; return 0; }
+    retarget();
+    share_enemy_meter();
+    return 0;
+}
+
+/* ---------------------------------------------------------------- knock-outs and the round's end */
+/* hit_sides (0x088261E0, fighter/hit_check.c), after: bit 0 the far side down, bit 1 the near side: in 2X a
+   side is down only when both of its fighters are */
+int twox_hit_sides(Cpu *c, uint32_t g, int after) {
+    (void)g;
+    if (!after || !in_fight()) return 0;
+    uint32_t now = 0;
+    if (down(2) && down(3)) now |= 1;
+    if (down(0) && down(1)) now |= 2;
+    c->r[2] = now;
+    return 0;
+}
+
+/* set_battle_28_once (0x088748FC, object/small_steps.c), before: the round's first knock-out (its slow finish):
+   in 2X only once the fighter's partner is down too; until then the fight goes on against the partner */
+int twox_first_ko(Cpu *c, uint32_t f, int after) {
+    (void)c;
+    if (after || !in_fight()) return 0;
+    int n = (int)RB(f + F_ID);
+    if (n < 0 || n > 3 || down(n ^ 1)) return 0;
+    rt_log("2x: fighter %d down, its partner fights on", n + 1);
+    retarget();
+    return 1;
+}
+
+/* fighters_both_in_step_6 (0x088632C4, fighter/state.c), after: the round is won (the winners' poses) only
+   when both fighters of one pair are knocked out */
+int twox_both_down(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    if (!after || !in_fight() || !c->r[2]) return 0;
+    if (!((knocked_out(0) && knocked_out(1)) || (knocked_out(2) && knocked_out(3)))) c->r[2] = 0;
+    return 0;
+}
+
+/* round_last_frames_for_kind (0x0882687C, task/fight_round.c), before: the round's end waits until the
+   line-up's fighters have finished (BATTLE + 11, a bit each, against ROUND_END_SIDE's bits for layout 3); with
+   fighter 3 in, all four bits stand for the line-up's */
+int twox_round_end_wait(Cpu *c, uint32_t x, int after) {
+    (void)c; (void)x;
+    if (after || !in_fight()) return 0;
+    uint8_t want = (uint8_t)RB(ROUND_END_SIDE + (uint32_t)(int16_t)RH(BATTLE + B_LAYOUT));
+    if (RB(BATTLE + B_ROUND_DONE) == ALL_FOUR && want != ALL_FOUR) WB(BATTLE + B_ROUND_DONE, want);
+    return 0;
+}
+
+/* ---------------------------------------------------------------- palettes and bodies */
+/* Its own palette line's colours. The game loads the line-up's three fighters' colours with the line-up
+   (fighter 3, a copy of fighter 2, says it has them: its shade, +657, is fighter 2's), and a fighter's own
+   reloads them only when its shade changes (a hit, a super's flash), so line 80 stayed empty and fighter 3
+   drew see-through, its shadow and hit sparks alone showing (Dan, 4 Dec). Its colour's palettes from its
+   side's list (palette_by_side 0x0886EE28) and its effect rows (palettes_effect_and_side 0x0886F5D8),
+   each asked with a shade it does not have, once a round and again if its character or colour changes. */
+#define F_SHADE       657                   /* s8: the shade its palettes have (fighter/palettes.c) */
+#define NO_SHADE      0x80                  /* a shade no fighter has */
+void f_0886EE28(Cpu *c);                    /* palette_by_side (fighter, shade), fighter/palettes.c */
+void f_0886F5D8(Cpu *c);                    /* palettes_effect_and_side (fighter, shade) */
+
+static void fourth_palettes(Cpu *c, uint32_t f) {
+    uint8_t shade = (uint8_t)RB(f + F_SHADE);
+    uint32_t keep[32];
+    memcpy(keep, c->r, sizeof keep);
+    WB(f + F_SHADE, NO_SHADE); c->r[4] = f; c->r[5] = 0; f_0886F5D8(c);
+    WB(f + F_SHADE, NO_SHADE); c->r[4] = f; c->r[5] = 0; f_0886EE28(c);
+    WB(f + F_SHADE, shade);
+    memcpy(c->r, keep, sizeof keep);
+}
+/* fighter_set_slot (0x08864D40, fighter/hit.c), after: a fighter's palette slot from the line-up's table
+   (0x08A19622), which in layout 3 gives fighter 3 slot 0, fighter 0's: its colours then went into fighter
+   0's palettes and back (Dan, 4 Dec: Ryu and Ken in Cammy's colours). Fighter 3 shares fighter 2's slot. */
+int twox_palette_slot(Cpu *c, uint32_t f, int after) {
+    if (!after || !in_fight() || (int8_t)RB(f + F_ID) != 3) return 0;
+    if (RB(f + F_CHARACTER) == RB(FIGHTER(2) + F_CHARACTER)) { WB(f + F_PALETTE, RB(FIGHTER(2) + F_PALETTE)); return 0; }
+    WB(f + F_PALETTE, FOURTH_PALETTE);
+    int colours = RB(f + F_CHARACTER) << 8 | RB(f + F_COLOUR);
+    if (colours != fourth_colours) { fourth_colours = colours; fourth_palettes(c, f); }
+    return 0;
+}
+
+void f_08875FB8(Cpu *c);                    /* fighters_push_apart (a, b), fighter/hit_check.c */
+static void push_apart(Cpu *c, uint32_t a, uint32_t b) {
+    WB(a + 648, 0); WB(b + 648, 0);         /* both push counts cleared first, as the game's own pairs */
+    c->r[4] = a; c->r[5] = b; f_08875FB8(c);
+}
+
+/* fighters_push_by_layout (0x08873D5C, fighter/hit_check.c), after: layout 3 pushes fighters 0 and 1 off
+   fighter 2 only, so fighter 3 was walked through (Dan, 4 Dec: Ken could not reach the other Cammy);
+   fighters 0 and 1 against fighter 3 too */
+int twox_push_apart(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    if (!after || !in_fight() || !RB(FIGHTER(3) + F_IN)) return 0;
+    if ((int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return 0;
+    uint32_t keep[32];
+    memcpy(keep, c->r, sizeof keep);
+    push_apart(c, FIGHTER(0), FIGHTER(3));
+    push_apart(c, FIGHTER(1), FIGHTER(3));
+    memcpy(c->r, keep, sizeof keep);
+    return 0;
+}
+
+void f_088593D8(Cpu *c);                    /* fighter_note_opponent_side (fighter), fighter/state.c */
+
+/* fighters_note_opponent_side (0x088592E4, fighter/state.c), after: each frame the game notes which side
+   every fighter's opponent is on (+697, the facing it turns to), but only for the line-up's fighters
+   (layout 3: the first three), so fighter 3 kept the side of the enemy it had first and, given a new one
+   behind it, walked backwards without turning (Dan, 4 Dec: the CPU at the far left). */
+int twox_note_sides(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    if (!after || !in_fight() || !RB(FIGHTER(3) + F_IN)) return 0;
+    if ((int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return 0;
+    uint32_t keep[32];
+    memcpy(keep, c->r, sizeof keep);
+    c->r[4] = FIGHTER(3);
+    f_088593D8(c);
+    memcpy(c->r, keep, sizeof keep);
+    return 0;
+}
+
+void f_0887530C(Cpu *c);                    /* hit_clash (a, b, a's hit, b's hit), fighter/hit_check.c */
+#define F_HIT_TAKEN   272                   /* u32: the hit that touched it this frame */
+#define F_HIT_BY      276                   /* u32: whose */
+
+/* fighters_hits (0x08874E6C, fighter/hit_pass.c), after: the game lands the frame's hits through the
+   line-up's pairs only (layout 3: 0 - 2 and 1 - 2), so nothing landed on or from fighter 3 (Dan, 4 Dec: Ken
+   could not hit the second enemy, and it could not be knocked out: TIME OVER). The pairs 0 - 3 and 1 - 3,
+   each passing only a hit that came from the other of the pair (a hit from fighter 2 was landed already). */
+int twox_hit_clashes(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    if (!after || !in_fight() || !RB(FIGHTER(3) + F_IN)) return 0;
+    if ((int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return 0;
+    uint32_t keep[32];
+    memcpy(keep, c->r, sizeof keep);
+    uint32_t f3 = FIGHTER(3);
+    for (int n = 0; n < 2; n++) {
+        uint32_t f = FIGHTER(n);
+        uint32_t f_hit = RW(f + F_HIT_BY) == f3 ? RW(f + F_HIT_TAKEN) : 0;
+        uint32_t f3_hit = RW(f3 + F_HIT_BY) == f ? RW(f3 + F_HIT_TAKEN) : 0;
+        if (!f_hit && !f3_hit) continue;
+        c->r[4] = f; c->r[5] = f3; c->r[6] = f_hit; c->r[7] = f3_hit;
+        f_0887530C(c);
+    }
+    memcpy(c->r, keep, sizeof keep);
+    return 0;
+}
+
+/* game_clear (0x08822BD8, reset.c), before: leaving a mode for the MODE MENU (0x088325DC: F2, the pause's
+   quit) clears the game state; fighter 3 goes out and gives back what it borrowed first, before the next
+   mode's select loads its characters (Dan, 4 Dec: F2 out of a 2X fight, then 2X again, crashed) */
+int twox_game_clear(Cpu *c, uint32_t a0, int after) {
+    (void)c; (void)a0;
+    if (!after) { fighter_3_out(); wanted = 0; }
+    return 0;
+}
+
+/* ---------------------------------------------------------------- the VS screen's second enemy */
+/* DRAMATIC's VS screen shows its line-up's three: the player's pair (fighters 0 and 1) and fighter 2. Its
+   pieces are list-1 objects of kind 0xE (32 x 0xC0 from 0x09512770), each with its fighter at +92; type 0 is
+   the portrait (select_fighter_picture, select/battle_display.c): its picture from the VS sheet (list 11),
+   which holds every character's, by the animation PICTURE_ANIMS[choice] + 8 x character, and its four
+   palette lines at +13 (4 x its row: 0 - 11; the ISM labels take 12 and 13). The second enemy gets a copy
+   of fighter 2's portrait made its own: its picture and palette (lines VS_FOURTH_LINE), 48 further in,
+   behind fighter 2's as R.DRAMATIC draws its pair. Its fighter's fields are set as the stage's pair has
+   them (fighter 3 is out until the fight: fighter_3_in copies fighter 2 over them).
+   Its name strip is a copy of fighter 2's (below, in vs_fourth). */
+#define LIST1          0x09512770u
+#define LIST1_SIZE     32
+#define LIST1_FREE     0x095176F3u            /* s8: the pool's free count */
+#define VS_KIND        0x0E
+#define VS_PORTRAIT    0
+#define VS_STRIP       2                      /* the blue strip under the portraits */
+#define VS_NAME        3                      /* the name on it */
+#define VS_STRIPS_APART 8                     /* how far each strip of the enemy pair moves from fighter 2's place */
+#define VS_NAMES_APART 4                      /* and each name */
+#define PICTURE_ANIMS  0x08A27A4Cu            /* u32 by choice, from +4: 8 bytes by character */
+#define VS_FOURTH_LINE 16
+#define VS_PAIR_APART  48
+void f_0882196C(Cpu *c);                      /* (object, animation) */
+void f_0889697C(Cpu *c);                      /* (character, choice, colour, line): a portrait's palette */
+static uint32_t vs_piece(int type, uint32_t f) {
+    for (uint32_t i = 0; i < LIST1_SIZE; i++) {
+        uint32_t o = LIST1 + 0xC0u * i;
+        if (RB(o) && RB(o + 2) == VS_KIND && RB(o + 3) == (uint32_t)type && RW(o + 92) == f) return o;
+    }
+    return 0;
+}
+static uint32_t vs_free_piece(void) {
+    for (int i = LIST1_SIZE - 1; i >= 0; i--) { uint32_t o = LIST1 + 0xC0u * (uint32_t)i; if (!RB(o)) return o; }
+    return 0;
+}
+static int vs_made;
+static void call_keeping(Cpu *c, void (*fn)(Cpu *), uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3) {
+    uint32_t keep[32];
+    memcpy(keep, c->r, sizeof keep);
+    c->r[4] = a0; c->r[5] = a1; c->r[6] = a2; c->r[7] = a3;
+    fn(c);
+    memcpy(c->r, keep, sizeof keep);
+}
+/* the layer-0 queue (object/frame.c): an object queued there moved to its end, drawn last, in front */
+#define LAYER_COUNT    0x092E2488u
+#define LAYER_SPRITES  0x092E2490u
+#define LAYER_COUNT_H  0x092E2690u
+#define LAYER_SPRITES_H 0x092E2698u
+static void queue_to_end(uint32_t count, uint32_t entries, uint32_t o) {
+    int n = RB(count);
+    for (int i = 0; i < n - 1; i++)
+        if (RW(entries + 4u * (uint32_t)i) == o) {
+            for (int k = i; k < n - 1; k++) WW(entries + 4u * (uint32_t)k, RW(entries + 4u * (uint32_t)(k + 1)));
+            WW(entries + 4u * (uint32_t)(n - 1), o);
+            return;
+        }
+}
+static void to_front(uint32_t o) { queue_to_end(LAYER_COUNT, LAYER_SPRITES, o); queue_to_end(LAYER_COUNT_H, LAYER_SPRITES_H, o); }
+static void vs_fourth(Cpu *c) {
+    uint32_t f2 = FIGHTER(2), f3 = FIGHTER(3);
+    uint32_t a = vs_piece(VS_PORTRAIT, f2);
+    if (!a) { vs_made = 0; return; }                                /* no VS screen up */
+    if (!vs_made) {
+        uint32_t b = vs_free_piece();
+        vs_made = 1;
+        if (!b) { rt_warn("2x: no free VS piece for the second enemy's portrait"); return; }
+        int ch = pair_second;
+        uint32_t pc = ch == 0x25 ? 0x15 : (uint32_t)ch;            /* as select_fighter_picture */
+        WB(f3 + 337, 3); WB(f3 + F_CHARACTER, (uint32_t)ch); WB(f3 + 373, 1);
+        WB(f3 + 376, RB(f2 + 376)); WB(f3 + 386, RB(f2 + 386));
+        uint32_t ism = (uint32_t)(int32_t)(int8_t)RB(f3 + 386);
+        memcpy(HOST(b), HOST(a), 0xC0);
+        WW(b + 92, f3);
+        WB(LIST1_FREE, (uint32_t)(uint8_t)((int8_t)RB(LIST1_FREE) - 1));
+        WB(b + 13, VS_FOURTH_LINE);
+        call_keeping(c, f_0889697C, pc, ism, (uint32_t)(int32_t)(int8_t)RB(f3 + 376), VS_FOURTH_LINE);
+        call_keeping(c, f_0882196C, b, RW(PICTURE_ANIMS + (ism << 2) + 4) + (pc << 3), 0, 0);
+        rt_log("2x: VS screen: the second enemy's portrait, character %d", ch);
+    }
+    uint32_t b = vs_piece(VS_PORTRAIT, f3);                         /* kept beside fighter 2's as the game moves it */
+    if (b) { WH(b + 18, (uint32_t)(uint16_t)((int16_t)RH(a + 18) - VS_PAIR_APART)); WH(b + 22, RH(a + 22)); }
+    /* its name strip: copies of fighter 2's blue strip (type 2) and name (type 3), once the game has set them
+       up, the two strips moved apart as the players' pair has them (fighter 2's up, fighter 3's down). The
+       game moves its pieces itself (the strips slide in), so each frame the offset given last frame is taken
+       back before this frame's is added. The name copy draws its own fighter's name; its palette row (+13,
+       which the game sets on fighter 2's as it goes) follows fighter 2's. The copies take free pieces below
+       the portraits in the list, so they are moved to the end of the layer's queue, in front of them. */
+    static int8_t offset[2][2];
+    for (int t = VS_STRIP; t <= VS_NAME; t++) {
+        int k = t - VS_STRIP;
+        uint32_t s2 = vs_piece(t, f2), s3 = vs_piece(t, f3);
+        if (!s2 || !RB(s2 + 5)) { offset[k][0] = offset[k][1] = 0; continue; }
+        if (!s3 && (s3 = vs_free_piece())) {
+            memcpy(HOST(s3), HOST(s2), 0xC0);
+            WW(s3 + 92, f3);
+            WB(LIST1_FREE, (uint32_t)(uint8_t)((int8_t)RB(LIST1_FREE) - 1));
+            offset[k][1] = offset[k][0];
+        }
+        int apart = t == VS_STRIP ? VS_STRIPS_APART : VS_NAMES_APART;
+        WH(s2 + 22, (uint32_t)((int16_t)RH(s2 + 22) - offset[k][0] + apart)); offset[k][0] = (int8_t)apart;
+        if (!s3) continue;
+        WH(s3 + 22, (uint32_t)((int16_t)RH(s3 + 22) - offset[k][1] - apart)); offset[k][1] = (int8_t)-apart;
+        WB(s3 + 13, RB(s2 + 13));
+        to_front(s3);
+    }
+}
+
+/* selectscreen.c's text pass, every frame while EXTRA_MODES is on */
+void twox_vs_frame(Cpu *c) {
+    if (!twox_on()) { vs_made = 0; return; }
+    vs_fourth(c);
+}

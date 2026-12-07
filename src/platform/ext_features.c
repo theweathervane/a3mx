@@ -11,7 +11,7 @@ int rt_feature_setting[FEAT_COUNT];
 static unsigned char named[FEAT_COUNT];      /* named in --features: stays so for this run, whatever a3mx.cfg says */
 static int follow_settings;                  /* "settings" was in the list */
 static char described[256] = "none", spec[320] = "none";
-static int in_game(int f) { return FEATURES[f].where == WHERE_EX_GAME || FEATURES[f].where == WHERE_EX_DISPLAY || FEATURES[f].where == WHERE_EX_ANTHOLOGY; }
+static int in_game(int f) { return FEATURES[f].where == WHERE_EX_GAME || FEATURES[f].where == WHERE_EX_DISPLAY || FEATURES[f].where == WHERE_EX_ANTHOLOGY || FEATURES[f].where == WHERE_EX_MODES; }
 
 static void finish(void) {
     /* a feature whose need is off goes off with it (twice: a need can itself have just gone) */
@@ -107,7 +107,7 @@ static const struct { const char *prefix; int feature; } BY_PREFIX[] = {
     { "bootmsg_", FEAT_SAVES }, { "sysdata_", FEAT_SAVES }, { "saves_", FEAT_SAVES },
     { "exsetting_", FEAT_MENUS }, { "screensetting_", FEAT_MENUS }, { "gameoption_", FEAT_MENUS },
     { "hooks_", FEAT_MULTIPLAYER }, { "selectscreen_", FEAT_MULTIPLAYER }, { "netplay_", FEAT_MULTIPLAYER },
-    { "playercfg_", FEAT_MENUS }, { "exmodemenu_", FEAT_EXTRA_MODES },
+    { "playercfg_", FEAT_MENUS }, { "exmodemenu_", FEAT_EXTRA_MODES }, { "twox_", FEAT_EXTRA_MODES },
     { "padicons_mode_menu", FEAT_ANY },      /* also tells pacing.c the MODE MENU has opened; its drawing goes by FEAT_MODE_MENU_ICONS */
     { "padicons_", FEAT_MODE_MENU_ICONS },
     { "quitkey_task_wait", FEAT_ANY },      /* F2 (quit_key) and the FILTER preview (shaders): it asks each */

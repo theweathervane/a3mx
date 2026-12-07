@@ -1428,7 +1428,8 @@ void f_08813538(Cpu *c);   /* (side, character, slot): a slot loaded */
    its line-up row already has, or a free one is found and loaded with its character; then +86 = each
    one's side. With no free slot the last one stays (at first what the caller leaves in s4, as the PSP
    code reads it). */
-SFA_FUNC(08815F9C, fighters_select_slots_3) {
+/* twox.c: 2X DRAMATIC BATTLE asks for its fourth character with these three */
+SFA_FUNC_WRAPPED(08815F9C, fighters_select_slots_3, twox_select_slots) {
     const gaddr fs[3] = { ARG(0), ARG(1), ARG(2) };
     uint32_t slot = c->r[20];
     for (uint32_t n = 0; n < 3; n++) {

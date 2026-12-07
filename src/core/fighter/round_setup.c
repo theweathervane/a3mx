@@ -156,7 +156,8 @@ static void lineup_team_mode(Cpu *c, gaddr game, gaddr battle) {
    choosing again when allowed) and then the layout-3 one; so do the battles that are always two on
    fighter 2. The team modes go by the layout already set; any other battle is two against one, the
    one fighter by the game's side bit. */
-SFA_FUNC(08829460, round_lineup) {
+/* twox.c: 2X DRAMATIC BATTLE brings the fourth fighter in */
+SFA_FUNC_WRAPPED(08829460, round_lineup, twox_round_lineup) {
     gaddr game = ARG(0), battle = ARG(1);
     gaddr f0 = FIGHTER(0), f1 = FIGHTER(1), f2 = FIGHTER(2), f3 = FIGHTER(3);
     *B(f2 + F_ID) = 2; *B(f3 + F_ID) = 3;

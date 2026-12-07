@@ -8,6 +8,7 @@
  *   WHERE_EX_GAME      in the game, OPTION MODE > EX. SETTING's EX. GAME page, kept in a3mx.cfg
  *   WHERE_EX_DISPLAY   the same, EX. DISPLAY page
  *   WHERE_EX_ANTHOLOGY the same, EX. ANTHOLOGY page (its first row: the whole Anthology extension)
+ *   WHERE_EX_MODES     the same, EX. MODES page (Extra Modes)
  *   WHERE_BUILT_IN     no switch of its own: on with the extensions (Enhanced saves and Extra menus
  *                      too since 0.258.0, no longer the launcher's; --features -saves still turns one
  *                      off, for tests), and what it does is chosen by a
@@ -59,7 +60,7 @@ enum {
     FEAT_ANY = FEAT_COUNT   /* on while any feature is: the plumbing several features share */
 };
 
-enum { WHERE_LAUNCHER, WHERE_EX_GAME, WHERE_EX_DISPLAY, WHERE_EX_ANTHOLOGY, WHERE_BUILT_IN, WHERE_COUNT };
+enum { WHERE_LAUNCHER, WHERE_EX_GAME, WHERE_EX_DISPLAY, WHERE_EX_ANTHOLOGY, WHERE_BUILT_IN, WHERE_EX_MODES, WHERE_COUNT };
 
 typedef struct {
     const char *name;        /* --features, last_run.txt */
@@ -103,7 +104,7 @@ static const Feature FEATURES[FEAT_COUNT] = {
       "Off: only the side whose player is present can pick an entry, as on the PSP.", 1, -1, WHERE_EX_GAME, "shared_entry_pool" },
     { "extra_modes", "Extra Modes",
       "The EX. MODE MENU: L or R on the MODE MENU turns to a second page with the project's own modes\n"
-      "(2X DRAMATIC BATTLE, shown greyed until it is ready). New: off by default. Needs Extra menus.", 0, FEAT_MENUS, WHERE_EX_GAME, "extra_modes" },
+      "(2X DRAMATIC BATTLE: your pair against an enemy pair, in the making). New: off by default. Needs Extra menus.", 0, FEAT_MENUS, WHERE_EX_MODES, "extra_modes" },
     /* ---- EX. DISPLAY ---- */
     { "mode_menu_icons", "MODE MENU icons",
       "The numbered bubble for each player's controller and the FRAME TIMING badge (SMOOTH / ORIGINAL)\n"
