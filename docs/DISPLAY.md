@@ -35,6 +35,16 @@ again only when you come back to the MODE MENU or leave SCREEN SETTING; if nothi
 changed (VSYNC, the monitor's rate), it keeps its choice. It never changes while a menu is on screen
 or during a fight.
 
+## FPS COUNTER
+
+OPTION MODE > EX. SETTING > EX. DISPLAY > **FPS COUNTER** (0.298.0, OFF by default): **ON** shows a small
+white number at the top centre of the screen, above the fight's clock, in the game's own small font: the
+frames that reached the monitor in the last second, read twice a second. It counts what the monitor was
+given, not what the game ran, so a game that runs every frame but shows them late reads under 60. It is
+drawn as game text, on every screen that has text, in NORMAL, WIDE and WIDE NATIVE alike; while a load or
+a save holds the picture it keeps its last number. Kept in `a3mx.cfg` (`[ex setting] fps_counter=ON`); the
+page's DEFAULT sets it back to OFF. (`src/extensions/fpscounter.c`, `src/platform/perf.c` perf_fps.)
+
 ## HEALTH GRADIENT
 
 OPTION MODE > EX. SETTING > EX. DISPLAY > **HEALTH GRADIENT** (not SCREEN SETTING, which is full):

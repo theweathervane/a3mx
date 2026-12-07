@@ -124,52 +124,88 @@ static int free_to_turn(int n) {
 }
 static int apart(int a, int b) { int d = (int16_t)RH(FIGHTER(a) + F_X) - (int16_t)RH(FIGHTER(b) + F_X); return d < 0 ? -d : d; }
 
-#define F_ENEMY_SIDE  697                   /* s8: 1 while its enemy is to the right: the way it faces */
-
-/* the enemy is in front of fighter n: on the side it faces (+697, which the game turns it to) */
-static int in_front(int n, int k) {
-    int d = (int16_t)RH(FIGHTER(k) + F_X) - (int16_t)RH(FIGHTER(n) + F_X);
-    return RB(FIGHTER(n) + F_ENEMY_SIDE) ? d > 0 : d < 0;
-}
-
 static int target_of(int n, int first) {
     uint32_t now = RW(FIGHTER(n) + F_OPPONENT);
     return now == FIGHTER(first + 1) ? first + 1 : now == FIGHTER(first) ? first : first + (n & 1);
 }
 static void aim(int n, int k) { if (RW(FIGHTER(n) + F_OPPONENT) != FIGHTER(k)) WW(FIGHTER(n) + F_OPPONENT, FIGHTER(k)); }
 
-/* how well fighter n suits enemy k: one in front first (the game's rule for a pair, pick_opponent 0x0886A3FC,
-   buttons.c, as R.DRAMATIC picks when a throw starts; Dan, 4 Dec: follow R.DRAMATIC), then the nearer */
-static int cost(int n, int k) { return (in_front(n, k) ? 0 : 4096) + apart(n, k); }
+#define F_CPU         373                   /* s8: 0 a player's (its pad is read: fighter_frame), else the CPU's */
+static int cpu(int n) { return (int8_t)RB(FIGHTER(n) + F_CPU) != 0; }
+static int held(int n) { return (RB(FIGHTER(n) + F_HELD) & 0x80) != 0; }
+static int holding(int n) { return RB(FIGHTER(n) + F_HELD) != 0 && !held(n); }
 
-/* Who fights whom, a side at a time. While all four stand, the side keeps one enemy each (0 - 2 and 1 - 3
-   at the start) and the two swap only together, when the swapped pairs suit them better by TURN_MARGIN:
-   picking for each fighter alone sent both enemies to the nearer player (Dan, 4 Dec: with a second player,
-   both CPUs went for P2 and left P1 alone). With one of a side down its partner takes the nearer enemy in
-   front, and with an enemy down everyone takes the one still standing. Only fighters standing or walking,
-   neither holding nor held, are turned: a throw's holder runs the one it holds through its +92, so turning
-   it then froze the thrown one (Dan, 4 Dec, video 04). The side each faces follows its enemy (+697). */
-static void retarget(void) {
+void f_088594D0(Cpu *c);                    /* fighter_pick_target (fighter, a, b), fighter/state.c */
+/* the game's own choice for a fighter facing two (R.DRAMATIC's lone fighter, DRAMATIC's boss): the nearer of
+   the two with health left, whichever side it is on, looked at again every 30 frames (60 for the 2P side)
+   by the fighter's own count (+574), at once when one of them is out */
+static void game_pick(Cpu *c, int n, int x, int y) {
+    uint32_t keep[32];
+    memcpy(keep, c->r, sizeof keep);
+    c->r[4] = FIGHTER(n); c->r[5] = FIGHTER(x); c->r[6] = FIGHTER(y);
+    f_088594D0(c);
+    memcpy(c->r, keep, sizeof keep);
+}
+
+/* Who fights whom, a side at a time (targets_by_layout's place in the fighters' frame, below).
+
+   A player's fighter turns as R.DRAMATIC BATTLE's lone fighter does, by the game's own routine (game_pick):
+   to the nearer enemy, in front or behind (Dan, 7 Dec: a CPU that jumped over him and landed close behind
+   was not turned to. From 4 Dec to 0.298.0 an enemy in front beat a nearer one behind, which is the
+   game's rule for whom a throw takes, pick_opponent 0x0886A3FC, not for whom a fighter faces).
+
+   The CPU's fighters keep one enemy each while all four stand (0 - 2 and 1 - 3 at the start) and swap only
+   together, when the swapped pairs are nearer by TURN_MARGIN: picking for each alone sent both enemies to
+   the nearer player (Dan, 4 Dec: with a second player, both CPUs went for P2 and left P1 alone). A CPU
+   whose partner is a player takes the enemy the player is not on. With one of a side down its partner takes
+   the nearer enemy, and with an enemy down everyone takes the one still standing. A CPU's fighter is turned
+   only while standing or walking.
+
+   In a throw: the one holding keeps the one it holds (the fighters' frame runs the held one through its
+   holder's +92: turning the holder froze the thrown one, Dan, 4 Dec, video 04), and the one held takes its
+   holder as its opponent, as the game's routine gives its lone fighter (+135): a thrown fighter is placed
+   and let go against its own +92 (counters.c, landings.c: "the thrower's (+92)"), so one held while its
+   opponent was the other enemy was put down beside that one, across the screen (Dan, 7 Dec: "throws
+   teleport the character to the opposite side"). */
+static void retarget(Cpu *c) {
     for (int side = 0; side < 2; side++) {
         int a = side * 2, b = a + 1, first = side ? 0 : 2, x = first, y = first + 1;
+        int pair[2] = { a, b }, busy[2];
+        for (int i = 0; i < 2; i++) {                            /* in a throw */
+            int n = pair[i];
+            busy[i] = RB(FIGHTER(n) + F_HELD) != 0;
+            if (!held(n)) continue;
+            for (int k = x; k <= y; k++) if (holding(k) && RW(FIGHTER(k) + F_OPPONENT) == FIGHTER(n)) aim(n, k);
+        }
+        for (int i = 0; i < 2; i++) {                            /* the players' */
+            int n = pair[i];
+            if (!cpu(n) && !busy[i] && RB(FIGHTER(n) + F_IN) && !down(n)) game_pick(c, n, x, y);
+        }
+        int ca = cpu(a), cb = cpu(b);
+        if (!ca && !cb) continue;
         int ta = target_of(a, first), tb = target_of(b, first);
         if (down(x) || down(y)) {                                /* one enemy left: all on it */
             int k = down(x) ? y : x;
             if (down(k)) continue;
-            if (!down(a) && free_to_turn(a)) aim(a, k);
-            if (!down(b) && free_to_turn(b)) aim(b, k);
+            if (ca && !down(a) && free_to_turn(a)) aim(a, k);
+            if (cb && !down(b) && free_to_turn(b)) aim(b, k);
             continue;
         }
-        if (down(a) || down(b)) {                                /* one of the side left: the better enemy */
+        if (down(a) || down(b)) {                                /* one of the side left: the nearer enemy */
             int n = down(a) ? b : a, t = n == a ? ta : tb, o = t == x ? y : x;
-            if (!down(n) && free_to_turn(n) && cost(n, o) + TURN_MARGIN < cost(n, t)) aim(n, o);
+            if (cpu(n) && !down(n) && free_to_turn(n) && apart(n, o) + TURN_MARGIN < apart(n, t)) aim(n, o);
+            continue;
+        }
+        if (!ca || !cb) {                                        /* a player's partner: the enemy the player is not on */
+            int n = ca ? a : b, t = ca ? tb : ta;
+            if (free_to_turn(n)) aim(n, t == x ? y : x);
             continue;
         }
         int fa = free_to_turn(a), fb = free_to_turn(b);
         if (ta == tb) {                                          /* both on one enemy: the freer one moves */
             int o = ta == x ? y : x;
             if (fb) tb = o; else if (fa) ta = o;
-        } else if (fa && fb && cost(a, tb) + cost(b, ta) + TURN_MARGIN < cost(a, ta) + cost(b, tb)) {
+        } else if (fa && fb && apart(a, tb) + apart(b, ta) + TURN_MARGIN < apart(a, ta) + apart(b, tb)) {
             int t = ta; ta = tb; tb = t;                         /* the pairs swap */
         }
         if (fa) aim(a, ta);
@@ -872,9 +908,18 @@ int twox_fighters_frame(Cpu *c, uint32_t a0, int after) {
     if (after || !twox_on()) return 0;
     if (wanted && !joined && fight_proper() && RB(FIGHTER(2) + F_IN) && RW(FIGHTER(2) + F_TABLES_SET)) fighter_3_in();
     if (!in_fight() || !RB(FIGHTER(3) + F_IN)) { enemy_meter = -1; return 0; }
-    retarget();
     share_enemy_meter();
     return 0;
+}
+
+/* targets_by_layout (0x08859418, task/fight_round.c), in its place: each frame, before the fighters' own
+   frames and the note of which side each one's opponent is on, the game picks the lone fighter's opponent
+   (line-up 3: fighter 2 against 0 and 1). With four in the fight every fighter's is picked here instead */
+int twox_targets(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
+    if (after || !in_fight() || !RB(FIGHTER(3) + F_IN)) return 0;
+    retarget(c);
+    return 1;
 }
 
 /* ---------------------------------------------------------------- knock-outs and the round's end */
@@ -893,12 +938,11 @@ int twox_hit_sides(Cpu *c, uint32_t g, int after) {
 /* set_battle_28_once (0x088748FC, object/small_steps.c), before: the round's first knock-out (its slow finish):
    in 2X only once the fighter's partner is down too; until then the fight goes on against the partner */
 int twox_first_ko(Cpu *c, uint32_t f, int after) {
-    (void)c;
     if (after || !in_fight()) return 0;
     int n = (int)RB(f + F_ID);
     if (n < 0 || n > 3 || down(n ^ 1)) return 0;
     rt_log("2x: fighter %d down, its partner fights on", n + 1);
-    retarget();
+    retarget(c);
     return 1;
 }
 

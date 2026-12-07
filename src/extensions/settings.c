@@ -33,6 +33,7 @@ static char filter_kept[1100];                /* a filter= not offered this run 
 int rt_hud_edges = 1;                         /* [screen setting] hud_messages: WIDE NATIVE's fight messages and Survival timer at the 16:9 edges (EDGES: 1) or on the 4:3 picture (4:3: 0); EDGES when missing */
 int rt_frame_timing = 2;                     /* [screen setting] frame_timing: 2 AUTO (pacing.c picks), 1 SMOOTH (60.00 Hz), 0 ORIGINAL (59.94 Hz); AUTO when missing */
 int rt_original_tiles = 1;                    /* [ex setting] original_tiles: EX. DISPLAY's ORIGINAL TILES (ON: the game's menu tiles; OFF: ours, tiles.c, in the language) */
+int rt_fps_counter = 0;                       /* [ex setting] fps_counter: EX. DISPLAY's FPS COUNTER (fpscounter.c: the frames shown each second, above the clock) */
 int rt_health_gradient = 1;                   /* [ex setting] health_gradient: EX. DISPLAY's HEALTH GRADIENT (ON: the PSP's shading; OFF: solid, hud_health_solid) */
 int rt_health_bars = 0;                       /* [ex setting] health_bars: EX. MODES's HEALTH BARS (2X DRAMATIC BATTLE, twox.c): 0 NORMAL, one a side, switching as DRAMATIC BATTLE's; 1 MULTI, a bar for each fighter; 2 MULTI NARROW, the same, thinner (Dan, 7 Dec; separated_bars OFF / ON before 0.297.2) */
 extern const char *const health_bars_names[];   /* exsetting.c: NORMAL, MULTI, MULTI NARROW */
@@ -241,6 +242,7 @@ void settings_load(void) {
             if (!strcmp(key, "sism_presentation")) { rt_sism_presentation = is_on(val); continue; }
             if (!strcmp(key, "alpha_presentation")) { rt_alpha_presentation = is_on(val); continue; }
             if (!strcmp(key, "health_gradient")) { rt_health_gradient = is_on(val); continue; }
+            if (!strcmp(key, "fps_counter")) { rt_fps_counter = is_on(val); continue; }
             if (!strcmp(key, "health_bars")) { int v = lookup(val, health_bars_names, 3); rt_health_bars = v >= 0 ? v : 0; continue; }
             if (!strcmp(key, "separated_bars")) { rt_health_bars = is_on(val); continue; }   /* (before 0.297.2: OFF / ON, now NORMAL / MULTI) */
             if (!strcmp(key, "original_tiles")) { rt_original_tiles = is_on(val); continue; }
@@ -354,6 +356,7 @@ static void cfg_body(FILE *f) {
     { char l[48]; snprintf(l, sizeof l, "p4_priority=%s", v_human[!!rt_join_in[3]]); fprintf(f, "%-24s # PLAYER: pad 4 takes 2X DRAMATIC BATTLE's fourth fighter with Start; COM: the computer plays it\n", l); }
     { char l[48]; snprintf(l, sizeof l, "virtual_psps=%s", off_on[!!rt_virtual_psps]); fprintf(f, "%-24s # ON: NETWORK finds pads 2 and 3 (or the computer) as other PSPs, on this PC; OFF: no other PSPs\n", l); }
     { char l[48]; snprintf(l, sizeof l, "original_tiles=%s", off_on[!!rt_original_tiles]); fprintf(f, "%-24s # EX. DISPLAY: Original tiles. ON: the game's MODE MENU, NETWORK and SURVIVAL tiles; OFF: ours, a gradient with the names in the language\n", l); }
+    { char l[48]; snprintf(l, sizeof l, "fps_counter=%s", off_on[!!rt_fps_counter]); fprintf(f, "%-24s # EX. DISPLAY: FPS counter. ON: the frames that reached the screen in the last second, above the fight's clock (top centre on every screen)\n", l); }
     { char l[48]; snprintf(l, sizeof l, "health_gradient=%s", off_on[!!rt_health_gradient]); fprintf(f, "%-24s # EX. DISPLAY: Health gradient. ON: the PSP's green-to-yellow health bars; OFF: solid yellow, as the arcade\n", l); }
     { char l[48]; snprintf(l, sizeof l, "health_bars=%s", health_bars_names[rt_health_bars >= 0 && rt_health_bars <= 2 ? rt_health_bars : 0]); fprintf(f, "%-24s # EX. MODES: Health bars. NORMAL: 2X DRAMATIC BATTLE shows one a side, switching between the pair as DRAMATIC BATTLE's; MULTI: every fighter's health bar; MULTI NARROW: the same, thinner\n", l); }
     { extern char rt_language[32];              /* translations.c: written only once a language is chosen */

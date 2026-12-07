@@ -1458,7 +1458,7 @@ SFA_FUNC(08833068, network_clock) {
 
 /* (): the targets by the line-up: 1 fighter 0 against 2 and 3, 2 fighter 1 against 2 and 3, 3 fighter
    2 against 0 and 1. */
-SFA_FUNC(08859418, targets_by_layout) {
+SFA_FUNC_WRAPPED(08859418, targets_by_layout, twox_targets) {
     int32_t layout = S16(0x092E1228u + 56);
     uint32_t a, b, d;
     if (layout == 1) { a = 0; b = 2; d = 3; }

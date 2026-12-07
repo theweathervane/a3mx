@@ -35,6 +35,7 @@ void perf_count_draws(int draws, int draw_calls);  /* GPU renderer: the game's d
 void perf_gpu_time(uint64_t ns);                    /* a finished frame's GPU time (arrives a few frames late) */
 void perf_frame(uint64_t frame);                    /* a vblank: closes the frame before it */
 void perf_shown(void);                              /* a frame has just reached the screen (after the swap) */
+int  perf_fps(void);                                /* frames that reached the screen in the last second */
 void perf_set_renderer(const char *renderer, const char *gpu, int scale, const char *scale_from);
 void perf_open_csv(const char *path);
 void perf_report(const char *work_dir);              /* at exit */

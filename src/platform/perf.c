@@ -65,10 +65,20 @@ uint64_t perf_take_swap_in_present(void) { uint64_t u = swap_in_present; swap_in
 void perf_count_texture(int uploaded, uint32_t bytes_hashed) { frame_uploads += (uint64_t)uploaded; frame_hashed += bytes_hashed; }
 void perf_count_draws(int draws, int draw_calls) { frame_draws += (uint64_t)draws; frame_draw_calls += (uint64_t)draw_calls; }
 void perf_gpu_time(uint64_t ns) { frame_gpu_ns = ns; }
+#define SHOWN_RING 512                     /* (more than any monitor shows in a second) */
+static uint64_t shown_at[SHOWN_RING], shown_n;
 void perf_shown(void) {
     uint64_t now = perf_now_us();
     if (last_shown) frame_gap = now - last_shown;
     last_shown = now;
+    shown_at[shown_n++ % SHOWN_RING] = now;
+}
+/* how many frames reached the screen in the last second (extensions/fpscounter.c: FPS COUNTER) */
+int perf_fps(void) {
+    uint64_t now = perf_now_us();
+    int n = 0, have = shown_n < SHOWN_RING ? (int)shown_n : SHOWN_RING;
+    for (int i = 0; i < have; i++) if (now - shown_at[i] <= 1000000) n++;
+    return n;
 }
 void perf_set_renderer(const char *r, const char *g, int scale, const char *from) {
     snprintf(renderer, sizeof renderer, "%s", r ? r : "");

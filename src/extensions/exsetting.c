@@ -172,7 +172,7 @@ static void clone_off(void) {
  * (0x088B88F4): names in font 1, a row cursor in the option context's +7, colour 0xB on its row and 0xA
  * elsewhere, and GAME OPTION's green bar (object kind 0xC, type 4; once a frame 0x088BA8F4) under it.
  * (PLAYER CONFIG reused the menu's buttons as five tiles until 0.183.0.) */
-extern int rt_join_in[4], rt_virtual_psps, rt_l2[4], rt_r2[4], rt_health_gradient, rt_original_tiles;
+extern int rt_join_in[4], rt_virtual_psps, rt_l2[4], rt_r2[4], rt_health_gradient, rt_original_tiles, rt_fps_counter;
 extern const uint8_t pcfg_default[20];
 uint8_t *pcfg_block(int p);
 void settings_save(void);
@@ -256,7 +256,7 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
  *                 PRIORITY and VIRTUAL PSPS
  *   EX. MODES     EXTRA MODES (the EX. MODE MENU: exmodemenu.c; off by default, 0.276.0) and HEALTH BARS (NORMAL, MULTI, MULTI NARROW)
  *                 (2X DRAMATIC BATTLE's health bars, twox.c; NORMAL by default)
- *   EX. DISPLAY   LANGUAGE, ORIGINAL TILES, MODE MENU ICONS, ISM PRESENTATION, WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), STAGE EXTENSIONS, HEALTH GRADIENT (a
+ *   EX. DISPLAY   LANGUAGE, ORIGINAL TILES, MODE MENU ICONS, ISM PRESENTATION, WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), STAGE EXTENSIONS, HEALTH GRADIENT, FPS COUNTER (a
  *                 setting, not an extension: rt_health_gradient, object/hud.c's hud_health_solid)
  *                 LANGUAGE (0.242.0): ENGLISH and each assets/translations/ file, translations.c; greyed without one)
  *   EX. ANTHOLOGY ANTHOLOGY DATA first, FOUND or NOT FOUND: whether the launcher has imported the Street
@@ -405,6 +405,7 @@ static const Row page_display[] = {
     FEAT_ROW("WIDESCREEN ENDINGS", FEAT_SCALED_ENDINGS, "ENDINGS FILL THE WIDE SCREEN.", "WITH WIDE NATIVE."),
     FEAT_ROW("STAGE EXTENSIONS", FEAT_STAGE_EXT, "NEW ART FOR THE STAGE EDGES IN", "WIDE NATIVE. EXPERIMENTAL."),
     { "HEALTH GRADIENT", &rt_health_gradient, v_off_on, { "ON - THE PSP SHADED HEALTH BARS.", "OFF - SOLID YELLOW, AS ARCADE." }, 0 },
+    { "FPS COUNTER", &rt_fps_counter, v_off_on, { "FRAMES SHOWN EACH SECOND,", "ABOVE THE CLOCK." }, 0 },
     R_DEFAULT_ROW("ICONS, ENDINGS, GRADIENT, TILES."), R_EXIT_ROW,
 };
 /* EX. GAME, EX. MODES and EX. DISPLAY always; EX. ANTHOLOGY with its extension; the cheats' pages after them, with
@@ -441,7 +442,7 @@ static void page_defaults(int pg) {
     else if (pg == PG_ENTRIES) cheats_unlocks_default_entries();
     else if (pg == PG_ANTHOLOGY) { page_features_default(pg); rt_hawk_walkback = rt_alpha_select = rt_sism_select = rt_sism_presentation = 0; rt_alpha_presentation = 1; }
     else if (pg == PG_MODES) { page_features_default(pg); rt_health_bars = 0; }
-    else if (pg == PG_DISPLAY) { page_features_default(pg); rt_health_gradient = 1; rt_original_tiles = 1; }
+    else if (pg == PG_DISPLAY) { page_features_default(pg); rt_health_gradient = 1; rt_original_tiles = 1; rt_fps_counter = 0; }
     else { page_features_default(pg); rt_join_in[0] = rt_join_in[1] = rt_join_in[2] = rt_join_in[3] = 0; rt_virtual_psps = 1; }
 }
 

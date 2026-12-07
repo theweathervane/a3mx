@@ -196,7 +196,7 @@ void widescreen_hud_text(int after);        /* widescreen.c: WIDE NATIVE, Surviv
 /* around the text passes 0x0880B098 and 0x08812520 (decompiled, src/core/object) */
 int textpass_after(Cpu *c, uint32_t a0, int after) {
     (void)a0;
-    if (!after) { widescreen_hud_text(0); return 0; }
+    if (!after) { void fpscounter_text(Cpu *c); widescreen_hud_text(0); fpscounter_text(c); return 0; }   /* (fpscounter.c: EX. DISPLAY's FPS COUNTER) */
     widescreen_hud_text(1);
     after_text(c);
     return 0;

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.298.1
+### For players
+- **2X DRAMATIC BATTLE: your fighter turns to the nearer enemy, as in R. DRAMATIC BATTLE.** It is now the game's own rule, run by the game's own routine: the nearer of the two enemies, in front or behind, looked at again every half second (every second on the 2P side) and at once when one is knocked out. Before, an enemy in front of you beat a nearer one behind, so a CPU that jumped over you and landed close behind was not turned to, and walking back from it kept you facing away.
+- **2X DRAMATIC BATTLE: a throw no longer sends the thrown fighter across the screen.** A thrown fighter is placed and let go against its own opponent, which in a fight of four could be the other enemy, not the one throwing it.
+- The CPU's fighters still take one enemy each, now by distance alone; a CPU partner of yours takes the enemy you are not on.
+
+### Technical
+- src/core/task/fight_round.c: targets_by_layout (0x08859418) wrapped (twox_targets). With four in the fight it is skipped and src/extensions/twox.c retarget runs in its place (before the note of each opponent's side, +697; it ran before the fighters' frame, and the game's own pick for fighter 2 then ran after it, each 60 frames turning a CPU fighter 2 for a frame).
+- retarget: a player's fighter (+373 clear), not in a throw (+135 clear), is given to the game's fighter_pick_target (0x088594D0) with the two enemies: nearest, +574's 30 / 60 frame count. The 4 Dec reading "an enemy in front first" was pick_opponent (0x0886A3FC), whom a throw takes. A held fighter (+135 bit 7) takes as +92 the enemy that holds it (+135 set, its +92 the held one), as the game's routine does for its lone fighter: the thrown one's steps read "the thrower's (+92)" (counters.c, landings.c). A holder is left alone. CPU pairs: cost is distance only.
+- Checked in a logged headless 2X fight (positions, +92, +697, +135 every 10 frames): the player's opponent is the nearer enemy on either side, and thrown by fighter 3 its opponent is fighter 3. parity_free_battle_dramatic, parity_free_battle_rdramatic and parity_arcade_fight pass.
+
+## 0.298.0
+### For players
+- **FPS COUNTER (new):** OPTION MODE > EX. SETTING > EX. DISPLAY > FPS COUNTER (OFF by default). ON shows a small white number at the top centre of the screen, above the fight's clock: the frames that reached your monitor in the last second. 60 (59 or 60 as the seconds fall) is right; a steady lower number means frames are being shown late even if the game feels only a little slow. It is on every screen that has text, in NORMAL, WIDE and WIDE NATIVE, in the game's own small font. Kept in `a3mx.cfg` (`fps_counter=ON`).
+
+### Technical
+- src/extensions/fpscounter.c (new): before each text pass (selectscreen.c textpass_after) asks the game's text queue (0x0880A6CC) for the number: font 0, colour 9 (white in a dark red outline), centred on 192 of the 2D library's 384 x 224, row 1. The reading is taken every 30 frames.
+- src/platform/perf.c perf_fps: the swaps that came back in the last second, from a ring of perf_shown's times (frames a held display keeps on screen are not swapped, so not counted; headless shows 0).
+- src/extensions/settings.c rt_fps_counter (`[ex setting] fps_counter`), exsetting.c's EX. DISPLAY row (DEFAULT sets it OFF), Italian in assets/translations/italiano.txt.
+
 ## 0.297.3
 ### For players
 - **DirectX 12 / Vulkan on a laptop with two GPUs, after 0.297.1:**
