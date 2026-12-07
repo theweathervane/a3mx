@@ -488,7 +488,7 @@ struct App {
     SDL_Texture *bubble[5] = {};    /* the MODE MENU's player bubbles, the game's own pixels (padicon_art.h), and the grey (0) for None */
     /* Dependencies */
     std::vector<Dep> deps; std::string deps_err; bool deps_checked = false;
-    enum { RUN_GAME, RUN_TOOLS, RUN_PACK } running = RUN_GAME;   /* what the child is: a build / the game, the tools download, a3mx-pack */
+    enum { RUN_GAME, RUN_TOOLS } running = RUN_GAME;   /* what the child is: a build / the game, or the tools download */
     bool start_after_tools = false; /* Run was pressed with tools missing: carry on when they are here */
     bool consent_modal = false;     /* the one-time "these will be downloaded" question is up */
     bool lr_modal = false;          /* the "build librashader" question is up */
@@ -641,45 +641,8 @@ struct App {
             pack_line = "Asset pack: " + std::to_string((info.size + (1 << 19)) >> 20) + " MB, brought up to date by Run before the game starts.";
         else pack_line = "No asset pack yet: Run makes one before the game starts (until then each archive is built from its folder in assets/).";
     }
-    /* ---- the asset pack (docs/ASSET_LOADING.md, "The pack"): made by a3mx-pack, beside the game the Run button starts */
+    /* ---- the asset pack (docs/ASSET_LOADING.md, "The pack"): tools/build.py makes it after every build, so Run brings it up to date */
     std::string pack_path() const { return join(work_dir(), "assets-" + (work_region.empty() ? std::string("us") : work_region) + ".pack"); }
-    /* beside the game the Run button starts, else in any build folder that has one (0.299.1) */
-    std::string pack_exe() const {
-#ifdef _WIN32
-        const char *name = "a3mx-pack.exe";
-#else
-        const char *name = "a3mx-pack";
-#endif
-        std::string g = run_exe();
-        size_t s = g.find_last_of("/\\");
-        std::string p = join(s == std::string::npos ? std::string(".") : g.substr(0, s), name);
-        if (is_file(p) || root.empty()) return p;
-        for (const char *dir : { "build", "build-player", "build-debug", "build-headless" }) {
-            std::string q = join(join(root, dir), name);
-            if (is_file(q)) return q;
-        }
-        return p;
-    }
-    void repack() {
-        if (child.busy() || root.empty() || !is_file(pack_exe())) return;
-        std::vector<std::string> argv = { pack_exe(), "--assets", join(join(root, "assets"), work_region.empty() ? "us" : work_region),
-                                          "--disc", join(join(join(join(join(work_dir(), "iso"), "PSP_GAME"), "USRDIR"), "usa"), "data"),
-                                          "--out", pack_path() };
-        std::string cmdline, shown, err;
-        for (const std::string &a : argv) {
-#ifdef _WIN32
-            cmdline += (cmdline.empty() ? "" : " ") + win_quote(a);
-#endif
-            shown += (shown.empty() ? "" : " ") + (a.find(' ') != std::string::npos ? "\"" + a + "\"" : a);
-        }
-        console.note("");
-        console.note("Making the asset pack: every archive from its folder in assets/, into " + pack_path() + " (only the archives edited since the last pack are built again).", K_NOTE);
-        console.note("> " + shown, K_CMD);
-        if (!child.start(argv, cmdline, root, err)) { console.note("Could not start: " + err, K_ERROR); status = tr("Could not start"); status_kind = K_ERROR; return; }
-        started_at = SDL_GetTicks();
-        running = RUN_PACK; game_running = false; start_after_tools = false;
-        status = tr("Making the asset pack..."); status_kind = K_NOTE;
-    }
 
     /* which ISO to check: the field's, or (empty) the US one in imports/psp/ (A3MX_IMPORTS_DIR's first), as
        build.py would pick */
@@ -1114,8 +1077,7 @@ struct App {
                 check_rust();
                 if (child.exit_code == 0 && start_after_tools && !deps_any_to_download(deps)) { want_tab = T_RUN; start(); }
                 else start_after_tools = false;
-            } else if (running == RUN_PACK) running = RUN_GAME;
-            else { check_gpu_used(); language_from_game(); }
+            } else { check_gpu_used(); language_from_game(); }
         }
         Uint64 now = SDL_GetTicks();
         if (now - work_checked > 2000) { work_checked = now; if (!child.busy()) check_work(); }
@@ -1571,14 +1533,9 @@ struct App {
         if (repo && !work_line.empty() && r.verdict != DISC_BAD && r.verdict != DISC_UNSUPPORTED) {
             ImGui::SetCursorPosX(lw);
             ImGui::TextColored(colour(work_region.empty() ? K_NOTE : K_CMD), tr("%s"), work_line.c_str());
-            if (!work_region.empty() && is_file(pack_exe())) {
+            if (!work_region.empty()) {
                 ImGui::SetCursorPosX(lw);
                 ImGui::TextColored(colour(K_CMD), tr("%s"), pack_line.c_str());
-                ImGui::SameLine();
-                ImGui::BeginDisabled(child.busy());
-                if (ImGui::SmallButton(tr("Repack"))) repack();
-                ImGui::EndDisabled();
-                ImGui::SetItemTooltip(tr("Builds every archive in assets/ into one file in work/, so the game opens one file instead of thousands. Run does this by itself before the game starts; only the archives edited since are built again."));
             }
         }
         ImGui::PopTextWrapPos();

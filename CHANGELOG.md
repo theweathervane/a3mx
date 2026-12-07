@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.299.2
+### For players
+- **The launcher's Repack button is gone.** Run already brings the asset pack up to date before every game (0.299.1), so the button had nothing left to do. The line under "In work/" still says whether there is a pack.
+
+### Technical
+- src/launcher/launcher.cpp: repack(), pack_exe() and RUN_PACK removed; the pack line shows whenever work/ is extracted. Italian strings for the button removed. docs/ASSET_LOADING.md.
+
 ## 0.299.1
 ### For players
 - **The launcher's Run keeps the asset pack up to date by itself.** Before the game starts, any archive you've edited in `assets/` since the last pack is built into it (a few seconds; nothing to do when nothing changed), so the game always loads from the pack. The Repack button is still there to do it by hand.

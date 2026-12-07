@@ -64,7 +64,7 @@ and reads each archive with one read.
   (`asset_pac_check`), so each image is byte for byte what the game would build from the folder. Every build
   makes it after the game (a Ninja step whose depfile lists every file it was made from, and `tools/build.py`
   after any build, so the launcher's Run, which goes through `build.py --run`, brings it up to date before the
-  game starts: 0.299.1); the launcher's **Repack** button (under the "In work/" line) makes it at any time. An
+  game starts: 0.299.1). The launcher shows under the "In work/" line whether there is one. An
   archive whose files are all unchanged keeps its image from the old pack, so after one edit only that
   archive is built again (seconds).
 - **Kept with each image:** every file its build read or looked for (path, size, modified time; also the
@@ -74,7 +74,7 @@ and reads each archive with one read.
   it was, the image comes from the pack. If anything differs (an edit, a mod, a new extraction) it builds
   from the folder as before and says once why:
   `assets: st0c.pac from its folder (stages/0c_dan/textures/07_texture_10000B00.png changed since the pack was made)`.
-  So `assets/` stays the only thing anyone edits, and edits work without repacking; Repack just makes
+  So `assets/` stays the only thing anyone edits, and edits work without repacking; the next Run makes
   them fast again.
 - **A whole pack is not used** (every archive from its folder, and the files opened ahead as before) when
   it isn't there, is damaged, was made by another version of A3MX, or was made for another `index.json`.
