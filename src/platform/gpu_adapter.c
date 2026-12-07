@@ -1,5 +1,4 @@
-/* Which GPU the SDL GPU renderer (Direct3D 12 / Vulkan) should ask SDL for: the one the window's monitor
- * is plugged into, where that can be told (0.297.1).
+/* Which GPU the SDL GPU renderer (Direct3D 12 / Vulkan) should ask SDL for (0.297.1, 0.297.3).
  *
  * A laptop with two GPUs (an NVIDIA or AMD one for games, the processor's own for the screens) often has
  * its monitors on the processor's GPU: the built-in panel, and on many laptops the USB-C / USB4 /
@@ -10,10 +9,16 @@
  * showed the character select's ticker tape torn in a window. A3MX draws little (480x272 scaled), so the
  * processor's GPU easily keeps up: render where the frames are shown.
  *
- * GPU (--gpu or the environment variable A3MX_GPU): auto (the default) picks the GPU that drives the
- * window's monitor, if that is the power-saving one; fast always asks for the high-performance GPU (as
- * before 0.297.1, and as the NvOptimusEnablement export makes OpenGL do); saving always asks for the
- * power-saving one. Off Windows, and where nothing can be told, it asks for the high-performance GPU. */
+ * That was 0.297.1's automatic choice. Since 0.297.3 automatic is the high-performance GPU again,
+ * whatever the monitor is plugged into (Dan, 7 Dec 2026): the choice doesn't depend on FILTER, so any
+ * downloaded filter can be switched to in the game, and libretro's heavier CRT filters at 4K need it (on
+ * the same laptop, full screen with CRT ROYALE or CRT GUEST, the 780M spent about 15 ms of each 16.7 ms
+ * frame on the filter and half the MODE MENU's frames missed their refresh). The cost is the copy between
+ * GPUs above: where a window tears, --gpu saving (the launcher's GPU row) draws on the monitor's GPU.
+ *
+ * GPU (--gpu or the environment variable A3MX_GPU): auto (the default) and fast ask for the
+ * high-performance GPU (as the NvOptimusEnablement export makes OpenGL do); saving asks for the
+ * power-saving one. In auto the log also says when the window's monitor is on the other GPU. */
 #include "rt.h"
 #include <string.h>
 #include <stdio.h>
@@ -26,7 +31,7 @@ static const GUID iid_factory6 = { 0xc1b6694f, 0xff09, 0x44a9, { 0xb0, 0x3c, 0x7
 #endif
 
 int rt_gpu_choice = -1;               /* main.c --gpu: 0 auto, 1 fast (high performance), 2 saving (low power); -1 not given */
-static char why_buf[256];
+static char why_buf[384];
 
 #ifdef _WIN32
 static int same_luid(LUID a, LUID b) { return a.LowPart == b.LowPart && a.HighPart == b.HighPart; }
@@ -82,7 +87,6 @@ int gpu_adapter_prefer_low_power(void *hwnd) {
     typedef HRESULT (WINAPI *CreateFactory1)(REFIID, void **);
     CreateFactory1 create = (CreateFactory1)(void *)GetProcAddress(dxgi, "CreateDXGIFactory1");
     IDXGIFactory1 *f = NULL; IDXGIFactory6 *f6 = NULL;
-    int low = 0;
     if (create && SUCCEEDED(create(&IID_IDXGIFactory1, (void **)&f)) &&
         SUCCEEDED(IDXGIFactory1_QueryInterface(f, &iid_factory6, (void **)&f6))) {
         DXGI_ADAPTER_DESC1 fast, saving;
@@ -95,16 +99,15 @@ int gpu_adapter_prefer_low_power(void *hwnd) {
             if (!gpu_showing(m, &ven, &dev) || (!is_gpu(&fast, ven, dev) && !is_gpu(&saving, ven, dev)) ||
                 (fast.VendorId == saving.VendorId && fast.DeviceId == saving.DeviceId))
                 snprintf(why_buf, sizeof why_buf, "%s (the high-performance GPU; which GPU shows the window's monitor can't be told)", nf);
-            else if (is_gpu(&saving, ven, dev)) {
-                low = 1;
-                snprintf(why_buf, sizeof why_buf, "%s (the GPU the window's monitor is plugged into, not %s: no copy between GPUs; --gpu fast for that one)", ns, nf);
-            } else snprintf(why_buf, sizeof why_buf, "%s (the high-performance GPU, which the window's monitor is plugged into)", nf);
+            else if (is_gpu(&saving, ven, dev))
+                snprintf(why_buf, sizeof why_buf, "%s (the high-performance GPU; the window's monitor is plugged into %s, so each frame is copied across: --gpu saving draws on that one)", nf, ns);
+            else snprintf(why_buf, sizeof why_buf, "%s (the high-performance GPU, which the window's monitor is plugged into)", nf);
         }
     }
     if (f6) IDXGIFactory6_Release(f6);
     if (f) IDXGIFactory1_Release(f);
     FreeLibrary(dxgi);
-    return low;
+    return 0;
 #else
     (void)hwnd;
     return 0;

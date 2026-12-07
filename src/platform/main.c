@@ -30,8 +30,9 @@
  *   --renderer opengl|soft   the GPU renderer (the default) or the software one. vulkan, d3d12 and metal are
  *                        accepted but not written yet: OpenGL is used and the log says so
  *   --renderer none|lazy  draw nothing / only the frames being dumped (tests)
- *   --gpu auto|fast|saving  vulkan / d3d12 on a laptop with two GPUs: auto (default) renders on the one the
- *                        window's monitor is plugged into; fast the high-performance one, saving the other
+ *   --gpu auto|fast|saving  vulkan / d3d12 on a laptop with two GPUs: auto (default) and fast render on the
+ *                        high-performance one (0.297.3; 0.297.1's auto took the one the window's monitor
+ *                        is plugged into), saving on the other
  *                        (A3MX_GPU in the environment does the same; gpu_adapter.c)
  *   --log FILE   write the log there instead of work/a3mx.log
  *   --log-level off|error|warn|info|debug|verbose   how much to log (default info; verbose = --trace)

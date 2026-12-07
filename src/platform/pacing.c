@@ -80,6 +80,8 @@ static int one_refresh;                      /* the swap waits for the next refr
 static int settle = SETTLE;                  /* frames still to show before measuring (start, window changes) */
 int host_compositor_wait(int on);           /* host_sdl.c: wait on the desktop compositor after each swap (Windows); 1 if it can */
 static double monitor_hz, frame_us_monitor, ratio = 1.0, margin = 4000.0;
+static double margin_floor = MARGIN_MIN;     /* the margin doesn't shrink below this: what steadily slow frames needed (0.297.3) */
+static int slow_windows;                     /* checks in a row with frames steadily longer than a refresh at the widest margin */
 static uint64_t last_out_us;                 /* when the last frame went out: the refresh it caught (not when the swap returned, if late) */
 static uint64_t last_back_us;                /* when the last swap came back: intervals are measured between these */
 static double samples[WINDOW]; static int sum_n, missed_n, fast_n;   /* one-refresh intervals: their median is the monitor's real period */
@@ -251,7 +253,7 @@ void pacing_frame(int presented, int frame) {
             margin = fmin(margin_cap(), margin + 500.0); clean = 0;
         }
     }
-    if (++clean >= 600 && margin > MARGIN_MIN) { margin = fmax(MARGIN_MIN, margin - 250.0); clean = 0; }
+    if (++clean >= 600 && margin > margin_floor) { margin = fmax(margin_floor, margin - 250.0); clean = 0; }
     last_out_us = out; last_back_us = now;
     rt_pace_anchor((int64_t)(now - out));
     if (sum_n + missed_n + fast_n >= WINDOW) {
@@ -286,6 +288,22 @@ void pacing_frame(int presented, int frame) {
             if (fabs(med - reported) < reported * 0.01) {                    /* (anything further off isn't the monitor) */
                 frame_us_monitor = med / interval;
                 set_ratio(PSP_FRAME_US / med);
+                slow_windows = 0;
+            } else if (med > reported * 1.04) {                              /* (the slow lock measured 6-8 % over; a window's
+                                                                                 own jitter reaches 2.4 % and must not count) */
+                /* Every frame a little longer than a refresh, none late enough to count as a missed one
+                   (0.297.3): the frame's own work after the wait (drawing it to the window, FILTER, a copy to
+                   the GPU that shows it) takes longer than the margin, so each frame just misses its refresh,
+                   and a swap whose queue never fills doesn't wait and never comes back late. The game then
+                   runs that much slow for good (seen: 17.7 - 18.1 ms a frame, 56 frames a second, in full
+                   screen with a CRT filter on an RTX 4070 whose frames an AMD 780M shows). The frame is made
+                   ready earlier, by what it overran and a little more, and the margin stays that wide. At
+                   the widest margin and still slow, twice in a row: the timer, as for missed refreshes. */
+                double cap = margin_cap();
+                if (margin < cap) {
+                    margin = fmin(cap, margin + (med - reported) + 500.0); margin_floor = margin; clean = 0; slow_windows = 0;
+                    rt_log("pacing: frames took %.2f ms, longer than the %.2f Hz monitor's refresh: now ready %.1f ms before it", med / 1000.0, monitor_hz, margin / 1000.0);
+                } else slow_windows++;                                       /* (two in a row: the timer, below) */
             }
         }
         if (missed_n > WINDOW / 20) rt_log("pacing: %d of the last %d frames missed a refresh (now ready %.1f ms before it)", missed_n, WINDOW, margin / 1000.0);
@@ -296,8 +314,9 @@ void pacing_frame(int presented, int frame) {
            before its own (as for a driver that ignores the interval). Still missing: the timer, until the
            window changes. Two bad checks in a row each time, so a load or two doesn't count. */
         bad_windows = missed_n > MISSED_BAD ? bad_windows + 1 : 0;
-        if (bad_windows >= 2) {
-            bad_windows = 0;
+        if (bad_windows >= 2 || slow_windows >= 2) {
+            int slow = bad_windows < 2;
+            bad_windows = slow_windows = 0;
             if (interval > 1 && !one_refresh) {
                 one_refresh = 1; host_set_swap_interval(1); margin = margin_cap();
                 snprintf(why, sizeof why, "the monitor, %.2f Hz%s, the swap waiting one refresh", monitor_hz, shown_times(interval));
@@ -306,7 +325,8 @@ void pacing_frame(int presented, int frame) {
                 broken = 1; broken_why = "frames kept missing the monitor's refresh"; host_compositor_wait(0); compositor = 0;
                 monitor_interval();           /* a timer now: 59.94 Hz, or 60.00 for SMOOTH */
                 stop_smooth(); seen_timer60 = timer60;
-                rt_warn("pacing: %d of the last %d frames missed the %.2f Hz monitor's refresh: %s until the window changes (full screen / a window)", missed_n, WINDOW, monitor_hz, why);
+                if (slow) rt_warn("pacing: frames stay longer than the %.2f Hz monitor's refresh however early they are ready: %s until the window changes (full screen / a window)", monitor_hz, why);
+                else rt_warn("pacing: %d of the last %d frames missed the %.2f Hz monitor's refresh: %s until the window changes (full screen / a window)", missed_n, WINDOW, monitor_hz, why);
             }
             sum_n = missed_n = fast_n = 0; last_out_us = 0;
             return;
@@ -321,7 +341,7 @@ void pacing_window_changed(void) {
     if (swap_paced || clocked) stop_smooth();
     cur_mode = -1;
     checked_at = -1000; sum_n = missed_n = fast_n = 0;
-    settle = SETTLE; margin = 4000.0; clean = 0;
+    settle = SETTLE; margin = 4000.0; margin_floor = MARGIN_MIN; slow_windows = 0; clean = 0;
 }
 
 /* kernel.c: how fast the wall clock runs against the game's until the next vblank, so the frame is

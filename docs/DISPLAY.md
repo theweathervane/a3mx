@@ -208,11 +208,17 @@ Tried by the maintainer on Windows with a library built locally (2026-11); not y
 Many gaming laptops show everything through the processor's own GPU (the built-in screen, and often the
 USB-C / USB4 / Thunderbolt ports and docks), while games run on the NVIDIA or AMD one. A frame drawn on one
 GPU and shown by the other is copied across, and Windows can show such a frame torn in a window even with
-VSYNC ON (Microsoft's KB 3158621). From 0.297.1 the Vulkan and DirectX 12 renderers draw on the GPU the
-window's monitor is plugged into (the log says which: `SDL GPU: rendering on ...`); A3MX draws little, so
-the processor's GPU keeps up easily. `--gpu fast` (or `A3MX_GPU=fast`) asks for the high-performance GPU
-anyway, `--gpu saving` for the power-saving one. OpenGL always asks for the high-performance GPU. If a
-window is moved to a monitor on the other GPU, restart the game to change.
+VSYNC ON (Microsoft's KB 3158621).
+
+The Vulkan and DirectX 12 renderers draw on the high-performance GPU, as OpenGL does (the log says which:
+`SDL GPU: rendering on ...`, and whether the window's monitor is plugged into the other one). The choice
+doesn't depend on FILTER, so every downloaded filter can be switched to in the game, the heavy CRT ones at
+4K included, which a processor's own GPU can't keep up with. If a window tears, draw on the GPU that shows
+it: pick that card on the launcher's GPU row, or `--gpu saving` (or `A3MX_GPU=saving`). A card picked on
+the GPU row is always the one used.
+
+(0.297.1 and 0.297.2 drew on the monitor's GPU by themselves; 0.297.3 went back to the high-performance
+one.)
 
 ## FRAME TIMING
 

@@ -729,6 +729,9 @@ struct App {
         }
         game.push_back("--log-level"); game.push_back(LOG_ARGS[set.log_level]);
         if (set.renderer != 0) { game.push_back("--renderer"); game.push_back(RENDERERS[set.renderer].arg); }
+        /* a card picked on the GPU row: Vulkan / DirectX 12 are told too (0.297.1's game chose for itself whatever
+           the row said; --gpu auto is the high-performance GPU, as Automatic here: 0.297.3) */
+        if (const Gpu *g = gpu_find(gpus, set.gpu)) if (g->choosable && g->win_pref) { game.push_back("--gpu"); game.push_back(g->win_pref == 2 ? "fast" : "saving"); }
         if (set.renderer != 1 && set.scale > 0) { game.push_back("--scale"); game.push_back(std::to_string(set.scale)); }
         if (advanced) for (const std::string &a : split_args(set.extra)) game.push_back(a);
         if (recording_now() || playing_now()) {

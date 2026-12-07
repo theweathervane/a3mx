@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.297.3
+### For players
+- **DirectX 12 / Vulkan on a laptop with two GPUs, after 0.297.1:**
+  - **The launcher's GPU row is obeyed again.** A card picked there is the card the game draws on. Since 0.297.1 the game chose the GPU its monitor is plugged into whatever the row said, and the launcher then warned that the game had run on the wrong one.
+  - **Automatic is the fast GPU again**, FILTER on or off, so any downloaded filter can be switched to in the game. 0.297.1 made Automatic the GPU the monitor is plugged into, to stop a window tearing; but that GPU can be the processor's own, which can't keep up with the heavier CRT filters at 4K (full screen with CRT ROYALE or CRT GUEST on an AMD 780M, half the MODE MENU's frames came late). If a window tears, pick the card the monitor is plugged into on the launcher's GPU row (`--gpu saving`).
+- **Full screen with a FILTER, the picture drawn on one GPU and shown by another: the game no longer runs slow.** It could settle at about 56 frames a second instead of 60, steadily, with no hitch reported. The frame timing now notices frames that are each a little longer than the monitor's refresh and has them ready earlier.
+
+### Technical
+- src/launcher/launcher.cpp: a card picked on the GPU row is passed as `--gpu fast` / `--gpu saving` (its Windows preference), beside the UserGpuPreferences setting OpenGL needs; Automatic passes nothing.
+- src/platform/gpu_adapter.c: `--gpu auto` asks for the high-performance GPU again (Dan, 7 Dec 2026); the log still says when the window's monitor is plugged into the other one, and that `--gpu saving` draws there.
+- src/platform/pacing.c: swap-paced, a check whose median frame is more than 4 % longer than the refresh (none late enough to count as missed: a swap whose queue never fills doesn't wait) widens the margin by the overrun + 0.5 ms and keeps it there (margin_floor, until the window changes); at the widest margin twice in a row, the timer, as for missed refreshes. Before, the margin shrank to its 2 ms minimum and the work after the wait (FILTER, the swap's 3.3 ms copy to the other GPU) overran it for good. (4 %: the slow lock measured 6-8 % over; 1 % misfired in a window, whose median wanders up to 2.4 % over, and ended on the timer.)
+- Measured on Dan's laptop (RTX 4070 + AMD 780M, two 4K monitors on the 780M's USB4 dock), DirectX 12, arcade_fight's fight frames: in a window and in full screen with FILTER OFF both GPUs hold 16.7 ms with no late frame; full screen with CRT ROYALE / CRT GUEST the 780M waits 14.5 ms a frame on the GPU and falls back to the timer on the MODE MENU (11 / 40 hitches against 5 / 1); the 4070 with CRT ROYALE went from 18.1 ms a frame to 16.7.
+
 ## 0.297.2
 ### For players
 - 2X DRAMATIC BATTLE's VS screen: the enemy pair's name strips and names sit exactly where the players' pair has theirs, on every VS screen (the names had drifted low, and on a rematch the second enemy's strip could slide off the screen). Every strip and name is drawn in front of the portraits (a strip could end up behind them). When the strips slide in from the sides instead of rising (the VS screen does either), the enemy pair's blue strips stay on their own side: they had stopped on top of the players' strips, so the enemy side showed none (Dan: "sometimes the bars show and other times they do not").
