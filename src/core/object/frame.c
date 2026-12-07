@@ -149,7 +149,7 @@ static void sprites_reset_halted(void) { *B(0x092E2899u) = 0; *B(0x092E2898u) = 
 SFA_FUNC(0880B7BC, game_text_pass)           { FRAME(0x20, text_pass(c)); }
 SFA_FUNC(0880EBF8, game_sprite_timers)       { sprite_timers(); }
 SFA_FUNC(0880C080, game_draw_objects)        { FRAME(0x40, draw_objects(c, ARG(0))); }
-SFA_FUNC(0880BCBC, game_draw_layer)          { FRAME(0x20, draw_queue(c, &QUEUE_B, ARG(0))); }
+SFA_FUNC_WRAPPED(0880BCBC, game_draw_layer, twox_draw_layer) { FRAME(0x20, draw_queue(c, &QUEUE_B, ARG(0))); }
 SFA_FUNC(0880BBD8, game_draw_queue_a)        { FRAME(0x20, draw_queue(c, &QUEUE_A, ARG(0))); }
 SFA_FUNC(0880BD90, game_draw_queue_c)        { FRAME(0x20, draw_queue(c, &QUEUE_C, ARG(0))); }
 SFA_FUNC(0880BFAC, game_draw_queue_d)        { FRAME(0x20, draw_queue(c, &QUEUE_D, ARG(0))); }

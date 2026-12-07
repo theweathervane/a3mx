@@ -100,11 +100,12 @@ void twox_end(void)   { fighter_3_out(); if (on) rt_log("2x: back on the MODE ME
 int twox_on(void)     { return on && FEATURE(EXTRA_MODES) && (int8_t)RB(GAME + G_MODE) == MODE_DRAMATIC; }
 static int in_fight(void) { return twox_on() && joined; }
 int twox_in_fight(void) { return in_fight(); }
-/* EX. MODES > SEPARATED BARS (Dan, 6 Dec; settings.c, off by default): ON, each pair's partner has its bar and
-   portrait under the first's (twox_hud_partners, twox_hud_portrait); OFF, one bar a side that switches between
-   the pair as DRAMATIC BATTLE's does (hud/health_bars.c) */
-extern int rt_separated_bars;
-int twox_bars_separated(void) { return rt_separated_bars != 0; }   /* (hooks.c: pads 3 and 4 take the enemy pair over with Start) */
+/* EX. MODES > HEALTH BARS (Dan, 6 Dec, named 7 Dec; settings.c, NORMAL by default; SEPARATED BARS OFF / ON
+   before): MULTI, each pair's partner has its bar and portrait under the first's (twox_hud_partners,
+   twox_hud_portrait); MULTI NARROW, the same with every bar thinner (twox_bars_cut); NORMAL, one bar a side that
+   switches between the pair as DRAMATIC BATTLE's does (hud/health_bars.c) */
+extern int rt_health_bars;
+int twox_bars_separated(void) { return rt_health_bars != 0; }   /* (hooks.c: pads 3 and 4 take the enemy pair over with Start) */
 
 static int down(int n) { return (int16_t)RH(FIGHTER(n) + F_HEALTH) < 0; }
 static int knocked_out(int n) { return RB(FIGHTER(n) + F_ROUTINE) == 1 && RB(FIGHTER(n) + F_STEP) == 6; }
@@ -222,6 +223,7 @@ static void fighter_3_out(void) {
 #define B_LIST_LENGTH 72                    /* s16 */
 #define B_STAGE       100                   /* s16: the stage picked for the round */
 #define LADDER_LAST   9                     /* ten pairs a set */
+#define LADDER_NAMES  0x09517988u           /* DRAMATIC's list of enemies by place (fight_round.c OPPONENT_LIST) */
 
 void f_08821368(Cpu *c);                    /* game_random, task/fight.c */
 void f_0882FC2C(Cpu *c);                    /* game_round_pick (game, battle, fighter, character): the stage */
@@ -241,6 +243,10 @@ static int beaten(uint32_t player, int ch) {
 static void stage_pair(Cpu *c, uint32_t g, uint32_t b) {
     uint32_t player = (int8_t)RB(g + G_PLAYER_SIDE) == 2 ? FIGHTER(1) : FIGHTER(0);
     int first = RB(g + G_SECOND_SET) ? 10 : 0, length = (int16_t)RH(b + B_LIST_LENGTH), at = 0;
+    /* the NEXT STAGE screen's ladder names each rung from DRAMATIC's list of enemies, crossed out once the
+       player has beaten that character (bar_numbers.c bar_icons_fill): 2X's rungs are the pairs', named by
+       their first character, whose win the game records (Dan, 7 Dec: only a stray rung showed) */
+    for (int i = 0; i <= LADDER_LAST && i <= length; i++) WB(LADDER_NAMES + (uint32_t)i, RB(PAIR_ROWS + 3u * (uint32_t)(first + i)));
     while (at < length && at < LADDER_LAST && beaten(player, RB(PAIR_ROWS + 3u * (uint32_t)(first + at)))) at++;
     uint32_t row = PAIR_ROWS + 3u * (uint32_t)(first + at);
     int one = RB(row), two = RB(row + 1), ism = (int8_t)RB(row + 2);
@@ -413,10 +419,19 @@ int twox_select_slots(Cpu *c, uint32_t a0, int after) {
    (bar_colour as health_bars.c's, dimmed when the fight is paused or a super darkens the screen). Its frame,
    which on the main bar is part of the HUD's own picture, is that picture again, moved down and drawn only
    over the main bar's frame (hud_element_boxed), so its corners, edges and dark lines are the main bar's
-   pixel for pixel (Dan, 5 Dec: "look at the corners"). The main bar's empty part is see-through over the
-   side's wings, which the copy has nothing of under it: the copy's is drawn solid in the colours the main
-   one shows. Fighter 3 is in only during the fight proper: until
-   then its bar is shown full. */
+   pixel for pixel (Dan, 5 Dec: "look at the corners"), except the two corner pixels at its inner end (by
+   the clock), which on the main bar sit over the clock and on the copy stood out: they are left out
+   (Dan, 7 Dec). The copy's empty part is the main one's, see-through at the same strength (Dan, 7 Dec:
+   it was drawn solid from 6 Dec). While the HUD slides in at a round's start the main bar is only its
+   empty part (health_bars.c has not given it a length yet): the copy shows only its empty part too
+   (Dan, 7 Dec). Fighter 3 is in only during the fight proper: until then its bar is shown full.
+   HEALTH BARS MULTI NARROW (Dan, 7 Dec): every bar, the main ones too, NARROW_CUT rows thinner. Each bar's
+   parts are drawn that much shorter (object/hud.c bar_rect, the partners' pieces here) and its frame loses as
+   many rows from the middle: the picture's rows from NARROW_KEEP under the bar's top on are drawn NARROW_CUT
+   higher, only over the frame (frame_cut; for the main bars twox_hud_picture draws the rest of the HUD's
+   picture as it is). The partner's bar stays where it is in MULTI, and the guard graphics' background is drawn
+   again, higher, in the rows between the two (object/hud.c hud_guard); the clock and the guard graphics
+   themselves are where the game puts them (Dan, 7 Dec). */
 #define E_X           6
 #define E_Y           10                    /* the bars': up from the bottom (0xF0 - y their top) */
 #define E_WIDTH       14
@@ -429,15 +444,16 @@ int twox_select_slots(Cpu *c, uint32_t a0, int after) {
 #define HUD_COLOURS   0x08A26CA8u           /* a bar's colour (BGR555) by the HUD's +16 / +36 */
 #define HUD_LOW       0x39E                 /* the colour under 43 health */
 #define NAME_PICTURES 0x08A26D4Cu           /* by character: added to the side's base */
-#define EMPTY_TOP     0x004229u             /* the empty part as it shows on the main bar (its see-through colour */
-#define EMPTY_BOTTOM  0x004242u             /*   over the wings), top row to bottom row, 0xBBGGRR; and dimmed */
-#define EMPTY_TOP_DIM 0x000008u
-#define EMPTY_BOTTOM_DIM 0x000018u
+#define EMPTY_ALPHA   0x80                  /* the empty part's strength, as part_bars draws the main one's */
+#define E_LENGTH      14                    /* a bar's length: 0 until health_bars.c has run */
 #define HUD_PICTURE   0x34                  /* the HUD's picture: the bars' frames, the clock */
 #define FRAME_ABOVE   3                     /* the main bar's frame: these rows above the empty bar's top */
 #define FRAME_BELOW   10                    /*   to these under it, */
 #define FRAME_OUTER   20                    /*   this far past its outer end, */
 #define FRAME_INNER   2                     /*   this far past its inner end */
+#define NARROW_CUT    3                     /* MULTI NARROW: rows taken out of each bar, */
+#define NARROW_KEEP   4                     /*   from this many rows under its top */
+#define FAR           1000                  /* (a box edge past the screen) */
 void hud_element(Cpu *c, uint32_t e);
 void hud_element_boxed(Cpu *c, uint32_t e, int x0, int x1, int y0, int y1);
 void hud_rect(Cpu *c, uint32_t e, uint32_t alpha, int fill_side);
@@ -470,40 +486,117 @@ static uint32_t bar_part(int k, uint32_t from, uint32_t main, int down, int x, i
     if (h > 0) WH(e + E_HEIGHT, (uint32_t)h);           /* (else its own height) */
     return e;
 }
+/* how far under the main bar the copy is: in MULTI NARROW as in MULTI, the rows the thinner main bar leaves
+   between the two showing a strip of the guard bar's background (object/hud.c hud_guard; Dan, 7 Dec) */
+static int narrow_dy(int cut) { return COPY_DY - cut; }
 /* scratch element `slot` as a piece of side s's copy: `dx` along the bar from its outer end (side 1's left,
-   side 2's right), as many rows under its own place as the copy is under the main bar, its own height */
-static uint32_t piece(int slot, uint32_t from, uint32_t m, int s, int dx, int w) {
+   side 2's right), as many rows under its own place as the copy is under the main bar, `cut` rows shorter */
+static uint32_t piece(int slot, uint32_t from, uint32_t m, int s, int dx, int w, int cut) {
     int x0 = (int16_t)RH(m + E_X);
     int x = s == 0 ? x0 + dx : x0 + BAR_FULL - dx - w;
-    return bar_part(slot, from, from, COPY_DY, x, w, -1);
+    return bar_part(slot, from, from, narrow_dy(cut), x, w, (int16_t)RH(from + E_HEIGHT) - cut);
 }
 
-/* a rectangle, opaque, `top` colour (0xBBGGRR) along its top row to `bottom` along its bottom one */
-static void colour_rect(Cpu *c, uint32_t e, uint32_t top, uint32_t bottom) {
-    for (int ch = 0; ch < 3; ch++) {
-        uint32_t t = (top >> (8 * ch)) & 0xFF, u = (bottom >> (8 * ch)) & 0xFF, at = e + 36 + 6 * (uint32_t)ch;
-        WB(at, t); WB(at + 1, t); WB(at + 2, u); WB(at + 3, u);
-    }
-    hud_rect(c, e, 0xFF, -1);
+/* MULTI NARROW: rows taken out of each bar (0: none) */
+int twox_bars_cut(void) {
+    return twox_on() && rt_health_bars == 2 && (int16_t)RH(BATTLE + B_LAYOUT) == LAYOUT_PAIR_VS_ONE ? NARROW_CUT : 0;
 }
-/* picture element `e` again, COPY_DY lower, only where side s's main bar and its frame are (m: its empty part) */
-static void boxed_copy(Cpu *c, uint32_t e, uint32_t m, int s) {
+
+/* side s's main bar frame: its columns lo - hi and the bar's top row (m: its empty part) */
+static void frame_box(uint32_t m, int s, int *lo, int *hi, int *top) {
+    int x0 = (int16_t)RH(m + E_X);
+    *lo = x0 - (s == 0 ? FRAME_OUTER : FRAME_INNER); *hi = x0 + BAR_FULL + (s == 0 ? FRAME_INNER : FRAME_OUTER);
+    *top = 0xF0 - (int16_t)RH(m + E_Y) + (int16_t)RH(m + E_TOP);
+}
+
+/* picture element `e`, `down` rows lower, only over a bar's frame (columns lo - hi, the bar's top row `top`
+   before the move), its rows from NARROW_KEEP under the bar's top on `cut` rows higher. `short_side` 0 / 1:
+   the frame's outer lines (its top row, at the bar's top, and its bottom row) one column short at that side's
+   inner end, their corner pixels left out (the partner's copy); -1 whole. */
+static void frame_cut(Cpu *c, uint32_t e, int lo, int hi, int top, int down, int cut, int short_side) {
     uint32_t copy = hud_scratch;
+    int lo_edge = short_side == 1 ? lo + 1 : lo, hi_edge = short_side == 0 ? hi - 1 : hi;
+    top += down;
+    int y0 = top - FRAME_ABOVE, y1 = top + FRAME_BELOW, mid = cut ? top + NARROW_KEEP : top + 1;
     memcpy(HOST(copy), HOST(e), 0x40);
-    WH(copy + E_Y, (uint32_t)((int16_t)RH(copy + E_Y) + COPY_DY));   /* (a picture's y runs down) */
-    int top = 0xF0 - (int16_t)RH(m + E_Y) + (int16_t)RH(m + E_TOP) + COPY_DY, x0 = (int16_t)RH(m + E_X);
-    int lo = x0 - (s == 0 ? FRAME_OUTER : FRAME_INNER), hi = x0 + BAR_FULL + (s == 0 ? FRAME_INNER : FRAME_OUTER);
-    hud_element_boxed(c, copy, lo, hi, top - FRAME_ABOVE, top + FRAME_BELOW);
+    WH(copy + E_Y, (uint32_t)((int16_t)RH(e + E_Y) + down));         /* (a picture's y runs down) */
+    hud_element_boxed(c, copy, lo_edge, hi_edge, y0, top + 1);
+    if (mid > top + 1) hud_element_boxed(c, copy, lo, hi, top + 1, mid);
+    WH(copy + E_Y, (uint32_t)((int16_t)RH(e + E_Y) + down - cut));
+    hud_element_boxed(c, copy, lo, hi, mid, y1 - 1 - cut);
+    hud_element_boxed(c, copy, lo_edge, hi_edge, y1 - 1 - cut, y1 - cut);
+}
+
+/* side s has a partner's bar under its main one (the HUD's +12 / +32: the side's fighter) */
+static int partner_of(uint32_t o, int s) {
+    uint32_t main = RW(o + (s ? 32 : 12));
+    return main == FIGHTER(0) ? 1 : main == FIGHTER(2) ? 3 : -1;
+}
+static int partners_shown(void) { return twox_on() && rt_health_bars && (int16_t)RH(BATTLE + B_LAYOUT) == LAYOUT_PAIR_VS_ONE; }
+
+/* object/hud.c hud_guard, MULTI and MULTI NARROW: the guard graphics, but not inside a partner's bar. Its empty
+   part is see-through, as the main bar's is, and the guard graphics lie under it: they showed through the bar
+   (Dan, 7 Dec: "don't show the guard bar inside the health bar"). Drawn a side at a time (the screen's left
+   and right halves), around the partner bar's own rows and columns.
+   MULTI NARROW: first the guard graphics again NARROW_CUT rows higher, only in the rows the thinner main bar
+   left above where they start and inside each bar's frame, so their background shows as a strip between the
+   main bar and the partner's (Dan, 7 Dec); the strip keeps out of the partner's bar too.
+   0: nothing to keep them out of, the caller draws them as they are. */
+#define GUARD_TOP     9                     /* the guard graphics' first row: this far under the bar's top */
+#define SCREEN_MID    192                   /* (the HUD's own columns: 384 across) */
+int hud_guard_boxed(Cpu *c, uint32_t o, int up, int x0, int x1, int y0, int y1);
+void hud_guard_fill(Cpu *c, uint32_t o);
+int twox_hud_guard(Cpu *c, uint32_t o) {
+    if (!partners_shown() || (partner_of(o, 0) < 0 && partner_of(o, 1) < 0)) return 0;
+    int cut = twox_bars_cut(), fill = 0;
+    for (int s = 0; s < 2; s++) {
+        uint32_t m = o + HUD_SIDE[s].empty;
+        int lo, hi, top, half0 = s ? SCREEN_MID : -FAR, half1 = s ? FAR : SCREEN_MID;
+        frame_box(m, s, &lo, &hi, &top);
+        if (partner_of(o, s) < 0) { fill = hud_guard_boxed(c, o, 0, half0, half1, -FAR, FAR); continue; }
+        int bx0 = (int16_t)RH(m + E_X), bx1 = bx0 + BAR_FULL;                    /* the partner bar's columns */
+        int by0 = top + narrow_dy(cut), by1 = by0 + (int16_t)RH(m + E_HEIGHT) - cut;   /*   and rows */
+        if (cut) {
+            int y0 = top + FRAME_BELOW - cut, y1 = top + GUARD_TOP + 1;          /* (+ the partner frame's corner) */
+            int ym = y1 < by0 ? y1 : by0;
+            hud_guard_boxed(c, o, cut, lo, hi, y0, ym);
+            if (y1 > ym) { hud_guard_boxed(c, o, cut, lo, bx0, ym, y1); hud_guard_boxed(c, o, cut, bx1, hi, ym, y1); }
+        }
+        fill = hud_guard_boxed(c, o, 0, half0, half1, -FAR, by0);
+        hud_guard_boxed(c, o, 0, half0, half1, by1, FAR);
+        hud_guard_boxed(c, o, 0, half0, bx0, by0, by1);
+        hud_guard_boxed(c, o, 0, bx1, half1, by0, by1);
+    }
+    if (fill) hud_guard_fill(c, o);   /* the stun bar's fill, a rectangle: once, where the game puts it */
+    return 1;
+}
+
+/* object/hud.c part_bars, MULTI NARROW: the HUD's picture with both main bars' frames `cut` rows shorter;
+   0 if the two bars are not level, drawn as it is then */
+int twox_hud_picture(Cpu *c, uint32_t o, int cut) {
+    if (!hud_scratch && !(hud_scratch = rt_alloc_ext(6 * 0x40, 64, "2x partners' health bars"))) return 0;
+    int lo[2], hi[2], top[2];
+    for (int s = 0; s < 2; s++) frame_box(o + HUD_SIDE[s].empty, s, &lo[s], &hi[s], &top[s]);
+    if (top[0] != top[1] || hi[0] > lo[1]) return 0;
+    uint32_t pic = o + HUD_PICTURE;
+    int y0 = top[0] - FRAME_ABOVE, y1 = top[0] + FRAME_BELOW;
+    hud_element_boxed(c, pic, -FAR, FAR, -FAR, y0);                  /* all but the two frames, as it is */
+    hud_element_boxed(c, pic, -FAR, FAR, y1, FAR);
+    hud_element_boxed(c, pic, -FAR, lo[0], y0, y1);
+    hud_element_boxed(c, pic, hi[0], lo[1], y0, y1);
+    hud_element_boxed(c, pic, hi[1], FAR, y0, y1);
+    for (int s = 0; s < 2; s++) frame_cut(c, pic, lo[s], hi[s], top[s], 0, cut, -1);
+    return 1;
 }
 
 void twox_hud_partners(Cpu *c, uint32_t o) {
-    if (!twox_on() || !rt_separated_bars || (int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return;
+    if (!twox_on() || !rt_health_bars || (int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return;
     if (!hud_scratch && !(hud_scratch = rt_alloc_ext(6 * 0x40, 64, "2x partners' health bars"))) return;
     int halted = (int8_t)RB(GAME + 89) != 0 || (int8_t)RB(GAME + 145) != 0;
     int bright = !((int8_t)RB(BATTLE + 37) != 0 || halted);
     for (int s = 0; s < 2; s++) {
         uint32_t main = RW(o + (s ? 32 : 12));
-        int n = main == FIGHTER(0) ? 1 : main == FIGHTER(2) ? 3 : -1;
+        int n = partner_of(o, s);
         if (n < 0) continue;
         uint32_t p = FIGHTER(n);
         int in = n != 3 || RB(p + F_IN);
@@ -511,20 +604,24 @@ void twox_hud_partners(Cpu *c, uint32_t o) {
         if (hp < 0) hp = 0;
         if (hp > BAR_FULL) hp = BAR_FULL;
         int *red = &partner_red[s];
+        uint32_t main_fill = o + HUD_SIDE[s].fill;
+        int sliding_in = (int16_t)RH(main_fill + E_LENGTH) == 0 && (int16_t)RH(main + F_HEALTH) > 0;
+        if (sliding_in) *red = hp = 0;                      /* the main bar is only its empty part yet */
         if (!halted && (int16_t)RH(o + HUD_SIDE[s].step) == 0 && *red > hp) (*red)--;
         if (*red < hp) *red = hp;
         uint32_t m = o + HUD_SIDE[s].empty;
+        int cut = twox_bars_cut();
         /* the bar: the empty part (see-through, as the main's), the red part and the fill run from the inner end */
-        colour_rect(c, piece(1, m, m, s, 0, BAR_FULL), bright ? EMPTY_TOP : EMPTY_TOP_DIM, bright ? EMPTY_BOTTOM : EMPTY_BOTTOM_DIM);
-        if (*red > 0) hud_rect(c, piece(2, o + HUD_SIDE[s].red, m, s, BAR_FULL - *red, *red), 0xFF, -1);
+        hud_rect(c, piece(1, m, m, s, 0, BAR_FULL, cut), EMPTY_ALPHA, -1);
+        if (*red > 0) hud_rect(c, piece(2, o + HUD_SIDE[s].red, m, s, BAR_FULL - *red, *red, cut), 0xFF, -1);
         if (hp > 0) {
-            uint32_t fill = piece(3, o + HUD_SIDE[s].fill, m, s, BAR_FULL - hp, hp);
+            uint32_t fill = piece(3, o + HUD_SIDE[s].fill, m, s, BAR_FULL - hp, hp, cut);
             uint32_t colour = in && hp < 43 ? HUD_LOW : RH(HUD_COLOURS + 2u * (uint32_t)(int32_t)(int8_t)RB(o + HUD_SIDE[s].colour));
             slim_colour(fill, colour, bright, s);
             hud_rect(c, fill, 0xFF, s);
         }
-        /* the frame: the HUD's picture COPY_DY lower, only where the main bar's frame is */
-        boxed_copy(c, o + HUD_PICTURE, m, s);
+        /* the frame: the HUD's picture as far lower, only where the main bar's frame is */
+        { int lo, hi, top; frame_box(m, s, &lo, &hi, &top); frame_cut(c, o + HUD_PICTURE, lo, hi, top, narrow_dy(cut), cut, s); }
         uint32_t name = hud_scratch + 4 * 0x40u;            /* its name, directly under the first */
         memcpy(HOST(name), HOST(o + HUD_SIDE[s].name), 0x40);
         int ch = (int8_t)RB(p + F_CHARACTER);
@@ -544,7 +641,7 @@ void twox_hud_partners(Cpu *c, uint32_t o) {
 #define PORTRAIT_DX   12                    /* in from the main portrait, towards the middle */
 #define PORTRAITS     0x08A26D76u           /* the portrait picture by character: added to the side's base */
 void twox_hud_portrait(Cpu *c, uint32_t o, int s) {
-    if (!twox_on() || !rt_separated_bars || (int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return;
+    if (!twox_on() || !rt_health_bars || (int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return;
     if (!hud_scratch && !(hud_scratch = rt_alloc_ext(6 * 0x40, 64, "2x partners' health bars"))) return;
     uint32_t main = RW(o + (s ? 32 : 12));
     int n = main == FIGHTER(0) ? 1 : main == FIGHTER(2) ? 3 : -1;
@@ -950,8 +1047,11 @@ int twox_game_clear(Cpu *c, uint32_t a0, int after) {
 #define VS_PORTRAIT    0
 #define VS_STRIP       2                      /* the blue strip under the portraits */
 #define VS_NAME        3                      /* the name on it */
-#define VS_STRIPS_APART 8                     /* how far each strip of the enemy pair moves from fighter 2's place */
-#define VS_NAMES_APART 4                      /* and each name */
+#define O_X            16                     /* an object's column (s16.16: +18 the column) */
+#define O_Y            20                     /* an object's height (s16.16: +22 the row), */
+#define O_VY           100                    /*   its speed, */
+#define O_AY           108                    /*   its speed's change, */
+#define O_TARGET       114                    /*   the row it stops at (s16) */
 #define PICTURE_ANIMS  0x08A27A4Cu            /* u32 by choice, from +4: 8 bytes by character */
 #define VS_FOURTH_LINE 16
 #define VS_PAIR_APART  48
@@ -990,6 +1090,14 @@ static void queue_to_end(uint32_t count, uint32_t entries, uint32_t o) {
             return;
         }
 }
+/* piece o rises as `like` does (the players' pair's piece in the same place). Not where it stops (O_TARGET):
+   the VS screen brings its strips in one of two ways, up from below (O_TARGET a row) or in from the sides
+   (O_TARGET a column, the players' 0 and the enemies' 384), and the players' column given to the enemies'
+   strips put them on top of the players' own: the blue strips gone from the enemy side (0.297.2) */
+static void vs_follow(uint32_t o, uint32_t like) {
+    if (!like) return;
+    WW(o + O_Y, RW(like + O_Y)); WW(o + O_VY, RW(like + O_VY)); WW(o + O_AY, RW(like + O_AY));
+}
 static void to_front(uint32_t o) { queue_to_end(LAYER_COUNT, LAYER_SPRITES, o); queue_to_end(LAYER_COUNT_H, LAYER_SPRITES_H, o); }
 static void vs_fourth(Cpu *c) {
     uint32_t f2 = FIGHTER(2), f3 = FIGHTER(3);
@@ -1015,29 +1123,50 @@ static void vs_fourth(Cpu *c) {
     uint32_t b = vs_piece(VS_PORTRAIT, f3);                         /* kept beside fighter 2's as the game moves it */
     if (b) { WH(b + 18, (uint32_t)(uint16_t)((int16_t)RH(a + 18) - VS_PAIR_APART)); WH(b + 22, RH(a + 22)); }
     /* its name strip: copies of fighter 2's blue strip (type 2) and name (type 3), once the game has set them
-       up, the two strips moved apart as the players' pair has them (fighter 2's up, fighter 3's down). The
-       game moves its pieces itself (the strips slide in), so each frame the offset given last frame is taken
-       back before this frame's is added. The name copy draws its own fighter's name; its palette row (+13,
-       which the game sets on fighter 2's as it goes) follows fighter 2's. The copies take free pieces below
-       the portraits in the list, so they are moved to the end of the layer's queue, in front of them. */
-    static int8_t offset[2][2];
+       up. The enemy pair's strips and names go exactly where the players' pair has theirs: fighter 2's follow
+       fighter 0's, fighter 3's fighter 1's. Each frame the piece takes its partner piece's height, the speed
+       it rises at and the height it stops at (O_Y, O_VY, O_AY, O_TARGET), so the two rise and stop together
+       and the game's own arrival (object_move_y_to_target, which sets y to the target) lands on the same row.
+       (Before 0.297.2 an offset was added and taken back each frame, which drifted when the game set y
+       itself: names too low, a strip off the screen on a rematch.) The name copy draws its own fighter's
+       name; its palette row (+13, which the game sets on fighter 2's as it goes) follows fighter 2's. The
+       copies take free pieces below the portraits in the list, so twox_draw_layer moves them to the end of
+       the layer's queue, in front of them. */
     for (int t = VS_STRIP; t <= VS_NAME; t++) {
-        int k = t - VS_STRIP;
         uint32_t s2 = vs_piece(t, f2), s3 = vs_piece(t, f3);
-        if (!s2 || !RB(s2 + 5)) { offset[k][0] = offset[k][1] = 0; continue; }
+        if (!s2 || !RB(s2 + 5)) continue;
         if (!s3 && (s3 = vs_free_piece())) {
             memcpy(HOST(s3), HOST(s2), 0xC0);
             WW(s3 + 92, f3);
             WB(LIST1_FREE, (uint32_t)(uint8_t)((int8_t)RB(LIST1_FREE) - 1));
-            offset[k][1] = offset[k][0];
         }
-        int apart = t == VS_STRIP ? VS_STRIPS_APART : VS_NAMES_APART;
-        WH(s2 + 22, (uint32_t)((int16_t)RH(s2 + 22) - offset[k][0] + apart)); offset[k][0] = (int8_t)apart;
+        uint32_t like0 = vs_piece(t, FIGHTER(0)), like1 = vs_piece(t, FIGHTER(1));
+        vs_follow(s2, like0);
         if (!s3) continue;
-        WH(s3 + 22, (uint32_t)((int16_t)RH(s3 + 22) - offset[k][1] - apart)); offset[k][1] = (int8_t)-apart;
+        vs_follow(s3, like1);
+        /* where they stop. Rising (the players' two pieces stop on different rows): on the players' rows, as
+           they rise with them. Sliding in (the players' two stop at the same column): fighter 2's at its own
+           column, and the copy, made a frame later, beside it all the way */
+        if (like0 && like1 && RH(like0 + O_TARGET) != RH(like1 + O_TARGET)) {
+            WH(s2 + O_TARGET, RH(like0 + O_TARGET)); WH(s3 + O_TARGET, RH(like1 + O_TARGET));
+        } else { WH(s3 + O_TARGET, RH(s2 + O_TARGET)); WW(s3 + O_X, RW(s2 + O_X)); }
         WB(s3 + 13, RB(s2 + 13));
-        to_front(s3);
     }
+}
+/* frame.c's layer drawing (game_draw_layer), before layer 0's queue is drawn: every VS strip, then every name,
+   moved to the queue's end, in front of the portraits. The queue follows the list's order, and which slots the
+   portraits and strips get depends on when each is made (the loading's timing, and the fourth portrait, which
+   takes the highest free slot): on Dan's PC both enemy strips at times went behind the portraits (7 Dec). */
+int twox_draw_layer(Cpu *c, uint32_t layer, int after) {
+    (void)c;
+    if (after || layer != 0 || !twox_on() || !vs_made) return 0;
+    for (int t = VS_STRIP; t <= VS_NAME; t++)                      /* every fighter's strips, then the names */
+        for (uint32_t i = 0; i < LIST1_SIZE; i++) {
+            uint32_t o = LIST1 + 0xC0u * i;
+            if (RB(o) && RB(o + 2) == VS_KIND && RB(o + 3) == (uint32_t)t) to_front(o);
+        }
+
+    return 0;
 }
 
 /* selectscreen.c's text pass, every frame while EXTRA_MODES is on */

@@ -455,7 +455,7 @@ Either way:
 |---|---|---|
 | Wrapped functions (`SFA_FUNC_WRAPPED`) | the function with its extension around it | the function alone |
 | Saves | `a3mx.dat` / `a3mx.cfg`, auto-save on, save messages silent; everything unlocked while playing (`cheats_unlocks`, EX. SETTING page 1; never written into the save) | the game's own, on the emulated memory stick (`<save dir>/ms0/PSP/SAVEDATA/`), with its own messages and questions; nothing unlocked |
-| OPTION MODE | EX. SETTING (EX. GAME, EX. MODES and EX. DISPLAY: the extensions switched in the game, PRIORITY / VIRTUAL PSPS, EXTRA MODES and 2X's SEPARATED BARS; with `cheats_unlocks` also EX. UNLOCKS, EX. FIGHTERS and EX. EXP), PLAYER CONFIG P4, L2 / R2, IMPORT / EXPORT, WIDE NATIVE, VSYNC | the game's five buttons, two screen sizes, no VSYNC row (vsync ON) |
+| OPTION MODE | EX. SETTING (EX. GAME, EX. MODES and EX. DISPLAY: the extensions switched in the game, PRIORITY / VIRTUAL PSPS, EXTRA MODES and 2X's HEALTH BARS; with `cheats_unlocks` also EX. UNLOCKS, EX. FIGHTERS and EX. EXP), PLAYER CONFIG P4, L2 / R2, IMPORT / EXPORT, WIDE NATIVE, VSYNC | the game's five buttons, two screen sizes, no VSYNC row (vsync ON) |
 | Pads | up to four; join-in, JOIN / WAIT, pad icons | player 1's pad only, as on a PSP; no L2 / R2 |
 | Network modes | played on one PC with virtual players (EX. SETTING > VIRTUAL PSPS; OFF: NETWORK greyed out on the MODE MENU) | as a PSP's ad-hoc wireless: only other instances linked with `--net-hub` / `--net-join` answer |
 | F2, or SELECT + START on player 1's pad | `quit_key` (Mode Menu Shortcut, EX. GAME): back to the MODE MENU | nothing |

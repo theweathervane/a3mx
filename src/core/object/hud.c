@@ -38,6 +38,8 @@ extern int sprite_grid_box_on;                     /* sprite_grid.c */
 extern int32_t sprite_grid_box[4];
 void twox_hud_partners(Cpu *c, gaddr hud);           /* extensions/twox.c: 2X DRAMATIC BATTLE's partners' bars */
 void twox_hud_portrait(Cpu *c, gaddr hud, int side); /* extensions/twox.c: and their portraits */
+int twox_bars_cut(void);                            /* extensions/twox.c: MULTI NARROW, rows taken out of each bar */
+int twox_hud_picture(Cpu *c, gaddr hud, int cut);   /*   and the HUD's picture drawn with its bars' frames that much shorter */
 
 #include "../guest_mem.h"
 static inline float     F(gaddr a) { float f; memcpy(&f, guest_ptr(a), 4); return f; }
@@ -164,18 +166,27 @@ static void draw_rect(Cpu *c, gaddr e, uint32_t alpha) {
     CALL3(f_089E1618, RECT_LIST, 4, alpha == 0xFF ? 0x20 : 0x60);
 }
 
-/* 0x0880DC08: the health bars */
+/* a bar's part drawn `cut` rows shorter (2X's MULTI NARROW; 0 as the game draws it) */
+static void bar_rect(Cpu *c, gaddr e, uint32_t alpha, int cut) {
+    uint16_t h = *H(e + E_HEIGHT);
+    *H(e + E_HEIGHT) = (uint16_t)(h - cut);
+    draw_rect(c, e, alpha);
+    *H(e + E_HEIGHT) = h;
+}
+
+/* 0x0880DC08: the health bars (in 2X's MULTI NARROW each bar and its frame `cut` rows thinner) */
 static void part_bars(Cpu *c, gaddr o) {
+    int cut = twox_bars_cut();
     draw_element(c, o + 0x234);
     twox_hud_portrait(c, o, 0);
     int solid = hud_health_solid();
-    draw_rect(c, o + 0x274, 0x80); draw_rect(c, o + 0x1F4, 0xFF);
-    solid_from = solid ? 1 : -1; draw_rect(c, o + 0x1B4, 0xFF); solid_from = -1;
+    bar_rect(c, o + 0x274, 0x80, cut); bar_rect(c, o + 0x1F4, 0xFF, cut);
+    solid_from = solid ? 1 : -1; bar_rect(c, o + 0x1B4, 0xFF, cut); solid_from = -1;
     draw_element(c, o + 0x8B4);
     twox_hud_portrait(c, o, 1);
-    draw_rect(c, o + 0x874, 0x80); draw_rect(c, o + 0x834, 0xFF);
-    solid_from = solid ? 0 : -1; draw_rect(c, o + 0x7F4, 0xFF); solid_from = -1;
-    draw_element(c, o + 0x34);
+    bar_rect(c, o + 0x874, 0x80, cut); bar_rect(c, o + 0x834, 0xFF, cut);
+    solid_from = solid ? 0 : -1; bar_rect(c, o + 0x7F4, 0xFF, cut); solid_from = -1;
+    if (!cut || !twox_hud_picture(c, o, cut)) draw_element(c, o + 0x34);
 }
 
 /* for extensions/twox.c's partners' bars: an element drawn as these are, a picture or a shaded rectangle
@@ -226,7 +237,8 @@ static void place_bar(gaddr bar, gaddr mark, uint16_t picture) {
     *H(bar + E_X) = *H(mark + E_X); *H(bar + E_Y) = *H(mark + E_Y);
     *B(bar + E_LIST) = *B(mark + E_LIST); *H(bar + E_PICTURE) = picture;
 }
-static void part_guard(Cpu *c, gaddr o) {
+/* the marks; 1 if the stun bar's fill follows */
+static int guard_marks(Cpu *c, gaddr o) {
     int any = 0, off1 = hud_guard_off(0) || anthology_guard_off(0), off2 = hud_guard_off(1) || anthology_guard_off(1);
     int g1 = S16(BATTLE + 56) == 0 && can_guard(FIGHTER_1);
     int g2 = S16(BATTLE + 56) == 0 && can_guard(FIGHTER_2);
@@ -238,9 +250,12 @@ static void part_guard(Cpu *c, gaddr o) {
     if (g2 && !off2) { draw_element(c, o + 0xD34); draw_element(c, o + 0xCF4); draw_element(c, o + 0xC74); draw_element(c, o + 0xD74); }
     else draw_element(c, o + 0xCB4);
     if (g2) any = 1;
-    if ((int8_t)*B(FIGHTER_1 + 313) != 0 && (int8_t)*B(FIGHTER_2 + 313) != 0) return;
-    if ((*W(FIGHTER_1 + 792) & GUARD_STATES) && (*W(FIGHTER_2 + 792) & GUARD_STATES)) return;
-    if (any) draw_rect(c, o + 0xF4, 0xFF);
+    if ((int8_t)*B(FIGHTER_1 + 313) != 0 && (int8_t)*B(FIGHTER_2 + 313) != 0) return 0;
+    if ((*W(FIGHTER_1 + 792) & GUARD_STATES) && (*W(FIGHTER_2 + 792) & GUARD_STATES)) return 0;
+    return any;
+}
+static void part_guard(Cpu *c, gaddr o) {
+    if (guard_marks(c, o)) draw_rect(c, o + 0xF4, 0xFF);
 }
 
 /* 0x0880DF98, 0x0880DFC8: elements drawn as they are */
@@ -255,6 +270,28 @@ SFA_FUNC(08810B74, hud_draw_rect)    { draw_rect(c, ARG(0), ARG(1)); }
 SFA_FUNC(0880DC08, hud_bars)         { part_bars(c, ARG(0)); }
 /* (wrapped by extensions/anthology_select.c: an S-ISM's side is drawn as Hyper's gauge) */
 SFA_FUNC_WRAPPED(0880DC88, hud_bottom, anthology_hud_bottom) { c->r[29] -= 0x40; part_bottom(c, ARG(0)); c->r[29] += 0x40; }
-SFA_FUNC(0880DE2C, hud_guard)        { gaddr o = ARG(0); part_guard(c, o); twox_hud_partners(c, o); }
+/* the guard marks moved `cut` rows up (a picture's y runs down) */
+static void guard_up(gaddr o, int cut) {
+    static const uint16_t pictures[] = { 0x634, 0x674, 0x6B4, 0x6F4, 0x734, 0xC74, 0xCB4, 0xCF4, 0xD34, 0xD74 };
+    for (unsigned i = 0; i < sizeof pictures / sizeof pictures[0]; i++) *H(o + pictures[i] + E_Y) = (uint16_t)(S16(o + pictures[i] + E_Y) - cut);
+}
+/* for extensions/twox.c: the guard marks `up` rows higher, drawn only inside game x x0 - x1 and rows y0 - y1
+   (the box clips pictures, not rectangles: the stun bar's fill is hud_guard_fill, once; 1 if it follows) */
+int hud_guard_boxed(Cpu *c, gaddr o, int up, int x0, int x1, int y0, int y1) {
+    float sx = F(SCALE_X), sy = F(SCALE_Y), ox = F(OFFSET_X), oy = F(OFFSET_Y);
+    sprite_grid_box[0] = (int32_t)((float)x0 * sx + ox); sprite_grid_box[1] = (int32_t)((float)x1 * sx + ox);
+    sprite_grid_box[2] = (int32_t)((float)y0 * sy + oy); sprite_grid_box[3] = (int32_t)((float)y1 * sy + oy);
+    sprite_grid_box_on = 1;
+    guard_up(o, up); int fill = guard_marks(c, o); guard_up(o, -up);
+    sprite_grid_box_on = 0;
+    return fill;
+}
+void hud_guard_fill(Cpu *c, gaddr o) { draw_rect(c, o + 0xF4, 0xFF); }
+int twox_hud_guard(Cpu *c, gaddr hud);              /* extensions/twox.c: the guard graphics kept out of the partners' bars */
+SFA_FUNC(0880DE2C, hud_guard) {
+    gaddr o = ARG(0);
+    if (!twox_hud_guard(c, o)) part_guard(c, o);
+    twox_hud_partners(c, o);
+}
 SFA_FUNC(0880DF98, hud_two)          { part_two(c, ARG(0)); }
 SFA_FUNC(0880DFC8, hud_ten)          { part_ten(c, ARG(0)); }

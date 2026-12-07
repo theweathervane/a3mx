@@ -22,7 +22,7 @@
    (side 2), +0x834 (its red part), shades of the frames at +0x274 / +0x874. */
 
 int twox_on(void);   /* extensions/twox.c: a 2X DRAMATIC BATTLE fight */
-int twox_bars_separated(void);   /* extensions/twox.c: EX. MODES > SEPARATED BARS */
+int twox_bars_separated(void);   /* extensions/twox.c: EX. MODES > HEALTH BARS, MULTI or MULTI NARROW */
 
 static int32_t set16(gaddr a, int32_t v) { *H(a) = (uint16_t)v; return S16(a); }
 
@@ -95,7 +95,7 @@ SFA_FUNC(0888F0EC, hud_health_bars) {
             gaddr ps = players, es = enemy;
             uint8_t pp = mark, ep = 0x48;
             if (!twox_bars_separated()) {
-                /* SEPARATED BARS off: each side's bar shows one of its pair, as DRAMATIC BATTLE's pair side
+                /* HEALTH BARS NORMAL: each side's bar shows one of its pair, as DRAMATIC BATTLE's pair side
                    does (order 1 / 2 above: the fighter the other side faces, its +92): the players' bar the
                    one fighter 2 faces, the enemy's the one that fighter faces; a fighter of the pair other
                    than the first keeps its own palette (+13). The red part starts at the health shown when

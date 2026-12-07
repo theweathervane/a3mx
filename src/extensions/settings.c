@@ -34,7 +34,8 @@ int rt_hud_edges = 1;                         /* [screen setting] hud_messages: 
 int rt_frame_timing = 2;                     /* [screen setting] frame_timing: 2 AUTO (pacing.c picks), 1 SMOOTH (60.00 Hz), 0 ORIGINAL (59.94 Hz); AUTO when missing */
 int rt_original_tiles = 1;                    /* [ex setting] original_tiles: EX. DISPLAY's ORIGINAL TILES (ON: the game's menu tiles; OFF: ours, tiles.c, in the language) */
 int rt_health_gradient = 1;                   /* [ex setting] health_gradient: EX. DISPLAY's HEALTH GRADIENT (ON: the PSP's shading; OFF: solid, hud_health_solid) */
-int rt_separated_bars = 0;                    /* [ex setting] separated_bars: EX. MODES's SEPARATED BARS (2X DRAMATIC BATTLE, twox.c: ON a bar for each fighter; OFF one a side, switching as DRAMATIC BATTLE's) */
+int rt_health_bars = 0;                       /* [ex setting] health_bars: EX. MODES's HEALTH BARS (2X DRAMATIC BATTLE, twox.c): 0 NORMAL, one a side, switching as DRAMATIC BATTLE's; 1 MULTI, a bar for each fighter; 2 MULTI NARROW, the same, thinner (Dan, 7 Dec; separated_bars OFF / ON before 0.297.2) */
+extern const char *const health_bars_names[];   /* exsetting.c: NORMAL, MULTI, MULTI NARROW */
 int rt_join_in[4] = { 0, 0, 0, 0 }, rt_virtual_psps = 1;   /* EX. SETTING: 1P - 4P PRIORITY (4P: 2X DRAMATIC BATTLE's fourth fighter), PLAYER (1) or COM (0): docs/PLAYERS.md */
 extern int rt_hawk_walkback;              /* anthology.c: EX. SETTING > T.HAWK WALKBACK */
 extern int rt_alpha_select, rt_sism_select, rt_sism_presentation, rt_alpha_presentation;   /* anthology_select.c: ALPHA SELECT, S-ISM SELECT, S-ISM / ALPHA PRESENTATION */
@@ -240,7 +241,8 @@ void settings_load(void) {
             if (!strcmp(key, "sism_presentation")) { rt_sism_presentation = is_on(val); continue; }
             if (!strcmp(key, "alpha_presentation")) { rt_alpha_presentation = is_on(val); continue; }
             if (!strcmp(key, "health_gradient")) { rt_health_gradient = is_on(val); continue; }
-            if (!strcmp(key, "separated_bars")) { rt_separated_bars = is_on(val); continue; }
+            if (!strcmp(key, "health_bars")) { int v = lookup(val, health_bars_names, 3); rt_health_bars = v >= 0 ? v : 0; continue; }
+            if (!strcmp(key, "separated_bars")) { rt_health_bars = is_on(val); continue; }   /* (before 0.297.2: OFF / ON, now NORMAL / MULTI) */
             if (!strcmp(key, "original_tiles")) { rt_original_tiles = is_on(val); continue; }
             { int done_feat = 0;                          /* EX. GAME / EX. DISPLAY: the extensions (ext_features.h) */
               for (int k = 0; k < FEAT_COUNT; k++) if (FEATURES[k].key && !strcmp(key, FEATURES[k].key)) { rt_feature_setting[k] = is_on(val); done_feat = 1; }
@@ -353,7 +355,7 @@ static void cfg_body(FILE *f) {
     { char l[48]; snprintf(l, sizeof l, "virtual_psps=%s", off_on[!!rt_virtual_psps]); fprintf(f, "%-24s # ON: NETWORK finds pads 2 and 3 (or the computer) as other PSPs, on this PC; OFF: no other PSPs\n", l); }
     { char l[48]; snprintf(l, sizeof l, "original_tiles=%s", off_on[!!rt_original_tiles]); fprintf(f, "%-24s # EX. DISPLAY: Original tiles. ON: the game's MODE MENU, NETWORK and SURVIVAL tiles; OFF: ours, a gradient with the names in the language\n", l); }
     { char l[48]; snprintf(l, sizeof l, "health_gradient=%s", off_on[!!rt_health_gradient]); fprintf(f, "%-24s # EX. DISPLAY: Health gradient. ON: the PSP's green-to-yellow health bars; OFF: solid yellow, as the arcade\n", l); }
-    { char l[48]; snprintf(l, sizeof l, "separated_bars=%s", off_on[!!rt_separated_bars]); fprintf(f, "%-24s # EX. MODES: Separated bars. ON: 2X DRAMATIC BATTLE shows every fighter's health bar; OFF: one a side, switching between the pair as DRAMATIC BATTLE's\n", l); }
+    { char l[48]; snprintf(l, sizeof l, "health_bars=%s", health_bars_names[rt_health_bars >= 0 && rt_health_bars <= 2 ? rt_health_bars : 0]); fprintf(f, "%-24s # EX. MODES: Health bars. NORMAL: 2X DRAMATIC BATTLE shows one a side, switching between the pair as DRAMATIC BATTLE's; MULTI: every fighter's health bar; MULTI NARROW: the same, thinner\n", l); }
     { extern char rt_language[32];              /* translations.c: written only once a language is chosen */
       if (rt_language[0]) { char l[48]; snprintf(l, sizeof l, "language=%s", rt_language); fprintf(f, "%-24s # the game's text from assets/translations/<language>.txt (docs/TRANSLATIONS.md); ENGLISH: the game's own\n", l); } }
     for (int k = 0; k < FEAT_COUNT; k++) if (FEATURES[k].key) {   /* EX. GAME / EX. DISPLAY */

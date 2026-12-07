@@ -254,8 +254,8 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
  * "EX. SETTING" (0.165.0):
  *   EX. GAME      BOOT TO MODE MENU (from the next start), MODE MENU SHORTCUT, SHARED ENTRY POOL, 1P - 4P
  *                 PRIORITY and VIRTUAL PSPS
- *   EX. MODES     EXTRA MODES (the EX. MODE MENU: exmodemenu.c; off by default, 0.276.0) and SEPARATED BARS
- *                 (2X DRAMATIC BATTLE's health bars, twox.c; off by default)
+ *   EX. MODES     EXTRA MODES (the EX. MODE MENU: exmodemenu.c; off by default, 0.276.0) and HEALTH BARS (NORMAL, MULTI, MULTI NARROW)
+ *                 (2X DRAMATIC BATTLE's health bars, twox.c; NORMAL by default)
  *   EX. DISPLAY   LANGUAGE, ORIGINAL TILES, MODE MENU ICONS, ISM PRESENTATION, WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), STAGE EXTENSIONS, HEALTH GRADIENT (a
  *                 setting, not an extension: rt_health_gradient, object/hud.c's hud_health_solid)
  *                 LANGUAGE (0.242.0): ENGLISH and each assets/translations/ file, translations.c; greyed without one)
@@ -379,11 +379,12 @@ static const Row page_game[] = {
     R_DEFAULT_ROW("BOOT OFF - COM - REST ON."), R_EXIT_ROW,
 };
 /* EX. MODES (Dan, 6 Dec): the extra modes and how they play */
-extern int rt_separated_bars;       /* settings.c; twox.c, hud/health_bars.c */
+extern int rt_health_bars;          /* settings.c; twox.c, hud/health_bars.c */
+const char *const health_bars_names[] = { "NORMAL", "MULTI", "MULTI NARROW", NULL };   /* (also a3mx.cfg's health_bars=, settings.c) */
 static const Row page_modes[] = {
     FEAT_ROW("EXTRA MODES", FEAT_EXTRA_MODES, "LEFT / RIGHT PAST THE TILES -", "THE EX. MODE MENU'S NEW MODES."),
-    { "SEPARATED BARS", &rt_separated_bars, v_off_on, { "ON - A BAR FOR EACH 2X FIGHTER.", "OFF - ONE A SIDE, AS DRAMATIC." }, 0 },
-    R_DEFAULT_ROW("ALL OFF."), R_EXIT_ROW,
+    { "HEALTH BARS", &rt_health_bars, health_bars_names, { "2X - NORMAL ONE A SIDE. MULTI A", "BAR EACH. NARROW - THINNER ONES." }, 0 },
+    R_DEFAULT_ROW("OFF, HEALTH BARS NORMAL."), R_EXIT_ROW,
 };
 static const Row page_anthology[] = {
     { "ANTHOLOGY DATA", &anthology_data, v_found, { "THE ANTHOLOGY DISC IMPORTED BY", "THE LAUNCHER. NOT FOUND - GREY." }, 2 },
@@ -439,7 +440,7 @@ static void page_defaults(int pg) {
     else if (pg == PG_FIGHTERS34) cheats_unlocks_default_fighters(2, 2);
     else if (pg == PG_ENTRIES) cheats_unlocks_default_entries();
     else if (pg == PG_ANTHOLOGY) { page_features_default(pg); rt_hawk_walkback = rt_alpha_select = rt_sism_select = rt_sism_presentation = 0; rt_alpha_presentation = 1; }
-    else if (pg == PG_MODES) { page_features_default(pg); rt_separated_bars = 0; }
+    else if (pg == PG_MODES) { page_features_default(pg); rt_health_bars = 0; }
     else if (pg == PG_DISPLAY) { page_features_default(pg); rt_health_gradient = 1; rt_original_tiles = 1; }
     else { page_features_default(pg); rt_join_in[0] = rt_join_in[1] = rt_join_in[2] = rt_join_in[3] = 0; rt_virtual_psps = 1; }
 }
