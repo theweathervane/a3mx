@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.299.1
+### For players
+- **The launcher's Run keeps the asset pack up to date by itself.** Before the game starts, any archive you've edited in `assets/` since the last pack is built into it (a few seconds; nothing to do when nothing changed), so the game always loads from the pack. The Repack button is still there to do it by hand.
+- **The Repack button shows with the player build too.** It was missing when the game the Run button starts (the player build, by default) had no `a3mx-pack` beside it; the launcher now also looks in the other build folders.
+
+### Technical
+- tools/build.py pack_assets: after every build (so also `--run`, which the launcher uses), `<build>/a3mx-pack` for assets/<region> into work/assets-<region>.pack; incremental; a failure is only a note (the game then builds from the folders).
+- src/launcher/launcher.cpp pack_exe: beside run_exe, else build/, build-player/, build-debug/, build-headless/. Pack line and Repack tooltip say Run updates it (Italian too).
+
 ## 0.299.0
 ### For players
 - **Faster loading after a restart: the asset pack.** Every archive in `assets/` is now built ahead of time into one file, `work/assets-us.pack` (about 150 MB), so the game opens one file instead of the 6,000 small files in `assets/`. The first fight or stage after a reboot (or a virus scanner update) no longer waits on hundreds of file opens, and the 20 - 27 s of background file opening at start-up (0.179.1) is gone when the pack is there.

@@ -61,9 +61,10 @@ built ahead of time into one file, `work/assets-<region>.pack` (about 150 MB), s
 and reads each archive with one read.
 
 - **Made by `a3mx-pack`** (`tools/a3mx_pack.c`), with the game's own builder (`asset_pac_build`) and check
-  (`asset_pac_check`), so each image is byte for byte what the game would build from the folder. The build
-  makes it after the game (a Ninja step whose depfile lists every file it was made from: it runs only when
-  one changes); the launcher's **Repack** button (beside the "In work/" line) makes it at any time. An
+  (`asset_pac_check`), so each image is byte for byte what the game would build from the folder. Every build
+  makes it after the game (a Ninja step whose depfile lists every file it was made from, and `tools/build.py`
+  after any build, so the launcher's Run, which goes through `build.py --run`, brings it up to date before the
+  game starts: 0.299.1); the launcher's **Repack** button (under the "In work/" line) makes it at any time. An
   archive whose files are all unchanged keeps its image from the old pack, so after one edit only that
   archive is built again (seconds).
 - **Kept with each image:** every file its build read or looked for (path, size, modified time; also the

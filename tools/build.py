@@ -429,6 +429,23 @@ def dxc_beside(out):
         if os.path.isfile(os.path.join(TOOLS, 'dxc', f)): shutil.copyfile(os.path.join(TOOLS, 'dxc', f), os.path.join(lic, f))
 
 
+def pack_assets(out, work, env):
+    """The asset pack (docs/ASSET_LOADING.md, "The pack"), after every build: every archive from assets/ in one
+    file, so the game opens one file instead of thousands. Only archives edited since the last pack are built
+    again (a few seconds when nothing changed). Not fatal: without a pack the game builds each archive from
+    its folder, only slower."""
+    exe = os.path.join(out, 'a3mx-pack.exe' if WINDOWS else 'a3mx-pack')
+    region = 'us'
+    try: region = json.load(open(os.path.join(work, 'disc.json'))).get('region', 'us')
+    except (OSError, ValueError): pass
+    assets = os.path.join(ROOT, 'assets', region)
+    disc = os.path.join(work, 'iso', 'PSP_GAME', 'USRDIR', 'usa', 'data')
+    if not (os.path.exists(exe) and os.path.exists(os.path.join(assets, 'index.json')) and os.path.isdir(disc)): return
+    step('Asset pack (work/assets-%s.pack)' % region)
+    r = subprocess.run([exe, '--assets', assets, '--disc', disc, '--out', os.path.join(work, 'assets-%s.pack' % region)], env=env)
+    if r.returncode: say('Note: the asset pack was not made (exit %d): the game builds each archive from its folder instead.' % r.returncode)
+
+
 def main():
     ap = argparse.ArgumentParser(description='Build A3MX from your disc.')
     ap.add_argument('--preset', default='release', choices=['release', 'player', 'debug', 'watch', 'headless'])
@@ -498,6 +515,7 @@ def main():
 
     exe = os.path.join(ROOT, out, 'a3mx.exe' if WINDOWS else 'a3mx')
     if WINDOWS: dxc_beside(os.path.join(ROOT, out))
+    pack_assets(os.path.join(ROOT, out), work, env)
     if a.test:
         step('Tests')
         run([ctest, '--test-dir', os.path.join(ROOT, out), '--output-on-failure'], env)

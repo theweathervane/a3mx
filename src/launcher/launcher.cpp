@@ -638,19 +638,27 @@ struct App {
         work_line = "In work/: " + json_string(j, "title") + " (" + json_string(j, "serial") + " v" + json_string(j, "version") + "), from " + json_string(j, "iso");
         SDL_PathInfo info;
         if (SDL_GetPathInfo(pack_path().c_str(), &info) && info.type == SDL_PATHTYPE_FILE)
-            pack_line = "Asset pack: " + std::to_string((info.size + (1 << 19)) >> 20) + " MB. Archives edited since it was made are read from their folders until you repack.";
-        else pack_line = "No asset pack yet: each archive is built from its folder in assets/ (slower the first time after a restart).";
+            pack_line = "Asset pack: " + std::to_string((info.size + (1 << 19)) >> 20) + " MB, brought up to date by Run before the game starts.";
+        else pack_line = "No asset pack yet: Run makes one before the game starts (until then each archive is built from its folder in assets/).";
     }
     /* ---- the asset pack (docs/ASSET_LOADING.md, "The pack"): made by a3mx-pack, beside the game the Run button starts */
     std::string pack_path() const { return join(work_dir(), "assets-" + (work_region.empty() ? std::string("us") : work_region) + ".pack"); }
+    /* beside the game the Run button starts, else in any build folder that has one (0.299.1) */
     std::string pack_exe() const {
+#ifdef _WIN32
+        const char *name = "a3mx-pack.exe";
+#else
+        const char *name = "a3mx-pack";
+#endif
         std::string g = run_exe();
         size_t s = g.find_last_of("/\\");
-#ifdef _WIN32
-        return join(s == std::string::npos ? std::string(".") : g.substr(0, s), "a3mx-pack.exe");
-#else
-        return join(s == std::string::npos ? std::string(".") : g.substr(0, s), "a3mx-pack");
-#endif
+        std::string p = join(s == std::string::npos ? std::string(".") : g.substr(0, s), name);
+        if (is_file(p) || root.empty()) return p;
+        for (const char *dir : { "build", "build-player", "build-debug", "build-headless" }) {
+            std::string q = join(join(root, dir), name);
+            if (is_file(q)) return q;
+        }
+        return p;
     }
     void repack() {
         if (child.busy() || root.empty() || !is_file(pack_exe())) return;
@@ -1570,7 +1578,7 @@ struct App {
                 ImGui::BeginDisabled(child.busy());
                 if (ImGui::SmallButton(tr("Repack"))) repack();
                 ImGui::EndDisabled();
-                ImGui::SetItemTooltip(tr("Builds every archive in assets/ into one file in work/, so the game opens one file instead of thousands. Run it after editing assets/ (the game reads edited archives from their folders until then)."));
+                ImGui::SetItemTooltip(tr("Builds every archive in assets/ into one file in work/, so the game opens one file instead of thousands. Run does this by itself before the game starts; only the archives edited since are built again."));
             }
         }
         ImGui::PopTextWrapPos();
