@@ -590,7 +590,19 @@ static int gpu_init(const GeBackendInit *in) {
     SDL_GPUShaderFormat want = SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_MSL | (GPU_SHADERS_SPIRV ? SDL_GPU_SHADERFORMAT_SPIRV : 0);
     const char *drv = in->gpu_driver;
     if (drv && !strcmp(drv, "vulkan") && !GPU_SHADERS_SPIRV) { rt_warn("SDL GPU: this build has no Vulkan shaders (tools/gpu_shaders.py without a SPIR-V compiler)"); return 0; }
-    dev = SDL_CreateGPUDevice(want, false, drv);
+    {   /* the GPU the window's monitor is plugged into, on a laptop with two (gpu_adapter.c, 0.297.1) */
+        int gpu_adapter_prefer_low_power(void *hwnd); const char *gpu_adapter_why(void);
+        void *hwnd = SDL_GetPointerProperty(SDL_GetWindowProperties(win), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+        SDL_PropertiesID cp = SDL_CreateProperties();
+        SDL_SetBooleanProperty(cp, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_DXIL_BOOLEAN, (want & SDL_GPU_SHADERFORMAT_DXIL) != 0);
+        SDL_SetBooleanProperty(cp, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_MSL_BOOLEAN, (want & SDL_GPU_SHADERFORMAT_MSL) != 0);
+        SDL_SetBooleanProperty(cp, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_SPIRV_BOOLEAN, (want & SDL_GPU_SHADERFORMAT_SPIRV) != 0);
+        SDL_SetBooleanProperty(cp, SDL_PROP_GPU_DEVICE_CREATE_PREFERLOWPOWER_BOOLEAN, gpu_adapter_prefer_low_power(hwnd) != 0);
+        if (drv) SDL_SetStringProperty(cp, SDL_PROP_GPU_DEVICE_CREATE_NAME_STRING, drv);
+        dev = SDL_CreateGPUDeviceWithProperties(cp);
+        SDL_DestroyProperties(cp);
+        rt_log("SDL GPU: rendering on %s", gpu_adapter_why());
+    }
     if (!dev) { rt_warn("SDL GPU: no %s device: %s", drv ? drv : "GPU", SDL_GetError()); return 0; }
     if (!SDL_ClaimWindowForGPUDevice(dev, win)) { rt_warn("SDL GPU: the window: %s", SDL_GetError()); SDL_DestroyGPUDevice(dev); dev = NULL; return 0; }
     SDL_GPUShaderFormat have = SDL_GetGPUShaderFormats(dev);

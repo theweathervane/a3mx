@@ -30,6 +30,9 @@
  *   --renderer opengl|soft   the GPU renderer (the default) or the software one. vulkan, d3d12 and metal are
  *                        accepted but not written yet: OpenGL is used and the log says so
  *   --renderer none|lazy  draw nothing / only the frames being dumped (tests)
+ *   --gpu auto|fast|saving  vulkan / d3d12 on a laptop with two GPUs: auto (default) renders on the one the
+ *                        window's monitor is plugged into; fast the high-performance one, saving the other
+ *                        (A3MX_GPU in the environment does the same; gpu_adapter.c)
  *   --log FILE   write the log there instead of work/a3mx.log
  *   --log-level off|error|warn|info|debug|verbose   how much to log (default info; verbose = --trace)
  *   --frame-timing auto|smooth|original   overrides SCREEN SETTING > FRAME TIMING for this run (pacing.c)
@@ -856,6 +859,11 @@ int main(int argc, char **argv) {
             if (!strcmp(r, "lazy")) { lazy_draw = 1; ge_no_draw = 1; }
         }
         else if (!strcmp(argv[i], "--scale") && i + 1 < argc) render_scale = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--gpu") && i + 1 < argc) {       /* gpu_adapter.c (0.297.1) */
+            extern int rt_gpu_choice; const char *g = argv[++i];
+            if (!strcmp(g, "auto")) rt_gpu_choice = 0; else if (!strcmp(g, "fast")) rt_gpu_choice = 1; else if (!strcmp(g, "saving")) rt_gpu_choice = 2;
+            else rt_fatal("--gpu: auto, fast or saving, not %s", g);
+        }
         else if (!strcmp(argv[i], "--perf-log") && i + 1 < argc) perf_open_csv(argv[++i]);
         else if (!strcmp(argv[i], "--frame-timing") && i + 1 < argc) { extern int rt_frame_timing_cli; const char *v = argv[++i]; rt_frame_timing_cli = !strcmp(v, "original") ? 0 : !strcmp(v, "smooth") ? 1 : !strcmp(v, "auto") ? 2 : -1; }
         else if ((!strcmp(argv[i], "--p2") || !strcmp(argv[i], "--p3") || !strcmp(argv[i], "--p4")) && i + 1 < argc) {

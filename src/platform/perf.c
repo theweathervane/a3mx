@@ -4,6 +4,7 @@
 #include "version.h"
 #include "host.h"
 #include <string.h>
+#include <time.h>
 #ifdef _WIN32
 #include <windows.h>
 #else
@@ -42,15 +43,19 @@ static int scale_used;
 
 /* Hitches, each with what was going on: when, which frame, how long the frame before stayed on screen,
  * the game's screen (GAME + 0, + 2: the fight's), whether the display was being held (a load's frames
- * kept off screen) and how much was read from the disc since the frame before (a load). The
+ * kept off screen), how much was read from the disc since the frame before (a load), and where the
+ * frame's time went: busy (the game and its drawing), swap (waiting for the PC to take the frame: the
+ * monitor, the desktop compositor, the driver) and idle (the pacing's sleep). A long swap with a short
+ * busy is the PC's display path stalling, not the game (0.297.1: a 3 s hitch behind a USB4 dock). The
  * MAX_HITCHES longest go to last_run.txt as hitch_N lines, in time order, so a hitch in a fight can be
  * told from one at a load. */
 uint64_t rt_io_read_bytes;              /* hle_io.c: bytes read from the disc so far */
 #define MAX_HITCHES 64
-typedef struct { double t; uint64_t frame; double ms; int screen, fight_screen, held; uint64_t read_kb; } Hitch;
+typedef struct { double t; uint64_t frame; double ms; int screen, fight_screen, held; uint64_t read_kb; double busy_ms, swap_ms, idle_ms; } Hitch;
 static Hitch hitches[MAX_HITCHES];
 static int n_hitches;
 static uint64_t run_start, io_at_last_frame;
+static time_t run_start_wall;              /* the PC's clock at the start: hitches can be matched to Windows' event logs */
 int rt_display_held(void);
 
 void perf_add(int what, uint64_t us) { if (what >= 0 && what < PERF_N) part[what] += us; }
@@ -106,7 +111,12 @@ static void sums_add(Sums *s, uint64_t busy, uint64_t game) {
                 h->screen = *HOST(0x08E75910u); h->fight_screen = *HOST(0x08E75912u);   /* GAME + 0, + 2 (bytes) */
                 h->held = rt_display_held();
                 h->read_kb = (rt_io_read_bytes - io_at_last_frame) / 1024;
+                h->busy_ms = (double)busy / 1000.0; h->swap_ms = (double)part[PERF_SWAP] / 1000.0; h->idle_ms = (double)part[PERF_IDLE] / 1000.0;
             }
+            if (s == &all && frame_gap >= 1000000)     /* (a second or more: into the log as well, as it happens) */
+                rt_log("hitch: frame %llu stayed on screen %.0f ms (busy %.0f, swap %.0f, idle %.0f)%s", (unsigned long long)frame_no,
+                       (double)frame_gap / 1000.0, (double)busy / 1000.0, (double)part[PERF_SWAP] / 1000.0, (double)part[PERF_IDLE] / 1000.0,
+                       part[PERF_SWAP] > busy ? ": waiting for the PC to show the frame (monitor, compositor, driver), not the game" : "");
         }
         if (frame_gap > s->gap_max) s->gap_max = frame_gap;
         uint64_t g = frame_gap / HIST_STEP; s->gaps[g > HIST_N ? HIST_N : g]++;
@@ -159,7 +169,7 @@ void perf_frame(uint64_t f) {
             memset(&win, 0, sizeof win);
         }
     }
-    if (!run_start) run_start = now;
+    if (!run_start) { run_start = now; run_start_wall = time(NULL); }
     if (started) io_at_last_frame = rt_io_read_bytes;    /* (after sums_add: a hitch sees this frame's reads) */
     started = 1; frame_start = now; frame_no = f;
     memset(part, 0, sizeof part);
@@ -195,11 +205,18 @@ void perf_report(const char *work) {      /* (the folder last_run.txt goes to: t
             (unsigned long long)all.hitches);
     /* each hitch: seconds into the run, frame, ms on screen, the game's screen and fight screen,
      * whether the display was held (a load kept off screen), KB read from the disc since the frame before */
-    fprintf(o, "# hitch_N=seconds,frame,ms_on_screen,screen,fight_screen,held,disc_kb (the %d longest, in time order)\n", MAX_HITCHES);
+    {
+        char when[32] = "";
+        struct tm *lt = run_start_wall ? localtime(&run_start_wall) : NULL;
+        if (lt) strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", lt);
+        fprintf(o, "started=%s\n", when);             /* (the PC's local time: a hitch's seconds count from it) */
+    }
+    fprintf(o, "# hitch_N=seconds,frame,ms_on_screen,screen,fight_screen,held,disc_kb,busy_ms,swap_ms,idle_ms (the %d longest, in time order)\n", MAX_HITCHES);
     for (int i = 1; i < n_hitches; i++)                 /* (slots fill out of order once full: sort by time) */
         for (int j = i; j > 0 && hitches[j - 1].t > hitches[j].t; j--) { Hitch x = hitches[j]; hitches[j] = hitches[j - 1]; hitches[j - 1] = x; }
     for (int i = 0; i < n_hitches; i++)
-        fprintf(o, "hitch_%d=%.2f,%llu,%.1f,%d,%d,%d,%llu\n", i + 1, hitches[i].t, (unsigned long long)hitches[i].frame, hitches[i].ms,
-                hitches[i].screen, hitches[i].fight_screen, hitches[i].held, (unsigned long long)hitches[i].read_kb);
+        fprintf(o, "hitch_%d=%.2f,%llu,%.1f,%d,%d,%d,%llu,%.1f,%.1f,%.1f\n", i + 1, hitches[i].t, (unsigned long long)hitches[i].frame, hitches[i].ms,
+                hitches[i].screen, hitches[i].fight_screen, hitches[i].held, (unsigned long long)hitches[i].read_kb,
+                hitches[i].busy_ms, hitches[i].swap_ms, hitches[i].idle_ms);
     fclose(o);
 }

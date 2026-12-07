@@ -203,6 +203,17 @@ Tried by the maintainer on Windows with a library built locally (2026-11); not y
   sooner, but you'll see tearing: a line across the picture where the top and bottom come from different
   frames. On most screens it's very noticeable in a fighting game.
 
+### Laptops with two GPUs (Vulkan, DirectX 12)
+
+Many gaming laptops show everything through the processor's own GPU (the built-in screen, and often the
+USB-C / USB4 / Thunderbolt ports and docks), while games run on the NVIDIA or AMD one. A frame drawn on one
+GPU and shown by the other is copied across, and Windows can show such a frame torn in a window even with
+VSYNC ON (Microsoft's KB 3158621). From 0.297.1 the Vulkan and DirectX 12 renderers draw on the GPU the
+window's monitor is plugged into (the log says which: `SDL GPU: rendering on ...`); A3MX draws little, so
+the processor's GPU keeps up easily. `--gpu fast` (or `A3MX_GPU=fast`) asks for the high-performance GPU
+anyway, `--gpu saving` for the power-saving one. OpenGL always asks for the high-performance GPU. If a
+window is moved to a monitor on the other GPU, restart the game to change.
+
 ## FRAME TIMING
 
 The PSP runs the game at **59.94** frames a second. Most PC monitors refresh at **60** Hz (or 120, 144,
@@ -271,7 +282,8 @@ Play for a minute (a fight is best), quit, and open `logs/last_run.txt` in your 
 | `pacing=` | what was used: `the monitor, 60.00 Hz`; at 120 Hz and up `the monitor's rate, 120.00 Hz, each frame shown twice, timed by the clock`; or `timer, 59.94 Hz (...)` / `timer, 60.00 Hz (...)` with the reason |
 | `vsync=`, `refresh_hz=` | VSYNC, and your monitor's rate as Windows (or macOS, Linux) reports it |
 | `hitches=` | frames shown longer than they should be. SMOOTH at 60 or 120 Hz: none apart from loads (the boot, the screen before a fight, round starts). ORIGINAL at 60 Hz: about one per 17 s |
-| `hitch_N=` | the 64 longest hitches, in time order: `seconds,frame,ms_on_screen,screen,fight_screen,held,disc_kb`. `screen` / `fight_screen` are the game's (GAME + 0 / + 2; in a fight `screen` is 2), `held` 1 when the display was being held through a load, `disc_kb` what was read from the disc since the frame before. A hitch with `disc_kb` above 0 or `held` 1 is a load; one in a fight with neither is the one to report |
+| `started=` | when the run started, by the PC's clock: add a hitch's seconds to it to find it in Windows' Event Viewer (a USB-C dock or a driver failing at that moment) |
+| `hitch_N=` | the 64 longest hitches, in time order: `seconds,frame,ms_on_screen,screen,fight_screen,held,disc_kb,busy_ms,swap_ms,idle_ms`. `screen` / `fight_screen` are the game's (GAME + 0 / + 2; in a fight `screen` is 2), `held` 1 when the display was being held through a load, `disc_kb` what was read from the disc since the frame before. `busy_ms` is the game's own work on that frame (running and drawing it), `swap_ms` the wait for Windows (or the driver, the monitor) to take the frame, `idle_ms` the frame timing's sleep. A hitch with `disc_kb` above 0 or `held` 1 is a load; one with a long `swap_ms` and a short `busy_ms` is the PC's display path stalling, not the game; one in a fight with a long `busy_ms` is the one to report. A hitch of a second or more is also written to the log as it happens |
 | `shown_p99_ms=` | how long 99 % of frames stayed on screen: about 16.7 (17.0) at 60 and 120 Hz |
 | `audio_ratio=` | how much faster sound is played (SMOOTH: about 1.0010 at 60 Hz; ORIGINAL: 1.0000) |
 

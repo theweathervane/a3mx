@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.297.1
+### For players
+- **DirectX 12 / Vulkan on a laptop with two GPUs: no more tearing in a window from the copy between them.** When the window's monitor is plugged into the processor's own GPU (the built-in screen, or a USB-C / USB4 / Thunderbolt dock on many laptops), the game now draws there instead of on the NVIDIA / AMD GPU, so frames are no longer copied from one GPU to the other, which Windows can show torn in a window (the character select's ticker tapes, on an RTX 4070 laptop with two 4K monitors on a Thunderbolt dock). `--gpu fast` keeps the high-performance GPU.
+- `logs/last_run.txt` says when the run started, and each hitch where its time went: the game's own work, the wait for Windows to show the frame, or the frame timing's sleep. A hitch of a second or more is written to the log as it happens.
+
+### Technical
+- src/platform/gpu_adapter.c (new): the SDL GPU device is made with SDL_PROP_GPU_DEVICE_CREATE_PREFERLOWPOWER_BOOLEAN when the window's monitor is driven by the power-saving adapter (DXGI's EnumAdapterByGpuPreference MINIMUM_POWER, matched by PCI vendor / device to the monitor's display device from GDI). Not from DXGI's outputs: in a process that exports NvOptimusEnablement, NVIDIA's driver lists the iGPU's monitors under the NVIDIA adapter. `--gpu auto|fast|saving`, `A3MX_GPU`.
+- perf.c: hitch_N gains busy_ms, swap_ms, idle_ms; `started=` (local time); hitches of 1 s or more are logged.
+- Investigation: the 160-180 ms fight hitches of Dan's 28-minute DX12 session all line up, 7 of 7, with Windows' UcmUcsiCx (USB-C controller) failures and live kernel dumps; for the 3 s one (hitch_53) the run's longest game work on any frame was 697 ms, so at least 2.3 s of it was the wait for Windows to take the frame. The game's own frames of the ticker tape are whole (soft renderer dumps: 3 pixels a frame on every row, top and bottom).
+
 ## 0.297.0
 ### For players
 - No change in the game.
