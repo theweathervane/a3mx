@@ -41,6 +41,16 @@ static void open_audio(void) {
     }
 }
 
+/* a scripted run (--frames N: tests, benchmarks) says so in the title bar: it shows the boot's original
+   NOW LOADING... in place of the save notice (bootmsg.c), which would otherwise look like a regression */
+static const char *window_title(void) {
+    static char buf[64];
+    extern long rt_max_frames;
+    if (!rt_max_frames) return "A3MX";
+    snprintf(buf, sizeof buf, "A3MX - scripted run (--frames %ld)", rt_max_frames);
+    return buf;
+}
+
 static void byod_load(void);
 int host_init(int headless, int want_gl) {
     headless_mode = headless;
@@ -58,7 +68,7 @@ int host_init(int headless, int want_gl) {
     /* default window: the largest multiple of 480x272 that fits comfortably on the monitor */
     int dh = host_display_height(), mult = dh ? (dh * 3 / 4) / 272 : 2;
     if (mult < 1) mult = 1;
-    const char *title = "A3MX";
+    const char *title = window_title();
     /* full screen by default (the desktop's own mode: no mode change); --windowed for a window. F11 /
        Alt+Enter switch either way. The window size above is what a window gets. */
     fullscreen = host_start_fullscreen;
@@ -124,7 +134,7 @@ int host_reopen_gl(void) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
 #endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    win = SDL_CreateWindow("A3MX", 480 * mult, 272 * mult, SDL_WINDOW_RESIZABLE | SDL_WINDOW_OPENGL | SDL_WINDOW_HIGH_PIXEL_DENSITY | (fs ? SDL_WINDOW_FULLSCREEN : 0));
+    win = SDL_CreateWindow(window_title(), 480 * mult, 272 * mult, SDL_WINDOW_RESIZABLE | SDL_WINDOW_OPENGL | SDL_WINDOW_HIGH_PIXEL_DENSITY | (fs ? SDL_WINDOW_FULLSCREEN : 0));
     if (win) glctx = SDL_GL_CreateContext(win);
     if (!glctx) return 0;
     SDL_GL_MakeCurrent(win, glctx);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.299.4
+### For players
+- **A scripted run says so in its title bar.** When the game is started with `--frames N` (tests and benchmarks, such as the AMD hand test), the window is titled "A3MX - scripted run (--frames N)". Those runs show the boot's original NOW LOADING... instead of the save-icon notice, on purpose (the notice is left out of scripted runs so they don't change), and without the title that looked like a regression. Normal starts are unchanged.
+
+### Technical
+- src/platform/host_sdl.c window_title(): used by host_init and host_reopen_gl. Nothing drawn in the game changes, so dumped frames and hash logs are the same.
+
 ## 0.299.3
 ### For players
 - Nothing changes in the game. Vulkan now has an automatic test, like OpenGL's: every frame of a whole arcade fight is checked to play exactly as with the software renderer, and the pictures to match it (GitHub issue 23).
