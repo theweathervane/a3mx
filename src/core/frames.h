@@ -205,6 +205,16 @@ static inline void tail_s0_s1(Cpu *c) {
 /* s0 and ra as enter() kept them, the 0x20 frame closed. */
 static inline void leave(Cpu *c, const uint32_t sv[2]) { c->r[16] = sv[0]; c->r[31] = sv[1]; c->r[29] += 0x20; }
 
+/* ---- guest stack buffers ---- */
+
+/* A buffer of `size` bytes on the game's stack for data the routine hands to the routines it calls by address
+   (they write or read through it: a pair of words to swap, a palette built for a copy, a stick read back) or reads
+   as the stack holds it. It has to be in the PSP's memory, where the PSP code keeps it in its stack frame: the
+   stack pointer moves down by `size` as that frame does and the buffer's address is returned. The routine is plain
+   C otherwise; tools/progress.py counts these apart ("a guest stack buffer"). Closed by stack_buffer_free(). */
+static inline uint32_t stack_buffer(Cpu *c, uint32_t size) { c->r[29] -= size; return c->r[29]; }
+static inline void stack_buffer_free(Cpu *c, uint32_t size) { c->r[29] += size; }
+
 /* ---- small steps ---- */
 
 /* The byte at a, one up; the new value. */

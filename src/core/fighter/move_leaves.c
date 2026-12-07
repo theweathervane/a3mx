@@ -4963,14 +4963,11 @@ SFA_FUNC(088EEA20, move_inputs_eea20) {
         PLAIN(f_0886A2D8, 0x088EEC40u, f_088EED14, 0x088EEC50u),
     };
     gaddr o = ARG(0);
-    uint32_t sv[2];
-    enter(c, o, sv);
     if (!run_inputs319(c, o, first, COUNT(first))) {
         int ended = S8(o + 251) == 0 ? run_inputs319(c, o, free_order, COUNT(free_order))
-                                     : run_inputs319(c, o, held_order, COUNT(held_order));
+                                    : run_inputs319(c, o, held_order, COUNT(held_order));
         if (!ended) run_inputs319(c, o, last, COUNT(last));
     }
-    leave(c, sv);
 }
 
 /* (fighter): the input 0x28 starts 0x08943644 and ends the chain whatever that says; after it one
@@ -5026,13 +5023,10 @@ SFA_FUNC(08925B9C, move_inputs_25b9c) {
         PLAIN(f_0886A2D8, 0x08925D6Cu, f_08925ED0, 0x08925D7Cu),
     };
     gaddr o = ARG(0);
-    uint32_t sv[2];
-    enter(c, o, sv);
     if (!run_inputs319(c, o, first, COUNT(first))) {
         int ended = S8(o + 386) < 0 ? run_inputs319(c, o, below, 1) : run_inputs319(c, o, others, 1);
         if (!ended) run_inputs319(c, o, last, COUNT(last));
     }
-    leave(c, sv);
 }
 
 

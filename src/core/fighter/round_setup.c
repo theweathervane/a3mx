@@ -728,9 +728,9 @@ SFA_FUNC(0882E790, list_first_fight) {
    by GAME + 57, fighters 2 and 3 the pair at the list's place; then the fight set up. */
 SFA_FUNC(0882E920, list_of_pairs) {
     gaddr game = ARG(0), battle = ARG(1);
-    frame_alloc(c, 0x80);
-    gaddr copy = frame_at(c, 0x10);
-    ARG(0) = copy; ARG(1) = PAIR_LIST; ARG(2) = 0x39; f_089F3430(c);
+    gaddr stack = stack_buffer(c, 0x80);
+    gaddr copy = stack + 0x10;
+    ARG(0) = copy; ARG(1) = PAIR_LIST; ARG(2) = 0x39; run_at(c, f_089F3430, 0x0882E96Cu);
     *H(battle + B_72) = 0x12;
     for (int32_t i = 0; i < 19; i = (int16_t)(i + 1)) {
         gaddr pair = copy + (uint32_t)i * 3;
@@ -739,9 +739,9 @@ SFA_FUNC(0882E920, list_of_pairs) {
         if (choice == -2) choice = (int8_t)random_choice(c);
         *B(OPPONENT_CHOICES + (uint32_t)i) = (uint8_t)choice;
         gaddr entry = LIST_ENTRIES + ((uint32_t)i << 2);
-        ARG(0) = first; ARG(1) = (uint32_t)choice & 0xFF; f_0882EB74(c);
+        ARG(0) = first; ARG(1) = (uint32_t)choice & 0xFF; run_at(c, f_0882EB74, 0x0882E9ECu);
         *B(entry + 2) = (uint8_t)RESULT;
-        ARG(0) = second; ARG(1) = (uint32_t)choice & 0xFF; f_0882EB74(c);
+        ARG(0) = second; ARG(1) = (uint32_t)choice & 0xFF; run_at(c, f_0882EB74, 0x0882EA04u);
         *B(entry + 3) = (uint8_t)RESULT;
     }
     gaddr mine = (S8(game + G_SIDES) & 1) ? fighter_at(0) : fighter_at(1);
@@ -753,8 +753,8 @@ SFA_FUNC(0882E920, list_of_pairs) {
     *B(fighter_at(3) + F_CHARACTER) = (uint8_t)S8(entry + 3);
     *B(fighter_at(3) + F_CHOICE) = *B(OPPONENT_CHOICES + place);
     ARG(3) = fighter_at(2); ARG(4) = fighter_at(3);
-    ARG(0) = battle; ARG(1) = (uint32_t)(int32_t)S8(fighter_at(2) + F_CHARACTER); f_08831A78(c);
-    frame_free(c, 0x80);
+    ARG(0) = battle; ARG(1) = (uint32_t)(int32_t)S8(fighter_at(2) + F_CHARACTER); run_at(c, f_08831A78, 0x0882EA9Cu);
+    stack_buffer_free(c, 0x80);
 }
 
 /* (-, battle): random pairs of opponents. At a run's start its start and the random bytes. +33 picks

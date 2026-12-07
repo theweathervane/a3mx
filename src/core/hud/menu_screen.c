@@ -6568,17 +6568,14 @@ SFA_FUNC(08849E54, side_bit_set) {
    below it is filled by the routine at 0x0886CA2C unless the battle's +14 is set. A 0x20
    frame. */
 SFA_FUNC(08849E9C, gauge_hold_level) {
-    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
+    uint32_t t0, t1;
     gaddr a = ARG(0), f = ARG(1);
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
     ARG(2) = 1u << ((uint32_t)S8(f + 337) & 31);
-    t1 = set_reg(c, R_T1, (uint32_t)S8(f + 386) << 2);
-    t0 = set_reg(c, R_T0, (uint32_t)S8(GAME + 53) & ARG(2));
+    t1 = (uint32_t)S8(f + 386) << 2;
+    t0 = (uint32_t)S8(GAME + 53) & ARG(2);
     gaddr table = *W(0x08A13858u + t1 + 4);
     ARG(2) = table;
     ARG(3) = t0 != 0 ? 0 : 1;
-    *W(frame_at(c, 16)) = ra;
     ARG(0) = (uint32_t)*B(a + ARG(3) + 12) * 2;
     int32_t level = S16(table + ARG(0));
     ARG(3) = (uint32_t)level;
@@ -6591,11 +6588,10 @@ SFA_FUNC(08849E9C, gauge_hold_level) {
             ARG(0) = (uint32_t)S8(BATTLE + 14);
             if (ARG(0) == 0) {
                 ARG(0) = f; ARG(1) = 1;
-                call(c, f_0886CA2C, 0x08849F28u);
+                run_at(c, f_0886CA2C, 0x08849F28u);
             }
         }
     }
-    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 

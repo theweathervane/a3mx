@@ -827,21 +827,21 @@ SFA_FUNC(089C4DFC, steps_1834_if_owner_kind) { steps_if_owner_kind(c, 0x08AB1834
 SFA_FUNC(089C538C, steps_1864_if_owner_kind) { steps_if_owner_kind(c, 0x08AB1864u, 0x089C53D8u, 0x089C53B0u); }
 
 /* (fighter): when 0x08862004 says so, +73 cleared, y (+20) its floor (+132), 0x0887C614 and
- * 0x0886469C; else 0x08861848 (0x20 frame). */
+ * 0x0886469C; else 0x08861848. */
 SFA_FUNC(089CA008, land_c614_if_62004_b) {
-    gaddr o = frame_x_in(c);
-    call(c, f_08862004, 0x089CA01Cu);
+    uint32_t s0;
+    s0 = ARG(0); gaddr o = s0;
+    run_at(c, f_08862004, 0x089CA01Cu);
     if (RESULT != 0) {
         ARG(0) = (uint32_t)S16(o + 132);
         *B(o + 73) = 0;
         ARG(0) <<= 16;
         *W(o + 20) = ARG(0);
-        ARG(0) = o; call(c, f_0887C614, 0x089CA03Cu);
-        ARG(0) = o; call(c, f_0886469C, 0x089CA044u);
+        ARG(0) = o; run_at(c, f_0887C614, 0x089CA03Cu);
+        ARG(0) = o; run_at(c, f_0886469C, 0x089CA044u);
     } else {
-        ARG(0) = o; call(c, f_08861848, 0x089CA054u);
+        ARG(0) = o; run_at(c, f_08861848, 0x089CA054u);
     }
-    frame_s0_out(c);
 }
 
 /* (fighter): +7 one up, +644 = 3, +262 = 1, +696 and +235 cleared, 0x08837098, then 0x088616EC
@@ -6154,12 +6154,10 @@ SFA_FUNC(089198E0, throw_step_e) { throw_step(c, 0x08A64384u, 0x08919910u, 0x089
 /* (fighter): ticked; frame flag +76 places the fighter from the opponent (0x0886DEC8), else the
    opponent from the fighter (0x0886DDCC). */
 SFA_FUNC(08978890, throw_place_by_flag) {
-    gaddr o = ARG(0); uint32_t sv[2];
-    enter(c, o, sv);
-    call1(c, o, f_08861848, 0x089788A4u);
-    if (S8(o + 76) != 0) call1(c, o, f_0886DEC8, 0x089788B8u);
-    else call1(c, o, f_0886DDCC, 0x089788C8u);
-    leave(c, sv);
+    gaddr o = ARG(0);
+    run_at1(c, o, f_08861848, 0x089788A4u);
+    if (S8(o + 76) != 0) run_at1(c, o, f_0886DEC8, 0x089788B8u);
+    else run_at1(c, o, f_0886DDCC, 0x089788C8u);
 }
 
 
@@ -7120,10 +7118,9 @@ SFA_FUNC(08965410, start_dash8_34) { BACKS(0x08965448u, 0x08965450u, 0x08965458u
 /* +7 on, +696 = 1, +543 = 2, 0x0887D144 first and move_moves233 2 x strength + 0x36. */
 SFA_FUNC(0895EC98, start_696_2s_36) {
     BACKS(0x0895ECCCu, 0x0895ECD4u, 0x0895ECDCu, 0x0895ECF4u);
-    gaddr o = ARG(0); uint32_t sv[2]; enter(c, o, sv);
+    gaddr o = ARG(0); 
     step_on_moves233(o); *B(o + 696) = 1; *B(o + 543) = 2;
     gain3(c, o, K_FIRST, b); move_moves233(c, o, s2(o, 0x36), b[3]);
-    leave(c, sv);
 }
 
 /* +7 on, +543 = 2, 0x0887D144 first, +20 / +123 / +73 cleared and move_moves233 strength + 0x19. */

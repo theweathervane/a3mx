@@ -32,8 +32,9 @@ By area (instructions):
   system: C library, sound, OS glue      [██████████] 100.00%  16,977 / 16,977
 
 Readable pass (functions):
-  plain C (no register or frame code)    [████████░░]  89.35%  12,469 / 13,955
-  never reached in the original, plain C [██░░░░░░░░]  28.62%  265 / 926
+  plain C (no register or frame code)    [████████░░]  89.91%  12,547 / 13,955
+  plain C but for a guest stack buffer   [░░░░░░░░░░]   0.32%  44 / 13,955
+  never reached in the original, plain C [██░░░░░░░░]  28.83%  267 / 926
   in named files (not object/batch_*)    [██████████] 100.00%  14,881 / 14,881
 ```
 <!-- progress:end -->

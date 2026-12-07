@@ -238,9 +238,9 @@ static void draw_parts(Cpu *c, gaddr ob, gaddr frame) {
     if (rt_widescreen) wide_more_parts(c, ob, tmp, first, n);
 }
 
-SFA_FUNC(0880F4FC, game_draw_plain)    { frame_alloc(c, 0x50); draw_plain(c, ARG(0), frame_at(c, 0)); frame_free(c, 0x50); }
-SFA_FUNC(0881032C, game_draw_textured) { frame_alloc(c, 0x70); draw_textured(c, ARG(0), frame_at(c, 0)); frame_free(c, 0x70); }
-SFA_FUNC(08810754, game_draw_parts)    { frame_alloc(c, 0xC0); draw_parts(c, ARG(0), frame_at(c, 0)); frame_free(c, 0xC0); }
+SFA_FUNC(0880F4FC, game_draw_plain)    {    gaddr stack = stack_buffer(c, 0x50); draw_plain(c, ARG(0), stack); stack_buffer_free(c, 0x50); }
+SFA_FUNC(0881032C, game_draw_textured) {    gaddr stack = stack_buffer(c, 0x70); draw_textured(c, ARG(0), stack); stack_buffer_free(c, 0x70); }
+SFA_FUNC(08810754, game_draw_parts)    {    gaddr stack = stack_buffer(c, 0xC0); draw_parts(c, ARG(0), stack); stack_buffer_free(c, 0xC0); }
 
 
 void f_089E0F0C(Cpu *c);

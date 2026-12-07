@@ -477,13 +477,11 @@ static void table_step(Cpu *c, gaddr o, gaddr tab, uint32_t index, uint32_t back
 /* (menu item): its step from 0x08A16D50 by +5, then 0x088219B0, the countdown voice (0x08855DBC) and
    0x088215C4. */
 SFA_FUNC(08854E00, menu_item_step) {
-    gaddr o = ARG(0); uint32_t sv[2];
-    enter(c, o, sv);
+    gaddr o = ARG(0);
     table_step(c, o, 0x08A16D50u, *B(o + 5), 0x08854E30u);
-    call1(c, o, f_088219B0, 0x08854E38u);
-    call1(c, o, f_08855DBC, 0x08854E40u);
-    call1(c, o, f_088215C4, 0x08854E48u);
-    leave(c, sv);
+    run_at1(c, o, f_088219B0, 0x08854E38u);
+    run_at1(c, o, f_08855DBC, 0x08854E40u);
+    run_at1(c, o, f_088215C4, 0x08854E48u);
 }
 
 

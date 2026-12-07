@@ -205,7 +205,7 @@ void f_089E1618(Cpu *c);
 
 /* (path, a1, flags; f12 the scale): flag bit 1 walks the path's points (+0 the halves, +4 the words,
  * +12 the count) in pairs through 0x089E1618 (pairs of 2 on the stack, the f12 scale each time), else
- * 0x089E1618 on the path itself (f20 and s0..s6 and ra kept at +48, 0x60 frame). */
+ * 0x089E1618 on the path itself. */
 SFA_FUNC(089E12F0, path_segments) {
     gaddr s6 = get_s(c, 6);
     gaddr s5 = get_s(c, 5);

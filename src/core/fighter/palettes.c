@@ -615,14 +615,14 @@ SFA_FUNC(089486C4, fighter_table_copy_11) {
 SFA_FUNC(08870140, palette_one_colour) {
     gaddr fighter = ARG(0);
     uint32_t slot = ARG(1) & 0xFF, colour = ARG(2) & 0xFFFF;
-    frame_alloc(c, 0x50);
-    gaddr colours = frame_at(c, 0x20);
+    gaddr stack = stack_buffer(c, 0x50);
+    gaddr colours = stack + 0x20;
     *H(colours) = 0;
     for (int i = 1; i < 16; i++) *H(colours + 2 * i) = (uint16_t)colour;
     ARG(5) = 0;
     ARG(0) = 0; ARG(1) = colours; ARG(2) = 0; ARG(3) = *B(fighter + F_SLOT) + slot; ARG(4) = 1;
-    f_0880AEA8(c);
-    frame_free(c, 0x50);
+    run_at(c, f_0880AEA8, 0x0887018Cu);
+    stack_buffer_free(c, 0x50);
 }
 
 /* ---- a fighter's palette by its colour mode ------------------------------------------------------ */

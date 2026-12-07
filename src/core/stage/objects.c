@@ -1568,15 +1568,15 @@ static uint32_t random_number(Cpu *c) { f_08821368(c); return RESULT; }
    into its saved values). */
 SFA_FUNC(08852DB0, flock_by_row) {
     uint32_t row = ARG(1) & 0xFF;
-    gaddr sp = frame_alloc(c, 0x90);
-    gaddr list = sp + 0x10 + row * 8;
-    ARG(0) = sp + 0x10; ARG(1) = FLOCK_ROWS; ARG(2) = 0x48; f_089F3430(c);
-    *W(sp + 88) = LAYER_0;      /* the PSP code keeps these beside the rows: a row past the */
-    *W(sp + 92) = list - 0x10;  /* ninth reads them as its places */
+    gaddr stack = stack_buffer(c, 0x90);
+    gaddr list = stack + 0x10 + row * 8;
+    ARG(0) = stack + 0x10; ARG(1) = FLOCK_ROWS; ARG(2) = 0x48; run_at(c, f_089F3430, 0x08852DF4u);
+    *W(stack + 88) = LAYER_0;      /* the PSP code keeps these beside the rows: a row past the */
+    *W(stack + 92) = list - 0x10;  /* ninth reads them as its places */
     for (uint32_t i = 0; i < 4; i++) {
         uint32_t x = *H(list + i * 2);
         if (x == 0xFFFF) break;
-        ARG(0) = FLOCK_KIND; ARG(1) = 0; f_08822F1C(c);
+        ARG(0) = FLOCK_KIND; ARG(1) = 0; run_at(c, f_08822F1C, 0x08852E4Cu);
         gaddr o = RESULT;
         if (o == 0) break;
         uint32_t high = (random_number(c) & 3) == 0;
@@ -1593,7 +1593,7 @@ SFA_FUNC(08852DB0, flock_by_row) {
         *H(o + 86) = 0xF;
         *W(o + 148) = 0;
     }
-    frame_free(c, 0x90);
+    stack_buffer_free(c, 0x90);
 }
 
 /* ---- a critter wandering the stage ---- */
@@ -1757,9 +1757,10 @@ void f_088215C4(Cpu *c);
 void f_0887EF10(Cpu *c);
 
 /* (obj): its count at +116 one down while running, its +160 four up; once out, +160 = 0xFF; then
- * 0x0887EF10 and 0x088215C4 (0x20 frame). */
+ * 0x0887EF10 and 0x088215C4. */
 SFA_FUNC(0887EA18, count_116_then_two) {
-    gaddr o = frame_x_in(c);
+    uint32_t s0;
+    s0 = ARG(0); gaddr o = s0;
     ARG(0) = *B(o + 116);
     if (ARG(0) == 0) {
         ARG(0) = 0xFF;
@@ -1771,9 +1772,8 @@ SFA_FUNC(0887EA18, count_116_then_two) {
         ARG(0) = ARG(1) + 4;
         *B(o + 160) = (uint8_t)ARG(0);
     }
-    ARG(0) = o; call(c, f_0887EF10, 0x0887EA58u);
-    ARG(0) = o; call(c, f_088215C4, 0x0887EA60u);
-    frame_s0_out(c);
+    ARG(0) = o; run_at(c, f_0887EF10, 0x0887EA58u);
+    ARG(0) = o; run_at(c, f_088215C4, 0x0887EA60u);
 }
 
 
@@ -2449,15 +2449,13 @@ SFA_FUNC(08854044, follow_layer_7f_80_tail) {
 
 /* (object): the 32-byte bob table of 0x08A16004 copied to the stack; more than 48 across from the
  * layer 0x092E88A0's +18 (less 0xD0) it moves 0x28000 towards it; the +112 timer run down, at 0 the next
- * (+135, kept in 0..15) pair: +100 its first byte << 16 and +112 its second, with +100 added to +20 (s0
- * and ra kept at +48, 0x40 frame). */
+ * (+135, kept in 0..15) pair: +100 its first byte << 16 and +112 its second, with +100 added to +20. */
 SFA_FUNC(08852F40, bob_towards_layer) {
-    frame_alloc(c, 0x40);
-    frame_keep_s(c, 48, 0);
-    gaddr s0 = set_s(c, 0, ARG(0));
-    ARG(0) = frame_at(c, 0x10); ARG(1) = 0x08A16004u; ARG(2) = 0x20;
-    frame_keep_ra(c, 52);
-    call(c, f_089F3430, 0x08852F64u);
+    uint32_t s0;
+    gaddr stack = stack_buffer(c, 0x40);
+    s0 = ARG(0);
+    ARG(0) = stack + 0x10; ARG(1) = 0x08A16004u; ARG(2) = 0x20;
+    run_at(c, f_089F3430, 0x08852F64u);
     ARG(1) = (uint32_t)S16(s0 + 18);
     ARG(0) = (uint32_t)S16(0x092E88A0u + 18);
     ARG(2) = ARG(0) - ARG(1) + 0xD0;
@@ -2476,7 +2474,7 @@ SFA_FUNC(08852F40, bob_towards_layer) {
         *H(s0 + 112) = (uint16_t)ARG(0);
     } else {
         ARG(1) = (uint32_t)S8(s0 + 135);
-        ARG(0) = frame_at(c, 0) + ARG(1) + ARG(1);
+        ARG(0) = stack + ARG(1) + ARG(1);
         ARG(2) = (uint32_t)S8(ARG(0) + 16) << 16;
         ARG(0) = (uint32_t)S8(ARG(0) + 17);
         *W(s0 + 100) = ARG(2);
@@ -2486,9 +2484,7 @@ SFA_FUNC(08852F40, bob_towards_layer) {
         *B(s0 + 135) = (uint8_t)ARG(0);
         *W(s0 + 20) = *W(s0 + 20) + *W(s0 + 100);
     }
-    frame_take_s(c, 48, 0);
-    frame_take_ra(c, 52);
-    frame_free(c, 0x40);
+    stack_buffer_free(c, 0x40);
 }
 
 /* (tail): the layer follow with +96 passed as a half. */

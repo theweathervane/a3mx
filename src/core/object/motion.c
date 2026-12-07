@@ -323,10 +323,10 @@ SFA_FUNC(08899430, object_enter_from_side) {
    them with the signed low byte of each number, so they are built there here too. */
 SFA_FUNC(0889995C, object_place_on_grid) {
     static const uint16_t GRID[16] = { 0x78, 0x90, 0xA8, 0xC0, 0xD8, 0xF0, 0x108, 0x1C0,     /* columns' x */
-                                       0xC8, 0xB0, 0x98, 0x80, 0x68, 0x50, 0x38, 0x110 };    /* rows' y */
+                                    0xC8, 0xB0, 0x98, 0x80, 0x68, 0x50, 0x38, 0x110 };    /* rows' y */
     gaddr o = ARG(0), f = ARG(1);
-    frame_alloc(c, 0x20);
-    gaddr table = frame_at(c, 0);
+    gaddr stack = stack_buffer(c, 0x20);
+    gaddr table = stack;
     for (int i = 0; i < 16; i++) *H(table + (uint32_t)i * 2u) = GRID[i];
     int16_t column = S16(f + 18), row = S16(f + 22);
     *B(o + 78) = *B(f + 338);
@@ -334,7 +334,7 @@ SFA_FUNC(0889995C, object_place_on_grid) {
     *B(o + 140) = (uint8_t)column;
     *H(o + O_XI) = *H(table + (uint32_t)((int8_t)column * 2));
     *H(o + O_YI) = *H(table + 16 + (uint32_t)((int8_t)row * 2));
-    frame_free(c, 0x20);
+    stack_buffer_free(c, 0x20);
 }
 
 /* ---- steps that wait on the fight's intro counter (BATTLE + 44) and GAME + 20 ---- */

@@ -110,28 +110,28 @@ void f_088215C4(Cpu *c);   /* (object): drawn */
 SFA_FUNC(088D0C08, picture_by_slot) {
     gaddr o = ARG(0);
     uint32_t slot = ARG(1) & 0xFF, first = ARG(2) & 0xFF, wanted = ARG(3) & 0xFF;
-    frame_alloc(c, 0x40);
-    gaddr own = *W(o + SLOT_OWNER), record = frame_at(c, 0x10);
-    ARG(0) = record; ARG(1) = slot; f_088D0BA8(c);
+    gaddr stack = stack_buffer(c, 0x40);
+    gaddr own = *W(o + SLOT_OWNER), record = stack + 0x10;
+    ARG(0) = record; ARG(1) = slot; run_at(c, f_088D0BA8, 0x088D0C50u);
     uint32_t place = *B(o + 3) - first;
     int draw = 0;
     if (*H(record + place * 2) < 15) {
         if ((uint32_t)(int32_t)S8(own + 3) & (1u << (slot & 31))) {
             int32_t pic = (int16_t)place;
             if (pic >= 6) pic = 0xE;
-            ARG(0) = o; ARG(1) = *W(SLOT_PICTURES + (uint32_t)pic * 4); f_0882196C(c);
+            ARG(0) = o; ARG(1) = *W(SLOT_PICTURES + (uint32_t)pic * 4); run_at(c, f_0882196C, 0x088D0CD0u);
             draw = 1;
         } else if (place != wanted) draw = 1;
         else {
             int32_t pic = (int16_t)*H(SLOT_WANTED + slot * 20 + wanted * 2);
             if (pic < 15) {
-                ARG(0) = o; ARG(1) = *W(SLOT_PICTURES + (uint32_t)pic * 4); f_0882196C(c);
+                ARG(0) = o; ARG(1) = *W(SLOT_PICTURES + (uint32_t)pic * 4); run_at(c, f_0882196C, 0x088D0D08u);
                 draw = 1;
             }
         }
     }
-    if (draw) { ARG(0) = o; f_088215C4(c); }
-    frame_free(c, 0x40);
+    if (draw) run_at1(c, o, f_088215C4, 0x088D0D10u);
+    stack_buffer_free(c, 0x40);
 }
 
 /* ---- picture objects by type ---- */

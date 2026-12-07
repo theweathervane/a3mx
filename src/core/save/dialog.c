@@ -150,9 +150,9 @@ static int32_t stick_ask(Cpu *c, gaddr out) {
    through the frame, so it stays. */
 SFA_FUNC(089E3D08, stick_present) {
     uint32_t n = ARG(0), found = 0;
-    gaddr sp = frame_alloc(c, 0x40);
-    if (n == 0 && stick_ask(c, sp + 0x20) > 0 && stick_ask(c, sp + 0x24) > 0) found = 1;
-    frame_free(c, 0x40);
+    gaddr stack = stack_buffer(c, 0x40);
+    if (n == 0 && stick_ask(c, stack + 0x20) > 0 && stick_ask(c, stack + 0x24) > 0) found = 1;
+    stack_buffer_free(c, 0x40);
     RETURN(found);
 }
 

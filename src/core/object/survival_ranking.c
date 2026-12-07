@@ -628,38 +628,31 @@ static void cursor_panel_look(Cpu *c, uint32_t cur, uint32_t back, uint32_t ents
 /* (badge): the side's (by +53 of 0x08E75910) record's three ranks (+5.. + 1, 0x088212F4 each) into
  * 0x08B02E64.., the badge's look 0x1D / 0x1E / 0x1F by which of them is least, then set up (+4 on,
  * layer 7 at (0x200, 0xF8), 8 frames of 0x1D, +84 0xE8) and its text drawn (0x0880AEA8 (1, +116 of
- * 0x092D9E00 + 0x3A0, 0, 0x1D, 3)) (s0..s5 and ra kept at +32, 0x40 frame). */
+ * 0x092D9E00 + 0x3A0, 0, 0x1D, 3)). */
 SFA_FUNC(088CBD20, rank_badge_setup) {
-    frame_alloc(c, 0x40);
+    uint32_t s0, s1, s2, s3, s4, s5;
     ARG(1) = (uint32_t)S8(0x08E75910u + 53);
-    frame_keep_s(c, 44, 3);
-    gaddr s3 = set_s(c, 3, 0x08B00000u);
-    frame_keep_s(c, 48, 4);
-    frame_keep_s(c, 52, 5);
-    gaddr s5 = set_s(c, 5, 0x1D);
+    s3 = 0x08B00000u;
+    s5 = 0x1D;
     ARG(1) &= 1;
-    gaddr s4 = set_s(c, 4, s3 + 0x2E64);
-    frame_keep_s(c, 32, 0);
-    frame_keep_s(c, 36, 1);
-    frame_keep_s(c, 40, 2);
-    frame_keep_ra(c, 56);
-    gaddr s0 = set_s(c, 0, ARG(0));
+    s4 = s3 + 0x2E64;
+    s0 = ARG(0);
     ARG(0) = ARG(1) != 0 ? 0x092E3EA0u : 0x092E4338u;
-    gaddr s1 = set_s(c, 1, *W(ARG(0) + 784));
-    gaddr s2 = set_s(c, 2, 0);
+    s1 = *W(ARG(0) + 784);
+    s2 = 0;
     ARG(0) = s1 + s2;
     do {
         ARG(0) = *B(ARG(0) + 5) + 1;
-        call(c, f_088212F4, 0x088CBD94u);
+        run_at(c, f_088212F4, 0x088CBD94u);
         ARG(0) = (s2 << 2) + s4;
-        s2 = set_s(c, 2, s2 + (1));
+        s2 = s2 + (1);
         *W(ARG(0)) = RESULT;
-        s2 = set_s(c, 2, s2 & (0xFFFF));
+        s2 = s2 & (0xFFFF);
         ARG(0) = (int32_t)s2 < 3;
         if (ARG(0) == 0) break;
         ARG(0) = s1 + s2;
     } while (1);
-    s3 = set_s(c, 3, *W(s3 + 11876));
+    s3 = *W(s3 + 11876);
     ARG(0) = *W(s4 + 4);
     ARG(1) = *W(s4 + 8);
     ARG(3) = s3 < ARG(0);
@@ -692,10 +685,7 @@ SFA_FUNC(088CBD20, rank_badge_setup) {
     *H(s0 + 84) = 0xE8;
     ARG(1) = *W(0x092D9E00u + 116) + 0x3A0;
     ARG(0) = 1; ARG(2) = 0; ARG(3) = 0x1D; ARG(4) = 3;
-    call(c, f_0880AEA8, 0x088CBE84u);
-    for (int k = 0; k < 6; k++) c->r[16 + k] = *W(frame_at(c, 32) + 4 * k);
-    frame_take_ra(c, 56);
-    frame_free(c, 0x40);
+    run_at(c, f_0880AEA8, 0x088CBE84u);
 }
 
 /* The first panel (cursor +4). */

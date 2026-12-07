@@ -965,10 +965,8 @@ void f_088219B0(Cpu *c);
 
 /* (obj): with the round's byte at 0x092E124D clear, while its owner (+88) is at step 1, 0, 8 (+4..+6)
  * 0x088219B0 and it sits 0x20 ahead of the owner's x (+18, behind with its +78 set); once the owner
- * leaves that step +5 cleared and +4 one up (returning at once); then 0x08821424 (s0, s1 kept, 0x20
- * frame). */
+ * leaves that step +5 cleared and +4 one up (returning at once); then 0x08821424. */
 SFA_FUNC(089664E4, follow_owner_at_108_1424) {
-    frame_s0_s1_save(c);
     gaddr o, p;
     ARG(1) = 0x092E0000u;
     p = *W(ARG(0) + 88);
@@ -991,16 +989,15 @@ SFA_FUNC(089664E4, follow_owner_at_108_1424) {
             *B(o + 5) = 0;
             ARG(0) += 1;
             *B(o + 4) = (uint8_t)ARG(0);
-            tail_s0_s1(c); return;
+    return;
         }
-        ARG(0) = o; call(c, f_088219B0, 0x08966540u);
+        ARG(0) = o; run_at(c, f_088219B0, 0x08966540u);
         ARG(0) = (uint32_t)S8(o + 78);
         p = (uint32_t)S16(p + 18);
         ARG(0) = p + (ARG(0) != 0 ? 0xFFFFFFE0u : 0x20u);
         *H(o + 18) = (uint16_t)ARG(0);
     }
-    ARG(0) = o; call(c, f_08821424, 0x08966588u);
-    tail_s0_s1(c);
+    ARG(0) = o; run_at(c, f_08821424, 0x08966588u);
 }
 
 

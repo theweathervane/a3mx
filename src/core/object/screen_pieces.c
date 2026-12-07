@@ -5910,8 +5910,9 @@ SFA_FUNC(089D016C, until_table_6500) { until_table(c, 0x08AB6500u, 0x089D01C0u, 
 /* (obj): 0x08821044; on landing (the floor not above y) the step (+5) on, 0x089D8BF8 and
  * 0x089D8C40 (0x2A, or 0x25 at +73 30); else 0x08821AA8; then 0x088215C4. */
 SFA_FUNC(089D0BD0, land_8c40) {
-    gaddr o = frame_x_in(c);
-    call(c, f_08821044, 0x089D0BE4u);
+    uint32_t s0;
+    s0 = ARG(0); gaddr o = s0;
+    run_at(c, f_08821044, 0x089D0BE4u);
     ARG(0) = (uint32_t)S16(o + 132) & 0xFFFF;
     ARG(1) = (uint32_t)S16(o + 22) & 0xFFFF;
     ARG(0) = (int32_t)ARG(0) < (int32_t)ARG(1);
@@ -5920,16 +5921,15 @@ SFA_FUNC(089D0BD0, land_8c40) {
         ARG(0) = o;
         ARG(1) += 1;
         *B(o + 5) = (uint8_t)ARG(1);
-        call(c, f_089D8BF8, 0x089D0C14u);
+        run_at(c, f_089D8BF8, 0x089D0C14u);
         ARG(1) = (uint32_t)S8(o + 73);
         ARG(0) = 0x2A;
         ARG(2) = 0x1E;
         if (ARG(1) == ARG(2)) ARG(0) = 0x25;
         ARG(1) = ARG(0);
-        ARG(0) = o; call(c, f_089D8C40, 0x089D0C34u);
-    } else { ARG(0) = o; call(c, f_08821AA8, 0x089D0C44u); }
-    ARG(0) = o; call(c, f_088215C4, 0x089D0C4Cu);
-    frame_s0_out(c);
+        ARG(0) = o; run_at(c, f_089D8C40, 0x089D0C34u);
+    } else { ARG(0) = o; run_at(c, f_08821AA8, 0x089D0C44u); }
+    ARG(0) = o; run_at(c, f_088215C4, 0x089D0C4Cu);
 }
 
 SFA_FUNC(089D1544, until_step2_15cc) { until_step2(c, f_089D15CC, 0x089D158Cu, f_089D1614, 0x089D15A4u, 0x089D15ACu); }

@@ -18,7 +18,8 @@ adapters for arguments and the answer, and run_at(), do not count). It is in a n
 longer lives in a numbered `src/core/object/batch_*.c` file. The plain-C bar counts the code the game
 runs: the functions the PSP analysis found only by sweeping the code (analysis.json `why` "unreached":
 no call, jump or table reaches them, and none runs in the parity scenarios) are counted on a line of
-their own.
+their own, as are the functions that are plain C but for a guest stack buffer (frames.h's stack_buffer: data
+handed to callees by address, which the PSP code keeps in its stack frame).
 """
 import argparse, glob, json, os, re, sys
 
@@ -58,15 +59,21 @@ REGISTER_STEPS = {
     'frame_reset', 'frame_at', 'frame_keep_ra', 'frame_take_ra', 'frame_keep_s', 'frame_take_s', 'return_address',
     'set_return_address', 'frame_ra_in_at', 'frame_out_at', 'frame_in', 'frame_x_in', 'frame_s0_s1_in',
     'frame_s0_s1_keep', 'frame_s0_save', 'frame_s0_s1_save', 'set_s1', 'set_s', 'get_s', 'get_reg', 'set_reg',
-    'frame_open', 'frame_close', 'enter', 'frame_out', 'frame_out_ra', 'frame_s0_out', 'tail_s0_s1', 'leave'}
+    'frame_open', 'frame_close', 'enter', 'frame_out', 'frame_out_ra', 'frame_s0_out', 'tail_s0_s1', 'leave',
+    'stack_buffer', 'stack_buffer_free'}
+# A guest stack buffer (frames.h's stack_buffer / stack_buffer_free): data the routine hands to its callees by
+# address must be in the PSP's memory, where the PSP code keeps it in its stack frame. A routine that is plain C but
+# for that is not counted as plain C; it is counted on a line of its own.
+STACK_STEPS = {'stack_buffer', 'stack_buffer_free'}
 
 
-def readability(core):
+def readability(core, allow=frozenset()):
     """(readable, in_named_files): the addresses of the decompiled functions that no longer work on
-    registers directly, and of those that live outside the numbered object/batch_*.c files."""
+    registers directly, and of those that live outside the numbered object/batch_*.c files. Steps in `allow`
+    (STACK_STEPS for the stack-buffer line) count as plain."""
     readable, named = set(), set()
     def register_level(text):
-        return bool(re.search(r'c->r\[', text)) or bool(set(re.findall(r'\b(\w+)\s*\(', text)) & REGISTER_STEPS)
+        return bool(re.search(r'c->r\[', text)) or bool(set(re.findall(r'\b(\w+)\s*\(', text)) & (REGISTER_STEPS - allow))
     for path in glob.glob(os.path.join(core, '**', '*.c'), recursive=True):
         text = open(path, encoding='utf-8', errors='replace').read()
         in_batch = os.path.basename(path).startswith('batch_') and os.path.basename(os.path.dirname(path)) == 'object'
@@ -121,8 +128,10 @@ def progress_block(funcs, done, size):
         lines.append(row('  ' + name, sum(size[x] for x in a if x in done), sum(size[x] for x in a), ''))
     readable, named = readability(os.path.join(ROOT, 'src', 'core'))
     never = unreached(funcs); run = set(fs) - never
+    buffered = readability(os.path.join(ROOT, 'src', 'core'), STACK_STEPS)[0] - readable
     lines += ['', 'Readable pass (functions):',
               row('  plain C (no register or frame code)', len(readable & run), len(run), ''),
+              row('  plain C but for a guest stack buffer', len(buffered & run), len(run), ''),
               row('  never reached in the original, plain C', len(readable & never), len(never), ''),
               row('  in named files (not object/batch_*)', len(named & set(fs)), len(fs), '')]
     return '```\n' + '\n'.join(l.rstrip() for l in lines) + '\n```'
@@ -166,8 +175,9 @@ def main():
     readable, named = readability(os.path.join(ROOT, 'src', 'core'))
     fs = set(f['addr'] for f in funcs)
     never = unreached(funcs); run = fs - never
-    print(('**Readable:** ' if a.markdown else 'readable:   ') + '%d / %d functions in plain C (%.2f%%; %d / %d never reached), %d in named files (%.2f%%)' % (
-        len(readable & run), len(run), 100.0 * len(readable & run) / len(run), len(readable & never), len(never),
+    buffered = readability(os.path.join(ROOT, 'src', 'core'), STACK_STEPS)[0] - readable
+    print(('**Readable:** ' if a.markdown else 'readable:   ') + '%d / %d functions in plain C (%.2f%%; %d more but for a guest stack buffer; %d / %d never reached), %d in named files (%.2f%%)' % (
+        len(readable & run), len(run), 100.0 * len(readable & run) / len(run), len(buffered & run), len(readable & never), len(never),
         len(named & fs), 100.0 * len(named & fs) / len(fs)))
     if a.update_docs:
         update_docs(progress_block(funcs, done, size))

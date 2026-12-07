@@ -336,31 +336,29 @@ SFA_FUNC(088AA8E8, director_next_pair_from_start) {
 void f_0880AEA8(Cpu *c);
 
 /* (k): 0x0880AEA8 (1, a 32-byte record on the stack of 0x7FFF7FFF words with the first's low half
- * cleared, k, 0x1E, 1) (0x50 frame). */
+ * cleared, k, 0x1E, 1). */
 SFA_FUNC(088AC420, aea8_blank_record) {
-    frame_alloc(c, 0x50);
+    gaddr stack = stack_buffer(c, 0x50);
     ARG(3) = (uint32_t)((int32_t)(ARG(0) << 24) >> 24);
     ARG(1) = 0x7FFF7FFFu;
     ARG(2) = 0;
-    ARG(0) = frame_at(c, 0);
-    frame_keep_ra(c, 64);
+    ARG(0) = stack;
     do {
         *W(ARG(0) + 32) = ARG(1);
         ARG(2) += 1;
         ARG(4) = ARG(2) < 8u;
         ARG(0) += 4;
     } while (ARG(4) != 0);
-    ARG(0) = *W(frame_at(c, 32));
+    ARG(0) = *W(stack + 32);
     ARG(1) = 0xFFFF0000u;
     ARG(0) &= ARG(1);
-    *W(frame_at(c, 32)) = ARG(0);
+    *W(stack + 32) = ARG(0);
     ARG(2) = ARG(3);
-    ARG(1) = frame_at(c, 0x20);
+    ARG(1) = stack + 0x20;
     ARG(0) = 1;
     ARG(3) = 0x1E;
-    ARG(4) = 1; call(c, f_0880AEA8, 0x088AC47Cu);
-    frame_take_ra(c, 64);
-    frame_free(c, 0x50);
+    ARG(4) = 1; run_at(c, f_0880AEA8, 0x088AC47Cu);
+    stack_buffer_free(c, 0x50);
 }
 
 

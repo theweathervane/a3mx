@@ -529,17 +529,16 @@ SFA_FUNC(08893F38, mode_first_screen) {
    screen at once, else the game's counters set and the music 0x100. */
 SFA_FUNC(08893BE8, mode_start) {
     gaddr game = ARG(0), battle = ARG(1);
-    uint32_t back = return_address(c);   /* the stage's load may wait: its own frame, and the caller's return address back */
     *B(game + 145) = 0;
-    ARG(0) = 0; f_0882E264(c);
-    f_08814320(c);
-    f_08814260(c);
-    ARG(0) = (uint32_t)S16(battle + 102); ARG(1) = 1; f_0881CE4C(c);
-    ARG(0) = PALETTE_RAM_FS; ARG(1) = *W(MODE_COLOURS); ARG(2) = 0x200; f_089E11C8(c);
+    ARG(0) = 0; run_at(c, f_0882E264, 0x08893C10u);
+    run_at(c, f_08814320, 0x08893C18u);
+    run_at(c, f_08814260, 0x08893C20u);
+    ARG(0) = (uint32_t)S16(battle + 102); ARG(1) = 1; run_at(c, f_0881CE4C, 0x08893C30u);
+    ARG(0) = PALETTE_RAM_FS; ARG(1) = *W(MODE_COLOURS); ARG(2) = 0x200; run_at(c, f_089E11C8, 0x08893C4Cu);
     *W(PALETTES_DIRTY_FS) = 1;
-    ARG(0) = 0x6A1; ARG(1) = 0x24; ARG(2) = 8; f_088969BC(c);
+    ARG(0) = 0x6A1; ARG(1) = 0x24; ARG(2) = 8; run_at(c, f_088969BC, 0x08893C68u);
     *B(game + 56) = 1; *B(game + 134) = 0;
-    f_0882E0D0(c);
+    run_at(c, f_0882E0D0, 0x08893C74u);
     for (uint32_t i = 0; i < 49; i++) *B(MODE_BYTES_49 + i) = *B(MODE_BYTES_49 + 49 + i);
     for (uint32_t i = 0; i < 6; i++) {
         gaddr record = MODE_RECORDS + 6 * i;
@@ -547,19 +546,18 @@ SFA_FUNC(08893BE8, mode_start) {
         *B(MODE_BYTES_49 + (uint32_t)S8(MODE_HIDDEN_6 + i)) = 0xFF;
         *H(record + 286) = 0x4000;
     }
-    f_088D7C1C(c);
+    run_at(c, f_088D7C1C, 0x08893CF8u);
     ARG(0) = game;
-    if (RESULT != 0) f_08896B8C(c); else f_088939DC(c);
+    if (RESULT != 0) run_at(c, f_08896B8C, 0x08893D08u); else run_at(c, f_088939DC, 0x08893D18u);
     if (S8(game + 39) != 0) {
         *H(game + 4) = (uint16_t)(*H(game + 4) + 1);
-        ARG(0) = game; ARG(1) = battle; f_08893F38(c);
+        ARG(0) = game; ARG(1) = battle; run_at(c, f_08893F38, 0x08893D3Cu);
     } else {
         *H(game + 6) = (uint16_t)(*H(game + 6) + 1);
         mode_counters(game);
         *H(game + 16) = 0;
-        ARG(0) = 0x100; f_0887C6E4(c);
+        ARG(0) = 0x100; run_at(c, f_0887C6E4, 0x08893D7Cu);
     }
-    set_return_address(c, back);
 }
 
 /* ---- a screen's timed way out ----------------------------------------------------------------- */

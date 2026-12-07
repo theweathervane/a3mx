@@ -341,8 +341,8 @@ static int anim_stopped(void) {
    0xEE: an animated one of 11 frames, each 96 bytes on in the map; others 32 tiles wide), +18 horizontal and +98 vertical
    scroll, +60 the animation's countdown, +122 its depth column, +131 its frame. a1 the tile map. */
 static void draw_layer_32(Cpu *c, gaddr layer, gaddr map) {
-    c->r[29] -= 0xB0;                       /* the original's frame: the record lives in it, and the */
-    gaddr st = c->r[29] + 16;               /* callees' frames sit below it as in the original */
+    gaddr stack = stack_buffer(c, 0xB0);                       /* the original's frame: the record lives in it, and the */
+    gaddr st = stack + 16;               /* callees' frames sit below it as in the original */
 
     SET16(st + 64, *B(layer + 2));
     SET16(st + GRID_KIND, *B(layer + 3));
@@ -463,7 +463,7 @@ static void draw_layer_32(Cpu *c, gaddr layer, gaddr map) {
     draw_grid(c, st, &GRID_AB28);
     scene_mirror = 0;
     scene_oversize = 0;
-    c->r[29] += 0xB0;
+    stack_buffer_free(c, 0xB0);
 }
 
 /* void draw_layer_32(layer *a0, u32 *map a1) */
@@ -525,8 +525,8 @@ SFA_FUNC_WRAPPED(0881B268, stage_draw_layer_16, stagestrips_layer_16) {
    0 - 767; +98 vertical, & 0x7FF; +122 its depth column), a1 the map: 24 tiles across, wrapping down
    every 64 rows. The record and its frame as 0x0881AB28's. */
 static void draw_layer_32_wide_map(Cpu *c, gaddr layer, gaddr map) {
-    c->r[29] -= 0xB0;
-    gaddr st = c->r[29] + 16;
+    gaddr stack = stack_buffer(c, 0xB0);
+    gaddr st = stack + 16;
 
     SET16(st + 64, *B(layer + 2));
     SET16(st + GRID_KIND, *B(layer + 3));
@@ -579,7 +579,7 @@ static void draw_layer_32_wide_map(Cpu *c, gaddr layer, gaddr map) {
 
     scene_map_w = 2 * SCENE_W;
     draw_grid(c, st, &GRID_B7C8);
-    c->r[29] += 0xB0;
+    stack_buffer_free(c, 0xB0);
 }
 
 /* void draw_layer_32_wide_map(layer *a0, u32 *map a1) */

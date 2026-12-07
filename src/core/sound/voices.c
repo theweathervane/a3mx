@@ -738,9 +738,9 @@ SFA_FUNC(089EE24C, sequence_start_checked) {
 SFA_FUNC(089EEE44, bank_entry_16) {
     uint32_t i = ARG(1);
     gaddr out = ARG(2);
-    frame_alloc(c, 0x20);
-    gaddr found = frame_at(c, 0);
-    ARG(1) = found; f_089EF040(c);
+    gaddr stack = stack_buffer(c, 0x20);
+    gaddr found = stack;
+    ARG(1) = found; run_at(c, f_089EF040, 0x089EEE64u);
     uint32_t answer = 0xFFFFFFFFu;
     if ((int32_t)RESULT >= 0) {
         gaddr chunk = *W(found);
@@ -751,7 +751,7 @@ SFA_FUNC(089EEE44, bank_entry_16) {
             if (*W(e) != 0xFFFFFFFFu) answer = 0;
         }
     }
-    frame_free(c, 0x20);
+    stack_buffer_free(c, 0x20);
     RETURN(answer);
 }
 
@@ -759,15 +759,15 @@ SFA_FUNC(089EEE44, bank_entry_16) {
    not -1; -1 otherwise. The chunk comes back through the frame, so it stays. */
 SFA_FUNC(089EEFE0, bank_word_there) {
     uint32_t i = ARG(1);
-    frame_alloc(c, 0x20);
-    gaddr found = frame_at(c, 0);
+    gaddr stack = stack_buffer(c, 0x20);
+    gaddr found = stack;
     *W(found) = 0;
     uint32_t answer = 0xFFFFFFFFu;
     if (i < 0x80) {
-        ARG(1) = found; f_089EF148(c);
+        ARG(1) = found; run_at(c, f_089EF148, 0x089EF00Cu);
         if ((int32_t)RESULT >= 0 && *W((i << 2) + *W(found) + 32) != 0xFFFFFFFFu) answer = 0;
     }
-    frame_free(c, 0x20);
+    stack_buffer_free(c, 0x20);
     RETURN(answer);
 }
 

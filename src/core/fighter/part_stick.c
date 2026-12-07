@@ -47,8 +47,8 @@ SFA_FUNC(08938718, buttons_456) {
    a buffer on the stack as the PSP code does, so the high half is what the stack held. */
 SFA_FUNC(08939A44, part_stick) {
     gaddr fighter = ARG(0), part = fighter + PART;
-    frame_alloc(c, 0x20);
-    gaddr buffer = frame_at(c, 16);
+    gaddr stack = stack_buffer(c, 0x20);
+    gaddr buffer = stack + 16;
     *B(part + P_READ) = 0xFF;
     if (S8(fighter + F_IS_CPU) == 0) {
         CALL2(f_08863A9C, fighter, buffer);
@@ -57,7 +57,7 @@ SFA_FUNC(08939A44, part_stick) {
         *B(buffer + 1) = (uint8_t)S8(part + P_CPU_STICK + 1);
     }
     uint32_t stick = *W(buffer);
-    frame_free(c, 0x20);
+    stack_buffer_free(c, 0x20);
     RETURN(stick);
 }
 
@@ -474,21 +474,16 @@ SFA_FUNC(08939528, f1848_if_77_leap_a0000_e17c) {
 void f_08822EAC(Cpu *c);
 
 /* (owner, kind, vx, vy): a new object 0x08822EAC (0x3B, 5) with +9 = 1, the owner (+88), +78 the kind,
- * +96 vx, +100 vy, +86 the owner's +337 and +164 the owner's (s0..s3 kept, 0x30 frame). */
+ * +96 vx, +100 vy, +86 the owner's +337 and +164 the owner's. */
 SFA_FUNC(0893949C, spawn_3b_with_speed) {
-    frame_alloc(c, 0x30);
-    frame_keep_s(c, 24, 2);
-    frame_keep_s(c, 28, 3);
-    gaddr s2 = set_s(c, 2, ARG(0));
-    gaddr s3 = set_s(c, 3, ARG(1) << 24);
-    frame_keep_s(c, 16, 0);
-    frame_keep_s(c, 20, 1);
-    gaddr s0 = set_s(c, 0, ARG(3));
-    gaddr s1 = set_s(c, 1, ARG(2));
-    s3 = set_s(c, 3, (uint32_t)((int32_t)s3 >> 24));
+    uint32_t s0, s1, s2, s3;
+    s2 = ARG(0);
+    s3 = ARG(1) << 24;
+    s0 = ARG(3);
+    s1 = ARG(2);
+    s3 = (uint32_t)((int32_t)s3 >> 24);
     ARG(0) = 0x3B;
-    frame_keep_ra(c, 32);
-    ARG(1) = 5; call(c, f_08822EAC, 0x089394D4u);
+    ARG(1) = 5; run_at(c, f_08822EAC, 0x089394D4u);
     ARG(0) = RESULT;
     ARG(1) = 1;
     if (ARG(0) != 0) {
@@ -502,9 +497,6 @@ SFA_FUNC(0893949C, spawn_3b_with_speed) {
         ARG(1) = *W(s2 + 164);
         *W(ARG(0) + 164) = ARG(1);
     }
-    for (int k = 0; k < 4; k++) c->r[16 + k] = *W(frame_at(c, 16) + 4 * k);
-    frame_take_ra(c, 32);
-    frame_free(c, 0x30);
 }
 
 

@@ -26,6 +26,7 @@
  * changes.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../select/slot_tables.h"
 
 extern int rt_widescreen;   /* WIDE NATIVE: extensions/widescreen.c (extensions_off.c: 0) */
@@ -93,13 +94,13 @@ static void draw_element(Cpu *c, gaddr e) {
     *B(ds + 86) = 0;
     *B(ds + 87) = 0;
     if (rt_widescreen) { sprite_grid_clip_x = 1; hud_sides(&sprite_grid_clip_lo, &sprite_grid_clip_hi); }
-    c->r[29] -= 0xF0;
+    gaddr stack = stack_buffer(c, 0xF0);
     if (list_no == LIST_SHARED) {
         CALL1(f_089E0CF4, *W(TEXTURES + 36));
         ARG(0) = ds; ARG(1) = 0; ARG(2) = pic; ARG(3) = list; ARG(4) = 1;
         f_0880E150(c);
     } else {
-        gaddr sp = c->r[29] + 0x20;                    /* a sprite of its own, on the stack */
+        gaddr sp = stack + 0x20;                    /* a sprite of its own, on the stack */
         *B(sp + 12) = (uint8_t)(int8_t)*B(e + 1);
         *B(sp + 13) = *B(e + 2);
         *H(sp + 86) = (uint16_t)list_no;
@@ -107,7 +108,7 @@ static void draw_element(Cpu *c, gaddr e) {
         ARG(0) = ds; ARG(1) = sp; ARG(2) = pic; ARG(3) = list; ARG(4) = 0;
         f_0880E150(c);
     }
-    c->r[29] += 0xF0;
+    stack_buffer_free(c, 0xF0);
     sprite_grid_clip_x = 0;
 }
 

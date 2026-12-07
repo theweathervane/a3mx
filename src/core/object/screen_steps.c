@@ -310,9 +310,7 @@ static void logo_start(Cpu *c, gaddr o) {
 }
 SFA_FUNC_WRAPPED(08885A44, logo_start_step, ism_presentation_logo_start) {
     gaddr o = ARG(0);
-    uint32_t s[7]; for (int i = 0; i < 7; i++) s[i] = c->r[16 + i];
-    frame_alloc(c, 0x40); logo_start(c, o); frame_free(c, 0x40);
-    for (int i = 0; i < 7; i++) c->r[16 + i] = s[i];
+    logo_start(c, o);
 }
 
 /* Its first 16 bytes cleared and +8 = 8, with GAME + 40. */

@@ -3215,14 +3215,11 @@ SFA_FUNC(08962990, move_inputs_62990) {
         PLAIN(f_0886A2D8, 0x08962C00u, f_08962CD8, 0x08962C10u),
     };
     gaddr o = ARG(0);
-    uint32_t sv[2];
-    enter(c, o, sv);
     if (!run(c, o, first, COUNT(first))) {
         int ended = S8(o + 251) == 0 ? run(c, o, free_order, COUNT(free_order))
-                                     : run(c, o, held_order, COUNT(held_order));
+                                    : run(c, o, held_order, COUNT(held_order));
         if (!ended) run(c, o, last, COUNT(last));
     }
-    leave(c, sv);
 }
 
 

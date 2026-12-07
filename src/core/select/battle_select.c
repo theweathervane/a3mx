@@ -2067,8 +2067,8 @@ SFA_FUNC(088A2CCC, mark_439_by_round_56) {
  * with each fighter's +775 at its slot +337, looked up in twelve five-byte rows of the table; the
  * matching row's fifth byte, or -1. */
 static void match_trio_key_at(Cpu *c, uint32_t table) {
-    c->r[29] -= 0x10;
-    uint32_t sp = c->r[29];
+    gaddr stack = stack_buffer(c, 0x10);
+    uint32_t sp = stack;
     RETURN(0xFFFFFFFFu);
     for (int k = 0; k < 4; k++) *B(sp + k) = 0xFF;
     uint32_t f0 = ARG(0), f1 = ARG(1), f2 = ARG(2);
@@ -2097,7 +2097,7 @@ static void match_trio_key_at(Cpu *c, uint32_t table) {
                     ARG(7) = (uint32_t)S8(ARG(6) + 3);
                     if (ARG(2) == ARG(7)) {
                         RETURN((uint32_t)S8(ARG(6) + 4));
-                        c->r[29] += 0x10;
+                        stack_buffer_free(c, 0x10);
                         return;
                     }
                 }
@@ -2107,7 +2107,7 @@ static void match_trio_key_at(Cpu *c, uint32_t table) {
         ARG(6) = ARG(1) << 2;
         if ((int32_t)ARG(1) >= 12) break;
     }
-    c->r[29] += 0x10;
+    stack_buffer_free(c, 0x10);
 }
 
 /* (three fighters): their trio key's entry in the table at 0x08A2B6E8, or -1. */
@@ -2248,7 +2248,7 @@ void f_088E376C(Cpu *c);
 /* (key, slot): the order list of 0x08A2B594 (four slots, -1 empty, bit 0x80 locked): key 2 swaps the
  * slot with the nearest free entry before it, key 1 with the nearest after it (both only when the slot
  * and its partner slot ^ 1 are set); other keys lock the slot (bit 0x80) with sound 0x39 when bit 0x80
- * of the key and 0x088E376C allow (s0, s1 and ra kept at +16). */
+ * of the key and 0x088E376C allow. */
 SFA_FUNC(088A0EA8, order_list_key) {
     uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
     const uint32_t base = 0x08A2B594u;

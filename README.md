@@ -34,13 +34,14 @@ By area (instructions):
   system: C library, sound, OS glue      [██████████] 100.00%  16,977 / 16,977
 
 Readable pass (functions):
-  plain C (no register or frame code)    [████████░░]  89.35%  12,469 / 13,955
-  never reached in the original, plain C [██░░░░░░░░]  28.62%  265 / 926
+  plain C (no register or frame code)    [████████░░]  89.91%  12,547 / 13,955
+  plain C but for a guest stack buffer   [░░░░░░░░░░]   0.32%  44 / 13,955
+  never reached in the original, plain C [██░░░░░░░░]  28.83%  267 / 926
   in named files (not object/batch_*)    [██████████] 100.00%  14,881 / 14,881
 ```
 <!-- progress:end -->
 
-The overall bar is the share of the program's instructions that is now hand-written C. The readable-pass bars track the clean-up that follows: functions in plain C, with no code that copies the PSP's registers or stack frames (no `c->r[...]`, none of `frames.h`'s register steps, no helper that uses them), counted over the code the game runs, with the 926 functions nothing in the original reaches (found only by sweeping the code; none runs in the parity scenarios) on a line of their own; and functions moved out of the numbered `object/batch_*.c` files into files named for what they do. The plain-C work goes one shape at a time, each tested against the original (snaptest.c) and in the parity scenarios. Every decompiled function is verified by the tests before it is merged: see [docs/TESTS.md](docs/TESTS.md).
+The overall bar is the share of the program's instructions that is now hand-written C. The readable-pass bars track the clean-up that follows: functions in plain C, with no code that copies the PSP's registers or stack frames (no `c->r[...]`, none of `frames.h`'s register steps, no helper that uses them), counted over the code the game runs, with the 926 functions nothing in the original reaches (found only by sweeping the code; none runs in the parity scenarios) on a line of their own; functions that are plain C but for a buffer on the game's stack whose address they hand to the routines they call (`frames.h`'s `stack_buffer`, where the PSP code keeps that data in its frame) are counted on a line of their own too; and functions moved out of the numbered `object/batch_*.c` files into files named for what they do. The plain-C work goes one shape at a time, each tested against the original (snaptest.c) and in the parity scenarios. Every decompiled function is verified by the tests before it is merged: see [docs/TESTS.md](docs/TESTS.md).
 
 ## Prerequisites
 

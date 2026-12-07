@@ -124,8 +124,8 @@ static void pillarbox(Cpu *c, gaddr frame) {
 }
 
 SFA_FUNC(0880B928, game_screen_setup) { screen_setup(); }
-SFA_FUNC(0880F160, game_text_layer) { frame_alloc(c, 0x70); text_layer(c, frame_at(c, 0)); frame_free(c, 0x70); }
+SFA_FUNC(0880F160, game_text_layer) {    gaddr stack = stack_buffer(c, 0x70); text_layer(c, stack); stack_buffer_free(c, 0x70); }
 SFA_FUNC(0880F390, game_pillarbox) {
     if (rt_widescreen) return;
-    frame_alloc(c, 0x70); pillarbox(c, frame_at(c, 0)); frame_free(c, 0x70);
+    gaddr stack = stack_buffer(c, 0x70); pillarbox(c, stack); stack_buffer_free(c, 0x70);
 }

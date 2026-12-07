@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.301.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 89.91% of the code the game runs is plain C (12,547 / 13,955, from 89.35%), and 44 more are plain C but for a guest stack buffer (below); never reached 267 / 926 (from 265).
+- 118 more routines lose their copied PSP frame (fifth pass conv13.py: conv11 for every framed routine, plus scratch registers check5 passes (t0-t9, at, v1 through get_reg / set_reg) as C variables, register save / restore loops written out, and frames whose address is handed on turned into a stack buffer). game_draw_cells_paletted16, special_move_allowed, ranking_insert_3004, menu_fade_out, side_pick_char, object_place_on_grid and others. Routines whose comment says they wait keep their frame, as before.
+- frames.h `stack_buffer(c, size)` / `stack_buffer_free(c, size)`: a named step for data a routine hands to its callees by address, which must be in PSP memory (the guest stack). tools/progress.py counts routines whose only register code is such a buffer on a line of their own ("plain C but for a guest stack buffer") and leaves them out of the plain-C bar. Nine helpers and routines that opened such a block by hand use it (draw_element, match_trio_key_at, the stage draw_layer_16 / 32 ones).
+- 48 comments that still described a frame the C no longer keeps are updated (framecomments.py).
+- Checked: no new routine that reads a caller's s-register (audit), the same 155 routines read one as before; the snapshot test of the 456 routines this touches: 431 pass, 17 fail and 7 hang the same way on 0.299.4; path_segments failed (it passes on 0.299.4), channel_call_checked and sequence_slot_call returned other v0 / v1 values than 0.299.4 in 39 and 50 of 50 cases, so those three are as before; four more were put back because their converted C gave warnings; parity 38/38.
+
 ## 0.300.0
 ### For players
 - No change in the game.

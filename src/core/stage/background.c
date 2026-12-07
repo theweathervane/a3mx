@@ -113,8 +113,8 @@ static void draw_record(Cpu *c, gaddr st, gaddr map, uint32_t back) {
    a0 the layer (+2 1: it scrolls with the fighters' layer, else by its own +18; +3 kind 0x85: animated,
    16 rows of 144 words, else 32 rows of 64), a1 its map. */
 static void draw_layer_16_wide(Cpu *c, gaddr layer, gaddr map) {
-    c->r[29] -= 0x80;
-    gaddr st = c->r[29] + 16;
+    gaddr stack = stack_buffer(c, 0x80);
+    gaddr st = stack + 16;
     grid_start(st, layer);
     SET16(st + G_SCROLL, *H(layer + 98));
     int animated = *B(layer + 3) == 0x85;
@@ -145,7 +145,7 @@ static void draw_layer_16_wide(Cpu *c, gaddr layer, gaddr map) {
     SET16(st + G_ROWS, 0x10);
     SET16(st + G_DEPTH, *B(layer + 122));
     draw_record(c, st, map, 0x0881AB1C);
-    c->r[29] += 0x80;
+    stack_buffer_free(c, 0x80);
 }
 
 SFA_FUNC(0881A8E0, stage_layer_16_wide) {
@@ -159,8 +159,8 @@ SFA_FUNC(0881A8E0, stage_layer_16_wide) {
    Wrapped for WIDE NATIVE's scaled endings (extensions/scaled_endings_stages.c): a scene cut from a
    stage gets that stage's own art drawn on past its sides. */
 static void draw_layer_16_tall(Cpu *c, gaddr layer, gaddr map) {
-    c->r[29] -= 0x80;
-    gaddr st = c->r[29] + 16;
+    gaddr stack = stack_buffer(c, 0x80);
+    gaddr st = stack + 16;
     grid_start(st, layer);
     SET16(st + G_SCROLL, *H(layer + 98));
     SET16(st + G_SCROLL, S16(st + G_SCROLL) & 0x3FF);
@@ -183,7 +183,7 @@ static void draw_layer_16_tall(Cpu *c, gaddr layer, gaddr map) {
     SET16(st + G_ROWS, 0x10);
     SET16(st + G_DEPTH, *B(layer + 122));
     draw_record(c, st, map, 0x0881948C);
-    c->r[29] += 0x80;
+    stack_buffer_free(c, 0x80);
 }
 
 SFA_FUNC_WRAPPED(08819300, stage_layer_16_tall, scaled_endings_stage_layer) {
@@ -197,8 +197,8 @@ SFA_FUNC_WRAPPED(08819300, stage_layer_16_tall, scaled_endings_stage_layer) {
    the shake's height difference + 2 -- and the rows below with the fighters' layer; other kinds move
    whole with the fighters' layer. a0 the layer, a1 its map (32 rows of 64 words). */
 static void draw_layer_16_split(Cpu *c, gaddr layer, gaddr map) {
-    c->r[29] -= 0xA0;
-    gaddr st = c->r[29] + 16;
+    gaddr stack = stack_buffer(c, 0xA0);
+    gaddr st = stack + 16;
     grid_start(st, layer);
     int32_t kind = S16(st + G_KIND);
     SET16(st + G_SCROLL, *H(layer + 98));
@@ -239,7 +239,7 @@ static void draw_layer_16_split(Cpu *c, gaddr layer, gaddr map) {
     if (split == 0) {
         SET16(st + G_ROWS, 0x10);
         draw_record(c, st, map, 0x0881BFAC);
-        c->r[29] += 0xA0;
+        stack_buffer_free(c, 0xA0);
         return;
     }
     /* the top rows */
@@ -268,7 +268,7 @@ static void draw_layer_16_split(Cpu *c, gaddr layer, gaddr map) {
     SET16(st + G_BOTTOM, S16(st + G_Y0) + S16(st + G_OFS_Y));
     SET16(st + G_ROWS, 0x10 - S16(st + G_ROWS));
     draw_record(c, st, map, 0x0881C09C);
-    c->r[29] += 0xA0;
+    stack_buffer_free(c, 0xA0);
 }
 
 SFA_FUNC(0881BD28, stage_layer_16_split) {
@@ -284,8 +284,8 @@ SFA_FUNC(0881BD28, stage_layer_16_split) {
 extern gaddr stage_strip_before;   /* tiles.c */
 
 static void draw_layer_16_strips(Cpu *c, gaddr layer, gaddr map) {
-    c->r[29] -= 0x80;
-    gaddr st = c->r[29] + 16;
+    gaddr stack = stack_buffer(c, 0x80);
+    gaddr st = stack + 16;
     grid_start(st, layer);
     SET16(st + G_SCROLL, *H(layer + 98));
     SET16(st + G_SCROLL, S16(st + G_SCROLL) & 0xFF);
@@ -322,7 +322,7 @@ static void draw_layer_16_strips(Cpu *c, gaddr layer, gaddr map) {
     SET16(st + G_DEPTH, *B(layer + 122));
     draw_record(c, st, map, 0x0881C59C);
     stage_strip_before = 0;
-    c->r[29] += 0x80;
+    stack_buffer_free(c, 0x80);
 }
 
 SFA_FUNC(0881C354, stage_layer_16_strips) {

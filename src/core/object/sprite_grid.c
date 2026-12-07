@@ -645,21 +645,21 @@ static void draw_paletted32(Cpu *c, gaddr ds, gaddr pic, gaddr base, gaddr frame
 /* a0 the draw state, a1 the picture, a2 where its cells are counted from, a3 the first cached page
    (0x088117D0, 0x08811BCC: unused) */
 SFA_FUNC(08810D84, game_draw_cells_cached16) {
-    frame_alloc(c, FRAME_SIZE); draw_cached(c, &SMALL, ARG(0), ARG(1), ARG(2), ARG(3), frame_at(c, 0)); frame_free(c, FRAME_SIZE);
+    gaddr stack = stack_buffer(c, FRAME_SIZE); draw_cached(c, &SMALL, ARG(0), ARG(1), ARG(2), ARG(3), stack); stack_buffer_free(c, FRAME_SIZE);
 }
 SFA_FUNC_WRAPPED(088112A8, game_draw_cells_cached32, i_ism_display_cached32) {
-    frame_alloc(c, FRAME_SIZE); draw_cached(c, &BIG, ARG(0), ARG(1), ARG(2), ARG(3), frame_at(c, 0)); frame_free(c, FRAME_SIZE);
+    gaddr stack = stack_buffer(c, FRAME_SIZE); draw_cached(c, &BIG, ARG(0), ARG(1), ARG(2), ARG(3), stack); stack_buffer_free(c, FRAME_SIZE);
 }
 SFA_FUNC(088117D0, game_draw_cells_paletted16) {
-    frame_alloc(c, FRAME_SIZE); draw_paletted(c, ARG(0), ARG(1), ARG(2), frame_at(c, 0)); frame_free(c, FRAME_SIZE);
+    gaddr stack = stack_buffer(c, FRAME_SIZE); draw_paletted(c, ARG(0), ARG(1), ARG(2), stack); stack_buffer_free(c, FRAME_SIZE);
 }
 int stage_scene_oversized(void);   /* stage/tiles.c: WIDE NATIVE, the attract mode's Ryu / M. Bison scene */
 SFA_FUNC(08811BCC, game_draw_cells_paletted32) {
     /* WIDE NATIVE: in the attract mode's Ryu / M. Bison scene, the eagle above M. Bison (its list's first
-       picture, at x 192) drawn 1.25 times over-sized like the scene's backdrop and M. Bison's layer; Ryu's
-       hair and headband (the list's other pictures) stay as drawn, with the rest of him */
+    picture, at x 192) drawn 1.25 times over-sized like the scene's backdrop and M. Bison's layer; Ryu's
+    hair and headband (the list's other pictures) stay as drawn, with the rest of him */
     int over = rt_widescreen && sprite_grid_scale == 0.0f && stage_scene_oversized() && ARG(1) == ARG(2);
     if (over) { sprite_grid_scale = 1.25f; sprite_grid_ax = 192.0f; sprite_grid_ay = 120.0f; sprite_grid_scale_all = 1; }
-    frame_alloc(c, FRAME_SIZE); draw_paletted32(c, ARG(0), ARG(1), ARG(2), frame_at(c, 0)); frame_free(c, FRAME_SIZE);
+    gaddr stack = stack_buffer(c, FRAME_SIZE); draw_paletted32(c, ARG(0), ARG(1), ARG(2), stack); stack_buffer_free(c, FRAME_SIZE);
     if (over) { sprite_grid_scale = 0.0f; sprite_grid_scale_all = 0; }
 }

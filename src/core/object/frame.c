@@ -314,21 +314,17 @@ SFA_FUNC(08822568, clear_flag_blocks) {
 void f_089F3430(Cpu *c);
 
 /* (base, x, words): the sixteen 8-byte pairs at words copied into the 0x20-strided column of base picked
- * by ((x - base) >> 7) & 0xFF from the 16-entry offset table 0x08A04BA0 (copied to the stack first; s0..s2
- * and ra kept at +80, 0x60 frame). */
+ * by ((x - base) >> 7) & 0xFF from the 16-entry offset table 0x08A04BA0 (copied to the stack first). */
 SFA_FUNC(0880EC54, copy_pairs_to_column) {
-    frame_alloc(c, 0x60);
-    frame_keep_s(c, 80, 0);
-    frame_keep_s(c, 84, 1);
-    frame_keep_s(c, 88, 2);
-    gaddr s1 = set_s(c, 1, ARG(1));
-    gaddr s0 = set_s(c, 0, ARG(2));
-    gaddr s2 = set_s(c, 2, ARG(0));
-    ARG(0) = frame_at(c, 0x10); ARG(1) = 0x08A04BA0u; ARG(2) = 0x40;
-    frame_keep_ra(c, 92);
-    call(c, f_089F3430, 0x0880EC88u);
+    uint32_t s0, s1, s2;
+    gaddr stack = stack_buffer(c, 0x60);
+    s1 = ARG(1);
+    s0 = ARG(2);
+    s2 = ARG(0);
+    ARG(0) = stack + 0x10; ARG(1) = 0x08A04BA0u; ARG(2) = 0x40;
+    run_at(c, f_089F3430, 0x0880EC88u);
     ARG(0) = (((s1 - s2) >> 7) & 0xFF) << 2;
-    ARG(0) = *W(frame_at(c, 0) + ARG(0) + 16);
+    ARG(0) = *W(stack + ARG(0) + 16);
     ARG(3) = *W(s0 + 4);
     ARG(2) = *W(s0);
     ARG(0) = s2 + ARG(0);
@@ -343,11 +339,7 @@ SFA_FUNC(0880EC54, copy_pairs_to_column) {
         if (k < 15) ARG(1) += 8;
         *W(ARG(0)) = ARG(2);
     }
-    frame_take_s(c, 80, 0);
-    frame_take_s(c, 84, 1);
-    frame_take_s(c, 88, 2);
-    frame_take_ra(c, 92);
-    frame_free(c, 0x60);
+    stack_buffer_free(c, 0x60);
 }
 
 

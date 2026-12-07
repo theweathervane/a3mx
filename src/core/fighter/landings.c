@@ -6443,16 +6443,15 @@ static void by_step(Cpu *c, gaddr o, gaddr tab, uint32_t back) {
 /* (fighter): the first time (+196) 0x0887D144, +824 cleared, the gain, 0x088370D8 and move strength +
    0x2B; after that the step's handler from 0x08A5FFC0. */
 SFA_FUNC(08916398, once_start_2b) {
-    gaddr o = ARG(0); uint32_t sv[2]; enter(c, o, sv);
+    gaddr o = ARG(0); 
     if (S8(o + 196) == 0) {
         *B(o + 196) = 1;
-        call1(c, o, f_0887D144, 0x089163C0u);
+        run_at1(c, o, f_0887D144, 0x089163C0u);
         *B(o + 0x334 + 4) = 0;
-        call1(c, o, f_0886D468, 0x089163D0u);
-        call1(c, o, f_088370D8, 0x089163D8u);
+        run_at1(c, o, f_0886D468, 0x089163D0u);
+        run_at1(c, o, f_088370D8, 0x089163D8u);
         move(c, o, (uint32_t)(S8(o + 194) + 0x2B) & 0xFFFF, 0x089163ECu);
     } else by_step(c, o, 0x08A5FFC0u, 0x08916414u);
-    leave(c, sv);
 }
 
 

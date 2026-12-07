@@ -511,20 +511,20 @@ SFA_FUNC(089FABAC, tail_sqrt_of_negative) {
 /* (f12): the square root, in f0, worked out a bit at a time: infinity and NaN give x * x + x,
    0 of either sign itself, a negative number 0 / 0. A 0x10 frame. */
 SFA_FUNC(089FAB48, float_sqrt) {
-    c->r[29] -= 0x10;
-    gaddr sp = c->r[29];
+    gaddr stack = stack_buffer(c, 0x10);
+    gaddr sp = stack;
     *W(sp) = c->f[12];
     int32_t ix = (int32_t)c->f[12];
     if ((ix & 0x7F800000) == 0x7F800000) {
         FSET(c, 0, FS(c, 12) * FS(c, 12));
         FSET(c, 0, FS(c, 0) + FS(c, 12));
-        c->r[29] += 0x10;
+        stack_buffer_free(c, 0x10);
         return;
     }
     if (ix <= 0) {
         if ((ix & 0x7FFFFFFF) == 0) {
             c->f[0] = c->f[12];
-            c->r[29] += 0x10;
+            stack_buffer_free(c, 0x10);
             return;
         }
         f_089FABAC(c);
@@ -557,7 +557,7 @@ SFA_FUNC(089FAB48, float_sqrt) {
     ARG(0) = out;
     *W(sp + 4) = out;
     c->f[0] = out;
-    c->r[29] += 0x10;
+    stack_buffer_free(c, 0x10);
 }
 
 /* (f12 x, n): x times 2 to the power n, in f0, by changing the exponent: 0, infinity and NaN

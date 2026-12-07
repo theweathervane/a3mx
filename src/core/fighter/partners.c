@@ -231,43 +231,31 @@ void f_088679BC(Cpu *c);
 
 /* (fighter): its partner (+1168) gets +270 = 1 and step 1, 9, 0, 0 (+4..+7), it takes the partner's
  * facing (+11), and goes to step 1, 9, 3, 0 when bits 4..9 of its +760 are 0x110 or 0x088679BC answers
- * 1, else to step 1, 9, 3, 1 (s0..s4 kept, 0x30 frame). */
+ * 1, else to step 1, 9, 3, 1. */
 SFA_FUNC(08862210, partner_step_1_9_by_79bc) {
-    frame_alloc(c, 0x30);
+    uint32_t s0, s1, s2, s3, s4;
     ARG(1) = *W(ARG(0) + 1168);
-    frame_keep_s(c, 32, 4);
-    gaddr s4 = set_s(c, 4, 1);
-    frame_keep_s(c, 28, 3);
-    set_s(c, 3, 1);
+    s4 = 1;
     *B(ARG(1) + 270) = 1;
-    frame_keep_s(c, 24, 2);
-    set_s(c, 2, 9);
     *B(ARG(1) + 4) = 1;
     *B(ARG(1) + 5) = 9;
     *B(ARG(1) + 6) = 0;
     *B(ARG(1) + 7) = 0;
     ARG(2) = *H(ARG(0) + 760);
     ARG(1) = *B(ARG(1) + 11);
-    frame_keep_s(c, 20, 1);
     *B(ARG(0) + 11) = (uint8_t)ARG(1);
     ARG(2) &= 0x3F0;
     ARG(1) = 0x110;
-    set_s(c, 1, 3);
-    frame_keep_s(c, 16, 0);
-    frame_keep_ra(c, 36);
-    gaddr s0 = set_s(c, 0, ARG(0));
+    s0 = ARG(0);
     int last = 1;
     if (ARG(2) != ARG(1)) {
-        ARG(0) = s0; call(c, f_088679BC, 0x08862278u);
+        ARG(0) = s0; run_at(c, f_088679BC, 0x08862278u);
         last = RESULT == s4;
     }
     *B(s0 + 4) = 1;
     *B(s0 + 5) = 9;
     *B(s0 + 6) = 3;
     *B(s0 + 7) = last ? 0 : 1;
-    for (int k = 0; k < 5; k++) c->r[16 + k] = *W(frame_at(c, 16) + 4 * k);
-    frame_take_ra(c, 36);
-    frame_free(c, 0x30);
 }
 
 
@@ -300,7 +288,6 @@ void f_0887C6E4(Cpu *c);
  * both +415 -1 unless it already has +411 bit 5 (0x08824AA0); the side's +66 from the 0x08A0F508
  * table by its character, sound 0x10A unless that is -1 (0x08824AA0). */
 SFA_FUNC(08824DA8, side_pick_char) {
-    frame_ra_in(c);
     ARG(2) = *H(ARG(0) + 8) + 1;
     *H(ARG(0) + 8) = (uint16_t)ARG(2);
     *B(ARG(1) + 15) = 0;
@@ -316,7 +303,7 @@ SFA_FUNC(08824DA8, side_pick_char) {
     ARG(4) = (uint32_t)S8(ARG(3) + 411);
     ARG(5) = ARG(4) & 0x20;
     ARG(4) |= 0x20;
-    if (ARG(5) != 0) { f_08824AA0(c); }
+    if (ARG(5) != 0) run_at(c, f_08824AA0, 0x08824E08u);
     else {
         *B(ARG(3) + 411) = (uint8_t)ARG(4);
         ARG(4) = 0x15;
@@ -330,10 +317,9 @@ SFA_FUNC(08824DA8, side_pick_char) {
         ARG(2) += ARG(3);
         ARG(2) = (uint32_t)S8(ARG(2));
         *B(ARG(1) + 66) = (uint8_t)ARG(2);
-        if (ARG(2) == ARG(4)) { f_08824AA0(c); }
-        else { ARG(0) = 0x10A; f_0887C6E4(c); }
+        if (ARG(2) == ARG(4)) run_at(c, f_08824AA0, 0x08824E68u);
+        else run_at1(c, 0x10A, f_0887C6E4, 0x08824E54u);
     }
-    frame_out(c);
 }
 
 

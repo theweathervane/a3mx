@@ -104,14 +104,14 @@ SFA_FUNC(0887C614, obj_cue_22) { cue_or_next(c, 0x22); }
 SFA_FUNC(088D2E54, keyed_voice) {
     gaddr o = ARG(0);
     uint32_t key = ARG(1) & 0xFF;
-    frame_alloc(c, 0xA0);
-    gaddr pairs = frame_at(c, 0x10);
-    ARG(0) = pairs; ARG(1) = KEYED_VOICES; ARG(2) = 0x78; f_089F3430(c);
+    gaddr stack = stack_buffer(c, 0xA0);
+    gaddr pairs = stack + 0x10;
+    ARG(0) = pairs; ARG(1) = KEYED_VOICES; ARG(2) = 0x78; run_at(c, f_089F3430, 0x088D2E80u);
     for (int i = 14; i >= 0; i--) {
         gaddr e = pairs + 8 * (uint32_t)i;
         if (*W(e) == key && *W(e + 4) != 0xFFFFFFFFu) { cue_from_side(c, o, *W(e + 4)); break; }
     }
-    frame_free(c, 0xA0);
+    stack_buffer_free(c, 0xA0);
 }
 
 /* (fighter, n): entry n of the fighter's state voice list: its bank cue (the low byte; none for -1) and

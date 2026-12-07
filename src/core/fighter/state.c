@@ -3653,36 +3653,25 @@ SFA_FUNC(0886E9A0, trail_images) {
  * doubled per image) and a 0x22 trail image (0x08822D2C, +82 +662, +608 the newest), each with its
  * +337 colour set (0x0887CAD0, +96), look and shade (by +338: 0x14 lit 1 / +337 + 0x1B for the images,
  * 0x29 its own +12 and four / six on, others -2 and three / four on), +72 / +86 / +164 (and the trail's
- * +255 5, +347 / +80 1, +122 / +121 / +81), +12 1 for +593 4, and 0x089CCEC0 for character 0x29 (s0..s6
- * and ra kept at +16, 0x30 frame). */
+ * +255 5, +347 / +80 1, +122 / +121 / +81), +12 1 for +593 4, and 0x089CCEC0 for character 0x29. */
 SFA_FUNC(0886E758, after_images) {
-    gaddr s6 = get_s(c, 6);
-    gaddr s5 = get_s(c, 5);
-    gaddr s4 = get_s(c, 4);
-    gaddr s3 = get_s(c, 3);
-    gaddr s2 = get_s(c, 2);
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    frame_alloc(c, 0x30);
-    frame_keep_s(c, 16, 0);
-    s0 = set_s(c, 0, ARG(0));
-    for (int k = 1; k < 7; k++) *W(frame_at(c, 16) + 4 * k) = c->r[16 + k];
-    frame_keep_ra(c, 44);
+    uint32_t s0, s1, s2, s3, s4, s5, s6;
+    s0 = ARG(0);
     ARG(0) = (uint32_t)S8(s0 + 337);
-    call(c, f_0887CAD0, 0x0886E788u);
+    run_at(c, f_0887CAD0, 0x0886E788u);
     ARG(0) = (uint32_t)S8(0x09510000u + 30451);
     ARG(0) = (int32_t)ARG(0) < 2;
-    s1 = set_s(c, 1, RESULT);
-    if (ARG(0) != 0) goto out;
-    s2 = set_s(c, 2, 0);
-    s4 = set_s(c, 4, 1);
-    s3 = set_s(c, 3, 0x29);
-    s5 = set_s(c, 5, 0xFFFFFFFEu);
-    s6 = set_s(c, 6, 4);
+    s1 = RESULT;
+    if (ARG(0) != 0) return;
+    s2 = 0;
+    s4 = 1;
+    s3 = 0x29;
+    s5 = 0xFFFFFFFEu;
+    s6 = 4;
     ARG(1) = s2 & 0xFF;
     do {
         ARG(0) = 0x14;
-        call(c, f_08822EAC, 0x0886E7BCu);
+        run_at(c, f_08822EAC, 0x0886E7BCu);
         ARG(1) = *B(s0 + 14);
         ARG(0) = RESULT;
         *B(ARG(0) + 14) = (uint8_t)ARG(1);
@@ -3713,15 +3702,15 @@ SFA_FUNC(0886E758, after_images) {
         ARG(1) = (uint32_t)S8(s0 + 593);
         if (ARG(1) == s6) *B(ARG(0) + 12) = (uint8_t)s4;
         ARG(1) = (uint32_t)S8(s0 + 338);
-        if (ARG(1) == s3) { call(c, f_089CCEC0, 0x0886E874u); }
-        s2 = set_s(c, 2, s2 + (1));
+        if (ARG(1) == s3) { run_at(c, f_089CCEC0, 0x0886E874u); }
+        s2 = s2 + (1);
         ARG(0) = (int32_t)s2 < 2;
         ARG(1) = s2 & 0xFF;
     } while (ARG(0) != 0);
     ARG(0) = s0; ARG(1) = 0x22; ARG(2) = 0;
-    call(c, f_08822D2C, 0x0886E894u);
+    run_at(c, f_08822D2C, 0x0886E894u);
     ARG(0) = RESULT;
-    if (ARG(0) == 0) goto out;
+    if (ARG(0) == 0) return;
     *B(ARG(0) + 14) = *B(s0 + 14);
     ARG(1) = (uint32_t)S8(s0 + 337);
     *W(ARG(0) + 96) = s1;
@@ -3729,7 +3718,7 @@ SFA_FUNC(0886E758, after_images) {
     ARG(1) = (uint32_t)S16(s0 + 662);
     *W(ARG(0) + 88) = s0;
     *H(ARG(0) + 82) = (uint16_t)ARG(1);
-    s1 = set_s(c, 1, (uint32_t)S8(s0 + 338));
+    s1 = (uint32_t)S8(s0 + 338);
     uint32_t up;
     if ((int32_t)s1 < 21 ? !((int32_t)s1 < 20) : s1 == s3) {
         *B(ARG(0) + 12) = (uint8_t)S8(s0 + 12);
@@ -3753,11 +3742,7 @@ SFA_FUNC(0886E758, after_images) {
     *W(s0 + 608) = ARG(0);
     if (ARG(1) == s6) *B(ARG(0) + 12) = (uint8_t)s4;
     ARG(1) = (uint32_t)S8(s0 + 338);
-    if (ARG(1) == s3) { call(c, f_089CCEC0, 0x0886E978u); }
-out:
-    for (int k = 0; k < 7; k++) c->r[16 + k] = *W(frame_at(c, 16) + 4 * k);
-    frame_take_ra(c, 44);
-    frame_free(c, 0x30);
+    if (ARG(1) == s3) { run_at(c, f_089CCEC0, 0x0886E978u); }
 }
 
 
