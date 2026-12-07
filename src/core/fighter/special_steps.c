@@ -1405,7 +1405,8 @@ void f_0887DD30(Cpu *c);
  * 0x0886B100 (fighter, +194 + 0x56) the move 1, else +7 = 2 and the move 0x30; at step 1 with +77 set +7
  * = 2, the opponent's (+92) +698 = 1 and 0x0886B144 (fighter, +194 + 0x56), and 0x08861848; at step 2
  * once bit 7 of +75 is set +262 cleared and 0x0886469C, else 0x08861848; then 0x0886DDCC. */
-static void hit_steps_56_ddcc_at(Cpu *c, const uint32_t *b) { uint32_t s0;
+static void hit_steps_56_ddcc_at(Cpu *c, const uint32_t *b) {
+    uint32_t s0;
     s0 = ARG(0);
     ARG(1) = *B(s0 + 7);
     ARG(0) = 1;
@@ -1525,7 +1526,8 @@ void f_0887C408(Cpu *c);
  * 2 is a hop (step 3, airborne, +696 clear, 0x0886CA2C (2), speeds +96 0x18000 the facing way, +100
  * 0x78000, +104 0, +108 -0x5000, 16 up, step 0x1F), others step 2 (+696 clear, 0x0886CA2C (1), step
  * 0x1E); otherwise 0x0886CA2C (+194) and step +194 + 0xF. */
-static void hop_or_step_at(Cpu *c, const uint32_t *b) { uint32_t s0, s1;
+static void hop_or_step_at(Cpu *c, const uint32_t *b) {
+    uint32_t s0, s1;
     s0 = ARG(0);
     ARG(1) = (uint32_t)S8(s0 + 697);
     *B(s0 + 7) = 1;
@@ -2073,14 +2075,14 @@ void f_0894F150(Cpu *c);
 void f_089524C4(Cpu *c);
 
 /* The 0894EC88 start: +7 1, +11 from +697, +235 1, 0x08863114 and 0x0886CA2C (+194). */
-static void turn_start_197(Cpu *c, uint32_t ra) {
-    *B(c->r[16] + 7) = 1;
-    ARG(1) = (uint32_t)S8(c->r[16] + 697);
-    *B(c->r[16] + 11) = (uint8_t)ARG(1);
-    *B(c->r[16] + 235) = (uint8_t)c->r[17];
-    ARG(0) = c->r[16]; c->r[31] = ra; f_08863114(c);
-    ARG(1) = (uint32_t)S8(c->r[16] + 194);
-    ARG(0) = c->r[16]; c->r[31] = ra + 12; f_0886CA2C(c);
+static void turn_start_197(Cpu *c, uint32_t s0, uint32_t s1, uint32_t ra) {
+    *B(s0 + 7) = 1;
+    ARG(1) = (uint32_t)S8(s0 + 697);
+    *B(s0 + 11) = (uint8_t)ARG(1);
+    *B(s0 + 235) = (uint8_t)s1;
+    ARG(0) = s0; run_at(c, f_08863114, ra);
+    ARG(1) = (uint32_t)S8(s0 + 194);
+    ARG(0) = s0; run_at(c, f_0886CA2C, ra + 12);
 }
 
 /* (a): by +192: 0 with step +7 0 the start and 0x08861674 (+194 twice, 6 more with +193, one on
@@ -2100,7 +2102,7 @@ SFA_FUNC(0894EC88, turn_pose_steps) {
         *B(get_s(c, 0) + 696) = 0;
         if (ARG(0) != 0) { ARG(0) = get_s(c, 0); call(c, f_0886D678, 0x0894ED7Cu); goto out; }
         ARG(0) = 1;
-        turn_start_197(c, 0x0894ECD4u);
+        turn_start_197(c, get_s(c, 0), get_s(c, 1), 0x0894ECD4u);
         ARG(1) = (uint32_t)S8(get_s(c, 0) + 193);
         ARG(0) = ARG(1) != 0 ? 6 : 0;
         ARG(1) = (uint32_t)S8(get_s(c, 0) + 194);
@@ -2145,7 +2147,7 @@ SFA_FUNC(0894EC88, turn_pose_steps) {
             ARG(0) = 1;
             if (stepped) { ARG(0) = get_s(c, 0); call(c, f_0886D678, 0x0894EDECu); goto out; }
         }
-        turn_start_197(c, 0x0894EDBCu);
+        turn_start_197(c, get_s(c, 0), get_s(c, 1), 0x0894EDBCu);
         ARG(1) = (uint32_t)S8(get_s(c, 0) + 194);
         ARG(0) = get_s(c, 0);
         ARG(1) = (ARG(1) + 0xC) & 0xFFFF; call(c, f_08861674, 0x0894EDDCu);
@@ -2313,29 +2315,24 @@ SFA_FUNC(0894DAD8, leap_kick_pick) {
     uint32_t s2;
     uint32_t s1;
     uint32_t s0;
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
     s0 = ARG(0);
-    frame_keep_s(c, 20, 1);
-    frame_keep_s(c, 24, 2);
-    frame_keep_ra(c, 28);
-    s1 = *W(s0 + 92); call(c, f_0894CAB4, 0x0894DAF8u);
+    s1 = *W(s0 + 92); run_at(c, f_0894CAB4, 0x0894DAF8u);
     ARG(0) = (uint32_t)S8(s0 + 75);
     if ((int32_t)ARG(0) >= 0) {
-        ARG(0) = s0; call(c, f_08861848, 0x0894DB0Cu);
-        goto out;
+        ARG(0) = s0; run_at(c, f_08861848, 0x0894DB0Cu);
+        return;
     }
     ARG(0) = (uint32_t)S8(s0 + 373);
     ARG(1) = 0x08A80000u;
     if (ARG(0) != 0) {
         ARG(0) = s0;
-        ARG(1) = 0x08A78E70u; call(c, f_08877258, 0x0894DB28u);
+        ARG(1) = 0x08A78E70u; run_at(c, f_08877258, 0x0894DB28u);
         {
             int none = RESULT == 0;
             ARG(0) = 7;
             if (none) goto back;
         }
-        call(c, f_08821368, 0x0894DB38u);
+        run_at(c, f_08821368, 0x0894DB38u);
         ARG(0) = RESULT & 0x1;
         if (ARG(0) == 0) { ARG(0) = *B(s0 + 7); goto leap; }
         ARG(0) = 6;
@@ -2362,8 +2359,8 @@ back:
     *W(s0 + 100) = ARG(0);
     *W(s0 + 108) = ARG(1);
     ARG(0) = s0;
-    ARG(1) = 0x43; call(c, f_088616EC, 0x0894DC50u);
-    goto out;
+    ARG(1) = 0x43; run_at(c, f_088616EC, 0x0894DC50u);
+    return;
 leap:
     ARG(1) = *W(s0 + 16);
     ARG(0) += 1;
@@ -2388,15 +2385,15 @@ leap:
     *W(s0 + 104) = 0;
     *W(s0 + 108) = 0;
     ARG(0) = s0;
-    ARG(1) = 0x3B; call(c, f_088616EC, 0x0894DBD4u);
-    goto out;
+    ARG(1) = 0x3B; run_at(c, f_088616EC, 0x0894DBD4u);
+    return;
 kick:
     *B(s0 + 7) = (uint8_t)ARG(0);
     ARG(0) = (uint32_t)S8(s0 + 373);
     *B(s0 + 78) = 0;
     s2 = 0x08A79454u;
     if (ARG(0) != 0) {
-        ARG(0) = s0; call(c, f_08821330, 0x0894DC70u);
+        ARG(0) = s0; run_at(c, f_08821330, 0x0894DC70u);
         ARG(0) = (uint32_t)S16(s1 + 18);
         ARG(1) = (uint32_t)S16(RESULT + 18);
         ARG(2) = 2;
@@ -2444,13 +2441,7 @@ kick:
     ARG(1) = *W(ARG(0) + 12);
     ARG(0) = s0;
     *W(s0 + 108) = ARG(1);
-    ARG(1) = ARG(2); call(c, f_088616EC, 0x0894DD4Cu);
-out:
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_s(c, 24, 2);
-    frame_take_ra(c, 28);
-    frame_free(c, 0x20);
+    ARG(1) = ARG(2); run_at(c, f_088616EC, 0x0894DD4Cu);
 }
 
 /* (a, with the +92 target t): by step +7: 0 on and with 0x0886AE04 (0xCD) the catch (+96/+104
@@ -2957,7 +2948,7 @@ void f_0886DB2C(Cpu *c);
 static int ended(gaddr o) { return S8(o + 75) < 0; }
 
 /* Ended: standing; else 0x0886DB2C and ticked. */
-static void end_db2c(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b3) { uint32_t s0;
+static void end_db2c(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b3) {
     gaddr o = ARG(0); 
     if (ended(o)) run_at1(c, o, f_0886469C, b1);
     else { run_at1(c, o, f_0886DB2C, b2); run_at1(c, o, f_08861848, b3); }

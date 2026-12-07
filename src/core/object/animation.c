@@ -95,7 +95,8 @@ void f_08861848(Cpu *c);
 void f_0886B144(Cpu *c);
 
 /* (fighter): its +7 = step, then f1 (fighter, arg) and f2 (fighter). */
-static void set_step_then_two(Cpu *c, uint32_t step, GuestFn f1, uint32_t arg, GuestFn f2, uint32_t back) { uint32_t s0;
+static void set_step_then_two(Cpu *c, uint32_t step, GuestFn f1, uint32_t arg, GuestFn f2, uint32_t back) {
+    uint32_t s0;
     s0 = ARG(0);
     ARG(0) = step;
     *B(s0 + 7) = (uint8_t)step;
@@ -132,7 +133,8 @@ void f_08861848(Cpu *c);
 void f_0886B144(Cpu *c);
 
 /* (fighter): with its +77 set, +7 = step and 0x0886B144 (fighter, n); then 0x08861848. Two copies. */
-static void if_77_step_b144_then_go(Cpu *c, uint32_t step, uint32_t n, uint32_t back) { uint32_t s0;
+static void if_77_step_b144_then_go(Cpu *c, uint32_t step, uint32_t n, uint32_t back) {
+    uint32_t s0;
     ARG(1) = (uint32_t)S8(ARG(0) + 77);
     s0 = ARG(0);
     if (ARG(1) != 0) {
@@ -247,7 +249,8 @@ void f_0886A6D4(Cpu *c);
 /* Two copies: the fighter (a0): until bit 7 of +75 is set 0x08861848; then +7 = 2 and with 0x0886A6D4 (fighter, 0x91)
  * failing +7 = 3 and the move 1; else it turns (+11) when +373 is set and it is left of the layer
  * 0x092E88A0's x + 0xC0 (from facing right), or by bit 0 of +754, and the move 3. */
-static void special_91_turn_754_at(Cpu *c, const uint32_t *b) { uint32_t s0;
+static void special_91_turn_754_at(Cpu *c, const uint32_t *b) {
+    uint32_t s0;
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
     s0 = ARG(0);
     if ((int32_t)ARG(1) >= 0) {
@@ -394,7 +397,8 @@ void f_08904B1C(Cpu *c);
 /* With +76 set: state 2 (+7), out of play (+237 -1), +82 30, 0x088823E0 (fighter, dx, look) by +73
  * (clear / set pairs) and fn; then 0x08861848. */
 static void out_by_76(Cpu *c, uint32_t dx0, uint32_t lk0, uint32_t dx1, uint32_t lk1,
-                      void (*fn)(Cpu *), uint32_t b1, uint32_t b2, uint32_t b3) { uint32_t s0;
+                      void (*fn)(Cpu *), uint32_t b1, uint32_t b2, uint32_t b3) {
+    uint32_t s0;
     ARG(1) = (uint32_t)S8(ARG(0) + 76);
     s0 = ARG(0);
     if (ARG(1) != 0) {
@@ -442,7 +446,7 @@ static void timer82_land(Cpu *c, uint32_t ra_land, uint32_t ra_run) {
         land_steps(ARG(0));
         if (ARG(1) != 0) { ARG(1) = 1; ARG(2) = 3; } else ARG(1) = 1;
     }
-    ra20_pick(c, done, f_08861848, ra_run, f_0886DC78, ra_land);
+    if (done) run_at(c, f_0886DC78, ra_land); else run_at(c, f_08861848, ra_run);
 }
 
 SFA_FUNC(08904478, timer82_land_d) { timer82_land(c, 0x089044C0u, 0x089044D4u); }

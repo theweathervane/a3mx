@@ -636,7 +636,6 @@ SFA_FUNC(08859964, fighter_running) {
    is 0, else the running frame; 0x0886EDA8 last. */
 SFA_FUNC(08859750, fighter_frame) {
     gaddr o = ARG(0); int32_t cpu = S8(o + 373);
-    
     if (cpu == 0) run_at1(c, o, f_08859650, 0x08859770u);
     if (*B(o + 4) == 0) run_at1(c, o, f_08865290, 0x08859784u);
     else run_at1(c, o, f_08859964, 0x08859794u);
@@ -787,12 +786,6 @@ SFA_FUNC_WRAPPED(08858E80, fighters_frame, twox_fighters_frame) {
    way. A 0x20 frame keeping s0, s1. */
 SFA_FUNC(088BE574, fight_frame_b) {
     gaddr a = ARG(0), b = ARG(1);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 20) = s1;
-    c->r[17] = a;
-    *W(sp + 16) = s0; *W(sp + 24) = ra;
-    c->r[16] = b;
     if (S8(b + 15) == 0) {
         if (S8(a + 89) == 0) {
             uint32_t held = 0;
@@ -810,11 +803,11 @@ SFA_FUNC(088BE574, fight_frame_b) {
             if (S8(b + 52) == 0) *B(a + 59) = (uint8_t)(S8(a + 59) + 1);
             call0(c, f_088368E8, 0x088BE600u);
             call0(c, f_08854C10, 0x088BE608u);
-            call2(c, a, b, f_0882E28C, 0x088BE614u);
+            run_at2(c, a, b, f_0882E28C, 0x088BE614u);
             call0(c, f_08858E80, 0x088BE61Cu);
             call0(c, f_0886D874, 0x088BE624u);
             call0(c, f_0882D5D8, 0x088BE62Cu);
-            call2(c, a, b, f_0882D998, 0x088BE638u);
+            run_at2(c, a, b, f_0882D998, 0x088BE638u);
         }
         call0(c, f_0881DF10, 0x088BE640u);
         call0(c, f_088377A8, 0x088BE648u);
@@ -827,7 +820,6 @@ SFA_FUNC(088BE574, fight_frame_b) {
         call0(c, f_08870750, 0x088BE680u);
         call0(c, f_0880B6CC, 0x088BE688u);
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* ---- two more fight frames (moved as they are, 0.212.0): the usual one, and a wait with a message
@@ -847,12 +839,6 @@ void f_08870750(Cpu *c); void f_0880B6CC(Cpu *c); void f_0880A6CC(Cpu *c); void 
    first and last run while a's +145 is set. A 0x20 frame keeping s0, s1. */
 SFA_FUNC(0882485C, fight_frame_a) {
     gaddr a = ARG(0), b = ARG(1);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 20) = s1;
-    c->r[17] = a;
-    *W(sp + 16) = s0; *W(sp + 24) = ra;
-    c->r[16] = b;
     if (S8(b + 15) == 0) {
         if (S8(a + 145) == 0) {
             uint32_t held = 0;
@@ -870,11 +856,11 @@ SFA_FUNC(0882485C, fight_frame_a) {
             if (S8(b + 52) == 0) *B(a + 59) = (uint8_t)(S8(a + 59) + 1);
             call0(c, f_088368E8, 0x088248E8u);
             call0(c, f_08854C10, 0x088248F0u);
-            call2(c, a, b, f_0882E28C, 0x088248FCu);
+            run_at2(c, a, b, f_0882E28C, 0x088248FCu);
             call0(c, f_08858E80, 0x08824904u);
             call0(c, f_0886D874, 0x0882490Cu);
             call0(c, f_0882D5D8, 0x08824914u);
-            call2(c, a, b, f_0882D998, 0x08824920u);
+            run_at2(c, a, b, f_0882D998, 0x08824920u);
         }
         call0(c, f_0881DF10, 0x08824928u);
         if (S8(a + 145) == 0) {
@@ -891,7 +877,6 @@ SFA_FUNC(0882485C, fight_frame_a) {
         }
         call0(c, f_0880B6CC, 0x0882498Cu);
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (a, b): a wait of a's +16 frames: while it lasts both first fighters' +112 and +114 are held
@@ -900,15 +885,8 @@ SFA_FUNC(0882485C, fight_frame_a) {
    s1. */
 SFA_FUNC(088BE018, fight_wait_with_message) {
     gaddr a = ARG(0), b = ARG(1);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x30);
-    *W(sp + 36) = s1;
-    c->r[17] = a;
-    *W(sp + 32) = s0;
-    c->r[16] = b;
     int32_t left = S16(a + 16) - 1;
     *H(a + 16) = (uint16_t)left;
-    *W(sp + 40) = ra;
     if ((int16_t)left < 0) {
         ARG(3) = 1;
         *H(a + 4) = (uint16_t)(*H(a + 4) + 1);
@@ -921,10 +899,9 @@ SFA_FUNC(088BE018, fight_wait_with_message) {
         *H(F2 + 112) = 0x90;
         *H(F1 + 112) = 0x90;
         ARG(0) = 0x089FFDA0u; ARG(1) = 1; ARG(2) = 0x68; ARG(3) = 0xC8; ARG(4) = 4;
-        call(c, f_0880A6CC, 0x088BE088u);
-        call2(c, a, b, f_088BE574, 0x088BE094u);
+        run_at(c, f_0880A6CC, 0x088BE088u);
+        run_at2(c, a, b, f_088BE574, 0x088BE094u);
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x30);
 }
 
 /* ---- a fighter's frame record set ---- */
@@ -1606,14 +1583,14 @@ void f_088625C0(Cpu *c);
 
 /* The mark (1, 2 or 7) goes into the fighter's four bits of a's +17. With `ask`, only when the
    routine at 0x088625C0 says so for the fighter, or the check of the other one does. */
-static void mark(Cpu *c, uint32_t value, int ask, uint32_t back) {
-    gaddr a = c->r[16], f = c->r[17];
+static void mark(Cpu *c, uint32_t s0, uint32_t s1, uint32_t s2, uint32_t value, int ask, uint32_t back) {
+    gaddr a = s0, f = s1;
     if (ask) {
-        ARG(0) = f; c->r[31] = back; f_088625C0(c);
+        ARG(0) = f; run_at(c, f_088625C0, back);
         ARG(0) = a;
         if (RESULT == 0) {
-            ARG(1) = f; ARG(2) = c->r[18];
-            c->r[31] = back + 0x14; f_08849DF8(c);
+            ARG(1) = f; ARG(2) = s2;
+            run_at(c, f_08849DF8, back + 0x14);
             if (RESULT == 0) return;
         }
     }
@@ -1638,18 +1615,14 @@ static void mark(Cpu *c, uint32_t value, int ask, uint32_t back) {
      kind 5: mark 7.
    A 0x30 frame keeping s0..s3. */
 SFA_FUNC(0884AB58, self_acting_marks) {
+    uint32_t s0, s1, s2;
     gaddr a = ARG(0), f = ARG(1);
-    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], s3 = c->r[19], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x30);
-    *W(sp + 16) = s0;
-    c->r[16] = a;
+    s0 = a;
     gaddr side = a + (ARG(3) & 0xFF);
     ARG(3) = *B(side + 4);
-    *W(sp + 20) = s1;
     ARG(4) = 6;
-    c->r[17] = f;
-    *W(sp + 24) = s2; *W(sp + 28) = s3; *W(sp + 32) = ra;
-    c->r[18] = ARG(2);
+    s1 = f;
+    s2 = ARG(2);
     int which = 0; /* 1 or 2: the mark to give, at once when the fighter's +127 is set */
     if (ARG(3) == 6) {
         *B(a + 17) = 0;
@@ -1675,7 +1648,7 @@ SFA_FUNC(0884AB58, self_acting_marks) {
                     *B(a + 18) = 0;
                 } else {
                     if (*W(f + 272) != 0) *B(a + 19) = 0x3C;
-                    mark(c, 7, 1, 0x0884ACD4u);
+                    mark(c, s0, s1, s2, 7, 1, 0x0884ACD4u);
                 }
             }
         } else if (kind == 2) {
@@ -1683,24 +1656,22 @@ SFA_FUNC(0884AB58, self_acting_marks) {
         } else if (kind == 3) {
             which = 2;
         } else if (kind == 4) {
-            c->r[19] = 1;
             if (*B(f + 5) == 1 && *B(f + 6) != 2 && *B(f + 117) == 0xFF) {
                 if (*W(f + 272) == 0) {
-                    call(c, f_08821368, 0x0884ADF4u);
+                    run_at(c, f_08821368, 0x0884ADF4u);
                     if ((RESULT & 1) == 0) { *B(f + 696) = 1; which = 2; }
                     else { *B(f + 696) = 0; which = 1; }
                 }
             } else {
-                call(c, f_08821368, 0x0884AE18u);
-                if ((RESULT & 1) != 0) mark(c, 7, 1, 0x0884AC18u);
+                run_at(c, f_08821368, 0x0884AE18u);
+                if ((RESULT & 1) != 0) mark(c, s0, s1, s2, 7, 1, 0x0884AC18u);
             }
         } else if (kind == 5) {
-            mark(c, 7, 1, 0x0884AC18u);
+            mark(c, s0, s1, s2, 7, 1, 0x0884AC18u);
         }
     }
-    if (which == 1) mark(c, 1, S8(f + 127) == 0, 0x0884AD24u);
-    else if (which == 2) mark(c, 2, S8(f + 127) == 0, 0x0884AD74u);
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; frame_free(c, 0x30);
+    if (which == 1) mark(c, s0, s1, s2, 1, S8(f + 127) == 0, 0x0884AD24u);
+    else if (which == 2) mark(c, s0, s1, s2, 2, S8(f + 127) == 0, 0x0884AD74u);
 }
 
 

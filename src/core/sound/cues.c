@@ -935,48 +935,47 @@ void f_088D3A64(Cpu *c);
 
 /* One of three: 0x088D3A64 (fighter, n), then 0x088D2E04 (fighter, m) when 0x08821368 has the masked
  * bits clear. */
-static void pose_then_maybe_2e04_at(Cpu *c, uint32_t n, uint32_t mask, uint32_t m, const uint32_t *b) {
-    ARG(0) = c->r[16];
-    ARG(1) = n; c->r[31] = b[0]; f_088D3A64(c);
-    c->r[31] = b[1]; f_08821368(c);
+static void pose_then_maybe_2e04_at(Cpu *c, uint32_t s0, uint32_t n, uint32_t mask, uint32_t m, const uint32_t *b) {
+    ARG(0) = s0;
+    ARG(1) = n; run_at(c, f_088D3A64, b[0]);
+    run_at(c, f_08821368, b[1]);
     int set = (RESULT & mask) != 0;
-    ARG(0) = c->r[16];
-    if (!set) { ARG(1) = m; c->r[31] = b[2]; f_088D2E04(c); }
+    ARG(0) = s0;
+    if (!set) { ARG(1) = m; run_at(c, f_088D2E04, b[2]); }
 }
 
 /* (fighter): +7 one up, +235 = 1, +11 = +697, 0x08863114 and 0x0886CA2C (fighter, +194); then by its
  * side +194 the pose 0xC, 0xD or 0xE and, by chance (one in four for side 0, else one in two), the call
  * 0x088D2E04 with 0xA, 0x18 or 9 (s0 kept, 0x20 frame). */
 SFA_FUNC(089C698C, start_pose_by_side_chance) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
     ARG(1) = 1;
     ARG(0) = (uint32_t)S8(o + 697);
     *B(o + 235) = 1;
     *B(o + 11) = (uint8_t)ARG(0);
-    ARG(0) = o; call(c, f_08863114, 0x089C69C0u);
+    ARG(0) = o; run_at(c, f_08863114, 0x089C69C0u);
     ARG(1) = (uint32_t)S8(o + 194);
-    ARG(0) = o; call(c, f_0886CA2C, 0x089C69CCu);
+    ARG(0) = o; run_at(c, f_0886CA2C, 0x089C69CCu);
     ARG(0) = (uint32_t)S8(o + 194);
     int32_t side = (int32_t)ARG(0);
     ARG(1) = side < 2;
     if (side == 0) {
         static const uint32_t b[3] = { 0x089C6A10u, 0x089C6A18u, 0x089C6A2Cu };
-        pose_then_maybe_2e04_at(c, 0xC, 3, 0xA, b);
+        pose_then_maybe_2e04_at(c, o, 0xC, 3, 0xA, b);
     } else if (side > 0) {
         ARG(0) = side < 3;
         if (side == 1) {
             static const uint32_t b[3] = { 0x089C6A40u, 0x089C6A48u, 0x089C6A5Cu };
-            pose_then_maybe_2e04_at(c, 0xD, 1, 0x18, b);
+            pose_then_maybe_2e04_at(c, o, 0xD, 1, 0x18, b);
         } else {
             ARG(0) = o;
             if (side == 2) {
                 static const uint32_t b[3] = { 0x089C6A6Cu, 0x089C6A74u, 0x089C6A88u };
-                pose_then_maybe_2e04_at(c, 0xE, 1, 9, b);
+                pose_then_maybe_2e04_at(c, o, 0xE, 1, 9, b);
             }
         }
     }
-    frame_s0_out(c);
 }
 
 
@@ -985,10 +984,8 @@ SFA_FUNC(089C698C, start_pose_by_side_chance) {
  * with +193 set) with +696 cleared, in the air (+192 = 1) from 0x08AB5D1C (0x08AB5D24) with +696 = 1,
  * else from 0x08AB5D34 (0x20 frame). */
 SFA_FUNC(089C6748, step_by_192_193_5cfc) {
-    frame_alloc(c, 0x20);
     ARG(1) = *B(ARG(0) + 7);
     ARG(2) = (uint32_t)S8(ARG(0) + 192);
-    frame_keep_ra(c, 16);
     ARG(1) <<= 2;
     uint32_t ra;
     if (ARG(2) == 0) {
@@ -1009,8 +1006,7 @@ SFA_FUNC(089C6748, step_by_192_193_5cfc) {
         }
     }
     ARG(1) = *W(ARG(1) + ARG(2));
-    set_return_address(c, ra); rt_call_indirect(c, ARG(1));
-    frame_out(c);
+    run_ptr_at(c, ARG(1), ra);
 }
 
 
@@ -1068,34 +1064,34 @@ void f_088D3A64(Cpu *c);
 
 /* One of three: 0x088D3A64 (fighter s0, n), then 0x088D2E04 (fighter, m) when 0x08821368 comes out
  * even. */
-static void pose_maybe_2e04_at(Cpu *c, uint32_t n, uint32_t m, const uint32_t *b) {
-    ARG(0) = c->r[16];
-    ARG(1) = n; c->r[31] = b[0]; f_088D3A64(c);
-    c->r[31] = b[1]; f_08821368(c);
+static void pose_maybe_2e04_at(Cpu *c, uint32_t s0, uint32_t n, uint32_t m, const uint32_t *b) {
+    ARG(0) = s0;
+    ARG(1) = n; run_at(c, f_088D3A64, b[0]);
+    run_at(c, f_08821368, b[1]);
     int odd = (RESULT & 1) != 0;
-    ARG(0) = c->r[16];
-    if (!odd) { ARG(1) = m; c->r[31] = b[2]; f_088D2E04(c); }
+    ARG(0) = s0;
+    if (!odd) { ARG(1) = m; run_at(c, f_088D2E04, b[2]); }
 }
 
 /* (fighter): +7 one up, +235 = 1, +11 = +697, 0x08863114 and 0x0886CA2C (fighter, +194); then by its
  * side +194 the pose 0xF, 0x10 or 0x11 and, half the time, 0x088D2E04 with 0x18, 0xA or 0x1A; side 1 with
  * bit 1 of +290 instead +7 = 2 and the pose 0x21 (s0 kept, 0x20 frame). */
 SFA_FUNC(089C6A98, start_pose_by_side_f_10_11) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
     ARG(1) = 1;
     ARG(0) = (uint32_t)S8(o + 697);
     *B(o + 235) = 1;
     *B(o + 11) = (uint8_t)ARG(0);
-    ARG(0) = o; call(c, f_08863114, 0x089C6ACCu);
+    ARG(0) = o; run_at(c, f_08863114, 0x089C6ACCu);
     ARG(1) = (uint32_t)S8(o + 194);
-    ARG(0) = o; call(c, f_0886CA2C, 0x089C6AD8u);
+    ARG(0) = o; run_at(c, f_0886CA2C, 0x089C6AD8u);
     ARG(0) = (uint32_t)S8(o + 194);
     int32_t side = (int32_t)ARG(0);
     ARG(1) = side < 2;
     if (side == 0) {
         static const uint32_t b[3] = { 0x089C6B1Cu, 0x089C6B24u, 0x089C6B38u };
-        pose_maybe_2e04_at(c, 0xF, 0x18, b);
+        pose_maybe_2e04_at(c, o, 0xF, 0x18, b);
     } else if (side > 0) {
         ARG(0) = side < 3;
         if (side == 1) {
@@ -1105,20 +1101,19 @@ SFA_FUNC(089C6A98, start_pose_by_side_f_10_11) {
             if (dash) {
                 *B(o + 7) = 2;
                 ARG(0) = o;
-                ARG(1) = 0x21; call(c, f_088D3A64, 0x089C6B64u);
+                ARG(1) = 0x21; run_at(c, f_088D3A64, 0x089C6B64u);
             } else {
                 static const uint32_t b[3] = { 0x089C6B74u, 0x089C6B7Cu, 0x089C6B90u };
-                pose_maybe_2e04_at(c, 0x10, 0xA, b);
+                pose_maybe_2e04_at(c, o, 0x10, 0xA, b);
             }
         } else {
             ARG(0) = o;
             if (side == 2) {
                 static const uint32_t b[3] = { 0x089C6BA0u, 0x089C6BA8u, 0x089C6BBCu };
-                pose_maybe_2e04_at(c, 0x11, 0x1A, b);
+                pose_maybe_2e04_at(c, o, 0x11, 0x1A, b);
             }
         }
     }
-    frame_s0_out(c);
 }
 
 
@@ -1300,7 +1295,6 @@ SFA_FUNC(089C6268, part_count_828) {
     gaddr o = ARG(0);
     uint32_t v = *W(o + 828) - 1;
     int32_t k = S8(o + 77);
-    
     *W(o + 828) = v;
     if (k == 0) run_at1(c, o, f_088D3EC0, 0x089C62B8u);
     else if ((int32_t)*W(o + 828) < 0) { inc8(o + 7); *B(o + 74) = 1; }
@@ -1311,13 +1305,8 @@ void f_0887C408(Cpu *c);
 
 /* (object, cue): the cue from the object's side (+337). */
 static void obj_cue(Cpu *c, gaddr o, uint32_t cue, uint32_t back) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = ra;
     ARG(0) = o; ARG(1) = (uint32_t)(int32_t)S8(o + 337); ARG(2) = cue;
-    c->r[31] = back; f_0887C408(c);
-    c->r[31] = ra;
-    c->r[29] += 0x20;
+    run_at(c, f_0887C408, back);
 }
 
 SFA_FUNC(088D2D14, obj_cue_30) { obj_cue(c, ARG(0), 0x30, 0x088D2D28u); }

@@ -2762,14 +2762,10 @@ void f_08839308(Cpu *c);
  * page 5 (+4) with +6 cleared.
  * EDIT MODE with an entry picked keeps the entry as it is (saves_edit_side_pick, src/extensions/saves.c). */
 SFA_FUNC_WRAPPED(088A2134, side_pick_page5, saves_edit_side_pick) {
-    frame_alloc(c, 0x20);
     ARG(2) = (uint32_t)S8(ARG(0) + 53);
-    frame_keep_s(c, 20, 1);
-    gaddr s1 = set_s(c, 1, ARG(0));
+    gaddr s1 = ARG(0);
     ARG(0) = ARG(2) & 1;
-    frame_keep_s(c, 16, 0);
-    frame_keep_ra(c, 24);
-    gaddr s0 = set_s(c, 0, ARG(1));
+    gaddr s0 = ARG(1);
     ARG(2) = ARG(0) != 0 ? 0x092E3EA0u : 0x092E4338u;
     ARG(1) = *W(ARG(2) + 784);
     ARG(0) = (uint32_t)S8(ARG(2) + 338);
@@ -2781,15 +2777,11 @@ SFA_FUNC_WRAPPED(088A2134, side_pick_page5, saves_edit_side_pick) {
     ARG(2) = (uint32_t)S8(ARG(2) + 386);
     ARG(1) = ARG(3);
     *B(ARG(3) + 2) = (uint8_t)ARG(2);
-    call(c, f_08839308, 0x088A21A0u);
+    run_at(c, f_08839308, 0x088A21A0u);
     *B(s0 + 17) = 0;
     ARG(0) = 5;
     *H(s1 + 4) = (uint16_t)ARG(0);
     *H(s1 + 6) = 0;
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
 }
 
 
@@ -3072,9 +3064,9 @@ void f_088E358C(Cpu *c);
 
 /* (list, base, which): 0x088A0E6C's slot for player `which` in the 0x08A2B594 table, bit 7
  * set: that player has chosen. */
-static void mark_chosen(Cpu *c, uint32_t which, uint32_t ra, int last) {
-    ARG(0) = which; c->r[31] = ra; f_088A0E6C(c);
-    uint32_t a = RESULT + c->r[19];
+static void mark_chosen(Cpu *c, uint32_t s3, uint32_t which, uint32_t ra, int last) {
+    ARG(0) = which; run_at(c, f_088A0E6C, ra);
+    uint32_t a = RESULT + s3;
     if (!last) {
         ARG(1) = a;
         ARG(2) = (uint32_t)S8(a) | 0x80;
@@ -3122,9 +3114,9 @@ static void colour_select_run(Cpu *c, int entry) {
         *H(c->r[16] + 18) = (uint16_t)t;
         ARG(0) = (uint32_t)(int32_t)(int16_t)t;
         if ((int16_t)t == 0) {
-            mark_chosen(c, 0, 0x088A5234u, 0);
-            mark_chosen(c, 1, 0x088A524Cu, 0);
-            mark_chosen(c, 2, 0x088A5264u, 1);
+            mark_chosen(c, c->r[19], 0, 0x088A5234u, 0);
+            mark_chosen(c, c->r[19], 1, 0x088A524Cu, 0);
+            mark_chosen(c, c->r[19], 2, 0x088A5264u, 1);
         }
     }
     f_088D7DB8(c);

@@ -642,25 +642,20 @@ SFA_FUNC(089E3868, round_up_to_unit) {
    0x1330 bytes of its header and the 0x2AFD of its picture each rounded up, and one unit more
    than four divided by a thirty-second of the unit. A frame keeping s0..s2. */
 SFA_FUNC(089E39B8, save_room_needed) {
-    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
+    uint32_t s2;
     ARG(1) = 0x08D60000u;
-    *W(sp + 16) = s0; *W(sp + 20) = s1;
     uint32_t unit = *W(0x08D5CDC0u);
-    c->r[17] = unit; c->r[16] = 0x2AFD;
-    *W(sp + 24) = s2; *W(sp + 28) = ra;
     ARG(1) = unit; f_089E3868(c);
-    c->r[18] = RESULT;
+    s2 = RESULT;
     ARG(0) = 0x1330; ARG(1) = unit; f_089E3868(c);
-    c->r[18] += RESULT;
+    s2 += RESULT;
     ARG(0) = 0x2AFD; ARG(1) = unit; f_089E3868(c);
     ARG(1) = (uint32_t)((int32_t)unit >> 5);
     DIVU(c, 4, ARG(1));
-    RETURN(c->r[18] + RESULT);
+    RETURN(s2 + RESULT);
     int64_t m = (int64_t)(int32_t)(c->lo + 1) * (int32_t)unit;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
     RESULT += c->lo;
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (.., a, d, n): a save of d: 0x089E3158's answer for a, the parameters with n blocks of 512
@@ -669,12 +664,6 @@ SFA_FUNC(089E39B8, save_room_needed) {
    s0..s2. */
 SFA_FUNC(089E3AB0, save_start) {
     uint32_t a = ARG(1), d = ARG(2), n = ARG(3);
-    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 16) = s0; *W(sp + 20) = s1;
-    c->r[16] = n; c->r[17] = d;
-    *W(sp + 24) = s2; *W(sp + 28) = ra;
-    c->r[18] = SAVE;
     ARG(0) = a; ARG(1) = 0x08D60000u; f_089E3158(c);
     ARG(3) = n << 9; ARG(2) = d;
     ARG(0) = SAVE; ARG(1) = RESULT; f_089E3620(c);
@@ -688,7 +677,6 @@ SFA_FUNC(089E3AB0, save_start) {
         *W(0x08AD0000u + 15672) = 0x100;
         RETURN(0);
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 

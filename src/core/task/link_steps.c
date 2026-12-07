@@ -266,20 +266,20 @@ void f_0882B8EC(Cpu *c);
 
 /* The +20 wait of s0 down by one, or, when 0x0882B8EC said go (r2) or the wait ran out, +20 clear and
  * the +8 step on; 1 when it stepped. */
-static int wait20_or_step(Cpu *c) {
+static int wait20_or_step(Cpu *c, uint32_t s0) {
     if (RESULT != 0) {
-        ARG(0) = *H(c->r[16] + 8);
+        ARG(0) = *H(s0 + 8);
     } else {
-        ARG(0) = (uint32_t)S16(c->r[16] + 20) - 1;
+        ARG(0) = (uint32_t)S16(s0 + 20) - 1;
         ARG(1) = ARG(0) << 16;
-        *H(c->r[16] + 20) = (uint16_t)ARG(0);
+        *H(s0 + 20) = (uint16_t)ARG(0);
         ARG(0) = (uint32_t)((int32_t)ARG(1) >> 16);
         if (ARG(0) != 0) return 0;
-        ARG(0) = *H(c->r[16] + 8);
+        ARG(0) = *H(s0 + 8);
     }
-    *H(c->r[16] + 20) = 0;
+    *H(s0 + 20) = 0;
     ARG(0) += 1;
-    *H(c->r[16] + 8) = (uint16_t)ARG(0);
+    *H(s0 + 8) = (uint16_t)ARG(0);
     return 1;
 }
 
@@ -289,20 +289,14 @@ static int wait20_or_step(Cpu *c) {
  * a step puts the counters back to +420 (the rival's for +79 4 / 5); without a fighter only the step
  * (s0..s3 and ra kept at +16, 0x30 frame). */
 SFA_FUNC(08826B80, round_counters_step) {
-    gaddr s3 = get_s(c, 3);
-    gaddr s2 = get_s(c, 2);
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    frame_alloc(c, 0x30);
+    gaddr s3;
+    gaddr s2;
+    gaddr s1;
+    gaddr s0;
     ARG(2) = (uint32_t)S8(ARG(0) + 114);
-    frame_keep_s(c, 16, 0);
     ARG(3) = 7;
-    s0 = set_s(c, 0, ARG(0));
-    frame_keep_s(c, 20, 1);
-    frame_keep_s(c, 24, 2);
-    frame_keep_s(c, 28, 3);
-    frame_keep_ra(c, 32);
-    s1 = set_s(c, 1, ARG(1));
+    s0 = ARG(0);
+    s1 = ARG(1);
     int fighter = ARG(2) == ARG(3) && S8(s1 + 79) != 0;
     if (!fighter) {
         ARG(0) = (uint32_t)S8(s1 + 155);
@@ -310,13 +304,13 @@ SFA_FUNC(08826B80, round_counters_step) {
         ARG(0) = s0;
         if (!fighter) {
             ARG(1) = s1;
-            call(c, f_0882B8EC, 0x08826CF4u);
-            wait20_or_step(c);
-            goto out;
+            run_at(c, f_0882B8EC, 0x08826CF4u);
+            wait20_or_step(c, s0);
+            return;
         }
     }
-    s2 = set_s(c, 2, *W(s1 + 112));
-    s3 = set_s(c, 3, S8(s2 + 337) != 0 ? 0x092E3EA0u : 0x092E4338u);
+    s2 = *W(s1 + 112);
+    s3 = S8(s2 + 337) != 0 ? 0x092E3EA0u : 0x092E4338u;
     ARG(0) = s0;
     if ((S8(s0 + 59) & 1) == 0) {
         ARG(1) = (uint32_t)S16(s2 + 112);
@@ -346,17 +340,17 @@ SFA_FUNC(08826B80, round_counters_step) {
         ARG(0) = s0;
     }
     ARG(1) = s1;
-    call(c, f_0882B8EC, 0x08826C6Cu);
-    if (wait20_or_step(c)) {
+    run_at(c, f_0882B8EC, 0x08826C6Cu);
+    if (wait20_or_step(c, s0)) {
         ARG(1) = (uint32_t)S16(s2 + 112);
-        s0 = set_s(c, 0, 0xFFFFFFFFu);
+        s0 = 0xFFFFFFFFu;
         ARG(0) = 4;
         if (ARG(1) != s0) {
             ARG(1) = (uint32_t)S16(s2 + 420);
             *H(s2 + 114) = (uint16_t)ARG(1);
             *H(s2 + 112) = (uint16_t)ARG(1);
         }
-        s1 = set_s(c, 1, (uint32_t)S8(s1 + 79));
+        s1 = (uint32_t)S8(s1 + 79);
         int rival = s1 == ARG(0);
         ARG(0) = 5;
         if (rival || s1 == ARG(0)) {
@@ -368,13 +362,6 @@ SFA_FUNC(08826B80, round_counters_step) {
             }
         }
     }
-out:
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_s(c, 24, 2);
-    frame_take_s(c, 28, 3);
-    frame_take_ra(c, 32);
-    frame_free(c, 0x30);
 }
 
 

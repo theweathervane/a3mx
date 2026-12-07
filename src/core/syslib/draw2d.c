@@ -25,10 +25,8 @@ void f_089F3430(Cpu *c);   /* memcpy */
 /* (list): the list in use, and its descriptor 0 picked. */
 SFA_FUNC(089E0CF4, tex_use_list) {
     gaddr list = ARG(0);
-    c->r[29] -= 0x20;
     CALL3(f_089F3430, TEX_LIST, list, 8);
     CALL3(f_089F3430, TEX_CUR, *W(TEX_LIST), 12);
-    c->r[29] += 0x20;
     *B(TEX_PICKED) = 0;
     RETURN(0);
 }
@@ -38,9 +36,7 @@ SFA_FUNC(089E0EA4, tex_pick) {
     uint32_t n = ARG(0);
     if (*B(TEX_PICKED) != n) {
         *B(TEX_PICKED) = (uint8_t)n;
-        c->r[29] -= 0x20;
         CALL3(f_089F3430, TEX_CUR, *W(TEX_LIST) + n * 12u, 12);
-        c->r[29] += 0x20;
     }
     RETURN(0);
 }
@@ -107,9 +103,7 @@ SFA_FUNC(089E1254, palette_upload) {
     int32_t size = kind == 6 ? 4 : kind <= 2 ? 2 : 0;
     int64_t bytes = (int64_t)(int32_t)count * size;
     c->lo = (uint32_t)bytes; c->hi = (uint32_t)((uint64_t)bytes >> 32);
-    c->r[29] -= 0x20;
     CALL3(f_089F3430, *W(PAL_BASE) + start * 2u, src, (uint32_t)bytes);
-    c->r[29] += 0x20;
 }
 
 /* ---- textures by number: 24-byte records at 0x08B0C334 (+0 the pixels), and 68-byte ones at

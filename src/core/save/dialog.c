@@ -424,17 +424,14 @@ void f_088D2B54(Cpu *c);
  * and 0x19 (0x20 frame). */
 SFA_FUNC(088177A0, reset_and_six_3338) {
     static const uint8_t ks[6] = { 0x10, 0x11, 0x12, 0x13, 0x14, 0x19 };
-    frame_alloc(c, 0x20);
-    frame_keep_ra(c, 16);
-    call(c, f_0880A39C, 0x088177B0u);
-    call(c, f_08822934, 0x088177B8u);
-    call(c, f_08823304, 0x088177C0u);
-    call(c, f_088D2B54, 0x088177C8u);
+    run_at(c, f_0880A39C, 0x088177B0u);
+    run_at(c, f_08822934, 0x088177B8u);
+    run_at(c, f_08823304, 0x088177C0u);
+    run_at(c, f_088D2B54, 0x088177C8u);
     for (int i = 0; i < 6; i++) {
         ARG(0) = 6; ARG(1) = ks[i];
-        call(c, f_08823338, 0x088177D4u + 12u * (uint32_t)i);
+        run_at(c, f_08823338, 0x088177D4u + 12u * (uint32_t)i);
     }
-    frame_out(c);
 }
 
 /* (obj): when any of the buttons 0x8180 in the word at 0x08B014D8 is held, +2 = 8, +9 = -1 and step
@@ -1109,21 +1106,20 @@ void f_089E3E70(Cpu *c);
 /* (o): a file object's open: +4 0x10, 0x08816FC4; with a handle the 0x089E3E70 check (0) and
  * then +5 the handle, +11 -1, +2 3 and +4 0x12 (a nonzero result), or +2 0 and +11 1. */
 SFA_FUNC(08818290, file_open_state) {
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 20, 0);
-    set_s(c, 0, ARG(0));
-    uint32_t o = get_s(c, 0);
+    uint32_t s0;
+    uint32_t slot_16;
+    s0 = ARG(0);
+    uint32_t o = s0;
     ARG(0) = 0x10;
-    frame_keep_ra(c, 24);
     *B(o + 4) = 0x10;
-    call(c, f_08816FC4, 0x088182ACu);
+    run_at(c, f_08816FC4, 0x088182ACu);
     ARG(1) = RESULT;
     ARG(0) = 0xFFFFFFFFu;
     if (ARG(1) != 0xFFFFFFFFu) {
-        *W(frame_at(c, 16)) = ARG(1);
+        slot_16 = ARG(1);
         ARG(0) = 0;
-        call(c, f_089E3E70, 0x088182C8u);
-        ARG(1) = *W(frame_at(c, 16));
+        run_at(c, f_089E3E70, 0x088182C8u);
+        ARG(1) = slot_16;
         ARG(0) = 0xFFFFFFFFu;
         *B(o + 5) = (uint8_t)ARG(1);
         if (ARG(1) != 0) {
@@ -1138,9 +1134,6 @@ SFA_FUNC(08818290, file_open_state) {
             *B(o + 11) = 1;
         }
     }
-    frame_take_s(c, 20, 0);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
 }
 
 
@@ -1160,7 +1153,8 @@ void f_089E3E00(Cpu *c);
 
 /* Waits for the 0x089E32CC load to finish (-1 while it runs), the 0x088054F0 (1) frame wait
  * between polls, with s1 the -1 it compares against. */
-static void wait_load(Cpu *c, uint32_t ra_wait, uint32_t ra_poll) { uint32_t s1;
+static void wait_load(Cpu *c, uint32_t ra_wait, uint32_t ra_poll) {
+    uint32_t s1;
     s1 = 0xFFFFFFFFu;
     do {
         ARG(0) = 1; run_at(c, f_088054F0, ra_wait);

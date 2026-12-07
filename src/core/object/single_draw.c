@@ -78,11 +78,11 @@ static void draw_single(Cpu *c) {
     for (gaddr slot = obj + 0x20; slot <= obj + 0x70; slot += 0x10) CALL2(f_0880D8C8, obj, slot);
 }
 
-SFA_FUNC(0880D848, single_object_draw) { c->r[29] -= 0x20; draw_single(c); c->r[29] += 0x20; }
-SFA_FUNC(0880D8C8, single_object_draw_slot) { gaddr o = ARG(0), s = ARG(1); c->r[29] -= 0x20; draw_slot(c, o, s); c->r[29] += 0x20; }
+SFA_FUNC(0880D848, single_object_draw) { draw_single(c); }
+SFA_FUNC(0880D8C8, single_object_draw_slot) { gaddr o = ARG(0), s = ARG(1); draw_slot(c, o, s); }
 SFA_FUNC(0880D988, single_object_slot_picture) {
     gaddr ds = ARG(0), o = ARG(1), s = ARG(2);
-    c->r[29] -= 0x40; slot_picture(c, ds, o, s); c->r[29] += 0x40;
+ slot_picture(c, ds, o, s);
 }
 
 

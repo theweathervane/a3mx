@@ -90,9 +90,7 @@ void f_089E5990(Cpu *c);   /* (kind, four words): an entry in the second table *
 SFA_FUNC(089E59D4, table_enter_5_kind1) {
     ARG(4) = ARG(3); ARG(3) = ARG(2); ARG(2) = ARG(1); ARG(1) = ARG(0);
     ARG(0) = 1;
-    frame_alloc(c, 0x30);
     f_089E5990(c);
-    frame_free(c, 0x30);
 }
 
 /* ---- the music requests carried out ---- */
@@ -104,13 +102,11 @@ void f_089EE24C(Cpu *c);   /* (sequence, bank, n, -, volume, once): started */
    sequence (+8) and starts it again with its +4, +12 and +16 (volume 0x40, once); kind 2 only stops it.
    The loop's place is kept in the frame as the PSP code keeps it. */
 SFA_FUNC(089E5A2C, music_requests_run) {
-    gaddr sp = frame_alloc(c, 0x30);
+    uint32_t slot_32, slot_36;
     gaddr e = CALLBACKS_SECOND;
     for (uint32_t i = 0; i < 32; i++, e += 0x14) {
         int32_t kind = (int32_t)*W(e);
         if (kind != 1 && kind != 2) continue;
-        *W(sp + 36) = i;
-        *W(sp + 32) = e;
         ARG(0) = *W(e + 8); f_089EE300(c);
         if (kind == 1) {
             ARG(0) = *W(e + 4); ARG(1) = *W(e + 12); ARG(2) = *W(e + 16); ARG(3) = 0; ARG(4) = 0x40; ARG(5) = 1;
@@ -118,7 +114,6 @@ SFA_FUNC(089E5A2C, music_requests_run) {
         }
         ARG(0) = e; ARG(1) = 0; ARG(2) = 0x14; f_089F3470(c);
     }
-    frame_free(c, 0x30);
 }
 
 /* ---- an entry made in either table ---- */
@@ -155,9 +150,7 @@ SFA_FUNC(089E5804, table_enter_7_kind2) {
 SFA_FUNC(089E5A00, table_enter_5_kind2) {
     uint32_t a = ARG(0);
     ARG(0) = 2; ARG(1) = 0; ARG(2) = a; ARG(3) = 0; ARG(4) = 0;
-    frame_alloc(c, 0x30);
     f_089E5990(c);
-    frame_free(c, 0x30);
 }
 
 #include "../guest_mem.h"

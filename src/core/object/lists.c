@@ -218,13 +218,9 @@ void f_088059E8(Cpu *c); void f_089E203C(Cpu *c); void f_089E3F00(Cpu *c); void 
    one at 0x08E75A14 to 0x089E0BFC; then 0x088098CC, and the two calls that answer 0. A frame
    keeping s0, s1. */
 SFA_FUNC(088059E8, frame_start) {
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 16) = s0; *W(sp + 20) = s1; *W(sp + 24) = ra;
     *W(0x08E75C58u) = *W(0x08E75C58u) + 1;
     uint32_t n = *W(0x08A058A0u + 104);
     ARG(0) = n; ARG(1) = 0x08A058A0u; ARG(2) = 0xFFFFFFFFu;
-    c->r[17] = 0x08E70000u; c->r[16] = 0x08E70000u;
     if (n != 0xFFFFFFFFu) {
         ARG(0) = n + 1;
         *W(0x08A058A0u + 104) = n + 1;
@@ -243,7 +239,6 @@ SFA_FUNC(088059E8, frame_start) {
     f_088098CC(c);
     f_089E4034(c);
     if (RESULT == 6 || RESULT == 0) f_089E403C(c);
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 
@@ -1016,19 +1011,16 @@ static void obj_show(Cpu *c, uint32_t slot) {
  * out after +16, the fourth's +44 down to 0; 10 the frame counter 0x08E75912. Each step
  * ends in 0x08805ECC (and 1..3 in 0x08805CC0). A 0x30 frame keeping s0 / s1 / f20..f24. */
 SFA_FUNC(08806860, logo_scene_step) {
+    uint32_t s0, s1;
+    uint32_t slot_16, slot_20, slot_24;
     uint32_t t1;
     uint32_t t0;
-    gaddr sp = frame_alloc(c, 0x30);
-    *W(sp + 28) = get_s(c, 0);
-    set_s(c, 0, SC);
     uint32_t step = *B(SC);
     ARG(0) = step;
-    *W(sp + 16) = c->f[20];
+    slot_16 = c->f[20];
     ARG(1) = step < 11;
-    *W(sp + 20) = c->f[22];
-    *W(sp + 24) = c->f[24];
-    *W(sp + 32) = get_s(c, 1);
-    *W(sp + 36) = return_address(c);
+    slot_20 = c->f[22];
+    slot_24 = c->f[24];
     if (ARG(1) == 0) goto tail;
        /* the original's jump table */
     switch (step) {
@@ -1061,8 +1053,8 @@ SFA_FUNC(08806860, logo_scene_step) {
         break;
     }
     case 1: {
-        set_s(c, 1, *W(SC + 96));
-        uint32_t a = get_s(c, 1);
+        s1 = *W(SC + 96);
+        uint32_t a = s1;
         fload(c, 12, a + 12);
         fload(c, 13, a + 24);
         fload(c, 14, a + 16);
@@ -1084,12 +1076,12 @@ SFA_FUNC(08806860, logo_scene_step) {
             fbits(c, 12, ARG(0));
             fstore(c, 12, a + 64);
         }
-        ARG(0) = SC; call(c, f_08805CC0, 0x08806980u);
+        ARG(0) = SC; run_at(c, f_08805CC0, 0x08806980u);
         break;
     }
     case 2: {
-        set_s(c, 1, *W(SC + 96));
-        uint32_t a = get_s(c, 1);
+        s1 = *W(SC + 96);
+        uint32_t a = s1;
         ARG(0) = *W(a + 52);
         fload(c, 12, a + 64);
         fbits(c, 13, ARG(0));
@@ -1100,7 +1092,7 @@ SFA_FUNC(08806860, logo_scene_step) {
         ARG(0) = c->f[12];
         *W(a + 52) = ARG(0);
         ARG(0) += 0xFFFFC000u;
-        call(c, f_089E0CB4, 0x088069B8u);
+        run_at(c, f_089E0CB4, 0x088069B8u);
         ARG(0) = 0x41200000u;
         fbits(c, 22, ARG(0));
         FSET(c, 13, FS(c, 0) * FS(c, 22));
@@ -1109,7 +1101,7 @@ SFA_FUNC(08806860, logo_scene_step) {
         ARG(0) += 0xFFFFC000u;
         FSET(c, 12, FS(c, 20) + FS(c, 13));
         fstore(c, 12, a + 12);
-        call(c, f_089E0CBC, 0x088069DCu);
+        run_at(c, f_089E0CBC, 0x088069DCu);
         FSET(c, 14, FS(c, 0) * FS(c, 22));
         ARG(0) = 0x43FA0000u;
         fbits(c, 12, ARG(0));
@@ -1136,12 +1128,12 @@ SFA_FUNC(08806860, logo_scene_step) {
             fstore(c, 12, a + 64);
             fstore(c, 13, a + 32);
         }
-        ARG(0) = SC; call(c, f_08805CC0, 0x08806A64u);
+        ARG(0) = SC; run_at(c, f_08805CC0, 0x08806A64u);
         break;
     }
     case 3: {
-        set_s(c, 1, *W(SC + 96));
-        uint32_t a = get_s(c, 1);
+        s1 = *W(SC + 96);
+        uint32_t a = s1;
         ARG(0) = *W(a + 52);
         fload(c, 12, a + 12);
         fload(c, 13, a + 24);
@@ -1208,7 +1200,7 @@ SFA_FUNC(08806860, logo_scene_step) {
             *W(ARG(0) + 4) = ARG(3);
             *W(ARG(0) + 8) = ARG(2);
         }
-        ARG(0) = SC; call(c, f_08805CC0, 0x08806BB0u);
+        ARG(0) = SC; run_at(c, f_08805CC0, 0x08806BB0u);
         break;
     }
     case 4: {
@@ -1251,17 +1243,17 @@ SFA_FUNC(08806860, logo_scene_step) {
         break;
     }
     case 5:
-        set_s(c, 1, *W(SC + 108));
-        fload(c, 12, get_s(c, 1) + 16);
-        fload(c, 13, get_s(c, 1) + 28);
+        s1 = *W(SC + 108);
+        fload(c, 12, s1 + 16);
+        fload(c, 13, s1 + 28);
         FSET(c, 12, FS(c, 12) + FS(c, 13));
-        fstore(c, 12, get_s(c, 1) + 16);
+        fstore(c, 12, s1 + 16);
         if (!scene_timer(c)) break;
         ARG(0) = *B(SC);
         c->f[12] = 0;
         ARG(0) += 1;
         *B(SC) = (uint8_t)ARG(0);
-        fstore(c, 12, get_s(c, 1) + 16);
+        fstore(c, 12, s1 + 16);
         *W(SC + 12) = 0;
         break;
     case 6:
@@ -1310,14 +1302,14 @@ SFA_FUNC(08806860, logo_scene_step) {
         *W(SC + 12) = 0xA;
         break;
     case 8:
-        set_s(c, 1, *W(SC + 108));
-        fload(c, 12, get_s(c, 1) + 20);
-        fload(c, 13, get_s(c, 1) + 32);
+        s1 = *W(SC + 108);
+        fload(c, 12, s1 + 20);
+        fload(c, 13, s1 + 32);
         ARG(0) = SC;
         FSET(c, 12, FS(c, 12) + FS(c, 13));
-        fstore(c, 12, get_s(c, 1) + 20);
-        call(c, f_08805D98, 0x08806D8Cu);
-        ARG(0) = SC; call(c, f_08805E70, 0x08806D94u);
+        fstore(c, 12, s1 + 20);
+        run_at(c, f_08805D98, 0x08806D8Cu);
+        ARG(0) = SC; run_at(c, f_08805E70, 0x08806D94u);
         if (!scene_timer(c)) break;
         ARG(0) = *B(SC);
         ARG(1) = 0x3DCC0000u;
@@ -1326,7 +1318,7 @@ SFA_FUNC(08806860, logo_scene_step) {
         ARG(0) = ARG(1) | 0xCCCD;
         fbits(c, 12, ARG(0));
         ARG(2) = 0x3F800000u;
-        fstore(c, 12, get_s(c, 1) + 20);
+        fstore(c, 12, s1 + 20);
         ARG(1) = *W(SC + 100);
         fbits(c, 12, ARG(2));
         ARG(0) = 1;
@@ -1359,7 +1351,7 @@ SFA_FUNC(08806860, logo_scene_step) {
         *W(ARG(0)) = 0;
         break;
     case 9:
-        ARG(0) = SC; call(c, f_08805E70, 0x08806E70u);
+        ARG(0) = SC; run_at(c, f_08805E70, 0x08806E70u);
         ARG(2) = 0x08AE0000u;
         c->f[20] = 0;
         ARG(1) = *W(0x08AD9258u);
@@ -1384,7 +1376,7 @@ SFA_FUNC(08806860, logo_scene_step) {
                 *W(ARG(0)) = 1;
                 ARG(0) = *W(SC + 108);
                 ARG(1) = 6;
-                call(c, f_08805C64, 0x08806ED4u);
+                run_at(c, f_08805C64, 0x08806ED4u);
                 ARG(0) = *W(SC + 104);
                 *W(ARG(0)) = 0;
             }
@@ -1427,16 +1419,16 @@ SFA_FUNC(08806860, logo_scene_step) {
             }
         }
         /* the fourth's +44 by its +32, the step on at 0 */
-        set_s(c, 1, *W(SC + 100));
-        fload(c, 12, get_s(c, 1) + 44);
-        fload(c, 13, get_s(c, 1) + 32);
+        s1 = *W(SC + 100);
+        fload(c, 12, s1 + 44);
+        fload(c, 13, s1 + 32);
         FSET(c, 12, FS(c, 12) + FS(c, 13));
         c->fcc = FCMP(FS(c, 12), FS(c, 20), 14);
-        fstore(c, 12, get_s(c, 1) + 44);
+        fstore(c, 12, s1 + 44);
         if (!c->fcc) break;
         ARG(0) = (uint32_t)*B(SC) + 1;
         *B(SC) = (uint8_t)ARG(0);
-        *W(get_s(c, 1)) = 0;
+        *W(s1) = 0;
         break;
     default: /* 10 */
         ARG(0) = 0x08E75910u;
@@ -1445,14 +1437,10 @@ SFA_FUNC(08806860, logo_scene_step) {
         break;
     }
 tail:
-    call(c, f_08805ECC, 0x08806FB0u);
-    c->f[20] = *W(sp + 16);
-    c->f[22] = *W(sp + 20);
-    c->f[24] = *W(sp + 24);
-    set_s(c, 0, *W(sp + 28));
-    set_s(c, 1, *W(sp + 32));
-    set_return_address(c, *W(sp + 36));
-    frame_free(c, 0x30);
+    run_at(c, f_08805ECC, 0x08806FB0u);
+    c->f[20] = slot_16;
+    c->f[22] = slot_20;
+    c->f[24] = slot_24;
 }
 
 
@@ -1537,10 +1525,10 @@ static void obj_setup(Cpu *c, int slot, int pos, int src, uint32_t kind, uint32_
 
 /* A model (0x089E0C9C, with sp + 36 / sp + 40 for its out values) from the loaded file at
  * LK(file), its handle stored at a. */
-static void model_of(Cpu *c, uint32_t file_reg_val, uint32_t file_off, uint32_t back, uint32_t a) {
+static void model_of(Cpu *c, uint32_t s3, uint32_t s4, uint32_t file_reg_val, uint32_t file_off, uint32_t back, uint32_t a) {
     ARG(0) = *W(file_reg_val - file_off);
-    ARG(1) = c->r[20]; ARG(2) = c->r[19];
-    c->r[31] = back; f_089E0C9C(c);
+    ARG(1) = s4; ARG(2) = s3;
+    run_at(c, f_089E0C9C, back);
     *W(a) = RESULT;
 }
 
@@ -1651,9 +1639,9 @@ SFA_FUNC(08806204, logo_scene_start) {
     *W(sp + 36) = 0;
     set_s(c, 4, sp + 0x24);
     set_s(c, 3, sp + 0x28);
-    model_of(c, get_s(c, 0), 28056, 0x0880647Cu, LK(28100));
+    model_of(c, get_s(c, 3), get_s(c, 4), get_s(c, 0), 28056, 0x0880647Cu, LK(28100));
     set_s(c, 5, 0x08AE0000u);
-    model_of(c, get_s(c, 0), 28056, 0x08806494u, LK(28128));
+    model_of(c, get_s(c, 3), get_s(c, 4), get_s(c, 0), 28056, 0x08806494u, LK(28128));
     set_s(c, 0, 0x08AE0000u);
     *W(sp + 36) = 0;
     ARG(0) = *W(get_s(c, 1) - 28052); ARG(1) = get_s(c, 4); ARG(2) = get_s(c, 3);
@@ -1666,22 +1654,22 @@ SFA_FUNC(08806204, logo_scene_start) {
     set_s(c, 0, LK(28128));
     *W(get_s(c, 0) + 4) = RESULT;
     *W(sp + 36) = 0;
-    model_of(c, get_s(c, 2), 28048, 0x088064E8u, get_s(c, 0) + 8);
+    model_of(c, get_s(c, 3), get_s(c, 4), get_s(c, 2), 28048, 0x088064E8u, get_s(c, 0) + 8);
     *W(sp + 36) = 0;
     ARG(0) = *W(get_reg(c, R_S8) - 28044); ARG(1) = get_s(c, 4); ARG(2) = get_s(c, 3);
     call(c, f_089E0C9C, 0x08806500u);
     *W(get_s(c, 5) + 12) = RESULT;
     *W(get_s(c, 5) + 16) = RESULT;
-    model_of(c, get_reg(c, R_S8), 28044, 0x08806518u, get_s(c, 0) + 12);
+    model_of(c, get_s(c, 3), get_s(c, 4), get_reg(c, R_S8), 28044, 0x08806518u, get_s(c, 0) + 12);
     *W(sp + 36) = 0;
-    model_of(c, get_s(c, 7), 28040, 0x08806530u, get_s(c, 0) + 16);
+    model_of(c, get_s(c, 3), get_s(c, 4), get_s(c, 7), 28040, 0x08806530u, get_s(c, 0) + 16);
     *W(sp + 36) = 0;
-    model_of(c, get_s(c, 6), 28036, 0x08806548u, get_s(c, 5) + 20);
-    model_of(c, get_s(c, 6), 28036, 0x0880655Cu, get_s(c, 0) + 20);
+    model_of(c, get_s(c, 3), get_s(c, 4), get_s(c, 6), 28036, 0x08806548u, get_s(c, 5) + 20);
+    model_of(c, get_s(c, 3), get_s(c, 4), get_s(c, 6), 28036, 0x0880655Cu, get_s(c, 0) + 20);
     *W(sp + 36) = 0;
     set_s(c, 1, 0x08AE0000u);
-    model_of(c, get_s(c, 1), 28032, 0x08806578u, get_s(c, 5) + 24);
-    model_of(c, get_s(c, 1), 28032, 0x0880658Cu, get_s(c, 0) + 24);
+    model_of(c, get_s(c, 3), get_s(c, 4), get_s(c, 1), 28032, 0x08806578u, get_s(c, 5) + 24);
+    model_of(c, get_s(c, 3), get_s(c, 4), get_s(c, 1), 28032, 0x0880658Cu, get_s(c, 0) + 24);
     ARG(0) = *W(LK(28100)); call(c, f_089E0D54, 0x0880659Cu);
     ARG(0) = *W(get_s(c, 5) + 4); call(c, f_089E0D54, 0x088065A4u);
     ARG(0) = *W(get_s(c, 5) + 12); call(c, f_089E0D54, 0x088065ACu);

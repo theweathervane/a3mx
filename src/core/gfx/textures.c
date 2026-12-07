@@ -431,14 +431,11 @@ SFA_FUNC(089E4A08, fits_16_bits) {
    it. A byte that cannot start a character gives the word at 0x08AD7CE4; a character past
    sixteen bits gives 0xFF1F. A frame keeping s0, s1. */
 SFA_FUNC(089E4A18, utf8_next) {
+    uint32_t s1;
     gaddr place = ARG(0);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 20) = s1; c->r[17] = place;
+     s1 = place;
     gaddr p = *W(place);
-    *W(sp + 16) = s0;
     uint32_t ch = *B(p);
-    *W(sp + 24) = ra;
     p++;
     if (ch < 0x80) *W(place) = p;
     else {
@@ -456,12 +453,10 @@ SFA_FUNC(089E4A18, utf8_next) {
         }
         *W(place) = p;
     }
-    c->r[16] = ch;
-    c->r[17] = 0xFF1F;
+    s1 = 0xFF1F;
     ARG(0) = ch; f_089E4A08(c);
-    if (RESULT != 0) c->r[17] = ch & 0xFFFF;
-    RETURN(c->r[17]);
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
+    if (RESULT != 0) s1 = ch & 0xFFFF;
+    RETURN(s1);
 }
 
 /* (to, text): at most nine characters of the text as sixteen-bit words with a 0 after them; a

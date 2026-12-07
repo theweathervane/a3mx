@@ -320,16 +320,14 @@ SFA_FUNC(0884B2AC, stage_object_kind_2) {
 /* Kind 17 (GUY): its frame 0xFF / 41 and the animation after its type's; drawn near the screen (48). */
 SFA_FUNC(0884CAB0, stage_object_kind_17) {
     gaddr o = ARG(0);
-    frame_alloc(c, 0x20);
     uint8_t step = *B(o + 4);
-    if (step >= 2) { CALL1(f_08823220, o); frame_free(c, 0x20); return; }
+    if (step >= 2) { CALL1(f_08823220, o); return; }
     if (step == 0) {
         *B(o + 4) = 1; *B(o + 15) = 1;
         *B(o + 12) = 0xFF; *B(o + 13) = 41;
         CALL2(f_0882196C, o, *W(0x08A14B30u + (uint32_t)*B(o + 3) * 4u + 4u));
     }
     CALL2(f_088214E8, o, 0x30);
-    frame_free(c, 0x20);
 }
 
 /* Kind 21 (BIRDIE): drawn near the screen (32) on every other pass (GAME + 66 + GAME + 32 odd), else
@@ -395,8 +393,6 @@ SFA_FUNC(0885173C, stage_object_kind_59) {
 SFA_FUNC(0885303C, stage_object_helicopter_steps) { run_step(c, *B(ARG(0) + 5), 0x08A16024u, 5, 0x08853064u); }
 SFA_FUNC(08852790, stage_object_kind_68) {
     gaddr o = ARG(0);
-    frame_alloc(c, 0x20);
-    frame_keep_ra(c, 16);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         *B(o + 15) = 1; *B(o + 4) = 1;
@@ -406,14 +402,10 @@ SFA_FUNC(08852790, stage_object_kind_68) {
         *B(o + 12) = 0xFF; *B(o + 13) = 41;
     } else if (step == 1) {
         ARG(1) = 1; ARG(2) = 2;
-        set_return_address(c, 0x08852810);
-        f_0885303C(c);
+        run_at(c, f_0885303C, 0x08852810);
     } else if (step == 2) {
-        set_return_address(c, 0x0885282C);
-        f_08823220(c);
+        run_at(c, f_08823220, 0x0885282C);
     }
-    frame_take_ra(c, 16);
-    frame_free(c, 0x20);
 }
 
 /* Kind 73 (GUILE): something crossing the sky from right to left, 26 pixels a frame, back to x 0x220
@@ -458,7 +450,6 @@ SFA_FUNC(08852B70, stage_object_kind_73) {
 void f_08852DB0(Cpu *c);   /* (object, which): sends one of GUILE's passing things */
 SFA_FUNC(08852900, stage_object_kind_71) {
     gaddr o = ARG(0);
-    c->r[29] -= 0x20;
     uint8_t step = *B(o + 4);
     if (step == 0) {
         *B(o + 15) = 1; *B(o + 4) = 1;
@@ -494,7 +485,6 @@ SFA_FUNC(08852900, stage_object_kind_71) {
     } else if (step == 2) {
         CALL1(f_08823220, o);
     }
-    c->r[29] += 0x20;
 }
 
 /* Kind 70 (GUILE): three pieces (types 0 - 2) that jump between fixed places as layer 0 moves: each
@@ -593,7 +583,6 @@ SFA_FUNC(0884CB40, stage_object_kind_18) { idle_kind_ex(c, 0x08A14B30u, 41, 77);
 void f_08821044(Cpu *c);   /* object_move (motion.c) */
 SFA_FUNC(08851EBC, stage_object_kind_63) {
     gaddr o = ARG(0);
-    frame_alloc(c, 0x20);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         *B(o + 15) = 1; *B(o + 4) = 1; *B(o + 12) = 0;
@@ -608,10 +597,9 @@ SFA_FUNC(08851EBC, stage_object_kind_63) {
             *B(o + 5) = 0;
         }
         CALL2(f_0882196C, o, *W(0x08A15C88u + (uint32_t)*B(o + 3) * 4u));
-        frame_free(c, 0x20);
         return;
     }
-    if (step != 1) { CALL1(f_08823220, o); frame_free(c, 0x20); return; }
+    if (step != 1) { CALL1(f_08823220, o); return; }
     uint8_t type = *B(o + 3);
     if (type == 2 && animating()) {
         if (*B(o + 5) == 0) {
@@ -636,7 +624,6 @@ SFA_FUNC(08851EBC, stage_object_kind_63) {
         }
     }
     CALL1(f_088215C4, o);
-    frame_free(c, 0x20);
 }
 
 /* Kind 76 (DEEJAY): set up and run in the same frame. Types 0 and 2 move against the fighters' layer
@@ -733,7 +720,6 @@ SFA_FUNC(0884C8A4, stage_object_random_wait) {
    past x 48 - 1487, then waits again. Drawn near the screen (224). */
 SFA_FUNC(0884C710, stage_object_kind_15) {
     gaddr o = ARG(0);
-    frame_alloc(c, 0x20);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         *B(o + 15) = 1; *B(o + 4) = 1;
@@ -742,10 +728,9 @@ SFA_FUNC(0884C710, stage_object_kind_15) {
         CALL1(f_0884C8A4, o);
         *H(o + 82) = (uint16_t)(S16(o + 82) >> 3);
         CALL2(f_0882196C, o, *W(0x08A14A60u + (uint32_t)*B(o + 3) * 4u));
-        frame_free(c, 0x20);
         return;
     }
-    if (step != 1) { CALL1(f_08823220, o); frame_free(c, 0x20); return; }
+    if (step != 1) { CALL1(f_08823220, o); return; }
     uint8_t phase = *B(o + 5);
     if (animating()) {
         if (phase == 0) {
@@ -770,7 +755,6 @@ SFA_FUNC(0884C710, stage_object_kind_15) {
         }
     }
     CALL2(f_088214E8, o, 0xE0);
-    frame_free(c, 0x20);
 }
 
 /* (object): a wait of 8, 24, 40 or 56 frames into +82, by the frame counter. The original builds the
@@ -840,7 +824,6 @@ SFA_FUNC(0884EAAC, stage_object_kind_36) {
 SFA_FUNC(088538A0, stage_object_kind_75) {
     gaddr o = ARG(0);
     const gaddr table = 0x08A16460u;
-    frame_alloc(c, 0x30);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         *B(o + 15) = 1; *B(o + 4) = 1; *B(o + 12) = 0;
@@ -849,10 +832,9 @@ SFA_FUNC(088538A0, stage_object_kind_75) {
         *B(o + 116) = 0;
         *H(o + 114) = *H(FIGHTER_2 + 112);
         CALL2(f_0882196C, o, *W(table + ((uint32_t)*B(o + 3) + *B(o + 116)) * 4u));
-        frame_free(c, 0x30);
         return;
     }
-    if (step != 1) { frame_free(c, 0x30); return; }
+    if (step != 1) { return; }
     if (animating()) CALL1(f_088219B0, o);
     if (S8(BATTLE + 12) != 0) {
         if (*B(o + 5) == 0) {
@@ -883,7 +865,6 @@ SFA_FUNC(088538A0, stage_object_kind_75) {
         }
     }
     CALL2(f_088214E8, o, (uint32_t)(int32_t)(int16_t)*W(o + 96));
-    frame_free(c, 0x30);
 }
 
 /* (object): +82 = a random 8, 9, 10, 10, 10, 10, 11 or 12 (the original's table is on its stack). */
@@ -901,7 +882,6 @@ SFA_FUNC(0884F0F4, stage_object_repeats) {
 SFA_FUNC(0884EF98, stage_object_kind_40) {
     gaddr o = ARG(0);
     const gaddr table = 0x08A152D8u + 24u;
-    frame_alloc(c, 0x20);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         *B(o + 15) = 1; *B(o + 4) = 1;
@@ -909,10 +889,9 @@ SFA_FUNC(0884EF98, stage_object_kind_40) {
         *B(o + 12) = 0xFF; *B(o + 13) = 41;
         CALL1(f_0884F0F4, o);
         CALL2(f_0882196C, o, *W(table));
-        frame_free(c, 0x20);
         return;
     }
-    if (step != 1) { CALL1(f_08823220, o); frame_free(c, 0x20); return; }
+    if (step != 1) { CALL1(f_08823220, o); return; }
     if (S8(o + 75) >= 0) {
         if (animating()) CALL1(f_088219B0, o);
     } else {
@@ -931,7 +910,6 @@ SFA_FUNC(0884EF98, stage_object_kind_40) {
         CALL2(f_0882196C, o, *W(table + (uint32_t)anim * 4u));
     }
     CALL1(f_088215C4, o);
-    frame_free(c, 0x20);
 }
 
 /* Kind 20 (BIRDIE): animated; when the animation ends it starts again, or 1 time in 2 waits (+5) until
@@ -1168,7 +1146,6 @@ SFA_FUNC(0885027C, stage_object_kind_48) {
 SFA_FUNC(08850424, stage_object_kind_46) {
     gaddr o = ARG(0);
     const gaddr t = 0x08A15670u;
-    frame_alloc(c, 0x30);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         int32_t v78 = S8(o + 78);
@@ -1180,13 +1157,11 @@ SFA_FUNC(08850424, stage_object_kind_46) {
         *H(o + 82) = 0x10;
         CALL2(f_0882196C, o, *W(t + (uint32_t)v78 * 4u + (type == 1 ? 72u : 24u)));
         CALL2(f_088214E8, o, (uint32_t)(int32_t)(int16_t)*W(o + 96));
-        frame_free(c, 0x30);
         return;
     }
-    if (step != 1) { CALL1(f_08823220, o); frame_free(c, 0x30); return; }
+    if (step != 1) { CALL1(f_08823220, o); return; }
     if ((S8(BATTLE + 37) | S8(BATTLE + 52) | S8(BATTLE + 15)) != 0) {
         CALL2(f_088214E8, o, (uint32_t)(int32_t)(int16_t)*W(o + 96));
-        frame_free(c, 0x30);
         return;
     }
     if (*B(o + 5) == 0) {
@@ -1249,7 +1224,6 @@ SFA_FUNC(08850424, stage_object_kind_46) {
     }
     CALL1(f_088219B0, o);
     CALL2(f_088214E8, o, (uint32_t)(int32_t)(int16_t)*W(o + 96));
-    frame_free(c, 0x30);
 }
 
 /* Kind 47 (BALROG): a piece thrown by kind 46: flies off (type 0 to the left, the others to the right)
@@ -1310,10 +1284,9 @@ SFA_FUNC(08850FBC, stage_object_honda_side) { honda_side(ARG(0)); }
 SFA_FUNC(08851004, stage_object_kind_54) {
     gaddr o = ARG(0);
     const gaddr t = 0x08A15860u;
-    frame_alloc(c, 0x30);
     uint8_t step = *B(o + 4);
-    if (step == 0) { *B(o + 15) = 1; *B(o + 4) = 1; frame_free(c, 0x30); return; }
-    if (step != 1) { CALL1(f_08823220, o); frame_free(c, 0x30); return; }
+    if (step == 0) { *B(o + 15) = 1; *B(o + 4) = 1; return; }
+    if (step != 1) { CALL1(f_08823220, o); return; }
     CALL1(f_08850FBC, o);
     uint8_t side = *B(o + 5), phase = *B(o + 6);
     int animate = 0;
@@ -1355,7 +1328,6 @@ SFA_FUNC(08851004, stage_object_kind_54) {
     }
     if (animate && animating()) CALL1(f_088219B0, o);
     CALL1(f_088215C4, o);
-    frame_free(c, 0x30);
 }
 
 /* ---- the kinds that are one of the shapes above, with their own tables and values ----

@@ -200,18 +200,15 @@ SFA_FUNC(088CE5F0, count_bits_c) { count_bits(c); }
 /* (obj): the routine for its step (+4) from the table, then its +1 cleared when the byte at 0x09525881
  * is set (0x20 frame). Two copies. */
 static void steps_then_clear_1_by_5881(Cpu *c, uint32_t table, uint32_t back) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
+    uint32_t s0;
+    s0 = ARG(0);
     ARG(1) = table;
-    ARG(0) = ((uint32_t)*B(c->r[16] + 4) << 2) + table;
+    ARG(0) = ((uint32_t)*B(s0 + 4) << 2) + table;
     ARG(1) = *W(ARG(0));
-    *W(c->r[29] + 20) = c->r[31];
-    ARG(0) = c->r[16];
-    c->r[31] = back; rt_call_indirect(c, ARG(1));
+    ARG(0) = s0;
+    run_ptr_at(c, ARG(1), back);
     ARG(0) = (uint32_t)S8(0x09525881u);
-    if (ARG(0) != 0) *B(c->r[16] + 1) = 0;
-    frame_s0_out(c);
+    if (ARG(0) != 0) *B(s0 + 1) = 0;
 }
 
 SFA_FUNC(088CE61C, steps_c9bc_clear_1) { steps_then_clear_1_by_5881(c, 0x08A3C9BCu, 0x088CE64Cu); }

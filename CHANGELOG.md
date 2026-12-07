@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.297.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 85.24% of the decompiled functions are plain C (12,685 / 14,881, from 81.85%).
+- tools/progress.py counts the plain-C bar over the code the game runs: the 926 functions the PSP analysis found only by sweeping the code (`why` unreached in analysis.json: no call, jump or table reaches them; none runs in the 38 parity scenarios) have a line of their own. Now 89.00% (12,420 / 13,955) and 265 / 926 never reached. README.md says so.
+- src/core/frames.h: run_ptr_at(), run_at() for a routine reached through a pointer (a handler from a table). No routine whose address the game takes reads s0 - s7 or leaves them changed (checked over the original program), so a caller keeps its s-registers as C locals around it.
+- 91 static helpers lose their PSP frame and s-registers: step_while_below (object/one_liners.c, 43 users) and the table steps in fighter/ (character_setups, counters, hit, landings, move_ends, move_leaves, move_starts, move_ticks, rushes_and_charges, step_choosers), hud/ (menu_screen, round_banner), network/state.c, object/ (effect_steps, entry_screen, object_steps, screen_pieces, small_steps, steps, steps_fighters, survival_ranking) and task/ (ending, fight_round).
+- push_along (fighter/landings.c, object/effect_steps.c) takes the fighter instead of reading s0, which its callers no longer set.
+- frames.h's ra20_pick (a 0x20 frame around one of two calls) is gone: its 25 uses are run_at, the frame dropped (no routine they call touches its caller's frame).
+- Static helpers that read a caller's s-register take it as an argument (54, fifth pass argpass.py): only where the helper never writes that register and nothing it calls may leave it changed; each call passes the caller's own variable for it. Then conv5 / conv6 / conv8 once more over the routines this freed.
+- Helpers that keep their caller's registers in C copies around a frame of their own (`uint32_t s0 = c->r[16], ra = c->r[31]; ...`: run_checks, pressed_mask and 40 more) lose the copies and the frame (fifth pass conv9.py: conv8's checks, with every routine in the tables of the routines that use them).
+- The same shape in routines (fifth pass conv10.py: `uint32_t sv[4] = { c->r[16], ... }` copies around a frame_alloc / frame_free of their own, pads_pressed and about 140 more).
+- conv10 also reads frames.h's set_s / get_s / return_address / frame_keep_* / frame_take_* in those routines (a `gaddr s0 = set_s(...)` variable is the register while every write of it is a set_s), 80 more.
+- A routine's own frame words used as variables become locals (slot_K) when nothing takes the frame's address (8 routines).
+- The converters' tidy step no longer turns `for (;;)` into `for (;)`.
+- Checked: no new routine that reads a caller's s-register, the snapshot test of the 1,383 routines this touches (seven routines and one helper that differed are as before; the rest pass or fail as before), parity 38/38.
+
 ## 0.296.0
 ### For players
 - **2X DRAMATIC BATTLE, a new mode on the EX. MODE MENU** (EX. SETTING > EX. MODES > EXTRA MODES ON, then left / right past the MODE MENU's tiles): DRAMATIC BATTLE's select screen, then two against two. You and your partner (the computer, or player 2 who joins on the select screen) fight an enemy pair, then R.DRAMATIC's ladder of pairs, one stage after another. Each fighter picks the nearer enemy in front of it, as R.DRAMATIC's do; the pairs swap enemies together. The fourth fighter is a character of its own, with its own voices, colours, VS screen portrait and name strip, and it darkens with its side in a super. The L + R variant needs no unlock. The ALL CLEAR screen names 2X DRAMATIC BATTLE, and clears are noted.

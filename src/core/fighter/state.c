@@ -2256,7 +2256,8 @@ void f_0886469C(Cpu *c);
 
 /* (fighter): its +692 becomes the signed byte the low four bits of 0x08821368's answer pick in
    `table`. Several tables. */
-static void fighter_692_from_s8(Cpu *c, gaddr table, uint32_t back) { uint32_t s0;
+static void fighter_692_from_s8(Cpu *c, gaddr table, uint32_t back) {
+    uint32_t s0;
     s0 = ARG(0);
     run_at(c, f_08821368, back);
     ARG(1) = table;
@@ -3834,7 +3835,8 @@ void f_08883818(Cpu *c);
 /* The state (+7) on, +1 set, +82 the wait, 0x08883818 (fighter, kind), +656 the voice and then
  * fn (fighter, move). */
 static void step7_wait_voice(Cpu *c, uint32_t wait, uint32_t kind, uint32_t voice, void (*fn)(Cpu *),
-                             uint32_t move, uint32_t b1, uint32_t b2) { uint32_t s0;
+                             uint32_t move, uint32_t b1, uint32_t b2) {
+    uint32_t s0;
     s0 = ARG(0);
     ARG(0) = *B(s0 + 7) + 1;
     ARG(1) = 1;
@@ -4658,15 +4660,10 @@ void f_0886175C(Cpu *c);
 static void anim_pick(Cpu *c, uint32_t which, uint32_t back) {
     gaddr o = ARG(0);
     uint32_t n = ARG(1);
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
     gaddr list = *W(*W(o + 416) + which);
     *H(o + 84) = (uint16_t)n;
-    *W(c->r[29] + 16) = ra;
     *W(o + 28) = *W(list + ((n & 0xFFFF) << 2));
-    c->r[31] = back; f_0886175C(c);
-    c->r[31] = ra;
-    c->r[29] += 0x20;
+    run_at(c, f_0886175C, back);
 }
 
 SFA_FUNC(0886163C, fighter_anim_pick0) { anim_pick(c, 0, 0x08861668u); }
@@ -4684,10 +4681,6 @@ void f_0887C408(Cpu *c);
    the frame's box set (+300 + 4 * frame +2) copied to +304 - +307; the set's sound (+306, also kept at
    +79) plays through the fighter's cue list (+292) from its side. +152 = 1. */
 static void anim_apply(Cpu *c, gaddr o, gaddr st, uint32_t back) {
-    uint32_t ra = c->r[31], s0 = c->r[16];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = s0;
-    c->r[16] = o;
     gaddr fr = *W(*W(o + 416) + 16) + (uint32_t)*H(st + 8) * 12;
     *W(o + 296) = fr;
     *B(o + 74) = *B(st);
@@ -4702,18 +4695,15 @@ static void anim_apply(Cpu *c, gaddr o, gaddr st, uint32_t back) {
     uint8_t b3 = *B(box + 3);
     *B(o + 0x131) = b1; *B(o + 0x132) = b2; *B(o + 0x133) = b3;
     uint32_t snd = *B(o + 306);
-    *W(c->r[29] + 20) = ra;
     *B(o + 79) = (uint8_t)snd;
     if (snd != 0 && *W(o + 292) != 0) {
         int32_t n = S16(*W(o + 292) + snd + snd);
         if (n != 0) {
             ARG(0) = o; ARG(1) = (uint32_t)(int32_t)S8(o + 337); ARG(2) = (uint32_t)n;
-            c->r[31] = back; f_0887C408(c);
+            run_at(c, f_0887C408, back);
         }
     }
     *W(o + 152) = 1;
-    c->r[16] = s0; c->r[31] = ra;
-    c->r[29] += 0x20;
 }
 
 /* (fighter): its current step (+28) applied. */
@@ -4829,7 +4819,6 @@ SFA_FUNC(088344E8, fighter_count_presses) {
     if (again) {
         *B(f + 341) = (uint8_t)(S8(f + 341) + 1);
         *B(f + 347) = 0x1F;
-        
     }
 }
 
@@ -4839,10 +4828,8 @@ SFA_FUNC(08878ACC, fighter_script_cmd_492) {
     gaddr f = ARG(0), p = ARG(1);
     *H(f + 492) = (uint16_t)S16(p);
     int leave = S16(f + 508) < S16(f + 492);
-    c->r[29] -= 0x20;
     ARG(0) = f; ARG(1) = p + 2; ARG(2) = p + 2;
     if (leave) f_08879C8C(c); else f_0887A10C(c);
-    c->r[29] += 0x20;
 }
 
 
@@ -4976,13 +4963,8 @@ SFA_FUNC(089A2938, count_82_mark_089A2938) { count_82_then_mark(c, 0x092E1228u, 
 void f_0880A0BC(Cpu *c);
 
 static void queue(Cpu *c, uint32_t bank, uint32_t vol, uint32_t cue, uint32_t pan, uint32_t back) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = ra;
     ARG(0) = bank; ARG(1) = vol; ARG(2) = cue; ARG(3) = pan;
-    c->r[31] = back; f_0880A0BC(c);
-    c->r[31] = ra;
-    c->r[29] += 0x20;
+    run_at(c, f_0880A0BC, back);
 }
 
 /* (volume, cue, pan): the cue queued from bank 0. */

@@ -78,7 +78,6 @@ void f_0887C6E4(Cpu *c);
 SFA_FUNC(088D5704, lobby_setup) {
     gaddr record = ARG(0), game = ARG(1), d = ARG(2);
     uint32_t back = return_address(c);   /* it waits for frames: its own frame, and the caller's return address back */
-    frame_alloc(c, 0x30);
     int32_t kept_64 = S16(game + 64), kept_114 = S8(game + 114);
     ARG(0) = 0; f_08804A74(c);
     f_08814320(c); f_08814574(c); f_08813770(c); f_08822BD8(c); f_0882E0D0(c); f_0880A39C(c);
@@ -109,7 +108,6 @@ SFA_FUNC(088D5704, lobby_setup) {
     f_0880ABD4(c);
     ARG(0) = 0x101; f_0887C6E4(c);
     *B(LOBBY_SEEN) = 1;
-    frame_free(c, 0x30);
     set_return_address(c, back);
 }
 
@@ -495,7 +493,8 @@ SFA_FUNC(088ED6D4, end_if_e3fd0_and_5916) {
 void f_0882196C(Cpu *c);
 
 /* (obj): unless its +6 is 1, 0x0882196C (obj, the picture at `pic`) and +6 = 1; +1 = 1 either way. Two copies. */
-static void picture_once(Cpu *c, uint32_t pic, uint32_t back) { uint32_t s0, s1;
+static void picture_once(Cpu *c, uint32_t pic, uint32_t back) {
+    uint32_t s0, s1;
     ARG(1) = *B(ARG(0) + 6);
     ARG(2) = 1;
     s1 = 1;
@@ -508,7 +507,6 @@ static void picture_once(Cpu *c, uint32_t pic, uint32_t back) { uint32_t s0, s1;
         *B(s0 + 6) = (uint8_t)s1;
     }
     *B(s0 + 1) = (uint8_t)s1;
-
 }
 
 SFA_FUNC(088ECA54, picture_once_f750) { picture_once(c, 0x08A3F750u, 0x088ECA8Cu); }
@@ -794,7 +792,8 @@ void f_088EB790(Cpu *c);
  * +w1 at (x1, 0x70) for 1), the one at +46 of 0x09523980 lit (layer 0xB), drawn by 0x0880A6CC for its
  * choice +92 (0 or 1); then with 0x088EB790 (n) clear +129 = 1 and +93 cleared (s0 kept, 0x30 frame). */
 static void draw_choice_f698_at(Cpu *c, uint32_t w0, uint32_t x0, uint32_t w1, uint32_t x1, uint32_t n,
-                                const uint32_t *b) { uint32_t s0;
+                                const uint32_t *b) {
+    uint32_t s0;
     s0 = ARG(0);
     ARG(1) = *B(s0 + 92);
     ARG(0) = 0x09523980u;

@@ -164,5 +164,5 @@ static void draw_boxes(Cpu *c) {
         if (*B(rec) != 0 && *B(rec + 1) != 0) CALL1(f_088108D8, rec);
 }
 
-SFA_FUNC(0880C1AC, text_boxes_draw) { c->r[29] -= 0x20; draw_boxes(c); c->r[29] += 0x20; }
+SFA_FUNC(0880C1AC, text_boxes_draw) { draw_boxes(c); }
 SFA_FUNC(088108D8, text_box_draw) { gaddr rec = ARG(0); frame_alloc(c, 0x90); draw_box(c, rec, frame_at(c, 0)); frame_free(c, 0x90); }

@@ -3385,13 +3385,9 @@ SFA_FUNC(089E7FA4, list_matrix_call) {
     RETURN(0x08E70000u);
     ARG(3) = ARG(0);
     ARG(0) = *W(0x08E69348u);
-    frame_alloc(c, 0x10);
     ARG(2) = ARG(1);
-    frame_keep_ra(c, 0);
     ARG(1) = ARG(3);
-    call(c, f_089E9E08, 0x089E7FC4u);
-    set_return_address(c, *W(frame_at(c, 0)));
-    frame_free(c, 0x10);
+    run_at(c, f_089E9E08, 0x089E7FC4u);
 }
 
 

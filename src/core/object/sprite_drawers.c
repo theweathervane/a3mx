@@ -385,8 +385,8 @@ static void draw_ghosted(Cpu *c, gaddr ds, gaddr sp) {
     }
 }
 
-SFA_FUNC(0880C4C8, sprite_drawer_one) { gaddr ds = ARG(0), sp = ARG(1); c->r[29] -= 0x40; draw_one(c, ds, sp); c->r[29] += 0x40; }
-SFA_FUNC(0880C598, sprite_drawer_pieces) { gaddr ds = ARG(0), sp = ARG(1); c->r[29] -= 0x40; draw_pieces(c, ds, sp); c->r[29] += 0x40; }
-SFA_FUNC(0880C70C, sprite_drawer_one_84) { gaddr ds = ARG(0), sp = ARG(1); c->r[29] -= 0x40; draw_one_84(c, ds, sp); c->r[29] += 0x40; }
-SFA_FUNC(0880CAA8, sprite_drawer_pieces_156) { gaddr ds = ARG(0), sp = ARG(1); c->r[29] -= 0x40; draw_pieces_from(c, ds, sp, *W(sp + SP_PIECES)); c->r[29] += 0x40; }
-SFA_FUNC(0880CF60, sprite_drawer_ghosted) { gaddr ds = ARG(0), sp = ARG(1); c->r[29] -= 0x50; draw_ghosted(c, ds, sp); c->r[29] += 0x50; }
+SFA_FUNC(0880C4C8, sprite_drawer_one) { gaddr ds = ARG(0), sp = ARG(1); draw_one(c, ds, sp); }
+SFA_FUNC(0880C598, sprite_drawer_pieces) { gaddr ds = ARG(0), sp = ARG(1); draw_pieces(c, ds, sp); }
+SFA_FUNC(0880C70C, sprite_drawer_one_84) { gaddr ds = ARG(0), sp = ARG(1); draw_one_84(c, ds, sp); }
+SFA_FUNC(0880CAA8, sprite_drawer_pieces_156) { gaddr ds = ARG(0), sp = ARG(1); draw_pieces_from(c, ds, sp, *W(sp + SP_PIECES)); }
+SFA_FUNC(0880CF60, sprite_drawer_ghosted) { gaddr ds = ARG(0), sp = ARG(1); draw_ghosted(c, ds, sp); }

@@ -241,14 +241,9 @@ uint32_t twox_effect_bank(int bank, uint32_t *samples);   /* extensions/twox.c: 
 SFA_FUNC(089E2174, entry_effect_play) {
     gaddr entry = ARG(0);
     int32_t bank = (int8_t)ARG(1), n = (int8_t)ARG(2), pr = (int8_t)ARG(3);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x30);
-    *W(sp + 36) = s1; *W(sp + 32) = s0; *W(sp + 40) = ra;
-    c->r[17] = (uint32_t)pr;
     gaddr e = 0x08AD3AF8u;
     uint32_t idx = 0;
     while (idx < 16 && e != entry) { idx++; e += 0x14; }
-    c->r[16] = e;
     uint32_t samples = 0;
     gaddr b = bank >= 0 && bank < 6 ? 0x08ACCEE0u + (uint32_t)bank * 0x1204 : bank >= 6 ? twox_effect_bank(bank, &samples) : 0;
     if (bank >= 0 && bank < 6) samples = *W(0x08ACCEB0u + ((uint32_t)bank << 3));
@@ -276,7 +271,6 @@ SFA_FUNC(089E2174, entry_effect_play) {
         }
     }
     RETURN(0);
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x30);
 }
 
 
@@ -354,19 +348,16 @@ void f_089E23E8(Cpu *c); void f_089F94CC(Cpu *c); void f_089F9CB8(Cpu *c); void 
    factor (+12) set from a bend: 2 to the power (bend + 49152) / 4096, as a whole number.
    Another address does nothing. A 0x20 frame keeping s0. */
 SFA_FUNC(089E23E8, voice_bend_factor_set) {
+    uint32_t s0;
     gaddr voice = ARG(0);
-    uint32_t s0 = c->r[16], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
     ARG(3) = 0x08AD3AF8u;
-    *W(sp + 16) = s0;
     ARG(2) = (uint32_t)(int16_t)ARG(1);
     ARG(1) = 0;
-    c->r[16] = 0x08AD3AF8u;
-    *W(sp + 20) = ra;
-    while (c->r[16] != voice) {
+    s0 = 0x08AD3AF8u;
+    while (s0 != voice) {
         ARG(1)++;
         ARG(3) = (int32_t)ARG(1) < 16;
-        c->r[16] += 0x14;
+        s0 += 0x14;
         if (ARG(3) == 0) break;
     }
     ARG(0) = 0x10;
@@ -382,10 +373,9 @@ SFA_FUNC(089E23E8, voice_bend_factor_set) {
         f_089F94CC(c);
         c->f[12] = (uint32_t)CVT_TRUNC(c, FS(c, 0));
         ARG(0) = c->f[12];
-        *W(c->r[16] + 12) = ARG(0);
+        *W(s0 + 12) = ARG(0);
     }
     RETURN(0);
-    c->r[16] = s0; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 

@@ -826,18 +826,14 @@ void f_08887AFC(Cpu *c);
  * shared passes. */
 static void screen_frame(Cpu *c, uint32_t off, uint32_t tab, uint32_t back, void (*p1)(Cpu *), uint32_t b1,
                          void (*p2)(Cpu *), uint32_t b2, void (*p3)(Cpu *), uint32_t b3, uint32_t b4) {
-    c->r[29] -= 0x20;
     ARG(2) = *H(ARG(0) + off) << 2;
     ARG(3) = tab;
     ARG(2) = *W(ARG(2) + ARG(3));
-    *W(c->r[29] + 16) = c->r[31];
-    c->r[31] = back; rt_call_indirect(c, ARG(2));
-    c->r[31] = b1; p1(c);
-    c->r[31] = b2; p2(c);
-    c->r[31] = b3; p3(c);
-    c->r[31] = b4; f_0880B6CC(c);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    run_ptr_at(c, ARG(2), back);
+    run_at(c, p1, b1);
+    run_at(c, p2, b2);
+    run_at(c, p3, b3);
+    run_at(c, f_0880B6CC, b4);
 }
 
 /* (screen): the select screen's frame by its page (+4, handlers at 0x08A3C620). */
@@ -1029,51 +1025,45 @@ void f_0883B800(Cpu *c);
 
 /* The 088CC09C confirm: the step (+4) on, 0x0880AA74, 0x08809BE4 (0x3C), +12 0xFF, +14 0xCC and on
  * 0x0883B800 (a, b) the step 6 with +6/+8 cleared. */
-static void confirm_b800(Cpu *c, uint32_t ra) {
-    ARG(0) = *H(c->r[17] + 4) + 1;
-    *H(c->r[17] + 4) = (uint16_t)ARG(0); c->r[31] = ra; f_0880AA74(c);
-    ARG(0) = 0x3C; c->r[31] = ra + 8; f_08809BE4(c);
+static void confirm_b800(Cpu *c, uint32_t s0, uint32_t s1, uint32_t ra) {
+    ARG(0) = *H(s1 + 4) + 1;
+    *H(s1 + 4) = (uint16_t)ARG(0); run_at(c, f_0880AA74, ra);
+    ARG(0) = 0x3C; run_at(c, f_08809BE4, ra + 8);
     ARG(0) = 0xFF;
     ARG(1) = 0xCC;
-    *H(c->r[17] + 12) = (uint16_t)ARG(0);
-    *H(c->r[17] + 14) = (uint16_t)ARG(1);
-    ARG(0) = c->r[17];
-    ARG(1) = c->r[16]; c->r[31] = ra + 0x24; f_0883B800(c);
+    *H(s1 + 12) = (uint16_t)ARG(0);
+    *H(s1 + 14) = (uint16_t)ARG(1);
+    ARG(0) = s1;
+    ARG(1) = s0; run_at(c, f_0883B800, ra + 0x24);
     int ok = RESULT != 0;
     ARG(0) = 6;
     if (ok) {
-        *H(c->r[17] + 4) = (uint16_t)ARG(0);
-        *H(c->r[17] + 6) = 0;
-        *H(c->r[17] + 8) = 0;
+        *H(s1 + 4) = (uint16_t)ARG(0);
+        *H(s1 + 6) = 0;
+        *H(s1 + 8) = 0;
     }
 }
 
 /* (a, b): a's +18 wait, or once it runs out a button press (0x08E75BAC/0x08E75BD8 bits 0x8080),
  * confirms; always 0x0881A614. */
 SFA_FUNC(088CC09C, wait_or_press_b800) {
-    frame_alloc(c, 0x20);
+    uint32_t s0;
+    uint32_t s1;
     ARG(2) = (uint32_t)S16(ARG(0) + 18) - 1;
-    frame_keep_s(c, 20, 1);
-    set_s(c, 1, ARG(0));
+    s1 = ARG(0);
     ARG(3) = ARG(2) << 16;
     *H(ARG(0) + 18) = (uint16_t)ARG(2);
     ARG(0) = (uint32_t)((int32_t)ARG(3) >> 16);
-    frame_keep_s(c, 16, 0);
-    frame_keep_ra(c, 24);
-    set_s(c, 0, ARG(1));
-    if ((int32_t)ARG(0) < 0) confirm_b800(c, 0x088CC0DCu);
+    s0 = ARG(1);
+    if ((int32_t)ARG(0) < 0) confirm_b800(c, s0, s1, 0x088CC0DCu);
     else {
         ARG(0) = 0x08E75BA0u;
         ARG(1) = *W(ARG(0) + 12);
         ARG(0) = *W(ARG(0) + 56);
         ARG(0) = (ARG(1) | ARG(0)) & 0x8080;
-        if (ARG(0) != 0) confirm_b800(c, 0x088CC148u);
+        if (ARG(0) != 0) confirm_b800(c, s0, s1, 0x088CC148u);
     }
-    call(c, f_0881A614, 0x088CC188u);
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
+    run_at(c, f_0881A614, 0x088CC188u);
 }
 
 
@@ -1145,23 +1135,13 @@ void f_089E0B64(Cpu *c);
  * prompt screen 0x0883C730 (2), the continue prompt, and the scene's +4 on. A 0x20 frame
  * keeping s0 / s1. */
 SFA_FUNC(088CC270, game_over_prompt) {
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 20) = get_s(c, 1);
     uint32_t s = ARG(0), round = ARG(1);
-    set_s(c, 1, s);
-    *W(sp + 16) = get_s(c, 0);
-    set_s(c, 0, round);
-    *W(sp + 24) = c->r[31];
-    ARG(0) = 1; ARG(1) = 0; call(c, f_08817834, 0x088CC294u);
+    ARG(0) = 1; ARG(1) = 0; run_at(c, f_08817834, 0x088CC294u);
     *B(0x092E88A0u + 123) = 0;
-    ARG(0) = 2; call(c, f_0883C730, 0x088CC2A8u);
-    ARG(0) = s; ARG(1) = round; call(c, f_0883C880, 0x088CC2B4u);
+    ARG(0) = 2; run_at(c, f_0883C730, 0x088CC2A8u);
+    ARG(0) = s; ARG(1) = round; run_at(c, f_0883C880, 0x088CC2B4u);
     ARG(0) = (uint32_t)*H(s + 4) + 1;
     *H(s + 4) = (uint16_t)ARG(0);
-    set_s(c, 0, *W(sp + 16));
-    set_s(c, 1, *W(sp + 20));
-    c->r[31] = *W(sp + 24);
-    frame_free(c, 0x20);
 }
 
 /* (s, round): unless +93, the continue prompt; once done the screen goes from black and the

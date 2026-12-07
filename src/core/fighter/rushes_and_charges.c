@@ -668,21 +668,16 @@ void f_0898C690(Cpu *c);
 /* An object's state handler (the table at tab by its +at, signed or not) called, then after. */
 static void state_table(Cpu *c, uint32_t at, int sgn, uint32_t tab, uint32_t back,
                         void (*after)(Cpu *), uint32_t b2) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(0) = sgn ? (uint32_t)S8(c->r[16] + at) : *B(c->r[16] + at);
+    uint32_t s0;
+    s0 = ARG(0);
+    ARG(0) = sgn ? (uint32_t)S8(s0 + at) : *B(s0 + at);
     ARG(1) = tab;
     ARG(0) <<= 2;
     ARG(0) += ARG(1);
     ARG(1) = *W(ARG(0));
-    *W(c->r[29] + 20) = c->r[31];
-    ARG(0) = c->r[16];
-    c->r[31] = back; rt_call_indirect(c, ARG(1));
-    ARG(0) = c->r[16]; c->r[31] = b2; after(c);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+    ARG(0) = s0;
+    run_ptr_at(c, ARG(1), back);
+    ARG(0) = s0; run_at(c, after, b2);
 }
 
 /* (obj): its state handler (0x08A957F4), then 0x0898C690. */
@@ -695,7 +690,8 @@ void f_0887E14C(Cpu *c);
 
 /* (x): a hit (+75) sets the step 1 with the speeds (vx, vy, ax -0x8000, ay -0x6000) and action
  * `act`; else the +77 clear and 0x08861848. */
-static void hit_launch(Cpu *c, uint32_t vx, uint32_t vy, uint32_t act, uint32_t ra_act, uint32_t ra_flag, uint32_t ra_run) { uint32_t s0;
+static void hit_launch(Cpu *c, uint32_t vx, uint32_t vy, uint32_t act, uint32_t ra_act, uint32_t ra_flag, uint32_t ra_run) {
+    uint32_t s0;
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
  s0 = ARG(0); uint32_t x = s0;
     if ((int32_t)ARG(1) < 0) {
@@ -725,14 +721,14 @@ void f_0886DB2C(Cpu *c);
 static int ended(gaddr o) { return S8(o + 75) < 0; }
 
 /* Ended: 0x0886A530 and standing; else 0x0886DB2C and ticked. */
-static void end_a530_db2c(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b3, uint32_t b4) { uint32_t s0;
+static void end_a530_db2c(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b3, uint32_t b4) {
     gaddr o = ARG(0); 
     if (ended(o)) { run_at1(c, o, f_0886A530, b1); run_at1(c, o, f_0886469C, b2); }
     else { run_at1(c, o, f_0886DB2C, b3); run_at1(c, o, f_08861848, b4); }
 }
 
 /* Ended: standing; else 0x0886DB2C and ticked. */
-static void end_db2c(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b3) { uint32_t s0;
+static void end_db2c(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b3) {
     gaddr o = ARG(0); 
     if (ended(o)) run_at1(c, o, f_0886469C, b1);
     else { run_at1(c, o, f_0886DB2C, b2); run_at1(c, o, f_08861848, b3); }

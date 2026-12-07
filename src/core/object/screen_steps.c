@@ -289,7 +289,7 @@ static int logo_ism(void) {
     if (S8(BATTLE + 48) != 0)  return S8(0x092E4338u + 386);
     return S8(0x092E3EA0u + 386);
 }
-static void logo_start(Cpu *c, gaddr o) { uint32_t s0, s1, s2, s3, s4, s5, s6;
+static void logo_start(Cpu *c, gaddr o) {
     *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
     *B(o + 1) = 1; *B(o + 9) = 0; *B(o + 11) = 0; *B(o + 14) = 0; *B(o + 15) = 0;
     *H(o + 38) = 0; *B(o + 78) = 0; *H(o + 86) = 7; *H(o + 16) = 0; *H(o + 18) = 10;
@@ -376,7 +376,7 @@ void f_0887DA58(Cpu *c);   /* object_follow_owner */
 void f_0887D990(Cpu *c);   /* object_set_animation_by_type */
 
 /* Runs `fn` on the object with s0 holding it, as the originals do; answers what it answered. */
-static uint32_t call_keeping(Cpu *c, GuestFunc fn, gaddr o) { uint32_t s0;
+static uint32_t call_keeping(Cpu *c, GuestFunc fn, gaddr o) {
      ARG(0) = o;
     fn(c);
 
@@ -830,7 +830,7 @@ SFA_FUNC(0889BFA4, run_for_marked_side_d) { if (side_marked(ARG(1), 1)) run_step
 
 /* Arrives (0x0889CE64 / 0x0889CEA4, or at once while BATTLE + 81) and stops on its target; drawn. The y
    one reports bit 2 in GAME + 20. Both only in substep 0. */
-static void arrive_then_draw(Cpu *c, gaddr o, GuestFunc move, uint32_t position, int report) { uint32_t s0;
+static void arrive_then_draw(Cpu *c, gaddr o, GuestFunc move, uint32_t position, int report) {
     if (*B(o + 5) == 0) {
         int there = S8(BATTLE + 81) != 0;
         if (!there) { ARG(0) = o; move(c); there = RESULT != 0; }
@@ -3877,27 +3877,27 @@ void f_0887C408(Cpu *c);
 
 /* A 0x2B spark of the given kind copying the fighter's look (+24 / +14 / +38 / +11 / +121, +88 it,
  * +86 5) at its place (+18) and floor (+132); 0 when none was made. */
-static uint32_t spark_on_floor(Cpu *c, uint32_t kind, uint32_t back) {
+static uint32_t spark_on_floor(Cpu *c, uint32_t s0, uint32_t s1, uint32_t kind, uint32_t back) {
     ARG(0) = 0x2B; ARG(1) = kind;
-    c->r[31] = back; f_08822EAC(c);
+    run_at(c, f_08822EAC, back);
     ARG(0) = RESULT;
     if (ARG(0) == 0) return 0;
-    ARG(1) = *H(c->r[16] + 24);
+    ARG(1) = *H(s0 + 24);
     *H(ARG(0) + 24) = (uint16_t)ARG(1);
-    ARG(1) = *B(c->r[16] + 14);
+    ARG(1) = *B(s0 + 14);
     *B(ARG(0) + 14) = (uint8_t)ARG(1);
-    ARG(1) = (uint32_t)S16(c->r[16] + 38);
+    ARG(1) = (uint32_t)S16(s0 + 38);
     *H(ARG(0) + 38) = (uint16_t)ARG(1);
-    ARG(1) = *B(c->r[16] + 11);
+    ARG(1) = *B(s0 + 11);
     *B(ARG(0) + 11) = (uint8_t)ARG(1);
-    ARG(1) = (uint32_t)S16(c->r[16] + 18);
+    ARG(1) = (uint32_t)S16(s0 + 18);
     *H(ARG(0) + 18) = (uint16_t)ARG(1);
-    ARG(1) = (uint32_t)S16(c->r[16] + 132);
+    ARG(1) = (uint32_t)S16(s0 + 132);
     *H(ARG(0) + 22) = (uint16_t)ARG(1);
-    ARG(1) = (uint32_t)S8(c->r[16] + 121);
-    *W(ARG(0) + 88) = c->r[16];
+    ARG(1) = (uint32_t)S8(s0 + 121);
+    *W(ARG(0) + 88) = s0;
     *B(ARG(0) + 121) = (uint8_t)ARG(1);
-    *H(ARG(0) + 86) = (uint16_t)c->r[17];
+    *H(ARG(0) + 86) = (uint16_t)s1;
     return 1;
 }
 
@@ -3905,22 +3905,16 @@ static uint32_t spark_on_floor(Cpu *c, uint32_t kind, uint32_t back) {
  * unless +73, kind-0 and kind-1 sparks at its floor; then 0x0887C408 (+337, 0x34) (s0..s3 and ra kept
  * at +16, 0x30 frame). */
 SFA_FUNC(088823E0, landing_sparks) {
-    gaddr s3 = get_s(c, 3);
-    gaddr s2 = get_s(c, 2);
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    frame_alloc(c, 0x30);
-    frame_keep_s(c, 16, 0);
-    frame_keep_s(c, 24, 2);
-    frame_keep_s(c, 28, 3);
-    s0 = set_s(c, 0, ARG(0));
-    s3 = set_s(c, 3, (uint32_t)(int32_t)(int16_t)ARG(1));
-    s2 = set_s(c, 2, (uint32_t)(int32_t)(int16_t)ARG(2));
+    gaddr s3;
+    gaddr s2;
+    gaddr s1;
+    gaddr s0;
+    s0 = ARG(0);
+    s3 = (uint32_t)(int32_t)(int16_t)ARG(1);
+    s2 = (uint32_t)(int32_t)(int16_t)ARG(2);
     ARG(0) = 0x2B;
-    frame_keep_s(c, 20, 1);
-    frame_keep_ra(c, 32);
     ARG(1) = 2;
-    call(c, f_08822EAC, 0x08882418u);
+    run_at(c, f_08822EAC, 0x08882418u);
     ARG(0) = RESULT;
     if (ARG(0) != 0) {
         ARG(1) = *H(s0 + 24);
@@ -3933,29 +3927,23 @@ SFA_FUNC(088823E0, landing_sparks) {
         *W(ARG(0) + 88) = s0;
         *B(ARG(0) + 121) = (uint8_t)ARG(1);
         ARG(1) = *B(s0 + 11);
-        s1 = set_s(c, 1, 5);
+        s1 = 5;
         *B(ARG(0) + 11) = (uint8_t)ARG(1);
         ARG(2) = *B(s0 + 11);
         ARG(1) = (uint32_t)S16(s0 + 18);
         ARG(1) = ARG(2) != 0 ? ARG(1) - s3 : ARG(1) + s3;
         *H(ARG(0) + 18) = (uint16_t)ARG(1);
-        s3 = set_s(c, 3, (uint32_t)S16(s0 + 22) + s2);
+        s3 = (uint32_t)S16(s0 + 22) + s2;
         *H(ARG(0) + 22) = (uint16_t)s3;
         *H(ARG(0) + 86) = (uint16_t)s1;
         ARG(0) = (uint32_t)S8(s0 + 73);
         int air = ARG(0) != 0;
         ARG(0) = 0x2B;
-        if (!air && spark_on_floor(c, 0, 0x088824A0u)) spark_on_floor(c, 1, 0x088824F8u);
+        if (!air && spark_on_floor(c, s0, s1, 0, 0x088824A0u)) spark_on_floor(c, s0, s1, 1, 0x088824F8u);
     }
     ARG(1) = (uint32_t)S8(s0 + 337);
     ARG(0) = s0; ARG(2) = 0x34;
-    call(c, f_0887C408, 0x08882554u);
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_s(c, 24, 2);
-    frame_take_s(c, 28, 3);
-    frame_take_ra(c, 32);
-    frame_free(c, 0x30);
+    run_at(c, f_0887C408, 0x08882554u);
 }
 
 
@@ -3964,7 +3952,8 @@ void f_0887DF88(Cpu *c);
 void f_0888239C(Cpu *c);
 
 /* An object's kind (+9) set, 0x0888239C, then 0x0887DF88 with the look. */
-static void kind_then_look(Cpu *c, uint32_t kind, uint32_t look, uint32_t b1, uint32_t b2) { uint32_t s0;
+static void kind_then_look(Cpu *c, uint32_t kind, uint32_t look, uint32_t b1, uint32_t b2) {
+    uint32_t s0;
     s0 = ARG(0);
     ARG(0) = kind;
     *B(s0 + 9) = (uint8_t)ARG(0);
@@ -4408,14 +4397,9 @@ void f_0887C4CC(Cpu *c);
 
 /* With the task's +10 clear, a plain cue; else nothing. */
 static void menu_cue_unless(Cpu *c, uint32_t cue, uint32_t back) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
     uint32_t busy = *B(ARG(0) + 10);
-    *W(c->r[29] + 16) = ra;
     ARG(0) = 0;
-    if (busy == 0) { ARG(1) = cue; ARG(2) = 0xC0; c->r[31] = back; f_0887C4CC(c); }
-    c->r[31] = ra;
-    c->r[29] += 0x20;
+    if (busy == 0) { ARG(1) = cue; ARG(2) = 0xC0; run_at(c, f_0887C4CC, back); }
 }
 
 /* (task): cue 0x39 / 0x38 unless the task's +10 is set. */

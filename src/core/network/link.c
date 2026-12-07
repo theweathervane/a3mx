@@ -225,12 +225,8 @@ SFA_FUNC(088E1518, link_send_queue) {
 /* The link's busy flag `flag` cleared and its worker stopped; stopping waits for the worker, so the
    frame and the caller's return address stay. */
 static void worker_stop_with(Cpu *c, uint32_t flag) {
-    uint32_t back = c->r[31];
-    c->r[29] -= 0x20;
     *B(LINK + flag) = 0;
     ARG(0) = LINK; f_088E1D88(c);
-    c->r[29] += 0x20;
-    c->r[31] = back;
 }
 
 /* The link's +13 cleared and its worker stopped. */
@@ -377,7 +373,6 @@ SFA_FUNC(088E1BC8, link_worker_start) {
     gaddr o = ARG(0);
     if (S8(o + 16) != 0) { RETURN(0); return; }
     uint32_t back = return_address(c), result = 0;
-    frame_alloc(c, 0x50);
     int8_t tries = WORKER_TRIES;
     while (worker_try(c, o, &result)) {
         tries--;
@@ -394,7 +389,6 @@ SFA_FUNC(088E1BC8, link_worker_start) {
         if (tries != 0) break;
         tries--;
     }
-    frame_free(c, 0x50);
     set_return_address(c, back);
     RETURN(result);
 }

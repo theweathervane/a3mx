@@ -405,12 +405,12 @@ SFA_FUNC(08857E24, object_draw_139) { count_139_and_draw(c, ARG(0)); }
 
 /* Animates and draws the object; once its animation has ended (+75 negative) its routine is set to 2. */
 SFA_FUNC(0887E10C, object_animate_draw_end) {
-    gaddr o = ARG(0), saved = get_s(c, 0);
-    set_s(c, 0, o);
+    uint32_t s0;
+    gaddr o = ARG(0);
+    s0 = o;
     if (S8(o + 75) < 0) *B(o + O_STEP) = 2;
     ARG(0) = o; f_088219B0(c);
-    ARG(0) = get_s(c, 0); f_088215C4(c);
-    set_s(c, 0, saved);
+    ARG(0) = s0; f_088215C4(c);
 }
 
 /* Starts the animation for the object's type (+3): 0x08A242DC[type] is its number in 0x08A24120. */

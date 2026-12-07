@@ -84,7 +84,6 @@ SFA_FUNC(08819C2C, stage_map_cycle) {
 /* ---- 0x08819C74: a map animator that turns to face the nearer fighter within 48 pixels (KEN's crowd) ---- */
 SFA_FUNC(08819C74, stage_map_watch) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x20;
     int32_t x1 = S16(P1 + 18), x2 = S16(P2 + 18), x = S16(a + 8);
     int32_t step = S8(a + 3);
     int32_t d = (x2 < x1 ? x2 : x1) - x;
@@ -93,13 +92,11 @@ SFA_FUNC(08819C74, stage_map_watch) {
         *W(a + 12) += (uint32_t)(step * 12);
         call_a0(c, f_08819A68, a, 0x08819CF0);
     }
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881F1FC: a palette animator's entry: its fields, then its list copied ---- */
 SFA_FUNC(0881F1FC, stage_palette_entry) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x20;
     gaddr e = *W(a + 8);
     *B(a + 3) = (uint8_t)S8(e + 1);
     *B(a + 4) = *B(e + 2);
@@ -107,7 +104,6 @@ SFA_FUNC(0881F1FC, stage_palette_entry) {
     *B(a + 2) = (uint8_t)S8(e);
     gaddr list = *W(*W(a + 12) + (uint32_t)*B(a + 4) * 4u);
     palette_list(c, list, *W(a + 16), 0x0881F29C);
-    c->r[29] += 0x20;
 }
 
 /* One frame of a palette script: every +2 frames, step +5 entries and copy (0 if not yet). */
@@ -122,20 +118,16 @@ static int script_tick(gaddr a) {
 /* ---- 0x0881EEF4: a palette animator's step ---- */
 SFA_FUNC(0881EEF4, stage_palette_cycle) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x20;
     if (script_tick(a)) call_a0(c, f_0881F1FC, a, 0x0881EF2C);
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881EF38: the same, held (+3) until a 1-in-128 chance releases it ---- */
 SFA_FUNC(0881EF38, stage_palette_cycle_random) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x20;
     if (S8(a + 3) != 0) {
-        call(c, f_08821368, 0x0881EF58);
+        run_at(c, f_08821368, 0x0881EF58);
         if ((RESULT & 0x7F) == 0) *B(a + 3) = 0;
     } else if (script_tick(a)) call_a0(c, f_0881F1FC, a, 0x0881EFA4);
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881EFB4: a script that sets palette slots 0xA3 on (0x0881F5D4) ---- */
@@ -156,9 +148,7 @@ SFA_FUNC(0881EFB4, stage_palette_slots_cycle) {
 /* ---- 0x0881F01C: a script whose entries may wait a random time (0x0881F48C) ---- */
 SFA_FUNC(0881F01C, stage_palette_cycle_wait) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x20;
     if (script_tick(a)) call_a0(c, f_0881F48C, a, 0x0881F054);
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881F060: BISON's: unless held (+3), a palette script whose +4 is also the fighters' layer's frame ---- */
@@ -173,10 +163,8 @@ SFA_FUNC(0881F060, stage_palette_cycle_frame) {
 /* ---- 0x0881F0D0: ZANGIEF's: the palettes follow layer 2's frame (+124) ---- */
 SFA_FUNC(0881F0D0, stage_palette_follow_layer) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x20;
     if (S8(a + 6) != S8(a + 7)) call_a0(c, f_0881F308, a, 0x0881F0F4);
     *B(a + 6) = (uint8_t)S8(LAYER_2 + 124);
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881F114: every +2 frames, the next pair of 0x0881F3E4's script ---- */
@@ -244,26 +232,23 @@ SFA_FUNC(0881F3E4, stage_palette_pair) {
 /* ---- 0x0881F48C: an entry that waits a random time (when its +1 is set) before its list ---- */
 SFA_FUNC(0881F48C, stage_palette_entry_wait) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x20;
     gaddr e = *W(a + 8);
     *B(a + 3) = (uint8_t)S8(e + 1);
     *B(a + 4) = *B(e + 2);
     *B(a + 5) = (uint8_t)S8(e + 3);
     if (S8(a + 3) != 0) {
-        call(c, f_08821368, 0x0881F4D8);
+        run_at(c, f_08821368, 0x0881F4D8);
         *B(a + 2) = (uint8_t)(RESULT + (uint32_t)S8(a + 3) + 0xFF);
     } else {
         *B(a + 2) = (uint8_t)S8(e);
     }
     gaddr list = *W(*W(a + 12) + (uint32_t)*B(a + 4) * 4u);
     palette_list(c, list, *W(a + 16), 0x0881F568);
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881F5D4: palette slots 0xA3 - 0xBC from 0x08A09480 (s8 + 0x20), rotated to start at n ---- */
 SFA_FUNC(0881F5D4, stage_palette_slots) {
     int32_t n = (int8_t)ARG(0);
-    frame_alloc(c, 0x30);
     uint32_t j = 0;
     for (int32_t k = n; k < 26; k++, j++) {
         ARG(0) = (uint32_t)(k + 0xA3); ARG(1) = (uint32_t)(S8(0x08A09480u + j) + 0x20); set_return_address(c, 0x0881F620);
@@ -273,7 +258,6 @@ SFA_FUNC(0881F5D4, stage_palette_slots) {
         ARG(0) = (uint32_t)(k + 0xA3); ARG(1) = (uint32_t)(S8(0x08A09480u + j) + 0x20); set_return_address(c, 0x0881F658);
         f_089E1234(c);
     }
-    frame_free(c, 0x30);
 }
 
 /* ---- 0x0881EBA8: (?, object, out): out = the object's y ---- */

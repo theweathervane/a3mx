@@ -98,7 +98,6 @@ SFA_FUNC(0881ECA4, camera_layer_place) { layer_place(ARG(0), (int32_t)ARG(1), (i
 /* ---- 0x0881E1B4: the fighters' layer follows the fighters (not on the select screen's last steps) ---- */
 SFA_FUNC(0881E1B4, camera_fighters_follow) {
     gaddr l = ARG(0);
-    c->r[29] -= 0x20;
     if (*B(l) != 0 && (*H(GAME) != 1 || (int32_t)*H(GAME + 2) < 3)) {
         call_a0(c, f_0881E320, l, 0x0881E1F8);
         call_a0(c, f_0881E538, l, 0x0881E200);
@@ -106,7 +105,6 @@ SFA_FUNC(0881E1B4, camera_fighters_follow) {
     SET16(l + 18, S16(l + 34)); SET16(l + 22, S16(l + 38));
     *W(LAYER_1 + 16) = (uint32_t)(S16(l + 34) + S16(l + 88)) << 16;
     *W(LAYER_1 + 96) = (uint32_t)drawn_y(l) << 16;
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881E0D8: a layer that keeps to the fighters' layer's travel less the shake's strength × rate
@@ -123,7 +121,6 @@ SFA_FUNC(0881E0D8, camera_layer_follow_lean) {
 /* ---- 0x0881D244: the fighters' layer ---- */
 SFA_FUNC(0881D244, camera_fighters_layer) {
     gaddr l = ARG(0);
-    c->r[29] -= 0x20;
     int32_t stage = S16(BATTLE);
     if (*B(l + 4) == 0) {
         *B(l + 155) = 1; *W(l + 84) = 0; *W(l + 80) = 0; *B(l + 131) = 0;
@@ -142,7 +139,6 @@ SFA_FUNC(0881D244, camera_fighters_layer) {
     }
     SET16(l + 42, S16(l + 34));
     SET16(l + 46, S16(l + 38));
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881D348: the screen's lean (the floor's perspective): set up from the stage's tables, then
@@ -192,7 +188,6 @@ static void layer_drawn(gaddr l, gaddr to) {
 /* ---- 0x0881D960: layer 0 ---- */
 SFA_FUNC(0881D960, camera_layer_0) {
     gaddr l = ARG(0);
-    frame_alloc(c, 0x20);
     int32_t stage = S16(BATTLE);
     if (*B(l + 4) == 0) {
         *W(l + 84) = 0; *W(l + 80) = 0;
@@ -215,7 +210,6 @@ SFA_FUNC(0881D960, camera_layer_0) {
             *B(l + 1) = 0;
         }
         *W(l + 40) = x; *W(l + 44) = y;
-        frame_free(c, 0x20);
         return;
     }
     if (stage == 0x0E) {                                           /* ROLENTO: the sky drifts */
@@ -234,13 +228,11 @@ SFA_FUNC(0881D960, camera_layer_0) {
     call_f2(c, f_0881E148, l, (uint32_t)rate_y, 0x0881DBF0);
     layer_drawn(l, LAYER_0);
     *W(l + 40) = *W(l + 32); *W(l + 44) = *W(l + 36);
-    frame_free(c, 0x20);
 }
 
 /* ---- 0x0881DC6C: layer 2 ---- */
 SFA_FUNC(0881DC6C, camera_layer_2) {
     gaddr l = ARG(0);
-    frame_alloc(c, 0x30);
     int32_t stage = S16(BATTLE);
     if (*B(l + 4) == 0) {
         *W(l + 84) = 0; *W(l + 80) = 0;
@@ -258,7 +250,6 @@ SFA_FUNC(0881DC6C, camera_layer_2) {
             *B(l + 4) = (uint8_t)(*B(l + 4) + 1);
         }
         *W(l + 40) = x; *W(l + 44) = y;
-        frame_free(c, 0x30);
         return;
     }
     gaddr e = RATES + (uint32_t)stage * 8u;
@@ -283,7 +274,6 @@ SFA_FUNC(0881DC6C, camera_layer_2) {
     call_f2(c, f_0881E148, l, (uint32_t)rate_y, 0x0881DE88);
     layer_drawn(l, LAYER_2);
     *W(l + 40) = *W(l + 32); *W(l + 44) = *W(l + 36);
-    frame_free(c, 0x30);
 }
 
 /* ---- 0x0881D4D8: GEN's layer 0: a figure (+86 / +62) picked at random from a table every few frames ---- */
@@ -308,7 +298,6 @@ SFA_FUNC(0881D4D8, camera_gen_layer_0) {
 /* ---- 0x0881D588: VEGA's layer 0 (the second variant): the cage falls, a sound when it lands ---- */
 SFA_FUNC(0881D588, camera_vega_layer_0) {
     gaddr l = ARG(0);
-    c->r[29] -= 0x20;
     if (*B(l + 5) == 0) {
         *W(l + 92) += 0x8000;
         uint32_t y = *W(l + 84) + *W(l + 92);
@@ -320,7 +309,6 @@ SFA_FUNC(0881D588, camera_vega_layer_0) {
             call3(c, f_0887C4CC, 0, 0x37, 0xC0, 0x0881D5E8);
         }
     }
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881D5F4: GUILE's layer 0: the train; by the layer's x it speeds up, slows, or runs a step
@@ -391,17 +379,15 @@ SFA_FUNC(0881D8A8, camera_karin_layer_2) {
 
 /* ---- 0x0881D1A8: the camera's frame ---- */
 SFA_FUNC(0881D1A8, camera_frame) {
-    c->r[29] -= 0x20;
     if ((S8(GAME + 89) | S8(BATTLE + 15) | S8(GAME + 145)) == 0) {
         call_a0(c, f_0881D244, LAYER_1, 0x0881D200);
-        call(c, f_0881D348, 0x0881D208);
+        run_at(c, f_0881D348, 0x0881D208);
         call_a0(c, f_0881D960, LAYER_0, 0x0881D210);
         call_a0(c, f_0881DC6C, LAYER_2, 0x0881D218);
-        call(c, f_0881EE84, 0x0881D220);
-        call(c, f_08819BBC, 0x0881D228);
+        run_at(c, f_0881EE84, 0x0881D220);
+        run_at(c, f_08819BBC, 0x0881D228);
     }
-    call(c, f_08819CFC, 0x0881D230);
-    c->r[29] += 0x20;
+    run_at(c, f_08819CFC, 0x0881D230);
 }
 
 

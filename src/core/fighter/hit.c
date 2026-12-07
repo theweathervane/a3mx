@@ -889,12 +889,10 @@ static void throw_check_at(Cpu *c, uint32_t mask, int v696) {
  * then the byte at 0x0935843D = 1 and the fighter's handler (+416, +140) called with (fighter, other);
  * else v0 = 0 (0x20 frame). Two copies. */
 static void face_697_throw_check_at(Cpu *c, int want_set, uint32_t back) {
-    c->r[29] -= 0x20;
     ARG(3) = ARG(1);
     ARG(4) = *B(ARG(3) + 11);
     ARG(5) = (uint32_t)S8(ARG(3) + 697);
     ARG(1) = ARG(0);
-    *W(c->r[29] + 16) = c->r[31];
     ARG(0) = ARG(3);
     int ok = 0;
     if (ARG(4) == ARG(5)) {
@@ -911,16 +909,15 @@ static void face_697_throw_check_at(Cpu *c, int want_set, uint32_t back) {
             }
         }
     }
-    if (!ok) { RETURN(0); frame_out(c); return; }
+    if (!ok) { RETURN(0); return; }
     ARG(2) = 1;
     ARG(3) -= 0x7BF0;
     *B(ARG(3) + 45) = 1;
     ARG(2) = *W(ARG(0) + 416);
     ARG(2) = *W(ARG(2) + 140);
     ARG(2) = *W(ARG(2));
-    c->r[31] = back; rt_call_indirect(c, ARG(2));
+    run_ptr_at(c, ARG(2), back);
     RETURN(1);
-    frame_out(c);
 }
 
 SFA_FUNC(08870C54, throw_check_mask_1) { throw_check_at(c, 1, 0); }

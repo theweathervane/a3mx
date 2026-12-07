@@ -94,5 +94,5 @@ static void draw_shape(Cpu *c, gaddr place, uint32_t shape, uint32_t alpha) {
 
 SFA_FUNC_WRAPPED(0880E434, screen_draw_shape, ism_presentation_shape) {
     gaddr place = ARG(0); uint32_t shape = ARG(1), alpha = ARG(2);
-    c->r[29] -= 0x40; draw_shape(c, place, shape, alpha); c->r[29] += 0x40;
+ draw_shape(c, place, shape, alpha);
 }

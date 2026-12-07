@@ -73,4 +73,4 @@ static void draw_backdrop(Cpu *c) {
     sprite_grid_wide_edges = sprite_grid_wide_strip = 0;
 }
 
-SFA_FUNC(0880C208, super_finish_backdrop) { c->r[29] -= 0x20; draw_backdrop(c); c->r[29] += 0x20; }
+SFA_FUNC(0880C208, super_finish_backdrop) { draw_backdrop(c); }

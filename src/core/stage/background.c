@@ -535,9 +535,7 @@ static void draw_background(Cpu *c) {
 
 /* (): the stage's background, once a frame. */
 SFA_FUNC(08819CFC, stage_background) {
-    c->r[29] -= 0x30;
     draw_background(c);
-    c->r[29] += 0x30;
 }
 
 /* ---- the select / VS / map screens' backdrops: the stage's camera layers shown behind a menu ---- */
@@ -569,7 +567,6 @@ static void backdrop_layer(Cpu *c, gaddr layer, uint32_t bit, gaddr map, uint32_
 /* ---- 0x0881A040: the select screens' backdrop: kinds 3 × the screen's backdrop number (0x08E75C52)
    + 0 / 1 / 2, textures 0x08A054D0[it] ---- */
 SFA_FUNC(0881A040, screen_backdrop_draw) {
-    c->r[29] -= 0x20;
     if ((int8_t)*B(BATTLE + 23) == 0) {
         uint32_t n = *H(0x08E75C52u);
         backdrop_start(c, *W(0x08A054D0u + n * 4u), 0xD0, 0x0881A100);
@@ -587,7 +584,6 @@ SFA_FUNC(0881A040, screen_backdrop_draw) {
         backdrop_layer(c, LAYER_0, 1, MAPS, 0x0881A234);
         backdrop_layer(c, LAYER_2, 4, MAPS + 0x4000, 0x0881A290);
     }
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x08819144: the VS screen's backdrop: layers 1 and 2 (kind 0xFF) from the maps 0x08A0793C /
@@ -701,20 +697,20 @@ void f_0881AB28(Cpu *c);
 
 /* One side of the tail below: a fighter at step 0 (+7) goes to 1; else, with the round's flag bit set,
  * 0x0881A8E0 (fighter, slot) when its +155 is set, else 0x0881AB28 (fighter, slot). */
-static void round_tail_side(Cpu *c, uint32_t f, uint32_t bit, uint32_t slot, const uint32_t *ra) {
+static void round_tail_side(Cpu *c, uint32_t s1, uint32_t f, uint32_t bit, uint32_t slot, const uint32_t *ra) {
     ARG(0) = *B(f + 7);
     int first = ARG(0) == 0;
     ARG(0) += 1;
     if (first) { *B(f + 7) = (uint8_t)ARG(0); return; }
-    ARG(0) = *B(c->r[17] + 123) & bit;
+    ARG(0) = *B(s1 + 123) & bit;
     if (ARG(0) == 0) return;
     ARG(1) = (uint32_t)S8(f + 155);
     ARG(0) = slot;
     int none = ARG(1) == 0;
     ARG(1) = ARG(0);
     ARG(0) = f;
-    if (none) { c->r[31] = ra[1]; f_0881AB28(c); }
-    else { c->r[31] = ra[0]; f_0881A8E0(c); }
+    if (none) run_at(c, f_0881AB28, ra[1]);
+    else run_at(c, f_0881A8E0, ra[0]);
 }
 
 /* (the tail of a round step; a0 a count, s0 and s2 the two fighters, s1 the round): the round's +7 the
@@ -726,7 +722,7 @@ SFA_FUNC(0881A1F4, round_tail_sides_a8e0_ab28) {
     static const uint32_t ra0[2] = { 0x0881A290u, 0x0881A2A4u };
     ARG(0) += 1;
     *B(c->r[17] + 7) = (uint8_t)ARG(0);
-    round_tail_side(c, c->r[18], 1, 0x092E8A00u, ra2);
+    round_tail_side(c, get_s(c, 1), c->r[18], 1, 0x092E8A00u, ra2);
     ARG(0) = *B(c->r[16] + 7);
     int first = ARG(0) == 0;
     ARG(0) += 1;

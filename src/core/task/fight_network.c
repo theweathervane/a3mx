@@ -190,7 +190,7 @@ static void network_text(Cpu *c, gaddr g, gaddr battle) {
 }
 
 SFA_FUNC(088E30FC, game_net_frame_start) { frame_alloc(c, 0x30); frame_start(c, ARG(0), frame_at(c, 0)); frame_free(c, 0x30); }
-SFA_FUNC(088DBC7C, game_net_text_steps)  { c->r[29] -= 0x20; network_text(c, ARG(0), ARG(1)); c->r[29] += 0x20; }
+SFA_FUNC(088DBC7C, game_net_text_steps)  { network_text(c, ARG(0), ARG(1)); }
 
 /* ---- the link's two ways back into a fight ---------------------------------------------------- */
 

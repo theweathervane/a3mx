@@ -156,9 +156,7 @@ SFA_FUNC(089EB528, channel_output) {
     if (i >= 4) { RETURN(NO_CHANNEL); return; }
     if (left > 0x8000u || right > 0x8000u) { RETURN(CHANNEL_LOUD); return; }
     uint32_t back = return_address(c);
-    frame_alloc(c, 0x10);
     ARG(0) = *W(CHANNELS + (i << 2)); hle_sceAudioOutputPannedBlocking(c);
-    frame_free(c, 0x10);
     set_return_address(c, back);
 }
 

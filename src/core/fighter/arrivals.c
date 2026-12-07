@@ -291,7 +291,8 @@ void f_0886D678(Cpu *c);
  * 0x08863114, 0x0886CA2C (fighter, +194) and 0x08861674 (fighter, +194 * 2, one more when (with +373 set
  * or +386 not above zero) the half for +194 in the table is below its +508, or (+373 clear, +386 above
  * zero) bit 0 of +290 is clear). Two copies. */
-static void first_ca2c_1674_by_508_290_at(Cpu *c, uint32_t table, const uint32_t *b) { uint32_t s0;
+static void first_ca2c_1674_by_508_290_at(Cpu *c, uint32_t table, const uint32_t *b) {
+    uint32_t s0;
     s0 = ARG(0);
     ARG(0) = *B(s0 + 7);
     int later = ARG(0) != 0;
@@ -559,7 +560,8 @@ void f_0891EBE4(Cpu *c);
 void f_0891EF20(Cpu *c);
 
 /* +77 at 2 cleared with fn (obj) run, then the fighter's 0x08861848. */
-static void on77_then(Cpu *c, void (*fn)(Cpu *), uint32_t b1, uint32_t b2) { uint32_t s0;
+static void on77_then(Cpu *c, void (*fn)(Cpu *), uint32_t b1, uint32_t b2) {
+    uint32_t s0;
     ARG(1) = (uint32_t)S8(ARG(0) + 77);
     ARG(2) = 2;
     s0 = ARG(0);
@@ -686,23 +688,16 @@ typedef struct {
    is not looked at. A 0x20 frame keeping s0. */
 static void run_checks(Cpu *c, const Check *t, int n) {
     gaddr o = ARG(0);
-    uint32_t s0 = c->r[16], ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = s0; *W(c->r[29] + 20) = ra;
-    c->r[16] = o;
     for (int i = 0; i < n; i++) {
         if (t[i].off != NONE) ARG(1) = o + t[i].off;
         ARG(0) = o;
         if (t[i].code != NONE) ARG(2) = t[i].code;
-        c->r[31] = t[i].back_check;
-        t[i].check(c);
+        run_at(c, t[i].check, t[i].back_check);
         if (RESULT == 0) continue;
         ARG(0) = o;
-        c->r[31] = t[i].back_start;
-        t[i].start(c);
+        run_at(c, t[i].start, t[i].back_start);
         if (RESULT != 0) break;
     }
-    c->r[16] = s0; c->r[31] = ra; c->r[29] += 0x20;
 }
 
 SFA_FUNC(08918B40, move_inputs_18b40) {
@@ -734,7 +729,7 @@ void f_089CA064(Cpu *c);
 
 /* (character): the part ticked, 0x088D31EC, 0x089CA064; when 0x088D35D0 gives 1, +73 cleared, +7 steps
    on, 0x088D36D0, cue 0x22, 0x088D3960 (0, 0) and move `base` + strength. */
-static void part_arrive(Cpu *c, int32_t base, const uint32_t b[8]) { uint32_t s0;
+static void part_arrive(Cpu *c, int32_t base, const uint32_t b[8]) {
     gaddr o = ARG(0); 
     run_at1(c, o, f_088D3EC0, b[0]);
     run_at1(c, o, f_088D31EC, b[1]);
@@ -762,7 +757,7 @@ void f_088D3848(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 /* The part animation ticked, then `post` looks at the character. */
-static void ptick_then(Cpu *c, void (*post)(Cpu *, gaddr), uint32_t back) { uint32_t s0;
+static void ptick_then(Cpu *c, void (*post)(Cpu *, gaddr), uint32_t back) {
     gaddr o = ARG(0);
     run_at1(c, o, f_088D3EC0, back);
     post(c, o);

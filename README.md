@@ -34,12 +34,13 @@ By area (instructions):
   system: C library, sound, OS glue      [██████████] 100.00%  16,977 / 16,977
 
 Readable pass (functions):
-  plain C (no register or frame code)    [████████░░]  81.85%  12,180 / 14,881
+  plain C (no register or frame code)    [████████░░]  89.00%  12,420 / 13,955
+  never reached in the original, plain C [██░░░░░░░░]  28.62%  265 / 926
   in named files (not object/batch_*)    [██████████] 100.00%  14,881 / 14,881
 ```
 <!-- progress:end -->
 
-The overall bar is the share of the program's instructions that is now hand-written C. The two readable-pass bars track the clean-up that follows: functions in plain C, with no code that copies the PSP's registers or stack frames (no `c->r[...]`, none of `frames.h`'s register steps, no helper that uses them), and functions moved out of the numbered `object/batch_*.c` files into files named for what they do. The plain-C work goes one shape at a time, each tested against the original (snaptest.c) and in the parity scenarios. Every decompiled function is verified by the tests before it is merged: see [docs/TESTS.md](docs/TESTS.md).
+The overall bar is the share of the program's instructions that is now hand-written C. The readable-pass bars track the clean-up that follows: functions in plain C, with no code that copies the PSP's registers or stack frames (no `c->r[...]`, none of `frames.h`'s register steps, no helper that uses them), counted over the code the game runs, with the 926 functions nothing in the original reaches (found only by sweeping the code; none runs in the parity scenarios) on a line of their own; and functions moved out of the numbered `object/batch_*.c` files into files named for what they do. The plain-C work goes one shape at a time, each tested against the original (snaptest.c) and in the parity scenarios. Every decompiled function is verified by the tests before it is merged: see [docs/TESTS.md](docs/TESTS.md).
 
 ## Prerequisites
 

@@ -15,7 +15,10 @@ bar: the share of the program's instructions that is hand-written C.
 no longer works on the PSP's registers or stack frames at all: no `c->r[...]`, none of frames.h's
 register steps (REGISTER_STEPS below) and no static helper that uses them (the ARG / RETURN / RESULT
 adapters for arguments and the answer, and run_at(), do not count). It is in a named file when it no
-longer lives in a numbered `src/core/object/batch_*.c` file.
+longer lives in a numbered `src/core/object/batch_*.c` file. The plain-C bar counts the code the game
+runs: the functions the PSP analysis found only by sweeping the code (analysis.json `why` "unreached":
+no call, jump or table reaches them, and none runs in the parity scenarios) are counted on a line of
+their own.
 """
 import argparse, glob, json, os, re, sys
 
@@ -96,6 +99,11 @@ def readability(core):
     return readable, named
 
 
+def unreached(funcs):
+    """the functions the analysis found only by sweeping the code: nothing in the original reaches them"""
+    return {f['addr'] for f in funcs if f['why'] == ['unreached']}
+
+
 def progress_block(funcs, done, size):
     """The text between the markers: functions and instructions overall, then by area."""
     def row(label, d, t, unit):
@@ -112,8 +120,10 @@ def progress_block(funcs, done, size):
         a = [x for x in fs if lo <= x < hi]
         lines.append(row('  ' + name, sum(size[x] for x in a if x in done), sum(size[x] for x in a), ''))
     readable, named = readability(os.path.join(ROOT, 'src', 'core'))
+    never = unreached(funcs); run = set(fs) - never
     lines += ['', 'Readable pass (functions):',
-              row('  plain C (no register or frame code)', len(readable & set(fs)), len(fs), ''),
+              row('  plain C (no register or frame code)', len(readable & run), len(run), ''),
+              row('  never reached in the original, plain C', len(readable & never), len(never), ''),
               row('  in named files (not object/batch_*)', len(named & set(fs)), len(fs), '')]
     return '```\n' + '\n'.join(l.rstrip() for l in lines) + '\n```'
 
@@ -155,8 +165,10 @@ def main():
     print(('**Progress:** ' if a.markdown else 'progress:   ') + bar(len(done), len(funcs)) + ' functions, ' + bar(done_i, total_i) + ' instructions')
     readable, named = readability(os.path.join(ROOT, 'src', 'core'))
     fs = set(f['addr'] for f in funcs)
-    print(('**Readable:** ' if a.markdown else 'readable:   ') + '%d / %d functions in plain C (%.2f%%), %d in named files (%.2f%%)' % (
-        len(readable & fs), len(fs), 100.0 * len(readable & fs) / len(fs), len(named & fs), 100.0 * len(named & fs) / len(fs)))
+    never = unreached(funcs); run = fs - never
+    print(('**Readable:** ' if a.markdown else 'readable:   ') + '%d / %d functions in plain C (%.2f%%; %d / %d never reached), %d in named files (%.2f%%)' % (
+        len(readable & run), len(run), 100.0 * len(readable & run) / len(run), len(readable & never), len(never),
+        len(named & fs), 100.0 * len(named & fs) / len(fs)))
     if a.update_docs:
         update_docs(progress_block(funcs, done, size))
     ran, diffed = set(), set()

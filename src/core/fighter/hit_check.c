@@ -1355,13 +1355,9 @@ void f_08877258(Cpu *c);
 SFA_FUNC(0886B954, hold_struggle) {
     uint32_t s1;
     uint32_t s0;
-    frame_alloc(c, 0x20);
     ARG(1) = 0x092E0000u;
-    frame_keep_s(c, 20, 1);
     s1 = *W(ARG(0) + 92);
     ARG(1) = (uint32_t)S8(0x092E1228u + 13);
-    frame_keep_s(c, 16, 0);
-    frame_keep_ra(c, 24);
     s0 = ARG(0);
     int over = 0;
     if (ARG(1) != 0) {
@@ -1395,7 +1391,7 @@ SFA_FUNC(0886B954, hold_struggle) {
         }
     } else {
         ARG(0) = s0; ARG(1) = 0x08A22920u;
-        call(c, f_08877258, 0x0886BAA8u);
+        run_at(c, f_08877258, 0x0886BAA8u);
         ARG(0) = 8;
         if (RESULT != 0) {
             ARG(1) = 2;
@@ -1415,7 +1411,6 @@ SFA_FUNC(0886B954, hold_struggle) {
     if ((int32_t)ARG(0) < 0) { *H(s0 + 240) = 0; over = 1; }
 out:
     RETURN(over ? 1 : 0);
-    tail_s0_s1(c);
 }
 
 
@@ -1588,7 +1583,7 @@ void f_08873BF0(Cpu *c);
 /* The hit test (0x08873BF0) of the attacker's box k (+224, 32 bytes each) against the fighter's box
    set (+220, 8 bytes per entry, entry `ix`); on a hit the hit cues play (0x0886AAE8) and 1 is
    returned, else 0. */
-static void hit_test(Cpu *c, gaddr a, gaddr f, uint32_t k, uint32_t ix, uint32_t back1, uint32_t back2) { uint32_t s2;
+static void hit_test(Cpu *c, gaddr a, gaddr f, uint32_t k, uint32_t ix, uint32_t back1, uint32_t back2) {
     gaddr box = *W(a + 224) + (k << 5);
     ARG(0) = a; ARG(1) = f; ARG(2) = box; ARG(3) = *W(f + 220) + ix * 8;
     run_at(c, f_08873BF0, back1);

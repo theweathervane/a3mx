@@ -593,21 +593,21 @@ void f_089E1618(Cpu *c);
 /* The four corners of the tile quad (0x08B014EC; its first half mirrored at 0x08B014EC by the +5356
  * of 0x08B00000) from the tile's x0 (+42), x1 (+44), y0 (+46) and y1 (+48), flipped across by bit
  * 0x10000000 and up by bit 0x20000000 of its cell. */
-static void tile_quad_corners(Cpu *c, int flip_x, int flip_y) {
+static void tile_quad_corners(Cpu *c, uint32_t s0, uint32_t s1, uint32_t s3, int flip_x, int flip_y) {
     static const uint8_t lo_x[2] = { 12, 8 }, lo_x2[2] = { 0, 4 };
     static const uint8_t lo_y[2] = { 6, 14 }, lo_y2[2] = { 2, 10 };
     for (int k = 0; k < 2; k++) {
-        ARG(0) = (uint32_t)S16(c->r[16] + 42 + 2 * k);
+        ARG(0) = (uint32_t)S16(s0 + 42 + 2 * k);
         int at = k ^ flip_x;
-        *H(c->r[17] + lo_x[at]) = (uint16_t)ARG(0);
-        if (at == 0) *H(c->r[19] + 5356) = (uint16_t)ARG(0);
-        else *H(c->r[17] + lo_x2[at]) = (uint16_t)ARG(0);
+        *H(s1 + lo_x[at]) = (uint16_t)ARG(0);
+        if (at == 0) *H(s3 + 5356) = (uint16_t)ARG(0);
+        else *H(s1 + lo_x2[at]) = (uint16_t)ARG(0);
     }
     for (int k = 0; k < 2; k++) {
-        ARG(0) = (uint32_t)S16(c->r[16] + 46 + 2 * k);
+        ARG(0) = (uint32_t)S16(s0 + 46 + 2 * k);
         int at = k ^ flip_y;
-        *H(c->r[17] + lo_y[at]) = (uint16_t)ARG(0);
-        *H(c->r[17] + lo_y2[at]) = (uint16_t)ARG(0);
+        *H(s1 + lo_y[at]) = (uint16_t)ARG(0);
+        *H(s1 + lo_y2[at]) = (uint16_t)ARG(0);
     }
 }
 
@@ -761,18 +761,18 @@ SFA_FUNC(0881B898, tile_map_draw_tail) {
                 ARG(1) = *W(ARG(1)) & c->r[21];
                 if (ARG(1) == 0x30000000u) {
                     ARG(0) = 0x20000000u;
-                    tile_quad_corners(c, 1, 1);
+                    tile_quad_corners(c, get_s(c, 0), get_s(c, 1), get_s(c, 3), 1, 1);
                     ARG(0) = *H(c->r[16] + 58);
                 } else if (ARG(1) == 0x20000000u) {
-                    tile_quad_corners(c, 0, 1);
+                    tile_quad_corners(c, get_s(c, 0), get_s(c, 1), get_s(c, 3), 0, 1);
                     ARG(0) = *H(c->r[16] + 58);
                 } else if (ARG(1) == 0x10000000u) {
-                    tile_quad_corners(c, 1, 0);
+                    tile_quad_corners(c, get_s(c, 0), get_s(c, 1), get_s(c, 3), 1, 0);
                     ARG(0) = *H(c->r[16] + 58);
                 } else if (ARG(1) != 0) {
                     ARG(0) = *H(c->r[16] + 58);
                 } else {
-                    tile_quad_corners(c, 0, 0);
+                    tile_quad_corners(c, get_s(c, 0), get_s(c, 1), get_s(c, 3), 0, 0);
                     ARG(0) = *H(c->r[16] + 58);
                 }
                 ARG(1) = (ARG(0) & 0xF) << 4;

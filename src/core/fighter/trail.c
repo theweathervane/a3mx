@@ -46,8 +46,8 @@ static void trail_step(Cpu *c, int n, gaddr place, gaddr trail) {
     ARG(0) = f; ARG(1) = trail; ARG(2) = *frame; ARG(3) = *frame;
     f_0882D95C(c);
 }
-SFA_FUNC(0882D6FC, fighter_1_trail_step) { c->r[29] -= 0x20; trail_step(c, 0, TRAIL_FRAME_1, ARG(0)); c->r[29] += 0x20; }
-SFA_FUNC(0882D794, fighter_2_trail_step) { c->r[29] -= 0x20; trail_step(c, 1, TRAIL_FRAME_2, ARG(0)); c->r[29] += 0x20; }
+SFA_FUNC(0882D6FC, fighter_1_trail_step) { trail_step(c, 0, TRAIL_FRAME_1, ARG(0)); }
+SFA_FUNC(0882D794, fighter_2_trail_step) { trail_step(c, 1, TRAIL_FRAME_2, ARG(0)); }
 
 /* ---- the trails of fighters 3 and 4 ---- */
 

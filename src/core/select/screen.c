@@ -932,22 +932,16 @@ void f_0882B8EC(Cpu *c); void f_0882BB68(Cpu *c);
 
 /* (game, a1): 0 while 0x088D5E44 says so, else whether a pad pressed one of mask. */
 static void pressed_mask(Cpu *c, uint32_t mask, uint32_t b1, uint32_t b2) {
+    uint32_t s2;
     gaddr g = ARG(0); uint32_t a1 = ARG(1);
-    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
-    *W(sp + 16) = s0; *W(sp + 20) = s1;
-    c->r[16] = a1; c->r[17] = g;
-    *W(sp + 24) = s2; *W(sp + 28) = ra;
-    c->r[18] = 0;
-    c->r[31] = b1; f_088D5E44(c);
+    s2 = 0;
+    run_at(c, f_088D5E44, b1);
     ARG(2) = mask;
     if (RESULT == 0) {
-        ARG(0) = g; ARG(1) = a1; c->r[31] = b2; f_0882BB68(c);
-        c->r[18] = RESULT;
+        ARG(0) = g; ARG(1) = a1; run_at(c, f_0882BB68, b2);
+        s2 = RESULT;
     }
-    RETURN(c->r[18]);
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; c->r[29] += 0x20;
+    RETURN(s2);
 }
 
 /* a menu button (0x83F0) */

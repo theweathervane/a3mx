@@ -231,7 +231,6 @@ SFA_FUNC(08804660, tail_heap_block) {
    caller's return address stay. */
 SFA_FUNC(08807380, disc_wait_ready) {
     uint32_t back = return_address(c);
-    frame_alloc(c, 0x20);
     for (;;) {
         hle_sceUmdCheckMedium(c);
         if (RESULT == 0) { ARG(0) = 2; hle_sceUmdWaitDriveStat(c); }
@@ -240,7 +239,6 @@ SFA_FUNC(08807380, disc_wait_ready) {
         ARG(0) = 0x3E8; hle_sceKernelDelayThread(c);
     }
     ARG(0) = 0x20; hle_sceUmdWaitDriveStat(c);
-    frame_free(c, 0x20);
     set_return_address(c, back);
 }
 
@@ -249,7 +247,6 @@ SFA_FUNC(08807380, disc_wait_ready) {
    loading. It waits, so the frame and the caller's return address stay. */
 SFA_FUNC(08813C04, first_load_wait) {
     uint32_t back = return_address(c);
-    frame_alloc(c, 0x20);
     ARG(0) = 1; f_088D7EA0(c);
     gaddr rec = 0x08E76088u + (uint32_t)*B(0x08E76084u) * 216;
     *B(rec + 202) = 0; *B(rec + 203) = 0; *H(rec + 208) = 0; *B(rec + 204) = 0;
@@ -260,7 +257,6 @@ SFA_FUNC(08813C04, first_load_wait) {
     while (*B(LOADER_DONE_B) == 0) { ARG(0) = 1; f_088054F0(c); }
     for (uint32_t slot = 0; slot < 3; slot++) *H(slot_character_live_at(slot)) = 0xFFFF;
     ARG(0) = 0; f_088D7EA0(c);
-    frame_free(c, 0x20);
     set_return_address(c, back);
 }
 

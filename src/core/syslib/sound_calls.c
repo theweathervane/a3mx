@@ -64,9 +64,7 @@ SFA_FUNC(08809D78, sound_request_run) {
 
 /* The sound thread's restart behind a 0x10 frame, as the PSP code calls it. */
 SFA_FUNC(0887C708, sound_thread_restart_framed) {
-    c->r[29] -= 0x10;
     f_089E6458(c);
-    c->r[29] += 0x10;
 }
 
 /* ---- the sound driver's two bytes ---- */
@@ -126,14 +124,12 @@ void f_089E600C(Cpu *c); void f_089E5F54(Cpu *c); void f_089E62F0(Cpu *c);
    caller's return address stay. */
 SFA_FUNC(089E5F54, sound_thread_stop) {
     uint32_t back = return_address(c);
-    frame_alloc(c, 0x20);
     ARG(0) = *W(SOUND_DRIVER + 148); ARG(1) = 8; f_089E5B30(c);
     uint32_t thread = *W(SOUND_DRIVER + 168);
     if ((int32_t)thread > 0) { *B(SOUND_STOPPING) = 1; ARG(0) = thread; ARG(1) = 0; hle_sceKernelWaitThreadEnd(c); }
     uint32_t flag = *W(SOUND_DRIVER + 148);
     *B(SOUND_STOPPING) = 0;
     ARG(0) = flag; ARG(1) = 0xFFFFFFFFu; f_089E5B4C(c);
-    frame_free(c, 0x20);
     set_return_address(c, back);
 }
 
@@ -143,11 +139,9 @@ SFA_FUNC(089E600C, loader_thread_end) {
     uint32_t thread = *W(SOUND_DRIVER + 172);
     if (thread == 0) return;
     uint32_t back = return_address(c);
-    frame_alloc(c, 0x20);
     ARG(0) = thread; ARG(1) = 0; hle_sceKernelWaitThreadEnd(c);
     ARG(0) = *W(SOUND_DRIVER + 172); hle_sceKernelDeleteThread(c);
     *W(SOUND_DRIVER + 172) = 0;
-    frame_free(c, 0x20);
     set_return_address(c, back);
 }
 
@@ -155,9 +149,7 @@ SFA_FUNC(089E600C, loader_thread_end) {
    address stay. */
 SFA_FUNC(089E6244, sound_wait_167) {
     uint32_t back = return_address(c);
-    frame_alloc(c, 0x20);
     while (*B(SOUND_DRIVER + 167) == 0) { ARG(0) = 0x3E8; hle_sceKernelDelayThread(c); }
-    frame_free(c, 0x20);
     set_return_address(c, back);
 }
 
@@ -187,11 +179,9 @@ SFA_FUNC(089E62F0, sound_thread_start) {
    again. The frame and the caller's return address stay. */
 SFA_FUNC(089E6458, sound_thread_restart) {
     uint32_t back = return_address(c);
-    frame_alloc(c, 0x10);
     f_089E600C(c);
     f_089E5F54(c);
     f_089E62F0(c);
-    frame_free(c, 0x10);
     set_return_address(c, back);
 }
 
@@ -241,7 +231,7 @@ void f_088082D0(Cpu *c); void f_0887C6E4(Cpu *c); void f_089E6050(Cpu *c); void 
 
 
 /* The path of the track kept at +20 (or +36) of the frame is written at the sound's state. */
-static gaddr track_path(Cpu *c, gaddr track_at, gaddr state_at, uint32_t back) { uint32_t s0;
+static gaddr track_path(Cpu *c, gaddr track_at, gaddr state_at, uint32_t back) {
     gaddr entry = TRACKS + ((uint32_t)*H(track_at) << 3);
     ARG(2) = *W(entry);
     ARG(0) = *W(state_at);
@@ -450,17 +440,14 @@ SFA_FUNC(089E6628, sound_start) {
    to the stream's buffer (+128, of +132 bytes), and +165 becomes 2 when it is there, else 0;
    then the thread ends. A 0x20 frame. */
 SFA_FUNC(089E5FB8, music_preload_thread) {
-    uint32_t ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 20) = ra;
+    uint32_t slot_16;
     f_089E5F04(c);
-    *W(sp + 16) = SOUND;
+    slot_16 = SOUND;
     ARG(0) = SOUND; ARG(1) = *W(SOUND + 128); ARG(2) = *W(SOUND + 132); f_089E5D04(c);
-    ARG(0) = *W(sp + 16);
+    ARG(0) = slot_16;
     if ((int32_t)RESULT >= 0) { ARG(1) = 2; *B(ARG(0) + 165) = 2; }
     else *B(ARG(0) + 165) = 0;
     ARG(0) = 0; hle_sceKernelExitThread(c);
-    c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (stream): a music stream is opened: its decoder's number (+0, -1 until there is one), the

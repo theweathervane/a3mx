@@ -907,7 +907,6 @@ SFA_FUNC(088965E4, vs_start) {
     static const uint8_t SIDES[4][3] = { { 0, 1, 9 }, { 0, 2, 3 }, { 1, 2, 3 }, { 0, 1, 2 } };
     gaddr o = ARG(0), m = ARG(1);
     uint32_t back = return_address(c);
-    frame_alloc(c, 0x30);
     if (!(*B(VS_READY) & 0x80) || *B(LOADER_DONE) == 0) { f_08819144(c); goto done; }
     f_088D7C1C(c);
     if (RESULT != 0 && S8(o + 145) != 0) { f_08819144(c); goto done; }
@@ -930,7 +929,6 @@ SFA_FUNC(088965E4, vs_start) {
     *H(o + 18) = 0x3C;
     *B(o + 157) = 0xFF;
 done:
-    frame_free(c, 0x30);
     set_return_address(c, back);
 }
 
@@ -1841,7 +1839,8 @@ SFA_FUNC(088A89E4, mark_2748_then_step_be68) {
 void f_088215C4(Cpu *c);
 
 /* (obj): 0x088215C4 on it, then its step one up unless the half-word at 0x08E75910 is 1. */
-static void c4_then_step_unless_5910(Cpu *c, uint32_t back) { uint32_t s0;
+static void c4_then_step_unless_5910(Cpu *c, uint32_t back) {
+    uint32_t s0;
     s0 = ARG(0);
     run_at(c, f_088215C4, back);
     ARG(1) = *H(0x08E75910u);
@@ -2126,7 +2125,8 @@ void f_088A8D8C(Cpu *c);
 void f_088A8DC4(Cpu *c);
 
 /* Two steps on the same object. */
-static void two_steps(Cpu *c, void (*f1)(Cpu *), uint32_t b1, void (*f2)(Cpu *), uint32_t b2) { uint32_t s0;
+static void two_steps(Cpu *c, void (*f1)(Cpu *), uint32_t b1, void (*f2)(Cpu *), uint32_t b2) {
+    uint32_t s0;
     s0 = ARG(0);
     run_at(c, f1, b1);
     ARG(0) = s0; run_at(c, f2, b2);
@@ -2227,22 +2227,18 @@ void f_088A8E64(Cpu *c);
 SFA_FUNC(088A8488, setup_8664_8540) {
     uint32_t s1;
     uint32_t s0;
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
     s0 = ARG(0);
     ARG(0) = *B(s0 + 4) + 1;
     *B(s0 + 4) = (uint8_t)ARG(0);
     ARG(0) = 8;
     *W(s0 + 148) = 0;
     *H(s0 + 86) = (uint16_t)ARG(0);
-    frame_keep_s(c, 20, 1);
     s1 = ARG(1);
     *H(s0 + 82) = 0;
     ARG(0) = s0;
-    frame_keep_ra(c, 24);
-    ARG(1) = 0; call(c, f_088A8664, 0x088A84C8u);
+    ARG(1) = 0; run_at(c, f_088A8664, 0x088A84C8u);
     ARG(0) = s0;
-    ARG(1) = s1; call(c, f_088A8540, 0x088A84D4u);
+    ARG(1) = s1; run_at(c, f_088A8540, 0x088A84D4u);
     ARG(0) = 0xB4;
     ARG(1) = *B(s0 + 10);
     *H(s0 + 22) = (uint16_t)ARG(0);
@@ -2254,10 +2250,6 @@ SFA_FUNC(088A8488, setup_8664_8540) {
         ARG(0) -= 1;
         *H(s0 + 22) = (uint16_t)ARG(0);
     }
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
 }
 
 /* (obj): the state (+4) on, set up as a layer-1 sprite (look 7, +86 10, colours cleared), 0x08E75926
@@ -2407,18 +2399,10 @@ void f_0889CE64(Cpu *c);
 /* (menu, x): the menu's step (+6) moves on when 0x0889CE64 says so; then the cursor (`fn`). */
 static void cursor_step(Cpu *c, uint32_t back1, void (*fn)(Cpu *), uint32_t back2) {
     gaddr m = ARG(0), x = ARG(1);
-    uint32_t ra = c->r[31], s0 = c->r[16], s1 = c->r[17];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 20) = s1;
-    c->r[17] = m;
-    *W(c->r[29] + 16) = s0; *W(c->r[29] + 24) = ra;
-    c->r[16] = x;
-    c->r[31] = back1; f_0889CE64(c);
+    run_at(c, f_0889CE64, back1);
     if (RESULT != 0) *B(m + 6) = (uint8_t)(*B(m + 6) + 1);
     ARG(0) = m; ARG(1) = x;
-    c->r[31] = back2; fn(c);
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra;
-    c->r[29] += 0x20;
+    run_at(c, fn, back2);
 }
 
 SFA_FUNC(0889C904, menu_cursor_item_step) { cursor_step(c, 0x0889C920u, f_0889C954, 0x0889C940u); }

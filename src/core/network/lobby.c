@@ -487,7 +487,6 @@ SFA_FUNC(088D5F28, link_fight_set) {
    caller's return address stay. */
 SFA_FUNC(088D821C, link_game_ready) {
     uint32_t back = return_address(c);
-    frame_alloc(c, 0x30);
     f_0880B57C(c);
     f_08823304(c);
     f_08822934(c);
@@ -529,7 +528,6 @@ SFA_FUNC(088D821C, link_game_ready) {
     if (*B(LOBBY + 45) != 0 && *B(LOBBY + 37) != 1) { ARG(0) = GAME; ARG(1) = BATTLE; ARG(2) = LOBBY; f_088D5F28(c); }
     ARG(0) = 1; f_08804A74(c);
     ARG(0) = LOBBY_FRAME; f_08805614(c);
-    frame_free(c, 0x30);
     set_return_address(c, back);
 }
 
@@ -541,7 +539,6 @@ SFA_FUNC(088D7520, lobby_leave_screen) {
     uint32_t step = *H(o);
     if (step >= 2) { menu_leave(o); return; }
     uint32_t back = return_address(c);
-    frame_alloc(c, 0x10);
     if (step == 0) {
         ARG(0) = 0x08A40000u; f_088DC42C(c);
         f_088DC0E0(c);
@@ -556,7 +553,6 @@ SFA_FUNC(088D7520, lobby_leave_screen) {
         *B(o + 47) = 0;
     } else script_on(o);
     f_088D821C(c);
-    frame_free(c, 0x10);
     set_return_address(c, back);
 }
 

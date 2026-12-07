@@ -118,8 +118,8 @@ static void mask_pieces(gaddr ds, gaddr sp) {
     }
 }
 
-SFA_FUNC(08811FF4, mask_layer_picture) { c->r[29] -= 0x20; mask_picture(ARG(0), ARG(1), ARG(2), ARG(3)); c->r[29] += 0x20; }
-SFA_FUNC(0880D468, sprite_drawer_mask_pieces) { c->r[29] -= 0x30; mask_pieces(ARG(0), ARG(1)); c->r[29] += 0x30; }
+SFA_FUNC(08811FF4, mask_layer_picture) { mask_picture(ARG(0), ARG(1), ARG(2), ARG(3)); }
+SFA_FUNC(0880D468, sprite_drawer_mask_pieces) { mask_pieces(ARG(0), ARG(1)); }
 
 /* ---- an object's mask pictures ---- */
 

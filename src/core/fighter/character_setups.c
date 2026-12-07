@@ -582,7 +582,8 @@ void f_088219B0(Cpu *c);
 /* (obj): while the byte at 0x092E124D is set, 0x08821424; else, while its owner's (+88) +539 and +73
  * are clear, 0x088219B0 and 0x08821424; otherwise +5 cleared and its step (+4) one up.
  * Two copies. */
-static void by_owner_539_73_show_or_next_at(Cpu *c, uint32_t b1, uint32_t b2) { uint32_t s0;
+static void by_owner_539_73_show_or_next_at(Cpu *c, uint32_t b1, uint32_t b2) {
+    uint32_t s0;
     ARG(1) = (uint32_t)S8(0x092E1228u + 37);
     s0 = ARG(0);
     ARG(0) = *W(s0 + 88);
@@ -1268,21 +1269,16 @@ void f_0898333C(Cpu *c);
 /* An object's state handler (the table at tab by its +at, signed or not) called, then after. */
 static void state_table(Cpu *c, uint32_t at, int sgn, uint32_t tab, uint32_t back,
                         void (*after)(Cpu *), uint32_t b2) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(0) = sgn ? (uint32_t)S8(c->r[16] + at) : *B(c->r[16] + at);
+    uint32_t s0;
+    s0 = ARG(0);
+    ARG(0) = sgn ? (uint32_t)S8(s0 + at) : *B(s0 + at);
     ARG(1) = tab;
     ARG(0) <<= 2;
     ARG(0) += ARG(1);
     ARG(1) = *W(ARG(0));
-    *W(c->r[29] + 20) = c->r[31];
-    ARG(0) = c->r[16];
-    c->r[31] = back; rt_call_indirect(c, ARG(1));
-    ARG(0) = c->r[16]; c->r[31] = b2; after(c);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+    ARG(0) = s0;
+    run_ptr_at(c, ARG(1), back);
+    ARG(0) = s0; run_at(c, after, b2);
 }
 
 /* (obj): its +196 handler (0x08A9449C), then 0x0898333C. */

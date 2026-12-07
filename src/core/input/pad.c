@@ -153,32 +153,25 @@ void f_088E3550(Cpu *c);
  * offline (0x088D7F18 0) while 0x088E3550 says the frame is not to run. hooks.c feeds pads 2 and
  * 3 into the other slots. A 0x30 frame keeping s0..s3 and ra. */
 SFA_FUNC_WRAPPED(0880509C, input_records, hooks_input_records) {
-    gaddr sp = frame_alloc(c, 0x30);
-    *W(sp + 16) = get_s(c, 0);
-    *W(sp + 20) = get_s(c, 1);
-    *W(sp + 24) = get_s(c, 2);
-    *W(sp + 28) = get_s(c, 3);
-    *W(sp + 32) = c->r[31];
-    call(c, f_088D7F18, 0x088050BCu);
-    set_s(c, 3, 0x08E70000u);
+    uint32_t s0, s3;
+    run_at(c, f_088D7F18, 0x088050BCu);
+    s3 = 0x08E70000u;
     if (RESULT == 0) {
-        call(c, f_088E3550, 0x088050CCu);
-        if (RESULT != 0) goto out;
-        set_s(c, 3, 0x08E70000u);
+        run_at(c, f_088E3550, 0x088050CCu);
+        if (RESULT != 0) return;
+        s3 = 0x08E70000u;
     }
-    set_s(c, 3, 0x08E75C28u);
-    ARG(1) = get_s(c, 3);
-    set_s(c, 2, 1);
+    s3 = 0x08E75C28u;
+    ARG(1) = s3;
     *H(ARG(1)) = 0;
     *H(ARG(1) + 2) = 1;
-    set_s(c, 1, 0x08AE0000u);
     ARG(2) = *B(0x08AD8FE4u);
     ARG(0) = 0;
-    set_s(c, 0, 0x08E75BA0u);
+    s0 = 0x08E75BA0u;
     if (ARG(2) == 0) ARG(0) = *W(0x08AD8FE0u);
     *W(ARG(1) + 4) = ARG(0);
-    ARG(0) = get_s(c, 0); call(c, f_08804F50, 0x08805118u);
-    ARG(1) = get_s(c, 3) + 8;
+    ARG(0) = s0; run_at(c, f_08804F50, 0x08805118u);
+    ARG(1) = s3 + 8;
     *H(ARG(1)) = 1;
     *H(ARG(1) + 2) = 1;
     ARG(2) = *B(0x08AD8FE4u);
@@ -186,20 +179,13 @@ SFA_FUNC_WRAPPED(0880509C, input_records, hooks_input_records) {
     ARG(0) = 0;
     if (ARG(2) == ARG(3)) ARG(0) = *W(0x08AD8FE0u);
     *W(ARG(1) + 4) = ARG(0);
-    ARG(0) = get_s(c, 0) + 0x2C; call(c, f_08804F50, 0x08805148u);
-    ARG(1) = get_s(c, 3) + 0x10;
+    ARG(0) = s0 + 0x2C; run_at(c, f_08804F50, 0x08805148u);
+    ARG(1) = s3 + 0x10;
     ARG(0) = 2;
     *H(ARG(1)) = 2;
     *H(ARG(1) + 2) = 1;
     *W(ARG(1) + 4) = 0;
-    ARG(0) = get_s(c, 0) + 0x58; call(c, f_08804F50, 0x08805164u);
-out:
-    set_s(c, 0, *W(sp + 16));
-    set_s(c, 1, *W(sp + 20));
-    set_s(c, 2, *W(sp + 24));
-    set_s(c, 3, *W(sp + 28));
-    c->r[31] = *W(sp + 32);
-    frame_free(c, 0x30);
+    ARG(0) = s0 + 0x58; run_at(c, f_08804F50, 0x08805164u);
 }
 
 

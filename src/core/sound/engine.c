@@ -29,56 +29,50 @@ static uint32_t sound_of(Cpu *c, gaddr req, uint32_t back) {
    other number, and 1, 8, 9 or 10 for a sound that is not there, answers 0x0A000001 and leaves
    the request where it is. A 0x20 frame keeping s0, s1. */
 SFA_FUNC(08809C00, sound_request_do) {
+    uint32_t s1;
     gaddr req = ARG(0);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 16) = s0;
-    c->r[16] = req;
     uint32_t what = (uint32_t)S16(req) & 0xFF;
-    *W(sp + 20) = s1;
-    c->r[17] = 0x0A000001u;
-    *W(sp + 24) = ra;
+    s1 = 0x0A000001u;
     if (what == 1) {
         if (sound_of(c, req, 0x08809C50u) != 0) {
             int32_t pair = S16(req + 4);
             ARG(1) = (uint32_t)(int8_t)(pair >> 8);
             ARG(2) = (uint32_t)(int8_t)(pair & 0xFF);
             ARG(3) = (uint32_t)(int8_t)S16(req + 6);
-            call(c, f_089E2174, 0x08809C88u);
-            c->r[17] = RESULT;
+            run_at(c, f_089E2174, 0x08809C88u);
+            s1 = RESULT;
         }
     } else if (what == 2) {
-        c->r[17] = 0;
+        s1 = 0;
         if (sound_of(c, req, 0x08809C9Cu) != 0) {
-            call(c, f_089E22E8, 0x08809CB0u);
-            c->r[17] = RESULT;
+            run_at(c, f_089E22E8, 0x08809CB0u);
+            s1 = RESULT;
         }
     } else if (what == 8) {
         if (sound_of(c, req, 0x08809CC4u) != 0) {
             ARG(1) = (uint32_t)(int8_t)S16(req + 4); ARG(2) = 0;
-            call(c, f_089E2340, 0x08809CE4u);
-            c->r[17] = RESULT;
+            run_at(c, f_089E2340, 0x08809CE4u);
+            s1 = RESULT;
         }
     } else if (what == 9) {
         if (sound_of(c, req, 0x08809CF4u) != 0) {
             ARG(1) = (uint32_t)(int8_t)S16(req + 4); ARG(2) = 0;
-            call(c, f_089E23A0, 0x08809D14u);
-            c->r[17] = RESULT;
+            run_at(c, f_089E23A0, 0x08809D14u);
+            s1 = RESULT;
         }
     } else if (what == 10) {
         if (sound_of(c, req, 0x08809D24u) != 0) {
             ARG(1) = (uint32_t)S16(req + 4); ARG(2) = 0;
-            call(c, f_089E23E8, 0x08809D3Cu);
-            c->r[17] = RESULT;
+            run_at(c, f_089E23E8, 0x08809D3Cu);
+            s1 = RESULT;
         }
     }
     ARG(0) = 0x092E0000u;
-    if (c->r[17] == 0) {
+    if (s1 == 0) {
         *B(QUEUE_RD) = (uint8_t)(*B(QUEUE_RD) + 1);
         *B(QUEUE_RD) = (uint8_t)(*B(QUEUE_RD) & 0x3F);
     }
-    RETURN(c->r[17]);
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
+    RETURN(s1);
 }
 
 /* The queue is served: requests are carried out in turn until one cannot be yet or the queue is

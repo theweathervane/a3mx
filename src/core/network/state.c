@@ -57,7 +57,7 @@ SFA_FUNC(088E3FE0, net_step_clear_25) { *B(NET_STEP + NS_FLAG_25) = 0; }
 
 void f_089F3470(Cpu *c);   /* memset */
 
-SFA_FUNC(088D55D0, net_clear) { c->r[29] -= 0x20; CALL3(f_089F3470, NET, 0, 0x10C); c->r[29] += 0x20; }
+SFA_FUNC(088D55D0, net_clear) { CALL3(f_089F3470, NET, 0, 0x10C); }
 
 /* A network battle in which this side waits for the host (role 2 or 4) and +36 is set. */
 SFA_FUNC(088D5ECC, net_waits_and_36) {
@@ -102,8 +102,8 @@ SFA_FUNC(088DC080, net_block_reset) {
 #define NET_SEMA_NAME 0x08A01380u  /* "network_sema" */
 
 
-SFA_FUNC(088E3294, net_session_clear)   { c->r[29] -= 0x20; CALL3(f_089F3470, SESSION, 0, SESSION_SIZE); c->r[29] += 0x20; }
-SFA_FUNC(088E3EB0, net_step_clear)      { c->r[29] -= 0x20; CALL3(f_089F3470, NET_STEP, 0, NET_STEP_SIZE); c->r[29] += 0x20; }
+SFA_FUNC(088E3294, net_session_clear)   { CALL3(f_089F3470, SESSION, 0, SESSION_SIZE); }
+SFA_FUNC(088E3EB0, net_step_clear)      { CALL3(f_089F3470, NET_STEP, 0, NET_STEP_SIZE); }
 
 /* 1 while the session has no error and has not halted the fight (+16, +49). */
 SFA_FUNC(088E358C, net_session_fine)    { RETURN(*W(SESSION + 16) == 0 && S8(SESSION + 49) == 0); }
@@ -3137,7 +3137,6 @@ void f_088E1094(Cpu *c);
 
 /* (obj): its +128 one up and +3 cleared, then the routine for its kind (+92) from the table (0x20 frame). */
 static void count_128_then_kind(Cpu *c, uint32_t table, uint32_t back) {
-    c->r[29] -= 0x20;
     ARG(1) = *B(ARG(0) + 128) + 1u;
     ARG(2) = *B(ARG(0) + 92);
     *B(ARG(0) + 128) = (uint8_t)ARG(1);
@@ -3145,9 +3144,7 @@ static void count_128_then_kind(Cpu *c, uint32_t table, uint32_t back) {
     ARG(2) = table;
     *B(ARG(0) + 3) = 0;
     ARG(1) = *W(ARG(1) + ARG(2));
-    *W(c->r[29] + 16) = c->r[31];
-    c->r[31] = back; rt_call_indirect(c, ARG(1));
-    frame_out(c);
+    run_ptr_at(c, ARG(1), back);
 }
 
 SFA_FUNC(088EA008, count_128_kind_b) { count_128_then_kind(c, 0x08A3F358u, 0x088EA040u); }
@@ -4159,7 +4156,8 @@ static void copy_pairs24(Cpu *c, gaddr src, gaddr dst, int ra, int rb, int rc) {
 }
 
 /* One radar point (as 0x08842A1C, batch 476): the stat (at least 8) as a float in f. */
-static void radar_point_stat(Cpu *c, int f, gaddr at) { uint32_t s3;
+static void radar_point_stat(Cpu *c, int f, gaddr at) {
+    uint32_t s3;
     s3 = (uint32_t)S16(at);
     if ((int32_t)s3 < 8) s3 = 8;
     c->f[f] = s3;
@@ -4952,16 +4950,16 @@ void f_088DFEF4(Cpu *c);
 void f_088E02C0(Cpu *c);
 
 /* The 0x08A3EA04 menu text by +42 + +43 drawn at (2, 0x30, 4, 9). */
-static void menu_box_text(Cpu *c, uint32_t b) {
-    ARG(0) = *B(c->r[16] + 42);
-    ARG(1) = *B(c->r[16] + 43);
+static void menu_box_text(Cpu *c, uint32_t s0, uint32_t b) {
+    ARG(0) = *B(s0 + 42);
+    ARG(1) = *B(s0 + 43);
     ARG(2) = 0x08A40000u;
     ARG(0) = (ARG(0) + ARG(1)) << 2;
     ARG(1) = ARG(2) + 0xFFFFEA04u;
     ARG(0) += ARG(1);
     ARG(0) = *W(ARG(0));
     ARG(1) = 2; ARG(2) = 0x30; ARG(3) = 4; ARG(4) = 9;
-    c->r[31] = b; f_0880A6CC(c);
+    run_at(c, f_0880A6CC, b);
 }
 
 /* (tail, a1 the flags, s0 the box): flag 1 checks 0x088DFEF4 (+12): negative 0x088D5680, positive
@@ -5005,7 +5003,7 @@ SFA_FUNC(088DA7BC, box_wait_tail) {
             }
         }
     }
-    menu_box_text(c, 0x088DA908u);
+    menu_box_text(c, get_s(c, 0), 0x088DA908u);
     c->r[16] = *W(c->r[29] + 32);
     c->r[17] = *W(c->r[29] + 36);
     c->r[31] = *W(c->r[29] + 40);
@@ -5392,11 +5390,11 @@ void f_088EA688(Cpu *c);
 
 /* The 088EAAD4 glow: the four levels to +36..+39 when lit, else to +42..+45, the rest and
  * +48..+51 cleared. */
-static void glow_set(Cpu *c, int lit, const uint8_t v[4]) {
+static void glow_set(Cpu *c, uint32_t s0, int lit, const uint8_t v[4]) {
     for (int i = 0; i < 4; i++) {
-        *B(c->r[16] + 36 + i) = lit ? v[i] : 0;
-        *B(c->r[16] + 42 + i) = lit ? 0 : v[i];
-        *B(c->r[16] + 48 + i) = 0;
+        *B(s0 + 36 + i) = lit ? v[i] : 0;
+        *B(s0 + 42 + i) = lit ? 0 : v[i];
+        *B(s0 + 48 + i) = 0;
     }
 }
 
@@ -5438,7 +5436,7 @@ SFA_FUNC_WRAPPED(088EAAD4, cell_glow_set, editmode_cell) {
         ARG(1) &= ARG(0);
         ARG(0) = 0x60;
         static const uint8_t v[4] = { 0xFF, 0x80, 0x40, 0x60 };
-        glow_set(c, ARG(1) != 0, v);
+        glow_set(c, s0, ARG(1) != 0, v);
         t2 = get_reg(c, R_T2); t3 = get_reg(c, R_T3);
     } else {
         t2 = set_reg(c, R_T2, (uint32_t)S8(s1 + 45));
@@ -5453,7 +5451,7 @@ SFA_FUNC_WRAPPED(088EAAD4, cell_glow_set, editmode_cell) {
         ARG(1) &= ARG(0);
         ARG(0) = 0x30;
         static const uint8_t v[4] = { 0x80, 0x40, 0x20, 0x30 };
-        glow_set(c, ARG(1) != 0, v);
+        glow_set(c, s0, ARG(1) != 0, v);
     }
     frame_take_s(c, 16, 0);
     frame_take_s(c, 20, 1);
@@ -5472,9 +5470,9 @@ void f_088E4B5C(Cpu *c);
 void f_089F31AC(Cpu *c);
 
 /* One 088E5DC8 label: 0x0880A6CC on the second screen (b set), else 0x088E40D8. */
-static void label_draw(Cpu *c, uint32_t ra_a, uint32_t ra_b) {
-    if (c->r[21] != 0) { c->r[31] = ra_a; f_0880A6CC(c); }
-    else { c->r[31] = ra_b; f_088E40D8(c); }
+static void label_draw(Cpu *c, uint32_t s5, uint32_t ra_a, uint32_t ra_b) {
+    if (s5 != 0) run_at(c, f_0880A6CC, ra_a);
+    else run_at(c, f_088E40D8, ra_b);
 }
 
 /* (a, b): the two name labels: 0x088DD22C; for the first (x 8, or 0xD8 with +32) and the
@@ -5524,7 +5522,7 @@ SFA_FUNC(088E5DC8, name_labels_draw) {
     ARG(2) = get_s(c, 0);
     ARG(3) = get_s(c, 4);
     ARG(4) = 4;
-    label_draw(c, 0x088E5EA8u, 0x088E5EC4u);
+    label_draw(c, s7, 0x088E5EA8u, 0x088E5EC4u);
     call(c, f_088DD124, 0x088E5ECCu);
     ARG(3) = *W(frame_at(c, 36));
     ARG(0) = get_s(c, 2);
@@ -5546,7 +5544,7 @@ SFA_FUNC(088E5DC8, name_labels_draw) {
     ARG(2) = get_reg(c, R_S8);
     ARG(3) = get_s(c, 4);
     ARG(4) = 4;
-    label_draw(c, 0x088E5F38u, 0x088E5F58u);
+    label_draw(c, s7, 0x088E5F38u, 0x088E5F58u);
     set_reg(c, R_S8, *W(get_s(c, 2) + 12));
     ARG(3) = *W(frame_at(c, 36));
     ARG(0) = get_s(c, 2);
@@ -5559,7 +5557,7 @@ SFA_FUNC(088E5DC8, name_labels_draw) {
     ARG(2) = 0xB0;
     ARG(3) = get_s(c, 1);
     ARG(4) = 9;
-    label_draw(c, 0x088E5F98u, 0x088E5FB8u);
+    label_draw(c, s7, 0x088E5F98u, 0x088E5FB8u);
     ARG(0) = get_s(c, 5) + 0x12;
     *B(get_s(c, 2) + 56) = (uint8_t)ARG(0);
     *B(get_s(c, 2) + 57) = (uint8_t)s7;
@@ -5586,9 +5584,9 @@ void f_089F3470(Cpu *c);
 
 /* One 088D5ACC table byte: the 0x09523438 colour table at 208 side + 60 row (the record's +22)
  * + off, s (the side pointer) in a0. */
-static void colour_table_byte(Cpu *c, uint32_t off) {
+static void colour_table_byte(Cpu *c, uint32_t s1, uint32_t s3, uint32_t off) {
     ARG(0) = *W(ARG(1) + 16);
-    ARG(2) = (uint32_t)S8(c->r[19] + 22);
+    ARG(2) = (uint32_t)S8(s3 + 22);
     ARG(3) = (uint32_t)S8(ARG(0) + 337);
     ARG(4) = ARG(2) << 6;
     ARG(5) = ARG(3) + ARG(3);
@@ -5597,7 +5595,7 @@ static void colour_table_byte(Cpu *c, uint32_t off) {
     ARG(2) <<= 2;
     ARG(3) = ARG(6) - ARG(3);
     ARG(2) = ARG(4) - ARG(2);
-    ARG(2) = ARG(3) + ARG(2) + c->r[17];
+    ARG(2) = ARG(3) + ARG(2) + s1;
     ARG(2) = (uint32_t)S8(ARG(2) + off);
 }
 
@@ -5642,11 +5640,11 @@ SFA_FUNC(088D5ACC, sides_from_records) {
         ARG(0) = *W(ARG(1) + 16);
         *B(ARG(0) + 2) = (uint8_t)s4;
         if ((int32_t)ARG(2) >= 0) {
-            colour_table_byte(c, 29);
+            colour_table_byte(c, s1, s3, 29);
             *B(ARG(0) + 338) = (uint8_t)ARG(2);
-            colour_table_byte(c, 30);
+            colour_table_byte(c, s1, s3, 30);
             *B(ARG(0) + 386) = (uint8_t)ARG(2);
-            colour_table_byte(c, 31);
+            colour_table_byte(c, s1, s3, 31);
             ARG(3) = *W(ARG(1) + 16);
             *B(ARG(0) + 376) = (uint8_t)ARG(2);
             *B(ARG(3) + 449) = (uint8_t)ARG(2);
@@ -6270,27 +6268,20 @@ void f_088D5640(Cpu *c);
  * last below 0, to 0 past the end). 0x100 backs out (0x088D5640, -1), 0x80 chooses (0x088D561C,
  * 1), else 0. netplay.c hosts Dramatic Battle by itself. A 0x10 frame keeping s0..s2 and ra. */
 SFA_FUNC_WRAPPED(088DD5D0, list_menu_cursor, netplay_list_menu) {
-    gaddr s2 = get_s(c, 2);
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    gaddr sp = frame_alloc(c, 0x10);
-    *W(sp) = s0;
-    s0 = set_s(c, 0, ARG(1));
+    uint32_t s0, s1, s2;
+    { s0 = ARG(1); }
     ARG(1) = ARG(2) & 0xFF;
-    *W(sp + 4) = s1;
-    *W(sp + 8) = s2;
-    s1 = set_s(c, 1, ARG(0));
-    s2 = set_s(c, 2, 0);
+    { s1 = ARG(0); }
+    { s2 = 0; }
     ARG(2) = ARG(1) & 1;
-    *W(sp + 12) = return_address(c);
-    uint32_t m = get_s(c, 1);
+    uint32_t m = s1;
     ARG(0) = (uint32_t)S8(m + 46);
     if (ARG(2) != 0) {
         ARG(2) = 0x08E75BA0u;
         ARG(3) = *W(ARG(2) + 20);
-        s2 = set_s(c, 2, *W(ARG(2) + 12));
+        { s2 = *W(ARG(2) + 12); }
         ARG(2) = ARG(3) & 0xF;
-        s2 = set_s(c, 2, s2 | (ARG(2)));
+        { s2 = s2 | (ARG(2)); }
     }
     ARG(2) = ARG(1) & 2;
     {
@@ -6300,9 +6291,9 @@ SFA_FUNC_WRAPPED(088DD5D0, list_menu_cursor, netplay_list_menu) {
             ARG(2) = 0x08E75BA0u;
             ARG(3) = *W(ARG(2) + 56);
             ARG(2) = *W(ARG(2) + 64);
-            s2 = set_s(c, 2, ARG(3) | s2);
+            { s2 = ARG(3) | s2; }
             ARG(2) &= 0xF;
-            s2 = set_s(c, 2, s2 | (ARG(2)));
+            { s2 = s2 | (ARG(2)); }
         }
     }
     ARG(1) &= 4;
@@ -6313,9 +6304,9 @@ SFA_FUNC_WRAPPED(088DD5D0, list_menu_cursor, netplay_list_menu) {
             ARG(1) = 0x08E75BA0u;
             ARG(2) = *W(ARG(1) + 100);
             ARG(1) = *W(ARG(1) + 108);
-            s2 = set_s(c, 2, ARG(2) | s2);
+            { s2 = ARG(2) | s2; }
             ARG(1) &= 0xF;
-            s2 = set_s(c, 2, s2 | (ARG(1)));
+            { s2 = s2 | (ARG(1)); }
             ARG(1) = s2 & 8;
         }
     }
@@ -6325,7 +6316,7 @@ SFA_FUNC_WRAPPED(088DD5D0, list_menu_cursor, netplay_list_menu) {
         if (up) {
             ARG(0) -= 1;
             *B(m + 46) = (uint8_t)ARG(0);
-            call(c, f_088D55F8, 0x088DD67Cu);
+            run_at(c, f_088D55F8, 0x088DD67Cu);
             ARG(0) = (uint32_t)S8(m + 46);
             ARG(1) = s2 & 4;
         }
@@ -6333,7 +6324,7 @@ SFA_FUNC_WRAPPED(088DD5D0, list_menu_cursor, netplay_list_menu) {
     if (ARG(1) != 0) {
         ARG(0) += 1;
         *B(m + 46) = (uint8_t)ARG(0);
-        call(c, f_088D55F8, 0x088DD698u);
+        run_at(c, f_088D55F8, 0x088DD698u);
         ARG(0) = (uint32_t)S8(m + 46);
     }
     {
@@ -6352,18 +6343,16 @@ SFA_FUNC_WRAPPED(088DD5D0, list_menu_cursor, netplay_list_menu) {
         int back = ARG(0) != 0;
         ARG(0) = s2 & 0x80;
         if (back) {
-            call(c, f_088D5640, 0x088DD6FCu);
+            run_at(c, f_088D5640, 0x088DD6FCu);
             RETURN(0xFFFFFFFFu);
         } else if (ARG(0) != 0) {
-            call(c, f_088D561C, 0x088DD6D8u);
+            run_at(c, f_088D561C, 0x088DD6D8u);
             RETURN(1);
         } else RETURN(0);
     }
-    s0 = set_s(c, 0, *W(sp));
-    s1 = set_s(c, 1, *W(sp + 4));
-    s2 = set_s(c, 2, *W(sp + 8));
-    set_return_address(c, *W(sp + 12));
-    frame_free(c, 0x10);
+    { }
+    { }
+    { }
 }
 
 
@@ -6384,15 +6373,10 @@ void f_088DDC30(Cpu *c); void f_089E4F28(Cpu *c);
    keeping s0, s1. */
 SFA_FUNC(088DD9BC, name_record_new) {
     gaddr text = ARG(0);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 16) = s0; *W(sp + 20) = s1; *W(sp + 24) = ra;
-    c->r[16] = text;
     uint32_t rec = 0;
     if (text != 0) {
         ARG(0) = 0x10; f_088DC18C(c);
         rec = RESULT;
-        c->r[17] = rec;
         if (rec != 0) {
             ARG(0) = rec; ARG(1) = 0; ARG(2) = 0x10; f_089F3470(c);
             ARG(0) = 0x1020; f_088DC18C(c);
@@ -6414,7 +6398,6 @@ SFA_FUNC(088DD9BC, name_record_new) {
         }
     }
     RETURN(rec);
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (object): the link's own line: the name of 0x088DD22C's object at (5, 0xD1), a box
@@ -6730,13 +6713,8 @@ void f_0887C4CC(Cpu *c);
 
 /* A plain cue at volume 0, pan 0xC0. */
 static void menu_cue(Cpu *c, uint32_t cue, uint32_t back) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = ra;
     ARG(0) = 0; ARG(1) = cue; ARG(2) = 0xC0;
-    c->r[31] = back; f_0887C4CC(c);
-    c->r[31] = ra;
-    c->r[29] += 0x20;
+    run_at(c, f_0887C4CC, back);
 }
 
 SFA_FUNC(088D55F8, menu_cue_38) { menu_cue(c, 0x38, 0x088D5610u); }

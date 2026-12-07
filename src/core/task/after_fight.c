@@ -70,17 +70,7 @@ SFA_FUNC(08827AD8, fight_record_keep) {
    become the machine's. A 0x20 frame keeping s0..s3. */
 SFA_FUNC(08827910, game_to_step3) {
     gaddr a = ARG(0), b = ARG(1);
-    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], s3 = c->r[19], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 4) = s1;
-    c->r[17] = a;
-    *W(sp + 8) = s2;
-    c->r[18] = F1;
-    *W(sp) = s0;
-    c->r[16] = b;
-    *W(sp + 12) = s3; *W(sp + 16) = ra;
-    c->r[19] = F2;
-    call1(c, 0x092E0000u, f_08821F58, 0x08827944u);
+    run_at1(c, 0x092E0000u, f_08821F58, 0x08827944u);
     *H(a + 2) = 3;
     *H(a + 22) = 0; *H(a + 20) = 0; *H(a + 18) = 0; *H(a + 16) = 0;
     *H(a + 10) = 0; *H(a + 8) = 0; *H(a + 6) = 0; *H(a + 4) = 0;
@@ -91,7 +81,6 @@ SFA_FUNC(08827910, game_to_step3) {
     *B(F2 + 373) = 1;
     *B(F4 + 1) = 0; *B(F3 + 1) = 0; *B(F2 + 1) = 0; *B(F1 + 1) = 0;
     ARG(0) = F3;
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[19] = s3; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (a): the game goes to its step 1 with its counters cleared. In kind 1 (a's +114) its +41
@@ -100,10 +89,6 @@ SFA_FUNC(08827910, game_to_step3) {
    +53. A 0x20 frame keeping s0, s1. */
 SFA_FUNC(08827720, game_to_step1) {
     gaddr a = ARG(0);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 16) = s0; *W(sp + 20) = s1; *W(sp + 24) = ra;
-    c->r[16] = a;
     call0(c, f_08821F9C, 0x08827738u);
     *H(a + 2) = 1;
     *H(a + 22) = 0; *H(a + 20) = 0; *H(a + 18) = 0; *H(a + 16) = 0; *H(a + 14) = 0;
@@ -113,23 +98,19 @@ SFA_FUNC(08827720, game_to_step1) {
     if (kind == 1) {
         *B(a + 41) = 3;
         *B(a + 53) = 3;
-        c->r[17] = F2;
         *H(F2 + 424) = 0;
         *H(F1 + 424) = 0;
-        call1(c, F1, f_08822AEC, 0x0882779Cu);
-        call1(c, F2, f_08822AEC, 0x088277A4u);
+        run_at1(c, F1, f_08822AEC, 0x0882779Cu);
+        run_at1(c, F2, f_08822AEC, 0x088277A4u);
         kind = S8(a + 114);
     }
     if (kind == 0xD || kind == 0x13) {
         *B(a + 41) = (uint8_t)S8(a + 53);
-        c->r[16] = F4;
-        c->r[17] = F3;
         *H(F4 + 424) = 0; *H(F3 + 424) = 0; *H(F2 + 424) = 0; *H(F1 + 424) = 0;
-        call1(c, F1, f_08822AEC, 0x088277F8u);
-        call1(c, F3, f_08822AEC, 0x08827800u);
-        call1(c, F4, f_08822AEC, 0x08827808u);
+        run_at1(c, F1, f_08822AEC, 0x088277F8u);
+        run_at1(c, F3, f_08822AEC, 0x08827800u);
+        run_at1(c, F4, f_08822AEC, 0x08827808u);
     }
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* (a, b): after a fight, where the game goes next. First the stage is loaded again and the

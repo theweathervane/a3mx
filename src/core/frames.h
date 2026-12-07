@@ -27,6 +27,15 @@ static inline void run_at(Cpu *c, void (*fn)(Cpu *), uint32_t back) {
     c->r[31] = back; fn(c);
     c->r[31] = ra;
 }
+/* run_at() for a routine reached through a pointer (a handler from a table, a callback): the guest address `fn`
+   runs as the original's jalr at `back` runs it, the calling routine's own return address kept. No routine the
+   game calls through a pointer reads s0 - s7 or leaves them changed (live.py's union over every routine whose
+   address is taken), so a caller may keep its s-registers as C locals around this call. */
+static inline void run_ptr_at(Cpu *c, uint32_t fn, uint32_t back) {
+    uint32_t ra = c->r[31];
+    c->r[31] = back; rt_call_indirect(c, fn);
+    c->r[31] = ra;
+}
 /* run_at() with fn's first argument / first two arguments */
 static inline void run_at1(Cpu *c, uint32_t a0, void (*fn)(Cpu *), uint32_t back) { ARG(0) = a0; run_at(c, fn, back); }
 static inline void run_at2(Cpu *c, uint32_t a0, uint32_t a1, void (*fn)(Cpu *), uint32_t back) {

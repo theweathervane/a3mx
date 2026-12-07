@@ -77,98 +77,73 @@ static void pals(Cpu *c, const uint8_t (*p)[2], int n, uint32_t back) {
 
 /* ---- 0x08819A20: the stage's setup ---- */
 SFA_FUNC(08819A20, stage_setup) {
-    frame_alloc(c, 0x10);
-    call(c, f_08815818, 0x08819A30);
+    run_at(c, f_08815818, 0x08819A30);
     uint32_t fn = *W(ROUTINES + (uint32_t)S16(BATTLE) * 4u);
-    if (fn != 0) { set_return_address(c, 0x08819A5C); rt_call_indirect(c, fn); }
-    frame_free(c, 0x10);
+    if (fn != 0) { run_ptr_at(c, fn, 0x08819A5C); }
 }
 
 /* ---- 0x08819984: (a0): 0x08813818 with the stage (0 if the stage's 0x08A089E4 byte is 0) ---- */
 SFA_FUNC(08819984, stage_load_with) {
-    c->r[29] -= 0x20;
     if (*B(0x08A089E4u + (uint32_t)S16(BATTLE)) == 0) *H(BATTLE) = 0;
     ARG(1) = ARG(0);
     ARG(0) = (uint32_t)S16(BATTLE);
-    call(c, f_08813818, 0x088199C0);
-    c->r[29] += 0x20;
+    run_at(c, f_08813818, 0x088199C0);
 }
 
 /* ---- the stages' own ---- */
 
 SFA_FUNC(0881F820, stage_setup_ryu) {                                  /* 0x00 */
-    c->r[29] -= 0x20;
     palette_animator(c, *W(0x08A094B0u), 0x08A094C4u, SOURCE, CYCLE, (Back){ 0x0881F830, 0x0881F870 });
     pal(c, 0xA5, 0x20, 0x0881F87C); pal(c, 0xA6, 0x21, 0x0881F888);
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(0881F894, stage_setup_ken) {                                  /* 0x01: the crowd watches */
-    c->r[29] -= 0x20;
     map_animator(c, 0, 0x08A094E8u, 0x160, 0x90, MAP_WATCH, (Back){ 0x0881F8A4, 0x0881F8DC });
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(0881F8E8, stage_setup_akuma) {                                /* 0x02 */
-    c->r[29] -= 0x20;
     palette_animator(c, *W(0x08A09508u), 0x08A09520u, SOURCE, CYCLE, (Back){ 0x0881F8F8, 0x0881F938 });
     pal(c, 0xA4, 0x21, 0x0881F944); pal(c, 0xA5, 0x20, 0x0881F950);
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(0881F95C, stage_setup_chunli) {                               /* 0x04: six map animators */
-    c->r[29] -= 0x30;
     for (int i = 0; i < 6; i++)
         map_animator(c, 1, *W(0x08A0A170u), 0x100 + 0x80 * i, 0x80, MAP_CYCLE, (Back){ 0x0881F9A0, 0x0881F9C8 });
-    c->r[29] += 0x30;
 }
 
 SFA_FUNC(0881F9FC, stage_setup_sodom) {                                /* 0x06 */
-    c->r[29] -= 0x30;
     for (uint32_t i = 0; i < 8; i++)
         palette_animator(c, *W(0x08A0A234u + 4 * i), *W(0x08A0A390u + 4 * i), SOURCE, CYCLE, (Back){ 0x0881FA48, 0x0881FA70 });
     for (uint32_t i = 0; i < 22; i++) pal(c, 0xA5 + i, 0x20 + i, 0x0881FA94);
     pal(c, 0xBB, 0x20, 0x0881FAB0);
     map_animator(c, 0, *W(0x08A0A470u), 0x170, 0x50, MAP_CYCLE, (Back){ 0x0881FAB8, 0x0881FAF4 });
-    c->r[29] += 0x30;
 }
 
 SFA_FUNC(0881FB14, stage_setup_guy) {                                  /* 0x07 */
-    c->r[29] -= 0x30;
     for (uint32_t i = 0; i < 2; i++)
         palette_animator(c, *W(0x08A0A4B0u + 4 * i), 0x08A0A4C0u, SOURCE, CYCLE, (Back){ 0x0881FB60, 0x0881FB84 });
-    c->r[29] += 0x30;
 }
 
 SFA_FUNC(0881FBB4, stage_setup_birdie) {                               /* 0x08 */
-    c->r[29] -= 0x20;
     palette_animator(c, *W(0x08A0A4F4u), 0x08A0A504u, SOURCE, CYCLE_RANDOM, (Back){ 0x0881FBC4, 0x0881FC04 });
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(0881FC10, stage_setup_rose) {                                 /* 0x09 */
-    c->r[29] -= 0x20;
     palette_animator(c, *W(0x08A0A528u), 0x08A0A53Cu, SOURCE, CYCLE, (Back){ 0x0881FC20, 0x0881FC60 });
     pal(c, 0xA5, 0x20, 0x0881FC6C); pal(c, 0xA6, 0x21, 0x0881FC78);
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(0881FC84, stage_setup_bison) {                                /* 0x0A, 0x1E */
-    c->r[29] -= 0x20;
     palette_animator(c, *W(0x08A0A580u), 0x08A0A59Cu, SOURCE + 0x200, CYCLE_FRAME, (Back){ 0x0881FC94, 0x0881FCD4 });
     pal(c, 0xA6, 0x20, 0x0881FCE0); pal(c, 0xA7, 0x21, 0x0881FCEC); pal(c, 0xA8, 0x21, 0x0881FCF8);
     for (uint32_t s = 0xA9; s <= 0xB9; s++) pal(c, s, 0x22, 0x0881FD04 + (s - 0xA9) * 12);
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(0881FDD0, stage_setup_dan) {                                  /* 0x0D */
-    c->r[29] -= 0x20;
     map_animator(c, 0, *W(0x08A0A668u), 0x1F0, 0x80, MAP_CYCLE, (Back){ 0x0881FDE0, 0x0881FE1C });
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(0881FE28, stage_setup_rolento) {                              /* 0x0E */
-    frame_alloc(c, 0x20);
     ARG(0) = 0x092DF980u + 0x400; ARG(1) = SOURCE; ARG(2) = 0xC0; set_return_address(c, 0x0881FE58);
     f_089E11C8(c);
     gaddr a = make(c, f_08823074, 0x0881FE60);
@@ -178,19 +153,16 @@ SFA_FUNC(0881FE28, stage_setup_rolento) {                              /* 0x0E *
         *B(a + 4) = *B(*W(a + 8) + 2);
         *B(a + 5) = (uint8_t)S8(*W(a + 8) + 3);
         *W(a + 20) = SLOTS_CYCLE;
-        ARG(0) = *B(a + 4); call(c, f_0881F5D4, 0x0881FEAC);
+        ARG(0) = *B(a + 4); run_at(c, f_0881F5D4, 0x0881FEAC);
     }
     palette_animator(c, 0x08A0A6D8u, 0x08A0A6F0u, SOURCE, CYCLE_WAIT, (Back){ 0x0881FEB4, 0x0881FEE8 });
     pal(c, 0xBD, 0x3A, 0x0881FEF4);
-    frame_free(c, 0x20);
 }
 
 SFA_FUNC(0881FF04, stage_setup_dhalsim) {                              /* 0x0F */
-    c->r[29] -= 0x30;
     for (uint32_t i = 0; i < 4; i++)
         map_animator(c, 0, *W(0x08A0A8ACu + 4 * i), S16(0x08A0A8BCu + 4 * i), S16(0x08A0A8BEu + 4 * i), MAP_CYCLE,
                      (Back){ 0x0881FF40, 0x0881FF74 });
-    c->r[29] += 0x30;
 }
 
 SFA_FUNC(0881FFA4, stage_setup_zangief) {                              /* 0x10 */
@@ -200,14 +172,13 @@ SFA_FUNC(0881FFA4, stage_setup_zangief) {                              /* 0x10 *
         {0xB3,0x2C},{0xB4,0x2C},{0xB5,0x2D},{0xB6,0x2D},{0xB7,0x2D},{0xB8,0x2D},{0xB9,0x2E},{0xBA,0x2F},
         {0xBB,0x30},{0xBC,0x31},{0xBD,0x32},{0xBE,0x33},{0xBF,0x34},{0xC0,0x35},{0xC1,0x36},
     };
-    c->r[29] -= 0x30;
     gaddr a = make(c, f_08823074, 0x0881FFC4);
     if (a != 0) {                                     /* palettes by layer 2's frame */
         *W(a + 8) = *W(0x08A0A8E0u); *W(a + 12) = *W(0x08A0A90Cu);
         *W(a + 16) = SOURCE; *W(a + 20) = FOLLOW_LAYER;
         *B(a + 6) = (uint8_t)S8(LAYER_2 + 124);
         *B(a + 7) = (uint8_t)S8(a + 6);
-        ARG(0) = a; call(c, f_0881F308, 0x0882002C);
+        ARG(0) = a; run_at(c, f_0881F308, 0x0882002C);
     }
     for (uint32_t i = 0; i < 2; i++) {               /* two pair scripts */
         gaddr p = make(c, f_08823074, 0x08820044);
@@ -216,19 +187,16 @@ SFA_FUNC(0881FFA4, stage_setup_zangief) {                              /* 0x10 *
         *W(p + 8) = *W(0x08A0AC50u + 4 * i);
         *W(p + 20) = PAIRS_CYCLE;
         *B(p + 2) = (uint8_t)*H(*W(p + 8));
-        ARG(0) = p; call(c, f_0881F3E4, 0x08820074);
+        ARG(0) = p; run_at(c, f_0881F3E4, 0x08820074);
     }
     pals(c, P, (int)(sizeof P / sizeof P[0]), 0x08820090);
     map_animator(c, 1, *W(0x08A0ABF0u), 0x1E0, 0xA0, MAP_CYCLE, (Back){ 0x08820200, 0x0882023C });
-    c->r[29] += 0x30;
 }
 
 SFA_FUNC(08820258, stage_setup_gen) {                                  /* 0x11: 31 in 32 fights */
-    c->r[29] -= 0x20;
-    call(c, f_08821368, 0x08820268);
+    run_at(c, f_08821368, 0x08820268);
     if ((RESULT & 0x1F) != 0)
         map_animator(c, 0, *W(0x08A0AE40u), 0x320, 0x80, MAP_CYCLE, (Back){ 0x0882027C, 0x088202B8 });
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(088202C4, stage_setup_balrog) {                               /* 0x15 */
@@ -239,75 +207,59 @@ SFA_FUNC(088202C4, stage_setup_balrog) {                               /* 0x15 *
         {0xBB,0x37},{0xBC,0x38},{0xBD,0x39},{0xBE,0x3A},{0xBF,0x3B},{0xC0,0x3C},{0xC1,0x3D},{0xC2,0x3D},
         {0xC3,0x3E},
     };
-    c->r[29] -= 0x30;
     for (uint32_t i = 0; i < 11; i++)
         palette_animator(c, *W(0x08A0AEF0u + 4 * i), *W(0x08A0B06Cu + 4 * i), SOURCE, CYCLE, (Back){ 0x08820310, 0x08820338 });
     pals(c, P, (int)(sizeof P / sizeof P[0]), 0x08820358);
-    c->r[29] += 0x30;
 }
 
 SFA_FUNC(088204F8, stage_setup_cammy) {                                /* 0x16 */
-    c->r[29] -= 0x20;
     palette_animator(c, *W(0x08A0B0B0u), 0x08A0B0E4u, SOURCE, CYCLE, (Back){ 0x0882050C, 0x08820550 });
     for (uint32_t i = 0; i < 4; i++) pal(c, 0xA7 + i, 0x20 + i, 0x08820560);
     map_animator(c, 0, *W(0x08A0D3DCu), 0x230, 0, MAP_CYCLE, (Back){ 0x08820578, 0x088205B0 });
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(088205C0, stage_setup_ryu_2) {                                /* 0x17 */
-    c->r[29] -= 0x20;
     palette_animator(c, *W(0x08A0D3E8u), 0x08A0D400u, SOURCE, CYCLE, (Back){ 0x088205D0, 0x08820610 });
     pal(c, 0xA4, 0x21, 0x0882061C); pal(c, 0xA5, 0x20, 0x08820628);
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(08820634, stage_setup_honda) {                                /* 0x18 */
-    c->r[29] -= 0x30;
     for (uint32_t i = 0; i < 2; i++) {               /* they start with the round (0x0881F148) */
         gaddr a = make(c, f_08823074, 0x08820680);
         if (a == 0) continue;
         *B(a + 6) = 0;
         *W(a + 12) = 0x08A0D4F8u; *W(a + 8) = *W(0x08A0D46Cu + 4 * i);
         *W(a + 16) = SOURCE; *W(a + 20) = AFTER_START;
-        ARG(0) = a; call(c, f_0881F1FC, 0x088206A8);
+        ARG(0) = a; run_at(c, f_0881F1FC, 0x088206A8);
     }
     pal(c, 0xA3, 0x20, 0x088206C4);
     for (uint32_t i = 0; i < 8; i++) pal(c, 0xA4 + i, 0x20 + i, 0x088206D4);
     gaddr m = map_animator(c, 0, *W(0x08A0D800u), 0x220, 0x50, MAP_NONE, (Back){ 0x088206EC, 0x0882072C });
     if (m != 0) *W(m + 12) += (uint32_t)(S8(m + 3) * 12);   /* ready for its next look */
-    c->r[29] += 0x30;
 }
 
 SFA_FUNC(08820768, stage_map_nothing) { (void)c; }
 
 SFA_FUNC(08820770, stage_setup_mika) {                                 /* 0x1A */
-    c->r[29] -= 0x20;
     map_animator(c, 0, 0x08A0D838u, 0x1E0, 0x80, MAP_CYCLE, (Back){ 0x08820780, 0x088207B8 });
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(08820820, stage_setup_deejay) {                               /* 0x22 */
-    c->r[29] -= 0x30;
     for (uint32_t i = 0; i < 4; i++)
         palette_animator(c, *W(0x08A0D90Cu + 4 * i), *W(0x08A0D9CCu + 4 * i), SOURCE, CYCLE, (Back){ 0x08820878, 0x088208A0 });
     for (uint32_t i = 0; i < 7; i++) pal(c, 0xA5 + i, 0x20 + i, 0x088208C4);
     for (uint32_t i = 0; i < 2; i++)
         map_animator(c, 0, *W(0x08A0DDB4u + 4 * i), 0x220 + 0x30 * (int32_t)i, 0x80, MAP_CYCLE, (Back){ 0x088208F4, 0x0882091C });
-    c->r[29] += 0x30;
 }
 
 SFA_FUNC(08820954, stage_setup_akuma_2) {                              /* 0x24 */
-    c->r[29] -= 0x20;
     palette_animator(c, *W(0x08A0DDC8u), 0x08A0DDE0u, SOURCE, CYCLE, (Back){ 0x08820964, 0x088209A4 });
     pal(c, 0xA4, 0x21, 0x088209B0); pal(c, 0xA5, 0x20, 0x088209BC);
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(088209C8, stage_setup_karin_2) {                              /* 0x29 */
-    c->r[29] -= 0x20;
     palette_animator(c, *W(0x08A0DDF0u), 0x08A0DDF8u, SOURCE, CYCLE, (Back){ 0x088209D8, 0x08820A18 });
     map_animator(c, 0, *W(0x08A0DEB8u), 0x1F0, 0x80, MAP_CYCLE, (Back){ 0x08820A20, 0x08820A5C });
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881F6A0: the fighters' palettes for the layout (BATTLE + 56: which of the four fighters
@@ -317,14 +269,12 @@ void f_0880AEA8(Cpu *c);   /* loads palettes: (0, source, 0, first slot, count) 
 
 SFA_FUNC(0881F794, fighter_palettes) {
     gaddr f = ARG(0);
-    frame_alloc(c, 0x30);
     gaddr base = *W(list_palettes_at((uint32_t)S8(f + 337)));
     int32_t colour = S8(f + 376);
     ARG(0) = 0; ARG(2) = 0; ARG(3) = *B(f + 13);
     if (S8(f + 338) == 0x29) { ARG(1) = base + (uint32_t)(colour << 8); ARG(4) = 8; set_return_address(c, 0x0881F7E4); }
     else { ARG(1) = base + (uint32_t)((colour << 7) + (colour << 5)); ARG(4) = 5; set_return_address(c, 0x0881F814); }
     f_0880AEA8(c);
-    frame_free(c, 0x30);
 }
 
 SFA_FUNC(0881F6A0, fighters_palettes) {
@@ -335,12 +285,10 @@ SFA_FUNC(0881F6A0, fighters_palettes) {
     };
     int32_t layout = S16(BATTLE + 56);
     if (layout < 0 || layout > 3) return;
-    frame_alloc(c, 0x20);
     for (int i = 0; i < 3 && PLAYING[layout][i] != 0xFF; i++) {
         ARG(0) = FIGHTER(PLAYING[layout][i]); set_return_address(c, BACK[layout][i]);
         f_0881F794(c);
     }
-    frame_free(c, 0x20);
 }
 
 /* ---- 0x0881CEF4 / 0x0881CE4C: a screen's backdrop palettes (the select and VS screens): slots
@@ -348,27 +296,23 @@ SFA_FUNC(0881F6A0, fighters_palettes) {
 #define LAYER_1 0x092E88A0u
 SFA_FUNC(0881CEF4, screen_backdrop_palettes) {
     uint32_t a = ARG(0), b = ARG(1);
-    c->r[29] -= 0x20;
     *B(LAYER_1 + 123) = 6;
     static const uint8_t P[][2] = { {0xE0,0x3E},{0xE1,0x3E},{0xE2,0x3E},{0xE3,0x3E},{0xE4,0x3F},{0xE5,0x3F} };
     for (int i = 0; i < 6; i++) pal(c, P[i][0], P[i][1], 0x0881CF2C + (uint32_t)i * 12);
     uint32_t off = ((a << 5) + (b << 4)) * 2;
-    ARG(0) = 0x092DF980u + 0x7C0; ARG(1) = off + 0x08A08D08u; ARG(2) = 0x10; call(c, f_089E11C8, 0x0881CF98);
-    ARG(0) = 0x092DF980u + 0x7E0; ARG(1) = off + 0x08A08D08u + 0x160; ARG(2) = 0x10; call(c, f_089E11C8, 0x0881CFAC);
+    ARG(0) = 0x092DF980u + 0x7C0; ARG(1) = off + 0x08A08D08u; ARG(2) = 0x10; run_at(c, f_089E11C8, 0x0881CF98);
+    ARG(0) = 0x092DF980u + 0x7E0; ARG(1) = off + 0x08A08D08u + 0x160; ARG(2) = 0x10; run_at(c, f_089E11C8, 0x0881CFAC);
     *W(0x092E0980u) = 1;
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(0881CE4C, screen_backdrop) {
-    c->r[29] -= 0x20;
     *B(LAYER_1 + 123) = 6; *B(LAYER_1 + 122) = 2; *B(LAYER_2 + 122) = 1;
     *B(LAYER_1 + 155) = 0; *B(LAYER_2 + 155) = 0;
     *W(LAYER_2 + 16) = 0x400000; *W(LAYER_1 + 16) = 0x400000;
     *W(LAYER_2 + 20) = 0xFFF00000u; *W(LAYER_1 + 20) = 0xFFF00000u;
-    call(c, f_0881CEF4, 0x0881CEA0);                 /* a0 / a1 passed on */
+    run_at(c, f_0881CEF4, 0x0881CEA0);                 /* a0 / a1 passed on */
     static const uint8_t P[][2] = { {0xE0,0x3E},{0xE1,0x3E},{0xE2,0x3E},{0xE3,0x3E},{0xE4,0x3F},{0xE5,0x3F} };
     for (int i = 0; i < 6; i++) pal(c, P[i][0], P[i][1], 0x0881CEAC + (uint32_t)i * 12);
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881CBDC: the map / profile screens' backdrop: layers set to fixed places (depth columns 6 /
@@ -379,27 +323,24 @@ static void backdrop_layers(void) {
     *B(LAYER_0 + 122) = 6; *B(LAYER_1 + 122) = 2; *B(LAYER_2 + 122) = 4;
 }
 SFA_FUNC(0881CBDC, screen_map_backdrop) {
-    c->r[29] -= 0x20;
     *B(LAYER_1 + 123) = 0;
     backdrop_layers();
     *B(LAYER_0 + 155) = 1; *B(LAYER_1 + 155) = 1; *B(LAYER_2 + 155) = 0;
     *H(LAYER_0 + 90) = 0xFFF0; *H(LAYER_1 + 90) = 0xFFF0; *H(LAYER_2 + 90) = 0xFFF0;
     *W(LAYER_0 + 16) = 0; *W(LAYER_1 + 16) = 0; *W(LAYER_2 + 16) = 0;
     *W(LAYER_0 + 20) = 0; *W(LAYER_1 + 20) = 0; *W(LAYER_2 + 20) = 0;
-    ARG(0) = 0x092DF980u + 0x400; ARG(1) = SOURCE + 0x20; ARG(2) = 0x10; call(c, f_089E11C8, 0x0881CC78);
-    ARG(0) = 0x092DF980u + 0x460; ARG(1) = SOURCE; ARG(2) = 0x10; call(c, f_089E11C8, 0x0881CC8C);
+    ARG(0) = 0x092DF980u + 0x400; ARG(1) = SOURCE + 0x20; ARG(2) = 0x10; run_at(c, f_089E11C8, 0x0881CC78);
+    ARG(0) = 0x092DF980u + 0x460; ARG(1) = SOURCE; ARG(2) = 0x10; run_at(c, f_089E11C8, 0x0881CC8C);
     *W(0x092E0980u) = 1;
     palette_animator(c, 0x08A08C60u, 0x08A08CD0u, SOURCE, CYCLE, (Back){ 0x0881CC9C, 0x0881CCD0 });
     static const uint8_t P[][2] = { {0xD0,0x20},{0xD1,0x21},{0xD2,0x22},{0xD3,0x23},{0xD4,0x23} };
     for (int i = 0; i < 5; i++) pal(c, P[i][0], P[i][1], 0x0881CCDC + (uint32_t)i * 12);
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881CD20: (n) the profile screens' backdrop: 0 the stage's layers 0 and 1 with slots 0xD9 /
    0xDA; 1 fixed places and a palette animator (always the record at 0x09517868, as the original) ---- */
 SFA_FUNC(0881CD20, screen_profile_backdrop) {
     int32_t n = (int32_t)ARG(0);
-    c->r[29] -= 0x20;
     *H(LAYER_0 + 90) = 0xFFF0; *H(LAYER_1 + 90) = 0xFFF0; *H(LAYER_2 + 90) = 0xFFF0;
     if (n == 0) {
         *B(LAYER_1 + 123) = 0;
@@ -413,11 +354,10 @@ SFA_FUNC(0881CD20, screen_profile_backdrop) {
         if (make(c, f_08823074, 0x0881CDE0) != 0) {
             gaddr a = 0x09517868u;
             *W(a + 16) = SOURCE; *W(a + 8) = 0x08A08C60u; *W(a + 12) = 0x08A08CD0u; *W(a + 20) = CYCLE;
-            ARG(0) = a; call(c, f_0881F1FC, 0x0881CE28);
+            ARG(0) = a; run_at(c, f_0881F1FC, 0x0881CE28);
         }
         pal(c, 0xD7, 0x21, 0x0881CE34); pal(c, 0xD8, 0x22, 0x0881CE40);
     }
-    c->r[29] += 0x20;
 }
 
 

@@ -65,7 +65,8 @@ static void set_then_call(Cpu *c, uint32_t off, uint32_t value, uint32_t arg, Gu
 
 /* Two calls on the object (kept in s0, saved at +16 with the return address at +20 of a 0x20
    frame); the first returns to `back`, the second 8 further on. */
-static void two_calls(Cpu *c, GuestFn first, GuestFn second, uint32_t back) { uint32_t s0;
+static void two_calls(Cpu *c, GuestFn first, GuestFn second, uint32_t back) {
+    uint32_t s0;
     s0 = ARG(0);
     run_at(c, first, back);
     ARG(0) = s0; run_at(c, second, back + 8);
@@ -73,7 +74,8 @@ static void two_calls(Cpu *c, GuestFn first, GuestFn second, uint32_t back) { ui
 
 /* By the signed byte at a0 + off (left in a1): below zero, `neg_a` then `neg_b` (the second
    returning 8 after `back_neg`), otherwise `pos`; the object kept in s0 as in two_calls. */
-static void by_sign_two(Cpu *c, uint32_t off, GuestFn neg_a, GuestFn neg_b, uint32_t back_neg, GuestFn pos, uint32_t back_pos) { uint32_t s0;
+static void by_sign_two(Cpu *c, uint32_t off, GuestFn neg_a, GuestFn neg_b, uint32_t back_neg, GuestFn pos, uint32_t back_pos) {
+    uint32_t s0;
     ARG(1) = (uint32_t)S8(ARG(0) + off);
     s0 = ARG(0);
     if ((int32_t)ARG(1) < 0) {
@@ -101,27 +103,22 @@ static void up_copy_call(Cpu *c, uint32_t off, uint32_t src, uint32_t dst, Guest
    (left in a0). The object is kept in s0 as in two_calls. */
 static void step_while_below(Cpu *c, uint32_t lim, uint32_t val, uint32_t st, gaddr table, uint32_t back,
                              GuestFn f, uint32_t fld, uint32_t to) {
+    uint32_t s0;
     gaddr obj = ARG(0), other = ARG(1);
-    c->r[29] -= 0x20;
     ARG(2) = *B(obj + lim);
     ARG(3) = (uint32_t)S16(other + val);
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = obj;
+    s0 = obj;
     ARG(2) = (int32_t)ARG(3) < (int32_t)ARG(2);
-    *W(c->r[29] + 20) = c->r[31];
     if (ARG(2) != 0) {
         ARG(1) = other;
         gaddr handler = *W(table + *B(obj + st) * 4u);
         ARG(2) = handler;
-        ARG(0) = obj; c->r[31] = back; rt_call_indirect(c, handler);
-        ARG(0) = c->r[16]; c->r[31] = back + 8; f(c);
+        ARG(0) = obj; run_ptr_at(c, handler, back);
+        ARG(0) = s0; run_at(c, f, back + 8);
     } else {
         ARG(0) = to;
-        *B(c->r[16] + fld) = (uint8_t)to;
+        *B(s0 + fld) = (uint8_t)to;
     }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
 }
 
 void f_08821424(Cpu *c); void f_088215C4(Cpu *c); void f_088219B0(Cpu *c); void f_08821AA8(Cpu *c);

@@ -1886,13 +1886,9 @@ static void up_5_then_21aa8(Cpu *c, int pass, uint32_t back) {
 /* (obj): the handler its step picks from `table`, called with (obj, 0x09358BE0) (0x20 frame; the
    handler left in a2). Two copies. */
 static void step_with_8be0(Cpu *c, gaddr table, uint32_t back) {
-    c->r[29] -= 0x20;
     ARG(2) = *W((*B(ARG(0) + 4) << 2) + table);
-    *W(c->r[29] + 16) = c->r[31];
     ARG(1) = 0x09358BE0u;
-    c->r[31] = back; rt_call_indirect(c, ARG(2));
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    run_ptr_at(c, ARG(2), back);
 }
 
 /* (obj, other): its +5 one up unless the other's +2 is below the object's +120. Two copies. */
@@ -2292,16 +2288,12 @@ static void reached_or_8c40(Cpu *c, int o, uint32_t b1, uint32_t b2) {
 
 /* (obj): the routine for its step (+4) from the table, then 0x0880AEA8 (2, 0x08ACCCB4, 0, 3, 1) (0x30 frame). */
 static void steps_then_aea8(Cpu *c, uint32_t table, uint32_t b1, uint32_t b2) {
-    c->r[29] -= 0x30;
     ARG(2) = table;
     ARG(1) = *W(((uint32_t)*B(ARG(0) + 4) << 2) + table);
-    *W(c->r[29] + 32) = c->r[31];
-    c->r[31] = b1; rt_call_indirect(c, ARG(1));
+    run_ptr_at(c, ARG(1), b1);
     ARG(0) = 2; ARG(2) = 0; ARG(3) = 3; ARG(4) = 1;
     ARG(1) = 0x08ACCCB4u;
-    c->r[31] = b2; f_0880AEA8(c);
-    c->r[31] = *W(c->r[29] + 32);
-    c->r[29] += 0x30;
+    run_at(c, f_0880AEA8, b2);
 }
 
 /* (obj): when +75 is below zero, +5 = n, +100 from +88 and 0x089D8C40 (obj, k); else 0x08821AA8. */
@@ -2521,18 +2513,15 @@ void f_089DC074(Cpu *c);
 /* (obj): the routine for its step (+4) from the table, then its +1 cleared when the byte at 0x09525881
  * is set (0x20 frame). Two copies. */
 static void steps_then_clear_1_by_5881(Cpu *c, uint32_t table, uint32_t back) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
+    uint32_t s0;
+    s0 = ARG(0);
     ARG(1) = table;
-    ARG(0) = ((uint32_t)*B(c->r[16] + 4) << 2) + table;
+    ARG(0) = ((uint32_t)*B(s0 + 4) << 2) + table;
     ARG(1) = *W(ARG(0));
-    *W(c->r[29] + 20) = c->r[31];
-    ARG(0) = c->r[16];
-    c->r[31] = back; rt_call_indirect(c, ARG(1));
+    ARG(0) = s0;
+    run_ptr_at(c, ARG(1), back);
     ARG(0) = (uint32_t)S8(0x09525881u);
-    if (ARG(0) != 0) *B(c->r[16] + 1) = 0;
-    frame_s0_out(c);
+    if (ARG(0) != 0) *B(s0 + 1) = 0;
 }
 
 /* (obj, x): the next step, 0x089DBF60, 0x089DC074 (obj, its +116), then 0x089DA5DC (obj, x) (s0, s1
@@ -3251,7 +3240,8 @@ void f_089D8C40(Cpu *c);
 
 /* (obj): 0x08821044; once y (+22) is not past its floor (+132) (compared as half-words), y the floor,
  * +5 one up and 0x089D8C40 (obj, 0); else 0x08821AA8. Three copies. */
-static void f1044_land_8c40_0_at(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b_else) { uint32_t s0;
+static void f1044_land_8c40_0_at(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b_else) {
+    uint32_t s0;
     s0 = ARG(0);
     run_at(c, f_08821044, b1);
     ARG(0) = (uint32_t)S16(s0 + 132);
@@ -3560,7 +3550,8 @@ void f_089D8C40(Cpu *c);
 /* (obj): 0x08821044; once y (+22) is not past its floor (+132) (as half-words), it lands there (+20
  * cleared), +5 one up and 0x089D8C40 (obj, k), else 0x08821AA8; then 0x088215C4. Three
  * copies. */
-static void f1044_land_8c40_15c4_at(Cpu *c, uint32_t k, const uint32_t *b) { uint32_t s0;
+static void f1044_land_8c40_15c4_at(Cpu *c, uint32_t k, const uint32_t *b) {
+    uint32_t s0;
     s0 = ARG(0);
     run_at(c, f_08821044, b[0]);
     ARG(0) = (uint32_t)S16(s0 + 132);
@@ -3771,23 +3762,20 @@ void f_089D8C40(Cpu *c);
 /* (obj, rec): its step (+4) = 2 once the rec's +2 reaches its +119; until then the handler a table
  * holds for its +5, called with (obj, rec) (0x20 frame). Three copies. */
 static void until_119_step_5_at(Cpu *c, uint32_t table, uint32_t back) {
-    c->r[29] -= 0x20;
     ARG(2) = *B(ARG(0) + 119);
     ARG(3) = ARG(1);
     ARG(1) = (uint32_t)S16(ARG(3) + 2);
     ARG(2) = (int32_t)ARG(1) < (int32_t)ARG(2);
     ARG(1) = ARG(0);
-    *W(c->r[29] + 16) = c->r[31];
     ARG(0) = ARG(3);
-    if (ARG(2) == 0) { ARG(0) = 2; *B(ARG(1) + 4) = 2; frame_out(c); return; }
+    if (ARG(2) == 0) { ARG(0) = 2; *B(ARG(1) + 4) = 2; return; }
     ARG(2) = ARG(0);
     ARG(0) = *B(ARG(1) + 5);
     ARG(3) = table;
     ARG(0) = (ARG(0) << 2) + ARG(3);
     ARG(3) = *W(ARG(0));
     ARG(0) = ARG(1);
-    ARG(1) = ARG(2); c->r[31] = back; rt_call_indirect(c, ARG(3));
-    frame_out(c);
+    ARG(1) = ARG(2); run_ptr_at(c, ARG(3), back);
 }
 
 /* (obj): +82 cleared; when its +117 is set, a new object 0x08823338 (0xD, 4) owned by it (+124) with
@@ -5354,7 +5342,8 @@ void f_089CEF6C(Cpu *c);
 void f_089CF330(Cpu *c);
 
 /* Two steps on the same object. */
-static void two_steps(Cpu *c, void (*f1)(Cpu *), uint32_t b1, void (*f2)(Cpu *), uint32_t b2) { uint32_t s0;
+static void two_steps(Cpu *c, void (*f1)(Cpu *), uint32_t b1, void (*f2)(Cpu *), uint32_t b2) {
+    uint32_t s0;
     s0 = ARG(0);
     run_at(c, f1, b1);
     ARG(0) = s0; run_at(c, f2, b2);
@@ -5448,7 +5437,8 @@ void f_089DC0A8(Cpu *c);
 
 /* x (+16) moved by the speed (+96), 0x089CF024, then without +78 the state (+5) on and 0x089D8C40
  * (obj, look), else 0x08821AA8. */
-static void move_cf024_look(Cpu *c, uint32_t look, uint32_t b1, uint32_t b2, uint32_t b3) { uint32_t s0;
+static void move_cf024_look(Cpu *c, uint32_t look, uint32_t b1, uint32_t b2, uint32_t b3) {
+    uint32_t s0;
     s0 = ARG(0);
     ARG(1) = *W(s0 + 16);
     ARG(2) = *W(s0 + 96);
@@ -5547,7 +5537,8 @@ void f_089D9864(Cpu *c);
 
 /* 0x08821044, 0x089CF024 and 0x089CF0A4; without +78 the state (+5) on and 0x089D8C40 (obj, the
  * look byte at +at), else 0x08821AA8. */
-static void steps_look_by(Cpu *c, uint32_t at, uint32_t b1, uint32_t b2, uint32_t b3, uint32_t b4, uint32_t b5) { uint32_t s0;
+static void steps_look_by(Cpu *c, uint32_t at, uint32_t b1, uint32_t b2, uint32_t b3, uint32_t b4, uint32_t b5) {
+    uint32_t s0;
     s0 = ARG(0);
     run_at(c, f_08821044, b1);
     ARG(0) = s0; run_at(c, f_089CF024, b2);
@@ -5701,7 +5692,8 @@ void f_089D44D4(Cpu *c);
 /* Until the counter's +2 reaches the object's +119: by its +5 first (zero) or next with (obj,
  * counter), then drawn; once reached step 2 (+4). */
 static void until_count(Cpu *c, void (*first)(Cpu *), uint32_t b1, void (*next)(Cpu *), uint32_t b2,
-                        uint32_t b3) { uint32_t s0;
+                        uint32_t b3) {
+    uint32_t s0;
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(3) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
@@ -5755,7 +5747,8 @@ void f_089D8EEC(Cpu *c);
 void f_089D97C0(Cpu *c);
 
 static void until_count_tails491(Cpu *c, void (*first)(Cpu *), uint32_t b1, void (*next)(Cpu *), uint32_t b2,
-                        uint32_t b3) { uint32_t s0;
+                        uint32_t b3) {
+    uint32_t s0;
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(3) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
@@ -5780,36 +5773,32 @@ static void until_count_tails491(Cpu *c, void (*first)(Cpu *), uint32_t b1, void
  * and 0x088215C4; then the state (+4) 2. */
 static void until_table(Cpu *c, uint32_t table, uint32_t bi, void (*mid)(Cpu *), uint32_t bm,
                         uint32_t be) {
-    c->r[29] -= 0x20;
+    uint32_t s0;
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(3) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
+    s0 = ARG(0);
     ARG(2) = (int32_t)ARG(3) < (int32_t)ARG(2);
-    *W(c->r[29] + 20) = c->r[31];
     ARG(0) = ARG(1);
     if (ARG(2) != 0) {
         ARG(1) = ARG(0);
-        ARG(0) = (*B(c->r[16] + 5) << 2) + table;
+        ARG(0) = (*B(s0 + 5) << 2) + table;
         ARG(2) = table;
         ARG(2) = *W(ARG(0));
-        ARG(0) = c->r[16]; c->r[31] = bi; rt_call_indirect(c, ARG(2));
-        ARG(0) = c->r[16]; c->r[31] = bm; mid(c);
-        ARG(0) = c->r[16]; c->r[31] = be; f_088215C4(c);
+        ARG(0) = s0; run_ptr_at(c, ARG(2), bi);
+        ARG(0) = s0; run_at(c, mid, bm);
+        ARG(0) = s0; run_at(c, f_088215C4, be);
     } else {
         ARG(0) = 2;
-        *B(c->r[16] + 4) = (uint8_t)ARG(0);
+        *B(s0 + 4) = (uint8_t)ARG(0);
     }
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
 }
 
 /* (obj, counter): until the count, a at step 0 or b at step 1 (obj, counter), then 0x088215C4;
  * then the state (+4) 2. */
 static void until_step2(Cpu *c, void (*a)(Cpu *), uint32_t ba, void (*b)(Cpu *), uint32_t bb,
-                        uint32_t be) { uint32_t s0;
+                        uint32_t be) {
+    uint32_t s0;
     ARG(2) = *B(ARG(0) + 119) & 0xFF;
     ARG(3) = (uint32_t)S16(ARG(1) + 2);
     ARG(2) = (uint32_t)((int32_t)(ARG(2) << 16) >> 16);
@@ -6221,12 +6210,12 @@ void f_089DA3E0(Cpu *c);
 /* One 089D9F44 copy: 0x08822EAC (0x4F, 0x14) and on a slot the owner (s1) copied in: +88, the
  * +73/+118/+119/+116/+12/+13/+9 bytes, +137 the mark, +138 0, then +86/+148/+164 (5, +148, 1 when
  * the owner's +137 is clear). Returns 0 with a0 the owner when none was free. */
-static int copy_spawn(Cpu *c, uint32_t ra, int mark) {
+static int copy_spawn(Cpu *c, uint32_t s1, uint32_t ra, int mark) {
     ARG(0) = 0x4F;
-    ARG(1) = 0x14; c->r[31] = ra; f_08822EAC(c);
+    ARG(1) = 0x14; run_at(c, f_08822EAC, ra);
     ARG(0) = RESULT;
-    if (ARG(0) == 0) { ARG(0) = c->r[17]; return 0; }
-    uint32_t o = ARG(0), s = c->r[17];
+    if (ARG(0) == 0) { ARG(0) = s1; return 0; }
+    uint32_t o = ARG(0), s = s1;
     *W(o + 88) = s;
     *B(o + 73) = *B(s + 73);
     *B(o + 118) = *B(s + 118);
@@ -6258,20 +6247,12 @@ static int copy_spawn(Cpu *c, uint32_t ra, int mark) {
 
 /* (a, b): with +138 clear two copies (the second marked +137 1); always 0x089DA3E0 (a, b). */
 SFA_FUNC(089D9F44, spawn_twin_copies) {
-    frame_alloc(c, 0x20);
     ARG(2) = (uint32_t)S8(ARG(0) + 138);
-    frame_keep_s(c, 20, 1);
-    gaddr s1 = set_s(c, 1, ARG(0));
-    frame_keep_s(c, 16, 0);
-    frame_keep_ra(c, 24);
-    gaddr s0 = set_s(c, 0, ARG(1));
-    if (ARG(2) == 0 && copy_spawn(c, 0x089D9F70u, 0)) copy_spawn(c, 0x089DA008u, 1);
+    gaddr s1 = ARG(0);
+    gaddr s0 = ARG(1);
+    if (ARG(2) == 0 && copy_spawn(c, s1, 0x089D9F70u, 0)) copy_spawn(c, s1, 0x089DA008u, 1);
     ARG(0) = s1;
-    ARG(1) = s0; call(c, f_089DA3E0, 0x089DA0A4u);
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
+    ARG(1) = s0; run_at(c, f_089DA3E0, 0x089DA0A4u);
 }
 
 
@@ -6303,14 +6284,14 @@ static void bcd_two_digits(Cpu *c, uint32_t dst, int rv, int rsh, int rd, int rn
 }
 
 /* The 08847670 label: 0x0880A6CC (text, a1, x, y, 9) and its +3 5. */
-static void card_text(Cpu *c, uint32_t text, uint32_t a1, uint32_t x, uint32_t y, uint32_t ra) {
+static void card_text(Cpu *c, uint32_t s7, uint32_t text, uint32_t a1, uint32_t x, uint32_t y, uint32_t ra) {
     ARG(2) = x;
     *B(ARG(0)) = (uint8_t)ARG(1);
     ARG(0) = text;
     ARG(1) = a1;
     ARG(3) = y;
-    ARG(4) = 9; c->r[31] = ra; f_0880A6CC(c);
-    *B(RESULT + 3) = (uint8_t)c->r[23];
+    ARG(4) = 9; run_at(c, f_0880A6CC, ra);
+    *B(RESULT + 3) = (uint8_t)s7;
 }
 
 /* (a, with owner +88 o): the record card under a at y 0xEC - a's +22: the two 0x0880A6CC
@@ -6373,7 +6354,7 @@ SFA_FUNC(08847670, record_card_draw) {
     ARG(0) += 1; call(c, f_088212F4, 0x088477ACu);
     ARG(2) = RESULT;
     bcd_two_digits(c, get_s(c, 4), 6, 7, 8, 7, 9, 16, 17);
-    card_text(c, get_s(c, 4), 2, 0xA6, get_s(c, 5), 0x08847830u);
+    card_text(c, get_s(c, 7), get_s(c, 4), 2, 0xA6, get_s(c, 5), 0x08847830u);
     ARG(0) = *W(get_s(c, 6) + 24);
     set_s(c, 1, 1);
     set_s(c, 0, 4); call(c, f_08846714, 0x08847844u);
@@ -6381,7 +6362,7 @@ SFA_FUNC(08847670, record_card_draw) {
     set_reg(c, R_T0, *W(frame_at(c, 32)));
     set_s(c, 5, RESULT);
     bcd_two_digits(c, get_reg(c, R_T0), 21, 6, 7, 6, 9, 16, 17);
-    card_text(c, get_reg(c, R_T0), 1, 0x140, get_reg(c, R_S8), 0x088478D4u);
+    card_text(c, get_s(c, 7), get_reg(c, R_T0), 1, 0x140, get_reg(c, R_S8), 0x088478D4u);
     {
         static const uint32_t ra_n[2] = { 0x088478ECu, 0x0884798Cu };
         static const uint32_t ra_t[2] = { 0x08847974u, 0x08847A14u };
@@ -6394,7 +6375,7 @@ SFA_FUNC(08847670, record_card_draw) {
             set_reg(c, R_T1, *W(frame_at(c, 36) + 4 * i));
             ARG(2) = RESULT;
             bcd_two_digits(c, get_reg(c, R_T1), 6, 7, 8, 7, 10, 16, 17);
-            card_text(c, get_reg(c, R_T1), 1, xx[i], get_reg(c, R_S8), ra_t[i]);
+            card_text(c, get_s(c, 7), get_reg(c, R_T1), 1, xx[i], get_reg(c, R_S8), ra_t[i]);
         }
     }
     ARG(0) = *B(get_s(c, 6) + 7);
@@ -6404,7 +6385,7 @@ SFA_FUNC(08847670, record_card_draw) {
     set_reg(c, R_T0, *W(frame_at(c, 44)));
     set_s(c, 6, RESULT);
     bcd_two_digits(c, get_reg(c, R_T0), 22, 6, 6, 7, 9, 17, 16);
-    card_text(c, get_reg(c, R_T0), 1, 0x118, get_reg(c, R_S8), 0x08847AB4u);
+    card_text(c, get_s(c, 7), get_reg(c, R_T0), 1, 0x118, get_reg(c, R_S8), 0x08847AB4u);
     frame_take_s(c, 48, 0);
     frame_take_s(c, 52, 1);
     frame_take_s(c, 56, 2);
@@ -6437,7 +6418,8 @@ void f_089D2920(Cpu *c);
 
 /* A call to fn(a0) in a fresh 0x20 frame keeping s0 (= x) at +16 and ra at +20, then the
  * follow-up `then`(x). */
-static void keep_x_call2(Cpu *c, void (*fn)(Cpu *), uint32_t back, void (*then)(Cpu *), uint32_t back2) { uint32_t s0;
+static void keep_x_call2(Cpu *c, void (*fn)(Cpu *), uint32_t back, void (*then)(Cpu *), uint32_t back2) {
+    uint32_t s0;
     s0 = ARG(0);
     run_at(c, fn, back);
     ARG(0) = s0;
@@ -6456,17 +6438,13 @@ void f_089D28B4(Cpu *c);
  * (x, p). */
 SFA_FUNC(089CF254, limit118_next) {
     uint32_t x = ARG(0), p = ARG(1);
-    frame_alloc(c, 0x20);
     ARG(2) = *B(x + 118);
-    frame_keep_ra(c, 16);
     int32_t lim = (int32_t)ARG(2);
     if (lim == 0 || !(S16(p + 2) < lim)) {
         *B(x + 5) = (uint8_t)(*B(x + 5) + 1);
         ARG(0) = x; ARG(1) = p; ARG(2) = p;
-        call(c, f_089CF2B4, 0x089CF2A8u);
+        run_at(c, f_089CF2B4, 0x089CF2A8u);
     } else { }
-    frame_take_ra(c, 16);
-    frame_free(c, 0x20);
 }
 
 /* (x): the +127 wait; at 0 0x08821AA8 and 0x089D28B4, the part +5 on with a +77. */
@@ -6506,10 +6484,10 @@ static void limit120_next(Cpu *c, void (*next)(Cpu *), uint32_t ra_next, uint32_
     uint32_t x = ARG(0), p = ARG(1);
     int under = S16(p + 2) < (int32_t)*B(x + 120);
     ARG(0) = p; ARG(1) = x;
-    if (under) { ARG(0) = x; ra20_pick(c, 0, f_08821AA8, ra_wait, f_08821AA8, ra_wait); return; }
+    if (under) { ARG(0) = x; run_at(c, f_08821AA8, ra_wait); return; }
     *B(x + 5) = (uint8_t)(*B(x + 5) + 1);
     ARG(0) = x; ARG(1) = p; ARG(2) = p;
-    ra20_pick(c, 0, next, ra_next, next, ra_next);
+    run_at(c, next, ra_next);
 }
 
 SFA_FUNC(089D35CC, limit120_d3638) { limit120_next(c, f_089D3638, 0x089D3618u, 0x089D362Cu); }
@@ -7126,10 +7104,8 @@ SFA_FUNC(088AB120, next_9_set_27b0) {
     gaddr o = ARG(0);
     *B(o + 9) = (uint8_t)(*B(o + 9) + 1);
     *B(o + 13) = 0x2E;
-    c->r[29] -= 0x20;
     ARG(1) = 0; ARG(2) = 0x2E;
     f_088AB1D8(c);
-    c->r[29] += 0x20;
 }
 
 /* (object): the step by +5 from 0x08A24B5C; afterwards, if it still follows one (+88), that one's +10

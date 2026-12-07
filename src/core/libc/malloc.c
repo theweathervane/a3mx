@@ -486,10 +486,8 @@ void f_089F3374(Cpu *c);   /* memalign (above) */
 void f_089F3470(Cpu *c);   /* memset */
 SFA_FUNC(089E04EC, game_alloc_zeroed) {
     uint32_t size = (ARG(0) & ~0x3Fu) + 0x40;
-    c->r[29] -= 0x20;
     gaddr p = CALL2(f_089F3374, 0x40, size);
     CALL3(f_089F3470, p, 0, size);
-    c->r[29] += 0x20;
     RETURN(p);
 }
 
@@ -593,46 +591,37 @@ void f_089F351C(Cpu *c);
  * state keeps the category (+48) and name (+52); the full set returns the old name, else "C".
  * A 0x30 frame keeping s0..s5. */
 SFA_FUNC(089F7938, locale_set) {
-    gaddr sp = frame_alloc(c, 0x30);
-    *W(sp + 20) = get_s(c, 1);
-    *W(sp + 24) = get_s(c, 2);
-    *W(sp + 28) = get_s(c, 3);
-    set_s(c, 3, 2);
+    uint32_t s3, s4, s5;
+    s3 = 2;
     uint32_t st = ARG(0), cat = ARG(1), name = ARG(2);
-    set_s(c, 2, st); set_s(c, 1, cat);
-    *W(sp + 16) = get_s(c, 0);
-    *W(sp + 32) = get_s(c, 4);
-    *W(sp + 36) = get_s(c, 5);
-    *W(sp + 40) = c->r[31];
-    set_s(c, 0, name);
     const uint32_t cur = 0x08AD8A04u, old = 0x08AD8A0Cu, width = 0x08AD89D0u;
     if (name == 0) {
         RETURN(cat != 2 ? 0x08A02D50u : cur);
-        goto out;
+        return;
     }
-    set_s(c, 5, 0x08A02D50u);
+    s5 = 0x08A02D50u;
     if (cat != 2) {
-        ARG(0) = name; ARG(1) = get_s(c, 5); call(c, f_089F34A4, 0x089F7984u);
+        ARG(0) = name; ARG(1) = s5; run_at(c, f_089F34A4, 0x089F7984u);
         ARG(1) = 0x08A00000u;
         if (RESULT != 0) {
-            ARG(0) = name; ARG(1) = 0x08A02D4Cu; call(c, f_089F34A4, 0x089F7998u);
-            if (RESULT != 0) { RETURN(0); goto out; }
+            ARG(0) = name; ARG(1) = 0x08A02D4Cu; run_at(c, f_089F34A4, 0x089F7998u);
+            if (RESULT != 0) { RETURN(0); return; }
         }
         ARG(0) = 0x08AE0000u;
         if (cat == 0) {
-            set_s(c, 4, cur);
-            ARG(0) = old; ARG(1) = cur; call(c, f_089F34D8, 0x089F79BCu);
-            ARG(0) = cur; ARG(1) = name; call(c, f_089F34D8, 0x089F79C8u);
+            s4 = cur;
+            ARG(0) = old; ARG(1) = cur; run_at(c, f_089F34D8, 0x089F79BCu);
+            ARG(0) = cur; ARG(1) = name; run_at(c, f_089F34D8, 0x089F79C8u);
             ARG(0) = 1;
             ARG(1) = 0x08AE0000u;
             *W(width) = 1;
         }
     } else {
-        ARG(0) = name; ARG(1) = get_s(c, 5); call(c, f_089F34A4, 0x089F79E4u);
-        set_s(c, 4, 0x08A02D54u);
+        ARG(0) = name; ARG(1) = s5; run_at(c, f_089F34A4, 0x089F79E4u);
+        s4 = 0x08A02D54u;
         int known = RESULT == 0;
         if (!known) {
-            ARG(1) = 0x08A02D4Cu; ARG(0) = name; call(c, f_089F34A4, 0x089F7A00u);
+            ARG(1) = 0x08A02D4Cu; ARG(0) = name; run_at(c, f_089F34A4, 0x089F7A00u);
             ARG(0) = name;
             known = RESULT == 0;
         }
@@ -640,39 +629,30 @@ SFA_FUNC(089F7938, locale_set) {
             static const uint32_t more[4] = { 0x08A02D50u, 0x08A02D54u, 0x08A02D5Cu, 0x08A02D64u };
             static const uint32_t ra[4] = { 0x089F7A10u, 0x089F7A24u, 0x089F7A3Cu, 0x089F7A54u };
             for (int k = 0; k < 4 && !known; k++) {
-                ARG(0) = name; ARG(1) = more[k]; call(c, f_089F34A4, ra[k]);
-                if (k < 3) set_s(c, 5, get_s(c, 4));
+                ARG(0) = name; ARG(1) = more[k]; run_at(c, f_089F34A4, ra[k]);
+                if (k < 3) s5 = s4;
                 known = RESULT == 0;
             }
-            if (!known) { RETURN(0); goto out; }
+            if (!known) { RETURN(0); return; }
         }
-        set_s(c, 5, get_s(c, 4));
-        set_s(c, 4, cur);
+        s5 = s4;
+        s4 = cur;
         ARG(0) = old; ARG(1) = cur; f_089F34D8(c);
         ARG(0) = cur; ARG(1) = name; f_089F34D8(c);
-        set_s(c, 4, 8);
-        ARG(0) = name; ARG(1) = get_s(c, 5); f_089F34A4(c);
+        s4 = 8;
+        ARG(0) = name; ARG(1) = s5; f_089F34A4(c);
         if (RESULT != 0) {
-            set_s(c, 4, 1);
-            ARG(0) = name; call(c, f_089F351C, 0x089F7AD4u);
+            s4 = 1;
+            ARG(0) = name; run_at(c, f_089F351C, 0x089F7AD4u);
             ARG(0) = RESULT < 2;
-            if (ARG(0) == 0) set_s(c, 4, get_s(c, 3));
+            if (ARG(0) == 0) s4 = s3;
         }
         ARG(0) = 0x08AE0000u;
-        *W(width) = get_s(c, 4);
+        *W(width) = s4;
     }
     *W(st + 48) = cat;
     *W(st + 52) = name;
     RETURN(cat != 2 ? 0x08A02D50u : old);
-out:
-    set_s(c, 0, *W(sp + 16));
-    set_s(c, 1, *W(sp + 20));
-    set_s(c, 2, *W(sp + 24));
-    set_s(c, 3, *W(sp + 28));
-    set_s(c, 4, *W(sp + 32));
-    set_s(c, 5, *W(sp + 36));
-    c->r[31] = *W(sp + 40);
-    frame_free(c, 0x30);
 }
 
 

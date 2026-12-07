@@ -471,7 +471,7 @@ void f_08855DBC(Cpu *c);
 static void table_step(Cpu *c, gaddr o, gaddr tab, uint32_t index, uint32_t back) {
     uint32_t fn = *W(tab + (index << 2));
     ARG(0) = o; ARG(1) = fn;
-    c->r[31] = back; rt_call_indirect(c, fn);
+    run_ptr_at(c, fn, back);
 }
 
 /* (menu item): its step from 0x08A16D50 by +5, then 0x088219B0, the countdown voice (0x08855DBC) and
@@ -501,9 +501,7 @@ SFA_FUNC(08855874, count_82_then_move) {
         *B(BATTLE + 44) = 4;
         ARG(1) = BATTLE; ARG(2) = 4;
     }
-    c->r[29] -= 0x20;
     f_08855934(c);
-    c->r[29] += 0x20;
 }
 
 
