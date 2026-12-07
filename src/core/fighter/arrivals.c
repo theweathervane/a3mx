@@ -685,7 +685,7 @@ typedef struct {
 } Check;
 
 /* (fighter): the steps in order; a start that returns nonzero ends them. The last start's answer
-   is not looked at. A 0x20 frame keeping s0. */
+   is not looked at. */
 static void run_checks(Cpu *c, const Check *t, int n) {
     gaddr o = ARG(0);
     for (int i = 0; i < n; i++) {

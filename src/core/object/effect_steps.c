@@ -10380,7 +10380,7 @@ static void face_469c_by_75_high(Cpu *c, uint32_t b1, uint32_t b2) {
 }
 
 /* (obj): when its kind (+139) is its owner's (+88), the routine for its step (+4) from the table; else
- * 0x088D3C88 (0x20 frame). Three copies. */
+ * 0x088D3C88. Three copies. */
 static void steps_if_owner_kind(Cpu *c, uint32_t table, uint32_t b_steps, uint32_t b_else) {
     ARG(1) = *W(ARG(0) + 88);
     ARG(2) = (uint32_t)S8(ARG(0) + 139);
@@ -10997,7 +10997,7 @@ static void up_78_face_four_calls_at(Cpu *c, int from_697, uint32_t k, uint32_t 
 }
 
 /* (obj): step (+4) one up while the round's +42 is set; else the handler the table given holds for its
- * +5, called (0x20 frame). Two copies. */
+ * +5, called. Two copies. */
 static void by_round_42_step_5_at(Cpu *c, uint32_t table, uint32_t back) {
     ARG(1) = (uint32_t)S8(0x092E1228u + 42);
     if (ARG(1) != 0) {
@@ -11274,7 +11274,7 @@ SFA_FUNC(0897144C, on_owner_until_77_neg) {
 }
 
 /* (obj): its owner's (+88) +40 (or +44 when its +83 is set) cleared when it is this obj, then
- * 0x0882324C (0x20 frame). */
+ * 0x0882324C. */
 SFA_FUNC(08971F84, unlink_from_owner_324c) {
     ARG(1) = ARG(0) + 0x52;
     ARG(3) = *B(ARG(1) + 1);
@@ -11764,7 +11764,7 @@ static void up_count_254_16ec_by_290_at(Cpu *c, uint32_t kA, uint32_t kB, uint32
 }
 
 /* (obj): unless the round's +37 or +78 is set, the handler the table given holds for its byte +o,
- * called; then 0x08821424 (0x20 frame). Two copies. */
+ * called; then 0x08821424. Two copies. */
 static void step_unless_round_at(Cpu *c, int o, uint32_t table, uint32_t b_call, uint32_t b_1424) {
     uint32_t s0;
     ARG(1) = 0x092E1228u;
@@ -11806,7 +11806,7 @@ static void slide_to_target_at(Cpu *c, int t, int s, uint32_t back) {
 }
 
 /* (obj): +24 from its owner (+88), +140 = the owner's +140 plus d; 0x088D3B50 (that) and, when it
- * answers no, the handler the table given holds for its step (+4), called (0x20 frame). Three copies. */
+ * answers no, the handler the table given holds for its step (+4), called. Three copies. */
 static void from_owner_3b50_step_at(Cpu *c, uint32_t d, uint32_t table, uint32_t b1, uint32_t b2) {
     uint32_t s0;
     s0 = ARG(0);
@@ -12736,8 +12736,7 @@ void f_0891E914(Cpu *c);
 void f_0891E940(Cpu *c);
 
 /* (fighter): the handler a table holds for its +7, called; then +824 cleared when it
- * is set, the fighter is falling (+100 below zero) and y (+22) is less than 16 above its floor (+132)
- * (0x20 frame). Two copies. */
+ * is set, the fighter is falling (+100 below zero) and y (+22) is less than 16 above its floor (+132). Two copies. */
 static void step_7_then_clear_824_at(Cpu *c, uint32_t table, uint32_t back) {
     uint32_t s0;
     s0 = ARG(0);
@@ -12783,7 +12782,7 @@ static void by_owner_539_73_show_or_next_at(Cpu *c, uint32_t b1, uint32_t b2) {
 }
 
 /* (obj, x): while the byte at 0x092E1252 is set, its step (+4) one up; else the handler a table holds
- * for its +3, called with (obj, x) (0x20 frame). Two copies. */
+ * for its +3, called with (obj, x). Two copies. */
 static void by_1252_next_or_step_3_at(Cpu *c, uint32_t table, uint32_t back) {
     ARG(2) = ARG(1);
     ARG(1) = 0x092E1228u;
@@ -13979,7 +13978,7 @@ static void picture_by_owner_side_at(Cpu *c, uint32_t table) {
 }
 
 /* (obj, rec): once the rec's +2 reaches its +119, its step (+4) one up; until then the handler a table
- * holds for its +5, called with (obj, rec), then fn (0x20 frame). Three copies. */
+ * holds for its +5, called with (obj, rec), then fn. Three copies. */
 static void until_119_step_5_then_at(Cpu *c, uint32_t table, void (*fn)(Cpu *), uint32_t b1, uint32_t b2) {
     uint32_t s0;
     ARG(2) = *B(ARG(0) + 119);
@@ -20126,7 +20125,7 @@ SFA_FUNC(089A8E5C, place_from_source_d968) {
 
 /* (fighter): with 0x08862004 holding +11 = +697 and 0x0886469C; until bit 7 of +75 is set 0x08861848;
  * then the special 0x0886AE04 (fighter, 0x23), failing with +7 one up and the move 3; else it faces by
- * 0x08821330 or +362, +7 = 3 and the move 0x1E (s0 kept, 0x20 frame). */
+ * 0x08821330 or +362, +7 = 3 and the move 0x1E. */
 SFA_FUNC(08980358, special_23_face_1e) {
     gaddr s0;
     s0 = ARG(0); run_at(c, f_08862004, 0x0898036Cu);
@@ -21585,7 +21584,7 @@ SFA_FUNC(089C3E24, throw_back_from_owner) {
 }
 
 /* (owner, look): with +30451 of 0x09510000 at 2 or more a linked pair of 0x16 objects (+73 3 and 4, the
- * first with +78 the look) set up on the owner (s0..s2 and ra kept at +16). */
+ * first with +78 the look) set up on the owner. */
 SFA_FUNC(08978AD8, spawn_twin_16) {
     gaddr s2;
     gaddr s1;
@@ -22960,7 +22959,7 @@ static void pair_spark(Cpu *c, gaddr p, uint32_t x, int second) {
 /* (fighter): on a +75 bit 7 hit the 0x21 / 0x22 (by +193) move by 0x0886A6D4 (failing: the next step
  * +7 and 0x088616EC (1)); then for a CPU (+373) faced at its rival (0x08821330, +193 clear, turned when
  * more than 0xC0 past it) or for a player by the +362 pad (bits 1 / 2 by +193) the step 3 / 0x1D or
- * 5 / 0x1E; else 0x08861848 (s0 and ra kept at +16). */
+ * 5 / 0x1E; else 0x08861848. */
 SFA_FUNC(0897FE1C, hit_turn_and_step) {
     uint32_t s0;
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
@@ -23273,7 +23272,7 @@ SFA_FUNC(08941394, aura_spark_by_angle) {
 }
 
 /* (fighter): from stage 3 (+0x7AF3 of 0x09510000) its three 0x16 shadow parts (3 with the third
- * linked, 4 and 6 with the second) (s0..s2 and ra kept at +16). */
+ * linked, 4 and 6 with the second). */
 SFA_FUNC(08979D80, fighter_shadow_parts) {
     uint32_t s0;
     gaddr s2;
@@ -32717,7 +32716,7 @@ out:
 }
 
 /* (fighter): eight inputs are counted and the highest count, if any, starts 0x089B0EA4 with one
-   less than it. A frame keeping s0 and s1, the count. */
+   less than it. */
 SFA_FUNC(089B3DB8, move_inputs_b3db8) {
     static const Check first[] = {
         PLAIN(f_0886A1E4, 0x089B3DD0u, f_089B08D8, 0x089B3DE0u),

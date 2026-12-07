@@ -9767,8 +9767,7 @@ void f_0887C4CC(Cpu *c);
  * 2 by +28 / +29; state 1 runs page 0 / 1 / 2 (0x0883CABC / 0x0883CBBC / 0x0883D0D8) or moves
  * to state 2; state 2 draws the prompt (with or without its second line) and takes the
  * answer: 0x8080 goes on (sound 0x39, next state), 0x100 confirms (sound 0x2F) to state 1 on
- * the page +28 / +29 / the 0x08E75910 +118 flag choose. 0 while it runs, 1 past state 2. A 0x30
- * frame keeping s0 / s1. */
+ * the page +28 / +29 / the 0x08E75910 +118 flag choose. 0 while it runs, 1 past state 2. */
 SFA_FUNC(0883C880, continue_prompt) {
     const uint32_t M = 0x0951CE28u, pads = 0x08E75BA0u;
     {  }

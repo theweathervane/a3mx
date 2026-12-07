@@ -4607,10 +4607,7 @@ void f_0886175C(Cpu *c);
 SFA_FUNC(08861674, fighter_move_pick) {
     gaddr o = ARG(0);
     uint32_t n = ARG(1) & 0xFFFF;
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
     gaddr tab = *W(o + 416);
-    *W(frame_at(c, 16)) = ra;
     if (S8(o + 308) == 0) {
         gaddr p = *W(*W(tab + 28) + ((uint32_t)S8(o + 386) << 2) + 4) + (n << 1);
         *B(o + 542) = *B(p);
@@ -4618,9 +4615,7 @@ SFA_FUNC(08861674, fighter_move_pick) {
     }
     *H(o + 84) = (uint16_t)n;
     *W(o + 28) = *W(*W(tab + 12) + (n << 2));
-    ARG(0) = o; f_0886175C(c);
-    set_return_address(c, ra);
-    frame_free(c, 0x20);
+    ARG(0) = o; run_at(c, f_0886175C, 0x088616E0u);
 }
 
 

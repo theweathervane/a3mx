@@ -317,21 +317,17 @@ SFA_FUNC(089E32CC, save_dialog_step) {
 }
 
 /* The save dialog's step while it is up (the word at 0x08AD3D38 has 1 in its second byte);
-   otherwise the word is cleared and 0 returned. A 0x10 frame. */
+   otherwise the word is cleared and 0 returned. */
 SFA_FUNC(089E3C30, save_dialog_poll) {
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x10);
     ARG(0) = 0x08AD0000u;
     ARG(2) = *W(0x08AD3D38u) & 0xFF00;
     ARG(1) = 0x100;
-    *W(frame_at(c, 0)) = ra;
     if (ARG(2) != 0x100) {
         *W(0x08AD3D38u) = 0;
         RETURN(0);
     } else {
-        f_089E32CC(c);
+        run_at(c, f_089E32CC, 0x089E3C58u);
     }
-    set_return_address(c, ra); frame_free(c, 0x10);
 }
 
 
@@ -421,7 +417,7 @@ void f_08823338(Cpu *c);
 void f_088D2B54(Cpu *c);
 
 /* A reset: 0x0880A39C, 0x08822934, 0x08823304, 0x088D2B54, then 0x08823338 (6, k) for k = 0x10..0x14
- * and 0x19 (0x20 frame). */
+ * and 0x19. */
 SFA_FUNC(088177A0, reset_and_six_3338) {
     static const uint8_t ks[6] = { 0x10, 0x11, 0x12, 0x13, 0x14, 0x19 };
     run_at(c, f_0880A39C, 0x088177B0u);
@@ -1510,15 +1506,11 @@ void f_089E35F4(Cpu *c);
    0x09523C68 cleared, and the n-th entry of 0x08A07768 is loaded into 0x08AEF4D8. */
 SFA_FUNC(08816A78, save_screen_load) {
     uint32_t n = ARG(0), slot = ARG(1);
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
     *B(0x09523C60u + 6) = (uint8_t)slot;
     *B(0x09523C60u + 12) = (uint8_t)n;
     *B(0x09523C60u + 8) = 0;
-    *W(frame_at(c, 16)) = ra;
     ARG(0) = slot; ARG(1) = 0x08A07768u + (n << 4); ARG(2) = 0x08AEF4D8u; ARG(3) = 0;
-    f_089E3B6C(c);
-    set_return_address(c, ra); frame_free(c, 0x20);
+    run_at(c, f_089E3B6C, 0x08816ABCu);
 }
 
 /* (a, b): the save screen's own loop, a and b kept at 0x09523C68 and 0x09523C6A. Every frame:
@@ -1619,14 +1611,10 @@ void f_089E3838(Cpu *c);
 /* (o): the wait for a save or a load. When the job answers, the step becomes 4 with the answer at
    +5, and the message follows: for a save 0xE on success (and the routine after a save runs),
    0x52 for the answer 0xFFFFFF0B, 0xF for any other; for a load 0x11 on success, 0x51 or 6 (by
-   +10 being 1) when the file is not the game's, 0x12 for any other. A 0x10 frame keeping s0. */
+   +10 being 1) when the file is not the game's, 0x12 for any other. */
 SFA_FUNC(08817B50, save_screen_wait_job) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), ra = return_address(c);
-    frame_alloc(c, 0x10);
-    *W(frame_at(c, 0)) = s0; *W(frame_at(c, 4)) = ra;
-    set_s(c, 0, o);
-    f_08816FC4(c);
+    run_at(c, f_08816FC4, 0x08817B64u);
     uint32_t r = RESULT;
     ARG(0) = r;
     ARG(1) = 0xFFFFFFFFu;
@@ -1642,7 +1630,7 @@ SFA_FUNC(08817B50, save_screen_wait_job) {
                 msg = 0xE;
                 *B(o + 4) = 0xE;
                 ARG(0) = 0xE;
-                f_08816EC4(c);
+                run_at(c, f_08816EC4, 0x08817B98u);
             }
         } else if (saves == 0) {
             if (r != NO_DATA) msg = 0x12;
@@ -1654,7 +1642,6 @@ SFA_FUNC(08817B50, save_screen_wait_job) {
         }
         if (!(r == 0 && saves != 0)) { *B(o + 4) = (uint8_t)msg; }
     }
-    set_s(c, 0, s0); set_return_address(c, ra); frame_free(c, 0x10);
 }
 
 /* (o): the wait for the check of what is on the card. While the dialog is up, nothing. When data

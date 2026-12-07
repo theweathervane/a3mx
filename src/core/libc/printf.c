@@ -509,16 +509,13 @@ SFA_FUNC(089F5F94, lib_vfiprintf_octal) {
 
 /* (stream, format, arguments): the format is looked through for an item that needs floating
    point (e, f, g, E, G or L after a %'s flags and sizes): with one the full printing runs, else
-   the one without. A 0x20 frame. */
+   the one without. */
 SFA_FUNC(089F3FF0, lib_vfprintf_pick) {
     gaddr stream = ARG(0), format = ARG(1);
     uint32_t args = ARG(2);
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
     gaddr p = format;
     int32_t ch = S8(p);
     ARG(3) = *W(stream + 84);
-    *W(frame_at(c, 16)) = ra;
     int floats = 0;
     while (ch != 0) {
         if (ch == 0x25 && S8(p + 1) != 0) {
@@ -532,9 +529,8 @@ SFA_FUNC(089F3FF0, lib_vfprintf_pick) {
     }
     ARG(4) = format; ARG(5) = args;
     ARG(0) = ARG(3); ARG(1) = stream; ARG(2) = format; ARG(3) = args;
-    if (floats) { f_089F40E0(c); }
-    else { f_089F5820(c); }
-    set_return_address(c, ra); frame_free(c, 0x20);
+    if (floats) run_at(c, f_089F40E0, 0x089F409Cu);
+    else run_at(c, f_089F5820, 0x089F40D4u);
 }
 
 /* (to, format, ...): sprintf: a stream that writes to memory at `to` with no end is made in the

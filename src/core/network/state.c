@@ -3135,7 +3135,7 @@ SFA_FUNC(088E288C, tail_counts_then_e0c6c) {
 void f_088DD1AC(Cpu *c);
 void f_088E1094(Cpu *c);
 
-/* (obj): its +128 one up and +3 cleared, then the routine for its kind (+92) from the table (0x20 frame). */
+/* (obj): its +128 one up and +3 cleared, then the routine for its kind (+92) from the table. */
 static void count_128_then_kind(Cpu *c, uint32_t table, uint32_t back) {
     ARG(1) = *B(ARG(0) + 128) + 1u;
     ARG(2) = *B(ARG(0) + 92);
@@ -6369,8 +6369,7 @@ void f_088DDC30(Cpu *c); void f_089E4F28(Cpu *c);
 
 /* (text): a name's record: 0x10 bytes from 0x088DC18C, with a buffer of 0x1020 at +4 that the
    name is drawn into (from its first place of 32), the text at +8 and 1 at +13; it goes to the
-   front of the list at 0x08B02EA8. Returns it, or 0 without a text or without room. A frame
-   keeping s0, s1. */
+   front of the list at 0x08B02EA8. Returns it, or 0 without a text or without room. */
 SFA_FUNC(088DD9BC, name_record_new) {
     gaddr text = ARG(0);
     uint32_t rec = 0;
@@ -6430,20 +6429,16 @@ void f_088E973C(Cpu *c);
    the start, each followed by 0x0880ABD4; 2 the link's start. */
 SFA_FUNC(088E9D38, link_step_by_22) {
     gaddr x = ARG(0), y = ARG(1);
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = ra;
     if (S8(x + 93) == 0) {
         int32_t k = S16(x + 22);
         if (k == 0) {
-            ARG(0) = x; ARG(1) = y; f_088E973C(c);
-            f_0880ABD4(c);
+            ARG(0) = x; ARG(1) = y; run_at(c, f_088E973C, 0x088E9D74u);
+            run_at(c, f_0880ABD4, 0x088E9D7Cu);
         } else if (k == 1) {
-            ARG(0) = x; ARG(1) = y; f_088E967C(c);
-            f_0880ABD4(c);
-        } else if (k == 2) { ARG(0) = x; ARG(1) = x; f_088D7F48(c); }
+            ARG(0) = x; ARG(1) = y; run_at(c, f_088E967C, 0x088E9DB0u);
+            run_at(c, f_0880ABD4, 0x088E9DB8u);
+        } else if (k == 2) run_at2(c, x, x, f_088D7F48, 0x088E9DCCu);
     }
-    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 

@@ -428,7 +428,7 @@ static void fighter_600_ready_144(Cpu *c) {
 }
 
 /* (a0, fighter): the handler for the fighter's +255 (signed) from one of six tables at 0x08A22028 +
-   0x1C n, called (0x20 frame; the handler left in a2, the table in a3). */
+   0x1C n, called (the handler left in a2, the table in a3). */
 static void step_by_255(Cpu *c, gaddr table, uint32_t back) {
     ARG(3) = table;
     ARG(2) = *W(((uint32_t)S8(ARG(1) + 255) << 2) + table);
@@ -1156,7 +1156,7 @@ static void text_a6cc_layer_at(Cpu *c, uint32_t s, uint32_t x, uint32_t y, uint3
 
 /* (_, _, menu): the text 0x08A3E8E7 with its tenth byte 0x9C at (0x84, 0x68), then 0x08A01028 at (0xAE,
  * 0x78) and 0x08A0102C at (0xB4, 0x88), the first lit (layer 3) when +8 of the menu is 0 and the second
- * when it is not (else layer 9), all by 0x0880A6CC (s0, s1 kept, 0x30 frame). */
+ * when it is not (else layer 9), all by 0x0880A6CC. */
 SFA_FUNC(088D4CC8, draw_two_choices_by_8) {
     gaddr s0 = ARG(2);
     *B(0x08A3E8E7u + 9) = 0x9C;

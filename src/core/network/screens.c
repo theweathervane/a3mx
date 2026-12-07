@@ -848,7 +848,7 @@ void f_0886DEC8(Cpu *c);
 /* (fighter): while +77 is clear 0x08861848; then with 0x0886A6D4 (fighter, 0x55, or 0x56 with +193
  * set) failing +7 one up and 0x08861848; else it faces away from the 0x08821330 object when left of its
  * x + 0xC0 (with +373 set) or turns by bit 0 of +752, then +7 = 7, turned again and the move 0x1D with
- * +193 set, else +7 = 3 and the move 0x1E, and 0x0886DEC8 (s0 kept, 0x20 frame). */
+ * +193 set, else +7 = 3 and the move 0x1E, and 0x0886DEC8. */
 SFA_FUNC(08960654, special_55_56_turn_1d_1e) {
     uint32_t s0;
     s0 = ARG(0);

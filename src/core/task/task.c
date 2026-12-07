@@ -431,11 +431,8 @@ void hle_sceCtrlSetSamplingMode(Cpu *c);
    buttons read as an analogue pad, the display set up, the font opened, the fade's colours set,
    the sound started, the frame's two routines given (0x088059E8 at its start and 0x08804E68 for
    its fade), the save system readied, four more floats (0, 0, 8, 8), the two lists of 48 words
-   at 0x08E75A18 and 0x08E75AD8 cleared, and the first routines of the game run. A 0x20 frame. */
+   at 0x08E75A18 and 0x08E75AD8 cleared, and the first routines of the game run. */
 SFA_FUNC(08804CFC, game_start_4cfc) {
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = ra;
     *W(0x08E759E8u) = 0x3F800000u;
     *W(0x08E759ECu) = 0x3F800000u;
     *W(0x08E759F0u) = 0x3F800000u;
@@ -446,33 +443,32 @@ SFA_FUNC(08804CFC, game_start_4cfc) {
     *H(0x08E759FCu) = 0xF0;
     ARG(1) = 0x08E70000u;
     ARG(0) = 1; hle_sceCtrlSetSamplingMode(c);
-    f_089E4110(c);
-    f_089E4C0C(c);
-    ARG(0) = 0xFF000000u; ARG(1) = 0xFF000000u; ARG(2) = 0xFF000000u; f_089E0B64(c);
-    ARG(0) = 0; f_089E0B80(c);
-    f_0880986C(c);
-    ARG(0) = 0x088059E8u; f_089E0B90(c);
-    ARG(0) = 0x08804E68u; f_089E0B98(c);
-    f_088167CC(c);
+    run_at(c, f_089E4110, 0x08804D64u);
+    run_at(c, f_089E4C0C, 0x08804D6Cu);
+    ARG(0) = 0xFF000000u; ARG(1) = 0xFF000000u; ARG(2) = 0xFF000000u; run_at(c, f_089E0B64, 0x08804D7Cu);
+    ARG(0) = 0; run_at(c, f_089E0B80, 0x08804D84u);
+    run_at(c, f_0880986C, 0x08804D8Cu);
+    ARG(0) = 0x088059E8u; run_at(c, f_089E0B90, 0x08804D98u);
+    ARG(0) = 0x08804E68u; run_at(c, f_089E0B98, 0x08804DA4u);
+    run_at(c, f_088167CC, 0x08804DACu);
     *W(0x08E75A00u) = 0;
     *W(0x08E75A04u) = 0;
     c->f[12] = 0x41000000u;
     *W(0x08E75A08u) = 0x41000000u;
     *W(0x08E75A0Cu) = 0x41000000u;
-    ARG(0) = 0; ARG(1) = 0; f_0880AA54(c);
+    ARG(0) = 0; ARG(1) = 0; run_at(c, f_0880AA54, 0x08804DE4u);
     *W(0x08E75A10u) = 0;
     ARG(1) = 0x08E70000u;
     *W(0x08E75A14u) = 1;
-    ARG(0) = 0x1C3; f_0882134C(c);
+    ARG(0) = 0x1C3; run_at(c, f_0882134C, 0x08804E00u);
     for (uint32_t i = 0; i < 0x30; i++) {
         *W(0x08E75A18u + 4 * i) = 0;
         *W(0x08E75AD8u + 4 * i) = 0;
     }
-    f_088073E8(c);
-    f_08804ECC(c);
+    run_at(c, f_088073E8, 0x08804E38u);
+    run_at(c, f_08804ECC, 0x08804E40u);
     ARG(1) = 1;
     *B(0x08E75B98u) = 1;
-    ARG(0) = 0; f_08804A74(c);
-    set_return_address(c, ra); frame_free(c, 0x20);
+    ARG(0) = 0; run_at(c, f_08804A74, 0x08804E54u);
 }
 

@@ -1816,7 +1816,7 @@ SFA_FUNC(088C35D0, step_c53c_then_1424) {
     *B(o + 1) = 1;
 }
 
-/* Objects 0x08823338 (6, 0x1C), then (0x15, 0) .. (0x15, 7) (0x20 frame). */
+/* Objects 0x08823338 (6, 0x1C), then (0x15, 0) .. (0x15, 7). */
 SFA_FUNC(088BF908, objects_6_1c_and_15) {
     ARG(0) = 6;
     ARG(1) = 0x1C; run_at(c, f_08823338, 0x088BF91Cu);
@@ -4471,7 +4471,7 @@ void f_088C3D9C(Cpu *c);
 /* (x): a title object's start: +4 on, +38 / +15 / +14 / +9 cleared, +12 -1, +13 0x11, +24 7, x
  * +18 0x158 (0xA0 for a kind +3 of 17 or more), 0x088C3D9C, y +22 from the 0x08A3C458 table by
  * +3, +86 0x12, +148 3, +164 0, then 0x0880AEA8 (0, the 0x092D9E00 +72 word + 0x200, 0, 0x11,
- * 0x14). A 0x30 frame. */
+ * 0x14). */
 SFA_FUNC(088C3C84, title_object_start) {
     uint32_t s0;
     s0 = ARG(0);
@@ -4508,7 +4508,7 @@ void f_088C3B94(Cpu *c);
 /* (x): a title object's start: +4 on, +38 / +11 / +15 / +14 / +9 cleared, +12 -1, +24 7, x +18
  * 0xC8 and +13 5 (0x10 and 1 for a kind +3 of 9 or more), y +22 from the 0x08A3C458 table by +3
  * (0x088C3B94 with it), +86 0x12, +148 3, +164 0, then 0x0880AEA8 (0, the 0x092D9E00 +72 word,
- * 0, 0, 0x10). A 0x30 frame. */
+ * 0, 0, 0x10). */
 SFA_FUNC(088C3A74, title_object_start_b) {
     uint32_t s0;
     s0 = ARG(0);
@@ -4559,8 +4559,7 @@ void f_089E0B64(Cpu *c);
  * else refuses (sound 0x2F, +1 0); a 0x100 press backs out (sound 0x2F, the 0x08E75910 +4
  * cleared). 1 opens the page (+2: the 0x092E88A0 flag cleared, 0x08E75910 +124 1, screen
  * 0x0883C730 (0x80 + entry)), then runs the continue prompt until done (0x08822934, 0x08823304,
- * 0x0882222C, from black, +124 0), else 0x088CD7E4 closes it (+1 / +2 0). A 0x20 frame keeping
- * s0 / s1. */
+ * 0x0882222C, from black, +124 0), else 0x088CD7E4 closes it (+1 / +2 0). */
 SFA_FUNC(088CCA6C, gallery_page_select) {
     uint32_t m = ARG(0);
     int32_t st = S8(m + 1);

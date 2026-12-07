@@ -7315,7 +7315,7 @@ static void fall_then_land_35_shake_at(Cpu *c, const uint32_t *b) {
 
 /* (fighter): until bit 7 of +75 is set 0x08861848; then with 0x0886A6D4 (fighter, 0x3F, or 0x40 with
  * +193 set) failing +7 one up and the move 0x30; else it faces by 0x08821330 or +362, +7 = 3 and the
- * move 0 (s0 kept, 0x20 frame). */
+ * move 0. */
 SFA_FUNC(08956354, special_3f_40_face_0) {
     gaddr o = ARG(0);
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
@@ -7338,7 +7338,7 @@ SFA_FUNC(08956354, special_3f_40_face_0) {
 
 /* (fighter): the same as 0x0890C8B8: 0x0886469C when 0x08862004 holds; until bit 7 of +75 is set
  * 0x08861848; then the special 0x0886AE04 (fighter, 0x52), failing with +7 one up, +82 cleared and the
- * move 0x32; else it faces by 0x08821330 or +362, +7 = 3 and the move 0x33 (s0 kept, 0x20 frame). */
+ * move 0x32; else it faces by 0x08821330 or +362, +7 = 3 and the move 0x33. */
 SFA_FUNC(089564F4, special_52_face_33_b) {
     gaddr s0;
     s0 = ARG(0); run_at(c, f_08862004, 0x08956508u);
@@ -7707,7 +7707,7 @@ SFA_FUNC(08955F50, hit_steps_56_ddcc_b) {
 
 /* (fighter): r2 = 1 when, with +634 clear and +366 at least 72, the air check 0x0886C2B4 (with +251
  * clear) or the ground checks 0x0886C9F0 and 0x0886C7E4 hold: then step 1.0.8.0 with +236 = 8, +11 =
- * +697 and 0x0886DD68; else r2 = 0 (s0 kept, 0x20 frame). */
+ * +697 and 0x0886DD68; else r2 = 0. */
 SFA_FUNC(089585A4, try_start_step_180) {
     gaddr o = ARG(0);
     ARG(1) = (uint32_t)S8(ARG(0) + 634);
@@ -8082,7 +8082,7 @@ SFA_FUNC(089AD548, count_339_hits_66) {
 
 /* (fighter): the count +0x339 one down; on 0, or on the beat bit +78 of +238, +7 = 8, +82 = 8 and
  * 0x0886163C (fighter, 0); else x by +96 and with 0x0886A66C or 0x0886A6D4 (fighter, 0x5D) holding +7 one
- * up, +0x339 = 0x10 and the move 0x2A, otherwise 0x08861848 (s0, s1 kept, 0x20 frame). */
+ * up, +0x339 = 0x10 and the move 0x2A, otherwise 0x08861848. */
 SFA_FUNC(089AD3DC, count_339_special_5d) {
     uint32_t s1;
     uint32_t s0;
@@ -8791,7 +8791,7 @@ void f_088219B0(Cpu *c);
 void f_0886163C(Cpu *c);
 void f_08861848(Cpu *c);
 
-/* A CPU fighter's intro (+6 the step; s0 and ra kept at +16, 0x20 frame): 0 faces +697 (action 0);
+/* A CPU fighter's intro (+6 the step): 0 faces +697 (action 0);
  * 1 waits for the round (+36 / +28 of 0x092E1228); 2 picks its move (+692 - 1, or rolled with 0x3F ->
  * 4, through pick; a +386 side keeps it under 3, else 5) into +0x334 and its action from act; 3 runs the
  * move's function of fn; 4 counts +82 down and then sets its side's bit in +11 of 0x092E1228; the

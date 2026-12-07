@@ -502,44 +502,33 @@ static void land_from_hit(Cpu *c, gaddr o, const uint32_t back[6]) {
 }
 
 /* (fighter): a knocked-up fall: 0x08866A84 passes to 0x08866D4C; else 0x08862004 and, falling on
-   landing, the common landing from a hit; in the air ticked (unless the opponent's +251 while rising).
-   A frame keeping s0, s1 (the opponent). */
+   landing, the common landing from a hit; in the air ticked (unless the opponent's +251 while rising). */
 SFA_FUNC(0885DB78, hit_fall_land) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; set_s(c, 0, o);
-    *W(frame_at(c, 20)) = s1; *W(frame_at(c, 24)) = ra;
-    gaddr p = *W(o + 92); set_s(c, 1, p);
-    ARG(0) = o; f_08866A84(c);
-    if (RESULT != 0) { ARG(0) = o; f_08866D4C(c); }
+    gaddr p = *W(o + 92);
+    ARG(0) = o; run_at(c, f_08866A84, 0x0885DB94u);
+    if (RESULT != 0) run_at1(c, o, f_08866D4C, 0x0885DBA4u);
     else {
-        ARG(0) = o; f_08862004(c);
+        ARG(0) = o; run_at(c, f_08862004, 0x0885DBB4u);
         if (RESULT == 0) {
-            if (S8(p + 251) == 0 || (int32_t)*W(o + 100) < 0) { ARG(0) = o; f_08861848(c); }
+            if (S8(p + 251) == 0 || (int32_t)*W(o + 100) < 0) run_at1(c, o, f_08861848, 0x0885DCD0u);
         } else if ((int32_t)*W(o + 100) < 0) {
             static const uint32_t b[6] = { 0x0885DC64u, 0x0885DC6Cu, 0x0885DC74u, 0x0885DC84u, 0x0885DC94u, 0x0885DCACu };
             land_from_hit(c, o, b);
         }
     }
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (fighter): 0x08862004 and, falling on landing, the common landing from a hit; in the air ticked
-   (unless the opponent's +251 while rising). A frame keeping s0, s1 (the opponent). */
+   (unless the opponent's +251 while rising). */
 SFA_FUNC(0885E6B0, hit_fall_land_b) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; set_s(c, 0, o);
-    *W(frame_at(c, 20)) = s1; *W(frame_at(c, 24)) = ra;
-    gaddr p = *W(o + 92); set_s(c, 1, p);
-    ARG(0) = o; f_08862004(c);
+    gaddr p = *W(o + 92);
+    ARG(0) = o; run_at(c, f_08862004, 0x0885E6CCu);
     if (RESULT == 0) {
-        if (S8(p + 251) == 0 || (int32_t)*W(o + 100) < 0) { ARG(0) = o; f_08861848(c); }
+        if (S8(p + 251) == 0 || (int32_t)*W(o + 100) < 0) run_at1(c, o, f_08861848, 0x0885E7E8u);
     } else if ((int32_t)*W(o + 100) < 0) {
         static const uint32_t b[6] = { 0x0885E77Cu, 0x0885E784u, 0x0885E78Cu, 0x0885E79Cu, 0x0885E7ACu, 0x0885E7C4u };
         land_from_hit(c, o, b);
     }
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
 }

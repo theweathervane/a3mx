@@ -887,7 +887,7 @@ static void throw_check_at(Cpu *c, uint32_t mask, int v696) {
 /* (other, fighter, rec): v0 = 1 when the fighter faces its +697, the other has +195 set and is on the
  * ground (+8 clear), bit 0 of the rec's +21 is clear (clear_bit) or set, and the other's +1146 is clear;
  * then the byte at 0x0935843D = 1 and the fighter's handler (+416, +140) called with (fighter, other);
- * else v0 = 0 (0x20 frame). Two copies. */
+ * else v0 = 0. Two copies. */
 static void face_697_throw_check_at(Cpu *c, int want_set, uint32_t back) {
     ARG(3) = ARG(1);
     ARG(4) = *B(ARG(3) + 11);

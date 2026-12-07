@@ -1883,7 +1883,7 @@ static void up_5_then_21aa8(Cpu *c, int pass, uint32_t back) {
     run_at(c, f_08821AA8, back);
 }
 
-/* (obj): the handler its step picks from `table`, called with (obj, 0x09358BE0) (0x20 frame; the
+/* (obj): the handler its step picks from `table`, called with (obj, 0x09358BE0) (the
    handler left in a2). Two copies. */
 static void step_with_8be0(Cpu *c, gaddr table, uint32_t back) {
     ARG(2) = *W((*B(ARG(0) + 4) << 2) + table);
@@ -2286,7 +2286,7 @@ static void reached_or_8c40(Cpu *c, int o, uint32_t b1, uint32_t b2) {
     run_at(c, f_089D8C40, b1);
 }
 
-/* (obj): the routine for its step (+4) from the table, then 0x0880AEA8 (2, 0x08ACCCB4, 0, 3, 1) (0x30 frame). */
+/* (obj): the routine for its step (+4) from the table, then 0x0880AEA8 (2, 0x08ACCCB4, 0, 3, 1). */
 static void steps_then_aea8(Cpu *c, uint32_t table, uint32_t b1, uint32_t b2) {
     ARG(2) = table;
     ARG(1) = *W(((uint32_t)*B(ARG(0) + 4) << 2) + table);
@@ -2511,7 +2511,7 @@ void f_089DBF60(Cpu *c);
 void f_089DC074(Cpu *c);
 
 /* (obj): the routine for its step (+4) from the table, then its +1 cleared when the byte at 0x09525881
- * is set (0x20 frame). Two copies. */
+ * is set. Two copies. */
 static void steps_then_clear_1_by_5881(Cpu *c, uint32_t table, uint32_t back) {
     uint32_t s0;
     s0 = ARG(0);
@@ -3760,7 +3760,7 @@ void f_08823338(Cpu *c);
 void f_089D8C40(Cpu *c);
 
 /* (obj, rec): its step (+4) = 2 once the rec's +2 reaches its +119; until then the handler a table
- * holds for its +5, called with (obj, rec) (0x20 frame). Three copies. */
+ * holds for its +5, called with (obj, rec). Three copies. */
 static void until_119_step_5_at(Cpu *c, uint32_t table, uint32_t back) {
     ARG(2) = *B(ARG(0) + 119);
     ARG(3) = ARG(1);

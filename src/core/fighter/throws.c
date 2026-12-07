@@ -541,39 +541,34 @@ SFA_FUNC(089BA648, hold_2a) {
 /* (fighter): on +77 bit 7 +7 on, turned back (+96 negated), set down (+22 = +132, +20 cleared) and the
    throw lands by strength from 0x08A90200; otherwise drifting while +77 is clear, and at +77 = 1 it goes
    to 2, the result's +35 = 0x1E, 0x0886E3CC (0xA, 0xA) on both sides and 0x0887DD30 (0x36); ticked and
-   0x0886DDCC. A frame keeping s0, s1 (the opponent). */
+   0x0886DDCC. */
 SFA_FUNC(08976B74, hold_drift_36) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; set_s(c, 0, o);
     int32_t k = S8(o + 77);
-    *W(frame_at(c, 20)) = s1; *W(frame_at(c, 24)) = ra;
-    gaddr p = *W(o + 92); set_s(c, 1, p);
+    gaddr p = *W(o + 92);
     if (k & 0x80) {
         *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
         *W(o + 96) = 0u - *W(o + 96);
         *H(o + 22) = *H(o + 132); *H(o + 20) = 0;
-        ARG(0) = o; ARG(1) = (uint32_t)S16(0x08A90200u + (uint32_t)(S8(o + 194) * 2)); f_0886B144(c);
+        ARG(0) = o; ARG(1) = (uint32_t)S16(0x08A90200u + (uint32_t)(S8(o + 194) * 2)); run_at(c, f_0886B144, 0x08976BDCu);
     } else {
         if (k == 0) *W(o + 16) += *W(o + 96);
         if (k == 1) {
             *B(o + 77) = 2;
             *B(HIT_RES + 35) = 0x1E;
-            ARG(0) = o; ARG(1) = 0xA; ARG(2) = 0xA; f_0886E3CC(c);
-            ARG(0) = p; ARG(1) = 0xA; ARG(2) = 0xA; f_0886E3CC(c);
-            ARG(0) = o; ARG(1) = 0x36; f_0887DD30(c);
+            ARG(0) = o; ARG(1) = 0xA; ARG(2) = 0xA; run_at(c, f_0886E3CC, 0x08976C2Cu);
+            ARG(0) = p; ARG(1) = 0xA; ARG(2) = 0xA; run_at(c, f_0886E3CC, 0x08976C3Cu);
+            ARG(0) = o; ARG(1) = 0x36; run_at(c, f_0887DD30, 0x08976C48u);
         }
-        ARG(0) = o; f_08861848(c);
-        ARG(0) = o; f_0886DDCC(c);
+        ARG(0) = o; run_at(c, f_08861848, 0x08976C50u);
+        ARG(0) = o; run_at(c, f_0886DDCC, 0x08976C58u);
     }
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (fighter): 0x088D3EC0 and 0x08862004; on reaching the wall (+238 = +78) 0x088D39D0 (-0x20, 0x3E) facing
    the other way, the hit 0x50 + strength, 0x088D2E54 (0x34) and 0x088D2D74 (opponent); then by strength
    +7 on and move 0x21 (light) / 0x24 (medium), heavy step 4 and move 0x25 while +820 counts down, else
-   +7 on and move 0x24; 0x0886DDCC. A frame keeping s0, s1. */
+   +7 on and move 0x24; 0x0886DDCC. */
 SFA_FUNC(089BC280, hold_wall_50b) {
     gaddr o = ARG(0);
     uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);

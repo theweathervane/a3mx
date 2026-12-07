@@ -271,7 +271,7 @@ void f_0882BB68(Cpu *c);
 void f_088D5E44(Cpu *c);
 
 /* (rec, x): v0 = 0x0882BB68 (rec, x) when 0x088D5E44 says so or the rec's +57 is 3, else 0x0882B8EC
- * (rec, x) (s0, s1 kept, 0x20 frame). */
+ * (rec, x). */
 SFA_FUNC(0882BA8C, by_5e44_or_57_bb68_or_b8ec) {
     uint32_t s1;
     uint32_t s0;
@@ -389,16 +389,10 @@ void f_0886A9FC(Cpu *c);
    +296 entry's +5 is set or it is held (+573), thrown by 0x0886A9FC; else 0. */
 SFA_FUNC(0886A66C, throw_any_state) {
     gaddr o = ARG(0); uint32_t n = ARG(1);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = s1;
-    set_s(c, 0, n); set_s(c, 1, o);
-    *W(frame_at(c, 24)) = ra;
-    ARG(0) = o; ARG(1) = 0; f_0886A2F4(c);
+    ARG(0) = o; ARG(1) = 0; run_at(c, f_0886A2F4, 0x0886A68Cu);
     gaddr p = *W(o + 92);
     if (*B(*W(p + 296) + 5) != 0 || S8(p + 573) != 0) RETURN(0);
-    else { ARG(0) = o; ARG(1) = p; ARG(2) = n; f_0886A9FC(c); }
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
+    else { ARG(0) = o; ARG(1) = p; ARG(2) = n; run_at(c, f_0886A9FC, 0x0886A6C0u); }
 }
 
 
@@ -502,9 +496,6 @@ SFA_FUNC(0886A3FC, pick_opponent) {
    0x092E4C68, with 3 those with it from 0x092E3EA0 / 0x092E4338. */
 SFA_FUNC(0886A2F4, pick_opponent_team) {
     gaddr o = ARG(0); uint32_t mode = ARG(1);
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = ra;
     int32_t m = S8(0x08E75910u + 114);
     const gaddr g = 0x092E1228u;
     int skip = m == 0xF || (m == 7 && S8(g + 79) == 5) || m == 0x13 || (m == 0x10 && S8(g + 159) == 3);
@@ -513,13 +504,12 @@ SFA_FUNC(0886A2F4, pick_opponent_team) {
         int bit = (S8(o + 337) & 2) != 0;
         if (n > 0 && n < 3 && !bit) {
             ARG(0) = o; ARG(1) = 0x092E47D0u; ARG(2) = 0x092E4C68u; ARG(3) = mode;
-            f_0886A3FC(c);
+            run_at(c, f_0886A3FC, 0x0886A3BCu);
         } else if (n == 3 && bit) {
             ARG(0) = o; ARG(1) = 0x092E3EA0u; ARG(2) = 0x092E4338u; ARG(3) = mode;
-            f_0886A3FC(c);
+            run_at(c, f_0886A3FC, 0x0886A3F0u);
         }
     }
-    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (fighter, throw n): an air throw: in the air (+80), with +251 or the game not paused (0x092E1236), the

@@ -1905,21 +1905,16 @@ SFA_FUNC(0889641C, screen_press_or_7f) {
    leaves; then 0x08819144. */
 SFA_FUNC(088964B0, screen_leave_or_time) {
     gaddr o = ARG(0), a1 = ARG(1);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = s1; *W(frame_at(c, 24)) = ra;
-    set_s(c, 1, a1); set_s(c, 0, o);
-    f_088D7C1C(c);
+    run_at(c, f_088D7C1C, 0x088964CCu);
     const gaddr flag = 0x08E70000u + 0x6068 + 4;
     if (RESULT != 0) {
         if (*B(flag) != 0) {
-            f_088E2304(c);
-            set_s(c, 1, 0xFFFFFFFFu);
+            run_at(c, f_088E2304, 0x088964ECu);
             *B(o + 157) = 0xFF;
             screen_leave_d(c, o, 0x08896500u);
         }
     } else if (S8(o + 38) == 0) {
-        ARG(0) = o; ARG(1) = a1; f_0882B8EC(c);
+        ARG(0) = o; ARG(1) = a1; run_at(c, f_0882B8EC, 0x08896548u);
         int32_t t;
         if (RESULT != 0 && *B(flag) != 0) { *H(o + 22) = 0; t = S16(o + 22); }
         else {
@@ -1928,8 +1923,7 @@ SFA_FUNC(088964B0, screen_leave_or_time) {
         }
         if (t == 0) screen_leave_d(c, o, 0x08896594u);
     }
-    f_08819144(c);
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
+    run_at(c, f_08819144, 0x088965D0u);
 }
 
 

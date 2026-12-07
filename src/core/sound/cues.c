@@ -946,7 +946,7 @@ static void pose_then_maybe_2e04_at(Cpu *c, uint32_t s0, uint32_t n, uint32_t ma
 
 /* (fighter): +7 one up, +235 = 1, +11 = +697, 0x08863114 and 0x0886CA2C (fighter, +194); then by its
  * side +194 the pose 0xC, 0xD or 0xE and, by chance (one in four for side 0, else one in two), the call
- * 0x088D2E04 with 0xA, 0x18 or 9 (s0 kept, 0x20 frame). */
+ * 0x088D2E04 with 0xA, 0x18 or 9. */
 SFA_FUNC(089C698C, start_pose_by_side_chance) {
     gaddr o = ARG(0);
     *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
@@ -982,7 +982,7 @@ SFA_FUNC(089C698C, start_pose_by_side_chance) {
 
 /* (fighter): the step +7 handler by its state: on the ground (+192 = 0) from 0x08AB5CFC (0x08AB5D0C
  * with +193 set) with +696 cleared, in the air (+192 = 1) from 0x08AB5D1C (0x08AB5D24) with +696 = 1,
- * else from 0x08AB5D34 (0x20 frame). */
+ * else from 0x08AB5D34. */
 SFA_FUNC(089C6748, step_by_192_193_5cfc) {
     ARG(1) = *B(ARG(0) + 7);
     ARG(2) = (uint32_t)S8(ARG(0) + 192);
@@ -1075,7 +1075,7 @@ static void pose_maybe_2e04_at(Cpu *c, uint32_t s0, uint32_t n, uint32_t m, cons
 
 /* (fighter): +7 one up, +235 = 1, +11 = +697, 0x08863114 and 0x0886CA2C (fighter, +194); then by its
  * side +194 the pose 0xF, 0x10 or 0x11 and, half the time, 0x088D2E04 with 0x18, 0xA or 0x1A; side 1 with
- * bit 1 of +290 instead +7 = 2 and the pose 0x21 (s0 kept, 0x20 frame). */
+ * bit 1 of +290 instead +7 = 2 and the pose 0x21. */
 SFA_FUNC(089C6A98, start_pose_by_side_f_10_11) {
     gaddr o = ARG(0);
     *B(o + 7) = (uint8_t)(*B(o + 7) + 1);

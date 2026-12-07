@@ -882,7 +882,7 @@ static void call_1196c_from_8cf8(Cpu *c, uint32_t back) {
     run_at(c, f_0882196C, back);
 }
 
-/* (obj): the handler its step picks from `table`, called with (obj, 0x09358BE0) (0x20 frame; the
+/* (obj): the handler its step picks from `table`, called with (obj, 0x09358BE0) (the
    handler left in a2). Two copies. */
 static void step_with_8be0(Cpu *c, gaddr table, uint32_t back) {
     ARG(2) = *W((*B(ARG(0) + 4) << 2) + table);
@@ -1983,7 +1983,7 @@ void f_08821AA8(Cpu *c);
 void f_089CEFC8(Cpu *c);
 
 /* (obj, rec): its step (+4) = 2 once the rec's +2 reaches its +119; until then the handler a table
- * holds for its +5, called with (obj, rec) (0x20 frame). Three copies. */
+ * holds for its +5, called with (obj, rec). Three copies. */
 static void until_119_step_5_at(Cpu *c, uint32_t table, uint32_t back) {
     ARG(2) = *B(ARG(0) + 119);
     ARG(3) = ARG(1);

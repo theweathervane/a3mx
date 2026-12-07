@@ -273,15 +273,13 @@ void f_089F3224(Cpu *c); void f_089F339C(Cpu *c);
 
 
 /* (routine): the routine is noted to be run at the program's end: 0, or -1 when a new block of
-   32 was needed and could not be had. A 0x20 frame. */
+   32 was needed and could not be had. */
 SFA_FUNC(089F3224, lib_atexit) {
+    uint32_t slot_16;
     uint32_t routine = ARG(0);
-    uint32_t ra = return_address(c);
-    gaddr sp = frame_alloc(c, 0x20);
     ARG(3) = 0x08AE0000u;
     gaddr state = *W(REENT);
     gaddr block = *W(state + 328);
-    *W(sp + 20) = ra;
     if (block == 0) {
         block = state + 0x14C;
         *W(state + 328) = block;
@@ -289,15 +287,14 @@ SFA_FUNC(089F3224, lib_atexit) {
     ARG(1) = block;
     ARG(2) = block + 4;
     if ((int32_t)*W(block + 4) >= 32) {
-        *W(sp + 16) = routine;
-        ARG(0) = 0x88; f_089F339C(c);
+        slot_16 = routine;
+        ARG(0) = 0x88; run_at(c, f_089F339C, 0x089F3264u);
         block = RESULT;
         ARG(1) = block;
-        ARG(0) = *W(sp + 16);
+        ARG(0) = slot_16;
         ARG(3) = 0x08AE0000u;
         if (block == 0) {
             RETURN(0xFFFFFFFFu);
-            set_return_address(c, ra); frame_free(c, 0x20);
             return;
         }
         *W(block + 4) = 0;
@@ -312,7 +309,6 @@ SFA_FUNC(089F3224, lib_atexit) {
     ARG(1) = block + (n << 2);
     *W(block + (n << 2) + 8) = routine;
     RETURN(0);
-    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 

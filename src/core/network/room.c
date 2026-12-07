@@ -79,7 +79,7 @@ SFA_FUNC(088D732C, room_shown_steps) {
     ARG(0) = p; f_088D68C8(c);
 }
 
-/* (menu): the room waits for its players: 0 starts (0x168 frames, 0x088DD02C, 0x088E3ED8 with 2) and
+/* (menu): the room waits for its players: 0 starts (0x088DD02C, 0x088E3ED8 with 2) and
    goes on to 1, which with +44 set wants as many players as +54 says (else 0x088D5680 with
    0x81001003); 2 calls off a stranger's request (anyone but the partner at +28), and otherwise waits:
    with +32 clear not at all, with the partner's +144 at 4 for 0x168 frames, else until the frames run
@@ -1777,7 +1777,7 @@ static void timer_down_fade(Cpu *c, uint32_t m, uint32_t off, uint32_t ra) {
  * 120 / 1200 frames), +6 fading out meanwhile; 3 the same with 0x088E456C; 4 on once
  * 0x088E3F44 says so (+39 1); 5 picks the next screen (+0 + 1, or 9 once +37 rows reach 3 on
  * stage 4 / 5, else 3 / 5 / 7 by 0x088DD114's count) and restarts it; 100 ends it
- * (0x088D56C4). Then 0x088E5B30 and 0x088E492C. A 0x20 frame keeping s0 / s1. */
+ * (0x088D56C4). Then 0x088E5B30 and 0x088E492C. */
 SFA_FUNC(088E8954, winners_screen_steps) {
     uint32_t at;
     uint32_t m = ARG(0);
@@ -2841,7 +2841,7 @@ static void copy_names(Cpu *c, uint32_t s1, uint32_t m) {
  * meanwhile; 3 the timer, then 1200 frames; 4 the same for the second exchange (packet 3
  * with m + 0x3E, cue 7); 5 waits +6 out, then for 0x088E45F0 / 0x088E456C (7), +4 fading
  * out; 6 the timer, then 0x088E4C80; 7 the screen moves on; 100 ends it (0x088D56C4). Then
- * 0x088E5B30 and 0x088E492C. A 0x20 frame keeping s0 / s1. */
+ * 0x088E5B30 and 0x088E492C. */
 SFA_FUNC(088E84CC, link_vs_steps) {
     uint32_t s1;
     uint32_t m = ARG(0);
@@ -3173,7 +3173,7 @@ SFA_FUNC(088DDC30, object_name_show) {
 }
 
 /* (i, text): the i-th of the sixteen kept names at 0x09523C20, made from the text the first time
-   (its +15 is then i + 1). Returns its record, 0 past the sixteenth. A frame keeping s0, s1. */
+   (its +15 is then i + 1). Returns its record, 0 past the sixteenth. */
 SFA_FUNC(088DDCBC, kept_name) {
     uint32_t i = ARG(0);
     gaddr text = ARG(1);

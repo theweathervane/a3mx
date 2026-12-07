@@ -91,35 +91,25 @@ SFA_FUNC(088599EC, pair_share_252) {
    the cue 3 (0x0887C408), and for character 38 with +820 and +236 = 4 the cue 0x217. */
 SFA_FUNC(08859B44, dizzy_fall) {
     gaddr o = ARG(0), other = ARG(1);
-    uint32_t s0 = get_s(c, 0), ra = return_address(c);
-    frame_alloc(c, 0x20);
     *B(o + 628) = 0; *B(o + 629) = 0; *B(o + 639) = 0;
     *B(o + 4) = 1; *B(o + 5) = 1; *B(o + 6) = 0; *B(o + 7) = 0; *B(o + 117) = 0xD;
     int32_t kind = S8(o + 810);
-    *W(frame_at(c, 16)) = s0;
     *B(o + 698) = 1;
-    set_s(c, 0, o);
-    *W(frame_at(c, 20)) = ra;
     if (kind != 7) *B(o + 702) = 1;
     *B(o + 699) = 0; *B(o + 700) = 0;
     *B(o + 134) = *B(other + 11);
     *B(o + 119) = 0; *H(o + 38) = 0;
     ARG(2) = 3;
-    call2(c, o, (uint32_t)(int32_t)S8(o + 337), f_0887C408, 0x08859BC4u);
+    run_at2(c, o, (uint32_t)(int32_t)S8(o + 337), f_0887C408, 0x08859BC4u);
     if (S8(o + 338) == 0x26 && *W(o + 820) != 0 && S8(o + 236) == 4) {
         ARG(2) = 0x217;
-        call2(c, o, (uint32_t)(int32_t)S8(o + 337), f_0887C408, 0x08859C00u);
+        run_at2(c, o, (uint32_t)(int32_t)S8(o + 337), f_0887C408, 0x08859C00u);
     }
-    set_s(c, 0, s0); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
-/* (...): 0x0887E884 behind a frame of its own. */
+/* (...): 0x0887E884. */
 SFA_FUNC(0887E868, call_0887E884) {
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = ra;
-    call(c, f_0887E884, 0x0887E878u);
-    set_return_address(c, ra); frame_free(c, 0x20);
+    run_at(c, f_0887E884, 0x0887E878u);
 }
 
 /* (fighter): the side's numbers at a round's start: +121, +122 and +263 by line-up and place (tables
@@ -131,8 +121,6 @@ SFA_FUNC(0887E868, call_0887E884) {
 /* twox.c: 2X DRAMATIC BATTLE gives the fourth fighter its side */
 SFA_FUNC_WRAPPED(0886499C, fighter_side_numbers, twox_side_numbers) {
     gaddr o = ARG(0);
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
     int32_t side = S8(o + 337);
     uint32_t at = (uint32_t)((S16(BATTLE + B_LAYOUT) << 2) + side);
     *B(o + 121) = (uint8_t)S8(0x08A195F2u + at);
@@ -143,7 +131,6 @@ SFA_FUNC_WRAPPED(0886499C, fighter_side_numbers, twox_side_numbers) {
     int32_t half = S8(o + 308);
     *B(o + 556) = (uint8_t)S8(0x08A213CAu + (uint32_t)who);
     int32_t choice = S8(o + 386);
-    *W(frame_at(c, 16)) = ra;
     if (half != 0) *B(o + 701) = (uint8_t)(*B(o + 701) >> 1);
     int32_t change = limit_change(o);
     if (*W(o + 792) & 0x200) change -= 8;
@@ -155,8 +142,7 @@ SFA_FUNC_WRAPPED(0886499C, fighter_side_numbers, twox_side_numbers) {
     else if (choice == -1) { *W(o + 704) = 0x08A20316u; *W(o + 708) = 0x08A20E3Eu; }
     else { *W(o + 704) = 0x08A2026Eu; *W(o + 708) = 0x08A208FEu; }
     if (S8(GAME + 114) == 2 && !(S8(GAME + 53) & (1 << (side & 31))) && *B(0x0950FF69u) == 2)
-        call2(c, o, 1, f_0884A264, 0x08864B8Cu);
-    set_return_address(c, ra); frame_free(c, 0x20);
+        run_at2(c, o, 1, f_0884A264, 0x08864B8Cu);
 }
 
 /* (fighter): the handicaps of a round's start: the flags (+792), the four rates +796 to +802 (100
@@ -881,8 +867,7 @@ SFA_FUNC(0882485C, fight_frame_a) {
 
 /* (a, b): a wait of a's +16 frames: while it lasts both first fighters' +112 and +114 are held
    at 0x90, the message at 0x089FFDA0 is drawn and the fight's frame runs; when it is over a's
-   step (+4) goes on, both fighters' +1 are cleared and b's +14 set. A 0x30 frame keeping s0,
-   s1. */
+   step (+4) goes on, both fighters' +1 are cleared and b's +14 set. */
 SFA_FUNC(088BE018, fight_wait_with_message) {
     gaddr a = ARG(0), b = ARG(1);
     int32_t left = S16(a + 16) - 1;

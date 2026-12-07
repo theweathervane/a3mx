@@ -3288,7 +3288,7 @@ static void fighter_palette(Cpu *c, uint32_t pal, uint32_t slot, uint32_t n, uin
  * character data (+416's +128) by its colour index (+376) into slots from its own (+13) + 3: the
  * usual pair at +0x300; character 20 a 0x60-byte set at +0x480 (slot +337 + 0x1B) and +0x4A0;
  * 23 the pair at +0x2E0, 28 at +0x4A0, and 41 four single palettes at +0x600 / +0x780 (slots + 4..7)
- * (by the table at 0x089FEE48; s0..s2 and ra kept at +32, 0x30 frame). */
+ * (by the table at 0x089FEE48). */
 SFA_FUNC(08870550, fighter_palettes) {
     uint32_t s2;
     uint32_t s1;
@@ -3924,7 +3924,7 @@ typedef struct {
 } Check;
 
 /* (fighter): the steps in order; a start that returns nonzero ends them. The last start's answer
-   is not looked at. A 0x20 frame keeping s0. */
+   is not looked at. */
 static void run_checks(Cpu *c, const Check *t, int n) {
     gaddr o = ARG(0);
     for (int i = 0; i < n; i++) {

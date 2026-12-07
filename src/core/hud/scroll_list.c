@@ -224,14 +224,9 @@ void f_0882B8EC(Cpu *c);
    press, +5 on, +18 = 4 and its three entries from +32 (16 bytes each) step: +11 doubled, +10 flipped. */
 SFA_FUNC(08885F2C, screen_blink) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; set_s(c, 0, o);
-    *W(frame_at(c, 20)) = s1; set_s(c, 1, 2);
-    *W(frame_at(c, 24)) = ra;
-    ARG(0) = 0x08E75910u; ARG(1) = 0x092E1228u; f_0882B8EC(c);
+    ARG(0) = 0x08E75910u; ARG(1) = 0x092E1228u; run_at(c, f_0882B8EC, 0x08885F58u);
     int skip = RESULT != 0 && (*B(o + 10) == 0 || *B(0x08E70000u + 0x6068 + 4) != 0);
-    if (skip) { ARG(0) = o; f_08886590(c); }
+    if (skip) run_at1(c, o, f_08886590, 0x08885FD4u);
     else {
         *B(o + 5) = (uint8_t)(*B(o + 5) + 1);
         *B(o + 0x12) = 4;
@@ -244,7 +239,5 @@ SFA_FUNC(08885F2C, screen_blink) {
             p += 0x10;
             if (old == 0) break;
         }
-        set_s(c, 1, 0xFFFFFFFFu); set_s(c, 0, p);
     }
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
 }

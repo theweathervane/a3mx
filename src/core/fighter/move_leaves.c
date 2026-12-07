@@ -238,8 +238,7 @@ SFA_FUNC(08936414, meter_anim_by_strength) {
 }
 
 /* (to, from, n): to's +1 = n, and n + 1 entries of four byte columns copied (from +3, +6, +9, +12 to
-   +2, +5, +8, +11), then 0x088D605C with the same arguments (behind a frame that keeps the return
-   address, as its callee needs). */
+   +2, +5, +8, +11), then 0x088D605C with the same arguments. */
 SFA_FUNC(088D61F8, columns_copy) {
     gaddr to = ARG(0), from = ARG(1); uint32_t n = ARG(2);
     *B(to + 1) = (uint8_t)n;
@@ -251,10 +250,8 @@ SFA_FUNC(088D61F8, columns_copy) {
         *B(to + i + 11) = (uint8_t)S8(from + i + 12);
         i++;
     } while (!(n < i));
-    uint32_t back = return_address(c);
     ARG(3) = i;
-    f_088D605C(c);
-    set_return_address(c, back);
+    run_at(c, f_088D605C, 0x088D624Cu);
 }
 
 /* (fighter): +193 and +194 cleared; unless all three punches are down (+760 | +762), +193 goes up
@@ -2343,7 +2340,7 @@ SFA_FUNC(0892EA00, count_82_mark_or_count_7_c408) {
 void f_0886DDCC(Cpu *c);
 
 /* (fighter): the handler for its step (+7) from 0x08AAA22C when its +192 is 2, else from 0x08AAA214
- * (its +193 set) or 0x08AAA204, called with it; then 0x0886DDCC (s0 kept, 0x20 frame). */
+ * (its +193 set) or 0x08AAA204, called with it; then 0x0886DDCC. */
 SFA_FUNC(089BD63C, handler_by_7_192_193_ddcc) {
     uint32_t s0;
     s0 = ARG(0);
@@ -4865,14 +4862,8 @@ void f_0886AE58(Cpu *c);
    a1). */
 SFA_FUNC(0886B100, throw_allowed_2) {
     gaddr o = ARG(0), x = ARG(1);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = s1;
-    set_s(c, 0, x); set_s(c, 1, o);
-    *W(frame_at(c, 24)) = ra;
-    ARG(0) = o; ARG(1) = 2; f_0886A2F4(c);
-    ARG(0) = o; ARG(1) = *W(o + 92); ARG(2) = x; f_0886AE58(c);
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
+    ARG(0) = o; ARG(1) = 2; run_at(c, f_0886A2F4, 0x0886B120u);
+    ARG(0) = o; ARG(1) = *W(o + 92); ARG(2) = x; run_at(c, f_0886AE58, 0x0886B130u);
 }
 
 
@@ -5115,15 +5106,10 @@ SFA_FUNC(08934D48, move_inputs_34d48) {
         { f_0886A2D8, NONE, NONE, 0x08934F50u, f_08935768, NONE, 0x08934F60u },
     };
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = ra;
-    set_s(c, 0, o);
     if (!run_until_zero(c, o, first, 10)) {
         int ended = S8(o + 386) < 0 ? 0 : run_until_zero(c, o, others, 2);
         if (!ended) run_until_zero(c, o, last, 2);
     }
-    set_s(c, 0, s0); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 

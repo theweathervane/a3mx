@@ -1351,7 +1351,7 @@ void f_08877258(Cpu *c);
 /* (fighter, +92 the holder): r2 1 when the hold (+240) is over: at once while the round is stopping
  * (+13 of 0x092E1228); otherwise the holder struggles (a CPU by 0x08877258 (0x08A22920), a player by
  * its +760 keys: direction keys 3 off, buttons (0x3F0) 1 more, each marking +670 8 / +669 / +605 2) and
- * the hold counts one down, over below 0 (s0, s1 and ra kept at +16). */
+ * the hold counts one down, over below 0. */
 SFA_FUNC(0886B954, hold_struggle) {
     uint32_t s1;
     uint32_t s0;

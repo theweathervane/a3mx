@@ -286,8 +286,7 @@ static int wait20_or_step(Cpu *c, uint32_t s0) {
 /* (mode, round): for a round with a fighter (+155, or mode 7 with +79) the fighter (+112) and its rival
  * (0x092E3EA0 / 0x092E4338 by +337): unless the mode's +59 bit 1, each counter (+112 / +114 to the +420
  * end) one on (the rival's for +79 4 or 5); then 0x0882B8EC or the +20 wait steps the mode on (+8), and
- * a step puts the counters back to +420 (the rival's for +79 4 / 5); without a fighter only the step
- * (s0..s3 and ra kept at +16, 0x30 frame). */
+ * a step puts the counters back to +420 (the rival's for +79 4 / 5); without a fighter only the step. */
 SFA_FUNC(08826B80, round_counters_step) {
     gaddr s3;
     gaddr s2;
@@ -557,17 +556,12 @@ void f_0882B8EC(Cpu *c);
    a menu press takes the item to step 5. */
 SFA_FUNC(08826D6C, item_skip) {
     gaddr o = ARG(0), it = ARG(1);
-    uint32_t s0 = get_s(c, 0), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = ra;
-    set_s(c, 0, it);
     if (S8(it + 44) == 7) {
         *H(o + 6) = (uint16_t)(*H(o + 6) + 1);
         *H(o + 22) = 0; *H(o + 20) = 0; *H(o + 18) = 0; *H(o + 10) = 0; *H(o + 8) = 0;
     } else {
-        f_0882B8EC(c);
+        run_at(c, f_0882B8EC, 0x08826D90u);
         if (RESULT != 0 && S8(it + 44) < 5) *B(it + 44) = 5;
     }
-    set_s(c, 0, s0); set_return_address(c, ra); frame_free(c, 0x20);
 }
 

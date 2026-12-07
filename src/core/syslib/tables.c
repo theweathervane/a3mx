@@ -294,24 +294,18 @@ void f_089E1DB4(Cpu *c); void f_089E9BFC(Cpu *c); void f_089EDF0C(Cpu *c); void 
    answer at +24. Returns 0. */
 SFA_FUNC(089E1DB4, record_sequence_load) {
     int32_t bank = (int8_t)ARG(1), n = (int8_t)ARG(2);
-    uint32_t s0 = get_s(c, 0), ra = return_address(c);
-    frame_alloc(c, 0x20);
     int64_t m = (int64_t)bank * 0xA414;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
     gaddr first = 0x08D52380u + c->lo;
     gaddr rec = first + (uint32_t)n * 0x148;
-    *W(frame_at(c, 16)) = s0;
-    set_s(c, 0, rec);
     uint32_t data = *W(rec + 20);
-    *W(frame_at(c, 20)) = ra;
     ARG(4) = data;
     if (data != 0) {
         ARG(0) = rec + 0x1C; ARG(1) = data; ARG(2) = *W(first + 8);
-        f_089EDAC0(c);
+        run_at(c, f_089EDAC0, 0x089E1E28u);
         *W(rec + 24) = RESULT;
     }
     RETURN(0);
-    set_s(c, 0, s0); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 
@@ -346,7 +340,7 @@ void f_089E23E8(Cpu *c); void f_089F94CC(Cpu *c); void f_089F9CB8(Cpu *c); void 
 
 /* (voice, bend): the voice among the sixteen at 0x08AD3AF8 (0x14 bytes each) has its pitch
    factor (+12) set from a bend: 2 to the power (bend + 49152) / 4096, as a whole number.
-   Another address does nothing. A 0x20 frame keeping s0. */
+   Another address does nothing. */
 SFA_FUNC(089E23E8, voice_bend_factor_set) {
     uint32_t s0;
     gaddr voice = ARG(0);

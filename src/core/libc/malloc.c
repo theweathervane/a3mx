@@ -505,15 +505,11 @@ void f_089F3224(Cpu *c); void f_089F339C(Cpu *c);
 
 
 
-/* (n): n bytes of memory, from the library's state. A 0x20 frame. */
+/* (n): n bytes of memory, from the library's state. */
 SFA_FUNC(089F339C, lib_malloc) {
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
     ARG(1) = ARG(0);
-    *W(frame_at(c, 16)) = ra;
     ARG(0) = *W(REENT);
-    f_089F6CDC(c);
-    set_return_address(c, ra); frame_free(c, 0x20);
+    run_at(c, f_089F6CDC, 0x089F33B4u);
 }
 
 

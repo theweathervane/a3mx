@@ -758,7 +758,7 @@ static void up_53_20_by_75_at(Cpu *c, uint32_t b) {
 }
 
 /* (obj): when its kind (+139) is its owner's (+88), the routine for its step (+4) from the table; else
- * 0x088D3C88 (0x20 frame). Three copies. */
+ * 0x088D3C88. Three copies. */
 static void steps_if_owner_kind(Cpu *c, uint32_t table, uint32_t b_steps, uint32_t b_else) {
     ARG(1) = *W(ARG(0) + 88);
     ARG(2) = (uint32_t)S8(ARG(0) + 139);
@@ -1467,7 +1467,7 @@ void f_088D3EC0(Cpu *c);
 void f_089CA064(Cpu *c);
 
 /* (obj): shown (+1) as its owner (+88) is; unless the byte at 0x092E124D or 0x092E1276 is set, the
- * handler a table holds for its +7, called; then 0x08821424 (0x20 frame). Two copies. */
+ * handler a table holds for its +7, called; then 0x08821424. Two copies. */
 static void shown_as_owner_step_7_at(Cpu *c, uint32_t table, uint32_t b1, uint32_t b2) {
     uint32_t s0;
     s0 = ARG(0);
@@ -5548,19 +5548,13 @@ SFA_FUNC(0894496C, grab_50) {
    the throw 0x0894496C. */
 SFA_FUNC(089448FC, grab_50_start) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; set_s(c, 0, o);
     int32_t s = S8(o + 194);
-    *W(frame_at(c, 20)) = s1; set_s(c, 1, 1);
     *B(o + 262) = 1; *B(o + 7) = 1;
-    *W(frame_at(c, 24)) = ra;
-    ARG(0) = o; ARG(1) = (uint32_t)(s + 0x21) & 0xFFFF; f_088616EC(c);
-    ARG(0) = o; ARG(1) = 5; f_0886CA2C(c);
-    ARG(0) = o; f_08837098(c);
+    ARG(0) = o; ARG(1) = (uint32_t)(s + 0x21) & 0xFFFF; run_at(c, f_088616EC, 0x08944930u);
+    ARG(0) = o; ARG(1) = 5; run_at(c, f_0886CA2C, 0x0894493Cu);
+    ARG(0) = o; run_at(c, f_08837098, 0x08944944u);
     if (S8(o + 80) != 0) *B(o + 502) = 1;
-    ARG(0) = o; f_0894496C(c);
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
+    ARG(0) = o; run_at(c, f_0894496C, 0x08944958u);
 }
 
 /* (fighter): throw 0x3E + strength (0x4A + with a choice, +3 with +543): caught step 2, the meter by 0x14,
@@ -5584,17 +5578,12 @@ SFA_FUNC(08944480, grab_3e) {
    the air, then the throw 0x08944480. */
 SFA_FUNC(08944410, grab_3e_start) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = s1; set_s(c, 0, o); set_s(c, 1, 1);
     *B(o + 262) = 1; *B(o + 7) = 1; *B(o + 640) = 0;
-    *W(frame_at(c, 24)) = ra;
-    ARG(0) = o; ARG(1) = 5; f_0886CA2C(c);
-    ARG(0) = o; f_08837098(c);
-    ARG(0) = o; ARG(1) = (uint32_t)(S8(o + 194) + 0x28) & 0xFFFF; f_088616EC(c);
+    ARG(0) = o; ARG(1) = 5; run_at(c, f_0886CA2C, 0x0894443Cu);
+    ARG(0) = o; run_at(c, f_08837098, 0x08944444u);
+    ARG(0) = o; ARG(1) = (uint32_t)(S8(o + 194) + 0x28) & 0xFFFF; run_at(c, f_088616EC, 0x08944458u);
     if (S8(o + 80) != 0) *B(o + 502) = 1;
-    ARG(0) = o; f_08944480(c);
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
+    ARG(0) = o; run_at(c, f_08944480, 0x0894446Cu);
 }
 
 /* (fighter): ticked until its animation ends; then the throw by strength from 0x08A9E7D8: caught +7 on,
@@ -5656,16 +5645,10 @@ void f_08935F04(Cpu *c);
 void f_089376A8(Cpu *c);
 
 /* (fighter): the part's stick read into +78 until the part's +32 is set; at +77 = 1 +7 on, +77 cleared,
-   +73 = 1 and a jump straight up by strength from 0x08A707C8 (rise, brake 12 further on); ticked. A frame
-   keeping s0, s1. */
+   +73 = 1 and a jump straight up by strength from 0x08A707C8 (rise, brake 12 further on); ticked. */
 SFA_FUNC(08935B08, part_jump_07c8) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 20)) = s1; set_s(c, 1, 1);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 24)) = ra;
-    set_s(c, 0, o);
-    if (S8(o + 0x3A0 + 32) == 0) { ARG(0) = o; f_08935F04(c); }
+    if (S8(o + 0x3A0 + 32) == 0) run_at1(c, o, f_08935F04, 0x08935B34u);
     if (S8(o + 77) == 1) {
         *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
         *B(o + 77) = 0; *B(o + 73) = 1;
@@ -5673,30 +5656,22 @@ SFA_FUNC(08935B08, part_jump_07c8) {
         gaddr t = 0x08A707C8u + ((uint32_t)S8(o + 194) << 2);
         *W(o + 100) = *W(t); *W(o + 108) = *W(t + 12);
     }
-    ARG(0) = o; f_08861848(c);
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
+    ARG(0) = o; run_at(c, f_08861848, 0x08935B88u);
 }
 
 /* (fighter): the part's stick until its +32 is set, 0x089376A8; landed 0x08935E6C; within 0x18 above
-   the ground with the part's +32 +7 on and move strength + 0xF; otherwise ticked. A frame keeping s0,
-   s1 (the part). */
+   the ground with the part's +32 +7 on and move strength + 0xF; otherwise ticked. */
 SFA_FUNC(08935B9C, part_land_e6c) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 20)) = s1;
-    gaddr q = o + 0x3A0; set_s(c, 1, q);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 24)) = ra;
-    set_s(c, 0, o);
-    if (S8(q + 32) == 0) { ARG(0) = o; f_08935F04(c); }
-    ARG(0) = o; f_089376A8(c);
+    gaddr q = o + 0x3A0;
+    if (S8(q + 32) == 0) run_at1(c, o, f_08935F04, 0x08935BC4u);
+    ARG(0) = o; run_at(c, f_089376A8, 0x08935BCCu);
     int32_t a = S16(o + 132), b = S16(o + 22);
-    if (!(a < b)) { ARG(0) = o; f_08935E6C(c); }
+    if (!(a < b)) run_at1(c, o, f_08935E6C, 0x08935BE8u);
     else if ((int32_t)((uint32_t)(a + 0x18) & 0xFFFF) < (int32_t)((uint32_t)b & 0xFFFF) && S8(q + 32) != 0) {
         *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
-        ARG(0) = o; ARG(1) = (uint32_t)(S8(o + 194) + 0xF) & 0xFFFF; f_088616EC(c);
-    } else { ARG(0) = o; f_08861848(c); }
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
+        ARG(0) = o; ARG(1) = (uint32_t)(S8(o + 194) + 0xF) & 0xFFFF; run_at(c, f_088616EC, 0x08935C48u);
+    } else run_at1(c, o, f_08861848, 0x08935C24u);
 }
 
 

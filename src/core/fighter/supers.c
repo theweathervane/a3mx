@@ -416,13 +416,9 @@ SFA_FUNC(0896C6C4, super_5_button) {
    give 0x0886D2EC (+193 cleared), else 0x0886D3E0 (+193 = 1). The result is the start's. */
 SFA_FUNC(08914E84, super_3_buttons) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = ra;
-    set_s(c, 0, o);
-    if (S8(o + 386) != 0) { RETURN(0); goto out; }
-    ARG(0) = o; call(c, f_0886C6EC, 0x08914EA4u);
-    if (RESULT == 0) { RETURN(0); goto out; }
+    if (S8(o + 386) != 0) { RETURN(0); return; }
+    ARG(0) = o; run_at(c, f_0886C6EC, 0x08914EA4u);
+    if (RESULT == 0) { RETURN(0); return; }
     *B(o + 4) = 1; *B(o + 5) = 0; *B(o + 6) = 8; *B(o + 7) = 0;
     *B(o + 236) = 3; *B(o + 235) = 1; *B(o + 11) = *B(o + 697);
     for (int i = 196; i < 200; i++) *B(o + i) = 0;
@@ -430,13 +426,11 @@ SFA_FUNC(08914E84, super_3_buttons) {
         int32_t h = (int16_t)(*H(o + 760) | *H(o + 762));
         ARG(0) = o;
         if (S8(o + 564) == 0) {
-            if (h & 0x70) { *B(o + 193) = 0; call(c, f_0886D2EC, 0x08914F48u); }
-            else { *B(o + 193) = 1; call(c, f_0886D3E0, 0x08914F38u); }
-        } else if ((h & 0x220) == 0x220) { *B(o + 193) = 0; call(c, f_0886D2EC, 0x08914F68u); }
-        else { *B(o + 193) = 1; call(c, f_0886D3E0, 0x08914F78u); }
+            if (h & 0x70) { *B(o + 193) = 0; run_at(c, f_0886D2EC, 0x08914F48u); }
+            else { *B(o + 193) = 1; run_at(c, f_0886D3E0, 0x08914F38u); }
+        } else if ((h & 0x220) == 0x220) { *B(o + 193) = 0; run_at(c, f_0886D2EC, 0x08914F68u); }
+        else { *B(o + 193) = 1; run_at(c, f_0886D3E0, 0x08914F78u); }
     }
-out:
-    set_s(c, 0, s0); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (fighter): not with choice 1. Locked choices (below zero) at 144 or more away with the gauge take super

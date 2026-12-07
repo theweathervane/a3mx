@@ -86,7 +86,7 @@ SFA_FUNC(08827910, game_to_step3) {
 /* (a): the game goes to its step 1 with its counters cleared. In kind 1 (a's +114) its +41
    and +53 become 3 and the two first fighters' +424 are cleared and their routine at
    0x08822AEC run; in kinds 0xD and 0x13 the same is done for all four with +41 taken from
-   +53. A 0x20 frame keeping s0, s1. */
+   +53. */
 SFA_FUNC(08827720, game_to_step1) {
     gaddr a = ARG(0);
     call0(c, f_08821F9C, 0x08827738u);

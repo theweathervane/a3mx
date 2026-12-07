@@ -954,15 +954,9 @@ SFA_FUNC(0882B894, pressed_8000) { pressed_mask(c, 0x8000, 0x0882B8B8u, 0x0882B8
    without any. */
 SFA_FUNC(0882B944, menu_pressed_any) {
     gaddr g = ARG(0); uint32_t a1 = ARG(1);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; set_s(c, 0, a1);
-    *W(frame_at(c, 20)) = s1; *W(frame_at(c, 24)) = ra;
-    set_s(c, 1, g);
-    f_088D5E44(c);
+    run_at(c, f_088D5E44, 0x0882B960u);
     if (RESULT != 0) RETURN(0);
-    else if (S8(g + 57) == 0) { ARG(0) = g; ARG(1) = a1; f_0882B9BC(c); }
-    else { ARG(0) = g; ARG(1) = a1; f_0882B8EC(c); }
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
+    else if (S8(g + 57) == 0) run_at2(c, g, a1, f_0882B9BC, 0x0882B9A8u);
+    else run_at2(c, g, a1, f_0882B8EC, 0x0882B980u);
 }
 

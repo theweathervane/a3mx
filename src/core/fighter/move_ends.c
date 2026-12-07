@@ -2023,7 +2023,7 @@ void f_0886A6D4(Cpu *c);
 /* (fighter): until bit 7 of +75 is set 0x08861848; then with 0x0886A6D4 (fighter, 0x34, or 0x35 with
  * +193 set) failing +7 = 3 and the move 0x2E; else +7 one up, it faces away from the 0x08821330 object
  * when beyond its x + 0xC0 (with +373 set) or by bits 0..1 of +362 (bit 1 clear faces right), and the
- * move 0x1A (0x1B with +193 set) (s0 kept, 0x20 frame). */
+ * move 0x1A (0x1B with +193 set). */
 SFA_FUNC(089B6FE0, special_34_35_face_1a_1b) {
     uint32_t s0;
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
@@ -3410,7 +3410,7 @@ typedef struct {
 } Check;
 
 /* (fighter): the steps in order; a start that returns nonzero ends them. The last start's answer
-   is not looked at. A 0x20 frame keeping s0. */
+   is not looked at. */
 static void run_checks(Cpu *c, const Check *t, int n) {
     gaddr o = ARG(0);
     for (int i = 0; i < n; i++) {

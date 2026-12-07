@@ -198,7 +198,7 @@ SFA_FUNC(088CE5F0, count_bits_c) { count_bits(c); }
 
 
 /* (obj): the routine for its step (+4) from the table, then its +1 cleared when the byte at 0x09525881
- * is set (0x20 frame). Two copies. */
+ * is set. Two copies. */
 static void steps_then_clear_1_by_5881(Cpu *c, uint32_t table, uint32_t back) {
     uint32_t s0;
     s0 = ARG(0);

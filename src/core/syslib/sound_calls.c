@@ -272,12 +272,8 @@ SFA_FUNC(089E63C8, music_change) {
 /* (n): the music for the game's number n: the track it stands for, then the change. A 0x20
    frame. */
 SFA_FUNC(0887C6E4, music_play_by_number) {
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = ra;
-    ARG(0) &= 0xFFFF; f_0887C724(c);
-    ARG(0) = RESULT & 0xFF; f_089E63C8(c);
-    set_return_address(c, ra); frame_free(c, 0x20);
+    ARG(0) &= 0xFFFF; run_at(c, f_0887C724, 0x0887C6F4u);
+    ARG(0) = RESULT & 0xFF; run_at(c, f_089E63C8, 0x0887C6FCu);
 }
 
 /* (track): the track is read ahead while something else plays: for the one playing, +165 just
@@ -438,7 +434,7 @@ SFA_FUNC(089E6628, sound_start) {
 
 /* The thread that reads a music file ahead of time: the file named at the sound's start is read
    to the stream's buffer (+128, of +132 bytes), and +165 becomes 2 when it is there, else 0;
-   then the thread ends. A 0x20 frame. */
+   then the thread ends. */
 SFA_FUNC(089E5FB8, music_preload_thread) {
     uint32_t slot_16;
     f_089E5F04(c);
@@ -524,19 +520,15 @@ void f_0880986C(Cpu *c); void f_089E6288(Cpu *c); void f_089F8E84(Cpu *c);
 
 
 /* The game's sound is started: its two routines of its own (the first with 0), then the sound
-   system; the settings' +71 is set. Returns 0. A 0x20 frame. */
+   system; the settings' +71 is set. Returns 0. */
 SFA_FUNC(0880986C, game_sound_start) {
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = ra;
-    ARG(0) = 0; f_0880A0B4(c);
-    f_0880A028(c);
-    f_089E6628(c);
+    ARG(0) = 0; run_at(c, f_0880A0B4, 0x0880987Cu);
+    run_at(c, f_0880A028, 0x08809884u);
+    run_at(c, f_089E6628, 0x0880988Cu);
     ARG(0) = 1;
     ARG(1) = 0x08A058A0u;
     *B(0x08A058A0u + 71) = 1;
     RETURN(0);
-    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* The music stream's thread: the stream (kept in the 0x30 frame at +16) is opened and, when that

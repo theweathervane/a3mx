@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.300.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 89.35% of the code the game runs is plain C (12,469 / 13,955, from 89.00%); never reached 265 / 926 as before.
+- 49 routines that kept their own return address by hand (`uint32_t ra = return_address(c); frame_alloc(...); *W(frame_at(c, 16)) = ra; ... f_X(c); ... set_return_address(c, ra); frame_free(...)`) lose the copied PSP frame: each call the PSP code makes with jal is run_at() with the return address the original sets there (read from the original's generated code), the calls the original makes as tail jumps stay plain calls, and s-registers the frame kept become C locals (fifth pass conv11.py, with conv10's checks: no callee touches its caller's frame, reads an s-register the routine sets, or may leave a kept one changed). pick_opponent_team, throw_any_state, the fighters' hold_* steps, lib_malloc, save_dialog_poll and others.
+- Routines whose comment says they wait and keep their frame and the caller's return address (network link / lobby / room steps, the sound thread calls, the boot's disc and archive loading) are left as they are.
+- Comments that still described a PSP frame the C no longer keeps are updated: 109 from earlier rounds (framecomments.py: "0x20 frame", "s0, s1 kept") and five of tonight's ("A frame keeping s0..s2", "behind a frame of its own").
+- Checked: no new routine that reads a caller's s-register (audit); the snapshot test of the 155 routines this touches: 153 pass, columns_copy and hold_toss_4a fail the same way on 0.299.4; hold_wall_50 / hold_wall_50b passed but returned other v0 / v1 values in about 30 of 50 cases (none on 0.299.4: a callee reads its stack as the frame left it), so they are as before; parity 38/38.
+
 ## 0.299.4
 ### For players
 - **A scripted run says so in its title bar.** When the game is started with `--frames N` (tests and benchmarks, such as the AMD hand test), the window is titled "A3MX - scripted run (--frames N)". Those runs show the boot's original NOW LOADING... instead of the save-icon notice, on purpose (the notice is left out of scripted runs so they don't change), and without the title that looked like a regression. Normal starts are unchanged.

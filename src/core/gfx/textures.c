@@ -429,7 +429,7 @@ SFA_FUNC(089E4A08, fits_16_bits) {
 
 /* (place): the next character of the UTF-8 text the place points at, and the place moved past
    it. A byte that cannot start a character gives the word at 0x08AD7CE4; a character past
-   sixteen bits gives 0xFF1F. A frame keeping s0, s1. */
+   sixteen bits gives 0xFF1F. */
 SFA_FUNC(089E4A18, utf8_next) {
     uint32_t s1;
     gaddr place = ARG(0);

@@ -1132,8 +1132,7 @@ void f_0883C880(Cpu *c);
 void f_089E0B64(Cpu *c);
 
 /* (s, round): the game-over prompt: 0x08817834 (1, 0), the 0x092E88A0 +123 flag cleared, the
- * prompt screen 0x0883C730 (2), the continue prompt, and the scene's +4 on. A 0x20 frame
- * keeping s0 / s1. */
+ * prompt screen 0x0883C730 (2), the continue prompt, and the scene's +4 on. */
 SFA_FUNC(088CC270, game_over_prompt) {
     uint32_t s = ARG(0), round = ARG(1);
     ARG(0) = 1; ARG(1) = 0; run_at(c, f_08817834, 0x088CC294u);

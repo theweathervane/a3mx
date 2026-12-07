@@ -2650,7 +2650,7 @@ void f_08821368(Cpu *c);
 void f_0886163C(Cpu *c);
 void f_08861848(Cpu *c);
 
-/* A CPU fighter's intro (+6 the step; s0 and ra kept at +16, 0x20 frame): 0 faces +697 (action 0);
+/* A CPU fighter's intro (+6 the step): 0 faces +697 (action 0);
  * 1 waits for the round (+36 / +28 of 0x092E1228); 2 picks its move (+692 - 1, or rolled with 0x3F ->
  * 4, through pick; a +386 side keeps it under 3, else 5) into +0x334 and its action from act; 3 runs the
  * move's function of fn; 4 counts +82 down and then sets its side's bit in +11 of 0x092E1228; the
@@ -4033,7 +4033,7 @@ void f_08881FB8(Cpu *c);
 void f_08912FBC(Cpu *c);
 void f_08913018(Cpu *c);
 
-/* Two calls on the same object, kept in s0 (saved at +16 of a 0x20 frame, the return address at +20). */
+/* Two calls on the same object, kept in s0 (the return address at +20). */
 static void both(Cpu *c, uint32_t back, void (*first)(Cpu *), void (*second)(Cpu *)) {
     gaddr o = ARG(0);
     run_at(c, first, back);

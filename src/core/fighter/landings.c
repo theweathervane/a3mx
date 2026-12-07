@@ -536,7 +536,7 @@ static void count_196_mark_73(Cpu *c) {
 }
 
 /* (fighter): the handler its +196 (signed) picks from `table`, called with (fighter, its +600)
-   (0x20 frame; a2 the +600, a3 the handler). Two copies. */
+   (a2 the +600, a3 the handler). Two copies. */
 static void step_196_with_600(Cpu *c, gaddr table, uint32_t back) {
     ARG(2) = *W(ARG(0) + 600);
     ARG(3) = *W(((uint32_t)S8(ARG(0) + 196) << 2) + table);
@@ -2164,8 +2164,7 @@ void f_0887D144(Cpu *c);
 void f_0887FD2C(Cpu *c);
 
 /* (fighter): the handler a table holds for its +7, called; then +824 cleared when it
- * is set, the fighter is falling (+100 below zero) and y (+22) is less than 16 above its floor (+132)
- * (0x20 frame). Two copies. */
+ * is set, the fighter is falling (+100 below zero) and y (+22) is less than 16 above its floor (+132). Two copies. */
 static void step_7_then_clear_824_at(Cpu *c, uint32_t table, uint32_t back) {
     uint32_t s0;
     s0 = ARG(0);
@@ -2679,8 +2678,7 @@ void f_0886CA2C(Cpu *c);
 void f_0887FD2C(Cpu *c);
 
 /* (fighter): the handler a table holds for its +7, called; then, while its +197 is clear, the one a
- * second table holds for its +196, called with (fighter, its +600 as it was) (s0, s1 kept, 0x20
- * frame). Two copies. */
+ * second table holds for its +196, called with (fighter, its +600 as it was). Two copies. */
 static void step_7_then_196_by_197_at(Cpu *c, uint32_t t7, uint32_t t196, uint32_t b1, uint32_t b2) {
     uint32_t s0, s1;
     s0 = ARG(0);
@@ -4384,7 +4382,7 @@ SFA_FUNC(089924AC, start_turn_5b_c) {
 
 /* (fighter, kind): a +76 of 1 (cleared, +656 0x28) throws three 0x3D shards (kinds 0, kind and kind + 1:
  * +73 0xF / 0x19 / 0x19, speeds (-0x78, 0x5E) / (-0x80, 0xE0) twice), a +76 of 2 (cleared) one of kind 5
- * (+73 0x10, (-0x10, 0x60)) (s0..s3 and ra kept at +16, 0x30 frame). */
+ * (+73 0x10, (-0x10, 0x60)). */
 SFA_FUNC(08947458, throw_shards_3d) {
     gaddr s3;
     gaddr s2;
@@ -6160,7 +6158,7 @@ void f_08960130(Cpu *c);
  * (0x0895FBA8); positive starts the bounce (+591 -1, +836 0xFF, +840 2, +123 0, the owner's +127
  * from the height over the floor / 16 + 16) and counts +83 down, ending at -1 by 0x0895FC34.
  * Without +836 the +828 timer runs and at 0 turns +78 one step toward 0x089600F4's pick (then
- * 0x08960130). Then x / y move by +96 / +100 and 0x0895FCC4 runs. A 0x20 frame keeping s0 / s1. */
+ * 0x08960130). Then x / y move by +96 / +100 and 0x0895FCC4 runs. */
 SFA_FUNC(0895F644, thrown_by_owner) {
     uint32_t s1;
     uint32_t x = ARG(0);
@@ -6273,32 +6271,27 @@ SFA_FUNC(089463A4, hold_6b) {
 /* (fighter): ticked, 0x0886E3CC (7, 4) on +76; without +77 0x08937744 and, once the opponent's +22 is
    below its +132, 0x0886E3CC (8, 8) on it, +7 on, the result's +35 = 0x18, +196 cleared, the opponent
    set down (+20 / +16 cleared, +22 = +132, +698 = 1), 0x0887DD30 (0x43), the throw lands (0x43) and the
-   part at +0x3A4 gets +5 on and +78 = 0x57. A frame keeping s0, s1. */
+   part at +0x3A4 gets +5 on and +78 = 0x57. */
 SFA_FUNC(089375B8, hold_43_drop) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = s1; *W(frame_at(c, 24)) = ra;
-    set_s(c, 0, o);
-    ARG(0) = o; f_08861848(c);
-    if (S8(o + 76) != 0) { ARG(0) = o; ARG(1) = 7; ARG(2) = 4; f_0886E3CC(c); }
+    ARG(0) = o; run_at(c, f_08861848, 0x089375D0u);
+    if (S8(o + 76) != 0) { ARG(0) = o; ARG(1) = 7; ARG(2) = 4; run_at(c, f_0886E3CC, 0x089375E8u); }
     if (S8(o + 77) == 0) {
-        ARG(0) = o; f_08937744(c);
-        gaddr p = *W(o + 92); set_s(c, 1, p);
+        ARG(0) = o; run_at(c, f_08937744, 0x089375FCu);
+        gaddr p = *W(o + 92);
         if (S16(p + 22) < S16(p + 132)) {
-            ARG(0) = p; ARG(1) = 8; ARG(2) = 8; f_0886E3CC(c);
+            ARG(0) = p; ARG(1) = 8; ARG(2) = 8; run_at(c, f_0886E3CC, 0x08937620u);
             *B(o + 7) = (uint8_t)(*B(o + 7) + 1);
             *B(HIT_RES + 35) = 0x18;
             *B(o + 196) = 0;
             int16_t y = S16(p + 132);
             *H(p + 20) = 0; *H(p + 22) = (uint16_t)y; *H(p + 16) = 0; *B(p + 698) = 1;
-            ARG(0) = o; ARG(1) = 0x43; f_0887DD30(c);
-            ARG(0) = o; ARG(1) = 0x43; f_0886B144(c);
-            gaddr q = *W(o + 0x3A0 + 4); set_s(c, 0, q);
+            ARG(0) = o; ARG(1) = 0x43; run_at(c, f_0887DD30, 0x08937664u);
+            ARG(0) = o; ARG(1) = 0x43; run_at(c, f_0886B144, 0x08937670u);
+            gaddr q = *W(o + 0x3A0 + 4);
             if (q != 0) { *B(q + 5) = (uint8_t)(*B(q + 5) + 1); *B(q + 78) = 0x57; }
         }
     }
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 

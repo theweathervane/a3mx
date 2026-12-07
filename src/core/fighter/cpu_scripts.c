@@ -1406,7 +1406,7 @@ void f_0887A10C(Cpu *c);
 
 /* (fighter, arg): 0x0887A10C (fighter, arg) when its opponent's (+92) +536 is set and its held one
  * (+228) has a byte of 3 or more for its +2 and +346 at 0x08A22198 (16 per row); otherwise 0x08879C8C
- * (fighter, arg) (0x20 frame). */
+ * (fighter, arg). */
 SFA_FUNC(088795E8, by_held_2198_a10c_or_9c8c) {
     ARG(2) = *W(ARG(0) + 92);
     ARG(3) = ARG(1);
@@ -1449,7 +1449,7 @@ void f_0887A10C(Cpu *c);
 
 /* (fighter, arg): 0x0887A10C (fighter, arg) unless its opponent's (+92) +536 is set and its held one
  * (+228) has a byte other than 0 or 4 for its +2 and +346 at 0x08A22198 (16 per row), then 0x08879C8C
- * (fighter, arg) (0x20 frame). */
+ * (fighter, arg). */
 SFA_FUNC(08879508, by_held_2198_0_4_a10c_or_9c8c) {
     ARG(2) = *W(ARG(0) + 92);
     ARG(3) = ARG(1);

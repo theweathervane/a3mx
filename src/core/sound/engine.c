@@ -27,7 +27,7 @@ static uint32_t sound_of(Cpu *c, gaddr req, uint32_t back) {
    of two of its values (the byte of +4), 10 its pitch (+4). The sound engine's answer is
    returned; when it is 0 (done, or nothing to do) the queue moves on to the next request. Any
    other number, and 1, 8, 9 or 10 for a sound that is not there, answers 0x0A000001 and leaves
-   the request where it is. A 0x20 frame keeping s0, s1. */
+   the request where it is. */
 SFA_FUNC(08809C00, sound_request_do) {
     uint32_t s1;
     gaddr req = ARG(0);

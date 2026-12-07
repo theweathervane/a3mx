@@ -3116,8 +3116,7 @@ void f_088D39D0(Cpu *c);
 void f_088D3EC0(Cpu *c);
 
 /* (fighter): 0x088D3EC0 and 0x08862004; on reaching the wall (+238 = +78) +7 on, the hit 0x50 + strength,
-   0x088D39D0 (-0x20, 0x3E), 0x088D2E54 (0x34), 0x088D2D74 (opponent) and move 0x20; 0x0886DDCC. A frame
-   keeping s0, s1 (the opponent). */
+   0x088D39D0 (-0x20, 0x3E), 0x088D2E54 (0x34), 0x088D2D74 (opponent) and move 0x20; 0x0886DDCC. */
 SFA_FUNC(089BC110, hold_wall_50) {
     gaddr o = ARG(0);
     uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);

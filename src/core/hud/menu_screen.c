@@ -1999,7 +1999,7 @@ void f_08821424(Cpu *c);
 void f_08848654(Cpu *c);
 void f_0887C4CC(Cpu *c);
 
-/* (obj): the routine for its step (+4) from the table, then 0x0880AEA8 (2, 0x08ACCCB4, 0, 3, 1) (0x30 frame). */
+/* (obj): the routine for its step (+4) from the table, then 0x0880AEA8 (2, 0x08ACCCB4, 0, 3, 1). */
 static void steps_then_aea8(Cpu *c, uint32_t table, uint32_t b1, uint32_t b2) {
     ARG(2) = table;
     ARG(1) = *W(((uint32_t)*B(ARG(0) + 4) << 2) + table);
@@ -3010,8 +3010,7 @@ static void highlight_target_124_at(Cpu *c, uint32_t dx, uint32_t dy) {
 
 /* (obj, buttons): left / right (0xC) flip +3 with the sound 0x38; 0x100 resets the look (+1..+3) with
  * the sound 0x2F; 0x80 or 0x8000 picks (look 4.0.0 from +3 = 0, else 0.0.0) with the sound 0x39, all by
- * 0x0887C4CC (6, _, 0xC0); then 0x08848654 (0x08A13570, 3) and +13 of 0x08A13560 = 0x9C (s0, s1 kept,
- * 0x20 frame). */
+ * 0x0887C4CC (6, _, 0xC0); then 0x08848654 (0x08A13570, 3) and +13 of 0x08A13560 = 0x9C. */
 SFA_FUNC(0884850C, toggle_by_buttons_c4cc) {
     uint32_t s1;
     uint32_t s0;
@@ -3703,8 +3702,7 @@ static void tmenu_set_action(Cpu *c, uint32_t s1) {
  * (the dummy's +45 3, +116 / +46 1, action +48 / +118 / +27 cleared, then the action from +28); left /
  * right (2 / 1) change row 0's guard flag (+20 bit 0), row 1's speed (0x08E75910's +45, 0..7), row 2's
  * recovery (+46 / +116, 0..3) or row 3's action (+27, 0..7 with +48 / +118). Then the menu frame
- * (0x08848654 (0x08A13690, 7)) and the four rows' values drawn at x 0xB0 (s0..s2 and ra kept at +32,
- * 0x30 frame). */
+ * (0x08848654 (0x08A13690, 7)) and the four rows' values drawn at x 0xB0. */
 SFA_FUNC(08849370, training_options) {
     uint32_t s0;
     uint32_t s1;

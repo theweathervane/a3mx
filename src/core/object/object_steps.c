@@ -1703,7 +1703,7 @@ void f_088215C4(Cpu *c);
 void f_08823338(Cpu *c);
 void f_08861848(Cpu *c);
 
-/* (obj): its +128 one up and +3 cleared, then the routine for its kind (+92) from the table (0x20 frame). */
+/* (obj): its +128 one up and +3 cleared, then the routine for its kind (+92) from the table. */
 static void count_128_then_kind(Cpu *c, uint32_t table, uint32_t back) {
     ARG(1) = *B(ARG(0) + 128) + 1u;
     ARG(2) = *B(ARG(0) + 92);
@@ -1879,7 +1879,7 @@ void f_088215C4(Cpu *c);
 void f_0882196C(Cpu *c);
 
 /* (obj): the next step, +14 and +11 cleared, +86 = 0x1D, +164 cleared, then the routine for its kind
- * (+3) from the table (0x20 frame). */
+ * (+3) from the table. */
 static void next_then_kind_table(Cpu *c, uint32_t table, uint32_t back) {
     ARG(1) = *B(ARG(0) + 4) + 1u;
     *B(ARG(0) + 14) = 0;
@@ -2800,7 +2800,7 @@ void f_088215C4(Cpu *c);
 void f_088888B4(Cpu *c);
 
 /* (obj, rec): once the rec's +2 reaches its +119, its step (+4) one up; until then the handler a table
- * holds for its +5, called with (obj, rec), then fn (0x20 frame). Three copies. */
+ * holds for its +5, called with (obj, rec), then fn. Three copies. */
 static void until_119_step_5_then_at(Cpu *c, uint32_t table, void (*fn)(Cpu *), uint32_t b1, uint32_t b2) {
     uint32_t s0;
     ARG(2) = *B(ARG(0) + 119);
@@ -4286,8 +4286,7 @@ SFA_FUNC(08842888, quad_2cf8_set_fades) {
 
 /* (obj): five texts by 0x0880A6CC (layer 0xA): entry +116 of the five-byte list at 0x08A251B5 at
  * (+112, 0x58), entry +117 of the six-byte list at 0x08A251BF at (+114, 0x58), 0x089FEEF4 at (0xA8,
- * 0x90), 0x089FEEFC at (0x148, 0x90) and 0x08A251AB at (0x108, 0x88); then 0x088215C4 (s0 kept, 0x30
- * frame). */
+ * 0x90), 0x089FEEFC at (0x148, 0x90) and 0x08A251AB at (0x108, 0x88); then 0x088215C4. */
 SFA_FUNC(08884268, draw_five_texts_a6cc) {
     gaddr s0 = ARG(0);
     text_a6cc_at(c, 0x08A251B5u + *B(s0 + 116) * 5, 1, (uint32_t)S16(s0 + 112), 0x58, 0x088842A4u);
@@ -4410,8 +4409,7 @@ void f_0886D678(Cpu *c);
 
 /* (fighter): on the ground (+192 clear, +696 cleared) the step +7 handler from 0x08A6DA6C (0x08A6DA7C
  * with +193 set); in the air +696 = 1 and at step 0 +235 and +7 = 1, 0x08863114, 0x0886CA2C (fighter,
- * +194) and the move +194 + 0xC (3 more with +193 set) by 0x08861674, later 0x0886D678 (s0 kept, 0x20
- * frame). */
+ * +194) and the move +194 + 0xC (3 more with +193 set) by 0x08861674, later 0x0886D678. */
 SFA_FUNC(0892F898, step_by_192_da6c_or_air) {
     uint32_t s0;
     s0 = ARG(0);
@@ -6070,7 +6068,7 @@ static void two_steps(Cpu *c, void (*f1)(Cpu *), uint32_t b1, void (*f2)(Cpu *),
  * 0x10) and coloured white over grey. Open, it closes on pages 0xB / 0xE / 0x10 (6 / 9 in the
  * confirm form; 0xB there frees it, 0x088233BC); otherwise it follows the choice (x 0xF8 + choice *
  * 64, width 0x30 - choice * 16) and draws the page's question (0x08A12E20 / 0x08A12E28 / 0x089FE9F0)
- * and its two choices (s0..s2 and ra kept at +32, 0x30 frame). */
+ * and its two choices. */
 SFA_FUNC(08843DB0, pause_help_box) {
     gaddr s2;
     gaddr s1;
@@ -8798,7 +8796,7 @@ typedef struct {
 } Check;
 
 /* (fighter): the steps in order; a start that returns nonzero ends them. The last start's answer
-   is not looked at. A 0x20 frame keeping s0. */
+   is not looked at. */
 static void run_checks(Cpu *c, const Check *t, int n) {
     gaddr o = ARG(0);
     for (int i = 0; i < n; i++) {

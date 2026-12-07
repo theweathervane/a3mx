@@ -10546,8 +10546,7 @@ SFA_FUNC(0893CBDC, start_move_f_15_by_43ce) {
 
 /* (fighter): the intro steps (+6): 0 → +11 = +697 and 0x0886163C (fighter, 0); 1 → on with no pause
  * (+28 of 0x092E1228) and 0x08861848; 2 → +82 = 0x78 and the move 0x28 (0x29 with +76 of 0x092E1228 set);
- * 3 → +82 counts down and at zero sets the fighter's bit (+337) in +11 of 0x092E1228, with 0x08861848
- * (0x20 frame). */
+ * 3 → +82 counts down and at zero sets the fighter's bit (+337) in +11 of 0x092E1228, with 0x08861848. */
 SFA_FUNC(08948D80, intro_steps_28_29) {
     ARG(2) = *B(ARG(0) + 6);
     ARG(1) = 1;
@@ -14240,15 +14239,11 @@ void f_088D3EC0(Cpu *c);
    started). With one: +828 counts down; at 0 the grab 0x5D + strength (0x0886A890): caught step 6, the
    part's +123 = 1, the hit 0x60, +591 = 1, the opponent nudged 2 off a wall (+238 cleared), +828 / +832
    = 0x3C, move 0x32, the opponent's move 6 (0x08861724) and a lift (y 6.0); missed, once the part's +4
-   reaches 2, +74 = 1 and +7 on. A frame keeping s0..s2. */
+   reaches 2, +74 = 1 and +7 on..s2. */
 SFA_FUNC(089C8EA4, hold_part_5d) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), s2 = get_s(c, 2), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; set_s(c, 0, o);
-    *W(frame_at(c, 20)) = s1; *W(frame_at(c, 24)) = s2; *W(frame_at(c, 28)) = ra;
-    gaddr part = *W(o + 228); set_s(c, 1, part);
-    ARG(0) = o; f_088D3EC0(c);
+    gaddr part = *W(o + 228);
+    ARG(0) = o; run_at(c, f_088D3EC0, 0x089C8EC4u);
     if (part == 0) {
         int16_t h = S16(o + 82);
         if (h != 0) {
@@ -14260,13 +14255,12 @@ SFA_FUNC(089C8EA4, hold_part_5d) {
         int32_t t = (int32_t)*W(o + 828);
         if (t > 0) *W(o + 828) = (uint32_t)(t - 1);
         else {
-            ARG(0) = o; ARG(1) = (uint32_t)(S8(o + 194) + 0x5D); f_0886A890(c);
+            ARG(0) = o; ARG(1) = (uint32_t)(S8(o + 194) + 0x5D); run_at(c, f_0886A890, 0x089C8F1Cu);
             if (RESULT != 0) {
                 *B(o + 7) = 6;
-                set_s(c, 2, 1);
                 *B(part + 123) = 1;
-                gaddr p = *W(o + 92); set_s(c, 1, p);
-                ARG(0) = o; ARG(1) = 0x60; f_0886B68C(c);
+                gaddr p = *W(o + 92);
+                ARG(0) = o; ARG(1) = 0x60; run_at(c, f_0886B68C, 0x089C8F68u);
                 *B(o + 591) = 1;
                 if (S8(p + 238) != 0) {
                     uint8_t f = *B(p + 11);
@@ -14275,8 +14269,8 @@ SFA_FUNC(089C8EA4, hold_part_5d) {
                     *H(p + 18) = (uint16_t)(f != 0 ? x + 2 : x - 2);
                 }
                 *W(o + 828) = 0x3C; *W(o + 832) = 0x3C;
-                ARG(0) = o; ARG(1) = 0x32; f_088616EC(c);
-                ARG(0) = p; ARG(1) = 6; f_08861724(c);
+                ARG(0) = o; ARG(1) = 0x32; run_at(c, f_088616EC, 0x089C8FB4u);
+                ARG(0) = p; ARG(1) = 6; run_at(c, f_08861724, 0x089C8FC0u);
                 *W(p + 96) = 0; *W(p + 100) = 0x60000; *W(p + 104) = 0; *W(p + 108) = 0;
             } else if (!(*B(part + 4) < 2)) {
                 *B(o + 74) = 1;
@@ -14284,20 +14278,13 @@ SFA_FUNC(089C8EA4, hold_part_5d) {
             }
         }
     }
-    set_s(c, 0, s0); set_s(c, 1, s1); set_s(c, 2, s2); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (fighter): on +77 +82 = 0x10, +77 cleared, the result's +35 = 0x18, +7 on and the hit by strength from
-   0x08A5FFB8 plus +826 (one more past step 2), with 0x0886E3CC (9, 8) on both sides; ticked. A frame
-   keeping s0, s1 (the opponent). */
+   0x08A5FFB8 plus +826 (one more past step 2), with 0x0886E3CC (9, 8) on both sides; ticked. */
 SFA_FUNC(089160E4, hold_tab_ffb8) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 20)) = s1;
-    gaddr p = *W(o + 92); set_s(c, 1, p);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 24)) = ra;
-    set_s(c, 0, o);
+    gaddr p = *W(o + 92);
     ARG(1) = (uint32_t)S8(o + 77);
     if (ARG(1) != 0) {
         *H(o + 82) = 0x10; *B(o + 77) = 0;
@@ -14306,12 +14293,11 @@ SFA_FUNC(089160E4, hold_tab_ffb8) {
         uint32_t st = *B(o + 7);
         if (st != 2) n = (int16_t)(n + 1);
         *B(o + 7) = (uint8_t)(st + 1);
-        ARG(0) = o; ARG(1) = (uint32_t)(int32_t)n; f_0886B68C(c);
-        ARG(0) = o; ARG(1) = 9; ARG(2) = 8; f_0886E3CC(c);
-        ARG(0) = p; ARG(1) = 9; ARG(2) = 8; f_0886E3CC(c);
+        ARG(0) = o; ARG(1) = (uint32_t)(int32_t)n; run_at(c, f_0886B68C, 0x08916188u);
+        ARG(0) = o; ARG(1) = 9; ARG(2) = 8; run_at(c, f_0886E3CC, 0x08916198u);
+        ARG(0) = p; ARG(1) = 9; ARG(2) = 8; run_at(c, f_0886E3CC, 0x089161A8u);
     }
-    ARG(0) = o; f_08861848(c);
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
+    ARG(0) = o; run_at(c, f_08861848, 0x089161B0u);
 }
 
 
@@ -14413,13 +14399,10 @@ SFA_FUNC(08916F98, grab_54) {
    three of its first bytes at +256 clear; then 0x0886AFB0 (fighter, opponent, a2). */
 SFA_FUNC(0886AE58, throw_allowed) {
     gaddr o = ARG(0), p = ARG(1), x = ARG(2);
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = ra;
     if (S8(o + 80) != 0 && *W(p + 816) == 0) {
         if (*B(o + 4) != 1 || *B(o + 5) != 0 || *B(o + 6) != 7) RETURN(0);
-        else { ARG(0) = o; ARG(1) = x; ARG(2) = x; f_0886A540(c); }
-        set_return_address(c, ra); frame_free(c, 0x20); return;
+        else { ARG(0) = o; ARG(1) = x; ARG(2) = x; run_at(c, f_0886A540, 0x0886AFA4u); }
+    return;
     }
     int ok = 1;
     if ((S8(p + 543) | S8(p + 702) | S8(p + 573) | S8(p + 270)) != 0) ok = 0;
@@ -14431,25 +14414,18 @@ SFA_FUNC(0886AE58, throw_allowed) {
         gaddr q = *W(p + 256);
         if (*B(q) == 0 && *B(q + 1) == 0 && *B(q + 2) == 0) ok = 0;
     }
-    if (ok) { ARG(0) = o; ARG(1) = p; ARG(2) = x; ARG(3) = x; f_0886AFB0(c); }
+    if (ok) { ARG(0) = o; ARG(1) = p; ARG(2) = x; ARG(3) = x; run_at(c, f_0886AFB0, 0x0886AF50u); }
     else RETURN(0);
-    set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (fighter, a1): the opponent picked (0x0886A2F4, 1); a throw only while its +73 is set, by the
    throw-allowed check (fighter, opponent, a1). */
 SFA_FUNC(0886AE04, throw_allowed_73) {
     gaddr o = ARG(0), x = ARG(1);
-    uint32_t s0 = get_s(c, 0), s1 = get_s(c, 1), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = s1;
-    set_s(c, 0, x); set_s(c, 1, o);
-    *W(frame_at(c, 24)) = ra;
-    ARG(0) = o; ARG(1) = 1; f_0886A2F4(c);
+    ARG(0) = o; ARG(1) = 1; run_at(c, f_0886A2F4, 0x0886AE24u);
     gaddr p = *W(o + 92);
     RETURN(0);
-    if (S8(p + 73) != 0) { ARG(0) = o; ARG(1) = p; ARG(2) = x; f_0886AE58(c); }
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra); frame_free(c, 0x20);
+    if (S8(p + 73) != 0) { ARG(0) = o; ARG(1) = p; ARG(2) = x; run_at(c, f_0886AE58, 0x0886AE44u); }
 }
 
 
@@ -14741,7 +14717,7 @@ typedef struct {
 } Check_inputs326;
 
 /* (fighter): the steps in order; a start that returns nonzero ends them. The last start's answer
-   is not looked at. A 0x20 frame keeping s0. */
+   is not looked at. */
 static void run_checks(Cpu *c, const Check_inputs326 *t, int n) {
     gaddr o = ARG(0);
     for (int i = 0; i < n; i++) {
@@ -14939,7 +14915,7 @@ typedef struct {
 } Check_inputs317;
 
 /* (fighter): the steps in order; a start that returns nonzero ends them. The last start's answer
-   is not looked at. A 0x20 frame keeping s0. */
+   is not looked at. */
 static void run_checks_inputs317(Cpu *c, const Check_inputs317 *t, int n) {
     gaddr o = ARG(0);
     for (int i = 0; i < n; i++) {

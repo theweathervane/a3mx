@@ -3902,8 +3902,7 @@ static uint32_t spark_on_floor(Cpu *c, uint32_t s0, uint32_t s1, uint32_t kind, 
 }
 
 /* (fighter, dx, dy): a 0x2B kind-2 spark copying the fighter's look at (dx in front, dy) of it and,
- * unless +73, kind-0 and kind-1 sparks at its floor; then 0x0887C408 (+337, 0x34) (s0..s3 and ra kept
- * at +16, 0x30 frame). */
+ * unless +73, kind-0 and kind-1 sparks at its floor; then 0x0887C408 (+337, 0x34). */
 SFA_FUNC(088823E0, landing_sparks) {
     gaddr s3;
     gaddr s2;
@@ -4179,11 +4178,7 @@ static void call_oa(Cpu *c, gaddr o, gaddr a1, void (*fn)(Cpu *), uint32_t back)
 /* (screen): +10 on and +20 = 0xFF00 on a menu press or when its timer (+22) runs out. */
 SFA_FUNC(088960A8, screen_next_on_press) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = ra;
-    set_s(c, 0, o);
-    ARG(1) = 0x092E1228u; f_0882B8EC(c);
+    ARG(1) = 0x092E1228u; run_at(c, f_0882B8EC, 0x088960C4u);
     int next = RESULT != 0;
     if (!next) {
         int32_t t = S16(o + 22) - 1;
@@ -4191,19 +4186,14 @@ SFA_FUNC(088960A8, screen_next_on_press) {
         next = (int16_t)t == 0;
     }
     if (next) { *H(o + 10) = (uint16_t)(*H(o + 10) + 1); *H(o + 20) = 0xFF00; }
-    set_s(c, 0, s0); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (screen): a menu press calls 0x08896068; else when +20's low byte reaches step +10's mark (0x08A272FE)
    +20 takes the next value (0x08A2730A) and +10 moves on. */
 SFA_FUNC(08895F60, screen_steps) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = ra;
-    set_s(c, 0, o);
-    ARG(1) = 0x092E1228u; f_0882B8EC(c);
-    if (RESULT != 0) { ARG(0) = o; f_08896068(c); }
+    ARG(1) = 0x092E1228u; run_at(c, f_0882B8EC, 0x08895F7Cu);
+    if (RESULT != 0) run_at1(c, o, f_08896068, 0x08895F8Cu);
     else {
         uint32_t n = *H(o + 10);
         if ((S16(o + 20) & 0xFF) == S16(0x08A272FEu + n * 2)) {
@@ -4211,7 +4201,6 @@ SFA_FUNC(08895F60, screen_steps) {
             *H(o + 10) = (uint16_t)(n + 1);
         }
     }
-    set_s(c, 0, s0); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 /* (screen, a1): unless +38, button 15 makes +10 = 5 with +18 cleared and +20 = 0x18, a menu press +10 = 2;
@@ -4252,18 +4241,14 @@ SFA_FUNC(088959FC, screen_pick_5_next) {
    +82 = 0x100, +84 = 0x80, phase 0, +5 on, +18 = 0x13) with 0x08885910 (+80, 0x14, +18). */
 SFA_FUNC(088861E8, screen_phases) {
     gaddr o = ARG(0);
-    uint32_t s0 = get_s(c, 0), ra = return_address(c);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 20)) = ra;
-    set_s(c, 0, o);
-    ARG(0) = 0x08E75910u; ARG(1) = 0x092E1228u; f_0882B8EC(c);
+    ARG(0) = 0x08E75910u; ARG(1) = 0x092E1228u; run_at(c, f_0882B8EC, 0x0888620Cu);
     gaddr t = o + 0x12;
     if (RESULT == 0) {
         int32_t v = S8(t) - 1;
         *B(t) = (uint8_t)v;
-        if ((int8_t)v >= 0) goto out;
+        if ((int8_t)v >= 0) return;
     }
-    if (*B(o + 10) != 0 && *B(0x08E70000u + 0x6068 + 4) == 0) goto out;
+    if (*B(o + 10) != 0 && *B(0x08E70000u + 0x6068 + 4) == 0) return;
     {
         uint32_t k = *B(o + 6);
         if (k == 0) {
@@ -4273,7 +4258,7 @@ SFA_FUNC(088861E8, screen_phases) {
             if (n == 0) *B(o + 6) = 1;
         } else if (k == 1) {
             *B(o + 6) = 2; *B(o + 7) = 6;
-            ARG(0) = 2; ARG(1) = 6; f_0882E0D0(c);
+            ARG(0) = 2; ARG(1) = 6; run_at(c, f_0882E0D0, 0x088862A8u);
         } else {
             uint32_t v = *B(o + 7);
             *B(o + 7) = (uint8_t)(v - 1);
@@ -4283,12 +4268,10 @@ SFA_FUNC(088861E8, screen_phases) {
                 *B(o + 6) = 0;
                 *B(o + 5) = (uint8_t)(*B(o + 5) + 1);
                 *B(t) = 0x13;
-                ARG(0) = o + 0x50; ARG(1) = 0x14; ARG(2) = t; f_08885910(c);
+                ARG(0) = o + 0x50; ARG(1) = 0x14; ARG(2) = t; run_at(c, f_08885910, 0x08886304u);
             }
         }
     }
-out:
-    set_s(c, 0, s0); set_return_address(c, ra); frame_free(c, 0x20);
 }
 
 
