@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The GPU renderer (src/platform/ge_gl.c) against the software renderer, on one scenario.
+"""The GPU renderer (src/platform/ge_gl.c, or ge_sdlgpu.c on Vulkan) against the software renderer, on one scenario.
 
 The parity tests run the software renderer only. This runs a scenario with the software renderer and
 with the GPU renderer at each scale asked for (default 1 and 2), headless through EGL (a build made
@@ -18,6 +18,12 @@ with -DA3MX_EGL=ON; Mesa's llvmpipe is enough), in one screen size (NORMAL or WI
 On a failure the worst frames are written as software | GPU | difference PNGs into the output folder.
 
     python tests/gl_test.py --exe build-egl/a3mx --work work --scenario tests/scenarios/arcade_fight.txt --size wide
+
+--renderer vulkan does the same with the SDL GPU renderer on Vulkan, headless (no window; a build with
+SDL, the default): Mesa's lavapipe is enough (ctest vk_renderer_*, docs/TESTS.md). The tolerances are the
+same; measured on arcade_fight (Mesa 25 lavapipe) in the CHANGELOG entry that added it.
+
+    python tests/gl_test.py --renderer vulkan --exe build/a3mx --work work --scenario tests/scenarios/arcade_fight.txt
 """
 import argparse, os, shutil, struct, subprocess, sys, time, zlib
 
@@ -159,6 +165,7 @@ def main():
     ap.add_argument('--exe', required=True); ap.add_argument('--work', required=True)
     ap.add_argument('--scenario', required=True); ap.add_argument('--out', default='gl_test')
     ap.add_argument('--size', choices=('normal', 'wide'), default='normal')
+    ap.add_argument('--renderer', choices=('gl', 'vulkan'), default='gl', help='the GPU renderer to check (default gl: OpenGL through EGL)')
     ap.add_argument('--scales', default='1,2', help='GPU renderer scales to run (default 1,2)')
     ap.add_argument('--every', type=int, default=30, help='dump every Nth frame (default 30)')
     ap.add_argument('--block', type=int, default=4, help='compare averages over squares this wide (default 4)')
@@ -170,7 +177,9 @@ def main():
     name = os.path.splitext(os.path.basename(a.scenario))[0] + '_' + a.size
     out = os.path.join(a.out, name)
     scales = [int(s) for s in a.scales.split(',') if s]
-    runs = [('soft', 'soft', 0)] + [('gl_x%d' % s, 'gl', s) for s in scales]
+    tag = 'gl' if a.renderer == 'gl' else 'vk'
+    TAG = tag.upper()
+    runs = [('soft', 'soft', 0)] + [('%s_x%d' % (tag, s), a.renderer, s) for s in scales]
     # two at a time: llvmpipe uses every core it is given, and the CI machines have two
     procs = []
     for i in range(0, len(runs), 2):
@@ -182,8 +191,11 @@ def main():
         procs += batch
     for r in runs[1:]:
         log = open(os.path.join(out, r[0], 'run.log'), errors='replace').read()
-        if 'GL: ' not in log or 'GPU renderer unavailable' in log:
+        if a.renderer == 'gl' and ('GL: ' not in log or 'GPU renderer unavailable' in log):
             print('%s: the GPU renderer did not start (no OpenGL 3.3 through EGL?): see %s' % (r[0], os.path.join(out, r[0], 'run.log')))
+            return 1
+        if a.renderer == 'vulkan' and ('SDL GPU: vulkan' not in log or 'could not be used' in log):
+            print('%s: the Vulkan renderer did not start (no Vulkan driver? Mesa\'s lavapipe is enough): see %s' % (r[0], os.path.join(out, r[0], 'run.log')))
             return 1
 
     ref = hashes(os.path.join(out, 'soft', 'hashes.txt'))
@@ -193,11 +205,11 @@ def main():
     for r in runs[1:]:
         h = hashes(os.path.join(out, r[0], 'hashes.txt'))
         if len(h) != len(ref):
-            print('GL FAIL (%s, %s): %d frames against the software run\'s %d' % (name, r[0], len(h), len(ref))); failed = 1; continue
+            print('%s FAIL (%s, %s): %d frames against the software run\'s %d' % (TAG, name, r[0], len(h), len(ref))); failed = 1; continue
         diff = next((f for f in sorted(ref) if ref[f] != h.get(f)), None)
         if diff is not None:
             what = ' and '.join(w for w, i in (('memory', 0), ('fighters', 1)) if ref[diff][i] != h[diff][i])
-            print('GL FAIL (%s, %s): the game differs at frame %d (%s): the renderer changed what the game does' % (name, r[0], diff, what))
+            print('%s FAIL (%s, %s): the game differs at frame %d (%s): the renderer changed what the game does' % (TAG, name, r[0], diff, what))
             failed = 1
 
     sdir = os.path.join(out, 'soft', 'dump')
@@ -215,12 +227,12 @@ def main():
         gdir = os.path.join(out, r[0], 'dump')
         missing = [fn for fn in frames if not os.path.exists(os.path.join(gdir, fn))]
         if missing:
-            print('GL FAIL (%s, %s): %d frames not dumped, first %s' % (name, r[0], len(missing), missing[0])); failed = 1; continue
+            print('%s FAIL (%s, %s): %d frames not dumped, first %s' % (TAG, name, r[0], len(missing), missing[0])); failed = 1; continue
         worst = []
         for fn in frames:
             w, h, px = read_png(os.path.join(gdir, fn))
             if (w, h) != (480 * r[2], 272 * r[2]):
-                print('GL FAIL (%s, %s): %s is %dx%d, not %dx%d' % (name, r[0], fn, w, h, 480 * r[2], 272 * r[2])); failed = 1; break
+                print('%s FAIL (%s, %s): %s is %dx%d, not %dx%d' % (TAG, name, r[0], fn, w, h, 480 * r[2], 272 * r[2])); failed = 1; break
             g = to_rgb(w, h, px, r[2])
             n, _ = bad_pixels(soft_b[fn], blocks(g, a.block), a.tolerance)
             worst.append((n, fn, g))
@@ -237,8 +249,8 @@ def main():
                 side_by_side(p, soft[fn], g, bad_pixels(soft[fn], g, a.tolerance)[1])
                 print('  %s: %.2f%% (software | GPU | difference: %s)' % (fn, n * 100.0 / squares, p))
     if not failed:
-        print('GL OK: %s, the game identical in all %d frames with %s, pictures within tolerance (%.0fs)'
-              % (name, len(ref), ', '.join(r[0] for r in runs[1:]), time.time() - t0))
+        print('%s OK: %s, the game identical in all %d frames with %s, pictures within tolerance (%.0fs)'
+              % (TAG, name, len(ref), ', '.join(r[0] for r in runs[1:]), time.time() - t0))
     return failed
 
 

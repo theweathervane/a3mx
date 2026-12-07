@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.299.3
+### For players
+- Nothing changes in the game. Vulkan now has an automatic test, like OpenGL's: every frame of a whole arcade fight is checked to play exactly as with the software renderer, and the pictures to match it (GitHub issue 23).
+
+### Technical
+- `--headless --renderer vulkan` (and d3d12 / metal) now uses the SDL GPU renderer with no window: it draws into its render targets only, for `--dump` and tests. It used to fall back to OpenGL. host_sdl.c starts SDL's video with the `offscreen` driver (unless SDL_VIDEO_DRIVER is set) so the Vulkan library can load; ge_sdlgpu.c doesn't claim a window, presents nothing and makes its present pipeline for RGBA8.
+- tests/gl_test.py `--renderer vulkan`; CMake option A3MX_VK_TESTS adds ctest `vk_renderer_normal` / `vk_renderer_wide` (label vk). On Mesa 25.2 lavapipe: all 6,000 frames identical, worst picture 0.07% at scale 1 and 0.39% at scale 2; 5½ min each. They need the disc, so they're not in GitHub's CI. docs/TESTS.md, docs/BUILDING.md.
+
 ## 0.299.2
 ### For players
 - **The launcher's Repack button is gone.** Run already brings the asset pack up to date before every game (0.299.1), so the button had nothing left to do. The line under "In work/" still says whether there is a pack.

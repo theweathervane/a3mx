@@ -1045,15 +1045,16 @@ int main(int argc, char **argv) {
     /* In a window the software renderer's frames are still shown through OpenGL when it is there
        (ge_backend->present_rgba: sharp bilinear, so rows and columns stay even at any window size, and the
        same VSYNC / FRAME TIMING as the GPU renderer); only the drawing is done in software. */
-    int sdl_gpu = renderer_asked && !headless && !want_soft;   /* --renderer vulkan / d3d12 / metal (not headless: no window) */
-    if (renderer_asked && headless) rt_warn("renderer: %s needs a window: headless runs use OpenGL", renderer_asked);
+    /* --renderer vulkan / d3d12 / metal; headless too (no window: it draws into its targets only, for
+       --dump and the vk_renderer tests on Mesa's lavapipe) */
+    int sdl_gpu = renderer_asked && !want_soft;
     if (!host_init(headless, sdl_gpu ? 2 : !want_soft || !headless)) rt_fatal("could not open the window (SDL)");
     if (sdl_gpu) {
         const char *drv = !strcmp(renderer_asked, "d3d12") ? "direct3d12" : renderer_asked;
         if (ge_backend_init_sdlgpu(host_window(), drv, render_scale, host_display_height())) { renderer_gl_ready = 1; ge_use_gl = 1; }
         else {
             rt_warn("renderer: %s could not be used (the log above says why): using OpenGL", renderer_asked);
-            if (!host_reopen_gl()) rt_fatal("could not open the window again with OpenGL (SDL)");
+            if (!headless && !host_reopen_gl()) rt_fatal("could not open the window again with OpenGL (SDL)");
         }
     }
     if (!want_soft) {

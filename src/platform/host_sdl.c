@@ -29,6 +29,7 @@ static SDL_AudioStream *astream[8];
 static SDL_Gamepad *pads_sdl[4];
 static int headless_mode, quit_req, fullscreen, menu_req;
 static int gpu_window;                         /* the window is SDL GPU's (no OpenGL context) */
+static int headless_video;                     /* headless SDL GPU: SDL's video started offscreen (no window), for the Vulkan loader */
 void (*host_gpu_vsync)(int on);
 void *host_window(void) { return win; }
 
@@ -43,7 +44,15 @@ static void open_audio(void) {
 static void byod_load(void);
 int host_init(int headless, int want_gl) {
     headless_mode = headless;
-    if (headless) return 1;
+    if (headless) {
+        if (want_gl != 2) return 1;
+        /* --headless --renderer vulkan (tests on Mesa's lavapipe): SDL GPU draws with no window, but its
+           Vulkan driver loads the Vulkan library through SDL's video, so start that with no display */
+        if (!SDL_getenv("SDL_VIDEO_DRIVER")) SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
+        if (!SDL_Init(SDL_INIT_VIDEO)) { rt_log("WARN: SDL's video (headless, offscreen): %s", SDL_GetError()); return 1; }   /* (SDL GPU then fails: OpenGL) */
+        headless_video = 1;
+        return 1;
+    }
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO)) { SDL_Log("SDL_Init: %s", SDL_GetError()); return 0; }
     byod_load();                               /* configs/inputs.cfg, if the launcher wrote one */
     /* default window: the largest multiple of 480x272 that fits comfortably on the monitor */
@@ -568,5 +577,5 @@ void host_audio(int ch, const int16_t *s, int frames, int stereo, int lvol, int 
     SDL_PutAudioStreamData(astream[ch], buf, frames * 4);
 }
 
-void host_shutdown(void) { if (!headless_mode) SDL_Quit(); }
+void host_shutdown(void) { if (!headless_mode || headless_video) SDL_Quit(); }
 #endif

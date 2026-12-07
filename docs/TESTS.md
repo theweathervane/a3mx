@@ -243,10 +243,28 @@ failure writes the worst frames as software | GPU | difference PNGs into `build-
 scenario can be run the same way: `python tests/gl_test.py --exe build-egl/a3mx --work work --scenario
 tests/scenarios/attract_mode.txt --size wide --scales 2 --every 10`.
 
+## The Vulkan renderer (`-DA3MX_VK_TESTS=ON` builds, Linux)
+
+The same check for the SDL GPU renderer (`ge_sdlgpu.c`) on Vulkan, headless: `--headless --renderer
+vulkan` draws into its render targets with no window (SDL's video starts with its `offscreen` driver,
+only so the Vulkan library can load). Mesa's lavapipe (software Vulkan, `mesa-vulkan-drivers` on
+Debian and Ubuntu) is enough. A build configured with `-DA3MX_VK_TESTS=ON` (and SDL, the default) adds
+two tests, label `vk` (`ctest -L vk`):
+
+| Test | Checks | Why | Time |
+|---|---|---|---|
+| `vk_renderer_normal`, `vk_renderer_wide` | `arcade_fight` with the software renderer and Vulkan at scales 1 and 2, in NORMAL and in WIDE NATIVE | as `gl_renderer_*`: Vulkan never changes the game, and draws what the software renderer draws | 5½ min each (4 cores) |
+
+The tolerances are `gl_renderer_*`'s. Measured on Mesa 25.2 lavapipe (0.299.3): every one of the 6,000
+frames' memory and fighters identical, worst picture 0.07% of squares at scale 1 and 0.39% at scale 2.
+By hand: `python tests/gl_test.py --renderer vulkan --exe build/a3mx --work work --scenario
+tests/scenarios/arcade_fight.txt --size wide`. These need the disc, so GitHub's CI (which has none)
+doesn't run them; run them on Linux, or Windows' WSL, where your `work/` is.
+
 ## What no test covers
 
-- **The GPU renderer on a real GPU and on Windows.** `gl_renderer_*` (below) run it through Mesa's
-  llvmpipe on Linux. A change to `ge_gl.c` can also be compared old build against new, frame for frame:
+- **The GPU renderer on a real GPU and on Windows.** `gl_renderer_*` and `vk_renderer_*` (above) run
+  OpenGL and Vulkan through Mesa's llvmpipe and lavapipe on Linux; DirectX 12 and Metal have no test. A change to `ge_gl.c` can also be compared old build against new, frame for frame:
   `python tools/compare_gl_frames.py` with two `A3MX_EGL` builds.
 - **FILTER's shaders** (`shader_gl.c`): they need a GPU, librashader and the shader files.
 - **The launcher.** It takes its own screenshots (`--screenshot`), and `python tools/screenshots.py

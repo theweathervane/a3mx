@@ -409,6 +409,7 @@ static int filter_on;                                /* shader_sdlgpu.c can draw
 
 static void draw_to_window(SDL_GPUTexture *tex, float src_w, float src_h, float uv_w, float uv_h, int sharp) {
     SDL_GPUTexture *sw = NULL; Uint32 ww = 0, wh = 0;
+    if (!win) { submit(); return; }                  /* headless: no window to show it in */
     if (filter_on) {                                 /* FILTER: through the chosen preset first, in a command buffer of its own */
         int win_w = 0, win_h = 0;
         SDL_GetWindowSizeInPixels(win, &win_w, &win_h);
@@ -585,14 +586,13 @@ static SDL_GPUShader *shader(const unsigned char *code, size_t n, const char *ms
 extern void (*host_gpu_vsync)(int on);
 void shader_set_unavailable(const char *why);
 static int gpu_init(const GeBackendInit *in) {
-    win = (SDL_Window *)in->window;
-    if (!win) return 0;
+    win = (SDL_Window *)in->window;          /* NULL: headless (--headless --renderer vulkan): targets only, nothing shown */
     SDL_GPUShaderFormat want = SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_MSL | (GPU_SHADERS_SPIRV ? SDL_GPU_SHADERFORMAT_SPIRV : 0);
     const char *drv = in->gpu_driver;
     if (drv && !strcmp(drv, "vulkan") && !GPU_SHADERS_SPIRV) { rt_warn("SDL GPU: this build has no Vulkan shaders (tools/gpu_shaders.py without a SPIR-V compiler)"); return 0; }
     {   /* the GPU the window's monitor is plugged into, on a laptop with two (gpu_adapter.c, 0.297.1) */
         int gpu_adapter_prefer_low_power(void *hwnd); const char *gpu_adapter_why(void);
-        void *hwnd = SDL_GetPointerProperty(SDL_GetWindowProperties(win), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+        void *hwnd = win ? SDL_GetPointerProperty(SDL_GetWindowProperties(win), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL) : NULL;
         SDL_PropertiesID cp = SDL_CreateProperties();
         SDL_SetBooleanProperty(cp, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_DXIL_BOOLEAN, (want & SDL_GPU_SHADERFORMAT_DXIL) != 0);
         SDL_SetBooleanProperty(cp, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_MSL_BOOLEAN, (want & SDL_GPU_SHADERFORMAT_MSL) != 0);
@@ -604,7 +604,7 @@ static int gpu_init(const GeBackendInit *in) {
         rt_log("SDL GPU: rendering on %s", gpu_adapter_why());
     }
     if (!dev) { rt_warn("SDL GPU: no %s device: %s", drv ? drv : "GPU", SDL_GetError()); return 0; }
-    if (!SDL_ClaimWindowForGPUDevice(dev, win)) { rt_warn("SDL GPU: the window: %s", SDL_GetError()); SDL_DestroyGPUDevice(dev); dev = NULL; return 0; }
+    if (win && !SDL_ClaimWindowForGPUDevice(dev, win)) { rt_warn("SDL GPU: the window: %s", SDL_GetError()); SDL_DestroyGPUDevice(dev); dev = NULL; return 0; }
     SDL_GPUShaderFormat have = SDL_GetGPUShaderFormats(dev);
     SDL_GPUShaderFormat f = (have & SDL_GPU_SHADERFORMAT_DXIL) ? SDL_GPU_SHADERFORMAT_DXIL : (have & SDL_GPU_SHADERFORMAT_SPIRV) && GPU_SHADERS_SPIRV ?
                             SDL_GPU_SHADERFORMAT_SPIRV : (have & SDL_GPU_SHADERFORMAT_MSL) ? SDL_GPU_SHADERFORMAT_MSL : SDL_GPU_SHADERFORMAT_INVALID;
@@ -616,7 +616,7 @@ static int gpu_init(const GeBackendInit *in) {
     present_fs = shader(BLOB(ge_present_fs), ge_present_msl, f, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1, "fs_main");
 #undef BLOB
     if (!draw_vs || !draw_fs || !present_vs || !present_fs) goto fail;
-    swap_fmt = SDL_GetGPUSwapchainTextureFormat(dev, win);
+    swap_fmt = win ? SDL_GetGPUSwapchainTextureFormat(dev, win) : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
     {
         SDL_GPUColorTargetBlendState bs;
         memset(&bs, 0, sizeof bs);
@@ -696,7 +696,7 @@ static int gpu_init(const GeBackendInit *in) {
            f == SDL_GPU_SHADERFORMAT_DXIL ? "DXIL" : f == SDL_GPU_SHADERFORMAT_SPIRV ? "SPIR-V" : "MSL", 480 * S, 272 * S, S, scale_reason);
     return 1;
 fail:
-    SDL_ReleaseWindowFromGPUDevice(dev, win);
+    if (win) SDL_ReleaseWindowFromGPUDevice(dev, win);
     SDL_DestroyGPUDevice(dev); dev = NULL;
     return 0;
 }

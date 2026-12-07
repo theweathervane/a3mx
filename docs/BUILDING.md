@@ -387,6 +387,7 @@ How to decompile a function, and what to do when parity fails: [DECOMPILING.md](
 | `A3MX_ASSETS_DIR` | `assets/us` | the unpacked assets the `asset_pac` and `assets_in_game` tests use |
 | `A3MX_SDL` | ON | window, input and sound through SDL3 (downloaded once). OFF: headless only |
 | `A3MX_EGL` | OFF | headless OpenGL through EGL: adds the GPU renderer's tests `gl_renderer_normal` / `gl_renderer_wide` (Linux; [TESTS.md](TESTS.md#the-gpu-renderer--da3mx_eglon-builds-linux)) |
+| `A3MX_VK_TESTS` | OFF | adds the Vulkan renderer's tests `vk_renderer_normal` / `vk_renderer_wide`: `--headless --renderer vulkan` against the software renderer (Linux, Mesa lavapipe; [TESTS.md](TESTS.md#the-vulkan-renderer--da3mx_vk_testson-builds-linux)) |
 | `A3MX_WATCH` | OFF | memory watchpoints (`--watch LO-HI`); slower. The `watch` preset (`build-watch/`) turns it on |
 | `A3MX_TESTS` | ON | parity tests in `ctest` |
 | `A3MX_EXTENSIONS` | ON | the extensions from the static recomp (`src/extensions/`). OFF: the PSP program alone ([below](#without-the-extensions)) |

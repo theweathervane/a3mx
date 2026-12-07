@@ -48,6 +48,7 @@ set(A3MX_WORK_DIR "${CMAKE_SOURCE_DIR}/work" CACHE PATH "The folder tools/extrac
 set(A3MX_ASSETS_DIR "${CMAKE_SOURCE_DIR}/assets/us" CACHE PATH "The unpacked assets tools/extract_assets.py wrote (tests)")
 option(A3MX_SDL "Window, input and sound through SDL3 (downloaded automatically)" ON)
 option(A3MX_EGL "Headless OpenGL through EGL, for tests (Linux)" OFF)
+option(A3MX_VK_TESTS "The vk_renderer tests: the Vulkan renderer headless, against the software one (Linux, Mesa lavapipe)" OFF)
 option(A3MX_WATCH "Debug: memory watchpoints (--watch); slower" OFF)
 option(A3MX_TESTS "Parity tests (ctest)" ON)
 option(A3MX_EXTENSIONS "The extensions carried over from the static recomp (src/extensions/). OFF: the PSP program alone (also --no-extensions at run time)" ON)
@@ -350,6 +351,18 @@ if(A3MX_TESTS)
                          --exe $<TARGET_FILE:a3mx> --work "${A3MX_WORK_DIR}" --scenario "${CMAKE_SOURCE_DIR}/tests/scenarios/arcade_fight.txt"
                          --size ${size} --out "${CMAKE_BINARY_DIR}/gl_test")
         set_tests_properties(gl_renderer_${size} PROPERTIES TIMEOUT 1500 LABELS gl)
+      endforeach()
+    endif()
+    if(A3MX_SDL AND A3MX_VK_TESTS)
+      # the SDL GPU renderer (ge_sdlgpu.c) on Vulkan against the software one, headless, the same checks
+      # as gl_renderer_* (tests/gl_test.py --renderer vulkan; Mesa's lavapipe is enough, no graphics card
+      # needed). Built only with -DA3MX_VK_TESTS=ON (Linux: docs/TESTS.md).
+      foreach(size normal wide)
+        add_test(NAME vk_renderer_${size}
+                 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/gl_test.py" --renderer vulkan
+                         --exe $<TARGET_FILE:a3mx> --work "${A3MX_WORK_DIR}" --scenario "${CMAKE_SOURCE_DIR}/tests/scenarios/arcade_fight.txt"
+                         --size ${size} --out "${CMAKE_BINARY_DIR}/vk_test")
+        set_tests_properties(vk_renderer_${size} PROPERTIES TIMEOUT 1500 LABELS vk)
       endforeach()
     endif()
   endif()
