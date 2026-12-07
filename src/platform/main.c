@@ -75,6 +75,8 @@
  *   --disc-archives      every archive from the disc, but assets/'s own files still used (strings.txt, the
  *                        extensions' pictures): tests/assets_test.py's disc run, so that it differs from
  *                        an assets/ run only by where the archives come from
+ *   --pack FILE          the asset pack to use (default <work>/assets-<region>.pack, made by a3mx-pack)
+ *   --no-pack            no asset pack: every archive built from its folder in assets/ (tests, mods)
  *   --palette-census FILE   record which palette colours each indexed texture is drawn with (tools/pair_palettes.py)
  *   --io-faults busy=N,error=N,poll=N,read=N  every Nth async read busy (two in a row) / failing, poll not done, read failing (tests)
  *   --save-fails         every save the game makes fails, as on a full or missing memory stick (tests: the save
@@ -847,6 +849,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--custom-assets")) rt_custom_assets = 1;       /* before 0.60.0: now the stage_extensions feature */
         else if (!strcmp(argv[i], "--no-assets")) no_assets = 1;
         else if (!strcmp(argv[i], "--disc-archives")) { extern int rt_disc_archives; rt_disc_archives = 1; }
+        else if (!strcmp(argv[i], "--no-pack")) { extern int rt_no_pack; rt_no_pack = 1; }
+        else if (!strcmp(argv[i], "--pack") && i + 1 < argc) { extern char rt_pack_path[1100]; snprintf(rt_pack_path, sizeof rt_pack_path, "%s", argv[++i]); }
         else if (!strcmp(argv[i], "--palette-census") && i + 1 < argc) { extern const char *ge_census_path; ge_census_path = argv[++i]; }
         else if (!strcmp(argv[i], "--renderer") && i + 1 < argc) {
             const char *r = argv[++i];

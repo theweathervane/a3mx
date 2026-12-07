@@ -155,8 +155,9 @@ screen; it must never change the fight. What it draws is checked by eye.
 |---|---|---|---|
 | `difftest` | each listed decompiled function (string, memory, number, float and double routines) against its original on 20,000 random inputs each | covers code paths no scenario reaches | 1 to 3 min |
 | `asset_pac` | archives rebuilt from `assets/` are byte-identical to the disc's (also with every texture, palette and sprite PNG read back); edited PNGs, sprites included, come back exactly | unedited assets must change nothing, and edits must arrive | 1 to 2 min |
+| `asset_pack` | the asset pack (`a3mx-pack`) on four archives: images identical to the disc's, only edited archives out of date and built again, a damaged or foreign pack not used | a stale pack would play old data with identical-looking logs | under 1 min |
 | `pac_roundtrip` | every `.pac` unpacked and packed again is identical | the archive format is understood completely | 1 min |
-| `assets_in_game` | the game run from `assets/` matches the run from the disc, frame for frame | loading from folders must not change the game | 5 to 10 min |
+| `assets_in_game` | the game run from `assets/` (through the pack, and with `--no-pack`) matches the run from the disc, frame for frame | loading from folders must not change the game | 5 to 10 min |
 | `stage_strips` | with WIDE NATIVE and Stage Extensions on, the stage's edge is not black | the strips once silently stopped drawing after a merge | 4 min |
 
 | `player_image` | the program image and OS imports the player build makes from BOOT.BIN (`src/platform/psp_image.c`) are `work/analysis.image.bin` and `work/imports.json`, byte for byte (`tests/psp_image_test.c`) | the player build loads the game this way instead | under 1 s |
@@ -167,7 +168,7 @@ build-player/a3mx --work work --scenario tests/scenarios/NAME.txt --out build/pl
 scenario with both and compares memory and picture on every frame, as a parity test does (a `wide`
 scenario plays WIDE NATIVE in both).
 
-`asset_pac`, `assets_in_game` and `stage_strips` need `assets/us` extracted (`python tools/extract_assets.py`).
+`asset_pac`, `asset_pack`, `assets_in_game` and `stage_strips` need `assets/us` extracted (`python tools/extract_assets.py`).
 
 **The snapshot test** (not a ctest test, a tool for the decompilation): `a3mx --work work --headless
 --no-extensions --snaptest SNAP LIST [N]` loads a user-RAM snapshot (`--snap FRAME:FILE` writes one) and

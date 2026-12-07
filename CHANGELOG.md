@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.299.0
+### For players
+- **Faster loading after a restart: the asset pack.** Every archive in `assets/` is now built ahead of time into one file, `work/assets-us.pack` (about 150 MB), so the game opens one file instead of the 6,000 small files in `assets/`. The first fight or stage after a reboot (or a virus scanner update) no longer waits on hundreds of file opens, and the 20 - 27 s of background file opening at start-up (0.179.1) is gone when the pack is there.
+- **Mods and edits work as before, without repacking.** The game checks each archive's files when it loads it; an archive you've edited since the pack was made is built from its folder, exactly as before. The launcher's new **Repack** button (beside the "In work/" line) makes the pack again, and only the archives you changed are rebuilt. The build makes it too.
+- Extracting the disc no longer dates about 15% of the PNGs a second after their raw files, which made every load convert them back for nothing.
+- The pack is never shipped: it's made on your machine from your disc.
+- Measured from files the virus scanner had not seen yet (arcade into the first fight, at normal speed): the time spent opening archives went from 1.27 s to 22 ms, the worst frame in the first 10 seconds from 634 ms to 19.5 ms, and the background opening of 6,665 files is no longer needed.
+
+### Technical
+- src/platform/asset_pack.c/.h (new): the pack format (header, a table of archives sorted by name, each with its image's offset, size and FNV-1a hash, the asset_pac_check result and report, the build notes, the disc archive's stamp, and the list of files the build read or looked for with size and nanosecond time; images at 4 KB). Reader, freshness check (stat only) and writer.
+- src/platform/asset_pac.c: asset_file_stamp (GetFileAttributesEx on Windows, st_mtim elsewhere); asset_pac_record reports every file asset_pac_build reads or looks for (read_file, mtime_of); asset_index_stem lists index.json's archives.
+- tools/a3mx_pack.c (new, the a3mx-pack target): builds each archive with asset_pac_build, checks it against the disc, reuses the old pack's image when nothing changed; --depfile, --verify, --status, --force. CMakeLists.txt: a Ninja custom command with DEPFILE makes work/assets-<region>.pack after the game when assets/ exists at configure.
+- src/platform/hle_io.c: pack_open at rt_io_init (default <work>/assets-<region>.pack; not used if made by another version or for another index.json); asset_archive_ex takes a fresh archive from the pack (sceIoGetstat: size only, no read), otherwise builds from the folder as before and logs why once. The warm-up thread runs only without a pack. End-of-run report counts opens from the pack and from folders, and times them (asset_archive_ex, perf_now_us): "archive opens took N ms in all, slowest M ms (stem)", and each open over 20 ms once ("stem.pac took M ms (from the pack|from its folder)"). main.c: --pack FILE, --no-pack.
+- tools/asset_pack.py (new): list / extract / compare; Pack.close() and `with` (on Windows an open pack cannot be replaced). tests/asset_pack_test.py (new ctest asset_pack; closes the pack before making it again). tests/assets_test.py: with --pack-exe the identity run goes through a pack it makes, plus a --no-pack run; both must match the disc run.
+- tools/pac.py unpack: PNG / TXT views get their raw file's modified time.
+- src/launcher/launcher.cpp: pack line and Repack button (runs a3mx-pack beside the game the Run button starts). Italian strings added.
+- docs/ASSET_LOADING.md "The pack", docs/TESTS.md.
+
 ## 0.298.1
 ### For players
 - **2X DRAMATIC BATTLE: your fighter turns to the nearer enemy, as in R. DRAMATIC BATTLE.** It is now the game's own rule, run by the game's own routine: the nearer of the two enemies, in front or behind, looked at again every half second (every second on the 2P side) and at once when one is knocked out. Before, an enemy in front of you beat a nearer one behind, so a CPU that jumped over you and landed close behind was not turned to, and walking back from it kept you facing away.

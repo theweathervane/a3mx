@@ -3,7 +3,10 @@
 against Dan on Dan's stage, st0c) up to the fight:
 
   identity  every archive from an unedited assets/ folder: the same game, frame for frame, as from
-            the disc (memory and picture hashes), with every archive open served from assets/
+            the disc (memory and picture hashes), with every archive open served from assets/;
+            with --pack-exe, through a pack made from it (a3mx-pack): every open from the pack
+  nopack    (with --pack-exe) the same folder with --no-pack: every archive built from its folder,
+            the same game again
 
 The disc run has the same assets/ folder with --disc-archives: every archive from the disc, but
 assets/'s own files (strings.txt, the extensions' pictures: the save corner's icon, the character
@@ -17,7 +20,7 @@ in words, and the identity run differed from frame 217; 0.295.8).
             else in memory moves (only the loader's file position differs), the picture is the same
             on every frame
 
-Usage: assets_test.py --exe build/a3mx --work work --assets assets/us [--out DIR]
+Usage: assets_test.py --exe build/a3mx --work work --assets assets/us [--out DIR] [--pack-exe build/a3mx-pack]
 """
 import argparse, json, os, shutil, subprocess, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tools'))
@@ -39,12 +42,13 @@ def scenario_input(root):
     raise SystemExit('arcade_fight.txt has no input line')
 
 
-def start(a, out, name, assets):
+def start(a, out, name, assets, extra=()):
     d = os.path.join(out, name); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
     cmd = [a.exe, '--work', a.work, '--save-dir', d, '--log', os.path.join(d, 'run.log'), '--headless', '--fast',
            '--renderer', 'soft', '--frames', str(FRAMES), '--hash-log', os.path.join(d, 'hashes.txt'),
            '--snap', '%d:%s' % (SNAP, os.path.join(d, 'ram.bin')), '--input', a.input, '--features', TEST_FEATURES]
     cmd += ['--assets', assets] if assets else ['--assets', a.assets, '--disc-archives']
+    cmd += list(extra)
     return name, cmd, subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
 
 
@@ -104,6 +108,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--exe', required=True); ap.add_argument('--work', required=True)
     ap.add_argument('--assets', required=True); ap.add_argument('--out', default='assets_test')
+    ap.add_argument('--pack-exe', help='a3mx-pack: the identity run through a pack it makes, and a --no-pack run')
     a = ap.parse_args()
     a.input = scenario_input(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     if not os.path.exists(os.path.join(a.assets, 'index.json')):
@@ -129,7 +134,16 @@ def main():
     old_big = open(big_path, 'rb').read()
     open(big_path, 'wb').write(old_big + GROWTH)
 
-    r = run_all(a, out, [('disc', None), ('identity', a.assets), ('texture', tex_root), ('larger', big_root)])
+    runs = [('disc', None), ('identity', a.assets), ('texture', tex_root), ('larger', big_root)]
+    if a.pack_exe:                                         # the identity run through a pack of its own
+        pack = os.path.join(out, 'assets.pack')
+        disc_data = os.path.join(a.work, 'iso', 'PSP_GAME', 'USRDIR', 'usa', 'data')
+        p = subprocess.run([a.pack_exe, '--assets', a.assets, '--disc', disc_data, '--out', pack], capture_output=True, text=True)
+        if p.returncode != 0: print('FAIL: a3mx-pack: ' + p.stdout + p.stderr); return 1
+        runs[1] = ('identity', a.assets, ('--pack', pack))
+        runs.append(('nopack', a.assets, ('--no-pack',)))
+    else: runs[1] = ('identity', a.assets, ('--no-pack',))
+    r = run_all(a, out, runs)
     disc_h, disc_ram, _ = r['disc']
     bad = 0
 
@@ -144,8 +158,19 @@ def main():
     served = [l for l in log.splitlines() if 'archive opens served from' in l]
     if not served or ' 0 archive opens' in served[-1] or not served[-1].rstrip().endswith(' 0 from the disc instead'):
         fail('identity: archives were not all served from assets/: %s' % (served[-1] if served else 'no report'))
-    other = [l for l in log.splitlines() if 'assets: ' in l and 'archives with a folder in' not in l and 'archive opens served' not in l]
+    def quiet(l): return ('archives with a folder in' in l or 'archive opens served' in l or 'assets: the pack ' in l
+                          or 'assets: no pack used' in l or 'archive opens took' in l or '.pac took ' in l)
+    other = [l for l in log.splitlines() if 'assets: ' in l and not quiet(l)]
     if other: fail('identity: the log reports a difference or a fallback:\n  ' + '\n  '.join(other))
+    if a.pack_exe:
+        if not served or ', 0 built from their folders)' not in served[-1] or '(0 from the pack' in served[-1]:
+            fail('identity: not every archive came from the pack: %s' % (served[-1] if served else 'no report'))
+        h, ram, log = r['nopack']
+        first = next((x[0] for x, y in zip(disc_h, h) if x != y), None)
+        if first is not None or len(h) != len(disc_h): fail('nopack: differs from the disc run at frame %s' % first)
+        if ram != disc_ram: fail('nopack: memory at frame %d differs' % SNAP)
+        served = [l for l in log.splitlines() if 'archive opens served from' in l]
+        if not served or '(0 from the pack' not in served[-1]: fail('nopack: archives came from a pack: %s' % (served[-1] if served else 'no report'))
 
     # texture
     h, ram, log = r['texture']
@@ -179,8 +204,8 @@ def main():
     if '%d -> %d bytes' % (len(old_big), len(old_big) + len(GROWTH)) not in log: fail('larger: the log does not give the new size')
 
     if bad: print('assets test: %d failures (runs in %s)' % (bad, out)); return 1
-    print('assets OK: identical over %d frames; texture from its PNG in %d places, on screen in %d frames; %d bytes longer entry, picture unchanged (%.0fs)'
-          % (len(disc_h), len(homes), changed, len(GROWTH), time.time() - t0))
+    print('assets OK: identical over %d frames%s; texture from its PNG in %d places, on screen in %d frames; %d bytes longer entry, picture unchanged (%.0fs)'
+          % (len(disc_h), ' (through the pack and without it)' if a.pack_exe else '', len(homes), changed, len(GROWTH), time.time() - t0))
     shutil.rmtree(out, ignore_errors=True)
     return 0
 

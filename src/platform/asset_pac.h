@@ -68,6 +68,17 @@ int asset_manifest_palette(const char *folder, int index, uint16_t *pal, int max
    root/pac/stem, the flat layout from before 0.37.0. The index is read once per root. */
 int asset_index_folder(const char *root, const char *stem, char *out, size_t outn);
 
+/* The n-th archive index.json names (its stem), or NULL past the last (or with no index). */
+const char *asset_index_stem(const char *root, int n);
+
+/* A file's size and modified time (nanoseconds; in steps of 100 on Windows). 0 if it is a file. */
+int asset_file_stamp(const char *path, int64_t *size, int64_t *mtime_ns);
+/* While set, every file asset_pac_build reads or looks at is told to fn, with whether it is there and
+   its stamp (size -1 when it is not): the files an archive depends on, for the pack (asset_pack.h).
+   NULL stops it. */
+typedef void (*AssetDepFn)(void *ud, const char *path, int exists, int64_t size, int64_t mtime_ns);
+void asset_pac_record(AssetDepFn fn, void *ud);
+
 /* The value of "key" in a flat JSON object file (e.g. work/disc.json's "region"), as a string, into
    out. 0 if found. */
 int json_file_string(const char *path, const char *key, char *out, size_t outn);

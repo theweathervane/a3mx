@@ -252,6 +252,12 @@ def unpack(pac_path, out_dir, convert=True, palettes=None, by_kind=True):
             elif kind == 0x00010000:
                 open(os.path.join(out_dir, base + '.txt'), 'w', encoding='utf-8').write(text_view(e))
                 item['text'] = base + '.txt'
+        # The game takes a PNG / TXT over its raw file only when it is dated later (an edit): give
+        # the views the raw file's own time, so a write that ends a second after the raw file's
+        # (about 15% of them) doesn't count as an edit and get converted back on every load.
+        raw_ns = os.stat(os.path.join(out_dir, raw)).st_mtime_ns
+        for key in ('png', 'text'):
+            if item.get(key): os.utime(os.path.join(out_dir, item[key]), ns=(raw_ns, raw_ns))
         manifest['entries'].append(item)
     json.dump(manifest, open(os.path.join(out_dir, 'manifest.json'), 'w'), indent=1)
     return manifest

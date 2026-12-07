@@ -7,7 +7,9 @@
  * loaders make the same calls either way, so their timing is unchanged. */
 #include "rt.h"
 #include "asset_pac.h"
+#include "asset_pack.h"
 #include "perf.h"
+#include "version.h"
 #include <string.h>
 #include <stdlib.h>
 #include <ctype.h>
@@ -23,6 +25,8 @@ char rt_save_root[1024];
 char rt_assets_root[1024];             /* assets/<region>, or empty: everything from the disc */
 int rt_disc_archives;                  /* --disc-archives: the archives from the disc all the same (assets/'s
                                           own files, strings.txt and the extensions' pictures, still read) */
+char rt_pack_path[1100];               /* --pack FILE; empty: <work>/assets-<region>.pack */
+int rt_no_pack;                        /* --no-pack: every archive built from its folder (tests, mods) */
 
 /* f: a host file; or mem: an archive built from assets/ (f then NULL), read at mem_pos */
 typedef struct { FILE *f; char path[512]; int64_t async_result; int async_pending;
@@ -79,7 +83,8 @@ static int data_archive(const char *psp, char *stem, size_t n) {
     return 1;
 }
 
-static unsigned asset_opens, asset_fallbacks;
+static unsigned asset_opens, asset_fallbacks, pack_opens, pack_stale;
+static AssetPack *pack;                /* the asset pack (asset_pack.h), or NULL: every archive from its folder */
 static int old_layout_said;   /* for the end-of-run report */
 
 /* What was last said about each modded archive, so the log does not repeat it on every load. */
@@ -107,9 +112,62 @@ static uint8_t *read_whole(const char *path, size_t *n) {
     return b;
 }
 
-/* The archive `psp` built from assets/, or 0 to read it from the disc (no folder for it, or the
-   folder cannot be used: the reason is logged). */
-static int asset_archive(const char *psp, const char *disc_path, PacImage *img) {
+/* stat with the disc's case-insensitive names, as open_ci */
+static int stamp_ci(const char *path, int64_t *size, int64_t *t) {
+    if (asset_file_stamp(path, size, t) == 0) return 0;
+    char tmp[1024]; snprintf(tmp, sizeof tmp, "%s", path);
+    char *slash = strrchr(tmp, '/');
+    char *p = slash ? slash + 1 : tmp;
+    for (char *q = p; *q; q++) *q = (char)tolower((unsigned char)*q);
+    if (asset_file_stamp(tmp, size, t) == 0) return 0;
+    for (char *q = p; *q; q++) *q = (char)toupper((unsigned char)*q);
+    if (asset_file_stamp(tmp, size, t) == 0) return 0;
+    *size = -1; *t = 0;
+    return -1;
+}
+
+/* The archive from the pack, when nothing it was built from has changed since: 1 served (img filled;
+   with size_only just img->size), -1 the pack says to read it from the disc (the reason logged as a
+   build from the folder would), 0 not in the pack or changed since (build it from the folder). */
+static int pack_archive(const char *stem, const char *folder, const char *disc_path, PacImage *img, int size_only) {
+    int i = pack ? asset_pack_find(pack, stem) : -1;
+    if (i < 0) return 0;
+    const PackArchive *a = &pack->arch[i];
+    int64_t ds, dt;
+    stamp_ci(disc_path, &ds, &dt);
+    char why[600];
+    if (!asset_pack_fresh(pack, i, rt_assets_root, ds, dt, why, sizeof why)) {
+        pack_stale++;
+        char text[700];
+        snprintf(text, sizeof text, "pack: %s", why);
+        if (!said_before(stem, text)) rt_log("assets: %s.pac from its folder (%s since the pack was made)", stem, why);
+        return 0;
+    }
+    if (a->check < 0) {
+        asset_fallbacks++;
+        if (!said_before(stem, a->report)) {
+            if (a->check == -2) rt_log("assets: %s.pac from the disc: %s", stem, a->report);
+            else rt_log("assets: %s.pac from the disc: %s (%s)", stem, a->report, folder);
+        }
+        return -1;
+    }
+    if (size_only) { img->data = NULL; img->size = a->size; img->notes[0] = 0; return 1; }
+    if (asset_pack_read(pack, i, img) != 0) return 0;
+    pack_opens++;
+    char rep[2048];
+    snprintf(rep, sizeof rep, "%s", a->report);
+    if (a->notes[0]) {
+        size_t used = strlen(rep);
+        snprintf(rep + used, sizeof rep - used, "%s%s", used ? "; " : "", a->notes);
+    }
+    if (rep[0] && !said_before(stem, rep)) rt_log("assets: %s.pac from %s: %s", stem, folder, rep);
+    return 1;
+}
+
+/* The archive `psp` built from assets/ (or taken from the pack), or 0 to read it from the disc (no
+   folder for it, or the folder cannot be used: the reason is logged). size_only: only img->size is
+   needed (sceIoGetstat); img->data may then be NULL. */
+static int asset_archive_build(const char *psp, const char *disc_path, PacImage *img, int size_only) {
     char stem[48], folder[1200], manifest[1300];
     if (!rt_assets_root[0] || rt_disc_archives || !data_archive(psp, stem, sizeof stem)) return 0;
     int where = asset_index_folder(rt_assets_root, stem, folder, sizeof folder);
@@ -122,6 +180,8 @@ static int asset_archive(const char *psp, const char *disc_path, PacImage *img) 
     snprintf(manifest, sizeof manifest, "%s/manifest.json", folder);
     struct stat s;
     if (stat(manifest, &s) != 0) return 0;
+    {   int from_pack = pack_archive(stem, folder, disc_path, img, size_only);
+        if (from_pack) return from_pack > 0; }
     char err[512];
     if (asset_pac_build(folder, img, err, sizeof err) != 0) {
         asset_fallbacks++;
@@ -146,6 +206,36 @@ static int asset_archive(const char *psp, const char *disc_path, PacImage *img) 
     if (report[0] && !said_before(stem, report)) rt_log("assets: %s.pac from %s: %s", stem, folder, report);
     return 1;
 }
+
+/* How long the game's thread waits for its archives (rt_io_report): each open served from assets/,
+   from the pack or built from its folder, timed whole; one slower than 20 ms is logged once. */
+static uint64_t open_us_total, open_us_max;
+static unsigned open_timed;
+static char open_slowest[48];
+static int asset_archive_ex(const char *psp, const char *disc_path, PacImage *img, int size_only) {
+    if (size_only) return asset_archive_build(psp, disc_path, img, 1);
+    unsigned packed = pack_opens;
+    uint64_t t0 = perf_now_us();
+    int r = asset_archive_build(psp, disc_path, img, 0);
+    if (r != 1) return r;
+    uint64_t us = perf_now_us() - t0;
+    char stem[48];
+    if (!data_archive(psp, stem, sizeof stem)) snprintf(stem, sizeof stem, "?");
+    open_us_total += us; open_timed++;
+    if (us > open_us_max) { open_us_max = us; snprintf(open_slowest, sizeof open_slowest, "%s", stem); }
+    static char slow_said[64][48];               /* (said_before keeps one message per stem: its own list) */
+    int seen = 0, slot = -1;
+    for (int i = 0; i < 64 && !seen; i++) {
+        if (!slow_said[i][0]) { if (slot < 0) slot = i; }
+        else if (!strcmp(slow_said[i], stem)) seen = 1;
+    }
+    if (us > 20000 && !seen) {
+        if (slot >= 0) snprintf(slow_said[slot], sizeof slow_said[0], "%s", stem);
+        rt_log("assets: %s.pac took %.1f ms (%s)", stem, (double)us / 1000.0, pack_opens != packed ? "from the pack" : "from its folder");
+    }
+    return r;
+}
+static int asset_archive(const char *psp, const char *disc_path, PacImage *img) { return asset_archive_ex(psp, disc_path, img, 0); }
 
 /* Opening assets/ ahead (0.179.1). The first time a file is opened after the computer starts, or
  * after the virus scanner's definitions change, Windows scans it (Defender: about 2 - 3 ms a file on
@@ -221,12 +311,42 @@ static void warm_end(void) {}
 
 void rt_io_report(void) {
     if (rt_assets_root[0] && rt_disc_archives) rt_log("assets: every archive from the disc (--disc-archives), %s's own files used", rt_assets_root);
-    else if (rt_assets_root[0]) rt_log("assets: %u archive opens served from %s, %u from the disc instead", asset_opens, rt_assets_root, asset_fallbacks);
+    else if (rt_assets_root[0]) rt_log("assets: %u archive opens served from %s (%u from the pack, %u built from their folders), %u from the disc instead",
+                                       asset_opens, rt_assets_root, pack_opens, asset_opens - pack_opens, asset_fallbacks);
+    if (rt_assets_root[0] && !rt_disc_archives && open_timed)
+        rt_log("assets: archive opens took %.1f ms in all, slowest %.1f ms (%s)",
+               (double)open_us_total / 1000.0, (double)open_us_max / 1000.0, open_slowest);
     warm_end();
+    if (pack) { asset_pack_close(pack); pack = NULL; }
+}
+
+/* The asset pack (asset_pack.h): <work>/assets-<region>.pack, made by a3mx-pack (the build, the
+   launcher's Repack). Without one, or with one made by another version or for another index.json,
+   every archive is built from its folder as before 0.299.0, and the files are opened ahead. */
+static void pack_open(void) {
+    extern const char *rt_work_dir;
+    if (rt_no_pack || rt_disc_archives) return;
+    char path[1100];
+    if (rt_pack_path[0]) snprintf(path, sizeof path, "%s", rt_pack_path);
+    else {
+        const char *region = strrchr(rt_assets_root, '/');
+        snprintf(path, sizeof path, "%s/assets-%s.pack", rt_work_dir, region ? region + 1 : rt_assets_root);
+    }
+    char why[400];
+    uint64_t t0 = perf_now_us();
+    pack = asset_pack_open(path, A3MX_VERSION, rt_assets_root, why, sizeof why);
+    double ms = (double)(perf_now_us() - t0) / 1000.0;
+    if (pack) rt_log("assets: the pack %s (%u archives, made by %s) opened in %.1f ms", path, pack->count, pack->builder, ms);
+    else rt_log("assets: no pack used (%s: %s): archives are built from their folders (make one: the launcher's Repack, "
+                "or build again)", path, why);
 }
 
 void rt_io_init(void) {
-    if (rt_assets_root[0]) { rt_log("assets: archives with a folder in %s (index.json) are loaded from it", rt_assets_root); warm_start(); }
+    if (rt_assets_root[0]) {
+        rt_log("assets: archives with a folder in %s (index.json) are loaded from it", rt_assets_root);
+        pack_open();
+        if (!pack) warm_start();   /* with the pack, the game opens one file, not each folder's (0.299.0) */
+    }
 }
 
 /* The folder of the last archive the game opened from the disc's data folder (disc0:/PSP_GAME/USRDIR/<r>/data),
@@ -363,7 +483,7 @@ void hle_sceIoGetstat(Cpu *c) {
     if (!p || !host_path(p, hp, sizeof hp) || stat(hp, &s) != 0) RET(ERR_FILE_NOT_FOUND);
     {   /* an archive from assets/ has the size of its image */
         PacImage img;
-        if (asset_archive(p, hp, &img)) { s.st_size = (off_t)img.size; pac_image_free(&img); }
+        if (asset_archive_ex(p, hp, &img, 1)) { s.st_size = (off_t)img.size; pac_image_free(&img); }
     }
     memset(HOST(st), 0, 0x58);
     int dir = (s.st_mode & S_IFDIR) != 0;

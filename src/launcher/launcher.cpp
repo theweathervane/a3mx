@@ -476,6 +476,7 @@ struct App {
     std::string status = tr("Ready");
     Kind status_kind = K_TEXT;
     std::string work_line;          /* what work/ holds */
+    std::string pack_line;          /* the asset pack in work/ (0.299.0): there or not */
     std::string work_region;        /* its region (disc.json), "" if not extracted */
     Uint64 work_checked = 0;
     bool quit_asked = false, quit = false;
@@ -487,7 +488,7 @@ struct App {
     SDL_Texture *bubble[5] = {};    /* the MODE MENU's player bubbles, the game's own pixels (padicon_art.h), and the grey (0) for None */
     /* Dependencies */
     std::vector<Dep> deps; std::string deps_err; bool deps_checked = false;
-    enum { RUN_GAME, RUN_TOOLS } running = RUN_GAME;   /* what the child is: a build / the game, or the tools download */
+    enum { RUN_GAME, RUN_TOOLS, RUN_PACK } running = RUN_GAME;   /* what the child is: a build / the game, the tools download, a3mx-pack */
     bool start_after_tools = false; /* Run was pressed with tools missing: carry on when they are here */
     bool consent_modal = false;     /* the one-time "these will be downloaded" question is up */
     bool lr_modal = false;          /* the "build librashader" question is up */
@@ -635,6 +636,41 @@ struct App {
         }
         work_region = json_string(j, "region");
         work_line = "In work/: " + json_string(j, "title") + " (" + json_string(j, "serial") + " v" + json_string(j, "version") + "), from " + json_string(j, "iso");
+        SDL_PathInfo info;
+        if (SDL_GetPathInfo(pack_path().c_str(), &info) && info.type == SDL_PATHTYPE_FILE)
+            pack_line = "Asset pack: " + std::to_string((info.size + (1 << 19)) >> 20) + " MB. Archives edited since it was made are read from their folders until you repack.";
+        else pack_line = "No asset pack yet: each archive is built from its folder in assets/ (slower the first time after a restart).";
+    }
+    /* ---- the asset pack (docs/ASSET_LOADING.md, "The pack"): made by a3mx-pack, beside the game the Run button starts */
+    std::string pack_path() const { return join(work_dir(), "assets-" + (work_region.empty() ? std::string("us") : work_region) + ".pack"); }
+    std::string pack_exe() const {
+        std::string g = run_exe();
+        size_t s = g.find_last_of("/\\");
+#ifdef _WIN32
+        return join(s == std::string::npos ? std::string(".") : g.substr(0, s), "a3mx-pack.exe");
+#else
+        return join(s == std::string::npos ? std::string(".") : g.substr(0, s), "a3mx-pack");
+#endif
+    }
+    void repack() {
+        if (child.busy() || root.empty() || !is_file(pack_exe())) return;
+        std::vector<std::string> argv = { pack_exe(), "--assets", join(join(root, "assets"), work_region.empty() ? "us" : work_region),
+                                          "--disc", join(join(join(join(join(work_dir(), "iso"), "PSP_GAME"), "USRDIR"), "usa"), "data"),
+                                          "--out", pack_path() };
+        std::string cmdline, shown, err;
+        for (const std::string &a : argv) {
+#ifdef _WIN32
+            cmdline += (cmdline.empty() ? "" : " ") + win_quote(a);
+#endif
+            shown += (shown.empty() ? "" : " ") + (a.find(' ') != std::string::npos ? "\"" + a + "\"" : a);
+        }
+        console.note("");
+        console.note("Making the asset pack: every archive from its folder in assets/, into " + pack_path() + " (only the archives edited since the last pack are built again).", K_NOTE);
+        console.note("> " + shown, K_CMD);
+        if (!child.start(argv, cmdline, root, err)) { console.note("Could not start: " + err, K_ERROR); status = tr("Could not start"); status_kind = K_ERROR; return; }
+        started_at = SDL_GetTicks();
+        running = RUN_PACK; game_running = false; start_after_tools = false;
+        status = tr("Making the asset pack..."); status_kind = K_NOTE;
     }
 
     /* which ISO to check: the field's, or (empty) the US one in imports/psp/ (A3MX_IMPORTS_DIR's first), as
@@ -1070,7 +1106,8 @@ struct App {
                 check_rust();
                 if (child.exit_code == 0 && start_after_tools && !deps_any_to_download(deps)) { want_tab = T_RUN; start(); }
                 else start_after_tools = false;
-            } else { check_gpu_used(); language_from_game(); }
+            } else if (running == RUN_PACK) running = RUN_GAME;
+            else { check_gpu_used(); language_from_game(); }
         }
         Uint64 now = SDL_GetTicks();
         if (now - work_checked > 2000) { work_checked = now; if (!child.busy()) check_work(); }
@@ -1526,6 +1563,15 @@ struct App {
         if (repo && !work_line.empty() && r.verdict != DISC_BAD && r.verdict != DISC_UNSUPPORTED) {
             ImGui::SetCursorPosX(lw);
             ImGui::TextColored(colour(work_region.empty() ? K_NOTE : K_CMD), tr("%s"), work_line.c_str());
+            if (!work_region.empty() && is_file(pack_exe())) {
+                ImGui::SetCursorPosX(lw);
+                ImGui::TextColored(colour(K_CMD), tr("%s"), pack_line.c_str());
+                ImGui::SameLine();
+                ImGui::BeginDisabled(child.busy());
+                if (ImGui::SmallButton(tr("Repack"))) repack();
+                ImGui::EndDisabled();
+                ImGui::SetItemTooltip(tr("Builds every archive in assets/ into one file in work/, so the game opens one file instead of thousands. Run it after editing assets/ (the game reads edited archives from their folders until then)."));
+            }
         }
         ImGui::PopTextWrapPos();
         anthology_row(busy);

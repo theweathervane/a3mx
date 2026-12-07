@@ -7,6 +7,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 /* ---------------------------------------------------------------- a small JSON reader
    Enough for manifest.json: objects, arrays, strings (with the usual escapes; \u to UTF-8),
@@ -129,7 +133,38 @@ static JVal *jmember(const JVal *obj, const char *key) {
 }
 
 /* ---------------------------------------------------------------- files */
+int asset_file_stamp(const char *path, int64_t *size, int64_t *mtime_ns) {
+#ifdef _WIN32
+    WIN32_FILE_ATTRIBUTE_DATA a;
+    if (!GetFileAttributesExA(path, GetFileExInfoStandard, &a) || (a.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) return -1;
+    *size = (int64_t)((uint64_t)a.nFileSizeHigh << 32 | a.nFileSizeLow);
+    *mtime_ns = (int64_t)((uint64_t)a.ftLastWriteTime.dwHighDateTime << 32 | a.ftLastWriteTime.dwLowDateTime) * 100;
+#else
+    struct stat s;
+    if (stat(path, &s) != 0 || S_ISDIR(s.st_mode)) return -1;
+    *size = (int64_t)s.st_size;
+#if defined(__APPLE__)
+    *mtime_ns = (int64_t)s.st_mtimespec.tv_sec * 1000000000 + s.st_mtimespec.tv_nsec;
+#else
+    *mtime_ns = (int64_t)s.st_mtim.tv_sec * 1000000000 + s.st_mtim.tv_nsec;
+#endif
+#endif
+    return 0;
+}
+
+static AssetDepFn dep_fn;
+static void *dep_ud;
+void asset_pac_record(AssetDepFn fn, void *ud) { dep_fn = fn; dep_ud = ud; }
+/* a file the builder looks at (or looks for): told to the recorder, if one is set */
+static void dep(const char *path) {
+    if (!dep_fn) return;
+    int64_t size = -1, t = 0;
+    int exists = asset_file_stamp(path, &size, &t) == 0;
+    dep_fn(dep_ud, path, exists, exists ? size : -1, exists ? t : 0);
+}
+
 static uint8_t *read_file(const char *path, size_t *size) {
+    dep(path);
     FILE *f = fopen(path, "rb");
     if (!f) return NULL;
     uint8_t *b = NULL;
@@ -186,15 +221,30 @@ static char  index_root[1024];
 static JVal *index_tree;
 static int   index_loaded;
 
-int asset_index_folder(const char *root, const char *stem, char *out, size_t outn) {
+static void index_load(const char *root) {
     if (!index_loaded || strcmp(index_root, root)) {
         if (index_tree) jfree(index_tree);
         char path[1100];
         snprintf(path, sizeof path, "%s/index.json", root);
+        AssetDepFn keep = dep_fn; dep_fn = NULL;   /* (the pack keeps index.json's stamp itself) */
         index_tree = json_load(path);
+        dep_fn = keep;
         snprintf(index_root, sizeof index_root, "%s", root);
         index_loaded = 1;
     }
+}
+
+const char *asset_index_stem(const char *root, int n) {
+    index_load(root);
+    JVal *archives = jmember(index_tree, "archives");
+    if (!archives || archives->type != J_OBJ) return NULL;
+    for (JVal *m = archives->child; m; m = m->next)
+        if (m->key && m->type == J_STR && n-- == 0) return m->key;
+    return NULL;
+}
+
+int asset_index_folder(const char *root, const char *stem, char *out, size_t outn) {
+    index_load(root);
     if (!index_tree) {                         /* the flat layout from before 0.37.0 */
         snprintf(out, outn, "%s/pac/%s", root, stem);
         return -1;
@@ -339,6 +389,7 @@ int asset_pac_png_always;
 static int parse_palette(const JVal *pc, uint16_t *pal, int max);
 
 static long long mtime_of(const char *path) {
+    dep(path);
     struct stat s;
     return stat(path, &s) == 0 ? (long long)s.st_mtime : -1;
 }

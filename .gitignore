@@ -13,6 +13,7 @@
 *.gba
 *.pak
 *.pac
+*.pack
 *.at3
 *.arc
 *.elf

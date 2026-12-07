@@ -232,6 +232,33 @@ endif()
 
 target_compile_definitions(${GAME} PRIVATE "A3MX_VERSION=\"v${A3MX_VER}\"" "A3MX_VERSION_SCREEN=\"V${A3MX_VER_SCREEN}\"")
 
+# ---------------------------------------------------------------- the asset pack (docs/ASSET_LOADING.md, "The pack")
+# a3mx-pack builds every archive from assets/ with the game's own builder into work/assets-<region>.pack, so
+# the game opens one file instead of each archive's folder. Its depfile lists every file it was made from,
+# so Ninja makes it again only when one of them changes (and then only the archives that changed). Made
+# here only when assets/ is there when CMake runs; the launcher's Repack makes it otherwise. Never shipped.
+add_executable(a3mx-pack tools/a3mx_pack.c src/platform/asset_pack.c src/platform/asset_pac.c src/platform/png_decode.c)
+target_compile_definitions(a3mx-pack PRIVATE "A3MX_VERSION=\"v${A3MX_VER}\"")
+if(NOT WIN32)
+  target_link_libraries(a3mx-pack PRIVATE m)
+elseif(MINGW)
+  target_link_options(a3mx-pack PRIVATE -static)
+endif()
+get_filename_component(A3MX_ASSETS_REGION "${A3MX_ASSETS_DIR}" NAME)
+set(A3MX_PACK "${A3MX_WORK_DIR}/assets-${A3MX_ASSETS_REGION}.pack")
+set(A3MX_DISC_DATA "${A3MX_WORK_DIR}/iso/PSP_GAME/USRDIR/usa/data")
+if(NOT A3MX_DISC_FREE AND EXISTS "${A3MX_ASSETS_DIR}/index.json" AND EXISTS "${A3MX_DISC_DATA}" AND CMAKE_GENERATOR MATCHES "Ninja")
+  add_custom_command(OUTPUT "${A3MX_PACK}"
+    COMMAND a3mx-pack --assets "${A3MX_ASSETS_DIR}" --disc "${A3MX_DISC_DATA}" --out "${A3MX_PACK}"
+                      --depfile "${CMAKE_BINARY_DIR}/asset_pack.d"
+    DEPENDS a3mx-pack "${A3MX_ASSETS_DIR}/index.json"
+    DEPFILE "${CMAKE_BINARY_DIR}/asset_pack.d"
+    COMMENT "Asset pack: ${A3MX_PACK}"
+    VERBATIM)
+  add_custom_target(asset_pack ALL DEPENDS "${A3MX_PACK}")
+  add_dependencies(asset_pack ${GAME})
+endif()
+
 target_compile_options(${GAME} PRIVATE -Wall -Wno-unused-label -Wno-unused-parameter -Wno-unused-variable
                        $<$<COMPILE_LANGUAGE:C>:-Werror=implicit-function-declaration>
                        # decompiled code reads and writes game memory through 8-, 16- and 32-bit pointers to the same
@@ -291,8 +318,14 @@ if(A3MX_TESTS)
              WORKING_DIRECTORY "${CMAKE_BINARY_DIR}")
     set_tests_properties(asset_pac PROPERTIES TIMEOUT 300 LABELS assets FIXTURES_REQUIRED png_cases)
     add_test(NAME assets_in_game COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/assets_test.py"
-             --exe $<TARGET_FILE:a3mx> --work "${A3MX_WORK_DIR}" --assets "${A3MX_ASSETS_DIR}" --out "${CMAKE_BINARY_DIR}/assets_test")
+             --exe $<TARGET_FILE:a3mx> --work "${A3MX_WORK_DIR}" --assets "${A3MX_ASSETS_DIR}" --out "${CMAKE_BINARY_DIR}/assets_test"
+             --pack-exe $<TARGET_FILE:a3mx-pack>)
     set_tests_properties(assets_in_game PROPERTIES TIMEOUT 900 LABELS assets)
+    # the asset pack on a small copy of assets/: byte for byte the disc's archives, what makes an archive out of
+    # date, only changed archives built again, packs from another version or index.json not used
+    add_test(NAME asset_pack COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/asset_pack_test.py"
+             --pack-exe $<TARGET_FILE:a3mx-pack> --assets "${A3MX_ASSETS_DIR}" --disc "${A3MX_DISC_DATA}" --out "${CMAKE_BINARY_DIR}/asset_pack_test")
+    set_tests_properties(asset_pack PROPERTIES TIMEOUT 300 LABELS assets)
     add_test(NAME stage_strips COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/stage_strips_test.py"
              --exe $<TARGET_FILE:a3mx> --work "${A3MX_WORK_DIR}" --assets "${A3MX_ASSETS_DIR}" --out "${CMAKE_BINARY_DIR}/stage_strips_test")
     set_tests_properties(stage_strips PROPERTIES TIMEOUT 600 LABELS assets)

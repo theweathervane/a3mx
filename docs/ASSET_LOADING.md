@@ -51,7 +51,38 @@ to 100 files, so a fighter or stage built for the first time held the game's thr
 its fight began. A thread of low priority (`hle_io.c`, `warm_start`) opens and closes once every file
 a build always reads (not PNGs, TXTs or `sprites/`), the fighters' and stages' folders first; the log
 ends with `assets: N files opened ahead in T s`. It reads nothing for the game, so what the game gets
-and when is the same. Not with `--fast`.
+and when is the same. Not with `--fast`. Since 0.299.0 it runs only when there is no usable pack.
+
+## The pack (0.299.0)
+
+Building an archive opens every file in its folder (6,000 files for the 313 archives, about 2 - 3 ms
+each the first time after a restart) and converts edited PNGs on every load. The pack is every archive
+built ahead of time into one file, `work/assets-<region>.pack` (about 150 MB), so the game opens one file
+and reads each archive with one read.
+
+- **Made by `a3mx-pack`** (`tools/a3mx_pack.c`), with the game's own builder (`asset_pac_build`) and check
+  (`asset_pac_check`), so each image is byte for byte what the game would build from the folder. The build
+  makes it after the game (a Ninja step whose depfile lists every file it was made from: it runs only when
+  one changes); the launcher's **Repack** button (beside the "In work/" line) makes it at any time. An
+  archive whose files are all unchanged keeps its image from the old pack, so after one edit only that
+  archive is built again (seconds).
+- **Kept with each image:** every file its build read or looked for (path, size, modified time; also the
+  ones it looked for and did not find, such as a fighter's `sprites/metadata.json`), the disc archive's size
+  and time, and the check's result and report, so the game doesn't read the disc to compare.
+- **When the game opens an archive** (`hle_io.c`, `pack_archive`) it stats that list. If every file is as
+  it was, the image comes from the pack. If anything differs (an edit, a mod, a new extraction) it builds
+  from the folder as before and says once why:
+  `assets: st0c.pac from its folder (stages/0c_dan/textures/07_texture_10000B00.png changed since the pack was made)`.
+  So `assets/` stays the only thing anyone edits, and edits work without repacking; Repack just makes
+  them fast again.
+- **A whole pack is not used** (every archive from its folder, and the files opened ahead as before) when
+  it isn't there, is damaged, was made by another version of A3MX, or was made for another `index.json`.
+  The log says which: `assets: no pack used (...)`, or `assets: the pack ... opened in N ms`. The end-of-run
+  report counts the opens from the pack and from folders.
+- **The game never writes the pack.** It is a build output, like `build/`: never committed, never shipped
+  (it holds the game's data, made on your machine from your disc).
+- Format: `src/platform/asset_pack.h`. `python tools/asset_pack.py list|extract|compare` reads it.
+- Switches: `--pack FILE` (another pack), `--no-pack` (every archive from its folder: debugging a mod).
 
 ## Edited PNGs
 
@@ -128,10 +159,17 @@ way, as it is opened: [SPRITE_FORMAT.md](SPRITE_FORMAT.md), "Edited sprites".
     size refused; a colour changed in `metadata.json` reaches the palettes;
   - PNG edits: a texture, an indexed texture and a palette repainted; a newer raw file winning; a PNG
     of the wrong size, a non-grey indexed one and a damaged one refused.
+- `asset_pack` (`tests/asset_pack_test.py`), on a copy of four archives' folders: the pack's images are
+  the disc's archives byte for byte (read back by `tools/asset_pack.py`) and `a3mx-pack --verify`
+  agrees with the folders; made again with nothing changed, every archive is kept; a PNG dated later, a
+  file appearing that the build looked for, a raw file of another size with the same time and a changed
+  disc archive each make only their archive out of date, and only it is built again; a damaged pack, one
+  from another version and one for another `index.json` are not used.
 - `assets_in_game` (`tests/assets_test.py`), on `arcade_fight` up to the fight (Ryu against Dan on
   Dan's stage):
   1. **Identity:** every archive from an unedited `assets/us`: the same game as from the disc, memory
-     and picture, on every frame, with every open served from assets.
+     and picture, on every frame, with every open served from assets: through a pack made from it
+     (every open from the pack), and again with `--no-pack` (every archive built from its folder).
   2. **A real change:** a texture of `st0c` repainted red in its PNG: converted to ABGR1555, its new
      pixels are in both places the texture lives in memory, the stage looks different once it is on
      screen, and nothing else in memory differs but the loaders' read buffer.
