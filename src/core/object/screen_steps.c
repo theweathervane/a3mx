@@ -4083,15 +4083,6 @@ void f_08885910(Cpu *c);
 void f_08896068(Cpu *c);
 void f_0882B894(Cpu *c); void f_0882B8EC(Cpu *c);
 
-static void enter2(Cpu *c, gaddr o, gaddr a1, uint32_t sv[3]) {
-    sv[0] = c->r[16]; sv[1] = c->r[17]; sv[2] = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1]; *W(c->r[29] + 24) = sv[2];
-    c->r[16] = a1; c->r[17] = o;
-}
-
-static void leave2(Cpu *c, const uint32_t sv[3]) { c->r[16] = sv[0]; c->r[17] = sv[1]; c->r[31] = sv[2]; c->r[29] += 0x20; }
-
 /* the screen's timer at `off` counts down: 1 once it runs out */
 static int timer_out(gaddr o, uint32_t off) {
     int32_t t = S16(o + off) - 1;
@@ -4134,7 +4125,7 @@ SFA_FUNC(08895F60, screen_steps) {
 /* (screen, a1): unless +38, button 15 makes +10 = 5 with +18 cleared and +20 = 0x18, a menu press +10 = 2;
    either sets a1's +82 = 2. */
 SFA_FUNC(08895AB0, screen_pick_2_5) {
-    gaddr o = ARG(0), a1 = ARG(1); uint32_t sv[3]; enter2(c, o, a1, sv);
+    gaddr o = ARG(0), a1 = ARG(1);
     if (S8(o + 38) == 0) {
         call_oa(c, o, a1, f_0882B894, 0x08895ADCu);
         if (RESULT != 0) { *B(a1 + 82) = 2; *H(o + 10) = 5; *H(o + 18) = 0; *H(o + 20) = 0x18; }
@@ -4143,13 +4134,12 @@ SFA_FUNC(08895AB0, screen_pick_2_5) {
             if (RESULT != 0) { *H(o + 10) = 2; *B(a1 + 82) = 2; }
         }
     }
-    leave2(c, sv);
 }
 
 /* (screen, a1): unless +38, button 15 makes +10 = 5 (+18 cleared, +20 = 0x18, a1's +82 = 2); a menu
    press, +22 running out or a1's +82 set moves +10 on with +82 = 1. */
 SFA_FUNC(088959FC, screen_pick_5_next) {
-    gaddr o = ARG(0), a1 = ARG(1); uint32_t sv[3]; enter2(c, o, a1, sv);
+    gaddr o = ARG(0), a1 = ARG(1);
     if (S8(o + 38) == 0) {
         call_oa(c, o, a1, f_0882B894, 0x08895A28u);
         if (RESULT != 0) { *B(a1 + 82) = 2; *H(o + 10) = 5; *H(o + 18) = 0; *H(o + 20) = 0x18; }
@@ -4160,7 +4150,6 @@ SFA_FUNC(088959FC, screen_pick_5_next) {
             }
         }
     }
-    leave2(c, sv);
 }
 
 /* (screen): on a menu press or when +18 runs out (with +10 only if 0x08E7606C is set) its phase (+6)

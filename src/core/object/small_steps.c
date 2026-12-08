@@ -363,17 +363,15 @@ SFA_FUNC(0892EB34, right_of_camera) {
 }
 
 /* (object): the step of the table by +4, given (object, TASK_DATA). */
-static void step_by_4(Cpu *c, gaddr table) {
+static void step_by_4(Cpu *c, gaddr table, uint32_t back) {
     gaddr o = ARG(0);
     uint32_t fn = *W(table + (uint32_t)*B(o + 4) * 4);
-    c->r[29] -= 0x20;
     ARG(2) = fn; ARG(1) = TASK_DATA;
-    rt_call_indirect(c, fn);
-    c->r[29] += 0x20;
+    run_ptr_at(c, fn, back);
 }
-SFA_FUNC(089CD248, step_by_4_6148) { step_by_4(c, 0x08AB6148u); }
-SFA_FUNC(089CF574, step_by_4_6348) { step_by_4(c, 0x08AB6348u); }
-SFA_FUNC(089D9994, step_by_4_69f0) { step_by_4(c, 0x08AB69F0u); }
+SFA_FUNC(089CD248, step_by_4_6148) { step_by_4(c, 0x08AB6148u, 0x089CD274u); }
+SFA_FUNC(089CF574, step_by_4_6348) { step_by_4(c, 0x08AB6348u, 0x089CF5A0u); }
+SFA_FUNC(089D9994, step_by_4_69f0) { step_by_4(c, 0x08AB69F0u, 0x089D99C0u); }
 
 /* The step 0x08A05864[BATTLE + 56]. */
 SFA_FUNC(08812F90, step_by_battle_56) {
@@ -424,17 +422,15 @@ SFA_FUNC(088A27CC, count_down_82_set_424) {
 }
 
 /* The director's step from a table by one of its fields. */
-static void director_step(Cpu *c, gaddr table, uint32_t k) {
+static void director_step(Cpu *c, gaddr table, uint32_t k, uint32_t back) {
     uint32_t fn = *W(table + k * 4);
-    c->r[29] -= 0x20;
     ARG(0) = DIRECTOR; ARG(1) = fn; ARG(2) = table;
-    rt_call_indirect(c, fn);
-    c->r[29] += 0x20;
+    run_ptr_at(c, fn, back);
 }
-SFA_FUNC(088A9F54, director_step_by_8_c608)  { director_step(c, 0x08A2C608u, *B(DIRECTOR + 8)); }
-SFA_FUNC(088AAA28, director_step_by_2_c69c)  { director_step(c, 0x08A2C69Cu, *H(DIRECTOR + 2)); }
-SFA_FUNC(088AB438, director_step_by_16_c720) { director_step(c, 0x08A2C720u, *B(DIRECTOR + 16)); }
-SFA_FUNC(088AC020, director_step_by_8_c780)  { director_step(c, 0x08A2C780u, *B(DIRECTOR + 8)); }
+SFA_FUNC(088A9F54, director_step_by_8_c608)  { director_step(c, 0x08A2C608u, *B(DIRECTOR + 8), 0x088A9F84u); }
+SFA_FUNC(088AAA28, director_step_by_2_c69c)  { director_step(c, 0x08A2C69Cu, *H(DIRECTOR + 2), 0x088AAA58u); }
+SFA_FUNC(088AB438, director_step_by_16_c720) { director_step(c, 0x08A2C720u, *B(DIRECTOR + 16), 0x088AB468u); }
+SFA_FUNC(088AC020, director_step_by_8_c780)  { director_step(c, 0x08A2C780u, *B(DIRECTOR + 8), 0x088AC050u); }
 
 /* The step 0x08A36EF0[GAME + 4]. */
 SFA_FUNC(088B2E2C, step_by_game_4) {
@@ -714,21 +710,17 @@ SFA_FUNC(088AB1D8, set_27b0_2810) {
 }
 
 /* (object): a word counts down; at 0 the fade out starts and a byte moves on. */
-static void count_down_then_fade_out(Cpu *c, uint32_t count, uint32_t step) {
-    gaddr o = ARG(0), saved = c->r[16];
+static void count_down_then_fade_out(Cpu *c, uint32_t count, uint32_t step, uint32_t back) {
+    gaddr o = ARG(0);
     uint32_t n = *W(o + count) - 1;
     *W(o + count) = n;
     if (n != 0) return;
-    c->r[29] -= 0x10;
-    c->r[16] = o; ARG(1) = 0;
-    f_0880AA74(c);
+    ARG(1) = 0; run_at(c, f_0880AA74, back);
     *B(o + step) = (uint8_t)(*B(o + step) + 1);
-    c->r[29] += 0x10;
-    c->r[16] = saved;
 }
-SFA_FUNC(088AC2F0, count_84_then_fade_out)   { count_down_then_fade_out(c, 84, 9); }
-SFA_FUNC(088B3628, count_12_then_fade_out_a) { count_down_then_fade_out(c, 12, 3); }
-SFA_FUNC(088B3BC4, count_12_then_fade_out_b) { count_down_then_fade_out(c, 12, 3); }
+SFA_FUNC(088AC2F0, count_84_then_fade_out)   { count_down_then_fade_out(c, 84, 9, 0x088AC318u); }
+SFA_FUNC(088B3628, count_12_then_fade_out_a) { count_down_then_fade_out(c, 12, 3, 0x088B3650u); }
+SFA_FUNC(088B3BC4, count_12_then_fade_out_b) { count_down_then_fade_out(c, 12, 3, 0x088B3BECu); }
 
 /* (k): where k is in the zero-ended bytes at 0x08A3AF8C, or -1. */
 SFA_FUNC(088BD2F0, index_in_3af8c) {

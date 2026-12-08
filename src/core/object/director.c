@@ -27,18 +27,16 @@ SFA_FUNC(088ABE18, director_run_8_d) { run_director(c, *B(DIRECTOR + 8), 0x08A2C
 SFA_FUNC(088AB794, director_run_16)  { run_director(c, *B(DIRECTOR + 16), 0x08A2C738u, 0x088AB7C4u); }
 
 /* Handlers by GAME's words, called with no argument of their own (the handler is left in a0 and the
-   table in a1; a 0x10-byte frame): by +4, and by the high bytes of +16 and +22. */
-static void run_by_game(Cpu *c, uint32_t step, gaddr table) {
+   table in a1): by +4, and by the high bytes of +16 and +22. */
+static void run_by_game(Cpu *c, uint32_t step, gaddr table, uint32_t back) {
     gaddr fn = *W(table + step * 4u);
     ARG(0) = fn; ARG(1) = table;
-    c->r[29] -= 0x10;
-    rt_call_indirect(c, fn);
-    c->r[29] += 0x10;
+    run_ptr_at(c, fn, back);
 }
 static uint32_t high_byte(gaddr a) { return (uint32_t)((S16(a) & 0xFF00) >> 8); }
-SFA_FUNC(088A9204, run_by_game_4)       { run_by_game(c, *H(GAME + 4), 0x08A2C23Cu); }
-SFA_FUNC(088A9748, run_by_game_16_high) { run_by_game(c, high_byte(GAME + 16), 0x08A2C59Cu); }
-SFA_FUNC(088AA84C, run_by_game_22_high) { run_by_game(c, high_byte(GAME + 22), 0x08A2C664u); }
+SFA_FUNC(088A9204, run_by_game_4)       { run_by_game(c, *H(GAME + 4), 0x08A2C23Cu, 0x088A9234u); }
+SFA_FUNC(088A9748, run_by_game_16_high) { run_by_game(c, high_byte(GAME + 16), 0x08A2C59Cu, 0x088A9788u); }
+SFA_FUNC(088AA84C, run_by_game_22_high) { run_by_game(c, high_byte(GAME + 22), 0x08A2C664u, 0x088AA884u); }
 
 /* The same choice by GAME + 22's high byte, for a handler that takes the caller's argument. */
 SFA_FUNC(088AA90C, run_by_game_22_high_arg) { run_step(c, high_byte(GAME + 22), 0x08A2C670u, 5, 0x088AA944u); }

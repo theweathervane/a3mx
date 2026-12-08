@@ -1277,14 +1277,11 @@ void f_088D3EC0(Cpu *c);
    with `all` also +3 / +820 / +824 cleared); else the part ticked. */
 static void end_or_ptick(Cpu *c, int all, uint32_t back_stand, uint32_t back_tick) {
     gaddr o = ARG(0);
-    uint32_t ra;
-    frame_in(c, &ra);
     if (S8(o + 75) < 0) {
         *B(o + 4) = 1; *B(o + 5) = 0; *B(o + 6) = 0; *B(o + 7) = 0; *B(o + 372) = 0;
         if (all) { *B(o + 3) = 0; *W(o + 820) = 0; *W(o + 824) = 0; }
-        call2(c, o, 0, f_0886163C, back_stand);
-    } else call1(c, o, f_088D3EC0, back_tick);
-    frame_out_ra(c, ra);
+        run_at2(c, o, 0, f_0886163C, back_stand);
+    } else run_at1(c, o, f_088D3EC0, back_tick);
 }
 
 SFA_FUNC(089C62C4, part_end_or_tick_c) { end_or_ptick(c, 0, 0x089C62F4u, 0x089C6308u); }

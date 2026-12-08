@@ -33,8 +33,7 @@ void f_0881F48C(Cpu *c); void f_0881F5D4(Cpu *c);
 static int anim_stopped(void) { return (S8(BATTLE + 37) | S8(BATTLE + 52)) != 0; }
 
 static void copy_palettes(Cpu *c, uint32_t dst, uint32_t src, uint32_t n, uint32_t back) {
-    ARG(0) = dst; ARG(1) = src; ARG(2) = n; c->r[31] = back;
-    f_089E11C8(c);
+    ARG(0) = dst; ARG(1) = src; ARG(2) = n; run_at(c, f_089E11C8, back);
 }
 static void call_a0(Cpu *c, GuestFunc f, uint32_t a0, uint32_t back) { ARG(0) = a0; run_at(c, f, back); }
 
@@ -194,7 +193,6 @@ SFA_FUNC(0881F148, stage_palette_after_start) {
    fighters' layer's frame from 0x08A09478 ---- */
 SFA_FUNC(0881F308, stage_palette_by_frame) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x30;
     int32_t i = S8(a + 6);
     *B(a + 7) = (uint8_t)i;
     gaddr list = *W(*W(a + 12) + (uint32_t)(i * 4));
@@ -205,13 +203,11 @@ SFA_FUNC(0881F308, stage_palette_by_frame) {
         copy_palettes(c, dst, src, *H(0x08A09470u + (uint32_t)j * 2u), 0x0881F3A4);
     }
     *W(PAL_DIRTY) = 1;
-    c->r[29] += 0x30;
 }
 
 /* ---- 0x0881F3E4: a script of {frames, slot, sources...} with 0x80 ending the sources: the next one ---- */
 SFA_FUNC(0881F3E4, stage_palette_pair) {
     gaddr a = ARG(0);
-    c->r[29] -= 0x20;
     gaddr t = *W(a + 8);
     uint32_t k = *B(a + 4);
     *B(a + 2) = (uint8_t)*H(t);
@@ -226,7 +222,6 @@ SFA_FUNC(0881F3E4, stage_palette_pair) {
     *B(a + 4) = (uint8_t)(k + 1);
     copy_palettes(c, PALETTES + (slot << 5), *W(a + 16) + (src << 5), 0x10, 0x0881F474);
     *W(PAL_DIRTY) = 1;
-    c->r[29] += 0x20;
 }
 
 /* ---- 0x0881F48C: an entry that waits a random time (when its +1 is set) before its list ---- */

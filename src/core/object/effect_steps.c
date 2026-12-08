@@ -10842,21 +10842,17 @@ void f_0891B994(Cpu *c);
 void f_0898C640(Cpu *c);
 
 /* (fighter): when bit 7 of its +75 is set, +7 one up and 0x088616EC (fighter, kB when its flag is set,
- * else kA); else 0x08861848 (0x20 frame). The flag is the byte +193 or the word +820. */
+ * else kA); else 0x08861848. The flag is the byte +193 or the word +820. */
 static void up_16ec_by_flag(Cpu *c, int word_820, uint32_t kA, uint32_t kB, uint32_t b_else, uint32_t bA, uint32_t bB) {
-    c->r[29] -= 0x20;
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
-    *W(c->r[29] + 16) = c->r[31];
     ARG(1) &= 0x80;
-    if (ARG(1) == 0) { c->r[31] = b_else; f_08861848(c); frame_out(c); return; }
+    if (ARG(1) == 0) { run_at(c, f_08861848, b_else); return; }
     ARG(1) = *B(ARG(0) + 7);
     ARG(2) = word_820 ? *W(ARG(0) + 820) : (uint32_t)S8(ARG(0) + 193);
     ARG(1) += 1;
     *B(ARG(0) + 7) = (uint8_t)ARG(1);
-    if (ARG(2) != 0) { ARG(1) = kB; c->r[31] = bB; }
-    else { ARG(1) = kA; c->r[31] = bA; }
-    f_088616EC(c);
-    frame_out(c);
+    if (ARG(2) != 0) { ARG(1) = kB; run_at(c, f_088616EC, bB); }
+    else { ARG(1) = kA; run_at(c, f_088616EC, bA); }
 }
 
 /* (obj): a new object of kind k (0x08822F54 (k, 0)), in use, owned by it (+88), its +139 and +14, kept
@@ -10956,24 +10952,19 @@ static void land_step_16ec_at(Cpu *c, uint32_t s, uint32_t k, uint32_t b1, uint3
 }
 
 /* (fighter): when its +77 is set, +7 one up and 0x0886B144 (fighter, kB when +193 is set, else kA);
- * then 0x08861848 (0x20 frame). Two copies. */
+ * then 0x08861848. Two copies. */
 static void if_77_b144_by_193_at(Cpu *c, uint32_t kA, uint32_t kB, uint32_t bA, uint32_t bB, uint32_t b2) {
-    c->r[29] -= 0x20;
-    ARG(1) = (uint32_t)S8(ARG(0) + 77);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(0);
+    gaddr f = ARG(0);
+    ARG(1) = (uint32_t)S8(f + 77);
     if (ARG(1) != 0) {
-        ARG(0) = *B(c->r[16] + 7);
-        ARG(1) = (uint32_t)S8(c->r[16] + 193);
+        ARG(0) = *B(f + 7);
+        ARG(1) = (uint32_t)S8(f + 193);
         ARG(0) += 1;
-        *B(c->r[16] + 7) = (uint8_t)ARG(0);
-        if (ARG(1) != 0) { ARG(0) = c->r[16]; ARG(1) = kB; c->r[31] = bB; }
-        else { ARG(0) = c->r[16]; ARG(1) = kA; c->r[31] = bA; }
-        f_0886B144(c);
+        *B(f + 7) = (uint8_t)ARG(0);
+        if (ARG(1) != 0) { ARG(0) = f; ARG(1) = kB; run_at(c, f_0886B144, bB); }
+        else { ARG(0) = f; ARG(1) = kA; run_at(c, f_0886B144, bA); }
     }
-    ARG(0) = c->r[16]; c->r[31] = b2; f_08861848(c);
-    frame_s0_out(c);
+    ARG(0) = f; run_at(c, f_08861848, b2);
 }
 
 /* (fighter): +7 one up, +78 its facing (from +697, or +11), +123 cleared, 0x0887D144, 0x0886D468,
@@ -32422,15 +32413,6 @@ SFA_FUNC(08941768, helper_follow_owner) {
 void f_08831FF4(Cpu *c);
 void f_0882B894(Cpu *c); void f_0882B8EC(Cpu *c);
 
-static void enter2(Cpu *c, gaddr o, gaddr a1, uint32_t sv[3]) {
-    sv[0] = c->r[16]; sv[1] = c->r[17]; sv[2] = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1]; *W(c->r[29] + 24) = sv[2];
-    c->r[16] = a1; c->r[17] = o;
-}
-
-static void leave2(Cpu *c, const uint32_t sv[3]) { c->r[16] = sv[0]; c->r[17] = sv[1]; c->r[31] = sv[2]; c->r[29] += 0x20; }
-
 /* the screen's timer at `off` counts down: 1 once it runs out */
 static int timer_out(gaddr o, uint32_t off) {
     int32_t t = S16(o + off) - 1;
@@ -32444,26 +32426,24 @@ static void call_oa(Cpu *c, gaddr o, gaddr a1, void (*fn)(Cpu *), uint32_t back)
 
 /* (screen, a1): button 15 calls 0x08831FF4; a menu press or +22 running out sets +10 = 2 and a1's +82 = 2. */
 SFA_FUNC(08831F34, screen_skip_2) {
-    gaddr o = ARG(0), a1 = ARG(1); uint32_t sv[3]; enter2(c, o, a1, sv);
+    gaddr o = ARG(0), a1 = ARG(1);
     call_oa(c, o, a1, f_0882B894, 0x08831F50u);
     if (RESULT != 0) call_oa(c, o, a1, f_08831FF4, 0x08831F64u);
     else {
         call_oa(c, o, a1, f_0882B8EC, 0x08831F74u);
         if (RESULT != 0 || timer_out(o, 22)) { *H(o + 10) = 2; *B(a1 + 82) = 2; }
     }
-    leave2(c, sv);
 }
 
 /* (screen, a1): button 15 calls 0x08831FF4; a menu press or +22 running out moves +10 on with a1's +82 = 1. */
 SFA_FUNC(08831EA8, screen_skip_next) {
-    gaddr o = ARG(0), a1 = ARG(1); uint32_t sv[3]; enter2(c, o, a1, sv);
+    gaddr o = ARG(0), a1 = ARG(1);
     call_oa(c, o, a1, f_0882B894, 0x08831EC4u);
     if (RESULT != 0) call_oa(c, o, a1, f_08831FF4, 0x08831ED8u);
     else {
         call_oa(c, o, a1, f_0882B8EC, 0x08831EE8u);
         if (RESULT != 0 || timer_out(o, 22)) { *H(o + 10) = (uint16_t)(*H(o + 10) + 1); *B(a1 + 82) = 1; }
     }
-    leave2(c, sv);
 }
 
 

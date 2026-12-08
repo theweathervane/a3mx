@@ -5764,8 +5764,6 @@ static gaddr by_strength_moves155(gaddr tab, gaddr o, uint32_t size) { return ta
    order x, y, x brake, y fall unless `xy_swapped`); ticked. */
 static void tick_77_speeds(Cpu *c, gaddr tab, int xy_swapped, uint32_t back) {
     gaddr o = ARG(0);
-    uint32_t ra;
-    frame_in(c, &ra);
     if (S8(o + 77) == 0) {
         inc8(o + 7);
         gaddr e = by_strength_moves155(tab, o, 16);
@@ -5776,8 +5774,7 @@ static void tick_77_speeds(Cpu *c, gaddr tab, int xy_swapped, uint32_t back) {
             *W(o + 96) = *W(e); *W(o + 104) = *W(e + 4); *W(o + 100) = *W(e + 8); *W(o + 108) = *W(e + 12);
         }
     }
-    call1(c, o, f_08861848, back);
-    frame_out_ra(c, ra);
+    run_at1(c, o, f_08861848, back);
 }
 
 SFA_FUNC(0898FAD4, move_tick_77_speeds_b) { tick_77_speeds(c, 0x08A96664u, 0, 0x0898FB3Cu); }
@@ -7511,14 +7508,11 @@ static void post_77_voices(Cpu *c, gaddr o) {
    with `all` also +3 / +820 / +824 cleared); else the part ticked. */
 static void end_or_ptick(Cpu *c, int all, uint32_t back_stand, uint32_t back_tick) {
     gaddr o = ARG(0);
-    uint32_t ra;
-    frame_in(c, &ra);
     if (S8(o + 75) < 0) {
         *B(o + 4) = 1; *B(o + 5) = 0; *B(o + 6) = 0; *B(o + 7) = 0; *B(o + 372) = 0;
         if (all) { *B(o + 3) = 0; *W(o + 820) = 0; *W(o + 824) = 0; }
-        call2(c, o, 0, f_0886163C, back_stand);
-    } else call1(c, o, f_088D3EC0, back_tick);
-    frame_out_ra(c, ra);
+        run_at2(c, o, 0, f_0886163C, back_stand);
+    } else run_at1(c, o, f_088D3EC0, back_tick);
 }
 
 SFA_FUNC(089B5F08, part_tick_flag_voices) { ptick_then(c, post_flag_voices, 0x089B5F1Cu); }

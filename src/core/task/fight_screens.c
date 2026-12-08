@@ -1856,15 +1856,6 @@ void f_088D7C1C(Cpu *c);
 void f_088E2304(Cpu *c);
 void f_0882B8EC(Cpu *c);
 
-static void enter2(Cpu *c, gaddr o, gaddr a1, uint32_t sv[3]) {
-    sv[0] = c->r[16]; sv[1] = c->r[17]; sv[2] = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1]; *W(c->r[29] + 24) = sv[2];
-    c->r[16] = a1; c->r[17] = o;
-}
-
-static void leave2(Cpu *c, const uint32_t sv[3]) { c->r[16] = sv[0]; c->r[17] = sv[1]; c->r[31] = sv[2]; c->r[29] += 0x20; }
-
 static void call_oa(Cpu *c, gaddr o, gaddr a1, void (*fn)(Cpu *), uint32_t back) {
     ARG(0) = o; ARG(1) = a1; run_at(c, fn, back);
 }
@@ -1882,7 +1873,7 @@ static void screen_leave_d(Cpu *c, gaddr o, uint32_t back) {
 /* (screen, a1): a menu press with 0x08E7606C set (a1's +81 = -1), or +20's low byte at 0x7F, moves +10 on
    with +22 = 0xC0; then 0x08819144. */
 SFA_FUNC(0889641C, screen_press_or_7f) {
-    gaddr o = ARG(0), a1 = ARG(1); uint32_t sv[3]; enter2(c, o, a1, sv);
+    gaddr o = ARG(0), a1 = ARG(1);
     call_oa(c, o, a1, f_0882B8EC, 0x08896438u);
     if (RESULT != 0 && *B(0x08E70000u + 0x6068 + 4) != 0) {
         *B(a1 + 81) = 0xFF;
@@ -1890,8 +1881,7 @@ SFA_FUNC(0889641C, screen_press_or_7f) {
     } else if ((S16(o + 20) & 0xFF) == 0x7F) {
         *H(o + 10) = (uint16_t)(*H(o + 10) + 1); *H(o + 22) = 0xC0;
     }
-    f_08819144(c);
-    leave2(c, sv);
+    run_at(c, f_08819144, 0x0889649Cu);
 }
 
 /* (screen, a1): when 0x088D7C1C says so it leaves at once with 0x08E7606C set (0x088E2304, +157 = -1);

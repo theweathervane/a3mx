@@ -2313,15 +2313,6 @@ SFA_FUNC_WRAPPED(088A8404, select_display_task, selectscreen_own_side) {
 
 void f_0882B944(Cpu *c);
 
-static void enter2(Cpu *c, gaddr o, gaddr a1, uint32_t sv[3]) {
-    sv[0] = c->r[16]; sv[1] = c->r[17]; sv[2] = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1]; *W(c->r[29] + 24) = sv[2];
-    c->r[16] = a1; c->r[17] = o;
-}
-
-static void leave2(Cpu *c, const uint32_t sv[3]) { c->r[16] = sv[0]; c->r[17] = sv[1]; c->r[31] = sv[2]; c->r[29] += 0x20; }
-
 /* the screen's timer at `off` counts down: 1 once it runs out */
 static int timer_out(gaddr o, uint32_t off) {
     int32_t t = S16(o + off) - 1;
@@ -2335,19 +2326,18 @@ static void call_oa(Cpu *c, gaddr o, gaddr a1, void (*fn)(Cpu *), uint32_t back)
 
 /* (screen, a1): unless +38, on a menu press (any pad) or when +18 runs out +6 on and a1's +82 = 1. */
 SFA_FUNC(08827F08, screen_next_82) {
-    gaddr o = ARG(0), a1 = ARG(1); uint32_t sv[3]; enter2(c, o, a1, sv);
+    gaddr o = ARG(0), a1 = ARG(1);
     if (S8(o + 38) == 0) {
         call_oa(c, o, a1, f_0882B944, 0x08827F34u);
         if (RESULT != 0 || timer_out(o, 18)) { *H(o + 6) = (uint16_t)(*H(o + 6) + 1); *B(a1 + 82) = 1; }
     }
-    leave2(c, sv);
 }
 
 /* (screen, item): unless +38, on a menu press (any pad) or when +18 runs out the item goes to step 8;
    with +69 the screen restarts (+2 = 3, its counters cleared, the item's +56 / +81 cleared), else +6 on
    and the item's +81 cleared; +43 = 1 both ways. */
 SFA_FUNC(08827F80, screen_item_done) {
-    gaddr o = ARG(0), it = ARG(1); uint32_t sv[3]; enter2(c, o, it, sv);
+    gaddr o = ARG(0), it = ARG(1);
     if (S8(o + 38) == 0) {
         call_oa(c, o, it, f_0882B944, 0x08827FACu);
         if (RESULT != 0 || timer_out(o, 18)) {
@@ -2364,7 +2354,6 @@ SFA_FUNC(08827F80, screen_item_done) {
             }
         }
     }
-    leave2(c, sv);
 }
 
 

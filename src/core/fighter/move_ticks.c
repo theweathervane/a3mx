@@ -9829,24 +9829,19 @@ static void if_77_c614_by_75_a530_at(Cpu *c, uint32_t b1, uint32_t b2, uint32_t 
 }
 
 /* (fighter): when its +77 is set, +7 one up and 0x0886B144 (fighter, kB when +193 is set, else kA);
- * then 0x08861848 (0x20 frame). Two copies. */
+ * then 0x08861848. Two copies. */
 static void if_77_b144_by_193_at(Cpu *c, uint32_t kA, uint32_t kB, uint32_t bA, uint32_t bB, uint32_t b2) {
-    c->r[29] -= 0x20;
-    ARG(1) = (uint32_t)S8(ARG(0) + 77);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(0);
+    gaddr f = ARG(0);
+    ARG(1) = (uint32_t)S8(f + 77);
     if (ARG(1) != 0) {
-        ARG(0) = *B(c->r[16] + 7);
-        ARG(1) = (uint32_t)S8(c->r[16] + 193);
+        ARG(0) = *B(f + 7);
+        ARG(1) = (uint32_t)S8(f + 193);
         ARG(0) += 1;
-        *B(c->r[16] + 7) = (uint8_t)ARG(0);
-        if (ARG(1) != 0) { ARG(0) = c->r[16]; ARG(1) = kB; c->r[31] = bB; }
-        else { ARG(0) = c->r[16]; ARG(1) = kA; c->r[31] = bA; }
-        f_0886B144(c);
+        *B(f + 7) = (uint8_t)ARG(0);
+        if (ARG(1) != 0) { ARG(0) = f; ARG(1) = kB; run_at(c, f_0886B144, bB); }
+        else { ARG(0) = f; ARG(1) = kA; run_at(c, f_0886B144, bA); }
     }
-    ARG(0) = c->r[16]; c->r[31] = b2; f_08861848(c);
-    frame_s0_out(c);
+    ARG(0) = f; run_at(c, f_08861848, b2);
 }
 
 /* (fighter): 0x08861848; unless its +77 is set, +237 cleared, +7 one up and +573 the byte in the table
@@ -30064,8 +30059,6 @@ static gaddr by_strength_moves155(gaddr tab, gaddr o, uint32_t size) { return ta
    order x, y, x brake, y fall unless `xy_swapped`); ticked. */
 static void tick_77_speeds(Cpu *c, gaddr tab, int xy_swapped, uint32_t back) {
     gaddr o = ARG(0);
-    uint32_t ra;
-    frame_in(c, &ra);
     if (S8(o + 77) == 0) {
         inc8(o + 7);
         gaddr e = by_strength_moves155(tab, o, 16);
@@ -30076,8 +30069,7 @@ static void tick_77_speeds(Cpu *c, gaddr tab, int xy_swapped, uint32_t back) {
             *W(o + 96) = *W(e); *W(o + 104) = *W(e + 4); *W(o + 100) = *W(e + 8); *W(o + 108) = *W(e + 12);
         }
     }
-    call1(c, o, f_08861848, back);
-    frame_out_ra(c, ra);
+    run_at1(c, o, f_08861848, back);
 }
 
 /* (fighter): 0x08929118; when it lands +7 steps on at the floor, +20 / +73 / +262 cleared, cue 0x22 / 0x23
@@ -31704,14 +31696,11 @@ static void post_77_hold_opp(Cpu *c, gaddr o) {
    with `all` also +3 / +820 / +824 cleared); else the part ticked. */
 static void end_or_ptick(Cpu *c, int all, uint32_t back_stand, uint32_t back_tick) {
     gaddr o = ARG(0);
-    uint32_t ra;
-    frame_in(c, &ra);
     if (S8(o + 75) < 0) {
         *B(o + 4) = 1; *B(o + 5) = 0; *B(o + 6) = 0; *B(o + 7) = 0; *B(o + 372) = 0;
         if (all) { *B(o + 3) = 0; *W(o + 820) = 0; *W(o + 824) = 0; }
-        call2(c, o, 0, f_0886163C, back_stand);
-    } else call1(c, o, f_088D3EC0, back_tick);
-    frame_out_ra(c, ra);
+        run_at2(c, o, 0, f_0886163C, back_stand);
+    } else run_at1(c, o, f_088D3EC0, back_tick);
 }
 
 /* (character): +7 steps on and the part ticked. */

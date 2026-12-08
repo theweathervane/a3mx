@@ -124,7 +124,7 @@ static void table_enter(Cpu *c, gaddr table, uint32_t size, uint32_t words) {
     for (uint32_t i = 0; i < 32; i++) {
         gaddr at = table + i * size;
         if (*W(at) != 0) continue;
-        for (uint32_t k = 0; k < words; k++) *W(at + 4 * k) = c->r[4 + k];
+        for (uint32_t k = 0; k < words; k++) *W(at + 4 * k) = ARG(k);
         RETURN(i);
         return;
     }

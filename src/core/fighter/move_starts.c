@@ -5708,24 +5708,19 @@ static void ae04_step_2_or_up_at(Cpu *c, uint32_t k, uint32_t kA, uint32_t kB, u
 }
 
 /* (fighter): when its +77 is set, +7 one up and 0x0886B144 (fighter, kB when +193 is set, else kA);
- * then 0x08861848 (0x20 frame). Two copies. */
+ * then 0x08861848. Two copies. */
 static void if_77_b144_by_193_at(Cpu *c, uint32_t kA, uint32_t kB, uint32_t bA, uint32_t bB, uint32_t b2) {
-    c->r[29] -= 0x20;
-    ARG(1) = (uint32_t)S8(ARG(0) + 77);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 20) = c->r[31];
-    c->r[16] = ARG(0);
+    gaddr f = ARG(0);
+    ARG(1) = (uint32_t)S8(f + 77);
     if (ARG(1) != 0) {
-        ARG(0) = *B(c->r[16] + 7);
-        ARG(1) = (uint32_t)S8(c->r[16] + 193);
+        ARG(0) = *B(f + 7);
+        ARG(1) = (uint32_t)S8(f + 193);
         ARG(0) += 1;
-        *B(c->r[16] + 7) = (uint8_t)ARG(0);
-        if (ARG(1) != 0) { ARG(0) = c->r[16]; ARG(1) = kB; c->r[31] = bB; }
-        else { ARG(0) = c->r[16]; ARG(1) = kA; c->r[31] = bA; }
-        f_0886B144(c);
+        *B(f + 7) = (uint8_t)ARG(0);
+        if (ARG(1) != 0) { ARG(0) = f; ARG(1) = kB; run_at(c, f_0886B144, bB); }
+        else { ARG(0) = f; ARG(1) = kA; run_at(c, f_0886B144, bA); }
     }
-    ARG(0) = c->r[16]; c->r[31] = b2; f_08861848(c);
-    frame_s0_out(c);
+    ARG(0) = f; run_at(c, f_08861848, b2);
 }
 
 /* (fighter): +7 one up, +262 = 1, its count at +254 one down unless +80 is set, +235 = 1, +696
@@ -15165,8 +15160,6 @@ static gaddr by_strength(gaddr tab, gaddr o, uint32_t size) { return tab + (uint
    order x, y, x brake, y fall unless `xy_swapped`); ticked. */
 static void tick_77_speeds(Cpu *c, gaddr tab, int xy_swapped, uint32_t back) {
     gaddr o = ARG(0);
-    uint32_t ra;
-    frame_in(c, &ra);
     if (S8(o + 77) == 0) {
         inc8(o + 7);
         gaddr e = by_strength(tab, o, 16);
@@ -15177,8 +15170,7 @@ static void tick_77_speeds(Cpu *c, gaddr tab, int xy_swapped, uint32_t back) {
             *W(o + 96) = *W(e); *W(o + 104) = *W(e + 4); *W(o + 100) = *W(e + 8); *W(o + 108) = *W(e + 12);
         }
     }
-    call1(c, o, f_08861848, back);
-    frame_out_ra(c, ra);
+    run_at1(c, o, f_08861848, back);
 }
 
 /* (fighter): ticked; a frame flag starts a jump: +7 on, x 3.5, y by strength (0x08A6DB60), fall -0.375. */

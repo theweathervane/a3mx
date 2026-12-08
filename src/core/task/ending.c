@@ -2428,46 +2428,38 @@ void f_089CCEC0(Cpu *c);
 
 /* Three copies: a new object 0x08822EAC (0x50, n) with the object's (a0) +11, +116, +24, +9, +13, +118,
  * +136, +86 and +148 and +12 = -1, at the position pair for its +0x52 in the table plus a random 0..31
- * each way by 0x08821368 (s0..s2 kept, 0x20 frame). */
+ * each way by 0x08821368. */
 static void spawn_50_jitter_at(Cpu *c, uint32_t n, uint32_t table, const uint32_t *b) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
+    gaddr o = ARG(0);
     ARG(0) = 0x50;
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 24) = c->r[18];
-    *W(c->r[29] + 28) = c->r[31];
-    ARG(1) = n; c->r[31] = b[0]; f_08822EAC(c);
-    c->r[17] = RESULT;
-    if (c->r[17] != 0) {
-        *B(c->r[17] + 11) = *B(c->r[16] + 11);
-        *B(c->r[17] + 116) = *B(c->r[16] + 116);
-        ARG(1) = c->r[16] + 0x52;
-        *H(c->r[17] + 24) = *H(c->r[16] + 24);
-        *B(c->r[17] + 9) = *B(c->r[16] + 9);
-        *B(c->r[17] + 13) = *B(c->r[16] + 13);
-        ARG(0) = (uint32_t)S8(ARG(1)) << 2;
-        ARG(1) = table;
-        c->r[18] = ARG(0) + ARG(1); c->r[31] = b[1]; f_08821368(c);
-        ARG(1) = RESULT & 0x1F;
-        ARG(0) = ARG(1) + (uint32_t)S16(c->r[18]);
-        c->r[18] += 2;
-        *H(c->r[17] + 18) = (uint16_t)ARG(0); c->r[31] = b[2]; f_08821368(c);
-        ARG(1) = RESULT & 0x1F;
-        ARG(0) = ARG(1) + (uint32_t)S16(c->r[18]);
-        *H(c->r[17] + 22) = (uint16_t)ARG(0);
-        *B(c->r[17] + 118) = *B(c->r[16] + 118);
-        ARG(1) = 0xFFFFFFFFu;
-        ARG(0) = (uint32_t)S8(c->r[16] + 136);
-        *B(c->r[17] + 12) = 0xFF;
-        *B(c->r[17] + 136) = (uint8_t)ARG(0);
-        *H(c->r[17] + 86) = *H(c->r[16] + 86);
-        ARG(0) = *W(c->r[16] + 148);
-        *W(c->r[17] + 148) = ARG(0);
-    }
-    for (int k = 0; k < 3; k++) c->r[16 + k] = *W(c->r[29] + 16 + 4 * k);
-    c->r[31] = *W(c->r[29] + 28);
-    c->r[29] += 0x20;
+    ARG(1) = n; run_at(c, f_08822EAC, b[0]);
+    gaddr e = RESULT;
+    if (e == 0) return;
+    *B(e + 11) = *B(o + 11);
+    *B(e + 116) = *B(o + 116);
+    ARG(1) = o + 0x52;
+    *H(e + 24) = *H(o + 24);
+    *B(e + 9) = *B(o + 9);
+    *B(e + 13) = *B(o + 13);
+    ARG(0) = (uint32_t)S8(ARG(1)) << 2;
+    ARG(1) = table;
+    gaddr at = ARG(0) + ARG(1);   /* the position pair */
+    run_at(c, f_08821368, b[1]);
+    ARG(1) = RESULT & 0x1F;
+    ARG(0) = ARG(1) + (uint32_t)S16(at);
+    *H(e + 18) = (uint16_t)ARG(0);
+    run_at(c, f_08821368, b[2]);
+    ARG(1) = RESULT & 0x1F;
+    ARG(0) = ARG(1) + (uint32_t)S16(at + 2);
+    *H(e + 22) = (uint16_t)ARG(0);
+    *B(e + 118) = *B(o + 118);
+    ARG(1) = 0xFFFFFFFFu;
+    ARG(0) = (uint32_t)S8(o + 136);
+    *B(e + 12) = 0xFF;
+    *B(e + 136) = (uint8_t)ARG(0);
+    *H(e + 86) = *H(o + 86);
+    ARG(0) = *W(o + 148);
+    *W(e + 148) = ARG(0);
 }
 
 /* (obj): a jittered 0x50 object of kind 7 from 0x08AB6CA0. */

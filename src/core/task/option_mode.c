@@ -2414,41 +2414,32 @@ void f_0880A6CC(Cpu *c);
 void f_0880AEA8(Cpu *c);
 void f_0887C4CC(Cpu *c);
 
-/* Three copies: (pad, cursor, last): the pad's 11 words kept at +60 of a 0x80 frame; button 2 moves the
- * cursor down (to last below 0) and button 1 up (to 0 past last), each with sound 0x38 (0x0887C4CC) and
- * the half at +2 of the given word set to 0x14; the cursor back in r2. */
+/* Three copies: (pad, cursor, last): button 2 of the pad's word +12 moves the cursor down (to last below
+ * 0) and button 1 up (to 0 past last), each with sound 0x38 (0x0887C4CC) and the half at +2 of the given
+ * word set to 0x14; gives the cursor. (The original copies the pad's 11 words into its frame first.) */
 static void menu_cursor_at(Cpu *c, uint32_t timer, const uint32_t *b) {
-    c->r[29] -= 0x80;
-    *W(c->r[29] + 108) = c->r[17];
-    c->r[17] = (uint32_t)((int32_t)(ARG(2) << 24) >> 24);
-    for (int k = 0; k < 11; k++) *W(c->r[29] + 60 + 4 * k) = *W(ARG(0) + 4 * k);
-    ARG(0) = *W(c->r[29] + 72);
-    *W(c->r[29] + 104) = c->r[16];
-    *W(c->r[29] + 112) = c->r[31];
-    c->r[16] = ARG(1);
+    int32_t last = (int32_t)(ARG(2) << 24) >> 24;
+    int32_t cursor = (int32_t)ARG(1);
+    ARG(0) = *W(ARG(0) + 12);
     if (ARG(0) & 2) {
         ARG(0) = 0; ARG(1) = 0x38; ARG(2) = 0xC0;
-        c->r[31] = b[0]; f_0887C4CC(c);
+        run_at(c, f_0887C4CC, b[0]);
         ARG(1) = timer; ARG(0) = 0x14;
-        c->r[16] -= 1;
+        cursor -= 1;
         *H(ARG(1) + 2) = (uint16_t)ARG(0);
-        if ((int32_t)c->r[16] < 0) c->r[16] = c->r[17];
+        if (cursor < 0) cursor = last;
     } else if (ARG(0) & 1) {
         ARG(0) = 0; ARG(1) = 0x38; ARG(2) = 0xC0;
-        c->r[31] = b[1]; f_0887C4CC(c);
+        run_at(c, f_0887C4CC, b[1]);
         ARG(1) = timer; ARG(0) = 0x14;
-        c->r[16] += 1;
+        cursor += 1;
         *H(ARG(1) + 2) = (uint16_t)ARG(0);
-        ARG(0) = (int32_t)c->r[17] < (int32_t)c->r[16];
-        if (ARG(0) != 0) c->r[16] = 0;
+        ARG(0) = last < cursor;
+        if (ARG(0) != 0) cursor = 0;
     } else {
         ARG(0) = 0;
     }
-    RETURN(c->r[16]);
-    c->r[16] = *W(c->r[29] + 104);
-    c->r[17] = *W(c->r[29] + 108);
-    c->r[31] = *W(c->r[29] + 112);
-    c->r[29] += 0x80;
+    RETURN((uint32_t)cursor);
 }
 
 /* Two copies: (object): set up the cursor marker by its look +3 (3: 0xB8 at (0xA0, 0xD0); 4: 0xB9 at (0xA0, 0x40);

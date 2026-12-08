@@ -933,16 +933,11 @@ SFA_FUNC(0884CEA0, stage_object_kind_20) {
 }
 
 /* (object): a random start for BISON's falling leaf: x near the fighters' layer, y 96 - 127, one of
-   two speeds and its look (+78, +24). The original's tables are on its stack, as here. */
+   two speeds and its look (+78, +24). (The original builds its tables in its stack frame.) */
 static void leaf_start(Cpu *c) {
     gaddr o = ARG(0);
     static const uint16_t LOOKS[2] = { 7, 3 };
     static const uint32_t SPEEDS[8] = { 0x27000, 0x12000, 0x2D000, 0x14000, 0x32000, 0x16000, 0x37000, 0x18000 };
-    c->r[29] -= 0x30;
-    *W(c->r[29] + 36) = c->r[16];
-    *H(c->r[29]) = LOOKS[0]; *H(c->r[29] + 2) = LOOKS[1];
-    for (int i = 0; i < 8; i++) *W(c->r[29] + 4 + 4u * (uint32_t)i) = SPEEDS[i];
-    *W(c->r[29] + 40) = c->r[31];
     uint32_t r = CALL0(f_08821368);
     *H(o + 18) = (uint16_t)((r & 0xFF) * 2u + (uint32_t)(int32_t)S16(LAYER_1 + 18) - 64u);
     r = CALL0(f_08821368);
@@ -951,10 +946,9 @@ static void leaf_start(Cpu *c) {
     uint8_t other = 0;
     if ((*B(GAME + 32) & 3) == 0) { look = 0; other = 1; }
     *B(o + 78) = other;
-    *H(o + 24) = *H(c->r[29] + look * 2u);
-    *W(o + 96) = *W(c->r[29] + pick * 8u + 4u);
-    *W(o + 100) = *W(c->r[29] + pick * 8u + 8u);
-    c->r[29] += 0x30;
+    *H(o + 24) = LOOKS[look];
+    *W(o + 96) = SPEEDS[pick * 2u];
+    *W(o + 100) = SPEEDS[pick * 2u + 1u];
 }
 SFA_FUNC(0884D870, stage_object_leaf_start) { leaf_start(c); }
 SFA_FUNC(08852670, stage_object_leaf_start_2) { leaf_start(c); }
@@ -990,18 +984,13 @@ static void leaf_kind(Cpu *c, gaddr table, GuestFunc start) {
 SFA_FUNC(0884D5F8, stage_object_kind_26) { leaf_kind(c, 0x08A14DB0u, f_0884D870); }
 SFA_FUNC(088523F8, stage_object_kind_66) { leaf_kind(c, 0x08A15DD0u, f_08852670); }
 
-/* (object): a wait into +82, a random one of eight (the second given) plus 0 - 31. The original's table
-   is on its stack, as here. */
+/* (object): a wait into +82, a random one of eight (the second given) plus 0 - 31. (The original builds
+   the table in its stack frame.) */
 static void storm_wait(Cpu *c, uint16_t second) {
     gaddr o = ARG(0);
     const uint16_t waits[8] = { 0x80, second, 0xC0, 0xE0, 0x100, 0x120, 0x140, 0x160 };
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    for (int i = 0; i < 8; i++) *H(c->r[29] + 2u * (uint32_t)i) = waits[i];
-    *W(c->r[29] + 20) = c->r[31];
     uint32_t r = CALL0(f_08821368) & 0xFF;
-    *H(o + 82) = (uint16_t)(*H(c->r[29] + (r & 7) * 2u) + (r & 0x1F));
-    c->r[29] += 0x20;
+    *H(o + 82) = (uint16_t)(waits[r & 7] + (r & 0x1F));
 }
 SFA_FUNC(0884D750, stage_object_storm_wait)   { storm_wait(c, 0xA0); }
 SFA_FUNC(08852550, stage_object_storm_wait_2) { storm_wait(c, 0x1E0); }

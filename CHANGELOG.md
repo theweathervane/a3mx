@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.305.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 91.24% of the code the game runs is plain C (12,733 / 13,955, from 90.84%), and 61 more are plain C but for a guest stack buffer (as before); never reached 268 / 926 as before.
+- 16 kinds of static helper that worked on registers, most of them copying a PSP frame (s0 / s1 / ra kept, sp moved, a value handed on in s0) around their calls, are plain C: their calls get the original's return addresses (`run_at` / `run_ptr_at`, a `back` argument per caller), and the frame and s-register steps go where live2.pkl shows no callee reads the s-register, leaves it changed or works in its caller's frame. 56 routines become plain C through them:
+  - enter2 / leave2 (four files): screen_skip_2, screen_skip_next, screen_pick_2_5, screen_pick_5_next, screen_next_82, screen_item_done, screen_press_or_7f (whose last call now restores the return address as the original's frame does). screen_next_b824 keeps its frame: 0x0882B824 may leave s0 / s1 changed.
+  - count_down_then_fade_out, call_handler (now run_ptr_at), storm_wait and leaf_start (their tables are C arrays instead of copies in the stack frame), director_step, run_by_game, step_by_4, table_enter (the argument words by ARG()), spawn_50_jitter_at, menu_cursor_at (reads the pad word it needs instead of copying all 11), up_16ec_by_flag, if_77_b144_by_193_at, tick_77_speeds and end_or_ptick (each copy).
+  - copy_palettes runs its call with run_at(): the four stage_palette_* routines no longer leave the return address changed. The snapshot test failed them on main (r31 differs); they pass now.
+- Checked: no new routine that reads a caller's s-register (audit); 141 such routines are left, from 155. The snapshot test of the 56 routines: all pass or fail as on 0.299.4 (step_by_4_6148 and step_by_4_6348 fail the same case there). Its v0 / v1 and other-register counts are no higher than 0.299.4's, except for the four stage_palette_* routines, which had no counts there because they failed. Parity 38/38.
+- Tried and put back: 16 routines that the sharper liveness data (fifth pass live4.py, which treats t0 - t3 at a call through a pointer as the PSP ABI does) shows convertible. They leave t0 - t3 changed differently, so the snapshot's other-register counts rise. That is for Dan to decide. The patch is in C:\_Notes\readability-tools\fifth-pass\t_regs_group1.patch. arrive_x_then_scroll (6 routines) was also put back: the snapshot test hangs on its first cases on 0.299.4 too, so it could not be checked.
+
 ## 0.304.0
 ### For players
 - No change in the game.

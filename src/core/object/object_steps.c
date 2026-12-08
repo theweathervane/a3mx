@@ -304,11 +304,8 @@ SFA_FUNC(0889DB8C, place_kind) {
 /* Calls a handler from a table with a1 holding it, as an object's step does; `back` is where the
    original's call returns to. */
 static void call_handler(Cpu *c, gaddr handler, uint32_t back) {
-    uint32_t ra = c->r[31];
     ARG(1) = handler;
-    c->r[31] = back;
-    rt_call_indirect(c, handler);
-    c->r[31] = ra;
+    run_ptr_at(c, handler, back);
 }
 
 /* (dst, n): eight half-words from the n-th 20-byte record at 0x08A058A0. */
