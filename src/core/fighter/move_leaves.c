@@ -2623,20 +2623,17 @@ SFA_FUNC(08908624, after_1848_by_77_leap_e3cc_pair) {
 /* (fighter, step): when 0x08862004 answers, +235, +20 and +73 cleared, 0x08864888 and at step 1, 0, 3, 2
  * (+4..+7) 0x088616EC (fighter, step); else 0x08861848 (s0, s1 kept, 0x20 frame). */
 SFA_FUNC(0894311C, by_2004_land_4888_16ec_at_1032) {
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    frame_keep_s(c, 20, 1);
-    gaddr s1 = set_s(c, 1, ARG(1) << 16);
-    gaddr s0 = set_s(c, 0, ARG(0));
-    frame_keep_ra(c, 24);
-    s1 = set_s(c, 1, (uint32_t)((int32_t)s1 >> 16)); call(c, f_08862004, 0x0894313Cu);
-    if (RESULT == 0) { ARG(0) = s0; call(c, f_08861848, 0x08943180u); tail_s0_s1(c); return; }
+    uint32_t s0, s1;
+    s1 = ARG(1) << 16;
+    s0 = ARG(0);
+    s1 = (uint32_t)((int32_t)s1 >> 16); run_at(c, f_08862004, 0x0894313Cu);
+    if (RESULT == 0) { ARG(0) = s0; run_at(c, f_08861848, 0x08943180u); return; }
     ARG(0) = (uint32_t)S16(s0 + 132);
     *B(s0 + 235) = 0;
     ARG(0) <<= 16;
     *H(s0 + 20) = (uint16_t)ARG(0);
     *B(s0 + 73) = 0;
-    ARG(0) = s0; call(c, f_08864888, 0x08943160u);
+    ARG(0) = s0; run_at(c, f_08864888, 0x08943160u);
     ARG(0) = *B(s0 + 4);
     ARG(1) = 1;
     if (ARG(0) == ARG(1)) {
@@ -2649,11 +2646,10 @@ SFA_FUNC(0894311C, by_2004_land_4888_16ec_at_1032) {
                 ARG(1) = 2;
                 int two = ARG(0) == ARG(1);
                 ARG(1) = s1 & 0xFFFF;
-                if (two) { ARG(0) = s0; call(c, f_088616EC, 0x089431C4u); }
+                if (two) { ARG(0) = s0; run_at(c, f_088616EC, 0x089431C4u); }
             }
         }
     }
-    tail_s0_s1(c);
 }
 
 

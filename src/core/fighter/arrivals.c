@@ -393,16 +393,16 @@ void f_0886D678(Cpu *c);
  * step 2 (+502 set, or clear with 0x0886CA2C (1) without +540) with 0x1F; step 1 is 0x0886D678; step 2
  * takes a +77 nudge (cleared) of +18 the facing way and 0x0886D678. */
 SFA_FUNC(08918754, attack_or_nudge_4322) {
-    gaddr o = frame_s0_s1_keep(c);
+    gaddr o = ARG(0);
     ARG(0) = *B(o + 7);
-    gaddr p = set_s1(c, 1);
+    gaddr p = 1;
     if (ARG(0) == 0) {
         *B(o + 7) = 1;
         *B(o + 11) = (uint8_t)S8(o + 697);
         *B(o + 235) = 1;
-        ARG(0) = o; call(c, f_08863114, 0x08918790u);
+        ARG(0) = o; run_at(c, f_08863114, 0x08918790u);
         ARG(1) = (uint32_t)S8(o + 194);
-        ARG(0) = o; call(c, f_0886CA2C, 0x0891879Cu);
+        ARG(0) = o; run_at(c, f_0886CA2C, 0x0891879Cu);
         ARG(1) = (uint32_t)S8(o + 194);
         ARG(2) = (uint32_t)S8(o + 373);
         ARG(0) = (ARG(1) << 1) + 6;
@@ -422,15 +422,15 @@ SFA_FUNC(08918754, attack_or_nudge_4322) {
             if (ARG(0) == 0) {
                 *B(o + 502) = 0;
                 ARG(0) = o; ARG(1) = 1;
-                call(c, f_0886CA2C, 0x08918848u);
+                run_at(c, f_0886CA2C, 0x08918848u);
             }
             ARG(0) = 0x1F;
         }
         ARG(1) = ARG(0) & 0xFFFF;
-        ARG(0) = o; call(c, f_08861674, 0x08918858u);
+        ARG(0) = o; run_at(c, f_08861674, 0x08918858u);
     } else if (ARG(0) == p) {
         ARG(1) = 2;
-        ARG(0) = o; call(c, f_0886D678, 0x08918870u);
+        ARG(0) = o; run_at(c, f_0886D678, 0x08918870u);
     } else if (ARG(0) == 2) {
         ARG(0) = (uint32_t)S8(o + 77);
         if (ARG(0) != 0) {
@@ -440,11 +440,10 @@ SFA_FUNC(08918754, attack_or_nudge_4322) {
             *B(o + 77) = 0;
             *H(o + 18) = (uint16_t)(ARG(1) + ARG(0));
         }
-        ARG(0) = o; call(c, f_0886D678, 0x089188B8u);
+        ARG(0) = o; run_at(c, f_0886D678, 0x089188B8u);
     } else {
         ARG(1) = 2;
     }
-    tail_s0_s1(c);
 }
 
 

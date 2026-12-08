@@ -14421,27 +14421,23 @@ SFA_FUNC(089A8854, count_820_8a18_3_163c_25) {
  * +194) and 0x08861674 (fighter, 0xC + +194, 3 more when its +193 is set); later 0x0886D678 (s0, s1
  * kept, 0x20 frame). */
 SFA_FUNC(089AA2CC, start_3114_ca2c_1674_or_d678_b) {
-    frame_alloc(c, 0x20);
+    uint32_t s0, s1;
     ARG(1) = *B(ARG(0) + 7);
-    frame_keep_s(c, 16, 0);
-    frame_keep_s(c, 20, 1);
-    frame_keep_ra(c, 24);
-    gaddr s0 = set_s(c, 0, ARG(0));
-    if (ARG(1) != 0) { ARG(0) = s0; call(c, f_0886D678, 0x089AA340u); tail_s0_s1(c); return; }
+    s0 = ARG(0);
+    if (ARG(1) != 0) { ARG(0) = s0; run_at(c, f_0886D678, 0x089AA340u); return; }
     ARG(0) = 1;
     ARG(1) = (uint32_t)S8(s0 + 697);
     *B(s0 + 235) = 1;
     *B(s0 + 7) = 1;
     *B(s0 + 11) = (uint8_t)ARG(1);
-    ARG(0) = s0; call(c, f_08863114, 0x089AA304u);
-    gaddr s1 = set_s(c, 1, (uint32_t)S8(s0 + 194));
+    ARG(0) = s0; run_at(c, f_08863114, 0x089AA304u);
+    s1 = (uint32_t)S8(s0 + 194);
     ARG(0) = s0;
-    ARG(1) = s1; call(c, f_0886CA2C, 0x089AA314u);
+    ARG(1) = s1; run_at(c, f_0886CA2C, 0x089AA314u);
     ARG(0) = (uint32_t)S8(s0 + 193);
-    if (ARG(0) != 0) s1 = set_s(c, 1, s1 + (3));
+    if (ARG(0) != 0) s1 = s1 + (3);
     ARG(1) = (s1 + 0xC) & 0xFFFF;
-    ARG(0) = s0; call(c, f_08861674, 0x089AA330u);
-    tail_s0_s1(c);
+    ARG(0) = s0; run_at(c, f_08861674, 0x089AA330u);
 }
 
 /* (fighter): +7 one up and +692 kept below 5 (when it is clear, 0x08821368's answer below 5 instead),
@@ -20533,7 +20529,7 @@ SFA_FUNC(089AA3A0, start_air_12_18_or_21_b) {
  * count +141 one down and, once spent or below its owner's (+88) floor +132, +4 one up; then 0x08821424
  * (s0, s1 kept, 0x20 frame). */
 SFA_FUNC(089B8064, count_141_or_floor) {
-gaddr o = ARG(0);
+    gaddr o = ARG(0);
     ARG(0) = 0x092E1228u;
     ARG(1) = (uint32_t)S8(ARG(0) + 37);
     gaddr p = *W(o + 88);

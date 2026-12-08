@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.307.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 91.91% of the code the game runs is plain C (12,826 / 13,955, from 91.67%), and 61 more are plain C but for a guest stack buffer (as before); never reached 268 / 926 as before.
+- The two calls through a fighter's routine table that held up most of the "callee reads an s-register" routines now have known targets in the liveness data (fifth pass fighter_routine_64.txt, read by live5.py --manual):
+  - 0x0885B814 (the table's +0x40, every fighter's tick): 42 routines. The table is filled only by the 41 character set-ups the table 0x08A19040 names (each copies 39 words from its own data; characters 0x11 / 0x13 copy 34 to +0x14) and by 0x0894CC44 (0x11 / 0x13). The lists unpacked into the table write only addresses inside the character's data.
+  - 0x088644E0 (the first word of the list at +0x8C, the 0x11 / 0x13 swap): 0x0894CC44 only.
+  - Cross-checked with a temporary log over the 38 parity scenarios (not committed): the 23 targets seen at +0x40 are all in the set, 0x0894CC44 is the only one seen at +0x8C, and every list unpacked below +0x9C (characters 0x11 and 0x13 included) is one word, so none reaches +0x40 or +0x8C.
+- With them, conv13h takes the frame out of 33 more routines; deadsv.py drops the s-register locals left unused (10).
+- Checked: no new routine that reads a caller's s-register (audit, 141 as before). The snapshot test of the 33 routines: all pass as on 0.299.4, with v0 / v1 and other-register counts no higher. Put back: throw_grab_1p (0x089B8B34), whose other-register count rose. Parity 38/38.
+
 ## 0.306.0
 ### For players
 - No change in the game.
