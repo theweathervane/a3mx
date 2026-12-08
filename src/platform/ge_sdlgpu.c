@@ -16,8 +16,9 @@
  *
  * FILTER (0.176.0): shader_sdlgpu.c, librashader's Vulkan / Direct3D 12 / Metal runtime, with the native
  * objects the project's SDL patch hands out; where that can't be had, FILTER is greyed ("UNAVAILABLE")
- * and the picture is shown plain. Not here yet: the GPU-time figure in the
- * perf log (SDL_GPU has no timer queries); mip-mapped presentation below half size. Metal is built
+ * and the picture is shown plain. GPU time in the perf log (0.313.0): gpu_timer_sdlgpu.c, with the
+ * API's own timestamps, as SDL_GPU has no timer queries. Not here yet: mip-mapped presentation below
+ * half size. Metal is built
  * from the same code but untested. */
 #include "rt.h"
 #include "ge.h"
@@ -61,11 +62,17 @@ typedef struct {
 typedef struct { float src_size[2], out_size[2], uv_max[2]; int32_t sharp, pad0; } PresentUniforms;
 
 /* ---------------------------------------------------------------- command buffer */
+/* gpu_timer_sdlgpu.c: each command buffer timed from when it is acquired to its submit */
+void gpu_timer_init(SDL_GPUDevice *device, const char *driver);
+void gpu_timer_begin(SDL_GPUCommandBuffer *cmd);
+void gpu_timer_end(SDL_GPUCommandBuffer *cmd);
+void gpu_timer_submit(SDL_GPUCommandBuffer *cmd);
+void gpu_timer_frame(void);
 static SDL_GPUCommandBuffer *cb(void) {
-    if (!cmd) cmd = SDL_AcquireGPUCommandBuffer(dev);
+    if (!cmd) { cmd = SDL_AcquireGPUCommandBuffer(dev); gpu_timer_begin(cmd); }
     return cmd;
 }
-static void submit(void) { if (cmd) { SDL_SubmitGPUCommandBuffer(cmd); cmd = NULL; } }
+static void submit(void) { if (cmd) { gpu_timer_submit(cmd); cmd = NULL; } }
 
 /* ---------------------------------------------------------------- render targets */
 typedef struct { uint32_t addr; SDL_GPUTexture *tex; int used; } Target;
@@ -492,6 +499,7 @@ static int gpu_read(uint32_t fb_addr, uint8_t *rgba, int *w, int *h) {
     SDL_GPUTextureTransferInfo dst = { dltb, 0, (Uint32)*w, (Uint32)*h };
     SDL_DownloadFromGPUTexture(cp, &src, &dst);
     SDL_EndGPUCopyPass(cp);
+    gpu_timer_end(cmd);
     SDL_GPUFence *f = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
     cmd = NULL;
     if (!f) return 0;
@@ -522,6 +530,7 @@ int ge_sdlgpu_read_filtered(uint8_t *rgba, int max_w, int max_h, int *w, int *h)
     SDL_GPUTextureTransferInfo dst = { tb, 0, (Uint32)tw, (Uint32)th };
     SDL_DownloadFromGPUTexture(cp, &src, &dst);
     SDL_EndGPUCopyPass(cp);
+    gpu_timer_end(cmd);
     SDL_GPUFence *fe = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
     cmd = NULL;
     int ok = 0;
@@ -538,6 +547,7 @@ int ge_sdlgpu_read_filtered(uint8_t *rgba, int max_w, int max_h, int *w, int *h)
 static void gpu_frame_end(void) {
     flush();
     submit();                                            /* (a frame not shown: held, or headless) */
+    gpu_timer_frame();                                   /* (an earlier frame's GPU time, when it is there) */
     perf_count_draws(frame_draws, frame_calls);
     frame_draws = frame_calls = 0;
     frame_no++;
@@ -691,6 +701,7 @@ static int gpu_init(const GeBackendInit *in) {
         if (no) { shader_set_unavailable("UNAVAILABLE"); rt_log("SDL GPU: FILTER needs the OpenGL renderer here: %s", no); }
         else rt_log("SDL GPU: FILTER through librashader's %s runtime", SDL_GetGPUDeviceDriver(dev));
     }
+    gpu_timer_init(dev, SDL_GetGPUDeviceDriver(dev));
     ready = 1;
     rt_log("SDL GPU: %s (%s), %s shaders, internal resolution %dx%d (x%d, %s)", SDL_GetGPUDeviceDriver(dev), gpu_name_buf,
            f == SDL_GPU_SHADERFORMAT_DXIL ? "DXIL" : f == SDL_GPU_SHADERFORMAT_SPIRV ? "SPIR-V" : "MSL", 480 * S, 272 * S, S, scale_reason);

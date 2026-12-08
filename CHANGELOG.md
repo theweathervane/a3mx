@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.313.0
+### For players
+- **The frame log has the GPU's own time on Vulkan, Direct3D 12 and Metal** too ([GitHub issue 24](https://github.com/theweathervane/a3mx/issues/24)), not only on OpenGL: `--perf-log`'s gpu_us column, gpu_ms in `logs/last_run.txt` (the launcher's bug report shows it as "GPU ... ms") and the summary every 600 frames. It is the time the graphics card spends on a frame's drawing, FILTER and the draw into the window, without the wait for vsync. Metal's is built but not yet tried on a Mac. Nothing changes in how the game looks or plays.
+
+### Technical
+- platform/gpu_timer_sdlgpu.c: GPU timestamps through the project's SDL patch (the native device and command buffers): Vulkan a timestamp query pool (vkCmdWriteTimestamp, vkGetQueryPoolResults; the queue family's timestampValidBits and the device's timestampPeriod), Direct3D 12 a timestamp query heap resolved into a readback buffer (the queue's GetTimestampFrequency), Metal the command buffers' GPUStartTime / GPUEndTime (gpu_timer_mtl.m, a completed handler). Each command buffer is a pair, from its acquire (ge_sdlgpu.c `cb`) to its submit (`submit`, shader_sdlgpu.c's FILTER submit, the readbacks); a frame's time is what its pairs cover, a shared stretch once, so the CPU's wait for the swapchain between FILTER's command buffer and the present's isn't counted. Read three frames later once the frame's last fence has signalled (SDL_QueryGPUFence): the CPU never waits. Without the patch or timestamps the log says why and gpu_ms stays out, as before.
+- vk_min/vulkan.h: the query pool, physical-device properties (VkPhysicalDeviceLimits field for field; size 504 and timestampPeriod at 424 checked against vulkan_core.h) and queue-family declarations. CMakeLists.txt: gpu_timer_mtl.m on Apple.
+
 ## 0.312.1
 ### For players
 - The guides name EX. SETTING's pages as the game now shows them: docs/PLAYERS.md's PRIORITY rows are on EX. GAME (not "page 5/5"), the unlocks are EX. UNLOCKS, and the old "Page 4/5, World Tour and EDIT MODE" table is now EX. WORLD TOUR and EX. EDIT MODE, with their FINAL M.BISON and EXTRA ISM EXP rows (BOSS EXP before 0.311.0). ALPHA SELECT, S-ISM SELECT and T.HAWK WALKBACK are said to be OFF by default (from 0.311.0).

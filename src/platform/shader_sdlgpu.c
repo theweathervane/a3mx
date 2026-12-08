@@ -333,8 +333,10 @@ SDL_GPUTexture *shader_sdlgpu_present(SDL_GPUCommandBuffer **cmd, SDL_GPUTexture
     const char *mtl_err = NULL;
     if (api == API_METAL && ncb && nin && nout) mtl_err = shader_mtl_frame(ncb, nin, nout, w, h, frame_no++);
 #endif
-    /* 3. submitted: SDL's next commands start in a command buffer of their own */
-    SDL_SubmitGPUCommandBuffer(*cmd);
+    /* 3. submitted: SDL's next commands start in a command buffer of their own (with its GPU time:
+          gpu_timer_sdlgpu.c) */
+    void gpu_timer_submit(SDL_GPUCommandBuffer *cmd);
+    gpu_timer_submit(*cmd);
     *cmd = NULL;
     if (!nin) return NULL;
 #ifdef __APPLE__

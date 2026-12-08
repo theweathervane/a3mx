@@ -169,10 +169,12 @@ file(GLOB PLATFORM_SRC CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/platform/*.c" 
 # FILTER on the SDL GPU renderer (shader_sdlgpu.c): librashader.h's <vulkan/vulkan.h> is the few declarations
 # in src/platform/vk_min/ (no Vulkan SDK needed)
 set_source_files_properties("${CMAKE_SOURCE_DIR}/src/platform/shader_sdlgpu.c" PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/src/platform/vk_min")
-if(APPLE)   # FILTER with Metal (shader_sdlgpu_mtl.m): librashader's Metal API takes Objective-C objects
+if(APPLE)   # FILTER with Metal (shader_sdlgpu_mtl.m): librashader's Metal API takes Objective-C objects; the GPU timer's
+            # Metal part (gpu_timer_mtl.m) reads the command buffers' own times
   enable_language(OBJC)
-  list(APPEND PLATFORM_SRC "${CMAKE_SOURCE_DIR}/src/platform/shader_sdlgpu_mtl.m")
-  set_source_files_properties("${CMAKE_SOURCE_DIR}/src/platform/shader_sdlgpu_mtl.m" PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+  list(APPEND PLATFORM_SRC "${CMAKE_SOURCE_DIR}/src/platform/shader_sdlgpu_mtl.m" "${CMAKE_SOURCE_DIR}/src/platform/gpu_timer_mtl.m")
+  set_source_files_properties("${CMAKE_SOURCE_DIR}/src/platform/shader_sdlgpu_mtl.m" "${CMAKE_SOURCE_DIR}/src/platform/gpu_timer_mtl.m"
+                              PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 endif()
 file(GLOB EXT_SRC CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/extensions/*.c" "${CMAKE_SOURCE_DIR}/src/extensions/*.cpp")
 if(NOT A3MX_EXTENSIONS)
