@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.308.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 91.92% of the code the game runs is plain C (12,827 / 13,955, from 91.91%), and 61 more are plain C but for a guest stack buffer (as before); never reached 268 / 926 as before.
+- The other calls through a fighter's routine table now have known targets in the liveness data (fifth pass fighter_routine_64.txt): the words at +0x4C / +0x50 / +0x58 / +0x5C (41 targets each) and the first word of the list at +0x8C where hit.c, small_steps.c and state.c call it (10 targets), all from the same 41 character set-ups as 0.307.0; no other code stores at those offsets. A temporary log over the 38 parity scenarios (not committed) saw only targets in the sets.
+- With them one more routine is plain C (move_start_196). The rest of the "callee reads an s-register" routines behind these calls are held by a real hand-over: a cycle through 0x0886DB2C that reads s1.
+- Checked: no new routine that reads a caller's s-register (audit, 141 as before). The snapshot test of move_start_196: passes as on 0.299.4, v0 / v1 and other registers unchanged. Parity 38/38.
+
 ## 0.307.0
 ### For players
 - No change in the game.

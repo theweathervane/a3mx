@@ -27142,28 +27142,18 @@ SFA_FUNC(08912A60, flags760_action0) {
 /* (x): a move's start: +7 0, +196 5, +193 / +194 / +197 cleared, 0x0892E2CC, then +192 and +696
  * from 0x0892E1E4, then 0x0892D7C4. */
 SFA_FUNC(0892E260, move_start_196) {
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    set_s(c, 0, ARG(0));
-    uint32_t x = get_s(c, 0);
+    uint32_t x = ARG(0);
     *B(x + 7) = 0;
     *B(x + 196) = 5;
     *B(x + 193) = 0;
     *B(x + 194) = 0;
     *B(x + 197) = 0;
-    frame_keep_s(c, 20, 1);
-    frame_keep_ra(c, 24);
-    call1(c, x, f_0892E2CC, 0x0892E294u);
-    gaddr s1 = set_s(c, 1, 0);
-    call1(c, x, f_0892E1E4, 0x0892E2A0u);
-    if (RESULT != 0) s1 = set_s(c, 1, 1);
-    *B(x + 192) = (uint8_t)s1;
-    *B(x + 696) = (uint8_t)s1;
-    call1(c, x, f_0892D7C4, 0x0892E2B8u);
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
+    run_at1(c, x, f_0892E2CC, 0x0892E294u);
+    run_at1(c, x, f_0892E1E4, 0x0892E2A0u);
+    uint8_t found = RESULT != 0;
+    *B(x + 192) = found;
+    *B(x + 696) = found;
+    run_at1(c, x, f_0892D7C4, 0x0892E2B8u);
 }
 
 /* (x): the step on, +591 1, speeds 0x18000 / 0, +82 0x16, +824 cleared, 0x088D3180, action
