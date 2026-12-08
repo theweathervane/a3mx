@@ -31,7 +31,9 @@ works, what doesn't, and the rules for refining it.
     take in 48 more pixels each side, so props don't pop in (0.97.0); an object drawn only in those
     48 is taken off the fight's lists of objects that hit or can be hit and left marked not drawn, as
     off the 4:3 screen, so the fight is the same (0.295.8: one coming in at the right edge was tried
-    against player 1 a frame early, parity_wide_walls);
+    against player 1 a frame early, parity_wide_walls); since 0.308.1 the sprite drawer still draws
+    such an object (a list kept outside game memory, `object_drawn_in_margin`): +1 = 0 alone had
+    stopped it being drawn at all, and props popped in at the 4:3 sides again;
   - the tile drawers' extra left columns wrap round within their row (0.97.0; 0x0881B7C8 in 0.99.1):
     the patch moved the map pointer back, which read the end of the row above when the grid's first
     map column was smaller (layer 0 at the left wall on Ryu, Akuma, Sagat, Dhalsim, Balrog and Cammy's

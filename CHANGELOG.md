@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.308.1
+### For players
+- WIDE NATIVE: stage props and background characters past the 4:3 sides are drawn again, so they no longer pop in as the camera scrolls (Guy's stage: the two women, the crouching man and the stand at the left; Dan's stage: the posts at the left). Since 0.295.8 an object in the 48 pixels added on each side was marked not drawn and the sprite drawer skipped it, on every stage and both sides.
+
+### Technical
+- object/frame.c keeps the objects it leaves at +1 = 0 in the margins in a list outside game memory (restarted with the frame's sprite lists, 0x088224DC; kept while the fight is halted, as the halted queues are); object/sprite.c draws a queued object on that list as shown, in WIDE NATIVE only. Game memory and the fight are as in 0.295.8 (the object stays off the lists of objects that hit or can be hit, +1 = 0), and NORMAL / WIDE are unchanged.
+
 ## 0.308.0
 ### For players
 - No change in the game.

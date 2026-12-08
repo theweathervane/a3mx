@@ -133,7 +133,9 @@ static void sprite_timers(void) {
 }
 
 /* The sprite lists' counts reset for the next frame; with 0, three more. */
+static int margin_count;   /* the objects drawn only in the WIDE NATIVE margins (below) */
 static void sprites_reset(uint8_t keep) {
+    margin_count = 0;
     *B(0x092E2899u) = 0; *B(0x092E2898u) = 0;
     *B(0x092E248Bu) = 0; *B(0x092E248Au) = 0; *B(0x092E2489u) = 0; *B(0x092E2488u) = 0;
     *B(0x092E22F9u) = 0; *B(0x092E22F8u) = 0;
@@ -213,12 +215,26 @@ extern int rt_widescreen;           /* WIDE NATIVE (extensions/widescreen.c; ext
    NATIVE, and the fighters differed from the 4:3 run). */
 #define WIDE_MORE 48
 #define HIT_COUNTS 0x095177C0u   /* u8 × 2: the objects that hit, that can be hit (fighter/hit_pass.c) */
+/* 0.308.1: the +1 = 0 above also stopped the sprite drawer (object/sprite.c) drawing the object, so
+   props in the added 48 were not drawn after all and popped in at the 4:3 edge (Guy's women and the
+   man at the left, Dan's posts). The objects left at +1 = 0 this way are kept here, outside game
+   memory, and the drawer draws them as shown: the game sees the same as in 0.295.8. The list starts
+   again with the frame's sprite lists (0x088224DC); while the fight is halted the halted queues keep
+   the last frame's objects, and so does this list. */
+#define MARGIN_MAX 64
+static gaddr margin_drawn[MARGIN_MAX];
+static int margin_count;
+int object_drawn_in_margin(gaddr o) {
+    for (int i = 0; i < margin_count; i++) if (margin_drawn[i] == o) return 1;
+    return 0;
+}
 static void draw_in_margin_only(Cpu *c, gaddr o, int on_43) {
     uint8_t hitters = *B(HIT_COUNTS), hittable = *B(HIT_COUNTS + 1);
     ARG(0) = o; f_088215C4(c);
     if (on_43) return;
     *B(HIT_COUNTS) = hitters; *B(HIT_COUNTS + 1) = hittable;
     *B(o + 1) = 0;
+    if (margin_count < MARGIN_MAX && !object_drawn_in_margin(o)) margin_drawn[margin_count++] = o;
 }
 
 /* An object in use drawn while its x on the screen (64 to the left of it counted) is within 0 - 511:

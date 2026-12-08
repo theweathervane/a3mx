@@ -176,8 +176,10 @@ static void draw_sprite_wide(Cpu *c, gaddr sp) {
     }
     if (top) sprite_ending_oversize = 0;
 }
+int object_drawn_in_margin(gaddr o);   /* object/frame.c: WIDE NATIVE, drawn only past the 4:3 sides */
 static void draw_sprite(Cpu *c, gaddr sp) {
-    if (*B(sp + SP_ACTIVE) == 0 || *B(sp + SP_SHOWN) == 0 || *W(DRAW_OFF) != 0) return;
+    if (*B(sp + SP_ACTIVE) == 0 || *W(DRAW_OFF) != 0) return;
+    if (*B(sp + SP_SHOWN) == 0 && !(rt_widescreen && object_drawn_in_margin(sp))) return;
     gaddr ds = DRAW_STATE;
     if (*B(sp + SP_GROUP) != GROUP_ALONE) {
         if (*W(sp + SP_BEFORE_1) != 0) CALL1(f_0880C308, *W(sp + SP_BEFORE_1));
