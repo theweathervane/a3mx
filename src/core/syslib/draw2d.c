@@ -140,7 +140,7 @@ SFA_FUNC(089E495C, four_words_set) {
 }
 
 /* (a, b, d): the same, the game's way in. */
-SFA_FUNC(089E0B64, four_words_set_framed) { f_089E495C(c); }
+SFA_FUNC_WRAPPED(089E0B64, four_words_set_framed, ism_presentation_wt_edit_colours) { f_089E495C(c); }   /* (extensions/wt_boss_view.c: EDIT MODE's red for a Final Bison) */
 
 #include "../guest_mem.h"
 

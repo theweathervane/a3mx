@@ -248,4 +248,4 @@ static void draw_picture(Cpu *c, gaddr ds, gaddr sprite, gaddr pic, gaddr base, 
 }
 
 /* (anthology.c can give T. Hawk's walk-back pictures from Hyper Street Fighter Alpha instead) */
-SFA_FUNC_WRAPPED(0880E150, sprite_draw_picture, anthology_draw_picture) { draw_picture(c, ARG(0), ARG(1), ARG(2), ARG(3), ARG(4)); }
+SFA_FUNC_WRAPPED(0880E150, sprite_draw_picture, ism_presentation_draw_picture) {   /* (extensions/wt_boss_view.c, then anthology.c) */ draw_picture(c, ARG(0), ARG(1), ARG(2), ARG(3), ARG(4)); }

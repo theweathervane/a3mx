@@ -1113,6 +1113,11 @@ static void as_himself(Cpu *c, gaddr me) {
     uint32_t held = CALL1(f_088A5100, me);
     *B(me + F_FINAL_BISON) = 0;
     *B(me + 430) = 0;
+    if (S8(GAME + G_MODE) == MODE_WORLD_TOUR || S8(GAME + G_MODE) == MODE_EDIT) {   /* (not the game's: World Tour's and EDIT MODE's Final Bison, unlocks.h) */
+        int boss = ch == 0xA && (held & 0x4000) && (S8(GAME + G_MODE) == MODE_EDIT ? edit_final_bison_allowed() : wt_final_bison_allowed());
+        wt_character_chosen(boss);
+        if (boss) { *B(me + F_FINAL_BISON) = 1; *B(me + F_ISM) = 0; return; }
+    }
     int extras = 1;
     if (CALL0(f_088D5E44) == 0) extras = S16(SYS + SYS_UNLOCKS) & 1;
     if (!(held & 0x4000) || !extras) return;

@@ -102,6 +102,15 @@ int anthology_round_behaviour(Cpu *c, uint32_t g, int after) {
     }
     return 0;
 }
+/* The wrapper of 0x08831558 (fight.c), on with any feature: World Tour's Final Bison (wt_boss.c, with
+   Cheats and Unlocks), then the S-ISMs' rules (with the Anthology). */
+void wt_boss_round(uint32_t fighter);       /* wt_boss.c */
+int round_rules_behaviour(Cpu *c, uint32_t g, int after) {
+    static uint32_t fighter;                /* (the third argument, kept from the call for after it) */
+    if (!after) fighter = c->r[6];
+    else if (FEATURE(CHEATS_UNLOCKS)) wt_boss_round(fighter);
+    return FEATURE(ANTHOLOGY) ? anthology_round_behaviour(c, g, after) : 0;
+}
 
 /* 0x0886CA2C (fighter, amount): S-ISM D's and the Classical versions' meter doesn't move. An older version on AUTO guard has one
    level only, as in Hyper (its save states: the gauge stops at 48, with MAX): afterwards its meter is

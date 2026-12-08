@@ -422,6 +422,7 @@ static uint32_t pause_4p(uint32_t t) {
 int translations_text(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
     { int twox_clear_text(Cpu *c, uint32_t s); if (twox_clear_text(c, a0)) return 0; }   /* twox.c: 2X DRAMATIC BATTLE's ALL CLEAR */
+    { int ism_presentation_wt_results_text(Cpu *c, uint32_t s); if (ism_presentation_wt_results_text(c, a0)) return 0; }   /* wt_boss_view.c: BOSS EXP, BOSS LEVEL */
     text_log("game_text", a0, c->r[31], (int)c->r[5], (int16_t)c->r[6]);
     /* the character slots' "DATA" before their number (the two record panels' titles, 0x089FEA60 and
        0x089FEA98, and ENTRY MODE's list's, 0x08A000C8): with Enhanced saves only the number shows (Dan, 2026-12-03: "DATA7 > 7"; in Italian

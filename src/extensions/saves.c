@@ -162,6 +162,10 @@ int saves_entry_added(Cpu *c, uint32_t pg, int after) {
     return 0;
 }
 
+void wt_boss_saved(void);                    /* wt_boss.c: a World Tour character's kind (Final Bison, S-ISM) */
+void wt_boss_loaded(void);
+void wt_boss_slot_cleared(int r);
+void wt_boss_edit_saved(int r);              /* wt_boss.c: EDIT MODE's new character's kind into its slot */
 /* kind 0 (system data) or 1 (World Tour): 1 when written */
 static int save_kind(int kind) {
     int ok;
@@ -170,7 +174,7 @@ static int save_kind(int kind) {
     show(SHOW_SAVING);                       /* (a failure goes to the log only: Dan, a tiny file) */
     if (!ok) rt_warn("saves: the %s could not be written", kind == KIND_WORLD_TOUR ? "World Tour data" : "system data");
     else rt_log("saves: %s saved", kind == KIND_WORLD_TOUR ? "World Tour data" : "system data");
-    if (ok && kind == KIND_WORLD_TOUR) entries_follow_world_tour();
+    if (ok && kind == KIND_WORLD_TOUR) { wt_boss_saved(); entries_follow_world_tour(); }
     return ok;
 }
 
@@ -373,6 +377,7 @@ static void world_tour_delete(int r) {
     uint8_t *rec = store_wt_record(r);
     if (rec) memset(rec, 0, ENTRY_REC_SIZE);
     memset(HOST(CHARACTER_RECORDS + (uint32_t)r * ENTRY_REC_SIZE), 0, ENTRY_REC_SIZE);
+    wt_boss_slot_cleared(r);
     /* an ENTRY slot made from it goes too (Dan, 2026-12-03: "if we delete the underlying character the
        assignment of that slot should also be removed"): cleared here, entry_delete_check unlinks it and
        saves the system data next frame */
@@ -484,6 +489,7 @@ int saves_save_task(Cpu *c, uint32_t saving, int after) {
     if (kind == KIND_WORLD_TOUR && (int8_t)RB(0x08E75910u + 114) == 3)
         { rt_hold_display(WT_LOAD_HOLD); rt_hold_display_fade(1); }   /* World Tour's LOAD GAME: black, not the blue and the empty rows */
     if (load_kind(c, kind) != 1) return 0;               /* (the game's own, kept off screen by sysdata.c) */
+    if (kind == KIND_WORLD_TOUR) wt_boss_loaded();       /* (a LOAD GAME: not saves_edit_check's load for SAVE's slot list, which keeps the character being played) */
     entry_loaded(kind);
     WB(JOB + 8, 0); WB(JOB + 10, (uint8_t)kind);
     WB(JOB + 2, 0); WB(JOB + 4, MSG_LOAD_DONE); WB(JOB + 5, 0);
@@ -656,6 +662,7 @@ int saves_edit_save(Cpu *c, uint32_t m, int after) {
     if (step == 0) {
         int slot = (int8_t)RB(m + 5);
         WB(WT_RECORDS + (uint32_t)(int8_t)RB(SLOT_SETS + (uint32_t)slot * 3) * REC_SIZE, 1);
+        if (in_edit_mode()) wt_boss_edit_saved((int8_t)RB(SLOT_SETS + (uint32_t)slot * 3));
         int ok = save_kind(KIND_WORLD_TOUR);
         edit_saved_from = rt_vblank_count();
         WB(m + 12, ok ? 1 : 0xFF);
@@ -740,6 +747,13 @@ int saves_edit_character(int *edit_made) {
     }
     *edit_made = 1;
     return 1;
+}
+/* chartags.c, wt_boss_view.c: the ENTRY slot EDIT MODE is editing (from ENTRY MODE or after World Tour),
+   0 for a new character */
+uint32_t saves_edit_record(void) {
+    if (edit_entry < 0 || !in_edit_mode()) return 0;
+    uint32_t e = ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE;
+    return RB(e) ? e : 0;
 }
 static uint32_t edit_wt_earned(void) {
     uint32_t e = ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE;

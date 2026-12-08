@@ -196,7 +196,11 @@ void widescreen_hud_text(int after);        /* widescreen.c: WIDE NATIVE, Surviv
 /* around the text passes 0x0880B098 and 0x08812520 (decompiled, src/core/object) */
 int textpass_after(Cpu *c, uint32_t a0, int after) {
     (void)a0;
-    if (!after) { void fpscounter_text(Cpu *c); widescreen_hud_text(0); fpscounter_text(c); return 0; }   /* (fpscounter.c: EX. DISPLAY's FPS COUNTER) */
+    if (!after) {
+        void fpscounter_text(Cpu *c); widescreen_hud_text(0); fpscounter_text(c);   /* (fpscounter.c: EX. DISPLAY's FPS COUNTER) */
+        void chartags_patches_draw(Cpu *c); chartags_patches_draw(c);   /* (chartags.c: wt_boss_view.c's patches, over the pictures and under the text) */
+        return 0;
+    }
     widescreen_hud_text(1);
     after_text(c);
     return 0;

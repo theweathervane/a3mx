@@ -11,3 +11,11 @@ enum { UNLOCK_SHIN_AKUMA, UNLOCK_FINAL_BISON, UNLOCK_EX_BALROG, UNLOCK_SHIN_BATT
 
 extern int rt_unlock_blocked;
 #define UNLOCK_BLOCKED(u) ((rt_unlock_blocked >> (u)) & 1)
+
+/* EX. WORLD TOUR > FINAL M.BISON (extensions/wt_boss.c): 1 while World Tour may make a Final Bison
+   character (SELECT on M. Bison, whatever the save has unlocked; battle_select.c). 0 without it. */
+int wt_final_bison_allowed(void);
+/* EX. EDIT MODE > FINAL M.BISON: the same for EDIT MODE's new character. */
+int edit_final_bison_allowed(void);
+/* World Tour's or EDIT MODE's new character chosen (battle_select.c): 1 a Final Bison, 0 as the game makes them. */
+void wt_character_chosen(int final_bison);

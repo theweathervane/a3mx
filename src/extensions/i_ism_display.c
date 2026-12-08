@@ -216,6 +216,10 @@ int ism_presentation_logo_start(Cpu *c, uint32_t a0, int after) {
     int s = wipe_sism();
     if (!after) {
         kept_at = 0;
+        /* a Final Bison in World Tour: X-ISM's wipe and logo, with or without ISM PRESENTATION (Dan, 2026-12-08) */
+        { int wt_boss_fighter(uint32_t f);   /* wt_boss_view.c */
+          uint32_t f = wipe_fighter();
+          if (s == S_NONE && wt_boss_fighter(f)) { kept_at = f + 386; kept_ism = (int8_t)RB(kept_at); WB(kept_at, 0xFFu); return 0; } }
         if (s == S_NONE) return 0;
         uint32_t f = wipe_fighter();
         kept_at = f + 386; kept_ism = (int8_t)RB(kept_at);

@@ -38,19 +38,21 @@ int rt_health_gradient = 1;                   /* [ex setting] health_gradient: E
 int rt_health_bars = 0;                       /* [ex setting] health_bars: EX. MODES's HEALTH BARS (2X DRAMATIC BATTLE, twox.c): 0 NORMAL, one a side, switching as DRAMATIC BATTLE's; 1 MULTI, a bar for each fighter; 2 MULTI NARROW, the same, thinner (Dan, 7 Dec; separated_bars OFF / ON before 0.297.2) */
 extern const char *const health_bars_names[];   /* exsetting.c: NORMAL, MULTI, MULTI NARROW */
 int rt_join_in[4] = { 0, 0, 0, 0 }, rt_virtual_psps = 1;   /* EX. SETTING: 1P - 4P PRIORITY (4P: 2X DRAMATIC BATTLE's fourth fighter), PLAYER (1) or COM (0): docs/PLAYERS.md */
+extern int rt_wt_final_bison;              /* wt_boss.c: EX. WORLD TOUR > FINAL M.BISON */
+extern int rt_edit_final_bison;            /* wt_boss.c: EX. EDIT MODE > FINAL M.BISON */
 extern int rt_hawk_walkback;              /* anthology.c: EX. SETTING > T.HAWK WALKBACK */
 extern int rt_alpha_select, rt_sism_select, rt_sism_presentation, rt_alpha_presentation;   /* anthology_select.c: ALPHA SELECT, S-ISM SELECT, S-ISM / ALPHA PRESENTATION */
 extern int rt_l2[4], rt_r2[4];
 extern uint8_t rt_p4_config[20];
-extern int rt_cheat_health[3], rt_cheat_guard[3], rt_cheat_super[3], rt_cheat_wt[4], rt_cheat_edit[4];   /* cheats_unlocks.c */
+extern int rt_cheat_health[3], rt_cheat_guard[3], rt_cheat_super[3], rt_cheat_wt[5], rt_cheat_edit[5];   /* cheats_unlocks.c */
 #include "unlocks.h"
 extern int rt_unlock[UNLOCK_COUNT];
 static const char *const unlock_keys[UNLOCK_COUNT] = { "shin_akuma", "final_m_bison", "ex_balrog", "shin_akuma_battle", "battle_variants", "edit_mode_points", "ism_plus" };
 static const char *const unlock_notes[UNLOCK_COUNT] = { "SELECT on Akuma", "SELECT on M. Bison", "SELECT on Balrog", "L + R on FINAL BATTLE",
     "L + R on DRAMATIC, VARIABLE, R.DRAMATIC", "every mode clear's points (9999)", "all 26 ISM-Pluses" };
-static const char *const cheat_edit_keys[4] = { "edit_exp", "edit_x_ism_exp", "edit_a_ism_exp", "edit_v_ism_exp" };
+static const char *const cheat_edit_keys[5] = { "edit_exp", "edit_x_ism_exp", "edit_a_ism_exp", "edit_v_ism_exp", "edit_boss_exp" };
 extern const char *const cheat_health_names[], *const cheat_guard_names[], *const cheat_super_names[], *const cheat_wt_names[];
-static const char *const cheat_wt_keys[4] = { "wt_exp", "wt_x_ism_exp", "wt_a_ism_exp", "wt_v_ism_exp" };
+static const char *const cheat_wt_keys[5] = { "wt_exp", "wt_x_ism_exp", "wt_a_ism_exp", "wt_v_ism_exp", "wt_boss_exp" };
 
 void store_path(char *out, size_t n, const char *name);
 void store_load_files(void);
@@ -236,6 +238,8 @@ void settings_load(void) {
             if (!strcmp(key, "virtual_psps")) { rt_virtual_psps = is_on(val); continue; }
             if (!strcmp(key, "language")) { extern char rt_language[32]; snprintf(rt_language, sizeof rt_language, "%s", val); continue; }   /* translations.c */
             if (!strcmp(key, "hawk_walkback")) { rt_hawk_walkback = is_on(val); continue; }
+            if (!strcmp(key, "wt_final_bison")) { rt_wt_final_bison = is_on(val); continue; }
+            if (!strcmp(key, "edit_final_bison")) { rt_edit_final_bison = is_on(val); continue; }
             if (!strcmp(key, "save_notice_seen")) { extern int rt_save_notice_seen; rt_save_notice_seen = is_on(val); continue; }   /* saves.c / bootmsg.c */
             if (!strcmp(key, "alpha_select")) { rt_alpha_select = is_on(val); continue; }
             if (!strcmp(key, "sism_select")) { rt_sism_select = is_on(val); continue; }
@@ -260,8 +264,8 @@ void settings_load(void) {
                 }
             }
             { int done_wt = 0;
-              for (int i = 0; i < 4; i++) if (!strcmp(key, cheat_wt_keys[i])) { int x = lookup(val, cheat_wt_names, 2); if (x >= 0) rt_cheat_wt[i] = x; done_wt = 1; }
-              for (int i = 0; i < 4; i++) if (!strcmp(key, cheat_edit_keys[i])) { int x = lookup(val, cheat_wt_names, 2); if (x >= 0) rt_cheat_edit[i] = x; done_wt = 1; }
+              for (int i = 0; i < 5; i++) if (!strcmp(key, cheat_wt_keys[i])) { int x = lookup(val, cheat_wt_names, 2); if (x >= 0) rt_cheat_wt[i] = x; done_wt = 1; }
+              for (int i = 0; i < 5; i++) if (!strcmp(key, cheat_edit_keys[i])) { int x = lookup(val, cheat_wt_names, 2); if (x >= 0) rt_cheat_edit[i] = x; done_wt = 1; }
               for (int i = 0; i < UNLOCK_COUNT; i++) if (!strcmp(key, unlock_keys[i])) { rt_unlock[i] = is_on(val); done_wt = 1; }
               if (done_wt) continue; }
             if (!strcmp(key, "vsync")) { rt_vsync = is_on(val); continue; }
@@ -380,8 +384,10 @@ static void cfg_body(FILE *f) {
         fprintf(f, "p%d_guard=%-15s # NORMAL, INFINITE, HALF, NONE (the next guard crushes) or OFF (no guard gauge, as before Alpha 3)\n", k + 1, cheat_guard_names[rt_cheat_guard[k] >= 0 && rt_cheat_guard[k] <= 4 ? rt_cheat_guard[k] : 0]);
         fprintf(f, "p%d_super=%-15s # NORMAL, INFINITE, LV1, LV2, LV3 or NONE\n", k + 1, cheat_super_names[rt_cheat_super[k] >= 0 && rt_cheat_super[k] < 6 ? rt_cheat_super[k] : 0]);
     }
-    for (int i = 0; i < 4; i++) { char l[48]; snprintf(l, sizeof l, "%s=%s", cheat_wt_keys[i], cheat_wt_names[!!rt_cheat_wt[i]]); fprintf(f, "%-24s # NORMAL or MAX (World Tour: EXP and Lv 32)\n", l); }
-    for (int i = 0; i < 4; i++) { char l[48]; snprintf(l, sizeof l, "%s=%s", cheat_edit_keys[i], cheat_wt_names[!!rt_cheat_edit[i]]); fprintf(f, "%-24s # NORMAL or MAX (EDIT MODE: EXP and Lv 32)\n", l); }
+    for (int i = 0; i < 5; i++) { char l[48]; snprintf(l, sizeof l, "%s=%s", cheat_wt_keys[i], cheat_wt_names[!!rt_cheat_wt[i]]); fprintf(f, "%-24s # NORMAL or MAX (World Tour: EXP and Lv 32)\n", l); }
+    for (int i = 0; i < 5; i++) { char l[48]; snprintf(l, sizeof l, "%s=%s", cheat_edit_keys[i], cheat_wt_names[!!rt_cheat_edit[i]]); fprintf(f, "%-24s # NORMAL or MAX (EDIT MODE: EXP and Lv 32)\n", l); }
+    { char l[48]; snprintf(l, sizeof l, "wt_final_bison=%s", off_on[!!rt_wt_final_bison]); fprintf(f, "%-24s # EX. WORLD TOUR. ON: SELECT on M. Bison makes a Final Bison World Tour character; OFF: as on the PSP\n", l); }
+    { char l[48]; snprintf(l, sizeof l, "edit_final_bison=%s", off_on[!!rt_edit_final_bison]); fprintf(f, "%-24s # EX. EDIT MODE. ON: SELECT on M. Bison makes a Final Bison EDIT MODE character; OFF: as on the PSP\n", l); }
     write_fields(f, o, "progress", 1);         /* ends with [screen setting] */
     { char l[48]; snprintf(l, sizeof l, "vsync=%s", off_on[!!rt_vsync]); fprintf(f, "%-24s # ON: wait for the monitor, no tearing; OFF: never wait\n", l); }
     { static const char *const ft[] = { "ORIGINAL", "SMOOTH", "AUTO" };

@@ -44,9 +44,14 @@ extern char rt_assets_root[1024];
 #define TAGS_MAX      24
 #define MODE_EDIT     14                    /* the game's mode (0x08E75910 +114); 3 World Tour */
 
-enum { TAG_WORLD_TOUR, TAG_EDIT_MODE };
-static const char *const files[2] = { "extensions/saves/tag_world_tour.png", "extensions/saves/tag_edit_mode.png" };
-static int tag_w[2], tag_h[2];
+enum { TAG_WORLD_TOUR, TAG_EDIT_MODE, TAG_BOSS, N_TAGS };
+static const char *const files[N_TAGS] = { "extensions/saves/tag_world_tour.png", "extensions/saves/tag_edit_mode.png", "extensions/saves/tag_boss.png" };
+static const int tag_u[N_TAGS] = { 0, TAG_U, 48 };   /* (32 - 47 the Lv picture's) */
+static int tag_w[N_TAGS], tag_h[N_TAGS];
+#define BOSS_DX       12                    /* the winged skull, right of the other icon in the lists (Dan, 2026-12-08); on
+                                                 the character's own screens it takes the icon's place and the icon moves left */
+int wt_boss_record_kind(uint32_t rec);      /* wt_boss.c: 0 a character as the game makes them, else Final Bison / S-ISM */
+int wt_boss_playing_kind(void);             /* wt_boss.c: the same for World Tour's character being played (0 elsewhere) */
 static int loaded = -1;                     /* -1 not tried, 0 no pictures, 1 ready */
 static uint32_t tex, desc, list, prim;
 
@@ -66,15 +71,18 @@ static int load(void) {
     uint32_t m = rt_alloc_ext(TEX_W * TEX_H * 2 + 0x100, 256, "character tags");
     if (!m) return 0;
     memset(HOST(m), 0, TEX_W * TEX_H * 2);
-    for (int k = 0; k < 2; k++) {
+    for (int k = 0; k < N_TAGS; k++) {
         snprintf(path, sizeof path, "%s/%s", base, files[k]);
         PngImage img;
-        if (png_decode_file(path, &img, err, sizeof err) != 0) { rt_log("chartags: no %s (%s): the game's stars", path, err); return 0; }
+        if (png_decode_file(path, &img, err, sizeof err) != 0) {
+            if (k == TAG_BOSS) { rt_log("chartags: no %s (%s): no skull", path, err); continue; }
+            rt_log("chartags: no %s (%s): the game's stars", path, err); return 0;
+        }
         tag_w[k] = img.w < TAG_U ? img.w : TAG_U; tag_h[k] = img.h < TEX_H ? img.h : TEX_H;
         for (int y = 0; y < tag_h[k]; y++) for (int x = 0; x < tag_w[k]; x++) {
             const uint8_t *p = img.rgba + (size_t)(y * img.w + x) * 4;
             uint16_t px = p[3] < 128 ? 0 : (uint16_t)(0x8000 | (p[0] >> 3) | (p[1] >> 3) << 5 | (p[2] >> 3) << 10);
-            WH(m + (uint32_t)((y * TEX_W + k * TAG_U + x) * 2), px);
+            WH(m + (uint32_t)((y * TEX_W + tag_u[k] + x) * 2), px);
         }
         png_free(&img);
     }
@@ -97,6 +105,11 @@ static void tag(uint32_t o, uint32_t rec, int x, int y) {
     tags[ntags].kind = (int8_t)RB(rec + REC_EDITED) ? TAG_EDIT_MODE : TAG_WORLD_TOUR;
     tags[ntags].under = 0;
     ntags++;
+    if (tag_w[TAG_BOSS] && ntags < TAGS_MAX && wt_boss_record_kind(rec)) {
+        tags[ntags] = tags[ntags - 1];
+        tags[ntags].x = (int16_t)(x + BOSS_DX); tags[ntags].kind = TAG_BOSS;
+        ntags++;
+    }
 }
 
 int saves_tag_list_row(Cpu *c, uint32_t o, int after) {           /* 0x08847F90 */
@@ -113,7 +126,8 @@ int saves_tag_owner_mark(Cpu *c, uint32_t o, int after) {         /* 0x08847E80:
     tag(o, LIST_ROWS + (uint32_t)((int8_t)RB(o + 78)) * REC_SIZE, (int16_t)RH(own + 18) + 0x2D, (int16_t)RH(own + 22) - 15);
     return 0;
 }
-#define TOP_ROW_DX  (-12)                   /* the top row's portrait corner from the first slot row's owner */
+#define TOP_ROW_DX  (-7)                    /* the top row's portrait corner from the first slot row's owner, a few pixels
+                                               in from the card's edge as the slot rows' icons (Dan, 2026-12-08; -12 before) */
 #define TOP_ROW_DY  59
 int saves_tag_save_row(Cpu *c, uint32_t o, int after) {           /* 0x08846CFC: the save screens' slots */
     (void)c;
@@ -128,6 +142,11 @@ int saves_tag_save_row(Cpu *c, uint32_t o, int after) {           /* 0x08846CFC:
         tags[ntags].kind = (int8_t)RB(0x08E75910u + 114) == MODE_EDIT ? TAG_EDIT_MODE : TAG_WORLD_TOUR;
         tags[ntags].under = 0;
         ntags++;
+        if (tag_w[TAG_BOSS] && ntags < TAGS_MAX && wt_boss_playing_kind()) {
+            tags[ntags] = tags[ntags - 1];
+            tags[ntags].x = (int16_t)(tags[ntags].x + BOSS_DX); tags[ntags].kind = TAG_BOSS;
+            ntags++;
+        }
     }
     return 0;
 }
@@ -194,7 +213,7 @@ static void quad(Cpu *c, int k, int x, int y, float layer) {
     uint32_t xy = prim + 0x10, col = xy + 0x10, uv = col + 0x10;
     int x0 = (int)(gx * sx + ox + 0.5f), y0 = (int)(gy * sy + oy + 0.5f);
     int x1 = (int)((gx + w) * sx + ox + 0.5f), y1 = (int)((gy + h) * sy + oy + 0.5f);
-    int u0 = k * TAG_U, u1 = u0 + tag_w[k], v1 = tag_h[k];
+    int u0 = tag_u[k], u1 = u0 + tag_w[k], v1 = tag_h[k];
     WH(xy + 0, x0); WH(xy + 2, y0); WH(xy + 4, x1); WH(xy + 6, y0); WH(xy + 8, x1); WH(xy + 0xA, y1); WH(xy + 0xC, x0); WH(xy + 0xE, y1);
     for (int i = 0; i < 4; i++) WW(col + 4u * (uint32_t)i, 0xFFFFFFFFu);
     WH(uv + 0, u0); WH(uv + 2, 0); WH(uv + 4, u1); WH(uv + 6, 0); WH(uv + 8, u1); WH(uv + 0xA, v1); WH(uv + 0xC, u0); WH(uv + 0xE, v1);
@@ -285,7 +304,9 @@ int saves_tag_record_info(Cpu *c, uint32_t a0, int after) {      /* 0x08842108 *
     (void)c; (void)a0;
     uint32_t rec = RW(DATA_BLOCK + 16);
     if (!after || rec < 0x08800000u || rec >= 0x0A000000u || !load()) return 0;
-    note_at(DATA_BOX_X + ICON_DX, DATA_BOX_Y + DATA_ICON_DY, (int8_t)RB(rec + REC_EDITED) ? TAG_EDIT_MODE : TAG_WORLD_TOUR);
+    int boss = tag_w[TAG_BOSS] && wt_boss_record_kind(rec);
+    note_at(DATA_BOX_X + ICON_DX - (boss ? BOSS_DX : 0), DATA_BOX_Y + DATA_ICON_DY, (int8_t)RB(rec + REC_EDITED) ? TAG_EDIT_MODE : TAG_WORLD_TOUR);
+    if (boss) note_at(DATA_BOX_X + ICON_DX, DATA_BOX_Y + DATA_ICON_DY, TAG_BOSS);
     return 0;
 }
 
@@ -329,13 +350,17 @@ int saves_tag_edit_level(Cpu *c, uint32_t a0, int after) {       /* 0x08885328 *
     c->r[31] = 0x0880B0E8; f_0880A6CC(c);
     memcpy(c->r, keep, sizeof keep);
     edit_box = 1;
-    note_at(EDIT_BOX_X + ICON_DX, EDIT_BOX_Y + EDIT_ICON_DY, edit_made ? TAG_EDIT_MODE : TAG_WORLD_TOUR);
+    /* (a Final Bison or S-ISM character: the MODE icon moves left and the winged skull takes its place, as
+       on the record screen) */
+    int boss = tag_w[TAG_BOSS] && wt_boss_playing_kind();   /* (an ENTRY slot's, or a new character's) */
+    note_at(EDIT_BOX_X + ICON_DX - (boss ? BOSS_DX : 0), EDIT_BOX_Y + EDIT_ICON_DY, edit_made ? TAG_EDIT_MODE : TAG_WORLD_TOUR);
+    if (boss) note_at(EDIT_BOX_X + ICON_DX, EDIT_BOX_Y + EDIT_ICON_DY, TAG_BOSS);
     return 0;
 }
 
 /* a plain quad in one colour (0xAARRGGBB, as the library takes it here), untextured: screen pixels (x, y), w x h of them, both
    corners placed by the library's scale and offset (the far one too, so the box's edges meet: 0.295.3) */
-static void solid(Cpu *c, int x, int y, int w, int h, uint32_t abgr, float layer) {
+static void shaded(Cpu *c, int x, int y, int w, int h, uint32_t top, uint32_t bottom, float layer) {
     float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
     int X0 = (int)(PX(x) * sx + ox + 0.5f), Y0 = (int)(PY(y) * sy + oy + 0.5f);
     int X1 = (int)(PX(x + w) * sx + ox + 0.5f), Y1 = (int)(PY(y + h) * sy + oy + 0.5f);
@@ -343,11 +368,12 @@ static void solid(Cpu *c, int x, int y, int w, int h, uint32_t abgr, float layer
     if (Y1 <= Y0) Y1 = Y0 + 1;
     uint32_t xy = prim + 0x10, col = xy + 0x10, uv = col + 0x10;
     WH(xy + 0, X0); WH(xy + 2, Y0); WH(xy + 4, X1); WH(xy + 6, Y0); WH(xy + 8, X1); WH(xy + 0xA, Y1); WH(xy + 0xC, X0); WH(xy + 0xE, Y1);
-    for (int i = 0; i < 4; i++) { WW(col + 4u * (uint32_t)i, abgr); WW(uv + 4u * (uint32_t)i, 0); }
+    for (int i = 0; i < 4; i++) { WW(col + 4u * (uint32_t)i, i < 2 ? top : bottom); WW(uv + 4u * (uint32_t)i, 0); }   /* (top left, top right, bottom right, bottom left) */
     WW(prim, xy); WW(prim + 4, col); WW(prim + 8, uv); WW(prim + 0xC, 4);
     c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x00000060u; c->f[12] = fbits(layer);
     c->r[31] = 0x0880B0E8; f_089E1618(c);
 }
+static void solid(Cpu *c, int x, int y, int w, int h, uint32_t argb, float layer) { shaded(c, x, y, w, h, argb, argb, layer); }
 /* the "Lv" texels with their top left at (x, y) on the screen, 16 x 16 of the library's units */
 static void label(Cpu *c, int x, int y, float layer) {
     float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
@@ -405,6 +431,48 @@ static void save_boxes(void) {
         int bx = (int16_t)RH(yes_no + P_X), bw = (int16_t)RH(yes_no + P_W);
         WH(bar + P_X, (uint32_t)(uint16_t)(bx + 4)); WH(bar + P_W, (uint32_t)(bw - 8));
     }
+}
+/* Plain patches over a piece of a game picture, for wt_boss_view.c (World Tour's Final Bison under ISM
+   PRESENTATION): a rectangle of screen pixels in one colour, on a given layer, drawn as the text pass starts;
+   CHARTAGS_BACKGROUND for the screen's own background there (its gradient). */
+#define CHARTAGS_BACKGROUND 0u
+#define PATCHES_MAX 8
+#define CLEAR_COLOURS 0x08E65C54u           /* the screen's background: top left, top right, bottom, bottom (draw2d.c) */
+static struct { int16_t x, y, w, h; uint32_t colour; float layer; } patches[PATCHES_MAX];
+/* the background's colour `y` screen rows down: its top colour to its bottom one over the game's 224 rows */
+static uint32_t background_at(int y) {
+    uint32_t top = RW(CLEAR_COLOURS), bottom = RW(CLEAR_COLOURS + 8), out = 0;
+    float t = PY(y) / 224.0f;
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
+    for (int sh = 0; sh < 32; sh += 8) {
+        float a = (float)((top >> sh) & 0xFF), b = (float)((bottom >> sh) & 0xFF);
+        out |= (uint32_t)(a + (b - a) * t + 0.5f) << sh;
+    }
+    return out;
+}
+static int npatches;
+void chartags_patch(int x, int y, int w, int h, uint32_t argb, float layer) {
+    if (!load() || npatches >= PATCHES_MAX) return;
+    patches[npatches].x = (int16_t)x; patches[npatches].y = (int16_t)y; patches[npatches].w = (int16_t)w; patches[npatches].h = (int16_t)h;
+    patches[npatches].colour = argb; patches[npatches].layer = layer;
+    npatches++;
+}
+/* selectscreen.c, as the text pass starts: the patches, on a layer over the pictures' and under the text
+   the caller moves in front of them */
+void chartags_patches_draw(Cpu *c) {
+    int np = npatches;
+    npatches = 0;
+    if (!np || loaded != 1) return;
+    uint32_t keep_r[32], keep_f12 = c->f[12];
+    memcpy(keep_r, c->r, sizeof keep_r);
+    for (int i = 0; i < np; i++) {
+        if (patches[i].colour == CHARTAGS_BACKGROUND)   /* the screen's background, shaded as it is */
+            shaded(c, patches[i].x, patches[i].y, patches[i].w, patches[i].h, background_at(patches[i].y),
+                   background_at(patches[i].y + patches[i].h), patches[i].layer);
+        else solid(c, patches[i].x, patches[i].y, patches[i].w, patches[i].h, patches[i].colour, patches[i].layer);
+    }
+    memcpy(c->r, keep_r, sizeof keep_r); c->f[12] = keep_f12;
 }
 void saves_tags_draw(Cpu *c) {
     save_boxes();

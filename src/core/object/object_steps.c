@@ -1497,7 +1497,7 @@ SFA_FUNC(08841BB0, end_unless_3_is_10) {
 }
 
 /* (obj): its +93 is 1 when its +98 differs from the signed byte at 0x0951CE40, else 0. */
-SFA_FUNC(08842E08, obj_93_differs) {
+SFA_FUNC_WRAPPED(08842E08, obj_93_differs, ism_presentation_wt_plate_shade) {   /* (extensions/wt_boss_view.c: none for a Final Bison) */
     ARG(1) = *H(ARG(0) + 98);
     ARG(2) = (uint32_t)S8(0x0951CE28u + 24);
     int differs = ARG(1) != ARG(2);
@@ -1550,7 +1550,7 @@ SFA_FUNC(08841B44, obj_picture_g) { obj_picture(c, 7, 0x92, 0xB4, 0x8000); }
 
 /* (obj): its +22 takes the half-word the byte at 0x0951CE40 picks at 0x08A12BC4, then 0x08821424
 . */
-SFA_FUNC(08841BDC, obj_22_from_2bc4_then_end) {
+SFA_FUNC_WRAPPED(08841BDC, obj_22_from_2bc4_then_end, ism_presentation_wt_plate_cursor) {   /* (extensions/wt_boss_view.c: a Final Bison's on the top plate) */
     ARG(2) = 0x08A12BC4u;
     ARG(1) = (uint32_t)S16((uint32_t)S8(0x0951CE28u + 24) * 2u + 0x08A12BC4u);
     *H(ARG(0) + 22) = (uint16_t)ARG(1);
@@ -7412,7 +7412,7 @@ static uint32_t rec_rank(Cpu *c, uint32_t s0, uint32_t s2, uint32_t v, uint32_t 
  * +16 / +20 numbers, the +5..+7 levels at 0x64 and the ranks; the five stats at 0x140 (+38..+46,
  * colour 0xA under their +48..+56 limit, else 0xB). Every text's +3 gets 5.
  * (Enhanced saves: the character's globe or notepad icon under the Lv box, src/extensions/chartags.c) */
-SFA_FUNC_WRAPPED(08842108, record_info_draw, saves_tag_record_info) {
+SFA_FUNC_WRAPPED(08842108, record_info_draw, ism_presentation_record_info) {   /* (extensions/wt_boss_view.c, which calls chartags.c's saves_tag_record_info) */
     gaddr s3;
     gaddr s2;
     gaddr s1;

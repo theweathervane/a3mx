@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.309.0
+### For players
+- Final M. Bison as a World Tour or EDIT MODE character. EX. SETTING's EX. EXP page is now two, EX. WORLD TOUR and EX. EDIT MODE, each with its EXP cheats (EXP, X-ISM, A-ISM and V-ISM EXP, and the new BOSS EXP). Each page has a FINAL M.BISON row (OFF by default, as on the PSP): with it ON, holding SELECT on M. Bison when making a character makes a Final Bison.
+- He plays World Tour with the boss's rules, as the game's own Final Bison, and earns on A-ISM's EXP. Each level needs 1.05 x A-ISM's EXP for that level (Lv 2 at 42,000, MASTER at 3,675,000: about one World Tour playthrough). BOSS EXP MAX fills his EXP to MASTER and puts him at Lv 32.
+- He shows as BOSS wherever the game would show his ISM, whatever ISM PRESENTATION is set to: the World Tour map, SET UP and ENTRY VIEW (one BOSS plate, his ISM kept), the results screen (BOSS EXP, BOSS LEVEL, BOSS LEVEL UP!) and EDIT MODE, with X-ISM's red background on SET UP, ENTRY VIEW and EDIT MODE. A winged Shadaloo skull marks him next to the World Tour / EDIT MODE icon on the save, ENTRY and EDIT MODE cards.
+- In his fights the gauge shows I-ISM and his level as for any World Tour character, and the wipe into the fight is X-ISM's. With ISM PRESENTATION on, the VS screen shows I-ISM under his name (blank otherwise, as the game shows a boss), and the select box's ISM row reads BOSS in red for Final Bison and EX Balrog in the Survival, Training, World Tour and EDIT MODE selects.
+- A Final Bison made earlier stays one, and goes on levelling as one, with FINAL M.BISON turned off later.
+
+### Technical
+- extensions/wt_boss.c: the character's kind (normal or Final Bison; the S-ISM kinds reserved) kept beside the game's data: per World Tour slot in a3mx.dat ([a3mx wt_variants]), for the character being played or made (battle_select.c's as_himself tells it; a loaded one is found by its record). World Tour's fights set the boss's rule set (+371 2, +430) for him at 0x08831558's end. His level-ups (0x088394E8) count against his own table. EDIT MODE's SAVE names the slot it writes, so a character as the game makes them clears the kind of the one it replaces.
+- extensions/wt_boss_view.c: the BOSS screens (0x08841214 map panel, 0x0883F6C0 results panel, the record screen's plates, the results texts through translations_text, 0x0883CE48 / 0x089E0B64 the clear colours), the gauge (0x0888DB10) and VS banner (0x08898F5C) around the boss's rule set, and X-ISM's wipe (i_ism_display.c).
+- chartags.c: the winged skull (assets/extensions/saves/tag_boss.png); cheats_unlocks.c / exsetting.c / settings.c: the two pages, BOSS EXP (wt_boss_exp, edit_boss_exp) and FINAL M.BISON (wt_final_bison, edit_final_bison) in a3mx.cfg; Italian texts for the new rows.
+
 ## 0.308.1
 ### For players
 - WIDE NATIVE: stage props and background characters past the 4:3 sides are drawn again, so they no longer pop in as the camera scrolls (Guy's stage: the two women, the crouching man and the stand at the left; Dan's stage: the posts at the left). Since 0.295.8 an object in the 48 pixels added on each side was marked not drawn and the sprite drawer skipped it, on every stage and both sides.

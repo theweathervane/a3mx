@@ -1473,7 +1473,7 @@ static int banner_special_rows(gaddr o) {
    the boss's), +4 = 2 when the fighter is out (+431 for a person, or +371 = 2), and its name
    animation as for the drawing. Later it moves on at once with the labels showing at once, or at GAME
    +20's low byte 0x1F. */
-SFA_FUNC_WRAPPED(08898F5C, vs_name_banner, anthology_vs_banner) {
+SFA_FUNC_WRAPPED(08898F5C, vs_name_banner, ism_presentation_vs_banner) {   /* (extensions/wt_boss_view.c, then anthology_rules.c) */
     gaddr o = ARG(0);
     if (*B(o + 5) != 0) {
         if (S8(BATTLE + 81) != 0) {

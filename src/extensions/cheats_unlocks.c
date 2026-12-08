@@ -63,8 +63,8 @@ extern int rt_health_gradient;
 int hud_health_solid(void) { return FEATURE(MENUS) && !rt_health_gradient; }
 
 int rt_cheat_health[3], rt_cheat_guard[3], rt_cheat_super[3];
-int rt_cheat_wt[4];                         /* WORLD TOUR EXP, X-ISM, A-ISM, V-ISM: NORMAL (0), MAX (1) */
-int rt_cheat_edit[4];                       /* EDIT MODE EXP, X-ISM, A-ISM, V-ISM */
+int rt_cheat_wt[5];                         /* WORLD TOUR EXP, X-ISM, A-ISM, V-ISM, BOSS: NORMAL (0), MAX (1) */
+int rt_cheat_edit[5];                       /* EDIT MODE EXP, X-ISM, A-ISM, V-ISM, BOSS */
 int rt_unlock[UNLOCK_COUNT] = { 1, 1, 1, 1, 1, 1, 1 };
 int rt_unlock_blocked;                      /* bits by UNLOCK_*: the game's code doesn't allow these (see above) */
 
@@ -79,7 +79,8 @@ void cheats_unlocks_default_unlocks(void) { for (int i = 0; i < UNLOCK_COUNT; i+
 void cheats_unlocks_default_fighters(int from, int to) {
     for (int k = from; k <= to && k < 3; k++) rt_cheat_health[k] = rt_cheat_guard[k] = rt_cheat_super[k] = 0;
 }
-void cheats_unlocks_default_entries(void) { for (int i = 0; i < 4; i++) rt_cheat_wt[i] = rt_cheat_edit[i] = 0; }
+void cheats_unlocks_default_wt(void) { for (int i = 0; i < 5; i++) rt_cheat_wt[i] = 0; }
+void cheats_unlocks_default_edit(void) { for (int i = 0; i < 5; i++) rt_cheat_edit[i] = 0; }
 
 #define GAME          0x08E75910u
 #define G_MODE        0x72
@@ -231,7 +232,22 @@ static void fighter(uint32_t f, int k) {
 }
 
 /* ---------------------------------------------------------------- World Tour and EDIT MODE */
-static void entry_max(uint32_t e, const int rows[4], int status) {
+/* BOSS EXP MAX (Dan, 2026-12-08): a Final Bison (wt_boss.c's kind 1) levels on one counter, A-ISM's
+   (+0x10), against his own table (wt_boss.c: 1.05 x A-ISM's); MAX fills it to his MASTER (3,675,000)
+   and puts its level, and so his level, at 32 (MASTER). Only for him. */
+int wt_boss_record_kind(uint32_t rec);      /* wt_boss.c */
+int wt_boss_playing_kind(void);             /* wt_boss.c: World Tour's character, or EDIT MODE's */
+uint32_t saves_edit_record(void);           /* saves.c: the ENTRY slot EDIT MODE edits, or 0 */
+uint32_t wt_boss_exp_needed(int level);     /* wt_boss.c: his EXP to pass a level */
+#define BOSS_ROW      4
+#define BOSS_ISM      1                     /* A-ISM's counter and level */
+static void entry_max(uint32_t e, const int rows[5], int status, int boss) {
+    if (boss && rows[BOSS_ROW]) {
+        uint32_t full = wt_boss_exp_needed(LEVEL_MOST - 1);   /* (no lower: what he earns on top stays) */
+        if (RW(e + E_ISM_EXP + 4 * BOSS_ISM) < full) WW(e + E_ISM_EXP + 4 * BOSS_ISM, full);
+        if (RB(e + E_LEVEL + 1 + BOSS_ISM) != LEVEL_MOST) WB(e + E_LEVEL + 1 + BOSS_ISM, LEVEL_MOST);
+        if (RB(e + E_LEVEL) != LEVEL_MOST) WB(e + E_LEVEL, LEVEL_MOST);   /* (his level is that ISM's: the total too) */
+    }
     if (rows[0]) {
         if (RW(e + E_EXP) != EXP_MOST) WW(e + E_EXP, EXP_MOST);
         if (RB(e + E_LEVEL) != LEVEL_MOST) WB(e + E_LEVEL, LEVEL_MOST);
@@ -298,7 +314,7 @@ void cheats_unlocks_frame(int ready) {
         }
     for (uint32_t n = 0; n < 2; n++) {
         uint32_t e = ENTRIES + ENTRY_SIZE * n;
-        if (mode == MODE_WORLD_TOUR && RB(e) == 1) entry_max(e, rt_cheat_wt, 1);
-        if (mode == MODE_EDIT) entry_max(e, rt_cheat_edit, 0);
+        if (mode == MODE_WORLD_TOUR && RB(e) == 1) entry_max(e, rt_cheat_wt, 1, wt_boss_record_kind(e) == 1);
+        if (mode == MODE_EDIT) entry_max(e, rt_cheat_edit, 0, wt_boss_playing_kind() == 1);
     }
 }

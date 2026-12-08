@@ -273,7 +273,10 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
  *                 POINTS, ISM-PLUS (ON forced, OFF as the save earned them)
  *   EX. FIGHTERS  1P and 2P HEALTH, GUARD and SUPER; then 3P's, and 4P's greyed out (there is no fourth
  *                 fighter: their values can't be changed)
- *   EX. EXP       WORLD TOUR EXP and its X-, A- and V-ISM EXP; the same four for EDIT MODE
+ *   EX. WORLD TOUR  EXP, X-, A- and V-ISM EXP and BOSS EXP (a Final Bison's, cheats_unlocks.c); FINAL M.BISON (OFF: World Tour as the game has it;
+ *                 ON: SELECT on M. Bison makes a Final Bison character, wt_boss.c; not the Arcade unlock)
+ *   EX. EDIT MODE   EXP, X-, A- and V-ISM EXP and BOSS EXP of the character EDIT MODE makes (Dan, 8 Dec: the
+ *                 two were one page, EX. EXP)
  * Each page ends with DEFAULT (that page's rows back to their
  * defaults) and EXIT. As on SCORE RANKING, an arrow on each side and the page number (font 2, colour 9,
  * above the version) show there are more pages: L / R turn the page, and so do left / right on DEFAULT
@@ -281,11 +284,14 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
  * rows, the row's description in the small font, as SAVE LOAD's messages. Rows 14 apart from y 0x1C
  * (eleven fit above the description). */
 #include "unlocks.h"
-extern int rt_cheat_health[3], rt_cheat_guard[3], rt_cheat_super[3], rt_cheat_wt[4], rt_cheat_edit[4], rt_unlock[UNLOCK_COUNT];   /* cheats_unlocks.c */
+extern int rt_cheat_health[3], rt_cheat_guard[3], rt_cheat_super[3], rt_cheat_wt[5], rt_cheat_edit[5], rt_unlock[UNLOCK_COUNT];   /* cheats_unlocks.c */
 extern const char *const cheat_health_names[], *const cheat_guard_names[], *const cheat_super_names[], *const cheat_wt_names[];
 void cheats_unlocks_default_unlocks(void);
 void cheats_unlocks_default_fighters(int from, int to);
-void cheats_unlocks_default_entries(void);
+void cheats_unlocks_default_wt(void);
+void cheats_unlocks_default_edit(void);
+extern int rt_wt_final_bison;        /* wt_boss.c: EX. WORLD TOUR > FINAL M.BISON */
+extern int rt_edit_final_bison;      /* wt_boss.c: EX. EDIT MODE > FINAL M.BISON */
 static const char *const v_priority[] = { "COM", "PLAYER", NULL };
 static const char *const v_off_on[] = { "OFF", "ON", NULL };
 static int no_fighter;              /* 4P's rows: shown, not used */
@@ -355,16 +361,23 @@ static const Row page_fighters34[] = {
     { "4P SUPER", &no_fighter, cheat_super_names, { "NO 4TH FIGHTER YET.", "" }, 1 },
     R_DEFAULT_ROW("ALL NORMAL."), R_EXIT_ROW,
 };
-static const Row page_entries[] = {
-    { "WORLD TOUR EXP", &rt_cheat_wt[0], cheat_wt_names, { "WORLD TOUR EXP. MAX - FULL AND", "LV 32 WITH EVERY STATUS AT MOST." }, 0 },
-    { "WORLD TOUR X-ISM EXP", &rt_cheat_wt[1], cheat_wt_names, { "WORLD TOUR X-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
-    { "WORLD TOUR A-ISM EXP", &rt_cheat_wt[2], cheat_wt_names, { "WORLD TOUR A-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
-    { "WORLD TOUR V-ISM EXP", &rt_cheat_wt[3], cheat_wt_names, { "WORLD TOUR V-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
-    { "EDIT MODE EXP", &rt_cheat_edit[0], cheat_wt_names, { "THE CHARACTER EDIT MODE MAKES.", "MAX - FULL EXP AND LV 32." }, 0 },
-    { "EDIT MODE X-ISM EXP", &rt_cheat_edit[1], cheat_wt_names, { "EDIT MODE X-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
-    { "EDIT MODE A-ISM EXP", &rt_cheat_edit[2], cheat_wt_names, { "EDIT MODE A-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
-    { "EDIT MODE V-ISM EXP", &rt_cheat_edit[3], cheat_wt_names, { "EDIT MODE V-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
-    R_DEFAULT_ROW("ALL NORMAL."), R_EXIT_ROW,
+static const Row page_world_tour[] = {
+    { "EXP", &rt_cheat_wt[0], cheat_wt_names, { "WORLD TOUR EXP. MAX - FULL AND", "LV 32 WITH EVERY STATUS AT MOST." }, 0 },
+    { "X-ISM EXP", &rt_cheat_wt[1], cheat_wt_names, { "WORLD TOUR X-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
+    { "A-ISM EXP", &rt_cheat_wt[2], cheat_wt_names, { "WORLD TOUR A-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
+    { "V-ISM EXP", &rt_cheat_wt[3], cheat_wt_names, { "WORLD TOUR V-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
+    { "BOSS EXP", &rt_cheat_wt[4], cheat_wt_names, { "WORLD TOUR FINAL BISON EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
+    { "FINAL M.BISON", &rt_wt_final_bison, v_off_on, { "SELECT ON M.BISON WHEN MAKING", "A CHARACTER - BOSS FINAL BISON." }, 0 },
+    R_DEFAULT_ROW("ALL NORMAL, FINAL M.BISON OFF."), R_EXIT_ROW,
+};
+static const Row page_edit_mode[] = {
+    { "EXP", &rt_cheat_edit[0], cheat_wt_names, { "THE CHARACTER EDIT MODE MAKES.", "MAX - FULL EXP AND LV 32." }, 0 },
+    { "X-ISM EXP", &rt_cheat_edit[1], cheat_wt_names, { "EDIT MODE X-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
+    { "A-ISM EXP", &rt_cheat_edit[2], cheat_wt_names, { "EDIT MODE A-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
+    { "V-ISM EXP", &rt_cheat_edit[3], cheat_wt_names, { "EDIT MODE V-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
+    { "BOSS EXP", &rt_cheat_edit[4], cheat_wt_names, { "EDIT MODE FINAL BISON EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
+    { "FINAL M.BISON", &rt_edit_final_bison, v_off_on, { "SELECT ON M.BISON WHEN MAKING", "A CHARACTER - BOSS FINAL BISON." }, 0 },
+    R_DEFAULT_ROW("ALL NORMAL, FINAL M.BISON OFF."), R_EXIT_ROW,
 };
 #define FEAT_ROW(label, f, w1, w2) { label, &rt_feature_setting[f], v_off_on, { w1, w2 }, 0 }
 static const Row page_game[] = {
@@ -410,12 +423,13 @@ static const Row page_display[] = {
 };
 /* EX. GAME, EX. MODES and EX. DISPLAY always; EX. ANTHOLOGY with its extension; the cheats' pages after them, with
    Cheats and Unlocks */
-enum { PG_GAME, PG_MODES, PG_DISPLAY, PG_ANTHOLOGY, PG_UNLOCKS, PG_FIGHTERS12, PG_FIGHTERS34, PG_ENTRIES, N_PAGES };
+enum { PG_GAME, PG_MODES, PG_DISPLAY, PG_ANTHOLOGY, PG_UNLOCKS, PG_FIGHTERS12, PG_FIGHTERS34, PG_WORLD_TOUR, PG_EDIT_MODE, N_PAGES };
 #define PAGE(t, r, x) { t, r, (int)(sizeof r / sizeof *r), x }
 static const struct { const char *title; const Row *rows; int n, value_x; } pages[N_PAGES] = {
     PAGE("EX. GAME", page_game, 0xD8), PAGE("EX. MODES", page_modes, 0xD8), PAGE("EX. DISPLAY", page_display, 0xD8), PAGE("EX. ANTHOLOGY", page_anthology, 0xD8),
     PAGE("EX. UNLOCKS", page_unlocks, 0xD8),
-    PAGE("EX. FIGHTERS", page_fighters12, 0xA0), PAGE("EX. FIGHTERS", page_fighters34, 0xA0), PAGE("EX. EXP", page_entries, 0xE0),
+    PAGE("EX. FIGHTERS", page_fighters12, 0xA0), PAGE("EX. FIGHTERS", page_fighters34, 0xA0), PAGE("EX. WORLD TOUR", page_world_tour, 0xE0),
+    PAGE("EX. EDIT MODE", page_edit_mode, 0xE0),
 };
 static int page;                    /* PG_* */
 static int page_shown(int pg) { return pg <= PG_ANTHOLOGY ? 1 : FEATURE(CHEATS_UNLOCKS); }   /* (EX. ANTHOLOGY switches itself back on) */
@@ -439,7 +453,8 @@ static void page_defaults(int pg) {
     if (pg == PG_UNLOCKS) cheats_unlocks_default_unlocks();
     else if (pg == PG_FIGHTERS12) cheats_unlocks_default_fighters(0, 1);
     else if (pg == PG_FIGHTERS34) cheats_unlocks_default_fighters(2, 2);
-    else if (pg == PG_ENTRIES) cheats_unlocks_default_entries();
+    else if (pg == PG_WORLD_TOUR) { cheats_unlocks_default_wt(); rt_wt_final_bison = 0; }
+    else if (pg == PG_EDIT_MODE) { cheats_unlocks_default_edit(); rt_edit_final_bison = 0; }
     else if (pg == PG_ANTHOLOGY) { page_features_default(pg); rt_hawk_walkback = rt_alpha_select = rt_sism_select = rt_sism_presentation = 0; rt_alpha_presentation = 1; }
     else if (pg == PG_MODES) { page_features_default(pg); rt_health_bars = 0; }
     else if (pg == PG_DISPLAY) { page_features_default(pg); rt_health_gradient = 1; rt_original_tiles = 1; rt_fps_counter = 0; }
@@ -730,7 +745,13 @@ static void ex_screen(Cpu *c) {
             mr[i].value = rows[i].names[v >= 0 && v < k ? v : 0];
         }
     }
-    menu_rows(c, mr, n, row, -1);                             /* (the value column: GAME OPTION's, or past the page's longest label) */
+    int vx = -1;                                              /* (the value column: GAME OPTION's, or past the page's longest label) */
+    if (page == PG_EDIT_MODE) {                               /* EX. EDIT MODE's values in EX. WORLD TOUR's column: the two were one page */
+        MenuRow wr[16]; int wn = pages[PG_WORLD_TOUR].n;
+        for (int i = 0; i < wn && i < 16; i++) { memset(&wr[i], 0, sizeof wr[i]); wr[i].label = pages[PG_WORLD_TOUR].rows[i].label; wr[i].value = pages[PG_WORLD_TOUR].rows[i].value ? "" : NULL; }
+        vx = menu_value_x(wr, wn);
+    }
+    menu_rows(c, mr, n, row, vx);
     menu_description(c, r->what[0][0] ? r->what[0] : NULL, r->what[1][0] ? r->what[1] : NULL);
     menu_page(c, page_pos(page), page_count());               /* the page number, 1/1 too (the user, 0.127.0) */
     text(c, STR(S_VERSION), 0, VERSION_X, VERSION_Y, 0xA);   /* The project's version, bottom right in the small font: just shown */

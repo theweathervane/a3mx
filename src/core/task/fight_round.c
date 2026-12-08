@@ -3225,7 +3225,7 @@ void f_089E0B64(Cpu *c);
 
 /* (obj): 0x089E0B64 with the colours for its +2: below zero (0xFF800000, 0xFF800000, 0xFF100000), zero
  * (0xFF008000, 0xFF008000, 0xFF001000), above (0xFF000080, 0xFF000080, 0xFF000010). */
-SFA_FUNC(0883CE48, colours_by_2_0b64) {
+SFA_FUNC_WRAPPED(0883CE48, colours_by_2_0b64, ism_presentation_wt_screen_colours) {   /* (extensions/wt_boss_view.c: a Final Bison's X-ISM red) */
     ARG(0) = (uint32_t)S8(ARG(0) + 2);
     if ((int32_t)ARG(0) < 0) {
         ARG(0) = 0xFF800000u; ARG(1) = ARG(0); ARG(2) = 0xFF100000u;
@@ -6410,7 +6410,7 @@ SFA_FUNC(0883F318, value_by_pad_repeat) {
  * step (+5) its wins (+4 + 1) into the text 0x08A12470 and its current character's (+2) count (+6 + it,
  * + 1) into 0x08A12473; then both drawn (at 0x90 and 0x138) with the character's name 0x08A12478 + 2
  * * it at 0xE0. */
-SFA_FUNC(0883F6C0, side_record_counts) {
+SFA_FUNC_WRAPPED(0883F6C0, side_record_counts, ism_presentation_wt_results_info) {   /* (extensions/wt_boss_view.c: a Final Bison's BOSS) */
     uint32_t s0, s1;
     ARG(1) = (uint32_t)S8(0x08E75910u + 53);
     ARG(2) = ARG(1) & 1;
@@ -6444,7 +6444,7 @@ SFA_FUNC(0883F6C0, side_record_counts) {
  * 0x08A124E0 and, unless the wins (+4 + 1) reach 0x20, its rank's score (the +6 + it entry of the
  * character's 0x08A12518 list) into 0x08A124EA (+6 0), else +6 1 or 2 by that entry; then the three
  * texts drawn (the third the +6 one of the 10-byte texts at 0x08A124EA) (s0..s2 and ra kept at +32). */
-SFA_FUNC(0883FAE0, side_record_scores) {
+SFA_FUNC_WRAPPED(0883FAE0, side_record_scores, cheats_unlocks_wt_results_next) {   /* (extensions/wt_boss_view.c: a Final Bison's combined EXP) */
     uint32_t s2;
     uint32_t s1;
     uint32_t s0;
@@ -7087,7 +7087,7 @@ static uint32_t info_count(Cpu *c, uint32_t v) {
  * command (kinds 8 / 0xC / 0x15 two parts from 0x08A126D0 by +15 / +18, others one) and its name
  * (0x08A12934 by +13); and the page text (0x08A12778 by +856 and +894) unless +856 is 5 (s0..s7, fp
  * and ra kept at +44, 0x60 frame). */
-SFA_FUNC(08841214, training_info) {
+SFA_FUNC_WRAPPED(08841214, training_info, ism_presentation_wt_map_info) {   /* (extensions/wt_boss_view.c: a Final Bison's BOSS) */
     uint32_t s7;
     uint32_t s6;
     uint32_t s4;
@@ -9659,7 +9659,7 @@ void f_0887C4CC(Cpu *c);
 
 /* (m, a): a three-row cursor +24 on the side's pad: up / down move it (cue 0x38, kept in
  * 0..2); confirm runs 0x0883CD5C (m, a), cues 0x39 and moves the page +2 on. */
-SFA_FUNC(0883CABC, three_row_cursor) {
+SFA_FUNC_WRAPPED(0883CABC, three_row_cursor, cheats_unlocks_wt_ism_lock) {   /* (extensions/wt_boss_view.c: a Final Bison stays A-ISM) */
     uint32_t s0;
     uint32_t m = (s0 = ARG(0));   /* (move s0, a0 at 0x0883CAC4: not the caller's s0) */
     uint32_t a = ARG(1);

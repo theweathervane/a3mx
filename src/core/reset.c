@@ -272,7 +272,7 @@ SFA_FUNC(08836EBC, take_by_361_random_6e60) {
  * row's word (+12) is at least the threshold for the level (the table 0x08A11E0C, 0x08A11E88 or
  * 0x08A11F04 for row 0, 1 or else), stopping at level 0x1F or when the count +4 would reach 0x1F;
  * 0 when that count is already 0x1F. */
-SFA_FUNC(088394E8, level_up_by_threshold) {
+SFA_FUNC_WRAPPED(088394E8, level_up_by_threshold, cheats_unlocks_wt_level_up) {   /* (extensions/wt_boss.c: a Final Bison needs X + A + V EXP) */
     uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2);
     t1 = set_reg(c, R_T1, (uint32_t)S8(ARG(1) + 2));
     ARG(3) = *B(ARG(1) + 4);

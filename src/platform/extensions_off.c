@@ -21,6 +21,9 @@ int anthology_guard_off(int side) { (void)side; return 0; }   /* object/hud.c: n
 uint32_t preview_pad(int i, uint32_t raw) { (void)i; return raw; }   /* main.c: no PREVIEW fights */
 void preview_route(uint32_t raw[4]) { (void)raw; }
 int rt_unlock_blocked;                   /* unlocks.h: nothing barred beyond the save */
+int wt_final_bison_allowed(void) { return 0; }   /* unlocks.h: World Tour as the game has it */
+int edit_final_bison_allowed(void) { return 0; } /* unlocks.h: EDIT MODE as the game has it */
+void wt_character_chosen(int final_bison) { (void)final_bison; }
 int rt_human[4] = { 1, -1, -1, -1 };         /* --p2 / --p3: no effect */
 int rt_pads_forced;                      /* --pads: no effect */
 int store_save_fails;                    /* --save-fails: no effect */

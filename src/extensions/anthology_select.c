@@ -520,11 +520,17 @@ static void box_text(Cpu *c, uint32_t s, int x, int y, int colour);
    ("ism_presentation_"): each part checks its own switch, and with neither it does nothing. */
 #define BOX_COLOURS 0x08A2BA78u
 #define TC_YELLOW   3                           /* the text colour nearest I-ISM's yellow */
+#define TC_RED      1                           /* X-ISM's red (BOSS) */
+#define CH_EX_BALROG 0x15                       /* the first Balrog, as SELECT makes the second (battle_select.c) */
 #define VLABEL_X0   64                          /* the versions' label over the gauge (text units) */
 #define VLABEL_X1   232
 #define VLABEL_Y    196
 #define VLABEL_AUTO_DX 56
 static uint32_t kept_ism_name, kept_ism_slot, kept_colour_at; static uint8_t kept_colour;
+static int boss_box_mode(void) {               /* the game's mode (GAME +114): 2 Training, 3 World Tour, 7 Survival, 14 EDIT MODE */
+    int8_t m = (int8_t)RB(GAME + G_MODE);
+    return m == 2 || m == 3 || m == 7 || m == 14;
+}
 int ism_presentation_bselect_box(Cpu *c, uint32_t me, int after) {
     if (after) {
         if (kept_ism_name) { WW(kept_ism_slot, kept_ism_name); kept_ism_name = 0; }
@@ -532,6 +538,17 @@ int ism_presentation_bselect_box(Cpu *c, uint32_t me, int after) {
         return 0;
     }
     kept_ism_name = 0; kept_colour_at = 0;
+    /* a boss (Final Bison, +439 by SELECT on M. Bison; EX Balrog, character 0x15): BOSS in X-ISM's red in
+       the ISM row (Dan, 2026-12-08), with ISM PRESENTATION; in the Survival, Training and World Tour (new
+       character) selects only, not Arcade's or Versus' (Dan: they look right as they are) */
+    if (FEATURE(I_ISM_DISPLAY) && boss_box_mode() && ((int8_t)RB(me + F_FINAL_BISON) != 0 || (int8_t)RB(me + F_CHARACTER) == CH_EX_BALROG)) {
+        int bism = (int8_t)RB(me + F_ISM);
+        if (bism < -1 || bism > 1) return 0;
+        uint32_t slot = BOX_HEADINGS + 8 + 4u * (uint32_t)(bism + 1), s = gtext("BOSS");
+        kept_colour_at = BOX_COLOURS + (uint32_t)(bism + 1); kept_colour = (uint8_t)RB(kept_colour_at); WB(kept_colour_at, TC_RED);
+        if (s) { kept_ism_slot = slot; kept_ism_name = RW(slot); WW(slot, s); }
+        return 0;
+    }
     int iism = FEATURE(I_ISM_DISPLAY) && (int8_t)RB(me + F_ENTRY_BOX_B) != 0;
     Boxed *b = FEATURE(ANTHOLOGY) && bmode_ok() ? box_of(me) : NULL;
     if (!b && !iism) return 0;

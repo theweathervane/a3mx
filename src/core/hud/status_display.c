@@ -100,7 +100,7 @@ static void load_sheet(Cpu *c, uint32_t entry, int second, uint32_t number) {
    own pieces, and its portrait or its mark. Last, in game mode 6 (or 0x10 with the battle's
    +159 at 2, or with the game's +137 set and the link's +904 at 2) the win marks not yet earned
    are hidden. */
-SFA_FUNC(0888DB10, status_display_layout) {
+SFA_FUNC_WRAPPED(0888DB10, status_display_layout, ism_presentation_wt_gauge) {   /* (extensions/wt_boss_view.c: a Final Bison's I-ISM label) */
     gaddr o = ARG(0);
     gaddr a = ARG(3), b = ARG(4);
     *B(o + 2) = (uint8_t)(*B(o + 2) + 1);
