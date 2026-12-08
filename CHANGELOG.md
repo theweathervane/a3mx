@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.309.1
+### For players
+- **S-ISM A (red) plays as A-ISM again:** every super combo, with A-ISM's three levels (a level 1 super from a third of the gauge, level 2 from two thirds, level 3 full), and the Alpha counter as A-ISM's. Since 0.240.0 it had one bar: a super only once full, and any super emptied it. Its gauge stays Hyper's one continuous red bar with no marks between the levels, so the stock is read by eye from the fill. Its meter still fills half as fast again (the game's own boss mode, which S-ISM A is). S-ISM B and C keep their one bar; every other ISM and the original modes are unchanged.
+
+### Technical
+- anthology_rules.c: `one_bar()` (the super gauge test 0x0886C6EC held to 144, meter_gain's spend emptying the bar) is S-ISM B and C only; S-ISM A goes through the game's own A-ISM test (its ISM is A; rule set 2 doesn't touch the levels). Checked headless: Arcade, Ryu, S-ISM A, gauge held at 48 by SUPER LV1, the S.COMBO1 LV1 button gives a Shinkuu Hadoken twice.
+
 ## 0.309.0
 ### For players
 - Final M. Bison as a World Tour or EDIT MODE character. EX. SETTING's EX. EXP page is now two, EX. WORLD TOUR and EX. EDIT MODE, each with its EXP cheats (EXP, X-ISM, A-ISM and V-ISM EXP, and the new BOSS EXP). Each page has a FINAL M.BISON row (OFF by default, as on the PSP): with it ON, holding SELECT on M. Bison when making a character makes a Final Bison.
