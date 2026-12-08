@@ -21,10 +21,11 @@
 #include "unlocks.h"
 #include <string.h>
 
-int rt_wt_final_bison;              /* EX. WORLD TOUR > FINAL M.BISON: 0 OFF (the game's), 1 ON */
-int rt_edit_final_bison;            /* EX. EDIT MODE > FINAL M.BISON: the same for EDIT MODE's new character */
-int wt_final_bison_allowed(void) { return FEATURE(CHEATS_UNLOCKS) && rt_wt_final_bison; }
-int edit_final_bison_allowed(void) { return FEATURE(CHEATS_UNLOCKS) && rt_edit_final_bison; }
+int rt_wt_final_bison = 1;          /* EX. WORLD TOUR > FINAL M.BISON: 0 OFF (the game's), 1 ON (the default from 0.311.0, as the unlocks are ON) */
+int rt_edit_final_bison = 1;        /* EX. EDIT MODE > FINAL M.BISON: the same for EDIT MODE's new character */
+int cheats_unlocks_final_bison(void);   /* cheats_unlocks.c: the Final Bison unlock, forced or earned (from 0.311.0) */
+int wt_final_bison_allowed(void) { return rt_wt_final_bison && cheats_unlocks_final_bison(); }
+int edit_final_bison_allowed(void) { return rt_edit_final_bison && cheats_unlocks_final_bison(); }
 
 enum { WT_NORMAL, WT_FINAL_BISON, WT_SISM_C, WT_SISM_B, WT_SISM_A, WT_SISM_D };
 /* a kind with one plate and its own EXP table, as BOSS: Final Bison, and S-ISM D (Dan, 2026-12-08) */

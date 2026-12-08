@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.311.0
+### For players
+- **EX. SETTING's defaults revised** (Dan). A new a3mx.cfg, or DEFAULT on a page, now gives:
+  - EX. WORLD TOUR and EX. EDIT MODE: FINAL M.BISON **ON**, as the unlocks are. BOSS EXP is renamed **EXTRA ISM EXP** (it fills Final Bison's and S-ISM D's EXP).
+  - EX. MODES: EXTRA MODES **ON** and HEALTH BARS **MULTI NARROW**, which the new modes want.
+  - EX. ANTHOLOGY: every row OFF, ALPHA PRESENTATION too (it was ON, so it came on with ANTHOLOGY).
+  - EX. DISPLAY: the rows that are OFF by default go last (I-ISM PRESENTATION, STAGE EXTENSIONS, FPS COUNTER). ISM PRESENTATION is renamed **I-ISM PRESENTATION**.
+- **EX. FIGHTERS' 4P rows work:** 4P HEALTH, GUARD and SUPER act on 2X DRAMATIC BATTLE's fourth fighter (the enemy pair's second). In the game's own modes there is no fourth fighter and they do nothing.
+- Saved settings keep their values: only a row with nothing saved, or DEFAULT, takes the new defaults.
+- **EX. SETTING's pages reorganised** (Dan):
+  - FINAL M.BISON is the first row of EX. WORLD TOUR and EX. EDIT MODE. It is greyed and OFF while the Final Bison unlock is off (EX. UNLOCKS > FINAL M.BISON OFF and Arcade not cleared).
+  - EX. ANTHOLOGY is the last page.
+  - The ANTHOLOGY DATA row is gone: ANTHOLOGY itself shows NOT FOUND, greyed, until the launcher has imported the Anthology disc.
+
+### Technical
+- exsetting.c: the pages' rows, DEFAULT and descriptions; settings.c: p4_health / p4_guard / p4_super in [cheats and unlocks], health_bars defaults to MULTI NARROW; cheats_unlocks.c: the fighter cheats 1P - 4P, 4P on fighter 3 only while twox_on(); wt_boss.c / anthology_select.c / ext_features.h: the new defaults (extra_modes on by default). a3mx.cfg keys unchanged (wt_boss_exp, edit_boss_exp, ism_presentation), so older files load as they were.
+- tests/parity.py: TEST_FEATURES adds -extra_modes, so the scenarios run as before.
+- assets/translations/italiano.txt: the renamed and new rows (ESP. ISM EXTRA, PRESENTAZ. I-ISM, the 4P descriptions, the DEFAULT lines).
+- cheats_unlocks.c: `cheats_unlocks_final_bison()` (the unlock forced or Arcade's clear bit earned); wt_boss.c's `wt_final_bison_allowed` / `edit_final_bison_allowed` go by it. exsetting.c: a row's `absent` text (NOT FOUND) in place of OFF while it can't apply; the pages' order (PG_ANTHOLOGY last). docs/ANTHOLOGY_EXTENSION.md.
+
 ## 0.310.1
 ### For players
 - **The pause menu's BUTTON CONFIG comes up whole on its first frame.** It used to build up over about six frames: the banner, then the green bar alone (too far left and in the wrong place), then the rows with the bar not yet on them, and the attack pictures last. Now the banner, the rows, the green bar and every picture (L2 / R2's too) show together; the menu still waits its usual moment before it takes a button.

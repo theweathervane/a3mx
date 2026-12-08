@@ -456,12 +456,12 @@ Either way:
 |---|---|---|
 | Wrapped functions (`SFA_FUNC_WRAPPED`) | the function with its extension around it | the function alone |
 | Saves | `a3mx.dat` / `a3mx.cfg`, auto-save on, save messages silent; everything unlocked while playing (`cheats_unlocks`, EX. SETTING page 1; never written into the save) | the game's own, on the emulated memory stick (`<save dir>/ms0/PSP/SAVEDATA/`), with its own messages and questions; nothing unlocked |
-| OPTION MODE | EX. SETTING (EX. GAME, EX. MODES and EX. DISPLAY: the extensions switched in the game, PRIORITY / VIRTUAL PSPS, EXTRA MODES and 2X's HEALTH BARS; with `cheats_unlocks` also EX. UNLOCKS, EX. FIGHTERS and EX. EXP), PLAYER CONFIG P4, L2 / R2, IMPORT / EXPORT, WIDE NATIVE, VSYNC | the game's five buttons, two screen sizes, no VSYNC row (vsync ON) |
+| OPTION MODE | EX. SETTING (EX. GAME, EX. MODES and EX. DISPLAY: the extensions switched in the game, PRIORITY / VIRTUAL PSPS, EXTRA MODES and 2X's HEALTH BARS; with `cheats_unlocks` also EX. UNLOCKS, EX. FIGHTERS, EX. WORLD TOUR and EX. EDIT MODE), PLAYER CONFIG P4, L2 / R2, IMPORT / EXPORT, WIDE NATIVE, VSYNC | the game's five buttons, two screen sizes, no VSYNC row (vsync ON) |
 | Pads | up to four; join-in, JOIN / WAIT, pad icons | player 1's pad only, as on a PSP; no L2 / R2 |
 | Network modes | played on one PC with virtual players (EX. SETTING > VIRTUAL PSPS; OFF: NETWORK greyed out on the MODE MENU) | as a PSP's ad-hoc wireless: only other instances linked with `--net-hub` / `--net-join` answer |
 | F2, or SELECT + START on player 1's pad | `quit_key` (Mode Menu Shortcut, EX. GAME): back to the MODE MENU | nothing |
 | Boot | `boot_to_menu` (EX. GAME, off by default, from the next start): straight to the MODE MENU, the boot screens and the load run off screen | the title, PRESS START and the attract mode |
-| I-ISM on screen | `i_ism_display` (ISM PRESENTATION, EX. DISPLAY, off by default): entry characters get their own wipe into the fight (a yellow I, a gold logo), and the attract mode an I-ISM score ranking | an entry gets its ISM's wipe; no I-ISM ranking |
+| I-ISM on screen | `i_ism_display` (I-ISM PRESENTATION, EX. DISPLAY, off by default): entry characters get their own wipe into the fight (a yellow I, a gold logo), and the attract mode an I-ISM score ranking | an entry gets its ISM's wipe; no I-ISM ranking |
 | Shared Entry Pool | `i_ism_select` (EX. GAME): an entry can be picked for the other side too (a second player, or the computer's box) | only for the side whose player is present |
 | Endings in WIDE NATIVE | `scaled_endings`: the scenes fill the 16:9 screen (their own art past the sides, or drawn 1.25 times larger), profile pictures at the edges | black sides, the 4:3 picture |
 

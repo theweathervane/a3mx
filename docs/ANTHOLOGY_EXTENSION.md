@@ -5,9 +5,10 @@ into A3MX as an **experimental** extension. What Hyper is and what is on the Ant
 [HYPER_ALPHA.md](HYPER_ALPHA.md). This page is the plan for building it.
 
 > **Status: experimental, in the game.** What is built is switched in OPTION MODE > EX. SETTING >
-> EX. ANTHOLOGY: ANTHOLOGY DATA (FOUND / NOT FOUND, whether the launcher has imported your Anthology
-> disc: Paths tab, Show optional images), then ANTHOLOGY, T.HAWK WALKBACK, ALPHA SELECT, S-ISM SELECT
-> and S-ISM PRESENTATION, all OFF by default and greyed while NOT FOUND (their saved values kept). It
+> EX. ANTHOLOGY (the last page): ANTHOLOGY (greyed and shown NOT FOUND until the launcher has imported
+> your Anthology disc: Paths tab, Show optional images), T.HAWK WALKBACK, ALPHA SELECT, S-ISM SELECT,
+> ALPHA PRESENTATION and S-ISM PRESENTATION, all OFF by default and greyed while they can't apply
+> (their saved values kept). It
 > is experimental: the versions are chosen and shown, but they play as Alpha 3 until the rules they
 > need are decompiled, and S-ISM D keeps its supers for now. With ANTHOLOGY off, or no disc
 > imported, the game plays as without it. The plan below is kept as written; where the build differs

@@ -61,7 +61,7 @@ int wt_boss_sism(uint32_t fighter);         /* wt_boss.c: World Tour's S-ISM cha
 int wt_boss_fighter_sism_d(uint32_t fighter);   /* wt_boss.c: a saved S-ISM D played outside World Tour */
 
 int rt_alpha_select = 0, rt_sism_select = 0;   /* EX. SETTING > EX. ANTHOLOGY (settings.c keeps them; off by default: experimental) */
-int rt_alpha_presentation = 1;                 /* EX. ANTHOLOGY > ALPHA PRESENTATION: the ALPHA versions' finish colours (anthology_rules.c) */
+int rt_alpha_presentation = 0;                 /* EX. ANTHOLOGY > ALPHA PRESENTATION: the ALPHA versions' finish colours (anthology_rules.c); OFF by default from 0.311.0, as the page's other rows */
 int rt_sism_presentation = 0;                  /* EX. ANTHOLOGY > S-ISM PRESENTATION: the S-ISMs' wipes, S-ISM D's pink (i_ism_display.c, below) */
 int anthology_select_available(void) { return FEATURE(ANTHOLOGY) && anthology_hawk_available(); }
 

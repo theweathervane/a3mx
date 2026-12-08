@@ -38,8 +38,9 @@ import argparse, os, shutil, subprocess, sys, time
 # with i_ism_display (off by default, but on in every test before it was split from i_ism); and without
 # anthology (0.172.0): the scenarios' inputs don't step through ALPHA SELECT, and the Anthology's imported
 # files (assets/us/anthology/) aren't the disc's, so assets_in_game and stage_strips, which load assets/,
-# would play another game on a computer that has imported them.
-TEST_FEATURES = 'default,-shaders,-boot_to_menu,i_ism_display,-anthology'
+# would play another game on a computer that has imported them. And without extra_modes (on by default from
+# 0.311.0): the scenarios were recorded with the MODE MENU as the PSP has it.
+TEST_FEATURES = 'default,-shaders,-boot_to_menu,i_ism_display,-anthology,-extra_modes'
 
 
 def screen_lines(sc, wide):

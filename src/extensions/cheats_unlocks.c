@@ -24,7 +24,8 @@
  * earned bits wherever it is saved (savestore.c, hle_sys.c). So turning a row OFF goes back to the save.
  *
  * Pages 2/5 and 3/5, for each fighter slot (1P the first fighter, 2P the second, 3P the third, a
- * player's or the computer's, as 1P - 3P PRIORITY count them; 4P is shown, greyed out: there is none):
+ * player's or the computer's, as 1P - 3P PRIORITY count them; 4P the fourth, 2X DRAMATIC BATTLE's fighter 3 only (twox.c; greyed out
+ * before 0.311.0, when there was none: in the game's own modes the 4P rows act on nothing, so they keep the PSP's play)):
  *   HEALTH  NORMAL, INFINITE (back to full each frame), HALF (never above half the round's full health),
  *           NONE (never above 1: the next hit knocks out, by the game's own damage)
  *   GUARD   NORMAL, INFINITE (no guard damage), HALF (at least half the gauge's damage), NONE (one short
@@ -62,9 +63,9 @@
 extern int rt_health_gradient;
 int hud_health_solid(void) { return FEATURE(MENUS) && !rt_health_gradient; }
 
-int rt_cheat_health[3], rt_cheat_guard[3], rt_cheat_super[3];
-int rt_cheat_wt[5];                         /* WORLD TOUR EXP, X-ISM, A-ISM, V-ISM, BOSS: NORMAL (0), MAX (1) */
-int rt_cheat_edit[5];                       /* EDIT MODE EXP, X-ISM, A-ISM, V-ISM, BOSS */
+int rt_cheat_health[4], rt_cheat_guard[4], rt_cheat_super[4];   /* 1P - 4P (4P: 2X DRAMATIC BATTLE's fourth fighter) */
+int rt_cheat_wt[5];                         /* WORLD TOUR EXP, X-ISM, A-ISM, V-ISM, EXTRA ISM (BOSS before 0.311.0): NORMAL (0), MAX (1) */
+int rt_cheat_edit[5];                       /* EDIT MODE EXP, X-ISM, A-ISM, V-ISM, EXTRA ISM */
 int rt_unlock[UNLOCK_COUNT] = { 1, 1, 1, 1, 1, 1, 1 };
 int rt_unlock_blocked;                      /* bits by UNLOCK_*: the game's code doesn't allow these (see above) */
 
@@ -77,7 +78,7 @@ enum { SU_NORMAL, SU_INFINITE, SU_LV1, SU_LV2, SU_LV3, SU_NONE };
 
 void cheats_unlocks_default_unlocks(void) { for (int i = 0; i < UNLOCK_COUNT; i++) rt_unlock[i] = 1; }
 void cheats_unlocks_default_fighters(int from, int to) {
-    for (int k = from; k <= to && k < 3; k++) rt_cheat_health[k] = rt_cheat_guard[k] = rt_cheat_super[k] = 0;
+    for (int k = from; k <= to && k < 4; k++) rt_cheat_health[k] = rt_cheat_guard[k] = rt_cheat_super[k] = 0;
 }
 void cheats_unlocks_default_wt(void) { for (int i = 0; i < 5; i++) rt_cheat_wt[i] = 0; }
 void cheats_unlocks_default_edit(void) { for (int i = 0; i < 5; i++) rt_cheat_edit[i] = 0; }
@@ -160,6 +161,13 @@ static void force(void) {
     if ((forced.v52 & ARCADE_BIT) && !arcade_earned)
         for (int u = UNLOCK_SHIN_AKUMA; u <= UNLOCK_SHIN_BATTLE; u++) if (!rt_unlock[u]) rt_unlock_blocked |= 1 << u;
 }
+/* EX. WORLD TOUR / EX. EDIT MODE > FINAL M.BISON (wt_boss.c, exsetting.c) go by the Final Bison unlock: EX.
+   UNLOCKS > FINAL M.BISON ON, or Arcade cleared in the save (0.311.0, Dan) */
+int cheats_unlocks_final_bison(void) {
+    if (!FEATURE(CHEATS_UNLOCKS)) return 0;
+    if (rt_unlock[UNLOCK_FINAL_BISON]) return 1;
+    return ((have_earned ? earned.v52 : now_bits().v52) & ARCADE_BIT) != 0;
+}
 static void unlocks_frame(int ready) {
     if (!ready) {                           /* a load under way (sysdata.c): take ours off, follow the load */
         strip();
@@ -235,6 +243,7 @@ static void fighter(uint32_t f, int k) {
 /* BOSS EXP MAX (Dan, 2026-12-08): a Final Bison (wt_boss.c's kind 1) levels on one counter, A-ISM's
    (+0x10), against his own table (wt_boss.c: 1.05 x A-ISM's); MAX fills it to his MASTER (3,675,000)
    and puts its level, and so his level, at 32 (MASTER). Only for him, and an S-ISM D (BOSS's rules too). */
+int twox_on(void);                          /* twox.c: a 2X DRAMATIC BATTLE fight is on */
 int wt_boss_record_kind(uint32_t rec);      /* wt_boss.c */
 int wt_boss_playing_kind(void);             /* wt_boss.c: World Tour's character, or EDIT MODE's */
 int wt_boss_solo(int kind);                 /* wt_boss.c: Final Bison or S-ISM D (BOSS's rules) */
@@ -309,9 +318,9 @@ void cheats_unlocks_frame(int ready) {
     int mode = (int8_t)RB(GAME + G_MODE);
     if (mode == MODE_NETWORK_BATTLE || mode == MODE_NETWORK) return;
     if ((int16_t)RH(GAME + 2) == 2 && (int16_t)RH(GAME + 6) == 3)
-        for (int k = 0; k < 3; k++) {
-            int slot = row_slot(k, mode);
-            if (RB(FIGHTER(slot)) == 1) fighter(FIGHTER(slot), k);
+        for (int k = 0; k < 4; k++) {
+            int slot = k < 3 ? row_slot(k, mode) : twox_on() ? 3 : -1;   /* 4P: 2X's fighter 3 (in only during its fights) */
+            if (slot >= 0 && RB(FIGHTER(slot)) == 1) fighter(FIGHTER(slot), k);
         }
     for (uint32_t n = 0; n < 2; n++) {
         uint32_t e = ENTRIES + ENTRY_SIZE * n;

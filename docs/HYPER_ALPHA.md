@@ -39,7 +39,7 @@ python tools/anthology.py music    # the 588 tracks, with loop points -> assets/
 - **No rules ahead of the decomp (the maintainer, 2026-11-27).** Every S-ISM rule goes around the
   game's own decompiled code (`src/extensions/anthology_rules.c`), never a per-frame write. The S-ISMs'
   wipes into the fight are EX. ANTHOLOGY's S-ISM PRESENTATION (an S-ISM chosen); the I-ISM's stay with
-  Extra ISM Presentation, each without the other. EX. ANTHOLOGY's rows only look for the imported files: nothing is loaded or taken
+  I-ISM Presentation, each without the other. EX. ANTHOLOGY's rows only look for the imported files: nothing is loaded or taken
   from the game's memory until the extension is used.
 
 ## The S-ISM rules in the fight
@@ -129,7 +129,7 @@ it runs, by the level, so those are kept in the tool, taken from the states.
   default): an ALPHA / ALPHA2 / ALPHA2G super in Hyper's yellow (zero9's colour records 0x11B - 0x136), an
   ALPHA2 / ALPHA2G custom combo in Hyper's blue (0x137 - 0x152; Hyper's own use, the maintainer's footage); OFF:
   A-ISM's green, V-ISM's purple. S-ISM PRESENTATION: A in X-ISM's red, B in Hyper's blue, C in A-ISM's green, D a
-  cherry blossom of ours (no supers); OFF: green. An I-ISM entry with ISM PRESENTATION: a sandstorm of ours; OFF:
+  cherry blossom of ours (no supers); OFF: green. An I-ISM entry with I-ISM PRESENTATION: a sandstorm of ours; OFF:
   green. The game's own cycles are its stage colour rows (green from 0x54, red 0x38, purple 0xA8), a row every
   2 frames (0x0887EF10), 28 rows; ours keep that timing.
 - Free Battle (and so the PREVIEW fights, which are Free Battle) offers no ALPHA SELECT: its fighters

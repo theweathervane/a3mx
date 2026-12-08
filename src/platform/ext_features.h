@@ -104,12 +104,12 @@ static const Feature FEATURES[FEAT_COUNT] = {
       "Off: only the side whose player is present can pick an entry, as on the PSP.", 1, -1, WHERE_EX_GAME, "shared_entry_pool" },
     { "extra_modes", "Extra Modes",
       "The EX. MODE MENU: L or R on the MODE MENU turns to a second page with the project's own modes\n"
-      "(2X DRAMATIC BATTLE: your pair against an enemy pair, in the making). New: off by default. Needs Extra menus.", 0, FEAT_MENUS, WHERE_EX_MODES, "extra_modes" },
+      "(2X DRAMATIC BATTLE: your pair against an enemy pair, in the making). On by default from 0.311.0. Needs Extra menus.", 1, FEAT_MENUS, WHERE_EX_MODES, "extra_modes" },
     /* ---- EX. DISPLAY ---- */
     { "mode_menu_icons", "MODE MENU icons",
       "The numbered bubble for each player's controller and the FRAME TIMING badge (SMOOTH / ORIGINAL)\n"
       "on the MODE MENU's bar.", 1, -1, WHERE_EX_DISPLAY, "mode_menu_icons" },
-    { "i_ism_display", "Extra ISM Presentation",
+    { "i_ism_display", "I-ISM Presentation",
       "The I-ISM's own wipe into the fight for entry characters (a yellow I, a gold logo), and the\n"
       "I-ISM score ranking in the attract mode. (The S-ISMs' wipes are EX. ANTHOLOGY's S-ISM\n"
       "PRESENTATION, whatever this is.)\n"

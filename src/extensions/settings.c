@@ -35,7 +35,7 @@ int rt_frame_timing = 2;                     /* [screen setting] frame_timing: 2
 int rt_original_tiles = 1;                    /* [ex setting] original_tiles: EX. DISPLAY's ORIGINAL TILES (ON: the game's menu tiles; OFF: ours, tiles.c, in the language) */
 int rt_fps_counter = 0;                       /* [ex setting] fps_counter: EX. DISPLAY's FPS COUNTER (fpscounter.c: the frames shown each second, above the clock) */
 int rt_health_gradient = 1;                   /* [ex setting] health_gradient: EX. DISPLAY's HEALTH GRADIENT (ON: the PSP's shading; OFF: solid, hud_health_solid) */
-int rt_health_bars = 0;                       /* [ex setting] health_bars: EX. MODES's HEALTH BARS (2X DRAMATIC BATTLE, twox.c): 0 NORMAL, one a side, switching as DRAMATIC BATTLE's; 1 MULTI, a bar for each fighter; 2 MULTI NARROW, the same, thinner (Dan, 7 Dec; separated_bars OFF / ON before 0.297.2) */
+int rt_health_bars = 2;                       /* [ex setting] health_bars: EX. MODES's HEALTH BARS (2X DRAMATIC BATTLE, twox.c): 0 NORMAL, one a side, switching as DRAMATIC BATTLE's; 1 MULTI, a bar for each fighter; 2 MULTI NARROW, the same, thinner (Dan, 7 Dec; separated_bars OFF / ON before 0.297.2); MULTI NARROW by default from 0.311.0 (Dan: the new modes want it) */
 extern const char *const health_bars_names[];   /* exsetting.c: NORMAL, MULTI, MULTI NARROW */
 int rt_join_in[4] = { 0, 0, 0, 0 }, rt_virtual_psps = 1;   /* EX. SETTING: 1P - 4P PRIORITY (4P: 2X DRAMATIC BATTLE's fourth fighter), PLAYER (1) or COM (0): docs/PLAYERS.md */
 extern int rt_wt_final_bison;              /* wt_boss.c: EX. WORLD TOUR > FINAL M.BISON */
@@ -44,7 +44,7 @@ extern int rt_hawk_walkback;              /* anthology.c: EX. SETTING > T.HAWK W
 extern int rt_alpha_select, rt_sism_select, rt_sism_presentation, rt_alpha_presentation;   /* anthology_select.c: ALPHA SELECT, S-ISM SELECT, S-ISM / ALPHA PRESENTATION */
 extern int rt_l2[4], rt_r2[4];
 extern uint8_t rt_p4_config[20];
-extern int rt_cheat_health[3], rt_cheat_guard[3], rt_cheat_super[3], rt_cheat_wt[5], rt_cheat_edit[5];   /* cheats_unlocks.c */
+extern int rt_cheat_health[4], rt_cheat_guard[4], rt_cheat_super[4], rt_cheat_wt[5], rt_cheat_edit[5];   /* cheats_unlocks.c */
 #include "unlocks.h"
 extern int rt_unlock[UNLOCK_COUNT];
 static const char *const unlock_keys[UNLOCK_COUNT] = { "shin_akuma", "final_m_bison", "ex_balrog", "shin_akuma_battle", "battle_variants", "edit_mode_points", "ism_plus" };
@@ -253,7 +253,7 @@ void settings_load(void) {
             { int done_feat = 0;                          /* EX. GAME / EX. DISPLAY: the extensions (ext_features.h) */
               for (int k = 0; k < FEAT_COUNT; k++) if (FEATURES[k].key && !strcmp(key, FEATURES[k].key)) { rt_feature_setting[k] = is_on(val); done_feat = 1; }
               if (done_feat) continue; }
-            if (key[0] == 'p' && key[1] >= '1' && key[1] <= '3' && key[2] == '_') {    /* cheats: p1_health ... p3_super */
+            if (key[0] == 'p' && key[1] >= '1' && key[1] <= '4' && key[2] == '_') {    /* cheats: p1_health ... p4_super (p4 from 0.311.0) */
                 int k = key[1] - '1', *v = !strcmp(key + 3, "health") ? &rt_cheat_health[k] : !strcmp(key + 3, "guard") ? &rt_cheat_guard[k] :
                                             !strcmp(key + 3, "super") ? &rt_cheat_super[k] : NULL;
                 if (v) {
@@ -378,8 +378,8 @@ static void cfg_body(FILE *f) {
     { char l[48]; snprintf(l, sizeof l, "sism_presentation=%s", off_on[!!rt_sism_presentation]); fprintf(f, "%-24s # EX. ANTHOLOGY. ON: the S-ISMs' own wipes into the fight, their super finish colours (A red, B blue, C green) and S-ISM D's pink (once the Anthology disc is imported); OFF: the wipe of the ISM they play as, A-ISM's green finish\n", l); }
     fprintf(f, "\n[cheats and unlocks]      # EX. SETTING's UNLOCKS, FIGHTERS and EXP pages (Extra menus). Unlocks: ON forced, OFF as your save earned them (forced ones are never saved)\n");
     for (int i = 0; i < UNLOCK_COUNT; i++) { char l[48]; snprintf(l, sizeof l, "%s=%s", unlock_keys[i], off_on[!!rt_unlock[i]]); fprintf(f, "%-24s # %s\n", l, unlock_notes[i]); }
-    fprintf(f, "%-24s # the fighter slots 1 - 3, every mode but network battles\n", "");
-    for (int k = 0; k < 3; k++) {
+    fprintf(f, "%-24s # the fighter slots 1 - 3, every mode but network battles; 4: 2X DRAMATIC BATTLE's fourth fighter\n", "");
+    for (int k = 0; k < 4; k++) {
         fprintf(f, "p%d_health=%-14s # NORMAL, INFINITE, HALF or NONE (one hit knocks out)\n", k + 1, cheat_health_names[rt_cheat_health[k] & 3]);
         fprintf(f, "p%d_guard=%-15s # NORMAL, INFINITE, HALF, NONE (the next guard crushes) or OFF (no guard gauge, as before Alpha 3)\n", k + 1, cheat_guard_names[rt_cheat_guard[k] >= 0 && rt_cheat_guard[k] <= 4 ? rt_cheat_guard[k] : 0]);
         fprintf(f, "p%d_super=%-15s # NORMAL, INFINITE, LV1, LV2, LV3 or NONE\n", k + 1, cheat_super_names[rt_cheat_super[k] >= 0 && rt_cheat_super[k] < 6 ? rt_cheat_super[k] : 0]);

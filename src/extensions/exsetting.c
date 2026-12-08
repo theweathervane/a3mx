@@ -254,29 +254,33 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
  * "EX. SETTING" (0.165.0):
  *   EX. GAME      BOOT TO MODE MENU (from the next start), MODE MENU SHORTCUT, SHARED ENTRY POOL, 1P - 4P
  *                 PRIORITY and VIRTUAL PSPS
- *   EX. MODES     EXTRA MODES (the EX. MODE MENU: exmodemenu.c; off by default, 0.276.0) and HEALTH BARS (NORMAL, MULTI, MULTI NARROW)
- *                 (2X DRAMATIC BATTLE's health bars, twox.c; NORMAL by default)
- *   EX. DISPLAY   LANGUAGE, ORIGINAL TILES, MODE MENU ICONS, ISM PRESENTATION, WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), STAGE EXTENSIONS, HEALTH GRADIENT, FPS COUNTER (a
+ *   EX. MODES     EXTRA MODES (the EX. MODE MENU: exmodemenu.c; on by default from 0.311.0, off from 0.276.0) and HEALTH BARS
+ *                 (NORMAL, MULTI, MULTI NARROW: 2X DRAMATIC BATTLE's health bars, twox.c; MULTI NARROW by default from 0.311.0)
+ *   EX. DISPLAY   LANGUAGE, ORIGINAL TILES, MODE MENU ICONS, WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), HEALTH GRADIENT, then the
+ *                 rows OFF by default (Dan, 0.311.0): I-ISM PRESENTATION (ISM PRESENTATION before 0.311.0), STAGE EXTENSIONS, FPS COUNTER (a
  *                 setting, not an extension: rt_health_gradient, object/hud.c's hud_health_solid)
  *                 LANGUAGE (0.242.0): ENGLISH and each assets/translations/ file, translations.c; greyed without one)
- *   EX. ANTHOLOGY ANTHOLOGY DATA first, FOUND or NOT FOUND: whether the launcher has imported the Street
- *                 Fighter Alpha Anthology disc (read only; the maintainer, 2026-11-27). Then ANTHOLOGY (the
- *                 Hyper Street Fighter Alpha imports, anthology.c, as a whole: the launcher's checkbox
- *                 before 0.167.0; at once, as EX. DISPLAY's), T.HAWK WALKBACK, ALPHA SELECT, S-ISM SELECT
- *                 and S-ISM PRESENTATION (the S-ISMs' wipes and S-ISM D's pink). All OFF by default
- *                 (experimental). Each is greyed and shown OFF while it can't apply (NOT FOUND, ANTHOLOGY OFF;
+ *   EX. ANTHOLOGY (the last page from 0.311.0: experimental, and needs the Street Fighter Alpha Anthology disc)
+ *                 ANTHOLOGY (the Hyper Street Fighter Alpha imports, anthology.c, as a whole: the launcher's
+ *                 checkbox before 0.167.0; at once, as EX. DISPLAY's), greyed and shown NOT FOUND while the
+ *                 launcher hasn't imported the disc (a read-only ANTHOLOGY DATA row said so until 0.311.0); T.HAWK
+ *                 WALKBACK, ALPHA SELECT, S-ISM SELECT, ALPHA PRESENTATION and S-ISM PRESENTATION (the S-ISMs'
+ *                 wipes and S-ISM D's pink). All OFF by default (experimental; ALPHA PRESENTATION ON before
+ *                 0.311.0). Each is greyed and shown OFF while it can't apply (not imported, ANTHOLOGY OFF;
  *                 S-ISM SELECT also without GAME OPTION > MODE SELECT), its saved value kept for when it can.
  * The extensions on these two were the launcher's checkboxes before 0.165.0: they are kept in a3mx.cfg
  * and switched at once (ext_features.h: features_setting_changed). With Cheats and Unlocks (part of
  * Extra menus: cheats_unlocks.c), four more:
  *   EX. UNLOCKS   SHIN AKUMA, FINAL M.BISON, EX BALROG, SHIN AKUMA BATTLE, BATTLE VARIANTS, EDIT MODE
  *                 POINTS, ISM-PLUS (ON forced, OFF as the save earned them)
- *   EX. FIGHTERS  1P and 2P HEALTH, GUARD and SUPER; then 3P's, and 4P's greyed out (there is no fourth
- *                 fighter: their values can't be changed)
- *   EX. WORLD TOUR  EXP, X-, A- and V-ISM EXP and BOSS EXP (a Final Bison's, cheats_unlocks.c); FINAL M.BISON (OFF: World Tour as the game has it;
- *                 ON: SELECT on M. Bison makes a Final Bison character, wt_boss.c; not the Arcade unlock)
- *   EX. EDIT MODE   EXP, X-, A- and V-ISM EXP and BOSS EXP of the character EDIT MODE makes (Dan, 8 Dec: the
- *                 two were one page, EX. EXP)
+ *   EX. FIGHTERS  1P and 2P HEALTH, GUARD and SUPER; then 3P's and 4P's (4P: 2X DRAMATIC BATTLE's fourth
+ *                 fighter only, cheats_unlocks.c; greyed out before 0.311.0)
+ *   EX. WORLD TOUR  FINAL M.BISON first (from 0.311.0; ON by default, as the unlocks are; OFF: World Tour as the
+ *                 game has it; ON: SELECT on M. Bison makes a Final Bison character, wt_boss.c; greyed and OFF
+ *                 without the Final Bison unlock: EX. UNLOCKS > FINAL M.BISON ON or Arcade cleared), then EXP, X-,
+ *                 A- and V-ISM EXP and EXTRA ISM EXP (BOSS EXP before 0.311.0: a Final Bison's and an S-ISM D's,
+ *                 cheats_unlocks.c)
+ *   EX. EDIT MODE   the same for the character EDIT MODE makes (Dan, 8 Dec: the two were one page, EX. EXP)
  * Each page ends with DEFAULT (that page's rows back to their
  * defaults) and EXIT. As on SCORE RANKING, an arrow on each side and the page number (font 2, colour 9,
  * above the version) show there are more pages: L / R turn the page, and so do left / right on DEFAULT
@@ -284,7 +288,7 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
  * rows, the row's description in the small font, as SAVE LOAD's messages. Rows 14 apart from y 0x1C
  * (eleven fit above the description). */
 #include "unlocks.h"
-extern int rt_cheat_health[3], rt_cheat_guard[3], rt_cheat_super[3], rt_cheat_wt[5], rt_cheat_edit[5], rt_unlock[UNLOCK_COUNT];   /* cheats_unlocks.c */
+extern int rt_cheat_health[4], rt_cheat_guard[4], rt_cheat_super[4], rt_cheat_wt[5], rt_cheat_edit[5], rt_unlock[UNLOCK_COUNT];   /* cheats_unlocks.c */
 extern const char *const cheat_health_names[], *const cheat_guard_names[], *const cheat_super_names[], *const cheat_wt_names[];
 void cheats_unlocks_default_unlocks(void);
 void cheats_unlocks_default_fighters(int from, int to);
@@ -292,9 +296,11 @@ void cheats_unlocks_default_wt(void);
 void cheats_unlocks_default_edit(void);
 extern int rt_wt_final_bison;        /* wt_boss.c: EX. WORLD TOUR > FINAL M.BISON */
 extern int rt_edit_final_bison;      /* wt_boss.c: EX. EDIT MODE > FINAL M.BISON */
+int cheats_unlocks_final_bison(void);   /* cheats_unlocks.c: both FINAL M.BISON rows greyed and OFF without the Final Bison unlock
+                                           (EX. UNLOCKS' row ON, or Arcade cleared; 0.311.0, Dan) */
+static int final_bison_available(void) { return cheats_unlocks_final_bison(); }
 static const char *const v_priority[] = { "COM", "PLAYER", NULL };
 static const char *const v_off_on[] = { "OFF", "ON", NULL };
-static int no_fighter;              /* 4P's rows: shown, not used */
 extern const char *translations_language_list[];   /* translations.c: ENGLISH and assets/translations/'s files */
 const char *const *translations_languages(void);
 int translations_index(void);
@@ -304,8 +310,6 @@ static int language_available(void) { return FEATURE(TRANSLATIONS) && translatio
 extern int rt_hawk_walkback;        /* anthology.c */
 int anthology_files_present(void);
 extern int rt_alpha_select, rt_sism_select, rt_sism_presentation, rt_alpha_presentation;     /* anthology_select.c */
-static int anthology_data;          /* EX. ANTHOLOGY's first row: the imported files are there (read only, set each frame) */
-static const char *const v_found[] = { "NOT FOUND", "FOUND", NULL };
 /* The rows go by whether the files are there, never loading them: the page drawn with ANTHOLOGY off leaves
    the game's memory as it was (they are loaded when the extension is used, anthology.c) */
 static int hawk_walkback_available(void) { return FEATURE(ANTHOLOGY) && anthology_files_present(); }
@@ -324,9 +328,10 @@ typedef struct {
     int *value;                     /* NULL: DEFAULT or EXIT */
     const char *const *names;
     const char *what[2];            /* the description, two lines of at most 32: clear of the page number */
-    int greyed;                     /* 1: shown in grey, its value can't be changed (4P); 2: read only, shown as
-                                       any row (ANTHOLOGY DATA) */
+    int greyed;                     /* 1: shown in grey, its value can't be changed; 2: read only, shown as
+                                       any row (ANTHOLOGY DATA until 0.311.0; none now) */
     int (*available)(void);         /* NULL, or 0 from it: greyed, and shown OFF (T.HAWK WALKBACK without the disc) */
+    const char *absent;             /* NULL, or shown in place of OFF while it can't apply (ANTHOLOGY: NOT FOUND, 0.311.0) */
 } Row;
 static int row_greyed(const Row *r) { return r->greyed == 1 || (r->available && !r->available()); }
 #define R_DEFAULT_ROW(w) { "DEFAULT", NULL, NULL, { "THIS PAGE BACK TO ITS DEFAULTS.", w }, 0 }
@@ -356,28 +361,28 @@ static const Row page_fighters34[] = {
     { "3P HEALTH", &rt_cheat_health[2], cheat_health_names, { "THE 3P FIGHTER HEALTH.", "NONE - ONE HIT KNOCKS OUT." }, 0 },
     { "3P GUARD", &rt_cheat_guard[2], cheat_guard_names, { "THE 3P FIGHTER GUARD GAUGE.", "NONE - THE NEXT GUARD CRUSHES." }, 0 },
     { "3P SUPER", &rt_cheat_super[2], cheat_super_names, { "THE 3P FIGHTER SUPER GAUGE.", "LV1 - LV3 - HELD AT THAT LEVEL." }, 0 },
-    { "4P HEALTH", &no_fighter, cheat_health_names, { "NO 4TH FIGHTER YET.", "" }, 1 },
-    { "4P GUARD", &no_fighter, cheat_guard_names, { "NO 4TH FIGHTER YET.", "" }, 1 },
-    { "4P SUPER", &no_fighter, cheat_super_names, { "NO 4TH FIGHTER YET.", "" }, 1 },
+    { "4P HEALTH", &rt_cheat_health[3], cheat_health_names, { "THE 4P FIGHTER HEALTH - 2X ONLY.", "NONE - ONE HIT KNOCKS OUT." }, 0 },
+    { "4P GUARD", &rt_cheat_guard[3], cheat_guard_names, { "THE 4P FIGHTER GUARD - 2X ONLY.", "NONE - THE NEXT GUARD CRUSHES." }, 0 },
+    { "4P SUPER", &rt_cheat_super[3], cheat_super_names, { "THE 4P FIGHTER SUPER - 2X ONLY.", "LV1 - LV3 - HELD AT THAT LEVEL." }, 0 },
     R_DEFAULT_ROW("ALL NORMAL."), R_EXIT_ROW,
 };
 static const Row page_world_tour[] = {
+    { "FINAL M.BISON", &rt_wt_final_bison, v_off_on, { "SELECT ON M.BISON WHEN MAKING", "A CHARACTER - BOSS FINAL BISON." }, 0, final_bison_available },
     { "EXP", &rt_cheat_wt[0], cheat_wt_names, { "WORLD TOUR EXP. MAX - FULL AND", "LV 32 WITH EVERY STATUS AT MOST." }, 0 },
     { "X-ISM EXP", &rt_cheat_wt[1], cheat_wt_names, { "WORLD TOUR X-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
     { "A-ISM EXP", &rt_cheat_wt[2], cheat_wt_names, { "WORLD TOUR A-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
     { "V-ISM EXP", &rt_cheat_wt[3], cheat_wt_names, { "WORLD TOUR V-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
-    { "BOSS EXP", &rt_cheat_wt[4], cheat_wt_names, { "FINAL BISON AND S-ISM D EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
-    { "FINAL M.BISON", &rt_wt_final_bison, v_off_on, { "SELECT ON M.BISON WHEN MAKING", "A CHARACTER - BOSS FINAL BISON." }, 0 },
-    R_DEFAULT_ROW("ALL NORMAL, FINAL M.BISON OFF."), R_EXIT_ROW,
+    { "EXTRA ISM EXP", &rt_cheat_wt[4], cheat_wt_names, { "FINAL BISON AND S-ISM D EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
+    R_DEFAULT_ROW("ALL NORMAL, FINAL M.BISON ON."), R_EXIT_ROW,
 };
 static const Row page_edit_mode[] = {
+    { "FINAL M.BISON", &rt_edit_final_bison, v_off_on, { "SELECT ON M.BISON WHEN MAKING", "A CHARACTER - BOSS FINAL BISON." }, 0, final_bison_available },
     { "EXP", &rt_cheat_edit[0], cheat_wt_names, { "THE CHARACTER EDIT MODE MAKES.", "MAX - FULL EXP AND LV 32." }, 0 },
     { "X-ISM EXP", &rt_cheat_edit[1], cheat_wt_names, { "EDIT MODE X-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
     { "A-ISM EXP", &rt_cheat_edit[2], cheat_wt_names, { "EDIT MODE A-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
     { "V-ISM EXP", &rt_cheat_edit[3], cheat_wt_names, { "EDIT MODE V-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
-    { "BOSS EXP", &rt_cheat_edit[4], cheat_wt_names, { "FINAL BISON AND S-ISM D EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
-    { "FINAL M.BISON", &rt_edit_final_bison, v_off_on, { "SELECT ON M.BISON WHEN MAKING", "A CHARACTER - BOSS FINAL BISON." }, 0 },
-    R_DEFAULT_ROW("ALL NORMAL, FINAL M.BISON OFF."), R_EXIT_ROW,
+    { "EXTRA ISM EXP", &rt_cheat_edit[4], cheat_wt_names, { "FINAL BISON AND S-ISM D EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
+    R_DEFAULT_ROW("ALL NORMAL, FINAL M.BISON ON."), R_EXIT_ROW,
 };
 #define FEAT_ROW(label, f, w1, w2) { label, &rt_feature_setting[f], v_off_on, { w1, w2 }, 0 }
 static const Row page_game[] = {
@@ -397,42 +402,42 @@ const char *const health_bars_names[] = { "NORMAL", "MULTI", "MULTI NARROW", NUL
 static const Row page_modes[] = {
     FEAT_ROW("EXTRA MODES", FEAT_EXTRA_MODES, "LEFT / RIGHT PAST THE TILES -", "THE EX. MODE MENU'S NEW MODES."),
     { "HEALTH BARS", &rt_health_bars, health_bars_names, { "2X - NORMAL ONE A SIDE. MULTI A", "BAR EACH. NARROW - THINNER ONES." }, 0 },
-    R_DEFAULT_ROW("OFF, HEALTH BARS NORMAL."), R_EXIT_ROW,
+    R_DEFAULT_ROW("ON, HEALTH BARS MULTI NARROW."), R_EXIT_ROW,
 };
 static const Row page_anthology[] = {
-    { "ANTHOLOGY DATA", &anthology_data, v_found, { "THE ANTHOLOGY DISC IMPORTED BY", "THE LAUNCHER. NOT FOUND - GREY." }, 2 },
-    { "ANTHOLOGY", &rt_feature_setting[FEAT_ANTHOLOGY], v_off_on, { "ALL OF THE ANTHOLOGY IMPORTS.", "EXPERIMENTAL. NEEDS THE DISC." }, 0, anthology_available },
+    { "ANTHOLOGY", &rt_feature_setting[FEAT_ANTHOLOGY], v_off_on, { "ALL OF THE ANTHOLOGY IMPORTS.", "EXPERIMENTAL. NEEDS THE DISC." }, 0, anthology_available, "NOT FOUND" },
     { "T.HAWK WALKBACK", &rt_hawk_walkback, v_off_on, { "T.HAWK WALKS BACK AS IN HYPER", "ALPHA. NEEDS THE ANTHOLOGY DISC." }, 0, hawk_walkback_available },
     { "ALPHA SELECT", &rt_alpha_select, v_off_on, { "PICK ALPHA - ALPHA3 VERSIONS.", "NEEDS THE ANTHOLOGY DISC." }, 0, hawk_walkback_available },
     { "S-ISM SELECT", &rt_sism_select, v_off_on, { "S-ISM MODES IN MODE SELECT.", "NEEDS THE DISC, MODE SELECT ON." }, 0, sism_select_available },
     { "ALPHA PRESENTATION", &rt_alpha_presentation, v_off_on, { "ALPHA VERSIONS' SUPER FINISH IN", "HYPER'S COLOURS. NEEDS THE DISC." }, 0, hawk_walkback_available },
     { "S-ISM PRESENTATION", &rt_sism_presentation, v_off_on, { "S-ISM WIPES, FINISH COLOURS AND", "S-ISM D PINK. NEEDS THE DISC." }, 0, hawk_walkback_available },
-    R_DEFAULT_ROW("ALL OFF, ALPHA PRESENTATION ON."), R_EXIT_ROW,
+    R_DEFAULT_ROW("ALL OFF."), R_EXIT_ROW,
 };
 static const Row page_display[] = {
     /* LANGUAGE and ORIGINAL TILES first ; a3mx.cfg keeps every row by its key, not its place */
     { "LANGUAGE", &language_index, translations_language_list, { "THE GAME'S TEXT. MORE LANGUAGES", "IN ASSETS/TRANSLATIONS." }, 0, language_available },
     { "ORIGINAL TILES", &rt_original_tiles, v_off_on, { "ON - THE GAME'S OWN MENU TILES.", "OFF - OURS, IN THE LANGUAGE." }, 0, language_available },
     FEAT_ROW("MODE MENU ICONS", FEAT_MODE_MENU_ICONS, "PAD BUBBLES AND FRAME TIMING", "BADGE ON THE MODE MENU BAR."),
-    FEAT_ROW("ISM PRESENTATION", FEAT_I_ISM_DISPLAY, "I-ISM WIPE INTO THE FIGHT AND", "I-ISM RANKING IN THE ATTRACT."),
     FEAT_ROW("WIDESCREEN ENDINGS", FEAT_SCALED_ENDINGS, "ENDINGS FILL THE WIDE SCREEN.", "WITH WIDE NATIVE."),
-    FEAT_ROW("STAGE EXTENSIONS", FEAT_STAGE_EXT, "NEW ART FOR THE STAGE EDGES IN", "WIDE NATIVE. EXPERIMENTAL."),
     { "HEALTH GRADIENT", &rt_health_gradient, v_off_on, { "ON - THE PSP SHADED HEALTH BARS.", "OFF - SOLID YELLOW, AS ARCADE." }, 0 },
+    /* the rows OFF by default last (Dan, 8 Dec) */
+    FEAT_ROW("I-ISM PRESENTATION", FEAT_I_ISM_DISPLAY, "I-ISM WIPE INTO THE FIGHT AND", "I-ISM RANKING IN THE ATTRACT."),
+    FEAT_ROW("STAGE EXTENSIONS", FEAT_STAGE_EXT, "NEW ART FOR THE STAGE EDGES IN", "WIDE NATIVE. EXPERIMENTAL."),
     { "FPS COUNTER", &rt_fps_counter, v_off_on, { "FRAMES SHOWN EACH SECOND,", "ABOVE THE CLOCK." }, 0 },
     R_DEFAULT_ROW("ICONS, ENDINGS, GRADIENT, TILES."), R_EXIT_ROW,
 };
 /* EX. GAME, EX. MODES and EX. DISPLAY always; EX. ANTHOLOGY with its extension; the cheats' pages after them, with
    Cheats and Unlocks */
-enum { PG_GAME, PG_MODES, PG_DISPLAY, PG_ANTHOLOGY, PG_UNLOCKS, PG_FIGHTERS12, PG_FIGHTERS34, PG_WORLD_TOUR, PG_EDIT_MODE, N_PAGES };
+enum { PG_GAME, PG_MODES, PG_DISPLAY, PG_UNLOCKS, PG_FIGHTERS12, PG_FIGHTERS34, PG_WORLD_TOUR, PG_EDIT_MODE, PG_ANTHOLOGY, N_PAGES };   /* (EX. ANTHOLOGY last from 0.311.0) */
 #define PAGE(t, r, x) { t, r, (int)(sizeof r / sizeof *r), x }
 static const struct { const char *title; const Row *rows; int n, value_x; } pages[N_PAGES] = {
-    PAGE("EX. GAME", page_game, 0xD8), PAGE("EX. MODES", page_modes, 0xD8), PAGE("EX. DISPLAY", page_display, 0xD8), PAGE("EX. ANTHOLOGY", page_anthology, 0xD8),
+    PAGE("EX. GAME", page_game, 0xD8), PAGE("EX. MODES", page_modes, 0xD8), PAGE("EX. DISPLAY", page_display, 0xD8),
     PAGE("EX. UNLOCKS", page_unlocks, 0xD8),
     PAGE("EX. FIGHTERS", page_fighters12, 0xA0), PAGE("EX. FIGHTERS", page_fighters34, 0xA0), PAGE("EX. WORLD TOUR", page_world_tour, 0xE0),
-    PAGE("EX. EDIT MODE", page_edit_mode, 0xE0),
+    PAGE("EX. EDIT MODE", page_edit_mode, 0xE0), PAGE("EX. ANTHOLOGY", page_anthology, 0xD8),
 };
 static int page;                    /* PG_* */
-static int page_shown(int pg) { return pg <= PG_ANTHOLOGY ? 1 : FEATURE(CHEATS_UNLOCKS); }   /* (EX. ANTHOLOGY switches itself back on) */
+static int page_shown(int pg) { return pg <= PG_DISPLAY || pg == PG_ANTHOLOGY ? 1 : FEATURE(CHEATS_UNLOCKS); }   /* (EX. ANTHOLOGY switches itself back on) */
 static int first_page(void) { return PG_GAME; }
 static int page_count(void) { int n = 0; for (int p = 0; p < N_PAGES; p++) n += page_shown(p); return n; }
 static int page_pos(int pg) { int n = 0; for (int p = 0; p < pg; p++) n += page_shown(p); return n; }   /* its place among those shown */
@@ -452,11 +457,11 @@ static int ex_row_y(int r) { return menu_row_y(r, 12); }   /* GAME OPTION's rows
 static void page_defaults(int pg) {
     if (pg == PG_UNLOCKS) cheats_unlocks_default_unlocks();
     else if (pg == PG_FIGHTERS12) cheats_unlocks_default_fighters(0, 1);
-    else if (pg == PG_FIGHTERS34) cheats_unlocks_default_fighters(2, 2);
-    else if (pg == PG_WORLD_TOUR) { cheats_unlocks_default_wt(); rt_wt_final_bison = 0; }
-    else if (pg == PG_EDIT_MODE) { cheats_unlocks_default_edit(); rt_edit_final_bison = 0; }
-    else if (pg == PG_ANTHOLOGY) { page_features_default(pg); rt_hawk_walkback = rt_alpha_select = rt_sism_select = rt_sism_presentation = 0; rt_alpha_presentation = 1; }
-    else if (pg == PG_MODES) { page_features_default(pg); rt_health_bars = 0; }
+    else if (pg == PG_FIGHTERS34) cheats_unlocks_default_fighters(2, 3);
+    else if (pg == PG_WORLD_TOUR) { cheats_unlocks_default_wt(); rt_wt_final_bison = 1; }
+    else if (pg == PG_EDIT_MODE) { cheats_unlocks_default_edit(); rt_edit_final_bison = 1; }
+    else if (pg == PG_ANTHOLOGY) { page_features_default(pg); rt_hawk_walkback = rt_alpha_select = rt_sism_select = rt_sism_presentation = rt_alpha_presentation = 0; }
+    else if (pg == PG_MODES) { page_features_default(pg); rt_health_bars = 2; }
     else if (pg == PG_DISPLAY) { page_features_default(pg); rt_health_gradient = 1; rt_original_tiles = 1; rt_fps_counter = 0; }
     else { page_features_default(pg); rt_join_in[0] = rt_join_in[1] = rt_join_in[2] = rt_join_in[3] = 0; rt_virtual_psps = 1; }
 }
@@ -715,7 +720,6 @@ static void turn_page(Cpu *c, int step) {
 static void ex_screen(Cpu *c) {
     uint32_t p = pressed();
     if (page < 0 || page >= N_PAGES || !page_shown(page)) page = first_page();
-    anthology_data = anthology_files_present();             /* ANTHOLOGY DATA: FOUND / NOT FOUND (only looks for the files) */
     language_index = translations_index();                  /* LANGUAGE: a3mx.cfg's language= */
     const Row *rows = pages[page].rows; int n = pages[page].n;
     const Row *r = &rows[row];
@@ -742,7 +746,7 @@ static void ex_screen(Cpu *c) {
         mr[i].label = rows[i].label; mr[i].greyed = greyed;
         if (rows[i].value) {
             int k = count_names(rows[i].names), v = greyed && rows[i].available ? 0 : *rows[i].value;   /* unavailable: OFF */
-            mr[i].value = rows[i].names[v >= 0 && v < k ? v : 0];
+            mr[i].value = greyed && rows[i].available && rows[i].absent ? rows[i].absent : rows[i].names[v >= 0 && v < k ? v : 0];
         }
     }
     int vx = -1;                                              /* (the value column: GAME OPTION's, or past the page's longest label) */
