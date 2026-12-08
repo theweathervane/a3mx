@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.310.1
+### For players
+- **The pause menu's BUTTON CONFIG comes up whole on its first frame.** It used to build up over about six frames: the banner, then the green bar alone (too far left and in the wrong place), then the rows with the bar not yet on them, and the attack pictures last. Now the banner, the rows, the green bar and every picture (L2 / R2's too) show together; the menu still waits its usual moment before it takes a button.
+
+### Technical
+- exsetting.c: `exsetting_pause_frame` wraps the pause BUTTON CONFIG's once-a-frame (0x088BA028, now SFA_FUNC_WRAPPED): during its five-frame wait (PB + 2 < 5), when the game draws no rows, ours are drawn. The opening (0x088B8ED0's wrapper) draws the banner and rows that frame, starts the attack pictures (kind 0 of the pause pool, 0x088D0974) and skips their own four-frame wait (step 1, 0x088D0D34), and runs the green bar's start (0x088884C8) with PB_CFG + 5 set, so all of them draw on the first frame (text and these objects show the frame after they are drawn). Checked headless (pause_config's input, frame dumps 4760 - 4790): the first BUTTON CONFIG frame matches the settled ones.
+
 ## 0.310.0
 ### For players
 - **S-ISM characters in World Tour and EDIT MODE** (EX. ANTHOLOGY > S-ISM SELECT), as in Hyper's own World Tour. The select box's ISM row goes on past X, A and V to S-ISM A, S-ISM C, S-ISM B and S-ISM D; EDIT MODE can make every one of them. An S-ISM character levels on an ISM panel: S-ISM A on X-ISM's, C on A-ISM's, B on V-ISM's, and moving it to another panel on SET UP changes its S-ISM.

@@ -1453,7 +1453,6 @@ SFA_FUNC(088B9B30, game_pause_value_lr)         { int32_t v; FRAME(0x80, v = pau
 SFA_FUNC(088B9CEC, game_pause_value_ud)         { int32_t v; FRAME(0x80, v = pause_value(c, ARG(0), (int32_t)ARG(1), (int8_t)ARG(2), 8, 4)); RETURN((uint32_t)v); }
 SFA_FUNC(088B9EA8, game_pause_config_pictures)  { FRAME(0x20, pause_config_pictures(c)); }
 SFA_FUNC(088B9F50, game_option_remove_kind)     { FRAME(0x30, remove_kind(c, (int16_t)ARG(0))); }
-SFA_FUNC(088BA028, game_pause_config)           { FRAME(0x40, pause_config(c, ARG(0), ARG(1))); }
 
 /* Wrapped by the extensions: see exsetting.c, screensetting.c and widescreen.c */
 SFA_FUNC_WRAPPED(088B5FB8, game_option_start, exsetting_option_start)        { FRAME(0x20, option_start(c, ARG(0))); }
@@ -1469,6 +1468,7 @@ SFA_FUNC_WRAPPED(088B8FC4, game_pause_config_p1, exsetting_pause_input_1)    { F
 SFA_FUNC_WRAPPED(088B90E4, game_pause_config_p2, exsetting_pause_input_2)    { FRAME(0x20, pause_config_input(c, ARG(0), ARG(2), 1)); }
 SFA_FUNC_WRAPPED(088B9208, game_pause_config_p3, exsetting_pause_input_3)    { FRAME(0x20, pause_config_input(c, ARG(0), ARG(2), 2)); }
 SFA_FUNC_WRAPPED(088B9790, game_pause_config_text, exsetting_pause_text)     { FRAME(0x50, pause_config_text(c, ARG(0))); }
+SFA_FUNC_WRAPPED(088BA028, game_pause_config, exsetting_pause_frame)       { FRAME(0x40, pause_config(c, ARG(0), ARG(1))); }
 SFA_FUNC_WRAPPED(088BA82C, game_option_item_run, exsetting_option_button)    { item_run(ARG(0)); }
 SFA_FUNC_WRAPPED(088BA8F4, game_option_kind4_run, exsetting_green_bar)       { FRAME(0x20, kind4_run(c, ARG(0))); }
 SFA_FUNC_WRAPPED(088BAA90, game_option_kind9_run, screensetting_bar)         { FRAME(0x20, bar_run(c, ARG(0), 10, SS_BAR_Y, 3)); }

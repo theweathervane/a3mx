@@ -1323,7 +1323,11 @@ static void pause_open(Cpu *c) {
     }
     pause_seen = pause_opened = (long)rt_vblank_count();
 }
-int exsetting_pause_open(Cpu *c, uint32_t a0, int after) { if (after) { uint32_t v0 = c->r[2]; pause_open(c); c->r[2] = v0; } return 0; }
+static void pause_early(Cpu *c, uint32_t sys, int banner);
+int exsetting_pause_open(Cpu *c, uint32_t a0, int after) {
+    if (after) { uint32_t v0 = c->r[2]; pause_open(c); if (mem) pause_early(c, a0, 1); c->r[2] = v0; }
+    return 0;
+}
 static void pause_begin(Cpu *c) {
     if (!pause_live() && !picon[0]) pause_open(c);
     pause_closing = 0;
@@ -1423,6 +1427,48 @@ int exsetting_pause_text(Cpu *c, uint32_t a0, int after) {
         }
     }
     return 1;
+}
+/* Its first frames (0.310.1). The game waits five frames after opening before it takes input and draws
+ * the rows (0x088BA028, PB + 2 counting), and its attack pictures (kind 0 of the pause's pool) wait as
+ * long before they show (0x088D0D34, step 1), so the screen came in pieces: the banner, the green bar
+ * alone where the game's table puts it, the rows before the bar had moved onto them, the pictures last.
+ * Now the rows are drawn from the frame it opens (text shows a frame after it is drawn) and the pictures
+ * skip their wait, so it is whole from its first frame; the wait for input stays the game's. */
+#define PB 0x08B02E1Cu                      /* + 0 sub-state, + 2 frames since open (up to 5) */
+#define PAUSE_TITLE 0x089FFCFCu             /* "BUTTON CONFIG" (0x088BA028's banner: font 2 at 0x54, 5) */
+#define BAR_LIST 0x092E2B88u                /* the green bar's list (32 objects of 0x94: +90 in use, +91 kind, +92 type, +128 step) */
+void f_088B9790(Cpu *c);
+void f_088D0974(Cpu *c);                    /* a pause picture's once-a-frame (kind 0 of its pool) */
+void f_088884C8(Cpu *c);                    /* a kind 3 object's once-a-frame (the green bar's) */
+static int pause_picture(uint32_t o) { return RB(o) && RB(o + 2) == 0 && RW(o + 0x58) == PCTX; }
+static void pause_early(Cpu *c, uint32_t sys, int opening) {
+    for (int k = 0; k < 16; k++) {                            /* the pictures past their wait (before the rows, */
+        uint32_t o = PICONS - 0xC0u * (uint32_t)k;            /* which give L2's and R2's their pictures) */
+        if (!pause_picture(o)) continue;
+        if (RB(o + 4) == 0) call2(c, f_088D0974, o, 0);      /* just made: its start now */
+        if (RB(o + 4) == 1) { WB(o + 4, 2); WB(o + 5, 4); }
+    }
+    uint32_t keep[8], ra = c->r[31], v0 = c->r[2]; memcpy(keep, &c->r[4], sizeof keep);
+    if (opening) text(c, PAUSE_TITLE, 2, 0x54, 5, 0xB);     /* (0x088BA028's, from next frame) */
+    c->r[4] = sys; c->r[5] = PB; f_088B9790(c);
+    memcpy(&c->r[4], keep, sizeof keep); c->r[31] = ra; c->r[2] = v0;
+    if (!opening) return;
+    /* the frame it opens: the pictures drawn now (an object drawn shows the frame after), and the green
+       bar's start run now, so it draws next frame too; +5 (showing, else the bar goes) is set by 0x088BA028
+       only from next frame */
+    for (int k = 0; k < 16; k++) {
+        uint32_t o = PICONS - 0xC0u * (uint32_t)k;
+        if (pause_picture(o) && RB(o + 4) == 2) call2(c, f_088D0974, o, 0);
+    }
+    WB(PCTX + 5, 1);
+    for (int k = 0; k < 0x20; k++) {
+        uint32_t o = BAR_LIST + 0x94u * (uint32_t)k;
+        if (RB(o + 90) && RB(o + 91) == 3 && RB(o + 92) == 5 && RB(o + 128) == 0) call2(c, f_088884C8, o, 0);
+    }
+}
+int exsetting_pause_frame(Cpu *c, uint32_t a0, int after) {
+    if (after && mem && (int8_t)RB(PB) == 0 && (int8_t)RB(PB + 2) < 5) pause_early(c, a0, 0);
+    return 0;
 }
 /* the green bar on our row */
 int exsetting_config_green_bar(Cpu *c, uint32_t o, int after) {
