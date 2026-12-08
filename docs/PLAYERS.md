@@ -27,7 +27,7 @@ There are two separate ways a pad gets a fighter, and they don't depend on each 
 With **1P / 2P / 3P PRIORITY all on COM** (the default), every mode plays as on a PSP, except that
 pads 2 and 3 can still join wherever the mode allows it.
 
-## EX. SETTING: PRIORITY and VIRTUAL PSPS (page 5/5)
+## EX. SETTING: PRIORITY and VIRTUAL PSPS (EX. GAME)
 
 The PRIORITY rows say who has first claim on a fighter nobody started with or joined: the player on
 that pad (PLAYER) or the computer (COM). Before 0.86.0 they were called JOIN-IN, with HUMAN / CPU;
@@ -44,9 +44,10 @@ that pad (PLAYER) or the computer (COM). Before 0.86.0 they were called JOIN-IN,
 A pad set to PLAYER that isn't plugged in changes nothing: the computer keeps the fighter. DEFAULT puts
 the four PRIORITY rows back to COM and VIRTUAL PSPS to ON.
 
-These rows are EX. SETTING's last page. With the **Cheats and Unlocks** extension on (the launcher's
-Extensions tab, Extra; on by default) there are four pages before it, so this one is 5/5; without it,
-1/1. L / R turn the page anywhere, and left / right on DEFAULT or EXIT; DEFAULT puts back only the page
+These rows are on EX. SETTING's first page, EX. GAME, after BOOT TO MODE MENU, MODE MENU SHORTCUT and
+SHARED ENTRY POOL. The pages after it are EX. MODES and EX. DISPLAY; with **Cheats and Unlocks** (part of
+Extra menus, always on) EX. UNLOCKS, EX. FIGHTERS 1 - 4, EX. WORLD TOUR and EX. EDIT MODE; and EX. ANTHOLOGY
+last. L / R turn the page anywhere, and left / right on DEFAULT or EXIT; DEFAULT puts back only the page
 on screen. Under the rows, a line or two says what the row under the cursor does.
 
 When VIRTUAL PSPS is OFF, the MODE MENU's NETWORK tile is grey and can't be chosen (the network is a
@@ -58,7 +59,7 @@ EX. SETTING's EX. UNLOCKS, EX. FIGHTERS 1 - 4, EX. WORLD TOUR and EX. EDIT MODE 
 
 In `a3mx.cfg` they are `[cheats and unlocks]`; every row is kept there.
 
-**Page 1/5, the unlocks.** Every character is on the select screen from the start in MAX; these are the
+**EX. UNLOCKS, the unlocks.** Every character is on the select screen from the start in MAX; these are the
 rest. ON: unlocked now. OFF: as your save earned it. A forced unlock is never written into your save, so
 OFF always goes back to what you really earned. All ON by default.
 
@@ -90,14 +91,15 @@ the attract mode's demos.
 | 1P - 4P SUPER | NORMAL, INFINITE, LV1, LV2, LV3, NONE | the super gauge: full; held at that level; empty |
 | 1P - 4P MASH DEFENSE | NORMAL, OFF | the game's damage reduction ([GitHub issue 16](https://github.com/theweathervane/a3mx/issues/16)). NORMAL, as the game has it: a person pressing any button as a hit lands, while the attacker isn't, takes less from it (half on a combo's first hit, down to a 32nd later on) and less stun, and flashes red. OFF: that fighter takes the hit in full, with no red flash. The computer never gets the cut, and Training's own DAMAGE REDUCTION setting still works as the game has it. `p1_mash` - `p4_mash` in `a3mx.cfg` |
 
-**Page 4/5, World Tour and EDIT MODE.**
+**EX. WORLD TOUR and EX. EDIT MODE** (one page, EX. EXP, before 0.309.0). The two pages have the same
+rows: EX. WORLD TOUR's act on the World Tour character, EX. EDIT MODE's on the character EDIT MODE is making.
 
-| Row | Values | What it does |
+| Row | Values (default first) | What it does |
 |---|---|---|
-| WORLD TOUR EXP | NORMAL, MAX | the World Tour character's experience at its most (9,999,999), Lv 32 and every STATUS value at its limit. SAVE the World Tour data to keep it |
-| WORLD TOUR X- / A- / V-ISM EXP | NORMAL, MAX | that ISM's experience at its most and its level at 32 (MASTER) |
-| EDIT MODE EXP | NORMAL, MAX | the character EDIT MODE is making: experience at its most and Lv 32 (its STATUS is still EDIT MODE's, set with its points) |
-| EDIT MODE X- / A- / V-ISM EXP | NORMAL, MAX | that ISM's experience and Lv 32 (MASTER), for the character being made |
+| FINAL M.BISON | ON, OFF | ON: SELECT held on M. Bison when making a character makes a Final Bison, who plays by the boss's rules. Greyed and OFF while the Final Bison unlock is off (EX. UNLOCKS > FINAL M.BISON OFF and Arcade not cleared). OFF by default before 0.311.0 |
+| EXP | NORMAL, MAX | EX. WORLD TOUR: the character's experience at its most (9,999,999), Lv 32 and every STATUS value at its limit; SAVE the World Tour data to keep it. EX. EDIT MODE: experience at its most and Lv 32 (its STATUS is still EDIT MODE's, set with its points) |
+| X- / A- / V-ISM EXP | NORMAL, MAX | that ISM's experience at its most and its level at 32 (MASTER) |
+| EXTRA ISM EXP | NORMAL, MAX | a Final Bison's or an S-ISM D's EXP full and Lv 32 (MASTER). BOSS EXP before 0.311.0 (`wt_boss_exp` / `edit_boss_exp` in `a3mx.cfg`) |
 
 ## GAME OPTION: PLAYER SIDE (page 2/2)
 

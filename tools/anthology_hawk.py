@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """T. Hawk's walk back from Hyper Street Fighter Alpha (Street Fighter Alpha Anthology, PS2), for the
-game's T.HAWK WALKBACK option (EX. SETTING page 5/5; src/extensions/anthology.c).
+game's T.HAWK WALKBACK option (EX. SETTING > EX. ANTHOLOGY; src/extensions/anthology.c).
 
 The PSP never had T. Hawk's walk-back art: its walk back (06_data animation set 1, number 3: pictures
 51 down to 40) plays twelve copies of the walk forward's pictures (28 - 39) in reverse. Hyper Street

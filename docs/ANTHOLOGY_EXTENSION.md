@@ -206,8 +206,8 @@ version fights on the character's Alpha 3 stage.
 
 ### Built (2026-11-24, `src/extensions/anthology_select.c`)
 
-The select-screen part of E1, behind EX. SETTING > EX. ANTHOLOGY's **ALPHA SELECT** and **S-ISM SELECT** (both ON by
-default, greyed without the Anthology disc imported, kept in a3mx.cfg as `alpha_select` / `sism_select`):
+The select-screen part of E1, behind EX. SETTING > EX. ANTHOLOGY's **ALPHA SELECT** and **S-ISM SELECT** (both OFF by
+default from 0.311.0, ON before; greyed without the Anthology disc imported, kept in a3mx.cfg as `alpha_select` / `sism_select`):
 
 - Character select (cursor.c wrapped at 0x08894644, 0x08894990, 0x0889507C, 0x08895248, 0x08894C74; the
   sprite cache at 0x0880E150 / 0x0880EE34): ALPHA SELECT held at the end of the character's wait, before

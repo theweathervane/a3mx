@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.312.1
+### For players
+- The guides name EX. SETTING's pages as the game now shows them: docs/PLAYERS.md's PRIORITY rows are on EX. GAME (not "page 5/5"), the unlocks are EX. UNLOCKS, and the old "Page 4/5, World Tour and EDIT MODE" table is now EX. WORLD TOUR and EX. EDIT MODE, with their FINAL M.BISON and EXTRA ISM EXP rows (BOSS EXP before 0.311.0). ALPHA SELECT, S-ISM SELECT and T.HAWK WALKBACK are said to be OFF by default (from 0.311.0).
+
+### Technical
+- Text only, no code changes: docs/PLAYERS.md, BUILDING.md (EX. UNLOCKS for "page 1"), ANTHOLOGY_EXTENSION.md, HYPER_ALPHA.md; cheats_unlocks.c's header comment and tools/anthology_hawk.py's docstring name the pages; italiano.txt's EX. FIGHTERS 1 - 4 comment.
+
 ## 0.312.0
 ### For players
 - **New MASH DEFENSE rows** ([GitHub issue 16](https://github.com/theweathervane/a3mx/issues/16)), one for each fighter, 1P to 4P. In the game, a person who presses any button as a hit lands (while the attacker isn't pressing one) takes less damage from it (half on a combo's first hit, then less on later hits) and less stun, and the fighter flashes red. **NORMAL** (the default) keeps that as the game has it. **OFF** stops it for that fighter: every hit does its full damage and there's no red flash. The computer never gets the cut, and Training's own DAMAGE REDUCTION setting still works as before.

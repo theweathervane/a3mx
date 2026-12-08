@@ -575,8 +575,8 @@ Fighter Alpha's T. Hawk (version 0x23) has a walk back of its own.
 - `src/extensions/anthology.c` (feature `anthology`, on by default, Extra): when T. Hawk's list (a CRC of
   its first 52 pictures) is drawn at pictures 40 - 51, the game is handed a picture of ours with the
   same columns, rows and origin, and our cells fill the picture cache (wraps 0x0880E150 and 0x0880EFB8).
-  Nothing in the archive changes. EX. SETTING > EX. ANTHOLOGY (the Anthology's page, with the extension; page 6/6 before 0.167.0): T.HAWK WALKBACK, ON by default, greyed and shown
-  OFF without the files (the 4P rows' grey).
+  Nothing in the archive changes. EX. SETTING > EX. ANTHOLOGY (the Anthology's page, with the extension; page 6/6 before 0.167.0): T.HAWK WALKBACK, OFF by default from 0.311.0 (ON
+  before), greyed and shown OFF without the files.
 
 What this says for H5: Hyper's sprites can be brought in as pictures and cells of our own beside a
 fighter's archive (the sprites question's option 2) without touching the PSP's data, and the decoding

@@ -1567,7 +1567,7 @@ heavy_wants_a_strong_gpu     = "PESANTE - VUOLE UNA GPU POTENTE."
 2      = "ALTEZZA:5\x990FT\x99   "
 3      = "PESO:85LBS\x99      "
 
-# EX. FIGHTERS (each row written out whole since 0.256.0), and the rest of EX. SETTING
+# EX. FIGHTERS 1 - 4 (each row written out whole since 0.256.0), and the rest of EX. SETTING
 [ex_setting]
 save_load                    = "SALVA/CARICA"
 1p_health                    = "ENERGIA 1P"

@@ -1,8 +1,9 @@
-/* Cheats and Unlocks (the cheats_unlocks feature): EX. SETTING's first four pages (exsetting.c) and what
+/* Cheats and Unlocks (the cheats_unlocks feature): EX. SETTING's EX. UNLOCKS, EX. FIGHTERS 1 - 4,
+ * EX. WORLD TOUR and EX. EDIT MODE pages (exsetting.c) and what
  * they do, once a frame (sysdata_frame). The fighters' cheats after the Dreamcast recomp's (runtime/
  * cheats.c), made the same for each fighter slot.
  *
- * Page 1/5, the unlocks, each ON (forced on) or OFF (as your save earned it). What the system data
+ * EX. UNLOCKS, the unlocks, each ON (forced on) or OFF (as your save earned it). What the system data
  * keeps (0x08A058A0: +0x50 bits 0 - 2, +0x52 the clears, +0x200 the ISM-Pluses):
  *   +0x52 bit 0x0001  Arcade cleared (0x089DE194): SELECT held when choosing Akuma gives Shin Akuma, the
  *                     second Balrog the EX one (0x25 -> 0x15), M. Bison Final M. Bison (cursor.c,
@@ -23,7 +24,7 @@
  * wrapped: the forced bits are taken off while they run), and the options piece is put back to the
  * earned bits wherever it is saved (savestore.c, hle_sys.c). So turning a row OFF goes back to the save.
  *
- * Pages 2/5 and 3/5, for each fighter slot (1P the first fighter, 2P the second, 3P the third, a
+ * EX. FIGHTERS 1 - 4 (a page each from 0.312.0), for each fighter slot (1P the first fighter, 2P the second, 3P the third, a
  * player's or the computer's, as 1P - 3P PRIORITY count them; 4P the fourth, 2X DRAMATIC BATTLE's fighter 3 only (twox.c; greyed out
  * before 0.311.0, when there was none: in the game's own modes the 4P rows act on nothing, so they keep the PSP's play)):
  *   HEALTH  NORMAL, INFINITE (back to full each frame), HALF (never above half the round's full health),
@@ -37,7 +38,7 @@
  * They act while a round is on (GAME + 2 = 2, + 6 = 3) in every mode but the network battles (mode 1,
  * and NETWORK's own, 12), and never on a knocked-out fighter (health below 0).
  *
- * Page 4/5, the entry each side plays as or edits (0x09358528 + 0x354 n): in World Tour (mode 3, while
+ * EX. WORLD TOUR and EX. EDIT MODE (one page, EX. EXP, before 0.309.0), the entry each side plays as or edits (0x09358528 + 0x354 n): in World Tour (mode 3, while
  * +0 is 1) WORLD TOUR EXP MAX holds the total EXP (+8) at 9,999,999, the level (+4, level - 1) at 32
  * and the five STATUS values (+0x26 - +0x2E: ATTACK, SC ATTACK, DEFENSE, GAUGE, STAMINA, s16) at their
  * limits (+0x30 - +0x38); X-, A- and V-ISM EXP MAX hold that ISM's EXP (+0xC / +0x10 / +0x14) at
