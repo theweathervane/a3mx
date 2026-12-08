@@ -37,22 +37,31 @@ extern char rt_assets_root[1024];
 #define TEXT_TEXTURES 0x08A05080u
 #define OUR_PAGE      0x3B                  /* (saves.c's too: each only while drawing) */
 #define LAYER         22
-#define TEX_W         64
+#define TEX_W         128
 #define TEX_H         16
 #define TAG_U         16                    /* the second icon's column in the texture */
 #define LV_U          32                    /* the Lv box's "Lv" (sprite set 29's picture 29), filled on the EDIT MODE screen */
 #define TAGS_MAX      24
 #define MODE_EDIT     14                    /* the game's mode (0x08E75910 +114); 3 World Tour */
 
-enum { TAG_WORLD_TOUR, TAG_EDIT_MODE, TAG_BOSS, N_TAGS };
-static const char *const files[N_TAGS] = { "extensions/saves/tag_world_tour.png", "extensions/saves/tag_edit_mode.png", "extensions/saves/tag_boss.png" };
-static const int tag_u[N_TAGS] = { 0, TAG_U, 48 };   /* (32 - 47 the Lv picture's) */
+enum { TAG_WORLD_TOUR, TAG_EDIT_MODE, TAG_BOSS, TAG_SISM, TAG_SISM_D, N_TAGS };
+static const char *const files[N_TAGS] = { "extensions/saves/tag_world_tour.png", "extensions/saves/tag_edit_mode.png",
+                                           "extensions/saves/tag_boss.png", "extensions/saves/tag_sism.png",
+                                           "extensions/saves/tag_sism_d.png" };
+static const int tag_u[N_TAGS] = { 0, TAG_U, 48, 64, 80 };   /* (32 - 47 the Lv picture's) */
 static int tag_w[N_TAGS], tag_h[N_TAGS];
 #define BOSS_DX       12                    /* the winged skull, right of the other icon in the lists (Dan, 2026-12-08); on
                                                  the character's own screens it takes the icon's place and the icon moves left */
 int wt_boss_record_kind(uint32_t rec);      /* wt_boss.c: 0 a character as the game makes them, else Final Bison / S-ISM */
 int wt_boss_playing_kind(void);             /* wt_boss.c: the same for World Tour's character being played (0 elsewhere) */
 static int loaded = -1;                     /* -1 not tried, 0 no pictures, 1 ready */
+/* the second icon for a character's kind (wt_boss.c): the winged skull for Final Bison; the swipe's S
+   for an S-ISM character, gold for S-ISM A, B and C, pink for S-ISM D, which like BOSS has rules of its
+   own (Dan, 2026-12-08); -1 none */
+static int kind_tag(int kind) {
+    int t = kind == 1 ? TAG_BOSS : kind == 5 ? TAG_SISM_D : kind >= 2 && kind <= 4 ? TAG_SISM : -1;
+    return t >= 0 && tag_w[t] ? t : -1;
+}
 static uint32_t tex, desc, list, prim;
 
 static struct { int16_t x, y; uint8_t kind, under; } tags[TAGS_MAX];   /* (under: the character's own screens', drawn under a box over them) */
@@ -75,7 +84,7 @@ static int load(void) {
         snprintf(path, sizeof path, "%s/%s", base, files[k]);
         PngImage img;
         if (png_decode_file(path, &img, err, sizeof err) != 0) {
-            if (k == TAG_BOSS) { rt_log("chartags: no %s (%s): no skull", path, err); continue; }
+            if (k >= TAG_BOSS) { rt_log("chartags: no %s (%s): no %s", path, err, k == TAG_BOSS ? "skull" : "S"); continue; }
             rt_log("chartags: no %s (%s): the game's stars", path, err); return 0;
         }
         tag_w[k] = img.w < TAG_U ? img.w : TAG_U; tag_h[k] = img.h < TEX_H ? img.h : TEX_H;
@@ -105,9 +114,10 @@ static void tag(uint32_t o, uint32_t rec, int x, int y) {
     tags[ntags].kind = (int8_t)RB(rec + REC_EDITED) ? TAG_EDIT_MODE : TAG_WORLD_TOUR;
     tags[ntags].under = 0;
     ntags++;
-    if (tag_w[TAG_BOSS] && ntags < TAGS_MAX && wt_boss_record_kind(rec)) {
+    int second = kind_tag(wt_boss_record_kind(rec));
+    if (second >= 0 && ntags < TAGS_MAX) {
         tags[ntags] = tags[ntags - 1];
-        tags[ntags].x = (int16_t)(x + BOSS_DX); tags[ntags].kind = TAG_BOSS;
+        tags[ntags].x = (int16_t)(x + BOSS_DX); tags[ntags].kind = (uint8_t)second;
         ntags++;
     }
 }
@@ -142,9 +152,10 @@ int saves_tag_save_row(Cpu *c, uint32_t o, int after) {           /* 0x08846CFC:
         tags[ntags].kind = (int8_t)RB(0x08E75910u + 114) == MODE_EDIT ? TAG_EDIT_MODE : TAG_WORLD_TOUR;
         tags[ntags].under = 0;
         ntags++;
-        if (tag_w[TAG_BOSS] && ntags < TAGS_MAX && wt_boss_playing_kind()) {
+        int second = kind_tag(wt_boss_playing_kind());
+        if (second >= 0 && ntags < TAGS_MAX) {
             tags[ntags] = tags[ntags - 1];
-            tags[ntags].x = (int16_t)(tags[ntags].x + BOSS_DX); tags[ntags].kind = TAG_BOSS;
+            tags[ntags].x = (int16_t)(tags[ntags].x + BOSS_DX); tags[ntags].kind = (uint8_t)second;
             ntags++;
         }
     }
@@ -304,9 +315,9 @@ int saves_tag_record_info(Cpu *c, uint32_t a0, int after) {      /* 0x08842108 *
     (void)c; (void)a0;
     uint32_t rec = RW(DATA_BLOCK + 16);
     if (!after || rec < 0x08800000u || rec >= 0x0A000000u || !load()) return 0;
-    int boss = tag_w[TAG_BOSS] && wt_boss_record_kind(rec);
-    note_at(DATA_BOX_X + ICON_DX - (boss ? BOSS_DX : 0), DATA_BOX_Y + DATA_ICON_DY, (int8_t)RB(rec + REC_EDITED) ? TAG_EDIT_MODE : TAG_WORLD_TOUR);
-    if (boss) note_at(DATA_BOX_X + ICON_DX, DATA_BOX_Y + DATA_ICON_DY, TAG_BOSS);
+    int second = kind_tag(wt_boss_record_kind(rec));
+    note_at(DATA_BOX_X + ICON_DX - (second >= 0 ? BOSS_DX : 0), DATA_BOX_Y + DATA_ICON_DY, (int8_t)RB(rec + REC_EDITED) ? TAG_EDIT_MODE : TAG_WORLD_TOUR);
+    if (second >= 0) note_at(DATA_BOX_X + ICON_DX, DATA_BOX_Y + DATA_ICON_DY, second);
     return 0;
 }
 
@@ -352,9 +363,9 @@ int saves_tag_edit_level(Cpu *c, uint32_t a0, int after) {       /* 0x08885328 *
     edit_box = 1;
     /* (a Final Bison or S-ISM character: the MODE icon moves left and the winged skull takes its place, as
        on the record screen) */
-    int boss = tag_w[TAG_BOSS] && wt_boss_playing_kind();   /* (an ENTRY slot's, or a new character's) */
-    note_at(EDIT_BOX_X + ICON_DX - (boss ? BOSS_DX : 0), EDIT_BOX_Y + EDIT_ICON_DY, edit_made ? TAG_EDIT_MODE : TAG_WORLD_TOUR);
-    if (boss) note_at(EDIT_BOX_X + ICON_DX, EDIT_BOX_Y + EDIT_ICON_DY, TAG_BOSS);
+    int second = kind_tag(wt_boss_playing_kind());   /* (an ENTRY slot's, or a new character's) */
+    note_at(EDIT_BOX_X + ICON_DX - (second >= 0 ? BOSS_DX : 0), EDIT_BOX_Y + EDIT_ICON_DY, edit_made ? TAG_EDIT_MODE : TAG_WORLD_TOUR);
+    if (second >= 0) note_at(EDIT_BOX_X + ICON_DX, EDIT_BOX_Y + EDIT_ICON_DY, second);
     return 0;
 }
 

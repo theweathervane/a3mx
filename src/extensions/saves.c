@@ -782,7 +782,15 @@ int saves_edit_ism_grid(Cpu *c, uint32_t a0, int after) {
 int saves_edit_stats(Cpu *c, uint32_t a0, int after) {
     (void)c;
     static int first;
-    if (!after) { first = RH(a0 + 6) == 0; return 0; }
+    if (!after) {
+        first = RH(a0 + 6) == 0;
+        if (edit_entry < 0 && in_edit_mode()) {   /* a new S-ISM character: on its panel before the editor reads its ISM */
+            void wt_sism_record_panel(uint32_t rec);       /* wt_boss.c */
+            uint32_t side = (RB(GAME_G + 53) & 1) ? 0x092E3EA0u : 0x092E4338u;
+            if (RW(side + 784)) wt_sism_record_panel(RW(side + 784));
+        }
+        return 0;
+    }
     if (!first || edit_entry < 0 || !in_edit_mode()) return 0;
     uint32_t side = (RB(GAME_G + 53) & 1) ? 0x092E3EA0u : 0x092E4338u, block = RW(side + 784);
     uint32_t e = ENTRY_SLOTS + (uint32_t)edit_entry * REC_SIZE;

@@ -26,7 +26,9 @@ int rt_edit_final_bison;            /* EX. EDIT MODE > FINAL M.BISON: the same f
 int wt_final_bison_allowed(void) { return FEATURE(CHEATS_UNLOCKS) && rt_wt_final_bison; }
 int edit_final_bison_allowed(void) { return FEATURE(CHEATS_UNLOCKS) && rt_edit_final_bison; }
 
-enum { WT_NORMAL, WT_FINAL_BISON, WT_SISM_C, WT_SISM_B, WT_SISM_A };
+enum { WT_NORMAL, WT_FINAL_BISON, WT_SISM_C, WT_SISM_B, WT_SISM_A, WT_SISM_D };
+/* a kind with one plate and its own EXP table, as BOSS: Final Bison, and S-ISM D (Dan, 2026-12-08) */
+int wt_boss_solo(int kind) { return kind == WT_FINAL_BISON || kind == WT_SISM_D; }
 extern uint8_t store_wt_variants[7];        /* savestore.c */
 
 #define GAME          0x08E75910u
@@ -44,6 +46,7 @@ extern uint8_t store_wt_variants[7];        /* savestore.c */
 #define F_FINAL       430                   /* Final Bison (character 10 with rule set 2) */
 #define F_RECORD      784                   /* u32: the side's 0x354-byte record */
 #define CH_BISON      10
+#define F_ISM         386                   /* s8: the ISM played (-1 X, 0 A, 1 V) */
 
 static int playing = WT_NORMAL;             /* the kind of the character being played */
 static int bound = 1;                       /* 0 after a load until the character's slot is found */
@@ -119,9 +122,14 @@ int wt_boss_playing_kind(void) {
     return playing;
 }
 int wt_boss_record_kind(uint32_t rec) {
+    if (in_edit_mode() && rec == player_record() && !saves_edit_record()) return playing;   /* (not marked in use yet) */
     if (!RB(rec + REC_IN_USE)) return WT_NORMAL;
     if (in_world_tour() && rec == player_record()) { bind_loaded(); return playing; }
-    if (in_edit_mode() && rec == player_record() && !saves_edit_record()) return playing;
+    /* a copy of the character being played or edited (the save screen's row of the slot just written, before
+       the slot's kind is kept: wt_boss_saved runs once the save is done): its kind at once, so both icons
+       come up together (Dan, 2026-12-08) */
+    if ((in_world_tour() || (in_edit_mode() && !saves_edit_record())) && rec != player_record() && RB(player_record() + REC_IN_USE)
+        && !memcmp(HOST(rec), HOST(player_record()), REC_SIZE)) { if (in_world_tour()) bind_loaded(); return playing; }
     if (rec >= ENTRY_SLOTS && rec < ENTRY_SLOTS + 6 * REC_SIZE && (rec - ENTRY_SLOTS) % REC_SIZE == 0) {
         int link = store_entry_links[(rec - ENTRY_SLOTS) / REC_SIZE];
         if (link < 7) return store_wt_variants[link];
@@ -134,6 +142,42 @@ int wt_boss_record_kind(uint32_t rec) {
     return WT_NORMAL;
 }
 
+/* an ENTRY a select is choosing (the fighter's +127, 1 - 6) made as an S-ISM or a Final Bison: it is
+   already one of the eight in the carousel, so it has no style to choose: NORMAL, as the game's Final
+   Bison (Dan, 2026-12-08). Saved entries only (a network one is the other side's). */
+int wt_boss_entry_fixed_style(uint32_t fighter) {
+    int entry = (int8_t)RB(fighter + 127);
+    if (entry < 1 || entry > 6 || RB(GAME + 146)) return 0;
+    return wt_boss_record_kind(ENTRY_SLOTS + (uint32_t)(entry - 1) * REC_SIZE) != WT_NORMAL;
+}
+
+/* a fighter playing a saved character outside World Tour (its record +784 in use) made as an S-ISM D:
+   it never has a super bar (Dan, 2026-12-08), so anthology_select.c gives it S-ISM D's rules there too.
+   Its kind is the ENTRY's chosen on the select (wt_boss_entry_chosen: the select copies the ENTRY into
+   the side's record, 0x09358528 + 0x354 x side), else found by the record's bytes. Asked many times a
+   frame: kept for the frame. */
+#define SIDE_RECORDS  0x09358528u
+static int8_t entry_kind[4] = { -1, -1, -1, -1 };
+void wt_boss_entry_chosen(int side, int entry) {
+    if (side < 0 || side > 3) return;
+    entry_kind[side] = (int8_t)(entry >= 1 && entry <= 6 && !RB(GAME + 146) ? wt_boss_record_kind(ENTRY_SLOTS + (uint32_t)(entry - 1) * REC_SIZE) : WT_NORMAL);
+}
+int wt_boss_fighter_sism_d(uint32_t fighter) {
+    static uint32_t seen_at[4], seen_frame[4]; static int8_t seen[4];
+    uint32_t k = (fighter - FIGHTER(0)) / 0x498u;
+    if (fighter < FIGHTER(0) || k > 3 || (fighter - FIGHTER(0)) % 0x498u || in_world_tour() || in_edit_mode()) return 0;
+    int sd = (int8_t)RB(fighter + 337);                  /* (its side's record, as the round's set-up gives +784: also
+                                                            before it, for the wipe into the first fight) */
+    uint32_t rec = sd == 0 || sd == 1 ? SIDE_RECORDS + (uint32_t)sd * REC_SIZE : RW(fighter + F_RECORD), now = (uint32_t)rt_vblank_count();
+    if (seen_at[k] == rec && seen_frame[k] == now) return seen[k];
+    seen_at[k] = rec; seen_frame[k] = now;
+    int side = rec >= SIDE_RECORDS && (rec - SIDE_RECORDS) % REC_SIZE == 0 ? (int)((rec - SIDE_RECORDS) / REC_SIZE) : -1;
+    if (!(rec >= 0x08800000u && rec < 0x0A000000u && RB(rec + REC_IN_USE))) seen[k] = 0;
+    else if (side >= 0 && side < 4 && entry_kind[side] >= 0) seen[k] = entry_kind[side] == WT_SISM_D;
+    else seen[k] = wt_boss_record_kind(rec) == WT_SISM_D;
+    return seen[k];
+}
+
 /* ---- Final Bison's levels (Dan, 2026-12-08): he earns on A-ISM's EXP (+0x10) as the game has it, but
    each level needs 1.05 x A-ISM's EXP for that level, MASTER at 3,675,000 ---- */
 #define REC_ISM       2                     /* s8: -1 X-ISM, 0 A-ISM, 1 V-ISM; the slot is it + 1 */
@@ -143,16 +187,16 @@ int wt_boss_record_kind(uint32_t rec) {
 #define LEVEL_MAX     0x1F
 #define EXP_CAP       9999999u              /* an ISM's EXP at most (0x088393E0) */
 #define A_ISM_EXP     0x08A11E88u           /* A-ISM's table: the EXP each level needs */
-/* the EXP a Final Bison needs to pass level `level` (0 .. 30): A-ISM's x 1.05 */
+/* the EXP a Final Bison or an S-ISM D needs to pass level `level` (0 .. 30): A-ISM's x 1.05 */
 uint32_t wt_boss_exp_needed(int level) {
     uint64_t need = (uint64_t)RW(A_ISM_EXP + 4u * (uint32_t)level) * 21u / 20u;
     return need > EXP_CAP ? EXP_CAP : (uint32_t)need;
 }
-/* whether this record levels as a Final Bison: one made earlier goes on levelling as one, FINAL M.BISON
-   set or not (that only lets World Tour make one) */
+/* whether this record levels as a Final Bison (or an S-ISM D, on A-ISM's panel as he is): one made earlier
+   goes on levelling as one, FINAL M.BISON set or not (that only lets World Tour make one) */
 int wt_boss_combined_exp(uint32_t rec) {
     return FEATURE(CHEATS_UNLOCKS) && rec >= 0x08800000u && rec < 0x0A000000u
-        && (int8_t)RB(rec + REC_ISM) == 0 && wt_boss_record_kind(rec) == WT_FINAL_BISON;
+        && (int8_t)RB(rec + REC_ISM) == 0 && wt_boss_solo(wt_boss_record_kind(rec));
 }
 /* 0x088394E8 (reset.c, from score_add_steps), (_, record): how many levels the ISM moves on by its EXP,
    as the game counts them, against the combined EXP */
@@ -170,8 +214,66 @@ int cheats_unlocks_wt_level_up(Cpu *c, uint32_t a0, int after) {
             if (level == LEVEL_MAX || ++total == LEVEL_MAX) break;
         }
     }
-    rt_log("wt_boss: Final Bison EXP %u, %u level(s) up, now level %u needing %u", (unsigned)exp, (unsigned)steps,
+    rt_log("wt_boss: own table: EXP %u, %u level(s) up, now level %u needing %u", (unsigned)exp, (unsigned)steps,
            (unsigned)level, level < LEVEL_MAX ? (unsigned)wt_boss_exp_needed((int)level) : 0u);
     c->r[2] = steps;
     return 1;
+}
+
+/* ---- World Tour's S-ISM characters (Dan, 2026-12-08; with the Anthology: anthology_select.c makes them on
+   World Tour's select box, S-ISM SELECT on). Each S-ISM sits on one of the ISM panels, which keeps its
+   level and EXP as the game has them (the record's +2): S-ISM A on X-ISM's, S-ISM C on A-ISM's, S-ISM B
+   on V-ISM's (Dan). It plays on its S-ISM's ISM (+386: A and C on A-ISM, B and D on X-ISM, the Anthology's
+   sism_ism), and anthology_rules.c's S-ISM rules apply (anthology_fighter_choice asks wt_boss_sism).
+   Without the S-ISMs (the Anthology off, its data missing or S-ISM SELECT off) it plays its panel's ISM.
+   In SET UP A, C and B change with the panel, as the game's ISMs do (wt_boss_view.c). S-ISM D follows
+   BOSS's rules (Dan): A-ISM's panel only, levelling on its own table (wt_boss_solo), one plate. ---- */
+int anthology_select_available(void);       /* anthology_select.c */
+extern int rt_sism_select;                  /* anthology_select.c: EX. ANTHOLOGY > S-ISM SELECT */
+enum { SISM_C = 1, SISM_B = 2, SISM_D = 3, SISM_A = 4 };  /* the Anthology's numbering (anthology_rules.c) */
+int wt_sism_available(void) { return anthology_select_available() && rt_sism_select; }
+static int is_sism(int kind) { return kind == WT_SISM_A || kind == WT_SISM_B || kind == WT_SISM_C || kind == WT_SISM_D; }
+static const char *sism_name(int kind) { return kind == WT_SISM_A ? "S-ISM A" : kind == WT_SISM_B ? "S-ISM B" : kind == WT_SISM_C ? "S-ISM C" : kind == WT_SISM_D ? "S-ISM D" : "no S-ISM"; }
+/* the panel (the record's +2) and the ISM played (+386) of an S-ISM kind */
+int wt_sism_panel(int kind) { return kind == WT_SISM_A ? -1 : kind == WT_SISM_B ? 1 : 0; }
+int wt_sism_base(int kind) { return kind == WT_SISM_B || kind == WT_SISM_D ? -1 : 0; }
+/* the S-ISM kind of a panel (-1 X, 0 A, 1 V) */
+int wt_sism_of_panel(int panel) { return panel < 0 ? WT_SISM_A : panel > 0 ? WT_SISM_B : WT_SISM_C; }
+int wt_boss_is_sism(int kind) { return is_sism(kind); }
+/* anthology_select.c: the World Tour character made as an S-ISM (or not) on its select box */
+void wt_sism_chosen(int kind) {
+    if (playing == WT_FINAL_BISON) return;
+    playing = is_sism(kind) ? kind : WT_NORMAL;
+    bound = 1;
+    rt_log("wt_boss: %s character made: %s", in_edit_mode() ? "EDIT MODE" : "World Tour", sism_name(kind));
+}
+/* wt_boss_view.c: SET UP moved the character being played to another panel */
+void wt_sism_panel_chosen(int panel) {
+    bind_loaded();
+    if (!is_sism(playing) || playing == WT_SISM_D) return;   /* (S-ISM D stays on A-ISM's panel) */
+    playing = wt_sism_of_panel(panel);
+    rt_log("wt_boss: S-ISM character now %s", sism_name(playing));
+}
+/* anthology_select.c (anthology_fighter_choice in World Tour): the player's S-ISM (SISM_*), 0 none */
+int wt_boss_sism(uint32_t fighter) {
+    if (!in_world_tour() || fighter != player_fighter() || !wt_sism_available()) return 0;
+    bind_loaded();
+    return playing == WT_SISM_A ? SISM_A : playing == WT_SISM_B ? SISM_B : playing == WT_SISM_C ? SISM_C : playing == WT_SISM_D ? SISM_D : 0;
+}
+/* 0x08831558's start, for each fighter (anthology_rules.c): an S-ISM character's record on its panel and
+   its ISM for the round, before the round's rules are read from it */
+void wt_boss_round_start(uint32_t fighter) {
+    if (!in_world_tour() || fighter != player_fighter()) return;
+    bind_loaded();
+    if (!is_sism(playing)) return;
+    uint32_t rec = RW(fighter + F_RECORD);
+    int panel = wt_sism_panel(playing);
+    if (rec >= 0x08800000u && rec < 0x0A000000u) WB(rec + REC_ISM, (uint32_t)panel);
+    WB(fighter + F_ISM, (uint32_t)(wt_sism_available() ? wt_sism_base(playing) : panel));
+}
+/* wt_boss_view.c: a record shown before its first fight keeps its S-ISM's panel (the select box left the
+   ISM played in +2) */
+void wt_sism_record_panel(uint32_t rec) {
+    int kind = wt_boss_record_kind(rec);
+    if (is_sism(kind)) WB(rec + REC_ISM, (uint32_t)wt_sism_panel(kind));
 }

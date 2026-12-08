@@ -1,4 +1,6 @@
-/* World Tour's Final Bison as BOSS on World Tour's own screens (Dan, 2026-12-08).
+/* World Tour's Final Bison as BOSS on World Tour's own screens (Dan, 2026-12-08), and its S-ISM characters
+ * by their S-ISM: S-ISM A, C and B on the X-, A- and V-ISM panels (S-A, S-C, S-B on the plates and
+ * headers), S-ISM D on A-ISM's alone with BOSS's one plate (S-D) and a pink background of its own.
  *
  * A Final Bison World Tour character (wt_boss.c's kind 1) plays as A-ISM underneath (its record's +2 is
  * 0), so the game shows it as A-ISM. It shows BOSS instead, always: the game can't make one, so there is
@@ -24,17 +26,25 @@
 #include <stdio.h>
 #include <string.h>
 
-int wt_boss_record_kind(uint32_t rec);      /* wt_boss.c: 1 a Final Bison */
+int wt_boss_record_kind(uint32_t rec);      /* wt_boss.c: 1 a Final Bison, 2 - 5 S-ISM C, B, A, D */
+int wt_boss_solo(int kind);                 /* wt_boss.c: Final Bison or S-ISM D (one plate, its own table) */
 int wt_boss_playing_kind(void);             /* wt_boss.c: World Tour's character, or EDIT MODE's */
 int saves_tag_record_info(Cpu *c, uint32_t a0, int after);   /* chartags.c: the record screen's icons */
 void f_08821424(Cpu *c);                    /* an object handed on to be drawn */
 void chartags_patch(int x, int y, int w, int h, uint32_t argb, float layer);   /* chartags.c */
 int wt_boss_combined_exp(uint32_t rec);     /* wt_boss.c: a Final Bison levelling on his own EXP table */
+int wt_boss_is_sism(int kind);              /* wt_boss.c: an S-ISM character's kind */
+int wt_sism_panel(int kind);                /* wt_boss.c: its panel (-1 X, 0 A, 1 V) */
+int wt_sism_base(int kind);                 /* wt_boss.c: the ISM it plays */
+int wt_sism_available(void);                /* wt_boss.c: the Anthology's S-ISMs there */
+void wt_sism_panel_chosen(int panel);       /* wt_boss.c: SET UP put it on another panel */
+void wt_sism_record_panel(uint32_t rec);    /* wt_boss.c: its record on its panel */
 uint32_t wt_boss_exp_needed(int level);     /* wt_boss.c: that EXP for a level */
 void f_08842014(Cpu *c);                    /* (buffer, value, width): the value right-aligned */
 void f_089E0B64(Cpu *c);                    /* the screen's clear colours (top, top, bottom) */
 
 #define WT_FINAL_BISON 1
+#define WT_SISM_D     5
 #define GAME          0x08E75910u
 #define G_SIDE        53                    /* s8: bit 0, the player's side */
 #define G_MODE        114
@@ -61,13 +71,40 @@ static uint32_t boss_text(void) {
     if (!t && (t = rt_alloc_ext(8, 4, "wt boss text")) != 0) memcpy(HOST(t), "BOSS", 5);
     return t;
 }
+/* the S-ISMs' names and colours by panel (+1): S-ISM A red on X-ISM's, C green on A-ISM's, B blue on
+   V-ISM's (the select box's, anthology_select.c). "S-ISM A" is too wide for the plates (it runs into the
+   cursor and the picture's "Lv") and for the headers' room, so S-A, S-C and S-B there (Dan's fallback). */
+#define TC_GREEN      4
+#define TC_BLUE       6
+#define TC_PINK       7                     /* S-ISM D's (the select box's) */
+static const int sism_colour[3] = { TC_RED, TC_GREEN, TC_BLUE };
+static uint32_t sism_text(int panel) {
+    static uint32_t t;
+    if (!t && (t = rt_alloc_ext(32, 4, "wt sism text")) != 0)
+        for (int k = 0; k < 4; k++) memcpy(HOST(t + 8u * (uint32_t)k), k == 0 ? "S-A" : k == 1 ? "S-C" : k == 2 ? "S-B" : "S-D", 4);
+    return t ? t + 8u * (uint32_t)(panel + 1) : 0;
+}
+static int in_guest(uint32_t rec) { return rec >= 0x08800000u && rec < 0x0A000000u; }
+static int sism_record(uint32_t rec) { return in_guest(rec) && wt_boss_is_sism(wt_boss_record_kind(rec)); }
+/* a record with one plate: Final Bison's or S-ISM D's */
+static int solo_record(uint32_t rec) { return in_guest(rec) && wt_boss_solo(wt_boss_record_kind(rec)); }
+/* a kind's label and colour on the plates and headers: BOSS red, S-D pink, S-A / S-C / S-B by the panel */
+static uint32_t boss_text(void);
+static uint32_t kind_text(int kind) {
+    return kind == WT_FINAL_BISON ? boss_text() : kind == WT_SISM_D ? sism_text(2) : sism_text(wt_sism_panel(kind));
+}
+static int kind_colour(int kind) {
+    return kind == WT_FINAL_BISON ? TC_RED : kind == WT_SISM_D ? TC_PINK : sism_colour[wt_sism_panel(kind) + 1];
+}
 static uint32_t player_record(void) {
     uint32_t f = (RB(GAME + G_SIDE) & 1) ? FIGHTER(0) : FIGHTER(1);   /* (as 0x08841214 picks it) */
     return RW(f + F_RECORD);
 }
-static int showing_boss(uint32_t rec) {
-    return (int8_t)RB(GAME + G_MODE) == MODE_WORLD_TOUR
-        && rec >= 0x08800000u && rec < 0x0A000000u && wt_boss_record_kind(rec) == WT_FINAL_BISON;
+/* a World Tour record shown by its kind: Final Bison or an S-ISM character */
+static int showing_kind(uint32_t rec) {
+    if ((int8_t)RB(GAME + G_MODE) != MODE_WORLD_TOUR || !in_guest(rec)) return 0;
+    int kind = wt_boss_record_kind(rec);
+    return kind == WT_FINAL_BISON || wt_boss_is_sism(kind) ? kind : 0;
 }
 
 /* ---- the map's info panel: the patch and BOSS, places on the 480 x 272 screen ---- */
@@ -78,6 +115,7 @@ static int showing_boss(uint32_t rec) {
 #define MAP_PATCH_H   18
 #define MAP_PATCH_COLOUR 0xFF5A6B9Cu        /* the panel's flat blue there (90, 107, 156) */
 #define HEADER_FONT   1                     /* smaller than the letter's font 2: BOSS fits the letter and "-ISM" */
+#define SISM_FONT     HEADER_FONT          /* the S-ISMs' names, as BOSS */
 #define HEADER_DX     12                    /* BOSS centred where "A-ISM" was, on the "Lv" line */
 #define HEADER_DY     (-1)
 #define MAP_PATCH_LAYER 13.0f              /* the panel's picture and its text are at 12 (+3 = 5): the patch over */
@@ -85,13 +123,13 @@ static int showing_boss(uint32_t rec) {
 /* the header's ISM letter (font 2 at (0xE0, 0x18), the letter its table gives by the record's +2) as
    `text` in `colour`, over a patch on `layer` that hides the letter and the picture's "-ISM" (the text's
    depth index `depth` puts it over the patch) */
-static void header_label(uint32_t rec, uint32_t letters, uint32_t text, int colour, int depth, uint32_t patch, float layer) {
+static void header_label(uint32_t rec, uint32_t letters, uint32_t text, int colour, int depth, uint32_t patch, float layer, int font) {
     uint32_t letter = letters + 2u * (uint32_t)(int8_t)RB(rec + REC_ISM);
     for (uint32_t i = 0; i < TEXT_QUEUE_N; i++) {
         uint32_t q = TEXT_QUEUE + 16 * i;
         if (!RB(q) || RW(q + TQ_STRING) != letter || (int16_t)RH(q + TQ_X) != MAP_ISM_X || (int16_t)RH(q + TQ_Y) != MAP_ISM_Y) continue;
         WW(q + TQ_STRING, text); WB(q + TQ_COLOUR, (uint32_t)colour); WB(q + TQ_DEPTH, (uint32_t)depth);
-        WB(q + TQ_FONT, HEADER_FONT); WH(q + TQ_X, MAP_ISM_X + HEADER_DX); WH(q + TQ_Y, MAP_ISM_Y + HEADER_DY);
+        WB(q + TQ_FONT, (uint32_t)font); WH(q + TQ_X, MAP_ISM_X + HEADER_DX); WH(q + TQ_Y, MAP_ISM_Y + HEADER_DY);
         chartags_patch(MAP_PATCH_X, MAP_PATCH_Y, MAP_PATCH_W, MAP_PATCH_H, patch, layer);
         return;
     }
@@ -99,8 +137,12 @@ static void header_label(uint32_t rec, uint32_t letters, uint32_t text, int colo
 int ism_presentation_wt_map_info(Cpu *c, uint32_t a0, int after) {   /* 0x08841214 */
     (void)c; (void)a0;
     if (!after) return 0;
-    uint32_t rec = player_record(), boss = boss_text();
-    if (showing_boss(rec) && boss) header_label(rec, ISM_LETTERS, boss, TC_RED, BOSS_DEPTH, MAP_PATCH_COLOUR, MAP_PATCH_LAYER);
+    uint32_t rec = player_record();
+    int kind = showing_kind(rec);
+    if (!kind) return 0;
+    if (wt_boss_is_sism(kind)) wt_sism_record_panel(rec);   /* (an S-ISM character: on its panel) */
+    uint32_t t = kind_text(kind);
+    if (t) header_label(rec, ISM_LETTERS, t, kind_colour(kind), BOSS_DEPTH, MAP_PATCH_COLOUR, MAP_PATCH_LAYER, kind == WT_FINAL_BISON ? HEADER_FONT : SISM_FONT);
     return 0;
 }
 
@@ -112,8 +154,10 @@ int ism_presentation_wt_map_info(Cpu *c, uint32_t a0, int after) {   /* 0x088412
 int ism_presentation_wt_results_info(Cpu *c, uint32_t a0, int after) {   /* 0x0883F6C0 */
     (void)c; (void)a0;
     if (!after) return 0;
-    uint32_t rec = player_record(), boss = boss_text();
-    if (showing_boss(rec) && boss) header_label(rec, RESULTS_LETTERS, boss, TC_RED, RESULTS_BOSS_DEPTH, RESULTS_PATCH_COLOUR, RESULTS_PATCH_LAYER);
+    uint32_t rec = player_record();
+    int kind = showing_kind(rec);
+    uint32_t t = kind ? kind_text(kind) : 0;
+    if (t) header_label(rec, RESULTS_LETTERS, t, kind_colour(kind), RESULTS_BOSS_DEPTH, RESULTS_PATCH_COLOUR, RESULTS_PATCH_LAYER, kind == WT_FINAL_BISON ? HEADER_FONT : SISM_FONT);
     return 0;
 }
 
@@ -121,30 +165,41 @@ int ism_presentation_wt_results_info(Cpu *c, uint32_t a0, int after) {   /* 0x08
    game's own strings: "A-ISM EXP" (0x08A12508, from 0x0883FAE0), "A-ISM LEVEL UP!" (0x08A12554) and
    "A-ISM LEVEL  2" (0x08A12564, its level in the last two places, under TOTAL LEVEL's), both from 0x08840018.
    For a Final Bison they read BOSS EXP, BOSS LEVEL UP! and BOSS LEVEL  2, the level where it was (Dan,
-   2026-12-08). These texts are the game's English in every language. Called by translations.c's game_text
-   hook, before anything else: 1 when it has put BOSS's in. */
+   2026-12-08); for an S-ISM character its S-ISM's name: S-ISM A EXP, S-ISM A LEVEL UP! and S-ISM A LEVEL
+   2, its level two places on, and TOTAL LEVEL's under it (0x08A12573, from the same) with it. These texts
+   are the game's English in every language. Called by translations.c's game_text hook, before anything
+   else: 1 when it has put ours in. */
 #define RESULTS_EXP_LABEL   0x08A12508u
 #define RESULTS_LEVEL_UP    0x08A12554u
 #define RESULTS_LEVEL       0x08A12564u
+#define RESULTS_TOTAL       0x08A12573u
 #define ISM_WORD_LEN        5                   /* "A-ISM" */
 #define LEVEL_DIGITS_AT     12
 int ism_presentation_wt_results_text(Cpu *c, uint32_t s) {
     static const struct { uint32_t text, from; } texts[] = {
         { RESULTS_EXP_LABEL, 0x0883FCB8u }, { RESULTS_LEVEL_UP, 0x08840300u }, { RESULTS_LEVEL, 0x0884031Cu },
+        { RESULTS_TOTAL, 0x08840338u },
     };
-    static uint32_t bufs[3];
+    static uint32_t bufs[4];
     int i = 0;
-    while (i < 3 && (texts[i].text != s || texts[i].from != c->r[31])) i++;
-    if (i == 3 || !showing_boss(player_record())) return 0;
+    while (i < 4 && (texts[i].text != s || texts[i].from != c->r[31])) i++;
+    int kind = i < 4 ? showing_kind(player_record()) : 0;
+    if (!kind) return 0;
+    const char *name = kind == WT_FINAL_BISON ? "BOSS" : kind == WT_SISM_D ? "S-ISM D"
+                     : wt_sism_panel(kind) < 0 ? "S-ISM A" : wt_sism_panel(kind) > 0 ? "S-ISM B" : "S-ISM C";
+    int shift = (int)strlen(name) - ISM_WORD_LEN;   /* the level's places on (BOSS: one back, kept by a space) */
+    if (s == RESULTS_TOTAL && shift <= 0) return 0;
     if (!bufs[i] && (bufs[i] = rt_alloc_ext(24, 4, "wt boss results text")) == 0) return 0;
     const char *en = (const char *)HOST(s);
     size_t n = strnlen(en, 20);
     if (n <= ISM_WORD_LEN) return 0;
     char t[24];
-    if (s == RESULTS_LEVEL && n > LEVEL_DIGITS_AT)   /* (one more space before the level: it stays in its place) */
-        snprintf(t, sizeof t, "BOSS%.*s %s", LEVEL_DIGITS_AT - ISM_WORD_LEN, en + ISM_WORD_LEN, en + LEVEL_DIGITS_AT);
+    if (s == RESULTS_TOTAL)                 /* TOTAL LEVEL's level as far on as the S-ISM's */
+        snprintf(t, sizeof t, "%.*s%*s%s", LEVEL_DIGITS_AT, en, shift, "", n > LEVEL_DIGITS_AT ? en + LEVEL_DIGITS_AT : "");
+    else if (s == RESULTS_LEVEL && n > LEVEL_DIGITS_AT)   /* (BOSS: one more space before the level, in its place) */
+        snprintf(t, sizeof t, "%s%.*s%s%s", name, LEVEL_DIGITS_AT - ISM_WORD_LEN, en + ISM_WORD_LEN, shift < 0 ? " " : "", en + LEVEL_DIGITS_AT);
     else
-        snprintf(t, sizeof t, "BOSS%s", en + ISM_WORD_LEN);
+        snprintf(t, sizeof t, "%s%s", name, en + ISM_WORD_LEN);
     memcpy(HOST(bufs[i]), t, strlen(t) + 1);
     c->r[4] = bufs[i];
     return 1;
@@ -180,10 +235,9 @@ int ism_presentation_wt_results_text(Cpu *c, uint32_t s) {
 #define BOSS_FONT     1
 
 static uint32_t screen_record(void) { return RW(RECORD_SCREEN + RS_RECORD); }
-static int boss_record(uint32_t rec) {
-    return rec >= 0x08800000u && rec < 0x0A000000u && wt_boss_record_kind(rec) == WT_FINAL_BISON;
-}
-static int boss_screen(void) { return boss_record(screen_record()); }
+/* the record screen's record: one plate (Final Bison, S-ISM D), or three S-ISM plates (A, C, B) */
+static int boss_screen(void) { return solo_record(screen_record()); }
+static int sism_screen(void) { return sism_record(screen_record()) && !solo_record(screen_record()); }
 
 /* A-ISM's "EXP to the next level" on the record screen (0x08842108's text for the second plate, a
    0x08842014 number of 8): for a Final Bison levelling on his own table, that table's EXP (with or
@@ -203,19 +257,39 @@ static void record_next_exp(Cpu *c) {
 }
 
 
+/* An S-ISM character's plates: each names its S-ISM where the picture's "X ism" / "A ism" / "V ism" was
+   (the labels picture drawn without them, below), in its colour */
+#define SISM_DY       29                    /* the plates' rows, 0x77 - 0x5A apart */
+#define REC_TEXT_DEPTH 5                    /* 0x08842108's texts' +3 */
+void f_0880A6CC(Cpu *c);                    /* queues text (a0 text, a1 font, a2 x, a3 y, t0 colour) */
+static void sism_labels(Cpu *c) {
+    uint32_t keep[8], ra = c->r[31];
+    memcpy(keep, &c->r[4], sizeof keep);
+    for (int panel = -1; panel <= 1; panel++) {
+        uint32_t t = sism_text(panel);
+        if (!t) break;
+        c->r[4] = t; c->r[5] = BOSS_FONT; c->r[6] = BOSS_X; c->r[7] = (uint32_t)(BOSS_Y + SISM_DY * (panel + 1));
+        c->r[8] = (uint32_t)sism_colour[panel + 1]; c->r[31] = 0x08842160u; f_0880A6CC(c);
+        if (c->r[2]) WB(c->r[2] + TQ_DEPTH, REC_TEXT_DEPTH);
+    }
+    memcpy(&c->r[4], keep, sizeof keep); c->r[31] = ra;
+}
+
 /* 0x08842108, the record's texts (wrapped here for both: chartags.c's icons with Enhanced saves) */
 int ism_presentation_record_info(Cpu *c, uint32_t a0, int after) {
     if (FEATURE(SAVES)) saves_tag_record_info(c, a0, after);
     if (after) record_next_exp(c);
+    if (after && sism_screen()) { sism_labels(c); return 0; }
     if (!after || !boss_screen()) return 0;
-    uint32_t boss = boss_text();
+    int kind = wt_boss_record_kind(screen_record());
+    uint32_t boss = kind_text(kind);
     if (!boss) return 0;
     for (uint32_t i = 0; i < TEXT_QUEUE_N; i++) {
         uint32_t q = TEXT_QUEUE + 16 * i;
         if (!RB(q) || (int16_t)RH(q + TQ_X) >= REC_TEXT_X_MAX) continue;
         switch ((int16_t)RH(q + TQ_Y)) {
         case ROW1_LEVEL_Y:                  /* X-ISM's level: the BOSS label */
-            WW(q + TQ_STRING, boss); WB(q + TQ_FONT, BOSS_FONT); WB(q + TQ_COLOUR, TC_RED);
+            WW(q + TQ_STRING, boss); WB(q + TQ_FONT, BOSS_FONT); WB(q + TQ_COLOUR, (uint32_t)kind_colour(kind));
             WH(q + TQ_X, BOSS_X); WH(q + TQ_Y, BOSS_Y); WB(q + TQ_DEPTH, BOSS_DEPTH);
             break;
         case ROW1_EXP_Y: case ROW3_LEVEL_Y: case ROW3_EXP_Y: WB(q, 0); break;   /* X-ISM's and V-ISM's rows gone */
@@ -237,31 +311,37 @@ int ism_presentation_record_info(Cpu *c, uint32_t a0, int after) {
 #define PIC_ROWS      5
 #define CELL_EMPTY    0xFF
 #define X_ISM_CELLS   3                     /* the top row's first three cells */
-static uint32_t labels_without_x(uint32_t list, uint32_t pic) {
-    static uint32_t copy, for_list;
-    if (copy && for_list == list) return copy;
+/* the cells of "X ism", "A ism" and "V ism": the first three of rows 0, 2 and 4, and row 3's first two
+   (the foot of A's) */
+static int ism_cell(int k) { int r = k / 5, col = k % 5; return (r == 0 || r == 2 || r == 4) ? col < 3 : r == 3 && col < 2; }
+static uint32_t labels_copy(uint32_t list, uint32_t pic, int all);
+static uint32_t labels_without_x(uint32_t list, uint32_t pic) { return labels_copy(list, pic, 0); }
+static uint32_t labels_copy(uint32_t list, uint32_t pic, int all) {
+    static uint32_t copies[2], for_list[2];
+    uint32_t copy = copies[all];
+    if (copy && for_list[all] == list) return copy;
     int cols = RB(pic + PIC_COLS), rows = RB(pic + 5);
     uint32_t n = 12u + 3u * (uint32_t)(cols * rows);
-    uint32_t m = copy ? copy : rt_alloc_ext(n + 64, 16, "wt boss labels");
+    uint32_t m = copy ? copy : rt_alloc_ext(n + 64, 16, all ? "wt sism labels" : "wt boss labels");
     if (!m) return 0;
     memcpy(HOST(m), HOST(pic), 12);
     uint32_t from = list + RW(pic), to = m + 12;
     for (int k = 0; k < cols * rows; k++) {
         if (RB(from) == CELL_EMPTY) { WB(to++, CELL_EMPTY); from++; continue; }
-        if (k < X_ISM_CELLS) WB(to++, CELL_EMPTY);
+        if (all ? ism_cell(k) : k < X_ISM_CELLS) WB(to++, CELL_EMPTY);
         else { WB(to, RB(from)); WB(to + 1, RB(from + 1)); WB(to + 2, RB(from + 2)); to += 3; }
         from += 3;
     }
     WW(m, m + 12 - list);                   /* its cells, from the list as the game counts them */
-    copy = m; for_list = list;
-    return copy;
+    copies[all] = m; for_list[all] = list;
+    return m;
 }
 int anthology_draw_picture(Cpu *c, uint32_t ds, int after);   /* anthology.c */
 /* 0x0880E150 (a0 draw state, a1 sprite, a2 picture, a3 its list): ours, then Anthology's */
 int ism_presentation_draw_picture(Cpu *c, uint32_t ds, int after) {
     uint32_t list = c->r[7], pic = c->r[6];
-    if (!after && list && list == RW(MENU_SPRITES + 4u * LABELS_SET) && pic == list + 12u * LABELS_PIC && boss_screen()) {
-        uint32_t copy = labels_without_x(list, pic);
+    if (!after && list && list == RW(MENU_SPRITES + 4u * LABELS_SET) && pic == list + 12u * LABELS_PIC && (boss_screen() || sism_screen())) {
+        uint32_t copy = boss_screen() ? labels_without_x(list, pic) : labels_copy(list, pic, 1);
         if (copy) c->r[6] = copy;
     }
     return FEATURE(ANTHOLOGY) ? anthology_draw_picture(c, ds, after) : 0;
@@ -285,7 +365,7 @@ int ism_presentation_wt_plate_cursor(Cpu *c, uint32_t obj, int after) {
 /* 0x0883CABC, SET UP's ISM cursor: a Final Bison stays on A-ISM (up / down do nothing) */
 int cheats_unlocks_wt_ism_lock(Cpu *c, uint32_t m, int after) {
     (void)c;
-    if (after || m != RECORD_SCREEN || !boss_record(screen_record())) return 0;
+    if (after || m != RECORD_SCREEN || !solo_record(screen_record())) return 0;
     WB(m + RS_ISM_ROW, ROW_A);
     uint32_t pads = RW(PADS + ((RB(GAME + G_SIDE) & 1) ? 12u : 56u)) & 0xFFFF;
     return (pads & (PAD_UP | PAD_DOWN)) && !(pads & PAD_CONFIRM);
@@ -306,14 +386,27 @@ int cheats_unlocks_wt_results_next(Cpu *c, uint32_t s, int after) {
 }
 
 /* 0x0883CE48 (record): the record screen's background by the record's ISM (SET UP / ENTRY VIEW, set up
-   and on SET UP's confirm): a Final Bison's in X-ISM's red, his record staying A-ISM; always, with or
-   without ISM PRESENTATION (Dan, 2026-12-08) */
+   and on SET UP's confirm): a Final Bison's in X-ISM's red, his record staying A-ISM, and an S-ISM D's in
+   a pink of its own (Dan, 2026-12-08: as X-ISM's red runs, the S wipe's pink, i_ism_display.c); always,
+   with or without ISM PRESENTATION */
 #define X_ISM_TOP     0xFF800000u           /* (0x0883CE48's colours for a record below zero) */
 #define X_ISM_BOTTOM  0xFF100000u
+#define PINK_TOP      0xFF8C2073u           /* (0xAARRGGBB as X-ISM's: the wipe's pink, PINK[9], to near black) */
+#define PINK_BOTTOM   0xFF180012u
+static void solo_colours(int kind, uint32_t *top, uint32_t *bottom) {
+    *top = kind == WT_SISM_D ? PINK_TOP : X_ISM_TOP; *bottom = kind == WT_SISM_D ? PINK_BOTTOM : X_ISM_BOTTOM;
+}
 int ism_presentation_wt_screen_colours(Cpu *c, uint32_t rec, int after) {
-    if (after || !boss_record(rec)) return 0;
-    uint32_t ra = c->r[31];
-    c->r[4] = X_ISM_TOP; c->r[5] = X_ISM_TOP; c->r[6] = X_ISM_BOTTOM; c->r[31] = 0x0883CE6Cu;
+    if (after) return 0;
+    if (sism_record(rec)) {                 /* an S-ISM character on its panel (new, its first fight to come;
+                                               or SET UP's confirm, below), the screen's ISM cursor with it */
+        wt_sism_record_panel(rec);
+        if (rec == screen_record()) WB(RECORD_SCREEN + RS_ISM_ROW, (uint32_t)((int8_t)RB(rec + REC_ISM) + 1));
+    }
+    if (!solo_record(rec)) return 0;
+    uint32_t ra = c->r[31], top, bottom;
+    solo_colours(wt_boss_record_kind(rec), &top, &bottom);
+    c->r[4] = top; c->r[5] = top; c->r[6] = bottom; c->r[31] = 0x0883CE6Cu;
     f_089E0B64(c);
     c->r[31] = ra;
     return 1;
@@ -325,11 +418,14 @@ int ism_presentation_wt_screen_colours(Cpu *c, uint32_t rec, int after) {
    always, as SET UP */
 #define EDIT_A_ISM_COLOURS 0x088D461Cu
 uint32_t saves_edit_record(void);           /* saves.c: the ENTRY slot EDIT MODE edits, or 0 */
-int ism_presentation_wt_edit_colours(Cpu *c, uint32_t top, int after) {
-    (void)top;
+int ism_presentation_wt_edit_colours(Cpu *c, uint32_t a0, int after) {
+    (void)a0;
     if (after || c->r[31] != EDIT_A_ISM_COLOURS) return 0;
-    if (wt_boss_playing_kind() != WT_FINAL_BISON) return 0;   /* (an ENTRY slot's, or a new character's) */
-    c->r[4] = X_ISM_TOP; c->r[5] = X_ISM_TOP; c->r[6] = X_ISM_BOTTOM;
+    int kind = wt_boss_playing_kind();      /* (an ENTRY slot's, or a new character's) */
+    if (!wt_boss_solo(kind)) return 0;
+    uint32_t top, bottom;
+    solo_colours(kind, &top, &bottom);
+    c->r[4] = top; c->r[5] = top; c->r[6] = bottom;
     return 0;
 }
 
@@ -378,5 +474,19 @@ int ism_presentation_vs_banner(Cpu *c, uint32_t o, int after) {
     }
     if (FEATURE(ANTHOLOGY)) anthology_vs_banner(c, o, 1);
     if (held) { held_n = held; rules_back(); held = 0; }
+    return 0;
+}
+
+/* 0x0883CD5C (screen, record), SET UP's ISM confirmed: an S-ISM character takes the panel's S-ISM
+   (wt_boss.c), and with the S-ISMs there the game's confirm goes by the ISM it plays (the cursor moved to
+   it meanwhile): the fighter's ISM and its X-ISM character by that; the record's panel and the cursor
+   come back as the screen's colours are set (0x0883CE48, above) */
+int ism_presentation_wt_sism_confirm(Cpu *c, uint32_t m, int after) {
+    uint32_t rec = c->r[5];
+    if (after || m != RECORD_SCREEN || !sism_record(rec) || solo_record(rec)) return 0;   /* (S-ISM D stays on A-ISM's) */
+    int panel = (int8_t)RB(m + RS_ISM_ROW) - 1;
+    if (panel < -1 || panel > 1) return 0;
+    wt_sism_panel_chosen(panel);
+    if (wt_sism_available()) WB(m + RS_ISM_ROW, (uint32_t)(wt_sism_base(wt_boss_record_kind(rec)) + 1));
     return 0;
 }

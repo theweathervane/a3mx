@@ -366,7 +366,7 @@ static const Row page_world_tour[] = {
     { "X-ISM EXP", &rt_cheat_wt[1], cheat_wt_names, { "WORLD TOUR X-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
     { "A-ISM EXP", &rt_cheat_wt[2], cheat_wt_names, { "WORLD TOUR A-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
     { "V-ISM EXP", &rt_cheat_wt[3], cheat_wt_names, { "WORLD TOUR V-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
-    { "BOSS EXP", &rt_cheat_wt[4], cheat_wt_names, { "WORLD TOUR FINAL BISON EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
+    { "BOSS EXP", &rt_cheat_wt[4], cheat_wt_names, { "FINAL BISON AND S-ISM D EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
     { "FINAL M.BISON", &rt_wt_final_bison, v_off_on, { "SELECT ON M.BISON WHEN MAKING", "A CHARACTER - BOSS FINAL BISON." }, 0 },
     R_DEFAULT_ROW("ALL NORMAL, FINAL M.BISON OFF."), R_EXIT_ROW,
 };
@@ -375,7 +375,7 @@ static const Row page_edit_mode[] = {
     { "X-ISM EXP", &rt_cheat_edit[1], cheat_wt_names, { "EDIT MODE X-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
     { "A-ISM EXP", &rt_cheat_edit[2], cheat_wt_names, { "EDIT MODE A-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
     { "V-ISM EXP", &rt_cheat_edit[3], cheat_wt_names, { "EDIT MODE V-ISM EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
-    { "BOSS EXP", &rt_cheat_edit[4], cheat_wt_names, { "EDIT MODE FINAL BISON EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
+    { "BOSS EXP", &rt_cheat_edit[4], cheat_wt_names, { "FINAL BISON AND S-ISM D EXP.", "MAX - FULL AND LV 32 - MASTER." }, 0 },
     { "FINAL M.BISON", &rt_edit_final_bison, v_off_on, { "SELECT ON M.BISON WHEN MAKING", "A CHARACTER - BOSS FINAL BISON." }, 0 },
     R_DEFAULT_ROW("ALL NORMAL, FINAL M.BISON OFF."), R_EXIT_ROW,
 };

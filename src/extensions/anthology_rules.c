@@ -108,9 +108,10 @@ int anthology_round_behaviour(Cpu *c, uint32_t g, int after) {
 /* The wrapper of 0x08831558 (fight.c), on with any feature: World Tour's Final Bison (wt_boss.c, with
    Cheats and Unlocks), then the S-ISMs' rules (with the Anthology). */
 void wt_boss_round(uint32_t fighter);       /* wt_boss.c */
+void wt_boss_round_start(uint32_t fighter); /* wt_boss.c: a World Tour S-ISM character's ISM for the round */
 int round_rules_behaviour(Cpu *c, uint32_t g, int after) {
     static uint32_t fighter;                /* (the third argument, kept from the call for after it) */
-    if (!after) fighter = c->r[6];
+    if (!after) { fighter = c->r[6]; wt_boss_round_start(fighter); }
     else if (FEATURE(CHEATS_UNLOCKS)) wt_boss_round(fighter);
     return FEATURE(ANTHOLOGY) ? anthology_round_behaviour(c, g, after) : 0;
 }

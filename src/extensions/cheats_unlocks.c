@@ -234,9 +234,10 @@ static void fighter(uint32_t f, int k) {
 /* ---------------------------------------------------------------- World Tour and EDIT MODE */
 /* BOSS EXP MAX (Dan, 2026-12-08): a Final Bison (wt_boss.c's kind 1) levels on one counter, A-ISM's
    (+0x10), against his own table (wt_boss.c: 1.05 x A-ISM's); MAX fills it to his MASTER (3,675,000)
-   and puts its level, and so his level, at 32 (MASTER). Only for him. */
+   and puts its level, and so his level, at 32 (MASTER). Only for him, and an S-ISM D (BOSS's rules too). */
 int wt_boss_record_kind(uint32_t rec);      /* wt_boss.c */
 int wt_boss_playing_kind(void);             /* wt_boss.c: World Tour's character, or EDIT MODE's */
+int wt_boss_solo(int kind);                 /* wt_boss.c: Final Bison or S-ISM D (BOSS's rules) */
 uint32_t saves_edit_record(void);           /* saves.c: the ENTRY slot EDIT MODE edits, or 0 */
 uint32_t wt_boss_exp_needed(int level);     /* wt_boss.c: his EXP to pass a level */
 #define BOSS_ROW      4
@@ -314,7 +315,7 @@ void cheats_unlocks_frame(int ready) {
         }
     for (uint32_t n = 0; n < 2; n++) {
         uint32_t e = ENTRIES + ENTRY_SIZE * n;
-        if (mode == MODE_WORLD_TOUR && RB(e) == 1) entry_max(e, rt_cheat_wt, 1, wt_boss_record_kind(e) == 1);
-        if (mode == MODE_EDIT) entry_max(e, rt_cheat_edit, 0, wt_boss_playing_kind() == 1);
+        if (mode == MODE_WORLD_TOUR && RB(e) == 1) entry_max(e, rt_cheat_wt, 1, wt_boss_solo(wt_boss_record_kind(e)));
+        if (mode == MODE_EDIT) entry_max(e, rt_cheat_edit, 0, wt_boss_solo(wt_boss_playing_kind()));
     }
 }

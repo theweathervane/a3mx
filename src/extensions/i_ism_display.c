@@ -122,8 +122,9 @@ static const uint8_t PINK[16][3] = {
     { 0x73, 0x18, 0x5E }, { 0x8C, 0x20, 0x73 }, { 0xA5, 0x29, 0x88 }, { 0xBD, 0x31, 0x9C },
     { 0xCE, 0x3A, 0xA8 }, { 0xD6, 0x40, 0xB0 }, { 0xDE, 0x44, 0xB4 }, { 0xE0, 0x48, 0xB8 },
 };
-static int wipe_sism(void) {    /* the S-ISM transition's switch: S-ISM PRESENTATION, ANTHOLOGY on (and its files), an S-ISM chosen */
-    if (!rt_sism_presentation || !FEATURE(ANTHOLOGY) || (int8_t)RB(GAME_MODE) == MODE_WORLD_TOUR || !anthology_select_available()) return S_NONE;
+static int wipe_sism(void) {    /* the S-ISM transition's switch: S-ISM PRESENTATION, ANTHOLOGY on (and its files), an S-ISM chosen
+                                   (in World Tour an S-ISM character's own: anthology_fighter_choice asks wt_boss.c; Dan, 2026-12-08) */
+    if (!rt_sism_presentation || !FEATURE(ANTHOLOGY) || !anthology_select_available()) return S_NONE;
     int s = anthology_fighter_choice(wipe_fighter()).sism;
     return s >= S_GREEN && s <= S_RED ? s : S_NONE;
 }

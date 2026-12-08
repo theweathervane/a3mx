@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.310.0
+### For players
+- **S-ISM characters in World Tour and EDIT MODE** (EX. ANTHOLOGY > S-ISM SELECT), as in Hyper's own World Tour. The select box's ISM row goes on past X, A and V to S-ISM A, S-ISM C, S-ISM B and S-ISM D; EDIT MODE can make every one of them. An S-ISM character levels on an ISM panel: S-ISM A on X-ISM's, C on A-ISM's, B on V-ISM's, and moving it to another panel on SET UP changes its S-ISM.
+- **S-ISM D follows the BOSS rules:** one S-D plate, its own EXP table (1.05 x A-ISM's, as Final Bison), the ISM cursor locked, and a new pink background on SET UP, ENTRY VIEW and EDIT MODE. BOSS EXP (EX. WORLD TOUR / EX. EDIT MODE) now fills S-ISM D's EXP too. It never has a super bar, also when a saved S-ISM D is played in the other modes.
+- What shows: the results texts use the S-ISM's name (S-ISM A EXP, S-ISM D LEVEL UP!, ...), the map and results headers read S-A / S-B / S-C / S-D in the S-ISM's colour, the VS screen shows I-ISM as for any World Tour character, and with S-ISM PRESENTATION on the wipe into the fight is the S-ISM's. In World Tour S-ISM A, B and C have the game's I-ISM gauge.
+- A new icon beside the World Tour / EDIT MODE icon on the save, ENTRY and EDIT MODE cards: the swipe's S, gold for S-ISM A, B and C, pink for S-ISM D. Both icons now come up together on a first save.
+- An S-ISM or Final Bison ENTRY has no style to choose in the other modes: MODE SELECT (ARCADE's select) and the MODE row (SURVIVAL's and TRAINING's) are skipped, NORMAL, as the game does for its own Final Bison.
+- The select box's ISM row highlight under a longer value (S-ISM A ... D, MANUAL / AUTO) now pulses with the game's own, as one bar.
+
+### Technical
+- wt_boss.c: kinds 2 - 5 (S-ISM C, B, A, D) per World Tour slot in a3mx.dat; the record's panel and the ISM played set each round (0x08831558's start); S-ISM D with Final Bison's EXP table and BOSS EXP; the kind of a fighter's ENTRY kept from the select (wt_boss_entry_chosen) for S-ISM D's rules outside World Tour; a copy of the character being played takes its kind at once (the save screen's row).
+- wt_boss_view.c: S-ISM plates, headers and results texts; the pink background (0x0883CE48 / 0x089E0B64 colours); SET UP's ISM confirm (0x0883CD5C) switching the S-ISM. anthology_select.c: the S-ISM rows in the World Tour / EDIT MODE box, the game's I-ISM label kept on the World Tour VS screen, World Tour's I-ISM gauge for S-ISM A / B / C, the entries' MODE skip (0x08894990, 0x088A34A8), the ISM row highlight from the game's panel object (kind 0xA). chartags.c: tag_sism.png and tag_sism_d.png. i_ism_display.c: the S-ISM wipe in World Tour.
+- docs/ISMS.md: a page on every ISM, what is only how the HUD looks (I-ISM), what a World Tour / EDIT record adds (STATUS EDIT rates, the GAUGE stat's per-ISM bonus, ISM PLUS flags), the S-ISMs and S-ISM characters.
+
 ## 0.309.2
 ### For players
 - **S-ISM C (green) has A-ISM's three gauge levels too,** as S-ISM A since 0.309.1: every super combo at level 1, 2 or 3 (a third, two thirds or the full gauge), and the Alpha counter at A-ISM's price. Since 0.240.0 it had one bar: a super or an Alpha counter only once full, and either emptied it. Its gauge stays Hyper's one continuous green bar with no marks between the levels. S-ISM B keeps its one bar; the other ISMs and the original modes are unchanged.

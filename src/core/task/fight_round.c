@@ -8415,7 +8415,7 @@ SFA_FUNC(0883A9FC, wait_side_b448) {
 /* (a, b): b's +2 from a's +24 less 1, copied to the side's (by 0x08E75945 bit 0) +386; then the
  * side's +338 stepped round (negative: 4 -> 0x12, 6 -> 0x14, 0x13 -> 0x11; else 0x12 -> 4, 0x14 ->
  * 6) into its +448/+338 and b's +1; then 0x0883CE48 (b). */
-SFA_FUNC(0883CD5C, side_cycle_ce48) {
+SFA_FUNC_WRAPPED(0883CD5C, side_cycle_ce48, ism_presentation_wt_sism_confirm) {   /* (extensions/wt_boss_view.c: a World Tour S-ISM character) */
     ARG(2) = 0x08E75910u;
     ARG(2) = (uint32_t)S8(ARG(2) + 53);
     ARG(2) &= 1;

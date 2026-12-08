@@ -57,6 +57,8 @@ void f_08895564(Cpu *c);   /* cursor.c: an ISM decided for the player (fighter, 
 void f_088A4F1C(Cpu *c);   /* cursor.c: the styles the mode offers (fighter): a bit per style */
 void f_0887C4CC(Cpu *c);   /* sound effect (0, id, volume) */
 int anthology_hawk_available(void);
+int wt_boss_sism(uint32_t fighter);         /* wt_boss.c: World Tour's S-ISM character's */
+int wt_boss_fighter_sism_d(uint32_t fighter);   /* wt_boss.c: a saved S-ISM D played outside World Tour */
 
 int rt_alpha_select = 0, rt_sism_select = 0;   /* EX. SETTING > EX. ANTHOLOGY (settings.c keeps them; off by default: experimental) */
 int rt_alpha_presentation = 1;                 /* EX. ANTHOLOGY > ALPHA PRESENTATION: the ALPHA versions' finish colours (anthology_rules.c) */
@@ -186,6 +188,7 @@ static void queue_text(Cpu *c, const char *s, int font, int x, int y, int colour
 }
 #define TC_GREEN 4                              /* the game's text colours: white to green */
 #define TC_BLUE  6                              /* the V-ISM's blue (X-ISM's red is 1, pink 7) */
+#define TC_RED   1                              /* X-ISM's red (BOSS, S-ISM A) */
 #define OPT_FONT 1                              /* the game's 8 x 16 font, as Hyper's version lists */
 #define OPT_Y    68                             /* the five rows' first (text units) */
 #define OPT_DY   21
@@ -222,8 +225,18 @@ static void draw_list(Cpu *c, int cx, const char *const *items, const int *colou
 }
 
 /* 0x08894990, the character shown a moment: once done (state 1 next), ALPHA SELECT if it's offered */
+int wt_boss_entry_fixed_style(uint32_t fighter);   /* wt_boss.c */
+void wt_boss_entry_chosen(int side, int entry);   /* wt_boss.c: which ENTRY (1 - 6, 0 none) a side plays */
 int anthology_select_character_wait(Cpu *c, uint32_t me, int after) {
     (void)c;
+    if (after && RB(me + F_STATE) == 1) wt_boss_entry_chosen((int8_t)RB(me + F_SLOT), (int8_t)RB(me + F_ENTRY_BOX));
+    if (after && RB(me + F_STATE) == 1 && !(RH(me + F_DONE) & DONE_STYLE) && wt_boss_entry_fixed_style(me)) {
+        /* an S-ISM or Final Bison ENTRY: no MODE SELECT, NORMAL (wt_boss.c), as the game skips it for Final Bison */
+        WB(me + F_STYLE, 0);
+        WH(me + F_DONE, RH(me + F_DONE) | DONE_STYLE);
+        WB(me + F_DONE_AT_RESET, RB(me + F_DONE_AT_RESET) | DONE_STYLE);
+        rt_log("anthology: player %d's entry is an S-ISM or BOSS character: no MODE SELECT", slot_of(me) + 1);
+    }
     if (!after || !screen_ok()) return 0;
     Player *p = &pl[slot_of(me)];
     if (p->phase != P_NONE || RB(me + F_STATE) != 1) return 0;
@@ -392,8 +405,9 @@ typedef struct {
     uint32_t picked;                           /* the frame its character was picked (the latest select wins) */
 } Boxed;
 static Boxed bx[4];
+static int wt_row[4];                       /* World Tour's ISM row with the S-ISMs (below) */
 /* the Survival / Training boxes' highlights of ours: TYPE's while it is chosen, the ISM row's longer end */
-static struct { int on; float x, y, w, h; } bar[4][3];
+static struct { int on; float x, y, w, h; uint32_t colour; } bar[4][3];
 static int bmode_ok(void) {
     int8_t mode = (int8_t)RB(GAME + G_MODE);
     if (!anthology_select_available() || RB(GAME + G_NET) != 0) return 0;
@@ -421,7 +435,7 @@ static const char *const sism_text[4] = { "S-ISM C", "S-ISM B", "S-ISM D", "S-IS
 /* 0x088A2870: a fighter's character row again: nothing of ours chosen */
 int anthology_bselect_character(Cpu *c, uint32_t me, int after) {
     (void)c; Boxed *b = box_of(me);
-    if (!after && b) { memset(b, 0, sizeof *b); b->picked = frame_now(); }
+    if (!after && b) { memset(b, 0, sizeof *b); b->picked = frame_now(); wt_row[b - bx] = -1; }
     return 0;
 }
 /* the style row's own skip (0x088A34A8): its pad drives it, it is its turn */
@@ -431,6 +445,11 @@ static int style_row_runs(uint32_t me) {
 }
 /* 0x088A34A8, state 2's entry: TYPE first (when the character has more than ALPHA3) */
 int anthology_bselect_style_enter(Cpu *c, uint32_t me, int after) {
+    if (!after) wt_boss_entry_chosen((int8_t)RB(me + F_SLOT), (int8_t)RB(me + F_ENTRY_BOX));
+    if (!after && !(RH(me + F_DONE) & 2) && wt_boss_entry_fixed_style(me)) {   /* an S-ISM or Final Bison ENTRY: MODE skipped, NORMAL */
+        WB(me + F_STYLE, 0); WH(me + F_DONE, RH(me + F_DONE) | 2);
+        rt_log("anthology: fighter %d's entry is an S-ISM or BOSS character: no MODE", (int)((me - FIGHTER(0)) / 0x498u) + 1);
+    }
     Boxed *b = box_of(me);
     if (after || !b || !bmode_ok() || !rt_alpha_select || b->phase == P_DONE) return 0;
     int ch = (int8_t)RB(me + F_CHARACTER);
@@ -495,9 +514,50 @@ int anthology_bselect_ism_enter(Cpu *c, uint32_t me, int after) {
     WH(me + F_DONE, RH(me + F_DONE) | 4);                  /* the game goes straight to the wait */
     return 0;
 }
+/* ---- World Tour's and EDIT MODE's new character: with S-ISM SELECT its ISM row goes round X-ISM, A-ISM,
+   V-ISM, S-ISM A, S-ISM C, S-ISM B and S-ISM D (Dan, 2026-12-08: A, C and B each on the panel X, A or V;
+   D on A-ISM's alone, as BOSS; wt_boss.c). While an S-ISM is
+   on the row the fighter's ISM is the one it plays (sism_ism: A and C A-ISM, B and D X-ISM), so the game's own
+   choice (0x088A3AA0) and X-ISM character (0x088A4C68) go by it. ---- */
+enum { WT_ROWS = 7, WT_ROW_SISM = 3 };      /* rows 0 - 2 the ISMs (-1, 0, 1), 3 - 6 S-ISM A, C, B, D */
+#define TC_PINK 7                               /* S-ISM D's */
+static const int wt_row_kind[WT_ROWS] = { 0, 0, 0, 4, 2, 3, 5 };   /* wt_boss.c's WT_SISM_A, WT_SISM_C, WT_SISM_B, WT_SISM_D */
+static const int wt_row_sism[WT_ROWS] = { 0, 0, 0, 4, 1, 2, 3 };   /* this file's numbering: red A, green C, blue B, pink D */
+static const char *const wt_row_text[WT_ROWS] = { NULL, NULL, NULL, "S-ISM A", "S-ISM C", "S-ISM B", "S-ISM D" };
+static const int wt_row_colour[WT_ROWS] = { 0, 0, 0, TC_RED, TC_GREEN, TC_BLUE, TC_PINK };
+static int wt_row[4] = { -1, -1, -1, -1 };  /* each fighter's row, -1 not on it yet */
+void wt_sism_chosen(int kind);              /* wt_boss.c */
+int wt_sism_available(void);                /* wt_boss.c */
+static int wt_box(uint32_t me) {
+    int8_t mode = (int8_t)RB(GAME + G_MODE);   /* World Tour, EDIT MODE */
+    return (mode == 3 || mode == 14) && wt_sism_available() && box_of(me) && (int8_t)RB(me + F_FINAL_BISON) == 0
+        && (int8_t)RB(me + F_ENTRY_BOX_B) == 0;
+}
+static int wt_choose(Cpu *c, uint32_t me) {
+    int fi = (int)(box_of(me) - bx);
+    if (wt_row[fi] < 0) { int ism = (int8_t)RB(me + F_ISM); wt_row[fi] = ism >= -1 && ism <= 1 ? ism + 1 : 1; }
+    uint32_t p = call3(c, f_088A507C, me, 0, 0) & 0xFFFF;
+    if (p & BUTTONS_CHOOSE) {               /* the game's own choice, with the ISM the row plays */
+        wt_sism_chosen(wt_row_kind[wt_row[fi]]);
+        return 0;
+    }
+    int step = (p & DIR_DOWN) ? 1 : (p & DIR_UP) ? -1 : 0;
+    if (step) { wt_row[fi] = (wt_row[fi] + step + WT_ROWS) % WT_ROWS; sound(c, SND_MOVE); }
+    int r = wt_row[fi];
+    WB(me + F_ISM, (uint32_t)(r < WT_ROW_SISM ? r - 1 : sism_ism[wt_row_sism[r] - 1]));
+    return 1;
+}
+/* the box's ISM row while an S-ISM is on it: its name and colour (ism_presentation_bselect_box) */
+static int wt_box_sism(uint32_t me) {
+    if (!wt_box(me)) return -1;
+    int r = wt_row[box_of(me) - bx];
+    return r >= WT_ROW_SISM ? r : -1;
+}
+
 /* 0x088A3914, the ISM's choice: MANUAL / AUTO for the older versions */
 int anthology_bselect_ism_choose(Cpu *c, uint32_t me, int after) {
     Boxed *b = box_of(me);
+    if (!after && b && wt_box(me)) return wt_choose(c, me);
     if (after || !b || !bmode_ok() || b->version == V_ALPHA3) return 0;
     uint32_t p = call3(c, f_088A507C, me, 0, 0) & 0xFFFF;
     if (p & (DIR_DOWN | DIR_UP)) { b->guard ^= 1; sound(c, SND_MOVE); }
@@ -512,6 +572,18 @@ int anthology_bselect_ism_choose(Cpu *c, uint32_t me, int after) {
     return 1;
 }
 static void box_text(Cpu *c, uint32_t s, int x, int y, int colour);
+/* the game's own highlight under the ISM row: a panel (an object of kind 0xA, type 1 or 2 for the box's
+   side, battle_display.c's panel_run) whose blue fades between 0x40 and 0xF0 and back, drawn at its
+   alpha (+136); ours, its extension past the game's, takes the same colour and alpha (Dan, 2026-12-08:
+   the two halves didn't match). 0 when no panel (the fixed colour then) */
+#define OBJECTS_TOP 0x092E3D74u                  /* object_make_list_3's pool, 0x20 of 0x94 downwards */
+static uint32_t ism_bar_colour(uint32_t me) {
+    for (uint32_t o = OBJECTS_TOP, n = 0; n < 0x20; n++, o -= 0x94u) {
+        if (!RB(o + 90) || RB(o + 91) != 0xA || RW(o + 124) != me || (RB(o + 92) != 1 && RB(o + 92) != 2)) continue;
+        return RB(o + 136) << 24 | RB(o + 36) << 16 | RB(o + 42) << 8 | RB(o + 48);   /* its alpha and first corner's colour */
+    }
+    return 0;
+}
 #define BOX_ADV 12                               /* the box font's letters, text units apart */
 /* 0x088A60F8, a fighter's box drawn: MANUAL / AUTO in the ISM row (the Anthology's); an entry's ISM as
    I-ISM in yellow (Extra ISM Presentation, the I-ISM's: with or without the Anthology, the maintainer
@@ -520,7 +592,6 @@ static void box_text(Cpu *c, uint32_t s, int x, int y, int colour);
    ("ism_presentation_"): each part checks its own switch, and with neither it does nothing. */
 #define BOX_COLOURS 0x08A2BA78u
 #define TC_YELLOW   3                           /* the text colour nearest I-ISM's yellow */
-#define TC_RED      1                           /* X-ISM's red (BOSS) */
 #define CH_EX_BALROG 0x15                       /* the first Balrog, as SELECT makes the second (battle_select.c) */
 #define VLABEL_X0   64                          /* the versions' label over the gauge (text units) */
 #define VLABEL_X1   232
@@ -547,6 +618,22 @@ int ism_presentation_bselect_box(Cpu *c, uint32_t me, int after) {
         uint32_t slot = BOX_HEADINGS + 8 + 4u * (uint32_t)(bism + 1), s = gtext("BOSS");
         kept_colour_at = BOX_COLOURS + (uint32_t)(bism + 1); kept_colour = (uint8_t)RB(kept_colour_at); WB(kept_colour_at, TC_RED);
         if (s) { kept_ism_slot = slot; kept_ism_name = RW(slot); WW(slot, s); }
+        return 0;
+    }
+    int wr = FEATURE(ANTHOLOGY) ? wt_box_sism(me) : -1;
+    if (wr >= 0) {                              /* World Tour's S-ISM rows (above) */
+        int bism = (int8_t)RB(me + F_ISM);
+        if (bism < -1 || bism > 1) return 0;
+        uint32_t slot = BOX_HEADINGS + 8 + 4u * (uint32_t)(bism + 1), s = gtext(wt_row_text[wr]);
+        kept_colour_at = BOX_COLOURS + (uint32_t)(bism + 1); kept_colour = (uint8_t)RB(kept_colour_at); WB(kept_colour_at, (uint32_t)wt_row_colour[wr]);
+        if (s) { kept_ism_slot = slot; kept_ism_name = RW(slot); WW(slot, s); }
+        if (!(RH(me + F_DONE) & 4)) {           /* being chosen: the highlight on past the game's, under "S-ISM A" */
+            int fi = (int)(box_of(me) - bx), side = (int)(call3(c, f_088A4EB4_ptr, me, 0, 0) & 0xFF);
+            uint32_t row = BOX_PLACES + (uint32_t)side * 36u + 4u;
+            int ix = (int16_t)RH(row + 4), iy = (int16_t)RH(row + 6);
+            bar[fi][2].on = 1; bar[fi][2].x = (float)(ix + 50); bar[fi][2].y = (float)(iy + 2);
+            bar[fi][2].w = (float)(7 * BOX_ADV - 50 + 2); bar[fi][2].h = 10.0f; bar[fi][2].colour = ism_bar_colour(me);
+        }
         return 0;
     }
     int iism = FEATURE(I_ISM_DISPLAY) && (int8_t)RB(me + F_ENTRY_BOX_B) != 0;
@@ -581,6 +668,7 @@ int ism_presentation_bselect_box(Cpu *c, uint32_t me, int after) {
         int fi = (int)(b - bx);
         bar[fi][1].on = 1; bar[fi][1].x = (float)(vx - 2); bar[fi][1].y = (float)(iy + 2); bar[fi][1].w = (float)(ix - vx + 2); bar[fi][1].h = 10.0f;
         bar[fi][2].on = 1; bar[fi][2].x = (float)(ix + 50); bar[fi][2].y = (float)(iy + 2); bar[fi][2].w = (float)(vx + 6 * BOX_ADV - ix - 50 + 2); bar[fi][2].h = 10.0f;
+        bar[fi][1].colour = bar[fi][2].colour = ism_bar_colour(me);
     }
     return 0;
 }
@@ -612,7 +700,7 @@ int anthology_bselect_style_line(Cpu *c, uint32_t me, int after) {
         int fi = (int)(b - bx);
         if (b->phase == P_VERSION) {
             bar[fi][0].on = 1; bar[fi][0].x = (float)(x2 - 2); bar[fi][0].y = (float)(y2 - 24 + 2);
-            bar[fi][0].w = (float)(BOX_ADV * (int)strlen(v) - 2); bar[fi][0].h = 10.0f;
+            bar[fi][0].w = (float)(BOX_ADV * (int)strlen(v) - 2); bar[fi][0].h = 10.0f; bar[fi][0].colour = 0;
         }
     }
     if (!shown || (call3(c, f_088A4F1C, me, 0, 0) & 0xFF) == 1) return 1;   /* the game's own reasons for no MODE line */
@@ -692,7 +780,7 @@ void anthology_select_draw(Cpu *c) {
     c->r[4] = list; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
     sx = ffrom(RW(0x08E759E8)); sy = ffrom(RW(0x08E759EC)); ox = ffrom(RW(0x08E75A04)); oy = ffrom(RW(0x08E75A0C));
     for (int f = 0; f < 4; f++) for (int k = 0; k < 3; k++) if (bar[f][k].on) {
-        quad_c(c, BLOCK_U + 2, BLOCK_V + 2, 4, 4, bar[f][k].x, bar[f][k].y, bar[f][k].w, bar[f][k].h, 0, BAR_COLOUR, BAR_LAYER);
+        quad_c(c, BLOCK_U + 2, BLOCK_V + 2, 4, 4, bar[f][k].x, bar[f][k].y, bar[f][k].w, bar[f][k].h, 0, bar[f][k].colour ? bar[f][k].colour : BAR_COLOUR, BAR_LAYER);
         bar[f][k].on = 0;                       /* asked for again each frame */
     }
     c->r[4] = TEXT_TEXTURES; c->r[31] = 0x0880B0E8; f_089E0CF4(c);
@@ -1336,6 +1424,7 @@ static void palette_label(uint32_t pal, int lc) {
 static int label_for(uint32_t fighter, int *lc) {
     if (fighter < FIGHTER(0) || (fighter - FIGHTER(0)) % 0x498u || (fighter - FIGHTER(0)) / 0x498u > 3) return -1;
     if ((int8_t)RB(GAME + G_MODE) == 16) return -1;     /* Free Battle and the PREVIEW fights: nobody chose (anthology_fighter_choice) */
+    if ((int8_t)RB(GAME + G_MODE) == 3) return -1;      /* World Tour: the game's own I-ISM, S-ISM characters too (the maintainer, 2026-12-08) */
     int version = V_ALPHA3, sism = 0;
     Boxed *b = &bx[(fighter - FIGHTER(0)) / 0x498u];
     int slot = (int8_t)RB(fighter + F_SLOT);
@@ -1394,12 +1483,14 @@ typedef struct { int version, sism, guard; } AnthologyChoice;     /* sism 0 none
 AnthologyChoice anthology_fighter_choice(uint32_t me) {
     AnthologyChoice r = { V_ALPHA3, 0, 0 };
     int8_t mode = (int8_t)RB(GAME + G_MODE);
+    if (mode != 3 && wt_boss_fighter_sism_d(me)) { r.sism = 3; return r; }   /* a saved S-ISM D: no bar anywhere (wt_boss.c) */
     if (mode == 2 || mode == 7) {
         Boxed *b = box_of(me);
         if (b && b->phase == P_DONE) { r.version = b->version; r.sism = b->sism; r.guard = b->guard; }
         return r;
     }
     if (mode == 16) return r;   /* Free Battle (and the PREVIEW fights, which are Free Battle) offers no TYPE: not the last select's choice */
+    if (mode == 3) { r.sism = wt_boss_sism(me); return r; }   /* World Tour: the character's own S-ISM (wt_boss.c) */
     if (me != FIGHTER(0) && me != FIGHTER(1)) return r;
     if (!((int8_t)RB(GAME + G_PRESENT) & (1 << slot_of(me)))) return r;   /* the computer's now (a versus match's loser): its own */
     const Player *p = &pl[slot_of(me)];
@@ -1421,6 +1512,12 @@ AnthologyChoice anthology_fighter_choice(uint32_t me) {
    game; with Extra ISM Presentation the S-ISM D text's purple-pink). The S-ISMs' gauge itself is drawn
    by anthology_hud_bottom, so the kind is only these colours to the HUD. */
 #define S_PINK_D 3
+/* the S-ISM a side's HUD shows: in World Tour S-ISM A, B and C keep the game's own gauge, the I-ISM one
+   every World Tour character has (Dan, 2026-12-08); S-ISM D never has a gauge (gauge_draw: none) */
+static int hud_sism(uint32_t f) {
+    int s = anthology_fighter_choice(f).sism;
+    return s && s != S_PINK_D && (int8_t)RB(GAME + G_MODE) == 3 ? 0 : s;
+}
 static const int8_t SWOOSH_KIND[5] = { 0, 1, 2, 0, 0 };
 void f_0880AEA8(Cpu *c);   /* (a0, colours, a2, palette, count): a palette loaded */
 #define HUD_PALS     list_palettes_at(0)
@@ -1489,7 +1586,7 @@ int anthology_hud_gauges(Cpu *c, uint32_t o, int after) {
     for (uint32_t k = 0; k < 2; k++) {
         uint32_t part = o + 12 + 20 * k, f = RW(part);
         if (f != FIGHTER(0) && f != FIGHTER(1) && f != FIGHTER(2) && f != FIGHTER(3)) return 0;   /* not the gauges */
-        int s = anthology_fighter_choice(f).sism;
+        int s = hud_sism(f);
         if (!after && swoosh_pinked[k] && !(s == S_PINK_D && rt_sism_presentation)) {
             swoosh_palette(c, (int8_t)RB(part + 4), k);
             swoosh_pinked[k] = 0;
@@ -1929,7 +2026,7 @@ int anthology_hud_bottom(Cpu *c, uint32_t o, int after) {
     super_seen();
     version_labels(c, o);
     AnthologyChoice c0 = anthology_fighter_choice(RW(o + 12)), c1 = anthology_fighter_choice(RW(o + 32));
-    int s0 = c0.sism, s1 = c1.sism;
+    int s0 = hud_sism(RW(o + 12)), s1 = hud_sism(RW(o + 32));
     int a0 = !s0 && c0.version == V_ALPHA, a1 = !s1 && c1.version == V_ALPHA;   /* Hyper's gauges: 1 ALPHA's, 2 ALPHA2's */
     if ((a0 || a1) && !alpha_load()) a0 = a1 = 0;
     if (!s0 && is_alpha2(c0.version) && alpha2_load()) a0 = 2;
