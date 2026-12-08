@@ -1510,8 +1510,8 @@ int anthology_hud_gauges(Cpu *c, uint32_t o, int after) {
 /* ---------------------------------------------------------------- Hyper's S-ISM gauge
  * The maintainer (2026-11-26): an S-ISM's gauge looks as Hyper's: the Shadaloo emblem on a swoosh and
  * one long bar in the S-ISM's colour (S-ISM A red, B blue, C green), CHARGE OK and SUPER over it when
- * full; S-ISM D has none. The bar has no marks between levels: S-ISM A holds A-ISM's three (48 each) in
- * it, read by eye from the fill (the maintainer, 2026-12-08), B and C one. Its pictures come from the user's Anthology disc (tools/anthology_hud.py:
+ * full; S-ISM D has none. The bar has no marks between levels: S-ISM A and C hold A-ISM's three (48 each)
+ * in it, read by eye from the fill (the maintainer, 2026-12-08), B one. Its pictures come from the user's Anthology disc (tools/anthology_hud.py:
  * assets/us/anthology/hud/sism_gauge.png, 512 x 512: a band of 168 rows for each of red, green, blue,
  * in layers of 24: the gauge empty, the bar's fill, then CHARGE OK and SUPER in the five colours Hyper
  * pulses through when it is full, and at x 256 the bar in those five; the gauge's top left at row 4 of

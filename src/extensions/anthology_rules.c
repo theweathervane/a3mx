@@ -30,13 +30,12 @@
  *   input each frame). In the air the same chains (a jump attack runs in the fall's step, 0x0885AF00,
  *   wrapped), through the character's jump attack (0x08861F68). The Alpha counter is A-ISM's input only,
  *   and only with the bar full (0x0886A264).
- * - S-ISM B and C have one bar (the maintainer's description of Hyper, 2026-12-01): a super only with it
- *   full (0x0886C6EC), and whatever spends from it (a super, C's Alpha counter) empties it (meter_gain).
- *   B's super cancel also from a normal (part 5).
- * - S-ISM A plays as A-ISM (the maintainer, 2026-12-08): every super, the three levels of 48 the game's
- *   own A-ISM code gives (its ISM is A; the boss mode, +371 2, changes none of that), and the Alpha counter
- *   at 48 as A-ISM's. Only its gauge differs: Hyper's one continuous bar, the levels not marked on it
- *   (anthology_select.c's gauge_draw), so the stock is read by eye.
+ * - S-ISM B has one bar (the maintainer's description of Hyper, 2026-12-01): a super only with it full
+ *   (0x0886C6EC), and a super empties it (meter_gain). B's super cancel also from a normal (part 5).
+ * - S-ISM A and C play as A-ISM's gauge (the maintainer, 2026-12-08): every super, the three levels of 48
+ *   the game's own A-ISM code gives (their ISM is A; A's boss mode, +371 2, changes none of that), and the
+ *   Alpha counter at A-ISM's price. Only their gauge differs: Hyper's one continuous bar, the levels not
+ *   marked on it (anthology_select.c's gauge_draw), so the stock is read by eye.
  */
 #include "rt.h"
 #include "ext_features.h"
@@ -120,11 +119,11 @@ int round_rules_behaviour(Cpu *c, uint32_t g, int after) {
    level only, as in Hyper (its save states: the gauge stops at 48, with MAX): afterwards its meter is
    kept to 48. */
 #define AUTO_GAUGE_TOP 48
-static int one_bar(uint32_t f) { int s = sism_of(f); return s == SISM_B || s == SISM_C; }   /* (S-ISM A: A-ISM's levels) */
+static int one_bar(uint32_t f) { return sism_of(f) == SISM_B; }   /* (S-ISM A and C: A-ISM's levels) */
 int anthology_meter_gain(Cpu *c, uint32_t f, int after) {
     static int32_t amount;
     if (!after) { amount = (int32_t)c->r[5]; if (no_meter(f)) WH(f + 366, 0); return no_meter(f); }
-    /* S-ISM B, C: one bar; whatever spends from it (a super, C's Alpha counter) empties it (the
+    /* S-ISM B: one bar; whatever spends from it (a super) empties it (the
        maintainer, 2026-12-01) */
     if (amount < 0 && one_bar(f)) WH(f + 366, 0);
     AnthologyChoice ch = choice_of(f);
@@ -132,11 +131,11 @@ int anthology_meter_gain(Cpu *c, uint32_t f, int after) {
     return 0;
 }
 
-/* 0x0886C6EC (fighter): enough gauge for a super? Not for S-ISM D or a Classical version; S-ISM B, C only when full;
-   S-ISM A as A-ISM (the game's own test: 48 a level). */
+/* 0x0886C6EC (fighter): enough gauge for a super? Not for S-ISM D or a Classical version; S-ISM B only when full;
+   S-ISM A and C as A-ISM (the game's own test: 48 a level). */
 int anthology_super_gauge(Cpu *c, uint32_t f, int after) {
     if (after) return 0;
-    /* S-ISM B, C: one bar: a super only once it is full (the maintainer, 2026-12-01: A-ISM's levels let one
+    /* S-ISM B: one bar: a super only once it is full (the maintainer, 2026-12-01: A-ISM's levels let one
        go at 48) */
     if (!no_meter(f) && !(one_bar(f) && (int16_t)RH(f + 366) < 144)) return 0;
     c->r[2] = 0;
@@ -485,11 +484,11 @@ int anthology_fall_frame(Cpu *c, uint32_t f, int after) {
 
 
 /* 0x0886A264 (fighter): the Alpha counter's input (forward, a punch and the kick of its strength, while
-   blocking). S-ISM C: only with its one bar full (meter_gain then empties it; the maintainer, 2026-12-01:
-   A-ISM's input only, no other) */
+   blocking). S-ISM C: A-ISM's input only, no other (the maintainer, 2026-12-01), at A-ISM's price, its gauge
+   being A-ISM's three levels (2026-12-08; until 0.309.2 it needed the one bar full): the game's own test
+   decides, nothing is changed here. */
 int anthology_counter_input(Cpu *c, uint32_t f, int after) {
-    if (!after || c->r[2] == 0 || sism_of(f) != SISM_C) return 0;
-    if ((int16_t)RH(f + 366) < 144) c->r[2] = 0;
+    (void)c; (void)f; (void)after;
     return 0;
 }
 

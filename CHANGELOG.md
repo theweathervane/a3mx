@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.309.2
+### For players
+- **S-ISM C (green) has A-ISM's three gauge levels too,** as S-ISM A since 0.309.1: every super combo at level 1, 2 or 3 (a third, two thirds or the full gauge), and the Alpha counter at A-ISM's price. Since 0.240.0 it had one bar: a super or an Alpha counter only once full, and either emptied it. Its gauge stays Hyper's one continuous green bar with no marks between the levels. S-ISM B keeps its one bar; the other ISMs and the original modes are unchanged.
+
+### Technical
+- anthology_rules.c: `one_bar()` is S-ISM B only; S-ISM C's supers go through the game's own A-ISM test (0x0886C6EC), and its Alpha counter's input (0x0886A264) is no longer held to a full bar. Checked headless: Arcade, Ryu, S-ISM C, gauge held at 48 by SUPER LV1, the S.COMBO1 LV1 button gives a Shinkuu Hadoken.
+
 ## 0.309.1
 ### For players
 - **S-ISM A (red) plays as A-ISM again:** every super combo, with A-ISM's three levels (a level 1 super from a third of the gauge, level 2 from two thirds, level 3 full), and the Alpha counter as A-ISM's. Since 0.240.0 it had one bar: a super only once full, and any super emptied it. Its gauge stays Hyper's one continuous red bar with no marks between the levels, so the stock is read by eye from the fill. Its meter still fills half as fast again (the game's own boss mode, which S-ISM A is). S-ISM B and C keep their one bar; every other ISM and the original modes are unchanged.
