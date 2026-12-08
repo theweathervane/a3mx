@@ -4,6 +4,7 @@
  * Offsets stay numbers until something shows what they are.
  */
 #include "../decomp.h"
+#include "../frames.h"
 #include "../select/slot_tables.h"
 #include "../guest_mem.h"
 
@@ -122,10 +123,8 @@ SFA_FUNC(0881494C, fight_pictures_start) {
 }
 
 /* (): the fight task's next step, its counters cleared, the sprite pictures started, then three
-   more set-ups (they are called with the registers as they are; the return address is kept, as the
-   last of them leaves its own behind). */
+   more set-ups (they are called with the registers as they are). */
 SFA_FUNC(088B2E68, fight_step_reset) {
-    uint32_t back = c->r[31];
     uint16_t step = *H(GAME + G_STEP);
     *B(GAME + G_92) = 0;
     *H(GAME + G_STEP) = (uint16_t)(step + 1);
@@ -133,12 +132,11 @@ SFA_FUNC(088B2E68, fight_step_reset) {
     *H(BATTLE + 40) = 0;
     static const uint8_t CLEARED[] = { 10, 8, 6, 22, 20, 18, 16, 14 };
     for (unsigned i = 0; i < sizeof CLEARED; i++) *H(GAME + CLEARED[i]) = 0;
-    f_0880B57C(c);
-    f_08821FEC(c);
-    f_088B2EFC(c);
+    run_at(c, f_0880B57C, 0x088B2ED0u);
+    run_at(c, f_08821FEC, 0x088B2ED8u);
+    run_at(c, f_088B2EFC, 0x088B2EE0u);
     *H(GAME + 14) = 0;
-    f_0881CBDC(c);
-    c->r[31] = back;
+    run_at(c, f_0881CBDC, 0x088B2EE8u);
 }
 
 /* ---- the fight's common pictures ---- */

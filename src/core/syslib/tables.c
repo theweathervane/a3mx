@@ -118,13 +118,10 @@ SFA_FUNC(089E31E0, utility_params_init) {
 SFA_FUNC(089E3248, save_params_init) {
     gaddr p = ARG(0);
     uint32_t n = ARG(1);
-    gaddr s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = p; c->r[17] = n;
-    ARG(0) = p; f_089E31E0(c);
+    ARG(0) = p; run_at(c, f_089E31E0, 0x089E3264u);
     CALL2(f_089F34D8, p + 0x3C, GAME_NAME);
     CALL2(f_089F34D8, p + 0x4C, SAVE_DIRS + n * 20u);
     CALL2(f_089F34D8, p + 0x64, SAVE_NAMES + n * 13u);
-    c->r[16] = s16; c->r[17] = s17;
 }
 
 /* ---- an entry of TABLE_C takes a music sequence ---- */

@@ -40,10 +40,6 @@ void f_0880AA74(Cpu *c);   /* fade out */
 #define ROUND_ENDS     0x08A0E298u   /* by y + 59 */
 #define CPU_CHOICE_2   0x08B01F2Cu   /* six bytes */
 
-/* A few bytes of the PSP's stack for a callee to write into. */
-static gaddr stack_take(Cpu *c, uint32_t n) { c->r[29] -= n; return c->r[29]; }
-static void stack_give(Cpu *c, uint32_t n) { c->r[29] += n; }
-
 /* The screen goes black with nothing let through. */
 static void black(Cpu *c) { ARG(0) = 0xFF000000u; ARG(1) = 0xFF000000u; ARG(2) = 0xFF000000u; f_089E0B64(c); }
 
@@ -78,7 +74,7 @@ SFA_FUNC(088283B0, winner_gauge_a) {
         int32_t mode = S8(y + 79);
         if ((mode != 4 && mode != 5) || (S8(winner + 337) & 2)) return;
     }
-    gaddr out = stack_take(c, 0x30) + 16;
+    gaddr out = stack_buffer(c, 0x30) + 16;
     ARG(1) = y; ARG(2) = out; ARG(3) = winner; f_088284DC(c);
     uint32_t v = choice_word(out);
     int32_t t = (int16_t)((uint32_t)(int32_t)S16(winner + F_VITALITY) + v);
@@ -91,7 +87,7 @@ SFA_FUNC(088283B0, winner_gauge_a) {
         else if (u == -1) u = 0;
         *H(other + F_GAUGE_NEXT) = (uint16_t)u;
     }
-    stack_give(c, 0x30);
+    stack_buffer_free(c, 0x30);
 }
 
 /* (a, y): without a draw, the winner gets the computer's second choice added to its vitality as the
@@ -271,7 +267,7 @@ SFA_FUNC(08829A90, round_judge) {
     if (won == 3 && lists != 0) { *B(y + 36) = 0; *B(y + 76) = 1; }
     if (lists != 0) { ARG(0) = x; ARG(1) = y; f_088259E8(c); }
     else {
-        gaddr pair = stack_take(c, 0x30) + 16;
+        gaddr pair = stack_buffer(c, 0x30) + 16;
         if (won == 3) { *B(y + 36) = 0; *B(y + 76) = 1; }
         ARG(0) = y; ARG(1) = pair; ARG(2) = pair + 4; f_08826148(c);
         gaddr winner = *W(pair), loser = *W(pair + 4);
@@ -283,7 +279,7 @@ SFA_FUNC(08829A90, round_judge) {
             ARG(2) = winner; ARG(3) = loser;
             ARG(0) = x; ARG(1) = y; f_08829D70(c);
         }
-        stack_give(c, 0x30);
+        stack_buffer_free(c, 0x30);
         ARG(0) = y; f_0883311C(c);
         ARG(0) = x; ARG(1) = y; f_0882659C(c);
     }

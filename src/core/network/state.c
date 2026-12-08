@@ -82,13 +82,10 @@ SFA_FUNC(088DD81C, net_clear_09523C20) {
 /* The 64 KB block 0x08B02EA0 points at is cleared and given its header: a mark (0x1AE49CF0) and where
    it ends. */
 SFA_FUNC(088DC080, net_block_reset) {
-    gaddr s16 = c->r[16], s17 = c->r[17], s18 = c->r[18];
     gaddr block = *W(0x08B02EA0u);
-    c->r[16] = 0x08B00000u; c->r[17] = block; c->r[18] = 0x10000;
     CALL3(f_089F3470, block, 0, 0x10000);
     *W(block) = 0x1AE49CF0u;
     *W(block + 4) = *W(0x08B02EA0u) + 0x10000;
-    c->r[16] = s16; c->r[17] = s17; c->r[18] = s18;
 }
 
 /* ---- 0.74.0: the session (0x09523920, task/fight_network.c) and its thread's record ---- */
@@ -213,10 +210,6 @@ SFA_FUNC(088DC018, net_find_entry) {
     if (RESULT == 0) f_088E357C(c);
 }
 
-/* A few bytes of the PSP's stack for a callee to write into. */
-static gaddr stack_take(Cpu *c, uint32_t n) { c->r[29] -= n; return c->r[29]; }
-static void stack_give(Cpu *c, uint32_t n) { c->r[29] += n; }
-
 void f_088DD3DC(Cpu *c);   /* (): the list's first place */
 void f_088DD418(Cpu *c);   /* (place): the next entry, 0 at the end */
 void f_088E0DB8(Cpu *c);   /* (entry's +228, a, b, 0) */
@@ -225,7 +218,7 @@ void f_088E0DB8(Cpu *c);   /* (entry's +228, a, b, 0) */
    to the first that answers). The walk's place is kept on the PSP's stack. */
 SFA_FUNC(088E0E64, net_entries_sum) {
     uint32_t a = ARG(0), b = ARG(1) & 0xFF, sum = 0;
-    gaddr place = stack_take(c, 0x30) + 16;
+    gaddr place = stack_buffer(c, 0x30) + 16;
     f_088DD3DC(c);
     *W(place) = RESULT;
     for (;;) {
@@ -236,7 +229,7 @@ SFA_FUNC(088E0E64, net_entries_sum) {
         int32_t got = (int32_t)RESULT;
         if (got > 0) { sum += (uint32_t)got; b = 0; }
     }
-    stack_give(c, 0x30);
+    stack_buffer_free(c, 0x30);
     RETURN(sum);
 }
 
@@ -262,7 +255,7 @@ void f_088E4794(Cpu *c);
    two, in a network battle with this side waiting for the host (role 2 or 4) and N_RANDOM_2 set,
    fighter 2 is made a random opponent first. */
 SFA_FUNC(088D6120, link_send_fighters) {
-    gaddr buffer = stack_take(c, 0x40) + 16;
+    gaddr buffer = stack_buffer(c, 0x40) + 16;
     ARG(0) = buffer; ARG(1) = 0x092E3EA0u; f_088D60D0(c);
     ARG(0) = 0; ARG(1) = buffer; f_088E51DC(c);
     uint32_t role = *B(NET + N_ROLE);
@@ -271,7 +264,7 @@ SFA_FUNC(088D6120, link_send_fighters) {
     }
     ARG(0) = buffer; ARG(1) = 0x092E4338u; f_088D60D0(c);
     ARG(0) = 1; ARG(1) = buffer; f_088E51DC(c);
-    stack_give(c, 0x40);
+    stack_buffer_free(c, 0x40);
 }
 
 /* The link's work every frame: while it is on and holds something, the incoming messages and
@@ -321,7 +314,7 @@ SFA_FUNC(088D67C4, match_start_records) {
    yet); 0x81001000 for an empty list. The walk's place is kept on the PSP's stack. */
 SFA_FUNC(088E114C, net_list_smallest) {
     int32_t least = (int32_t)0x81001000u;
-    gaddr place = stack_take(c, 0x20) + 16;
+    gaddr place = stack_buffer(c, 0x20) + 16;
     f_088DD3DC(c);
     *W(place) = RESULT;
     for (;;) {
@@ -332,7 +325,7 @@ SFA_FUNC(088E114C, net_list_smallest) {
         int32_t v = (int32_t)RESULT;
         if (least < 0 || v < least) least = v;
     }
-    stack_give(c, 0x20);
+    stack_buffer_free(c, 0x20);
     RETURN((uint32_t)least);
 }
 
@@ -426,7 +419,7 @@ SFA_FUNC(088E1280, entry_call) {
    the session's +24 = value and 0x088E32BC. The walk's place is kept on the PSP's stack. */
 SFA_FUNC(088E32F0, entries_mark_after) {
     uint32_t value = (uint32_t)(int32_t)(int16_t)ARG(0);
-    gaddr place = stack_take(c, 0x30) + 16;
+    gaddr place = stack_buffer(c, 0x30) + 16;
     f_088DD124(c);
     int32_t own = (int32_t)RESULT;
     f_088DD3DC(c);
@@ -437,7 +430,7 @@ SFA_FUNC(088E32F0, entries_mark_after) {
         if (entry == 0) break;
         *B(entry + 0xD4 + 10) = own < (int32_t)*W(entry + 228) ? 1 : 0;
     }
-    stack_give(c, 0x30);
+    stack_buffer_free(c, 0x30);
     *H(SESSION + 24) = (uint16_t)value;
     ARG(0) = SESSION; f_088E32BC(c);
 }
@@ -853,10 +846,10 @@ SFA_FUNC(088E2AE4, link_frame) {
             uint32_t word = *W(x) & 0xFFFF;
             word += ((uint32_t)S8(x + 38) & 3) << 16;
             word += (((uint32_t)*B(GAME + 32) + (uint32_t)S16(GAME + 64) + now) & 0xFF) << 24;
-            gaddr out = stack_take(c, 0x30) + 16;
+            gaddr out = stack_buffer(c, 0x30) + 16;
             *W(out) = word;
             CALL2(f_088E0E64, out, 1);
-            stack_give(c, 0x30);
+            stack_buffer_free(c, 0x30);
             if ((int32_t)RESULT <= 0) {
                 CALL1(f_088E0C6C, 0);
                 *H(x + 28) = (uint16_t)(*H(x + 28) + 1);
@@ -899,9 +892,9 @@ void f_088E2694(Cpu *c);   /* (x, y): the answers checked */
 /* The send by kind behind a 0x30 frame of its own, as the PSP code calls it (its arguments past the
    registers sit above that frame). */
 SFA_FUNC(088DE69C, link_send_kind_framed) {
-    stack_take(c, 0x30);
+    stack_buffer(c, 0x30);
     f_088DE4BC(c);
-    stack_give(c, 0x30);
+    stack_buffer_free(c, 0x30);
 }
 
 /* (a, b): the link thread's entry: marked running, 0x088DE924 (1, link), then its body (a, b). */
@@ -979,14 +972,14 @@ static void send_party(Cpu *c, gaddr buffer, gaddr fighter, gaddr party, uint32_
 /* Both sides' parties go out over the link. Between the two, in a network battle for the roles 2 and
    4 with the second side drawn at random, its three are drawn first. */
 SFA_FUNC(088D6258, link_send_lists) {
-    gaddr frame = stack_take(c, 0x50), buffer = frame + 16;
+    gaddr frame = stack_buffer(c, 0x50), buffer = frame + 16;
     send_party(c, buffer, fighter_at(0), PARTY_1, 0, 0);
     uint32_t role = *B(NET + N_ROLE);
     if (network_battle() && (role == 2 || role == 4) && S8(NET + N_RANDOM_36) != 0) {
         ARG(0) = (uint32_t)S8(NET + N_RANDOM_36); ARG(1) = NET; f_0882FB0C(c);
     }
     send_party(c, buffer, fighter_at(1), PARTY_2, 1, 1);
-    stack_give(c, 0x50);
+    stack_buffer_free(c, 0x50);
 }
 
 /* The link's peers looked over under the list's lock. A peer marked for removal is taken out and freed

@@ -1437,10 +1437,7 @@ static void fight_frame_end(Cpu *c, gaddr g, gaddr battle) {
     call_keep(c, f_0880B6CC);
 }
 SFA_FUNC(0882453C, game_fight_frame_end) {
-    gaddr s16 = c->r[16], s17 = c->r[17], s18 = c->r[18];
-    c->r[16] = ARG(1); c->r[17] = ARG(0);
     FRAME(0x20, fight_frame_end(c, ARG(0), ARG(1)));
-    c->r[16] = s16; c->r[17] = s17; c->r[18] = s18;
 }
 
 /* (n): the s8 at 0x08A0F3A8 + n. For n = 41 outside a continuing match, one of the 41 entries picked at
@@ -1853,13 +1850,11 @@ void f_088D7C4C(Cpu *c);
 
 /* (fighter, object): the object's +72 from the fighter's +159 in a network battle when set, otherwise 9. */
 SFA_FUNC(088237DC, set_72_from_159) {
-    gaddr f = ARG(0), o = ARG(1), s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = o; c->r[17] = f;
-    f_088D7C4C(c);
+    gaddr f = ARG(0), o = ARG(1);
+    run_at(c, f_088D7C4C, 0x088237F8u);
     int32_t v;
     if (RESULT != 0 && (v = S8(f + 159)) != 0) *H(o + 72) = (uint16_t)v;
     else *H(o + 72) = 9;
-    c->r[16] = s16; c->r[17] = s17;
 }
 
 

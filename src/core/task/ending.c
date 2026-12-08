@@ -446,7 +446,6 @@ SFA_FUNC(089E0144, camera_line_2) { camera_line(c, 2, 0); }
    backdrop's three texts. */
 SFA_FUNC(089DEC88, count_then_fade_out) {
     gaddr o = ARG(0);
-    uint32_t back = c->r[31];
     ARG(1) = (uint32_t)(int32_t)S8(o + 93);
     if (ARG(1) == 0) {
         uint32_t left = (uint32_t)(int32_t)S16(o + 18) - 1;
@@ -457,11 +456,10 @@ SFA_FUNC(089DEC88, count_then_fade_out) {
             *H(o + 18) = 0;
             ARG(1) = (uint32_t)*H(o + 4) + 1;
             *H(o + 4) = (uint16_t)ARG(1);
-            f_0880AA74(c);
+            run_at(c, f_0880AA74, 0x089DECCCu);
         }
     }
-    f_089DEBE8(c);
-    c->r[31] = back;
+    run_at(c, f_089DEBE8, 0x089DECD4u);
 }
 
 /* ---- the backdrop's texts and a line of the ending's text ---- */
@@ -479,12 +477,10 @@ static void text_e(Cpu *c, gaddr t, uint32_t font, uint32_t x, uint32_t y, uint3
 
 /* (): the backdrop picture at (0x80, 0xA8) and its three texts. */
 SFA_FUNC(089DEBE8, backdrop_three_texts) {
-    uint32_t back = c->r[31];
-    ARG(0) = 0x80; ARG(1) = 0xA8; f_0881CFD0(c);
+    ARG(0) = 0x80; ARG(1) = 0xA8; run_at(c, f_0881CFD0, 0x089DEBFCu);
     text_e(c, 0x08A01CB8u, 2, 0x18, 0x30, 3);
     text_e(c, 0x08A01CD0u, 3, 0x7C, 0x8A, 3);
     text_e(c, 0x08A01CE0u, 1, 0x68, 0xD0, 4);
-    c->r[31] = back;
 }
 
 /* (n): BATTLE + 82 cleared and a small object (kind 1, type 1) showing line n of the ending's text. */

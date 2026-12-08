@@ -145,24 +145,20 @@ void f_08821368(Cpu *c);   /* a random number */
    type, +78), if pool 4 has that many free. */
 SFA_FUNC(088A9AD8, director_make_row) {
     int32_t count = (int32_t)ARG(1);
-    gaddr s16 = c->r[16], s17 = c->r[17], s18 = c->r[18], s19 = c->r[19];
     if (S8(0x095176F3u) < count) return;
     gaddr e = 0x08A2C5CCu + ARG(0) * 3u;
     int32_t left = count - 1;
-    c->r[17] = 1;
     do {
         uint32_t kind = (uint32_t)S8(e) & 0xFF, type = (uint32_t)S8(e + 1) & 0xFF;
         int8_t number = S8(e + 2);
         e += 3;
-        c->r[16] = (uint32_t)left; c->r[18] = e; c->r[19] = (uint32_t)(int32_t)number;
         ARG(0) = kind; ARG(1) = type;
-        f_08822EAC(c);
+        run_at(c, f_08822EAC, 0x088A9B44u);
         gaddr o = RESULT;
         *B(o) = 1;
         left--;
         *B(o + 78) = (uint8_t)number;
     } while (left >= 0);
-    c->r[16] = s16; c->r[17] = s17; c->r[18] = s18; c->r[19] = s19;
 }
 
 /* The s16 at 0x0951CE52 made both bytes its low one; its old high byte to +77 and into the low byte
@@ -295,10 +291,9 @@ void f_08822F1C(Cpu *c);   /* object_make_16 (pool.c) */
    2, 1, 0, nine of type 4 (+78 = 9 down to 1) and 6 are made and shown. +75 = 1. As in the original,
    the stores go to whatever was made, 0 included. */
 SFA_FUNC(088AB814, director_start_kind_7f) {
-    gaddr d = ARG(0), s[3] = { c->r[16], c->r[17], c->r[18] };
-    c->r[16] = d; c->r[17] = 0;
+    gaddr d = ARG(0);
     *B(d + 16) = (uint8_t)(*B(d + 16) + 1);
-    ARG(0) = d; f_088AC3EC(c);
+    ARG(0) = d; run_at(c, f_088AC3EC, 0x088AB840u);
     *H(0x08B02828u + 18) = 0; *H(0x08B02828u + 16) = 0;
     *H(0x08B027F8u + 18) = 0;
     *B(d + 17) = 0;
@@ -311,7 +306,6 @@ SFA_FUNC(088AB814, director_start_kind_7f) {
     *W(0x08B027F8u) = 0x4400000u;
     *W(0x08B027F8u + 4) = 0xFEF00000u;
     if (S8(0x095176F5u) >= 14) {
-        c->r[18] = 1;
         static const uint8_t first[] = { 2, 1, 0 };
         for (int i = 0; i < 3; i++) *B(CALL2(f_08822F1C, 0x7F, first[i])) = 1;
         for (int k = 9; k > 0; k--) {
@@ -320,10 +314,8 @@ SFA_FUNC(088AB814, director_start_kind_7f) {
             *B(n) = 1;
         }
         *B(CALL2(f_08822F1C, 0x7F, 6)) = 1;
-        c->r[17] = 0;
     }
     *B(d + 75) = 1;
-    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2];
 }
 
 /* The director's +73 cleared and its next pair from the table (0x088AA980). */

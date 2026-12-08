@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.302.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 90.30% of the code the game runs is plain C (12,601 / 13,955, from 89.91%), and 55 more are plain C but for a guest stack buffer (from 44); never reached 267 / 926 as before.
+- 50 routines with no PSP frame that set s-registers and put them back from C copies (`gaddr s16 = c->r[16]; ... c->r[16] = X; ... c->r[16] = s16;`, or a `s[4] = { c->r[16], ... }` array) keep their values in C variables (or drop them where nothing reads them), and their calls get the return address the original sets (fifth pass conv14.py, conv13's checks: no callee reads an s-register set here or may leave a kept one changed, none read before it is set). fighter_start_place, fighters_push_apart, fighter_chance_by_level, the fighter script's if_random / if_layout / restart, the screen steps' setup_* and gauge_markers, and others.
+- 4 routines that kept the return address in a C copy around plain calls (`uint32_t back = c->r[31]; ... c->r[31] = back;`) run those calls with run_at() as the original's jal does (conv15.py): count_then_fade_out, backdrop_three_texts, fight_step_reset, fight_frame_framed. Routines whose comments say they keep the return address on purpose (task steps, waits) are left as they are.
+- The four files' own `stack_take` / `stack_give` helpers (network/state.c, fight_round.c, move_starts.c, step_choosers.c) are frames.h's `stack_buffer` / `stack_buffer_free`, the same code under the documented name: 11 routines move to the stack-buffer line.
+- Checked: no new routine that reads a caller's s-register (audit), the same 155 routines read one as before; the snapshot test of the 70 routines this touches: all pass, with the same v0 / v1 results as 0.299.4; parity 38/38.
+
 ## 0.301.0
 ### For players
 - No change in the game.

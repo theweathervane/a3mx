@@ -509,7 +509,7 @@ SFA_FUNC(089FABAC, tail_sqrt_of_negative) {
 }
 
 /* (f12): the square root, in f0, worked out a bit at a time: infinity and NaN give x * x + x,
-   0 of either sign itself, a negative number 0 / 0. A 0x10 frame. */
+   0 of either sign itself, a negative number 0 / 0. */
 SFA_FUNC(089FAB48, float_sqrt) {
     gaddr stack = stack_buffer(c, 0x10);
     gaddr sp = stack;

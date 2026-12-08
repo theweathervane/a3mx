@@ -74,10 +74,6 @@ void f_08861848(Cpu *c);   /* (fighter): its animation ticked */
 static uint32_t on(Cpu *c, GuestFunc fn, gaddr a0) { ARG(0) = a0; fn(c); return RESULT; }
 static uint32_t on2(Cpu *c, GuestFunc fn, gaddr a0, uint32_t a1) { ARG(0) = a0; ARG(1) = a1; fn(c); return RESULT; }
 
-/* A few bytes of the PSP's stack for a callee to write into. */
-static gaddr stack_take(Cpu *c, uint32_t n) { c->r[29] -= n; return c->r[29]; }
-static void stack_give(Cpu *c, uint32_t n) { c->r[29] += n; }
-
 static gaddr opponent(gaddr fighter) { return *W(fighter + F_OPPONENT); }
 static int32_t opponent_character(gaddr fighter) { return S8(opponent(fighter) + F_CHARACTER); }
 /* A person against the computer, or the other way round. */
@@ -228,7 +224,7 @@ SFA_FUNC(089BBFFC, leap_start_by_820) {
    cleared and the fighter crouches, otherwise its animation ticks. */
 SFA_FUNC(0893851C, step_or_crouch_at_end) {
     gaddr fighter = ARG(0);
-    gaddr sp = stack_take(c, 0x20);
+    gaddr sp = stack_buffer(c, 0x20);
     int next = S8(fighter + F_MOVING) == 0 && on(c, f_08938718, fighter) != 0;
     if (next) {
         on2(c, f_08863A9C, fighter, sp + 16);
@@ -244,7 +240,7 @@ SFA_FUNC(0893851C, step_or_crouch_at_end) {
             on(c, f_08864740, fighter);
         } else on(c, f_08861848, fighter);
     }
-    stack_give(c, 0x20);
+    stack_buffer_free(c, 0x20);
 }
 
 /* ---- by a button ------------------------------------------------------------------------------ */

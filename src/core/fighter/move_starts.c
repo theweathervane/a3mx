@@ -827,9 +827,6 @@ void f_0886BD68(Cpu *c); void f_0886BE08(Cpu *c); void f_0886BB1C(Cpu *c); void 
 #define F_MOVE_LISTS   0x08A200F4u   /* by character: (standing, crouching) u16 bit lists */
 #define F_CAN_ATTACK   638
 
-static gaddr stack_take(Cpu *c, uint32_t n) { c->r[29] -= n; return c->r[29]; }
-static void stack_give(Cpu *c, uint32_t n) { c->r[29] += n; }
-
 /* (fighter): unless GAME + 57 is 3, the computer calls 0x08836E60 (1, 3, that mode). */
 SFA_FUNC(088371F8, special_cue_if_chosen) {
     gaddr fighter = ARG(0);
@@ -879,10 +876,10 @@ SFA_FUNC(0886BB1C, special_from_buttons) {
     }
     if (S8(fighter + 123) == 0 || (*H(fighter + F_PRESSED) & 0x3F0) == 0) { RETURN(0); return; }
     uint32_t buttons = CALL1(f_0886BCB8, fighter);
-    gaddr asked = stack_take(c, 0x20) + 16;
+    gaddr asked = stack_buffer(c, 0x20) + 16;
     ARG(0) = fighter; ARG(1) = asked; f_08863A9C(c);
     uint32_t strength = *B(asked), kind = *B(asked + 1);
-    stack_give(c, 0x20);
+    stack_buffer_free(c, 0x20);
     if (S8(fighter + 80) == 0) {
         if (S8(fighter + F_CAN_ATTACK) == 0) { RETURN(0); return; }
         ARG(0) = fighter; ARG(1) = buttons; ARG(2) = strength; ARG(3) = kind; f_0886BE08(c);

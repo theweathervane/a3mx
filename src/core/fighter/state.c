@@ -447,11 +447,9 @@ SFA_FUNC(08876F44, fighter_near_and_551_clear) {
 /* A chance by the fighter's level (+375): a random one of the 32 bits of the table's word for that
    level. Answers the bit, not 0 or 1. */
 SFA_FUNC(08877258, fighter_chance_by_level) {
-    gaddr f = ARG(0), table = ARG(1), s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = table; c->r[17] = f;
-    f_08821368(c);
+    gaddr f = ARG(0), table = ARG(1);
+    run_at(c, f_08821368, 0x08877274u);
     RETURN(*W(table + (uint32_t)S8(f + 375) * 4u) & (1u << (RESULT & 0x1F)));
-    c->r[16] = s16; c->r[17] = s17;
 }
 
 /* Script commands (each is given the fighter and the place in the script after its own word).
@@ -782,13 +780,11 @@ static void script_branch(Cpu *c, gaddr f, gaddr p, int yes) {
 
 /* Into the block one time in two. */
 SFA_FUNC(08878B30, fighter_script_if_random) {
-    gaddr f = ARG(0), p = ARG(1), s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = p; c->r[17] = f;
-    f_08821368(c);
+    gaddr f = ARG(0), p = ARG(1);
+    run_at(c, f_08821368, 0x08878B4Cu);
     uint32_t heads = RESULT & 1;
     ARG(0) = f; ARG(1) = p;
-    if (heads) f_08879C8C(c); else f_0887A10C(c);
-    c->r[16] = s16; c->r[17] = s17;
+    if (heads) run_at(c, f_08879C8C, 0x08878B74u); else run_at(c, f_0887A10C, 0x08878B64u);
 }
 
 /* Into the block while the opponent's +73 is 1 / while the opponent's +698 is set. */
@@ -805,13 +801,11 @@ SFA_FUNC(08878CD8, fighter_script_if_opponent_698) {
 
 /* Into the block when the routine by layout (0x08876BE4) says yes. */
 SFA_FUNC(08878EEC, fighter_script_if_layout) {
-    gaddr f = ARG(0), p = ARG(1), s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = p; c->r[17] = f;
-    f_08876BE4(c);
+    gaddr f = ARG(0), p = ARG(1);
+    run_at(c, f_08876BE4, 0x08878F08u);
     uint32_t yes = RESULT;
     ARG(0) = f; ARG(1) = p;
-    if (yes) f_0887A10C(c); else f_08879C8C(c);
-    c->r[16] = s16; c->r[17] = s17;
+    if (yes) run_at(c, f_0887A10C, 0x08878F1Cu); else run_at(c, f_08879C8C, 0x08878F2Cu);
 }
 
 /* (fighter, script): this script kept to come back to (+504 its first word, +512 where), and one
@@ -1080,14 +1074,12 @@ SFA_FUNC(08877388, fighter_cpu_frame_at_random) { cpu_first_frame(c, f_0887C25C,
 /* (fighter, script): a script called at random when 0x08877258 (with the list 0x08A22B20) says yes,
    else the script read on. */
 SFA_FUNC(08879E58, fighter_script_maybe_call_random) {
-    gaddr f = ARG(0), p = ARG(1), s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = p; c->r[17] = f;
+    gaddr f = ARG(0), p = ARG(1);
     ARG(1) = 0x08A22B20u;
-    f_08877258(c);
+    run_at(c, f_08877258, 0x08879E7Cu);
     uint32_t yes = RESULT;
     ARG(0) = f; ARG(1) = p;
-    if (yes) f_08879E10(c); else f_0887A10C(c);
-    c->r[16] = s16; c->r[17] = s17;
+    if (yes) run_at(c, f_08879E10, 0x08879E90u); else run_at(c, f_0887A10C, 0x08879EA0u);
 }
 
 /* (fighter, script): +490 = the script's word; within 2 of +508 the script is read on, otherwise the
@@ -1194,16 +1186,15 @@ SFA_FUNC(08873094, scale_by_setting) {
    command of -1 (+489) runs at once, on the word after it for a picked script or on a newly picked
    script for one left off. Answers where it reads next. */
 SFA_FUNC(0887A1D8, fighter_script_restart) {
-    gaddr f = ARG(0), s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = f; c->r[17] = 0xFFFFFFFFu;
+    gaddr f = ARG(0);
     if (*B(f + 484) == 0) {
         *B(f + 484) = 0;
-        ARG(0) = f; f_0887B1B8(c);
+        ARG(0) = f; run_at(c, f_0887B1B8, 0x0887A204u);
         gaddr p = RESULT;
         *W(f + 528) = p;
         *H(f + 488) = (uint16_t)S16(p);
         RETURN(p + 2);
-        if (S8(f + 489) == -1) { ARG(0) = f; ARG(1) = p + 2; f_0887A154(c); }
+        if (S8(f + 489) == -1) run_at2(c, f, p + 2, f_0887A154, 0x0887A22Cu);
     } else {
         int16_t at = S16(f + 504);
         *B(f + 484) = 0;
@@ -1213,27 +1204,24 @@ SFA_FUNC(0887A1D8, fighter_script_restart) {
         *H(f + 488) = (uint16_t)S16(p);
         RETURN(p + 2);
         if (S8(f + 489) == -1) {
-            ARG(0) = f; f_0887B1B8(c);
-            ARG(0) = f; ARG(1) = RESULT; f_0887A154(c);
+            ARG(0) = f; run_at(c, f_0887B1B8, 0x0887A270u);
+            ARG(0) = f; ARG(1) = RESULT; run_at(c, f_0887A154, 0x0887A27Cu);
         }
     }
-    c->r[16] = s16; c->r[17] = s17;
 }
 
 /* (fighter): a CPU fighter of characters 6, 15 or 20, not in +702 / +568, with health, not ISM -1, with
    neither BATTLE + 13 / + 14 nor GAME + 38 set and not both fighters in step 6, answers the chance by
    its level from the list 0x08A22CA0; otherwise 0. */
 SFA_FUNC(0885E9A4, fighter_cpu_chance_by_character) {
-    gaddr f = ARG(0), s16 = c->r[16], s17 = c->r[17];
+    gaddr f = ARG(0);
     uint32_t answer = 0;
     int8_t ch = S8(f + 338);
     if (S8(f + 373) != 0 && (ch == 6 || ch == 20 || ch == 15) && S8(f + 702) == 0 && S8(f + 568) == 0 &&
         S16(f + F_HEALTH) >= 0 && S8(f + F_ISM) != -1 &&
         (S8(BATTLE + BT_FLAG_13) | S8(BATTLE + BT_FLAG_14) | S8(GAME + G_HALT_38)) == 0) {
-        c->r[16] = f; c->r[17] = 0;
-        ARG(0) = f; f_088632C4(c);
-        if (RESULT == 0) { ARG(0) = f; ARG(1) = 0x08A22CA0u; f_08877258(c); answer = RESULT; }
-        c->r[16] = s16; c->r[17] = s17;
+        ARG(0) = f; run_at(c, f_088632C4, 0x0885EA48u);
+        if (RESULT == 0) { ARG(0) = f; ARG(1) = 0x08A22CA0u; run_at(c, f_08877258, 0x0885EA5Cu); answer = RESULT; }
     }
     RETURN(answer);
 }
@@ -1426,7 +1414,7 @@ SFA_FUNC(0886E3CC, fighter_call_08805310_by_kind) {
    1.0 but not at part 5, 7, 8 or 9; never in a network battle with +815 while its script nesting
    (+484) is 2. */
 SFA_FUNC(0887B6B8, fighter_cpu_may_chance) {
-    gaddr f = ARG(0), opp = *W(f + 92), s16 = c->r[16], s17 = c->r[17];
+    gaddr f = ARG(0), opp = *W(f + 92);
     uint32_t answer = 0;
     if (S8(f + 550) != 0 || S8(f + 500) != 0) goto done;
     if (*B(opp + 536) == 0 && S8(opp + 235) == 0) goto done;
@@ -1434,13 +1422,11 @@ SFA_FUNC(0887B6B8, fighter_cpu_may_chance) {
     if (*B(f + 4) != 1 || *B(f + 5) != 0) goto done;
     uint8_t part = *B(f + 6);
     if (part == 5 || part == 7 || part == 8 || part == 9) goto done;
-    c->r[16] = f; c->r[17] = 1;
-    ARG(0) = f; ARG(1) = 0x08A228A0u; f_08877258(c);
+    ARG(0) = f; ARG(1) = 0x08A228A0u; run_at(c, f_08877258, 0x0887B75Cu);
     if (RESULT != 0) {
-        f_088D5E44(c);
+        run_at(c, f_088D5E44, 0x0887B76Cu);
         answer = !(RESULT != 0 && S8(f + 815) != 0 && *B(f + 484) == 2 && *B(f + 5) == 0);
     }
-    c->r[16] = s16; c->r[17] = s17;
 done:
     RETURN(answer);
 }
@@ -1633,14 +1619,13 @@ void f_088D5E44(Cpu *c);   /* game_network_battle (task/fight.c) */
    fighter on the side GAME + 57 names in layout 3, 0x40 for the third in layouts 1 and 2), towards
    the way it faces. twox.c: 2X DRAMATIC BATTLE places its fourth fighter. */
 SFA_FUNC_WRAPPED(08864BC8, fighter_start_place, twox_start_place) {
-    gaddr f = ARG(0), s[4] = { c->r[16], c->r[17], c->r[18], c->r[19] };
-    c->r[16] = f; c->r[17] = 0xFFFFFFA0u; c->r[18] = 3; c->r[19] = BATTLE;
+    gaddr f = ARG(0);
     uint8_t first = S8(f + 121) == 0;
     *B(f + F_FACING) = first; *B(f + F_OPPONENT_SIDE) = first;
     int turn = 0, zero20 = 1;
     if (S16(BATTLE + BT_LAYOUT) >= 2) {
         if ((S8(GAME + 57) & 1) == 0) turn = 1;
-        else { f_088D5E44(c); turn = RESULT != 0; }
+        else { run_at(c, f_088D5E44, 0x08864C4Cu); turn = RESULT != 0; }
     }
     if (turn) {
         *B(f + F_FACING) = (uint8_t)(*B(f + F_FACING) ^ 1);
@@ -1656,7 +1641,6 @@ SFA_FUNC_WRAPPED(08864BC8, fighter_start_place, twox_start_place) {
     else if (layout == 2) { if (side == 3) off = -0x40; }
     if (*B(f + F_FACING) == 0) off = (int16_t)-off;
     *H(f + 18) = (uint16_t)(S16(f + 18) + off);
-    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2]; c->r[19] = s[3];
 }
 
 /* ---- 0.83.0 ---- */
@@ -4746,18 +4730,14 @@ void f_08821330(Cpu *c);
    0x08A0588A is set. The answer is the routine pointer 0x08821330 gave. */
 SFA_FUNC(08862FF0, fighters_push_apart) {
     gaddr f = ARG(0), opp = *W(f + 92);
-    gaddr s[5] = { c->r[16], c->r[17], c->r[18], c->r[19], c->r[20] };
     int32_t margin = S8(0x08A0588Au) != 0 ? 0x18 : 0;
-    c->r[16] = f; c->r[18] = (uint32_t)margin; c->r[19] = opp;
     if (S8(f + 671) == 0) {
         *B(opp + 238) = 0;
         gaddr left, right;
         if (S16(f + 18) < S16(opp + 18)) { left = f; right = opp; } else { left = opp; right = f; }
-        c->r[17] = right; c->r[20] = left;
         ARG(0) = f;
-        f_08821330(c);
+        run_at(c, f_08821330, 0x08863064u);
         int32_t edge = S16(RESULT + 18);
-        c->r[20] = (uint32_t)edge;
         int16_t d = (int16_t)(S16(left + 18) - S16(left + 232) - edge - margin);
         if (d < 0) {
             *H(f + 18) = (uint16_t)(S16(f + 18) - d);
@@ -4772,7 +4752,6 @@ SFA_FUNC(08862FF0, fighters_push_apart) {
             }
         }
     }
-    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2]; c->r[19] = s[3]; c->r[20] = s[4];
 }
 
 
@@ -4980,14 +4959,12 @@ void f_0887B308(Cpu *c);
    started at random (0x0887A188). */
 SFA_FUNC(0887A2A4, fighter_restart_or_random) {
     gaddr f = ARG(0);
-    uint32_t x = ARG(1), s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = x; c->r[17] = f;
+    uint32_t x = ARG(1);
     ARG(1) = 0x08A227A0u;
-    f_08877258(c);
+    run_at(c, f_08877258, 0x0887A2C8u);
     ARG(0) = f; ARG(1) = x;
-    if (RESULT != 0) f_0887A1D8(c);
-    else f_0887A188(c);
-    c->r[16] = s16; c->r[17] = s17;
+    if (RESULT != 0) run_at(c, f_0887A1D8, 0x0887A2ECu);
+    else run_at(c, f_0887A188, 0x0887A2DCu);
 }
 
 /* (fighter): the CPU's first script (+480) and first command (+481) the first time, then the step

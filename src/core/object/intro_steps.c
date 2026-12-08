@@ -297,21 +297,18 @@ SFA_FUNC(08855AA4, intro_make_first) {
 /* Two parts of the intro's first object (0x08855D44 with 4): one from x -384 moving right at 40, the
    other from x 384 moving left. */
 SFA_FUNC(08855B3C, intro_make_crossing_pair) {
-    gaddr s16 = c->r[16], s17 = c->r[17];
     ARG(0) = 0; ARG(1) = 1;
-    f_08822E74(c);
+    run_at(c, f_08822E74, 0x08855B58u);
     gaddr o = RESULT;
-    c->r[16] = o; c->r[17] = 1;
     if (o != 0) {
         *B(o) = 1;
-        ARG(0) = o; ARG(1) = 4; ARG(2) = 0; f_08855D44(c);
+        ARG(0) = o; ARG(1) = 4; ARG(2) = 0; run_at(c, f_08855D44, 0x08855B78u);
         gaddr p = RESULT;
         *B(p + 9) = 1; *H(p + 18) = 0xFE80; *H(p + 22) = 0x9A; *W(p + 96) = 0x280000;
-        ARG(0) = o; ARG(1) = 4; ARG(2) = 0; f_08855D44(c);
+        ARG(0) = o; ARG(1) = 4; ARG(2) = 0; run_at(c, f_08855D44, 0x08855BA4u);
         p = RESULT;
         *B(p + 9) = 2; *H(p + 18) = 0x180; *H(p + 22) = 0x67; *W(p + 96) = 0xFFD80000u;
     }
-    c->r[16] = s16; c->r[17] = s17;
 }
 
 /* Set up with nine s16 from 0x08A16FF8 into +112 on (the list kept in +156) and its animation. */
@@ -347,19 +344,18 @@ SFA_FUNC(08855F44, intro_setup_by_side_b) {
 
 /* Comes in from x -240 (or, with BATTLE + 63, from x 608 leftwards), with animation 0 or 14 at random. */
 SFA_FUNC(088561C0, intro_setup_by_side_c) {
-    gaddr o = ARG(0), s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = o;
+    uint32_t s1;
+    gaddr o = ARG(0);
     ARG(1) = 2; ARG(2) = 0xFFFFFF10u; ARG(3) = 0x98;
-    f_08855D80(c);
+    run_at(c, f_08855D80, 0x088561E4u);
     *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
     *W(o + 96) = 0x200000; *H(o + 112) = 0x90;
     if (S8(BATTLE + 63) != 0) { *H(o + 18) = 0x260; *W(o + 96) = 0xFFE00000u; *H(o + 112) = 0xE0; }
-    c->r[17] = 0;
-    f_08821368(c);
-    if (RESULT & 1) c->r[17] = 0xE;
-    ARG(0) = o; ARG(1) = *W(0x08A16A90u + c->r[17] * 4u);
-    f_0882196C(c);
-    c->r[16] = s16; c->r[17] = s17;
+    s1 = 0;
+    run_at(c, f_08821368, 0x08856230u);
+    if (RESULT & 1) s1 = 0xE;
+    ARG(0) = o; ARG(1) = *W(0x08A16A90u + s1 * 4u);
+    run_at(c, f_0882196C, 0x08856258u);
 }
 
 /* The pictures of three numbers in the first object's animation (0x08A166D8): the high byte of

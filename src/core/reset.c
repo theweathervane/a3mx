@@ -118,14 +118,11 @@ SFA_FUNC(08836E60, add_to_09524A68) {
 
 /* Eight 12-byte entries at 0x08AD8FE8 cleared. */
 SFA_FUNC(08805318, clear_08AD8FE8) {
-    gaddr s16 = c->r[16], s17 = c->r[17];
     for (int i = 0; i < 8; i++) {
         gaddr e = 0x08AD8FE8u + (uint32_t)i * 0xCu;
-        c->r[16] = e; c->r[17] = (uint32_t)i;
         CALL3(f_089F3470, e, 0, 0xC);
         *H(e) = 0;
     }
-    c->r[16] = s16; c->r[17] = s17;
 }
 
 /* The same s16 up by one for a fighter with +373 clear, unless GAME + 57 is 3. */

@@ -257,8 +257,8 @@ SFA_FUNC(088961DC, fight_frame) {
     c->r[31] = back;
 }
 
-/* The same, straight through (keeping the return address, as the PSP code does). */
-SFA_FUNC(088243E8, fight_frame_framed) { uint32_t back = c->r[31]; f_088961DC(c); c->r[31] = back; }
+/* The same, straight through. */
+SFA_FUNC(088243E8, fight_frame_framed) { run_at(c, f_088961DC, 0x088243F8u); }
 
 /* ---- the fight task's step ------------------------------------------------------------------------- */
 
