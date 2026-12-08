@@ -1822,18 +1822,17 @@ SFA_FUNC(088E4B5C, player_line_show) {
     c->r[21] = x; c->r[20] = y; c->r[19] = b; c->r[18] = a;
     if (players < (int32_t)n) {
         uint32_t text;
-
         c->r[22] = n & 0xFF;
-        if (*B(p + 45) != 0) {
+        int from_entry = *B(p + 45) != 0;
+        if (from_entry) {
             ARG(0) = p; ARG(1) = n; f_088E4B08(c);
             text = RESULT;
-
         } else {
             text = *W(0x08A3F0D0u + ((n - (uint32_t)players) << 2) - 4);
-
         }
         ARG(3) = y; ARG(4) = b; ARG(5) = a;
-        ARG(0) = n & 0xFF; ARG(1) = text; ARG(2) = x; f_088DDD30(c);
+        ARG(0) = n & 0xFF; ARG(1) = text; ARG(2) = x;
+        run_at(c, f_088DDD30, from_entry ? 0x088E4BF8u : 0x088E4C30u);
     } else {
         ARG(0) = n; f_088DD23C(c);
         ARG(3) = b; ARG(4) = a;

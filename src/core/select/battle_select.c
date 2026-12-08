@@ -1913,31 +1913,24 @@ SFA_FUNC(088A36E4, tail_find_bit_down_438) {
 
 
 /* (id): the one of the four fighters (0x092E3EA0 on, 0x498 apart) whose +775 is id, else the first
- * (leaf, the four kept in a 0x10 frame). */
+ * (leaf). */
 SFA_FUNC(088A1A38, fighter_by_775) {
-    frame_alloc(c, 0x10);
-    ARG(1) = ARG(0) << 24;
-    *W(frame_at(c, 0)) = 0x092E3EA0u;
-    *W(frame_at(c, 4)) = 0x092E4338u;
-    *W(frame_at(c, 8)) = 0x092E47D0u;
-    ARG(0) = 0x092E4C68u;
-    *W(frame_at(c, 12)) = ARG(0);
-    ARG(1) = (uint32_t)((int32_t)ARG(1) >> 24);
+    static const gaddr FIGHTERS[4] = { 0x092E3EA0u, 0x092E4338u, 0x092E47D0u, 0x092E4C68u };
+    ARG(1) = (uint32_t)(int32_t)(int8_t)ARG(0);
     ARG(0) = 0;
     ARG(2) = 0;
     int more;
     do {
-        RETURN(*W(frame_at(c, 0) + ARG(2)));
+        RETURN(FIGHTERS[ARG(2) >> 2]);
         ARG(2) = (uint32_t)S8(RESULT + 775);
         int found = ARG(2) == ARG(1);
         ARG(0) += 1;
-        if (found) { frame_free(c, 0x10); return; }
+        if (found) return;
         ARG(0) = (uint32_t)(int32_t)(int8_t)ARG(0);
         more = (int32_t)ARG(0) < 4;
         ARG(2) = ARG(0) << 2;
     } while (more);
-    RETURN(*W(frame_at(c, 0)));
-    frame_free(c, 0x10);
+    RETURN(FIGHTERS[0]);
 }
 
 

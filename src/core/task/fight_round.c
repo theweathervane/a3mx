@@ -2022,14 +2022,13 @@ SFA_FUNC(08835B30, mark_slot_138) {
    twox.c: 2X DRAMATIC BATTLE's fourth fighter dark with its side. */
 SFA_FUNC_WRAPPED(0882DE3C, fade_layout_60, twox_super_dark) {
     gaddr h = *W(0x08A0F1B4u + (uint32_t)((int32_t)S16(BATTLE + 56) * 4));
-    uint32_t ra = return_address(c);
-    ARG(0) = 0x60; ARG(1) = h; set_return_address(c, 0x0882DE74u);
-    rt_call_indirect(c, h);
-    set_return_address(c, ra);
+    ARG(0) = 0x60; ARG(1) = h;
+    run_ptr_at(c, h, 0x0882DE74u);
     static const uint8_t runs[4][2] = { { 0x38, 6 }, { 0x15, 4 }, { 0x0F, 5 }, { 0x1A, 6 } };
+    static const uint32_t backs[4] = { 0x0882DE84u, 0x0882DE94u, 0x0882DEA4u, 0x0882DEB4u };
     for (int i = 0; i < 4; i++) {
         ARG(0) = runs[i][0]; ARG(1) = runs[i][1]; ARG(2) = 0x60;
-        f_0882DE00(c);
+        run_at(c, f_0882DE00, backs[i]);
     }
     ARG(0) = 0x60; ARG(1) = 0x092E0000u;
     *B(0x092E1220u) = 0x60;
@@ -3748,24 +3747,20 @@ SFA_FUNC(088D253C, tail_spawn_92_e84c) {
 
 
 /* (obj): the 11 words at 0x08E75BA0 (0x08E75BCC when bit 0 of the byte at 0x08E75945 is clear) copied to
- * the stack below, and +1 = 5 when bits 7 or 8 of the fourth are set (0x30 frame, leaf). */
+ * the stack below, and +1 = 5 when bits 7 or 8 of the fourth are set (leaf). */
 SFA_FUNC(0883D564, by_settings_word3_180_set_1_5) {
-    frame_alloc(c, 0x30);
     ARG(1) = (uint32_t)S8(0x08E75945u);
     ARG(2) = 0x08E70000u;
     ARG(3) = ARG(1) & 1;
     ARG(1) = 0x08E75BA0u;
     if (ARG(3) == 0) ARG(1) += 0x2C;
-    for (int k = 0; k < 11; k++) *W(frame_at(c, 4 * k)) = *W(ARG(1) + 4 * k);
     ARG(5) = *W(ARG(1) + 8);
     ARG(3) = *W(ARG(1) + 32);
     ARG(4) = *W(ARG(1) + 36);
-    ARG(2) = *W(frame_at(c, 12));
-    ARG(1) = ARG(2) & 0x180;
-    int none = ARG(1) == 0;
+    ARG(2) = *W(ARG(1) + 12);
+    int none = (ARG(2) & 0x180) == 0;
     ARG(1) = 5;
     if (!none) *B(ARG(0) + 1) = 5;
-    frame_free(c, 0x30);
 }
 
 
@@ -10885,12 +10880,6 @@ void f_08825908(Cpu *c);
    partners' slots fill, and only with the attacker's +191. */
 SFA_FUNC(0882581C, gauges_fill_after_hit) {
     gaddr a = ARG(0), h = ARG(1);
-    uint32_t ra = return_address(c), s0 = get_s(c, 0), s1 = get_s(c, 1);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 20)) = s1;
-    set_s(c, 1, a);
-    *W(frame_at(c, 16)) = s0; *W(frame_at(c, 24)) = ra;
-    set_s(c, 0, h);
     static const uint32_t slots[4] = { P1, P2, PART1, PART2 };
     static const uint32_t backs[4] = { 0x08825884u, 0x08825898u, 0x088258ACu, 0x088258C0u };
     if (S16(h + 2) == 0) {
@@ -10898,14 +10887,12 @@ SFA_FUNC(0882581C, gauges_fill_after_hit) {
         if (S8(a + 119) != 0 || S8(a + 137) != 0 || S8(h + 79) != 0 || S8(a + 114) == 2) first = 0;
         else if (S8(a + 191) != 0) first = 2;
         if (first == 0)
-            for (int i = 0; i < 4; i++) { ARG(0) = a; ARG(1) = h; ARG(2) = slots[i]; call(c, f_08825908, backs[i]); }
+            for (int i = 0; i < 4; i++) { ARG(0) = a; ARG(1) = h; ARG(2) = slots[i]; run_at(c, f_08825908, backs[i]); }
         else if (first == 2) {
-            ARG(0) = a; ARG(1) = h; ARG(2) = PART1; f_08825908(c);
-            ARG(0) = a; ARG(1) = h; ARG(2) = PART2; f_08825908(c);
+            ARG(0) = a; ARG(1) = h; ARG(2) = PART1; run_at(c, f_08825908, 0x088258E0u);
+            ARG(0) = a; ARG(1) = h; ARG(2) = PART2; run_at(c, f_08825908, 0x088258F4u);
         }
     }
-    set_s(c, 0, s0); set_s(c, 1, s1); set_return_address(c, ra);
-    frame_free(c, 0x20);
 }
 
 

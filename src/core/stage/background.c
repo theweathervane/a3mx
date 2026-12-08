@@ -608,14 +608,14 @@ SFA_FUNC(08819144, screen_vs_backdrop_draw) {
    palette 0) at depth column 7, from a quad list on its own stack ---- */
 SFA_FUNC(0881CFD0, screen_backdrop_picture) {
     int32_t x = (int16_t)ARG(0), y = (int16_t)ARG(1);
-    gaddr sp = frame_alloc(c, 0x60);
+    gaddr sp = stack_buffer(c, 0x60);
     gaddr d = sp + 16, xy = sp + 0x20, col = sp + 0x30, uv = sp + 0x40;
     *W(d) = xy; *W(d + 4) = col; *W(d + 8) = uv; *W(d + 12) = 4;
     for (int i = 0; i < 4; i++) *W(col + 4u * (uint32_t)i) = 0xFFFFFFFFu;
     static const uint16_t UV[8] = { 0, 0xC0, 0xA0, 0xC0, 0xA0, 0xE0, 0, 0xE0 };
     for (int i = 0; i < 8; i++) *H(uv + 2u * (uint32_t)i) = UV[i];
-    ARG(0) = 0x08A05078u; call(c, f_089E0CF4, 0x0881D05C);
-    ARG(0) = 0; call(c, f_089E0EA4, 0x0881D064);
+    ARG(0) = 0x08A05078u; run_at(c, f_089E0CF4, 0x0881D05Cu);
+    ARG(0) = 0; run_at(c, f_089E0EA4, 0x0881D064u);
     float sx = F(SCALE_X), sy = F(SCALE_Y), ox = F(OFFSET_X), oy = F(OFFSET_Y), f;
     f = (float)x; f = sx * f; int32_t x0 = (int16_t)CVT_TRUNC(NULL, f);
     f = (float)(x + 0xA0); f = sx * f; int32_t x1 = (int16_t)CVT_TRUNC(NULL, f);
@@ -629,9 +629,9 @@ SFA_FUNC(0881CFD0, screen_backdrop_picture) {
     SET16(xy + 6, t); SET16(xy + 2, t); SET16(xy + 14, b); SET16(xy + 10, b);
     int32_t depth = (int32_t)CALL2(f_0880A3C4, 1, 7);
     set_float_arg(c, (float)depth);
-    ARG(0) = d; ARG(1) = 4; ARG(2) = 0x80000060u; c->r[31] = 0x0881D194;
-    f_089E1618(c);
-    frame_free(c, 0x60);
+    ARG(0) = d; ARG(1) = 4; ARG(2) = 0x80000060u;
+    run_at(c, f_089E1618, 0x0881D194u);
+    stack_buffer_free(c, 0x60);
 }
 
 

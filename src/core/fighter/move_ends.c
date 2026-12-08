@@ -888,19 +888,17 @@ SFA_FUNC(089B748C, tail_2e04_twice_land) {
 }
 
 /* (fighter): when its +77 is set, +7 one up and 0x0886B144 (fighter, 0x30 when +193 is set, else
- * 0x31); else 0x088D3EC0 (0x20 frame). */
+ * 0x31); else 0x088D3EC0. */
 SFA_FUNC(089C3184, if_77_up_b144_by_193) {
-    frame_ra_in(c);
     ARG(1) = (uint32_t)S8(ARG(0) + 77);
-    if (ARG(1) == 0) { call(c, f_088D3EC0, 0x089C31DCu); frame_out(c); return; }
+    if (ARG(1) == 0) { run_at(c, f_088D3EC0, 0x089C31DCu); return; }
     ARG(1) = *B(ARG(0) + 7);
     ARG(2) = (uint32_t)S8(ARG(0) + 193);
     ARG(1) += 1;
     *B(ARG(0) + 7) = (uint8_t)ARG(1);
     if (ARG(2) != 0) { ARG(1) = 0x30; }
     else { ARG(1) = 0x31; }
-    f_0886B144(c);
-    frame_out(c);
+    run_at(c, f_0886B144, ARG(1) == 0x31 ? 0x089C31B4u : 0x089C31C8u);
 }
 
 SFA_FUNC(089C3224, ae04_5b_up_or_step_2) { ae04_up_or_step_2_at(c, 0x5B, 0x80, 0x2B, 0x089C323Cu, 0x089C3274u, 0x089C3254u); }

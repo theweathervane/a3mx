@@ -1189,31 +1189,20 @@ static uint32_t le32(gaddr a) {
 /* (data, track): a standard sequence file of one track is taken in: "MThd" with the format 0, its
    time division to the track's +10, then "MTrk" with its length to +24 and the place of its first
    event (0x16 past the start) to +28; the file itself is kept at +4. Returns 0, or 0x80540005
-   for anything else. A 0x40 frame the bytes are turned round in. */
+   for anything else. */
 SFA_FUNC(089F0554, sequence_file_open) {
     gaddr data = ARG(0), t = ARG(1);
-    gaddr sp = frame_alloc(c, 0x40);
     uint32_t answer = 0x80540005u;
     ARG(5) = t; ARG(3) = data;
-    *W(sp + 48) = le32(data);
-    if (*W(sp + 48) == *W(0x08A028D0u)) {
-        *H(sp) = (uint16_t)be16(data + 8);
-        if (*H(sp) == 0) {
-            *H(sp + 16) = (uint16_t)be16(data + 12);
-            *W(sp + 48) = le32(data + 14);
-            if (*W(sp + 48) == *W(0x08A028D8u)) {
-                *W(sp + 32) = be32(data + 18);
-                *W(t + 28) = data + 0x16;
-                *H(t + 10) = *H(sp + 16);
-                *W(t + 24) = *W(sp + 32);
-                *W(t + 4) = data;
-                answer = 0;
-            }
-        }
+    if (le32(data) == *W(0x08A028D0u) && (uint16_t)be16(data + 8) == 0 && le32(data + 14) == *W(0x08A028D8u)) {
+        *W(t + 28) = data + 0x16;
+        *H(t + 10) = (uint16_t)be16(data + 12);
+        *W(t + 24) = be32(data + 18);
+        *W(t + 4) = data;
+        answer = 0;
     }
     ARG(4) = answer;
     RETURN(answer);
-    frame_free(c, 0x40);
 }
 
 

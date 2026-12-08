@@ -1450,18 +1450,17 @@ void f_088DEA18(Cpu *c);   /* (): the network thread's entry */
    digits, then bytes 3 - 5 in two each. The digits pass through the stack, as the PSP code keeps them. */
 SFA_FUNC(088DF2F4, name_from_mac) {
     gaddr out = ARG(0), mac = ARG(1);
-    frame_alloc(c, 0x40);
-    gaddr high = frame_at(c, 0x10), low = frame_at(c, 0x11);
-    ARG(0) = out; ARG(1) = 0; ARG(2) = 8; f_089F3470(c);
+    gaddr high = stack_buffer(c, 0x40) + 0x10, low = high + 1;
+    ARG(0) = out; ARG(1) = 0; ARG(2) = 8; run_at(c, f_089F3470, 0x088DF32Cu);
     for (int i = 2; i < 6; i++) {
         uint32_t v = i == 2 ? (*B(mac) + *B(mac + 1) + *B(mac + 2)) & 0xFF : *B(mac + i);
-        ARG(0) = v >> 4; ARG(1) = high; f_088DE3D4(c);
-        ARG(0) = v & 0xF; ARG(1) = low; f_088DE3D4(c);
+        ARG(0) = v >> 4; ARG(1) = high; run_at(c, f_088DE3D4, i == 2 ? 0x088DF358u : 0x088DF3A0u);
+        ARG(0) = v & 0xF; ARG(1) = low; run_at(c, f_088DE3D4, i == 2 ? 0x088DF368u : 0x088DF3B0u);
         *B(out) = *B(high);
         *B(out + 1) = *B(low);
         out += 2;
     }
-    frame_free(c, 0x40);
+    stack_buffer_free(c, 0x40);
 }
 
 /* (name, value): a network thread made (priority 0x40, a 0x2000 stack) and started: its value kept,
@@ -6022,7 +6021,7 @@ SFA_FUNC(088E6380, demo_screen_steps) {
             ARG(1) = (uint32_t)*B(m + 32) + 1;
             if (ARG(0) != ARG(1)) { ARG(0) = 5; }
             else { ARG(0) = 4; }
-            f_088E448C(c);
+            run_at(c, f_088E448C, ARG(0) == 4 ? 0x088E6424u : 0x088E6434u);
         }
         ARG(0) = 0xF; call(c, f_088E60A8, 0x088E643Cu);
         ARG(0) = (uint32_t)*H(m + 2) + 1;

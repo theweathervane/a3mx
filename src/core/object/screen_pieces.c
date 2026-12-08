@@ -7165,18 +7165,14 @@ SFA_FUNC(088BCC2C, move_98_wrap_left) {
     uint32_t sum = (uint32_t)((int32_t)S16(o + 18) + step);
     *H(o + 18) = (uint16_t)sum;
     int32_t x = S16(o + 18);
-    frame_alloc(c, 0x20);
     ARG(1) = (uint32_t)x; ARG(2) = sum; ARG(3) = (uint32_t)(int32_t)step;
     if (x < 0) {
-        int8_t lo76 = S8(o + 76), lo77 = S8(o + 77);
-        *B(frame_at(c, 17)) = (uint8_t)lo76;
-        *B(frame_at(c, 16)) = (uint8_t)lo77;
-        uint32_t lim = *H(frame_at(c, 16));
+        int8_t lo77 = S8(o + 77);
+        uint32_t lim = (uint32_t)*B(o + 76) << 8 | (uint8_t)lo77;
         *H(o + 18) = (uint16_t)((uint32_t)x + lim);
         ARG(1) = (uint32_t)x + lim; ARG(2) = lim; ARG(3) = (uint32_t)(int32_t)lo77;
     }
-    f_088219B0(c);
-    frame_free(c, 0x20);
+    run_at(c, f_088219B0, 0x088BCC80u);
 }
 
 /* (object): while GAME + 22's high byte is 0, +38 grows by 4; under 16, +5 = 0 and +73 = 2; from 16, +5

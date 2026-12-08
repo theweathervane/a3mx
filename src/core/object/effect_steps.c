@@ -28914,66 +28914,52 @@ ending:
  * (0/4: 6 for 30 frames, 1: 7 for 54, 3: 5 for 72, 5: by 0x08821368 bit 0 5 or 7) into +820; then
  * the +820 count and at its end with +75 negative 0x088D3B2C. */
 SFA_FUNC(089BEDE4, pick_2c8c_timer) {
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    frame_keep_s(c, 20, 1);
-    frame_keep_ra(c, 24);
-    s0 = set_s(c, 0, ARG(0)); call(c, f_088D3EC0, 0x089BEDFCu);
-    ARG(0) = (uint32_t)S8(s0 + 75);
-    s1 = set_s(c, 1, 1);
-    if (ARG(0) == s1) {
-        *B(s0 + 75) = 0;
-        ARG(0) = 0; call(c, f_088D3B18, 0x089BEE18u);
+    gaddr o = ARG(0);
+    run_at(c, f_088D3EC0, 0x089BEDFCu);
+    ARG(0) = (uint32_t)S8(o + 75);
+    if (ARG(0) == 1) {
+        *B(o + 75) = 0;
+        ARG(0) = 0; run_at(c, f_088D3B18, 0x089BEE18u);
     }
-    ARG(0) = (uint32_t)S8(s0 + 77);
-    if (ARG(0) == s1) {
-        ARG(0) = (uint32_t)S8(s0 + 692);
+    ARG(0) = (uint32_t)S8(o + 77);
+    if (ARG(0) == 1) {
+        ARG(0) = (uint32_t)S8(o + 692);
         ARG(1) = ARG(0) < 6u;
-        *B(s0 + 77) = 0;
+        *B(o + 77) = 0;
         if (ARG(1) != 0) {
             uint32_t mv, t;
-            set_reg(c, R_AT, 2);
             if (ARG(0) == 1) { mv = 7; t = 0x36; }
             else {
-                set_reg(c, R_AT, 3);
                 if (ARG(0) == 2) goto count;
-                set_reg(c, R_AT, 5);
                 if (ARG(0) == 3) { mv = 5; t = 0x48; }
                 else if (ARG(0) == 5) {
-                    call(c, f_08821368, 0x089BEEA8u);
+                    run_at(c, f_08821368, 0x089BEEA8u);
                     ARG(0) = RESULT & 1;
                     int odd = ARG(0) != 0;
-                    ARG(0) = s0;
-                    if (odd) { ARG(1) = 5; call(c, f_088D2C8C, 0x089BEEC0u); ARG(0) = 0x48; }
-                    else { ARG(1) = 7; call(c, f_088D2C8C, 0x089BEED4u); ARG(0) = 0x36; }
-                    *W(s0 + 820) = ARG(0);
+                    ARG(0) = o;
+                    if (odd) { ARG(1) = 5; run_at(c, f_088D2C8C, 0x089BEEC0u); ARG(0) = 0x48; }
+                    else { ARG(1) = 7; run_at(c, f_088D2C8C, 0x089BEED4u); ARG(0) = 0x36; }
+                    *W(o + 820) = ARG(0);
                     goto count;
                 } else { mv = 6; t = 0x1E; }
             }
-            ARG(0) = s0;
+            ARG(0) = o;
             ARG(1) = mv;
-            set_return_address(c, mv == 7 ? 0x089BEE7Cu : mv == 5 ? 0x089BEE94u : 0x089BEE64u);
-            f_088D2C8C(c);
+            run_at(c, f_088D2C8C, mv == 7 ? 0x089BEE7Cu : mv == 5 ? 0x089BEE94u : 0x089BEE64u);
             ARG(0) = t;
-            *W(s0 + 820) = ARG(0);
+            *W(o + 820) = ARG(0);
         }
     }
 count:
-    ARG(0) = *W(s0 + 820);
+    ARG(0) = *W(o + 820);
     if (ARG(0) != 0) {
         ARG(0) -= 1;
-        *W(s0 + 820) = ARG(0);
+        *W(o + 820) = ARG(0);
     }
     if (ARG(0) == 0) {
-        ARG(0) = (uint32_t)S8(s0 + 75);
-        if ((int32_t)ARG(0) < 0) { ARG(0) = s0; call(c, f_088D3B2C, 0x089BEF0Cu); }
+        ARG(0) = (uint32_t)S8(o + 75);
+        if ((int32_t)ARG(0) < 0) { ARG(0) = o; run_at(c, f_088D3B2C, 0x089BEF0Cu); }
     }
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
 }
 
 

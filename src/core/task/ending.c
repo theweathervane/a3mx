@@ -719,11 +719,9 @@ SFA_FUNC(089D4CA4, parts_until_119) {
     ARG(0) = r;
     if (S16(r + 2) < *B(o + 119)) {
         gaddr h = *W(0x08AB6758u + *B(o + 5) * 4u);
-        uint32_t ra = return_address(c);
-        ARG(0) = o; ARG(1) = r; ARG(2) = h; set_return_address(c, 0x089D4CF8u);
-        rt_call_indirect(c, h);
-        set_return_address(c, ra);
-        ARG(0) = o; f_088215C4(c);
+        ARG(0) = o; ARG(1) = r; ARG(2) = h;
+        run_ptr_at(c, h, 0x089D4CF8u);
+        ARG(0) = o; run_at(c, f_088215C4, 0x089D4D00u);
     } else { *B(o + 4) = 2; }
 }
 
@@ -735,11 +733,9 @@ SFA_FUNC(089DA7F0, parts_then_draw_until_119) {
     if (!(S16(r + 2) < *B(o + 119))) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
     else {
         gaddr h = *W(0x08AB6B10u + *B(o + 5) * 4u);
-        uint32_t ra = return_address(c);
-        ARG(0) = o; ARG(1) = r; ARG(2) = h; set_return_address(c, 0x089DA854u);
-        rt_call_indirect(c, h);
-        set_return_address(c, ra);
-        ARG(0) = o; f_08821424(c);
+        ARG(0) = o; ARG(1) = r; ARG(2) = h;
+        run_ptr_at(c, h, 0x089DA854u);
+        ARG(0) = o; run_at(c, f_08821424, 0x089DA85Cu);
     }
 }
 
@@ -751,10 +747,8 @@ SFA_FUNC(089DB780, parts_until_119_undrawn) {
     if (!(S16(r + 2) < *B(o + 119))) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
     else {
         gaddr h = *W(0x08AB6C80u + *B(o + 5) * 4u);
-        uint32_t ra = return_address(c);
-        ARG(0) = o; ARG(1) = r; ARG(2) = r; ARG(3) = h; set_return_address(c, 0x089DB7F0u);
-        rt_call_indirect(c, h);
-        set_return_address(c, ra);
+        ARG(0) = o; ARG(1) = r; ARG(2) = r; ARG(3) = h;
+        run_ptr_at(c, h, 0x089DB7F0u);
     }
 }
 

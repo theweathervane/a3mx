@@ -4984,20 +4984,17 @@ SFA_FUNC(089431D8, move_inputs_431d8) {
         PLAIN(f_0886A2D8, 0x0894337Cu, f_08943948, 0x0894338Cu),
     };
     gaddr o = ARG(0);
-    uint32_t sv[2];
-    enter(c, o, sv);
     if (!run_inputs319(c, o, first, COUNT(first))) {
         ARG(1) = o + 0x358; ARG(0) = o; ARG(2) = 0x28;
-        f_08868A34(c);
+        run_at(c, f_08868A34, 0x0894328Cu);
         if (RESULT != 0) {
             ARG(0) = o;
-            f_08943644(c);
+            run_at(c, f_08943644, 0x089432B0u);
         } else {
             int ended = S8(o + 386) < 0 ? run_inputs319(c, o, below, 1) : run_inputs319(c, o, others, 1);
             if (!ended) run_inputs319(c, o, last, COUNT(last));
         }
     }
-    leave(c, sv);
 }
 
 /* (fighter): one input is 6 or, for a choice below 0, 0x10. */

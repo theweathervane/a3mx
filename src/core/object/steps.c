@@ -3308,27 +3308,20 @@ void f_0887DFB8(Cpu *c);
    +38 / +12 / +13 cleared and its kind's (+3) first step run (0x08A24284 table). */
 SFA_FUNC(0887D57C, spark_start) {
     gaddr o = ARG(0);
-    uint32_t ra = return_address(c), s0 = get_s(c, 0);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 16)) = s0;
-    set_s(c, 0, o);
     *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
     *H(o + 86) = 5; *H(o + 24) = 7;
     gaddr ow = *W(o + 88);
     *B(o + 72) = 1;
     *B(o + 14) = *B(ow + 14);
-    *W(frame_at(c, 20)) = ra;
-    ARG(0) = o; ARG(1) = ow; f_0887DFB8(c);
+    ARG(0) = o; ARG(1) = ow; run_at(c, f_0887DFB8, 0x0887D5C8u);
     if (S16(o + 82) != 0 && (S8(P1 + 320) | S8(P2 + 320)) == 0) {
-        ARG(0) = 4; ARG(1) = 3; f_08823338(c);
+        ARG(0) = 4; ARG(1) = 3; run_at(c, f_08823338, 0x0887D5FCu);
         *W(RESULT + 124) = o;
     }
     uint32_t kind = *B(o + 3);
     *H(o + 38) = 0; *B(o + 12) = 0; *B(o + 13) = 0;
-    ARG(0) = o; set_return_address(c, 0x0887D62Cu);
-    rt_call_indirect(c, *W(0x08A24284u + (kind << 2)));
-    set_s(c, 0, s0); set_return_address(c, ra);
-    frame_free(c, 0x20);
+    ARG(0) = o;
+    run_ptr_at(c, *W(0x08A24284u + (kind << 2)), 0x0887D62Cu);
 }
 
 
@@ -3772,16 +3765,12 @@ SFA_FUNC(088BCAFC, move_98_wrap_right) {
     int16_t step = S16(o + 98);
     uint32_t sum = (uint32_t)((int32_t)S16(o + 18) + step);
     *H(o + 18) = (uint16_t)sum;
-    frame_alloc(c, 0x20);
-    *B(frame_at(c, 17)) = *B(o + 76);
-    *B(frame_at(c, 16)) = *B(o + 77);
-    uint32_t lim = *H(frame_at(c, 16));
+    uint32_t lim = (uint32_t)*B(o + 76) << 8 | *B(o + 77);
     int32_t x = S16(o + 18);
     int less = (int32_t)lim < x;
     if (less) *H(o + 18) = (uint16_t)((uint32_t)x - lim);
     ARG(1) = (uint32_t)x - lim; ARG(2) = (uint32_t)x; ARG(3) = (uint32_t)less;
-    f_088219B0(c);
-    frame_free(c, 0x20);
+    run_at(c, f_088219B0, 0x088BCB48u);
 }
 
 /* (object, other): +1 = whether the other's +1 is set; types 5 - 9 (+3) also take the other's place. */

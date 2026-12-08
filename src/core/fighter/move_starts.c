@@ -6268,9 +6268,8 @@ static void d35d0_1_up_landing_at(Cpu *c, uint32_t k, uint32_t b1, uint32_t b2, 
 SFA_FUNC(089BB030, d35d0_1_up_landing_18) { d35d0_1_up_landing_at(c, 0x18, 0x089BB044u, 0x089BB04Cu, 0x089BB054u, 0x089BB07Cu, 0x089BB084u, 0x089BB08Cu, 0x089BB09Cu); }
 
 /* (fighter): +656 cleared, +7 one up, +262 = 1, its count at +254 one down unless +80 is set, +235 and
- * +696 cleared, then 0x088616EC (fighter, 0x17, or 0x18 when bit 1 of +290 is set) (0x20 frame). */
+ * +696 cleared, then 0x088616EC (fighter, 0x17, or 0x18 when bit 1 of +290 is set). */
 SFA_FUNC(08922F24, up_count_254_16ec_17_18) {
-    frame_ra_in(c);
     ARG(1) = *B(ARG(0) + 7);
     *B(ARG(0) + 656) = 0;
     ARG(1) += 1;
@@ -6288,8 +6287,7 @@ SFA_FUNC(08922F24, up_count_254_16ec_17_18) {
     *B(ARG(0) + 696) = 0;
     if (ARG(1) != 0) { ARG(1) = 0x18; }
     else { ARG(1) = 0x17; }
-    f_088616EC(c);
-    frame_out(c);
+    run_at(c, f_088616EC, ARG(1) == 0x18 ? 0x08922F74u : 0x08922F88u);
 }
 
 

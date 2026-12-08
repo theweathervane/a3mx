@@ -415,14 +415,12 @@ SFA_FUNC(08852790, stage_object_kind_68) {
 #define LAYER_0 0x092E8800u
 SFA_FUNC(08852B70, stage_object_kind_73) {
     gaddr o = ARG(0);
-    frame_alloc(c, 0x20);
-    frame_keep_ra(c, 16);
     uint8_t step = *B(o + 4);
     if (step == 0) {
         *B(o + 15) = 1; *B(o + 4) = 1;
         *B(o + 12) = 0xFF; *B(o + 13) = 41;
-        set_return_address(c, 0x08852BBC);
-        CALL2(f_0882196C, o, *W(0x08A15F18u + (uint32_t)*B(o + 3) * 4u));
+        ARG(0) = o; ARG(1) = *W(0x08A15F18u + (uint32_t)*B(o + 3) * 4u);
+        run_at(c, f_0882196C, 0x08852BBCu);
     } else if (step == 1) {
         int16_t lx = S16(LAYER_0 + 18), ox = S16(o + 18);
         int shown = lx < 3840 || lx >= 12289 || (ox >= -143 && ox < 480);
@@ -432,16 +430,12 @@ SFA_FUNC(08852B70, stage_object_kind_73) {
                 *H(o + 18) = ox < -1280 ? 0x220 : (uint16_t)(ox - 26);
             }
             if (!(S8(GAME + 114) == 3 && *H(GAME + 4) == 4)) {
-                ARG(0) = o; set_return_address(c, 0x08852C78);
-                f_08821424(c);
+                ARG(0) = o; run_at(c, f_08821424, 0x08852C78u);
             }
         }
     } else if (step == 2) {
-        ARG(0) = o; set_return_address(c, 0x08852C94);
-        f_08823220(c);
+        ARG(0) = o; run_at(c, f_08823220, 0x08852C94u);
     }
-    frame_take_ra(c, 16);
-    frame_free(c, 0x20);
 }
 
 /* Kind 71 (GUILE): sends things over the stage now and then, by where layer 0 is: while its x is under
@@ -867,14 +861,11 @@ SFA_FUNC(088538A0, stage_object_kind_75) {
     CALL2(f_088214E8, o, (uint32_t)(int32_t)(int16_t)*W(o + 96));
 }
 
-/* (object): +82 = a random 8, 9, 10, 10, 10, 10, 11 or 12 (the original's table is on its stack). */
+/* (object): +82 = a random 8, 9, 10, 10, 10, 10, 11 or 12. */
 SFA_FUNC(0884F0F4, stage_object_repeats) {
     gaddr o = ARG(0);
     static const uint8_t COUNTS[8] = { 8, 9, 10, 10, 10, 10, 11, 12 };
-    frame_alloc(c, 0x10);
-    for (int i = 0; i < 8; i++) *B(frame_at(c, 0) + (uint32_t)i) = COUNTS[i];
-    *H(o + 82) = *B(frame_at(c, 0) + (CALL0(f_08821368) & 7));
-    frame_free(c, 0x10);
+    *H(o + 82) = COUNTS[CALL0(f_08821368) & 7];
 }
 
 /* Kind 40 (ZANGIEF): plays animation +78 (from the seventh of 0x08A152D8 on) +82 times, then the next

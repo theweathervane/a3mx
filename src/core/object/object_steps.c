@@ -915,16 +915,13 @@ SFA_FUNC(08888828, box_setup_76) {
 /* (): each object of pool 7 in use run by its kind's (+2) handler from 0x08A3CB30; GAME +66 counts
    the sixteen down as it goes. */
 SFA_FUNC(088D08E8, pool_7_run) {
-    uint32_t s[3] = { c->r[16], c->r[17], c->r[18] };
     *B(GAME + 66) = 0x10;
     gaddr o = POOL_7;
     for (;;) {
         if (*B(o) != 0) {
-            uint32_t ra = c->r[31];
             gaddr h = *W(0x08A3CB30u + *B(o + 2) * 4u);
-            ARG(0) = o; ARG(1) = h; c->r[31] = 0x088D0940u;
-            rt_call_indirect(c, h);
-            c->r[31] = ra;
+            ARG(0) = o; ARG(1) = h;
+            run_ptr_at(c, h, 0x088D0940u);
         }
         int8_t n = (int8_t)(S8(GAME + 66) - 1);
         *B(GAME + 66) = (uint8_t)n;
@@ -1075,14 +1072,12 @@ SFA_FUNC(08856F00, part_5_at_stage_5) {
             *W(o + 148) = 0xB;
             *W(o + 156) = 0x08A16962u;
             ARG(0) = o; ARG(1) = *W(0x08A16A90u + 68);
-            f_0882196C(c);
+            run_at(c, f_0882196C, 0x08856F74u);
         }
     }
     gaddr h = *W(0x08A16F7Cu + *B(o + 5) * 4u);
-    uint32_t ra = return_address(c);
-    ARG(0) = o; ARG(1) = h; set_return_address(c, 0x08856F94u);
-    rt_call_indirect(c, h);
-    set_return_address(c, ra);
+    ARG(0) = o; ARG(1) = h;
+    run_ptr_at(c, h, 0x08856F94u);
 }
 
 /* ---- a piece by its owner, cued once the owner lands ---- */

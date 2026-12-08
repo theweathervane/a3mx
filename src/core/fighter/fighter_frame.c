@@ -599,23 +599,20 @@ last:
    (0x0887B7FC, then 0x0887BB6C when it says so), the timers, 0x08859C10, and the step's handler
    (+5 into the table 0x08A17FA0). */
 SFA_FUNC(08859964, fighter_running) {
-    gaddr o = ARG(0); uint32_t sv[2];
+    gaddr o = ARG(0);
     int32_t cpu = S8(o + 373);
-    enter(c, o, sv);
     if (cpu == 0) {
-        call1(c, o, f_08863918, 0x08859984u);
-        call1(c, o, f_0885DFB0, 0x0885998Cu);
+        run_at1(c, o, f_08863918, 0x08859984u);
+        run_at1(c, o, f_0885DFB0, 0x0885998Cu);
     } else {
-        call1(c, o, f_0887B7FC, 0x0885999Cu);
-        if (RESULT != 0) call1(c, o, f_0887BB6C, 0x088599ACu);
+        run_at1(c, o, f_0887B7FC, 0x0885999Cu);
+        if (RESULT != 0) run_at1(c, o, f_0887BB6C, 0x088599ACu);
     }
-    call1(c, o, f_08865DDC, 0x088599B4u);
-    call1(c, o, f_08859C10, 0x088599BCu);
+    run_at1(c, o, f_08865DDC, 0x088599B4u);
+    run_at1(c, o, f_08859C10, 0x088599BCu);
     gaddr handler = *W(0x08A17FA0u + (uint32_t)*B(o + 5) * 4);
     ARG(1) = handler; ARG(0) = o;
-    c->r[31] = 0x088599DCu;
-    rt_call_indirect(c, handler);
-    leave(c, sv);
+    run_ptr_at(c, handler, 0x088599DCu);
 }
 
 /* (fighter): a fighter object's frame: a player's pad (0x08859650), then the round start while +4
@@ -1043,8 +1040,7 @@ SFA_FUNC(0886D944, fighters_draw_order) {
    by their frame rows' heights (the larger behind). The two live on the stack, where the swap works
    on them. */
 SFA_FUNC(0886D764, fighters_order) {
-    frame_alloc(c, 0x20);
-    gaddr order = frame_at(c, 16);
+    gaddr order = stack_buffer(c, 0x20) + 16;
     *W(order) = fighter_at(0);
     *W(order + 4) = fighter_at(1);
     gaddr f1 = *W(order);
@@ -1053,11 +1049,14 @@ SFA_FUNC(0886D764, fighters_order) {
     if (v == 0) swap = frame_row_height(f1) < frame_row_height(*W(order + 4));
     else if (v < 0) swap = S8(f1 + 261) != 0;
     else swap = S8(*W(order + 4) + 261) == 0;
-    if (swap) { ARG(0) = order; ARG(1) = order + 4; f_0886D860(c); }
+    if (swap) {
+        ARG(0) = order; ARG(1) = order + 4;
+        run_at(c, f_0886D860, v == 0 ? 0x0886D83Cu : v < 0 ? 0x0886D7D4u : 0x0886D7B8u);
+    }
     *W(DRAW_ORDER) = *W(order);
     *W(DRAW_ORDER + 4) = *W(order + 4);
     ARG(0) = DRAW_ORDER;
-    frame_free(c, 0x20);
+    stack_buffer_free(c, 0x20);
 }
 
 
@@ -1513,19 +1512,14 @@ void f_089F3430(Cpu *c);
    from 15 one of the character's 24 or fewer moves (8 bytes each in the list at 0x08A1B3F8 for
    the character, as many as 0x08A1B4A0 says), from 39 one of its second list (0x08A1B4F4,
    0x08A1B59C). What each shortcut is set to is kept in the fighter from +1150. The result, with
-   the four directions as given, goes to the fighter's +752 and +764. A 0x40 frame keeping s0,
-   s1. */
+   the four directions as given, goes to the fighter's +752 and +764. The fixed sets are copied into a
+   guest stack buffer, as the PSP code does. */
 SFA_FUNC(0884A2D0, shortcut_buttons) {
     gaddr f = ARG(0);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x40);
-    *W(sp + 48) = s0; *W(sp + 52) = s1;
+    gaddr sp = stack_buffer(c, 0x40);
     uint32_t buttons = ARG(1) & 0xFFFF;
-    c->r[17] = buttons;
-    c->r[16] = f;
-    *W(sp + 56) = ra;
     ARG(0) = sp + 0x10; ARG(1) = 0x08A13870u; ARG(2) = 0x1E;
-    call(c, f_089F3430, 0x0884A2FCu);
+    run_at(c, f_089F3430, 0x0884A2FCu);
     uint32_t ch = (uint32_t)S8(f + 338);
     gaddr moves = *W(0x08A1B3F8u + ch * 4);
     int32_t n_moves = *H(0x08A1B4A0u + ch * 2);
@@ -1558,7 +1552,7 @@ SFA_FUNC(0884A2D0, shortcut_buttons) {
     ARG(0) = (buttons & 0xF) | out;
     *H(f + 752) = (uint16_t)ARG(0);
     *H(f + 764) = *H(f + 752);
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x40);
+    stack_buffer_free(c, 0x40);
 }
 
 

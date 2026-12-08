@@ -840,16 +840,13 @@ void f_08877BC4(Cpu *c);   /* fighter_cpu_wait_then_read */
    with 0x08A0588A) from the screen (0x08821330's x), the fighter is pushed back in and 0x08862F28 told
    how far. Pushed while +73 bit 7 sets +592. */
 SFA_FUNC(08862DF8, fighter_keep_on_screen) {
-    gaddr f = ARG(0), s16 = c->r[16], s17 = c->r[17], s18 = c->r[18];
-    c->r[16] = f;
+    gaddr f = ARG(0);
     int32_t margin = S8(0x08A0588Au) != 0 ? 0x18 : 0;
-    c->r[18] = (uint32_t)margin;
     *B(f + 238) = 0;
     if (S8(f + 671) == 0) {
         gaddr opp = *W(f + 92);
-        c->r[17] = opp;
         ARG(0) = f;
-        f_08821330(c);
+        run_at(c, f_08821330, 0x08862E3Cu);
         int16_t x = S16(f + 18), width = S16(f + 232);
         int16_t d = (int16_t)((int16_t)(x - width - margin) - S16(RESULT + 18));
         int16_t by = 0;
@@ -863,11 +860,10 @@ SFA_FUNC(08862DF8, fighter_keep_on_screen) {
             *H(f + 18) = (uint16_t)(x - by);
             *B(f + 238) = edge;
             ARG(0) = f; ARG(1) = opp; ARG(2) = (uint32_t)(int32_t)by;
-            f_08862F28(c);
+            run_at(c, f_08862F28, edge == 1 ? 0x08862E90u : 0x08862EE4u);
         }
     }
     if (S8(f + 238) != 0 && (S8(f + 73) & 0x80) && S8(f + 592) == 0) *B(f + 592) = 1;
-    c->r[16] = s16; c->r[17] = s17; c->r[18] = s18;
 }
 
 /* (fighter, n): the speeds +96 - +108 from the record (0x08A182C0, 16 bytes) picked through two tables
@@ -910,13 +906,8 @@ SFA_FUNC(08876AA8, fighter_ask_by_492) {
     uint32_t m = (uint32_t)(int32_t)S8(f + 492) & 0xFE;
     if (m == 0) return;
     gaddr fn = *W(0x08A22178u + (m >> 1) * 4u);
-    frame_alloc(c, 0x20);
-    frame_keep_ra(c, 16);
     ARG(0) = f; ARG(1) = fn;
-    set_return_address(c, 0x08876B3Cu);
-    rt_call_indirect(c, fn);
-    frame_take_ra(c, 16);
-    frame_free(c, 0x20);
+    run_ptr_at(c, fn, 0x08876B3Cu);
 }
 
 /* (fighter, script): a first script waits (0x08877BC4); after that the wait set and the script read
@@ -1359,17 +1350,14 @@ SFA_FUNC(088597F0, fighter_character_values) {
    +565 / +501 cleared. Answers +520. */
 SFA_FUNC(0887B308, fighter_pick_script_by_opponent) {
     gaddr f = ARG(0), opp = *W(f + 92);
-    gaddr s[4] = { c->r[16], c->r[17], c->r[18], c->r[19] };
-    c->r[16] = f; c->r[17] = opp;
     *B(f + 550) = 0;
-    f_088D5E44(c);
+    run_at(c, f_088D5E44, 0x0887B330u);
     int net = RESULT != 0;
     gaddr table = *W(f + 416);
     int by_network = net && S8(f + 815) != 0;
     gaddr lists = *W(table + (by_network ? 164 : 56));
     gaddr choices = *W(lists + *B(opp + 307) * 8u);
-    c->r[18] = lists; c->r[19] = choices;
-    f_08821368(c);
+    run_at(c, f_08821368, by_network ? 0x0887B360u : 0x0887B3A4u);
     uint32_t r = RESULT & 0x1F;
     int8_t pick = by_network ? S8(choices + r)
                              : S8(choices + (uint32_t)(int32_t)(int8_t)(r + (uint32_t)(int32_t)S8(f + 499)));
@@ -1378,7 +1366,6 @@ SFA_FUNC(0887B308, fighter_pick_script_by_opponent) {
     *W(f + 520) = p + 2;
     *H(f + 486) = (uint16_t)S16(p);
     *B(f + 565) = 0; *B(f + 501) = 0;
-    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2]; c->r[19] = s[3];
     RETURN(p + 2);
 }
 
@@ -1561,22 +1548,20 @@ done:
    ISM -1 characters 17 and 19), else 0; the next word into +490 and the state from it (0x0887B528).
    Answers the word after it. */
 SFA_FUNC(08878798, fighter_script_routine_1_5) {
-    gaddr f = ARG(0), p = ARG(1), s[3] = { c->r[16], c->r[17], c->r[18] };
+    gaddr f = ARG(0), p = ARG(1);
     int command = S8(f + 488) != 0;
     int8_t side = S8(f + F_OPPONENT_SIDE);
-    c->r[16] = p; c->r[17] = f; c->r[18] = p + 2;
     *B(f + 482) = 3; *B(f + 483) = (uint8_t)command;
     *B(f + 4) = 1; *B(f + 6) = 5; *B(f + 7) = 0; *B(f + 5) = 0;
     *B(f + 498) = (uint8_t)command; *B(f + 235) = 1;
     *B(f + F_FACING) = (uint8_t)side; *B(f + 123) = 0;
-    ARG(0) = f; f_0886DC3C(c);
+    ARG(0) = f; run_at(c, f_0886DC3C, command ? 0x08878804u : 0x0887884Cu);
     if (command && S8(f + F_ISM) == -1) {
         int8_t ch = S8(f + 338);
         if (ch == 0x11 || ch == 0x13) *B(f + 498) = 0;
     }
     *H(f + 490) = (uint16_t)S16(p);
-    ARG(0) = f; ARG(1) = *H(f + 490); f_0887B528(c);
-    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2];
+    ARG(0) = f; ARG(1) = *H(f + 490); run_at(c, f_0887B528, command ? 0x088788B8u : 0x08878864u);
     RETURN(p + 2);
 }
 
@@ -4567,11 +4552,8 @@ void f_08861900(Cpu *c);
    (0x08861900). With one frame left an ending step ends it already. */
 SFA_FUNC(08861848, fighter_anim_tick_main) {
     gaddr o = ARG(0);
-    uint32_t ra = return_address(c);
-    frame_alloc(c, 0x20);
     int8_t t = (int8_t)(S8(o + 74) - 1);
     gaddr st = *W(o + 28);
-    *W(frame_at(c, 16)) = ra;
     *B(o + 74) = (uint8_t)t;
     int32_t f = S8(st + 1);
     if (t != 0) {
@@ -4579,11 +4561,8 @@ SFA_FUNC(08861848, fighter_anim_tick_main) {
     } else if (f & 0x40) *B(o + 75) = 0xFF;
     else {
         *W(o + 28) = st + (uint32_t)(S16(st + 6) * 10);
-        set_return_address(c, (f & 0x80) ? 0x088618E0u : 0x088618F4u);
-        f_08861900(c);
+        run_at(c, f_08861900, (f & 0x80) ? 0x088618E0u : 0x088618F4u);
     }
-    set_return_address(c, ra);
-    frame_free(c, 0x20);
 }
 
 

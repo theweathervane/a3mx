@@ -140,11 +140,9 @@ SFA_FUNC(088156FC, record_clear_and_run_5) {
 
 /* (record, name): the eight characters at +0xB0 set from the name, or from the default at 0x08A3EB78. */
 SFA_FUNC(088DF288, record_set_name) {
-    gaddr to = ARG(0) + 0xB0, name = ARG(1), s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = name; c->r[17] = to;
-    ARG(0) = to; ARG(1) = 0; ARG(2) = 8; f_089F3470(c);
-    ARG(0) = to; ARG(1) = name != 0 ? name : 0x08A3EB78u; ARG(2) = 8; f_089F3540(c);
-    c->r[16] = s16; c->r[17] = s17;
+    gaddr to = ARG(0) + 0xB0, name = ARG(1);
+    ARG(0) = to; ARG(1) = 0; ARG(2) = 8; run_at(c, f_089F3470, 0x088DF2B0u);
+    ARG(0) = to; ARG(1) = name != 0 ? name : 0x08A3EB78u; ARG(2) = 8; run_at(c, f_089F3540, name != 0 ? 0x088DF2C8u : 0x088DF2E0u);
 }
 
 /* 0x08808424 run with 6 and 7, with 0x088D7EA0 set to 1 meanwhile. */

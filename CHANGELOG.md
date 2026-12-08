@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.304.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 90.84% of the code the game runs is plain C (12,677 / 13,955, from 90.61%), and 61 more are plain C but for a guest stack buffer (from 57); never reached 268 / 926 as before.
+- 18 routines where the original calls one routine from two or three places (an if / else) and the C makes one call: the return address is chosen by the same test (`run_at(c, f_X, cond ? BACK1 : BACK2)`), so the frame copied from the PSP code goes (by hand, then conv18 / conv13h / conv14h). up_6_163c_by_round_76, fighter_keep_on_screen, record_set_name, round_606_16ec_by_696, grab_dive_5d, fighter_pick_script_by_opponent, fighter_script_routine_1_5, fighters_order, move_inputs_431d8, gauges_fill_after_hit, pick_2c8c_timer, name_from_mac (its digits stay in a guest stack buffer) and others; player_line_show and demo_screen_steps get the right return addresses but keep their frames.
+- 9 routines whose frame held only data of their own: the data is C (a static table, a value worked out directly): fighter_by_775, sequence_file_open, stage_object_repeats, move_98_wrap_left / _right, bob_and_timer, pose_by_chance_820, by_settings_word3_180_set_1_5; screen_backdrop_picture keeps its quad list in a guest stack buffer (it is handed on by address).
+- 11 routines that kept the return address around a call through a pointer or a plain call by hand (`ra = return_address(c); set_return_address(c, BACK); ...`) use run_ptr_at() / run_at(): fighter_running, fighter_ask_by_492, part_5_at_stage_5, parts_until_119, parts_then_draw_until_119, fade_layout_60, spark_start, stage_object_kind_73, parts_until_119_undrawn, pool_7_run and fighter_anim_tick_main (the animation tick, whose frame held only the return address).
+- shortcut_buttons keeps its copy of the fixed button sets in a guest stack buffer (the copy routine is given its address) and no longer keeps s0 / s1.
+- Checked: no new routine that reads a caller's s-register (audit), the same 155 as before; the snapshot test of the 39 routines this touches: all pass, with v0 / v1 and other-register counts no higher than 0.299.4's (screen_backdrop_picture failed one case there and passes now); parity 38/38.
+
 ## 0.303.0
 ### For players
 - No change in the game.

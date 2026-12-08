@@ -959,9 +959,8 @@ SFA_FUNC(0887B8E4, tail_reset_543) {
     c->r[29] += 0x20;
 }
 
-/* (fighter): +6 one up, +82 = 120, then 0x0886163C (fighter, 0x29 when the round's +76 is set, else 0x28) (0x20 frame). */
+/* (fighter): +6 one up, +82 = 120, then 0x0886163C (fighter, 0x29 when the round's +76 is set, else 0x28). */
 SFA_FUNC(0885EF9C, up_6_163c_by_round_76) {
-    frame_ra_in(c);
     ARG(1) = *B(ARG(0) + 6) + 1u;
     *B(ARG(0) + 6) = (uint8_t)ARG(1);
     ARG(2) = 0x78;
@@ -969,8 +968,7 @@ SFA_FUNC(0885EF9C, up_6_163c_by_round_76) {
     ARG(1) = (uint32_t)S8(0x092E1228u + 76);
     if (ARG(1) != 0) { ARG(1) = 0x29; }
     else { ARG(1) = 0x28; }
-    f_0886163C(c);
-    frame_out(c);
+    run_at(c, f_0886163C, ARG(1) == 0x28 ? 0x0885EFD4u : 0x0885EFE8u);
 }
 
 /* (fighter, x): 0x08879C8C (fighter, x) when 0x08821368's low two bits are set, else 0x0887A10C. */
