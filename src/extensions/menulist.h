@@ -19,7 +19,7 @@
 #define MENU_TITLE_Y    5
 #define MENU_DESC_X     0x30
 #define MENU_DESC_Y     0xBC                /* two lines, 10 apart, small font */
-#define MENU_PAGE_X     (0x178 - 48)
+#define MENU_PAGE_X     (0x178 - 48)        /* "1/9": three letters of 16, ending at 0x178 (longer counts move left: menu_page) */
 #define MENU_PAGE_Y     0xB6
 #define MENU_LETTER     8                   /* font 1's letters */
 #define MENU_ROW        0xA                 /* colours: a row, the cursor's row, a value */

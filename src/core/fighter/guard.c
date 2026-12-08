@@ -277,6 +277,7 @@ SFA_FUNC(088622E8, stand_up) {
 #define CUT_ROWS       0x08A21EACu   /* s8 by row + kind: 0 by half, 1 - 4 by 1/4 - 1/32 */
 
 void f_08877258(Cpu *c);   /* (fighter, chances): whether it happens, by the CPU's level */
+int fight_mash_defense_off(uint32_t fighter);   /* extensions/cheats_unlocks.c: EX. FIGHTERS > MASH DEFENSE OFF */
 void f_08821368(Cpu *c);   /* (): a random number */
 
 static void guards(gaddr fighter) { *B(fighter + F_698) = 0; *B(fighter + F_GUARDS) = 1; }
@@ -330,7 +331,8 @@ SFA_FUNC(08871ED0, guard_damage_cut) {
         }
     }
     if (!guard && S8(fighter + F_IS_CPU) == 0 && *B(HIT_RECORD + 44) == 0
-        && !(S8(attacker + F_IS_CPU) == 0 && *H(attacker + F_PRESSED_G) != 0)) {
+        && !(S8(attacker + F_IS_CPU) == 0 && *H(attacker + F_PRESSED_G) != 0)
+        && !fight_mash_defense_off(fighter)) {   /* EX. FIGHTERS > MASH DEFENSE OFF: no cut, no flash */
         if (*H(fighter + F_PRESSED_G) != 0) guard = 1;
         else {
             uint32_t now = *H(fighter + F_HELD_756);

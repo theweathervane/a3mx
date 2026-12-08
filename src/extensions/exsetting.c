@@ -273,8 +273,10 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
  * Extra menus: cheats_unlocks.c), four more:
  *   EX. UNLOCKS   SHIN AKUMA, FINAL M.BISON, EX BALROG, SHIN AKUMA BATTLE, BATTLE VARIANTS, EDIT MODE
  *                 POINTS, ISM-PLUS (ON forced, OFF as the save earned them)
- *   EX. FIGHTERS  1P and 2P HEALTH, GUARD and SUPER; then 3P's and 4P's (4P: 2X DRAMATIC BATTLE's fourth
- *                 fighter only, cheats_unlocks.c; greyed out before 0.311.0)
+ *   EX. FIGHTERS 1 - 4  one page a player (from 0.312.0; 1P and 2P, then 3P and 4P before): HEALTH, GUARD,
+ *                 SUPER and MASH DEFENSE (0.312.0, GitHub issue 16: NORMAL as the game has it, OFF no cut for
+ *                 mashing as a hit lands, cheats_unlocks.c). 4P: 2X DRAMATIC BATTLE's fourth fighter only
+ *                 (greyed out before 0.311.0)
  *   EX. WORLD TOUR  FINAL M.BISON first (from 0.311.0; ON by default, as the unlocks are; OFF: World Tour as the
  *                 game has it; ON: SELECT on M. Bison makes a Final Bison character, wt_boss.c; greyed and OFF
  *                 without the Final Bison unlock: EX. UNLOCKS > FINAL M.BISON ON or Arcade cleared), then EXP, X-,
@@ -288,8 +290,8 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
  * rows, the row's description in the small font, as SAVE LOAD's messages. Rows 14 apart from y 0x1C
  * (eleven fit above the description). */
 #include "unlocks.h"
-extern int rt_cheat_health[4], rt_cheat_guard[4], rt_cheat_super[4], rt_cheat_wt[5], rt_cheat_edit[5], rt_unlock[UNLOCK_COUNT];   /* cheats_unlocks.c */
-extern const char *const cheat_health_names[], *const cheat_guard_names[], *const cheat_super_names[], *const cheat_wt_names[];
+extern int rt_cheat_health[4], rt_cheat_guard[4], rt_cheat_super[4], rt_cheat_mash[4], rt_cheat_wt[5], rt_cheat_edit[5], rt_unlock[UNLOCK_COUNT];   /* cheats_unlocks.c */
+extern const char *const cheat_health_names[], *const cheat_guard_names[], *const cheat_super_names[], *const cheat_wt_names[], *const cheat_mash_names[];
 void cheats_unlocks_default_unlocks(void);
 void cheats_unlocks_default_fighters(int from, int to);
 void cheats_unlocks_default_wt(void);
@@ -348,22 +350,32 @@ static const Row page_unlocks[] = {
     R_DEFAULT_ROW("ALL ON."), R_EXIT_ROW,
 };
 /* (each fighter's rows written out whole, so each text is one string for translations: 0.256.0) */
-static const Row page_fighters12[] = {
+static const Row page_fighters1[] = {
     { "1P HEALTH", &rt_cheat_health[0], cheat_health_names, { "THE 1P FIGHTER HEALTH.", "NONE - ONE HIT KNOCKS OUT." }, 0 },
     { "1P GUARD", &rt_cheat_guard[0], cheat_guard_names, { "THE 1P FIGHTER GUARD GAUGE.", "NONE - THE NEXT GUARD CRUSHES." }, 0 },
     { "1P SUPER", &rt_cheat_super[0], cheat_super_names, { "THE 1P FIGHTER SUPER GAUGE.", "LV1 - LV3 - HELD AT THAT LEVEL." }, 0 },
+    { "1P MASH DEFENSE", &rt_cheat_mash[0], cheat_mash_names, { "MASHING AS A HIT LANDS CUTS IT.", "OFF - FULL DAMAGE, NO RED FLASH." }, 0 },
+    R_DEFAULT_ROW("ALL NORMAL."), R_EXIT_ROW,
+};
+static const Row page_fighters2[] = {
     { "2P HEALTH", &rt_cheat_health[1], cheat_health_names, { "THE 2P FIGHTER HEALTH - CPU TOO.", "NONE - ONE HIT KNOCKS OUT." }, 0 },
     { "2P GUARD", &rt_cheat_guard[1], cheat_guard_names, { "THE 2P FIGHTER GUARD GAUGE.", "NONE - THE NEXT GUARD CRUSHES." }, 0 },
     { "2P SUPER", &rt_cheat_super[1], cheat_super_names, { "THE 2P FIGHTER SUPER GAUGE.", "LV1 - LV3 - HELD AT THAT LEVEL." }, 0 },
+    { "2P MASH DEFENSE", &rt_cheat_mash[1], cheat_mash_names, { "MASHING AS A HIT LANDS CUTS IT.", "OFF - FULL DAMAGE, NO RED FLASH." }, 0 },
     R_DEFAULT_ROW("ALL NORMAL."), R_EXIT_ROW,
 };
-static const Row page_fighters34[] = {
+static const Row page_fighters3[] = {
     { "3P HEALTH", &rt_cheat_health[2], cheat_health_names, { "THE 3P FIGHTER HEALTH.", "NONE - ONE HIT KNOCKS OUT." }, 0 },
     { "3P GUARD", &rt_cheat_guard[2], cheat_guard_names, { "THE 3P FIGHTER GUARD GAUGE.", "NONE - THE NEXT GUARD CRUSHES." }, 0 },
     { "3P SUPER", &rt_cheat_super[2], cheat_super_names, { "THE 3P FIGHTER SUPER GAUGE.", "LV1 - LV3 - HELD AT THAT LEVEL." }, 0 },
+    { "3P MASH DEFENSE", &rt_cheat_mash[2], cheat_mash_names, { "MASHING AS A HIT LANDS CUTS IT.", "OFF - FULL DAMAGE, NO RED FLASH." }, 0 },
+    R_DEFAULT_ROW("ALL NORMAL."), R_EXIT_ROW,
+};
+static const Row page_fighters4[] = {
     { "4P HEALTH", &rt_cheat_health[3], cheat_health_names, { "THE 4P FIGHTER HEALTH - 2X ONLY.", "NONE - ONE HIT KNOCKS OUT." }, 0 },
     { "4P GUARD", &rt_cheat_guard[3], cheat_guard_names, { "THE 4P FIGHTER GUARD - 2X ONLY.", "NONE - THE NEXT GUARD CRUSHES." }, 0 },
     { "4P SUPER", &rt_cheat_super[3], cheat_super_names, { "THE 4P FIGHTER SUPER - 2X ONLY.", "LV1 - LV3 - HELD AT THAT LEVEL." }, 0 },
+    { "4P MASH DEFENSE", &rt_cheat_mash[3], cheat_mash_names, { "MASHING CUTS HITS - 2X ONLY.", "OFF - FULL DAMAGE, NO RED FLASH." }, 0 },
     R_DEFAULT_ROW("ALL NORMAL."), R_EXIT_ROW,
 };
 static const Row page_world_tour[] = {
@@ -428,12 +440,13 @@ static const Row page_display[] = {
 };
 /* EX. GAME, EX. MODES and EX. DISPLAY always; EX. ANTHOLOGY with its extension; the cheats' pages after them, with
    Cheats and Unlocks */
-enum { PG_GAME, PG_MODES, PG_DISPLAY, PG_UNLOCKS, PG_FIGHTERS12, PG_FIGHTERS34, PG_WORLD_TOUR, PG_EDIT_MODE, PG_ANTHOLOGY, N_PAGES };   /* (EX. ANTHOLOGY last from 0.311.0) */
+enum { PG_GAME, PG_MODES, PG_DISPLAY, PG_UNLOCKS, PG_FIGHTERS1, PG_FIGHTERS2, PG_FIGHTERS3, PG_FIGHTERS4, PG_WORLD_TOUR, PG_EDIT_MODE, PG_ANTHOLOGY, N_PAGES };   /* (EX. ANTHOLOGY last from 0.311.0) */
 #define PAGE(t, r, x) { t, r, (int)(sizeof r / sizeof *r), x }
 static const struct { const char *title; const Row *rows; int n, value_x; } pages[N_PAGES] = {
     PAGE("EX. GAME", page_game, 0xD8), PAGE("EX. MODES", page_modes, 0xD8), PAGE("EX. DISPLAY", page_display, 0xD8),
     PAGE("EX. UNLOCKS", page_unlocks, 0xD8),
-    PAGE("EX. FIGHTERS", page_fighters12, 0xA0), PAGE("EX. FIGHTERS", page_fighters34, 0xA0), PAGE("EX. WORLD TOUR", page_world_tour, 0xE0),
+    PAGE("EX. FIGHTERS 1", page_fighters1, 0xA0), PAGE("EX. FIGHTERS 2", page_fighters2, 0xA0),   /* (one page a player from 0.312.0, Dan) */
+    PAGE("EX. FIGHTERS 3", page_fighters3, 0xA0), PAGE("EX. FIGHTERS 4", page_fighters4, 0xA0), PAGE("EX. WORLD TOUR", page_world_tour, 0xE0),
     PAGE("EX. EDIT MODE", page_edit_mode, 0xE0), PAGE("EX. ANTHOLOGY", page_anthology, 0xD8),
 };
 static int page;                    /* PG_* */
@@ -456,8 +469,7 @@ static int count_names(const char *const *n) { int k = 0; while (n[k]) k++; retu
 static int ex_row_y(int r) { return menu_row_y(r, 12); }   /* GAME OPTION's rows (menulist.c; 0x1C + 14 r until 0.185.0) */
 static void page_defaults(int pg) {
     if (pg == PG_UNLOCKS) cheats_unlocks_default_unlocks();
-    else if (pg == PG_FIGHTERS12) cheats_unlocks_default_fighters(0, 1);
-    else if (pg == PG_FIGHTERS34) cheats_unlocks_default_fighters(2, 3);
+    else if (pg >= PG_FIGHTERS1 && pg <= PG_FIGHTERS4) cheats_unlocks_default_fighters(pg - PG_FIGHTERS1, pg - PG_FIGHTERS1);
     else if (pg == PG_WORLD_TOUR) { cheats_unlocks_default_wt(); rt_wt_final_bison = 1; }
     else if (pg == PG_EDIT_MODE) { cheats_unlocks_default_edit(); rt_edit_final_bison = 1; }
     else if (pg == PG_ANTHOLOGY) { page_features_default(pg); rt_hawk_walkback = rt_alpha_select = rt_sism_select = rt_sism_presentation = rt_alpha_presentation = 0; }

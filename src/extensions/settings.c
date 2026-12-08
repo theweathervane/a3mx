@@ -44,14 +44,14 @@ extern int rt_hawk_walkback;              /* anthology.c: EX. SETTING > T.HAWK W
 extern int rt_alpha_select, rt_sism_select, rt_sism_presentation, rt_alpha_presentation;   /* anthology_select.c: ALPHA SELECT, S-ISM SELECT, S-ISM / ALPHA PRESENTATION */
 extern int rt_l2[4], rt_r2[4];
 extern uint8_t rt_p4_config[20];
-extern int rt_cheat_health[4], rt_cheat_guard[4], rt_cheat_super[4], rt_cheat_wt[5], rt_cheat_edit[5];   /* cheats_unlocks.c */
+extern int rt_cheat_health[4], rt_cheat_guard[4], rt_cheat_super[4], rt_cheat_mash[4], rt_cheat_wt[5], rt_cheat_edit[5];   /* cheats_unlocks.c */
 #include "unlocks.h"
 extern int rt_unlock[UNLOCK_COUNT];
 static const char *const unlock_keys[UNLOCK_COUNT] = { "shin_akuma", "final_m_bison", "ex_balrog", "shin_akuma_battle", "battle_variants", "edit_mode_points", "ism_plus" };
 static const char *const unlock_notes[UNLOCK_COUNT] = { "SELECT on Akuma", "SELECT on M. Bison", "SELECT on Balrog", "L + R on FINAL BATTLE",
     "L + R on DRAMATIC, VARIABLE, R.DRAMATIC", "every mode clear's points (9999)", "all 26 ISM-Pluses" };
 static const char *const cheat_edit_keys[5] = { "edit_exp", "edit_x_ism_exp", "edit_a_ism_exp", "edit_v_ism_exp", "edit_boss_exp" };
-extern const char *const cheat_health_names[], *const cheat_guard_names[], *const cheat_super_names[], *const cheat_wt_names[];
+extern const char *const cheat_health_names[], *const cheat_guard_names[], *const cheat_super_names[], *const cheat_wt_names[], *const cheat_mash_names[];
 static const char *const cheat_wt_keys[5] = { "wt_exp", "wt_x_ism_exp", "wt_a_ism_exp", "wt_v_ism_exp", "wt_boss_exp" };
 
 void store_path(char *out, size_t n, const char *name);
@@ -253,11 +253,12 @@ void settings_load(void) {
             { int done_feat = 0;                          /* EX. GAME / EX. DISPLAY: the extensions (ext_features.h) */
               for (int k = 0; k < FEAT_COUNT; k++) if (FEATURES[k].key && !strcmp(key, FEATURES[k].key)) { rt_feature_setting[k] = is_on(val); done_feat = 1; }
               if (done_feat) continue; }
-            if (key[0] == 'p' && key[1] >= '1' && key[1] <= '4' && key[2] == '_') {    /* cheats: p1_health ... p4_super (p4 from 0.311.0) */
+            if (key[0] == 'p' && key[1] >= '1' && key[1] <= '4' && key[2] == '_') {    /* cheats: p1_health ... p4_super (p4 from 0.311.0), p1_mash ... p4_mash (0.312.0) */
                 int k = key[1] - '1', *v = !strcmp(key + 3, "health") ? &rt_cheat_health[k] : !strcmp(key + 3, "guard") ? &rt_cheat_guard[k] :
-                                            !strcmp(key + 3, "super") ? &rt_cheat_super[k] : NULL;
+                                            !strcmp(key + 3, "super") ? &rt_cheat_super[k] : !strcmp(key + 3, "mash") ? &rt_cheat_mash[k] : NULL;
                 if (v) {
-                    const char *const *names = v == &rt_cheat_super[k] ? cheat_super_names : v == &rt_cheat_guard[k] ? cheat_guard_names : cheat_health_names;
+                    const char *const *names = v == &rt_cheat_super[k] ? cheat_super_names : v == &rt_cheat_guard[k] ? cheat_guard_names :
+                                               v == &rt_cheat_mash[k] ? cheat_mash_names : cheat_health_names;
                     int x = lookup(val, names, count(names));
                     if (x < 0) rt_warn("settings: %s = %s not understood", key, val); else *v = x;
                     continue;
@@ -383,6 +384,7 @@ static void cfg_body(FILE *f) {
         fprintf(f, "p%d_health=%-14s # NORMAL, INFINITE, HALF or NONE (one hit knocks out)\n", k + 1, cheat_health_names[rt_cheat_health[k] & 3]);
         fprintf(f, "p%d_guard=%-15s # NORMAL, INFINITE, HALF, NONE (the next guard crushes) or OFF (no guard gauge, as before Alpha 3)\n", k + 1, cheat_guard_names[rt_cheat_guard[k] >= 0 && rt_cheat_guard[k] <= 4 ? rt_cheat_guard[k] : 0]);
         fprintf(f, "p%d_super=%-15s # NORMAL, INFINITE, LV1, LV2, LV3 or NONE\n", k + 1, cheat_super_names[rt_cheat_super[k] >= 0 && rt_cheat_super[k] < 6 ? rt_cheat_super[k] : 0]);
+        fprintf(f, "p%d_mash=%-16s # NORMAL (mashing as a hit lands cuts its damage and stun, red flash) or OFF (full damage)\n", k + 1, cheat_mash_names[!!rt_cheat_mash[k]]);
     }
     for (int i = 0; i < 5; i++) { char l[48]; snprintf(l, sizeof l, "%s=%s", cheat_wt_keys[i], cheat_wt_names[!!rt_cheat_wt[i]]); fprintf(f, "%-24s # NORMAL or MAX (World Tour: EXP and Lv 32)\n", l); }
     for (int i = 0; i < 5; i++) { char l[48]; snprintf(l, sizeof l, "%s=%s", cheat_edit_keys[i], cheat_wt_names[!!rt_cheat_edit[i]]); fprintf(f, "%-24s # NORMAL or MAX (EDIT MODE: EXP and Lv 32)\n", l); }

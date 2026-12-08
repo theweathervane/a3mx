@@ -18,6 +18,7 @@ int rt_virtual_psps = 1;                 /* hle_net.c: the network modes as a PS
 int hud_health_solid(void) { return 0; } /* object/hud.c: the PSP's shaded health bars */
 int hud_guard_off(int side) { (void)side; return 0; }   /* object/hud.c: the guard gauges as the game has them */
 int anthology_guard_off(int side) { (void)side; return 0; }   /* object/hud.c: no older ALPHA versions */
+int fight_mash_defense_off(uint32_t f) { (void)f; return 0; }   /* fighter/hit.c, guard.c: mashing cuts hits, as the game has it */
 uint32_t preview_pad(int i, uint32_t raw) { (void)i; return raw; }   /* main.c: no PREVIEW fights */
 void preview_route(uint32_t raw[4]) { (void)raw; }
 int rt_unlock_blocked;                   /* unlocks.h: nothing barred beyond the save */

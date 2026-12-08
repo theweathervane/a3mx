@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.312.0
+### For players
+- **New MASH DEFENSE rows** ([GitHub issue 16](https://github.com/theweathervane/a3mx/issues/16)), one for each fighter, 1P to 4P. In the game, a person who presses any button as a hit lands (while the attacker isn't pressing one) takes less damage from it (half on a combo's first hit, then less on later hits) and less stun, and the fighter flashes red. **NORMAL** (the default) keeps that as the game has it. **OFF** stops it for that fighter: every hit does its full damage and there's no red flash. The computer never gets the cut, and Training's own DAMAGE REDUCTION setting still works as before.
+- **EX. FIGHTERS is now four pages, one for each fighter** (Dan): EX. FIGHTERS 1 to EX. FIGHTERS 4, each with that fighter's HEALTH, GUARD, SUPER and MASH DEFENSE. DEFAULT puts back only the page on screen.
+- The page number in the bottom corner keeps to the screen with two-digit counts (EX. SETTING now has 11 pages: "5/11" was cut off).
+
+### Technical
+- core/fighter/hit.c `hit_scale_by_count` (0x08873160, the damage cut) and core/fighter/guard.c `guard_damage_cut` (0x08871ED0, the stun cut) also skip a person's cut when `fight_mash_defense_off(fighter)` says so. Training's forced branch and its random number come first and are unchanged, so with every row NORMAL the game runs exactly as before (parity unaffected).
+- cheats_unlocks.c: `rt_cheat_mash[4]` and `fight_mash_defense_off` (rows to fighters as the other fighter cheats: `row_slot`, 4P only while `twox_on()`, never in the network battles); platform/extensions_off.c stub answers 0. settings.c: `p1_mash` - `p4_mash` (NORMAL / OFF) in [cheats and unlocks]. exsetting.c: PG_FIGHTERS1 - PG_FIGHTERS4. menulist.c `menu_page`: the count right-aligned to the old three-letter end (one-digit counts drawn where they were).
+- assets/translations/italiano.txt: EX. LOTTATORI 1 - 4, DIFESA MASH 1P - 4P and their descriptions. docs/PLAYERS.md: the fighter pages and the new row.
+
 ## 0.311.0
 ### For players
 - **EX. SETTING's defaults revised** (Dan). A new a3mx.cfg, or DEFAULT on a page, now gives:

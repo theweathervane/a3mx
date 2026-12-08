@@ -100,7 +100,7 @@ void menu_page(Cpu *c, int page, int pages) {
     t[n++] = (char)('0' + a % 10); t[n++] = '/';
     if (b >= 10) t[n++] = (char)('0' + b / 10);
     t[n++] = (char)('0' + b % 10); t[n] = 0;
-    menu_text(c, t, 2, MENU_PAGE_X, MENU_PAGE_Y, MENU_DESC);
+    menu_text(c, t, 2, MENU_PAGE_X - 16 * (n - 3), MENU_PAGE_Y, MENU_DESC);   /* (right edge kept: "5/11" was cut off, 0.312.0) */
 }
 #define B_LEFT  0x2u
 #define B_RIGHT 0x1u

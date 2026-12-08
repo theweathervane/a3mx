@@ -52,7 +52,9 @@ on screen. Under the rows, a line or two says what the row under the cursor does
 When VIRTUAL PSPS is OFF, the MODE MENU's NETWORK tile is grey and can't be chosen (the network is a
 stub then, and going in crashed the game).
 
-## Cheats and Unlocks (EX. SETTING pages 1/5 - 4/5)
+## Cheats and Unlocks
+
+EX. SETTING's EX. UNLOCKS, EX. FIGHTERS 1 - 4, EX. WORLD TOUR and EX. EDIT MODE pages.
 
 In `a3mx.cfg` they are `[cheats and unlocks]`; every row is kept there.
 
@@ -72,20 +74,21 @@ OFF always goes back to what you really earned. All ON by default.
 
 (The first four are one flag in the game's save; the game is told to bar the ones that are OFF.)
 
-**Pages 2/5 and 3/5, the fighters.** 1P and 2P are the fighters on the 1P and 2P sides, whoever plays them
+**EX. FIGHTERS 1 - 4, the fighters** (one page a fighter from 0.312.0; two pages of two before). 1P and 2P are the fighters on the 1P and 2P sides, whoever plays them
 (in Arcade 2P is the computer's fighter). In the fights of two against one (DRAMATIC, R.DRAMATIC and its
 other versions, Free Battle's DRAMATIC and R.DRAMATIC, and World Tour's matches laid out the same way) 1P
 and 2P are the first fighter on each side and 3P is the pair's second: 1P against a computer pair, 2P is
 the pair's first fighter and 3P its partner; in Dramatic Battle 2P is the boss and 3P the partner. Every
-other mode (VARIABLE, Survival, the team modes) keeps the game's fighter slots: 1P, 2P, 3P in order. 4P is shown greyed out (solid grey; lighter
-with a red outline under the cursor) and can't be changed: there is no fourth fighter yet. They act while a round is on, in every mode but the network battles, and never in
+other mode (VARIABLE, Survival, the team modes) keeps the game's fighter slots: 1P, 2P, 3P in order. 4P is 2X DRAMATIC BATTLE's fourth fighter
+(the enemy pair's second); the game's own modes have none, so there it does nothing. They act while a round is on, in every mode but the network battles, and never in
 the attract mode's demos.
 
 | Row | Values (default first) | What it does |
 |---|---|---|
-| 1P / 2P / 3P HEALTH | NORMAL, INFINITE, HALF, NONE | INFINITE back to full every frame; HALF never above half the round's full health; NONE never above 1, so one hit knocks out |
-| 1P / 2P / 3P GUARD | NORMAL, INFINITE, HALF, NONE, OFF | the guard gauge: never damaged; at least half damaged; NONE one short of a crush, so the next guarded hit crushes; OFF no guard gauge at all, as before Alpha 3: never damaged (so no guard crush) and not drawn (1P's and 2P's gauge and GUARD label on the HUD are replaced by the plain ISM-coloured background bar CLASSIC fighters have) |
-| 1P / 2P / 3P SUPER | NORMAL, INFINITE, LV1, LV2, LV3, NONE | the super gauge: full; held at that level; empty |
+| 1P - 4P HEALTH | NORMAL, INFINITE, HALF, NONE | INFINITE back to full every frame; HALF never above half the round's full health; NONE never above 1, so one hit knocks out |
+| 1P - 4P GUARD | NORMAL, INFINITE, HALF, NONE, OFF | the guard gauge: never damaged; at least half damaged; NONE one short of a crush, so the next guarded hit crushes; OFF no guard gauge at all, as before Alpha 3: never damaged (so no guard crush) and not drawn (1P's and 2P's gauge and GUARD label on the HUD are replaced by the plain ISM-coloured background bar CLASSIC fighters have) |
+| 1P - 4P SUPER | NORMAL, INFINITE, LV1, LV2, LV3, NONE | the super gauge: full; held at that level; empty |
+| 1P - 4P MASH DEFENSE | NORMAL, OFF | the game's damage reduction ([GitHub issue 16](https://github.com/theweathervane/a3mx/issues/16)). NORMAL, as the game has it: a person pressing any button as a hit lands, while the attacker isn't, takes less from it (half on a combo's first hit, down to a 32nd later on) and less stun, and flashes red. OFF: that fighter takes the hit in full, with no red flash. The computer never gets the cut, and Training's own DAMAGE REDUCTION setting still works as the game has it. `p1_mash` - `p4_mash` in `a3mx.cfg` |
 
 **Page 4/5, World Tour and EDIT MODE.**
 
@@ -102,7 +105,7 @@ The side a single player fights from, 1P or 2P (`player_side` in a3mx.cfg). Its 
 (FIGHT FROM THE 1P OR 2P SIDE.) and, on the second line, which numbers the EX. FIGHTERS cheat rows give
 the fighters for that value. In the fights of two against one (DRAMATIC, R.DRAMATIC, Free Battle's
 DRAMATIC and R.DRAMATIC, World Tour's pair matches) those rows follow the side
-([the fighter rows](#cheats-and-unlocks-ex-setting-pages-15---45)):
+([the fighter rows](#cheats-and-unlocks)):
 
 - **1P SIDE**: you are 1P, the other side's first fighter 2P, the pair's second 3P (Dramatic: 1P + 3P
   vs 2P; R.Dramatic: 1P vs 2P + 3P). Description: CHEATS: YOU 1P, CPU 2P, PAIR 3P.

@@ -37,7 +37,7 @@ void f_08872B54(Cpu *c);   /* (attacker, defender, hit, value): the damage of a 
 void f_08873094(Cpu *c);   /* (hit, value): scaled by the damage setting */
 void f_08872F68(Cpu *c);   /* (attacker, defender, hit, value): by both fighters' attack and defence */
 void f_08872540(Cpu *c);   /* (defender, value): halved for some defenders */
-void f_08872D20(Cpu *c);   /* (defender, hit, value): a throw's damage */
+void f_08872D20(Cpu *c);   /* (defender, hit, value): a hit's damage (every landed hit and throw: throw_hit) */
 void f_088729C4(Cpu *c);   /* (attacker, defender, hit): takes the damage (HIT_DAMAGE) off the health */
 void f_088734B4(Cpu *c);   /* (defender, hit): the score */
 void f_088748FC(Cpu *c);   /* (defender): the first knock-out of the round */

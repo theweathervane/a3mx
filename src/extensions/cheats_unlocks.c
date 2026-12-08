@@ -64,6 +64,7 @@ extern int rt_health_gradient;
 int hud_health_solid(void) { return FEATURE(MENUS) && !rt_health_gradient; }
 
 int rt_cheat_health[4], rt_cheat_guard[4], rt_cheat_super[4];   /* 1P - 4P (4P: 2X DRAMATIC BATTLE's fourth fighter) */
+int rt_cheat_mash[4];                       /* 1P - 4P MASH DEFENSE: NORMAL (0, as the game has it) or OFF (1); issue 16 */
 int rt_cheat_wt[5];                         /* WORLD TOUR EXP, X-ISM, A-ISM, V-ISM, EXTRA ISM (BOSS before 0.311.0): NORMAL (0), MAX (1) */
 int rt_cheat_edit[5];                       /* EDIT MODE EXP, X-ISM, A-ISM, V-ISM, EXTRA ISM */
 int rt_unlock[UNLOCK_COUNT] = { 1, 1, 1, 1, 1, 1, 1 };
@@ -73,12 +74,13 @@ const char *const cheat_health_names[] = { "NORMAL", "INFINITE", "HALF", "NONE",
 const char *const cheat_guard_names[] = { "NORMAL", "INFINITE", "HALF", "NONE", "OFF", NULL };
 const char *const cheat_super_names[] = { "NORMAL", "INFINITE", "LV1", "LV2", "LV3", "NONE", NULL };
 const char *const cheat_wt_names[] = { "NORMAL", "MAX", NULL };
+const char *const cheat_mash_names[] = { "NORMAL", "OFF", NULL };
 enum { HP_NORMAL, HP_INFINITE, HP_HALF, HP_NONE, GU_OFF };   /* (GU_OFF: GUARD only) */
 enum { SU_NORMAL, SU_INFINITE, SU_LV1, SU_LV2, SU_LV3, SU_NONE };
 
 void cheats_unlocks_default_unlocks(void) { for (int i = 0; i < UNLOCK_COUNT; i++) rt_unlock[i] = 1; }
 void cheats_unlocks_default_fighters(int from, int to) {
-    for (int k = from; k <= to && k < 4; k++) rt_cheat_health[k] = rt_cheat_guard[k] = rt_cheat_super[k] = 0;
+    for (int k = from; k <= to && k < 4; k++) rt_cheat_health[k] = rt_cheat_guard[k] = rt_cheat_super[k] = rt_cheat_mash[k] = 0;
 }
 void cheats_unlocks_default_wt(void) { for (int i = 0; i < 5; i++) rt_cheat_wt[i] = 0; }
 void cheats_unlocks_default_edit(void) { for (int i = 0; i < 5; i++) rt_cheat_edit[i] = 0; }
@@ -313,6 +315,25 @@ int hud_guard_off(int side) {
     int mode = (int8_t)RB(GAME + G_MODE);
     return mode != MODE_NETWORK_BATTLE && mode != MODE_NETWORK;
 }
+/* EX. FIGHTERS > MASH DEFENSE (GitHub issue 16). The game cuts a hit for a person who is pressing a button
+   as it lands (and the attacker isn't): its damage by the hits in a row (fighter/hit.c, hit_scale_by_count:
+   half on the first, down to a 32nd) and the stun it adds (fighter/guard.c, guard_damage_cut), with the red
+   flash. OFF stops both for that fighter, so the hit does its full damage and there is no flash. Training's
+   own DAMAGE REDUCTION setting, and the computer, are left as the game has them. Which fighter a row means:
+   as cheats_unlocks_frame's (row_slot; 4P 2X DRAMATIC's fourth); never in the network battles. NORMAL (the
+   default) answers 0 for every fighter, so the game runs as before. */
+int fight_mash_defense_off(uint32_t f) {
+    if (!FEATURE(CHEATS_UNLOCKS)) return 0;
+    int mode = (int8_t)RB(GAME + G_MODE);
+    if (mode == MODE_NETWORK_BATTLE || mode == MODE_NETWORK) return 0;
+    for (int k = 0; k < 4; k++) {
+        if (!rt_cheat_mash[k]) continue;
+        int slot = k < 3 ? row_slot(k, mode) : twox_on() ? 3 : -1;
+        if (slot >= 0 && FIGHTER(slot) == f) return 1;
+    }
+    return 0;
+}
+
 void cheats_unlocks_frame(int ready) {
     unlocks_frame(ready);
     int mode = (int8_t)RB(GAME + G_MODE);

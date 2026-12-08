@@ -278,6 +278,8 @@ SFA_FUNC(0887223C, hit_hold_frames) {
 
 void f_08821368(Cpu *c);   /* a random number */
 
+int fight_mash_defense_off(uint32_t fighter);   /* extensions/cheats_unlocks.c: EX. FIGHTERS > MASH DEFENSE OFF */
+
 /* (attacker, v): v lessened by the count of hits in a row (+126; the s8 at 0x08A21F5E, 3 from 16 on):
    0 halves it, 1 takes a quarter off, 2 an eighth, 3 a sixteenth, 4 a 32nd. +669 / +670 become 4 /
    10 unless +670 is 11. Only for a human attacker pressing a button (+760) against a CPU or an idle
@@ -300,6 +302,7 @@ SFA_FUNC(08873160, hit_scale_by_count) {
     if (!scale) {
         if (S8(a + 373) != 0 || *B(HIT + 44) != 0 || *H(a + 760) == 0) goto done;
         if (S8(other + 373) == 0 && *H(other + 760) != 0) goto done;
+        if (fight_mash_defense_off(a)) goto done;   /* EX. FIGHTERS > MASH DEFENSE OFF: the full damage, no flash */
     }
     if (S8(a + 670) != 0xB) { *B(a + 669) = 4; *B(a + 670) = 0xA; }
     int8_t n = S8(a + 126);

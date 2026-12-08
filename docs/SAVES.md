@@ -90,7 +90,7 @@ they are, EXPORT leaves them out.
 
 ## Unlocks are saved as earned
 
-EX. SETTING's page 1 (the Cheats and Unlocks extension, [PLAYERS.md](PLAYERS.md#cheats-and-unlocks-ex-setting-pages-15---45))
+EX. SETTING's page 1 (the Cheats and Unlocks extension, [PLAYERS.md](PLAYERS.md#cheats-and-unlocks))
 turns unlocks on while you play, but a forced unlock is never written into a save: not into `a3mx.dat`,
 `a3mx.cfg`'s `[progress]`, an EXPORT, or a memory-stick save. What the game earns while you play (a
 mode cleared, an ISM-Plus) is saved as usual, even for an unlock that is already forced. So turning a row
