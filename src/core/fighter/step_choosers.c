@@ -2328,7 +2328,7 @@ SFA_FUNC(089BFF28, press_32_or_bb1c) {
     ARG(0) = (uint32_t)S8(s0 + 75);
     if ((int32_t)ARG(0) < 0) {
         ARG(0) = s0; run_at(c, f_0886469C, 0x089BFF50u);
- return;
+        return;
     }
     ARG(0) = (uint32_t)S8(s0 + 373);
     if (ARG(0) != 0) { return; }
@@ -2358,7 +2358,7 @@ SFA_FUNC(089BFF28, press_32_or_bb1c) {
                 ARG(0) = s0; run_at(c, f_0886CA2C, 0x089BFFF0u);
                 ARG(0) = s0;
                 ARG(1) = 0x23; run_at(c, f_088D3A64, 0x089BFFFCu);
- return;
+                return;
             }
         }
     }
@@ -2419,7 +2419,7 @@ SFA_FUNC(089BFB7C, press_832_40_or_bb1c) {
     ARG(0) = (uint32_t)S8(s0 + 75);
     if ((int32_t)ARG(0) < 0) {
         ARG(0) = s0; run_at(c, f_0886469C, 0x089BFBA4u);
- return;
+        return;
     }
     int go = S8(s0 + 373) == 0 && S8(s0 + 123) != 0;
     if (go) {
@@ -2513,7 +2513,7 @@ SFA_FUNC(089BFC80, press_40_fwd_dash_22) {
     ARG(0) = (uint32_t)S8(s0 + 75);
     if ((int32_t)ARG(0) < 0) {
         ARG(0) = s0; run_at(c, f_0886469C, 0x089BFCA8u);
- return;
+        return;
     }
     int go = S8(s0 + 373) == 0 && S8(s0 + 123) != 0;
     if (go) {

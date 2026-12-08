@@ -4312,11 +4312,9 @@ void f_0897594C(Cpu *c);
  * bits +760 / +752: none 0x08861848, +752's 0x3 0x08975864, +760's 0x70 0x089758A4, else
  * 0x089758F8. */
 SFA_FUNC(089757A0, timer82_pad_pick) {
-    frame_alloc(c, 0x20);
     uint32_t x = ARG(0);
     ARG(2) = (uint32_t)S16(x + 82) - 1;
     ARG(1) = (uint32_t)(int32_t)(int16_t)ARG(2);
-    frame_keep_ra(c, 16);
     *H(x + 82) = (uint16_t)ARG(2);
     void (*fn)(Cpu *);
     uint32_t ra;
@@ -4334,9 +4332,7 @@ SFA_FUNC(089757A0, timer82_pad_pick) {
             else { fn = f_089758F8; ra = 0x08975858u; }
         }
     }
-    set_return_address(c, ra); fn(c);
-    frame_take_ra(c, 16);
-    frame_free(c, 0x20);
+    run_at(c, fn, ra);
 }
 
 

@@ -42,11 +42,7 @@ SFA_FUNC(089E3A40, run_fourth) {
     uint32_t fn = ARG(3);
     ARG(0) = fn;
     if (fn != 0) {
-        uint32_t back = return_address(c);
-        frame_alloc(c, 0x10);
-        rt_call_indirect(c, fn);
-        frame_free(c, 0x10);
-        set_return_address(c, back);
+        run_ptr_at(c, fn, 0x089E3A58u);
     }
     RETURN(0);
 }

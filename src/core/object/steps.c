@@ -1107,16 +1107,15 @@ void f_088A0588(Cpu *c);
 
 /* (obj, source): 0x088A0588 when the source's +1 is clear; with the source's opponent's (+92) +338 at
  * 0x1C it takes the source's +11, +12, +13 + 0xC, spot (+18, +22) and +24, +1 = 1, and on a new +36 runs
- * 0x0882196C (obj, the word at 0x08A289A0 + 0x130); else 0x088A0588 (s0, s1 kept, 0x20 frame). */
+ * 0x0882196C (obj, the word at 0x08A289A0 + 0x130); else 0x088A0588. */
 SFA_FUNC(0889FE10, follow_source_by_338_1c) {
     gaddr o = ARG(1), p = ARG(0);
-    frame_s0_s1_in(c, o, p);
     ARG(2) = *B(ARG(1) + 1);
-    if (ARG(2) == 0) { ARG(0) = p; call(c, f_088A0588, 0x0889FE38u); }
+    if (ARG(2) == 0) { ARG(0) = p; run_at(c, f_088A0588, 0x0889FE38u); }
     ARG(0) = *W(o + 92);
     ARG(1) = 0x1C;
     ARG(0) = (uint32_t)S8(ARG(0) + 338);
-    if (ARG(0) != ARG(1)) { ARG(0) = p; call(c, f_088A0588, 0x0889FEC4u); tail_s0_s1(c); return; }
+    if (ARG(0) != ARG(1)) { ARG(0) = p; run_at(c, f_088A0588, 0x0889FEC4u); return; }
     *B(p + 11) = *B(o + 11);
     *B(p + 12) = *B(o + 12);
     ARG(1) = *B(o + 13) + 0xCu;
@@ -1136,9 +1135,8 @@ SFA_FUNC(0889FE10, follow_source_by_338_1c) {
         ARG(0) = 0x08A28950u;
         ARG(1) = *W(ARG(0) + 80);
         ARG(0) = p;
-        ARG(1) += 0x130; call(c, f_0882196C, 0x0889FEB4u);
+        ARG(1) += 0x130; run_at(c, f_0882196C, 0x0889FEB4u);
     }
-    tail_s0_s1(c);
 }
 
 

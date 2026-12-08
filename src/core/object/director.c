@@ -199,14 +199,13 @@ void f_08823338(Cpu *c);   /* object_make_list_3 */
 /* Every eighth frame (+12) an object of kind 0x31 is made, numbered by +13; +80 is set while GAME + 16's
    high byte is clear. Then the handler by +9 (0x08A2C5F4). */
 SFA_FUNC(088A9D58, director_make_every_8th) {
-    gaddr o = ARG(0), s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = o; c->r[17] = 1;
+    gaddr o = ARG(0);
     *B(o + 80) = 1;
     if (S16(GAME + 16) & 0xFF00) *B(o + 80) = 0;
     *B(o + 12) = (uint8_t)((*B(o + 12) + 1) & 7);
     if (*B(o + 12) == 0) {
         ARG(0) = 0x31; ARG(1) = 1;
-        f_08822EAC(c);
+        run_at(c, f_08822EAC, 0x088A9DBCu);
         gaddr made = RESULT;
         if (made != 0) {
             *B(made) = 1;
@@ -217,26 +216,22 @@ SFA_FUNC(088A9D58, director_make_every_8th) {
     }
     gaddr fn = *W(0x08A2C5F4u + *B(o + 9) * 4u);
     ARG(0) = o; ARG(1) = fn;
-    rt_call_indirect(c, fn);
-    c->r[16] = s16; c->r[17] = s17;
+    run_ptr_at(c, fn, 0x088A9E00u);
 }
 
 /* +79 says whether GAME + 16 has a high byte: then, below 24 in its low byte and the first time (+92),
    two objects of kind 7 are made in the third list (types 0 and 1); if one cannot be made nothing
    more is done. Then the handler by +17 (0x08A2C748). */
 SFA_FUNC(088AB948, director_make_pair_then_run) {
-    gaddr o = ARG(0), s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = o;
+    gaddr o = ARG(0);
     *B(o + 79) = 0;
     int16_t g = S16(GAME + 16);
     if (g & 0xFF00) {
         if ((g & 0xFF) < 24 && *B(o + 92) == 0) {
             for (uint32_t k = 0; k < 2; k++) {
-                c->r[17] = k;
                 ARG(0) = 7; ARG(1) = k & 0xFF;
-                f_08823338(c);
-                c->r[17] = k + 1;
-                if (RESULT == 0) goto done;
+                run_at(c, f_08823338, 0x088AB9A4u);
+                if (RESULT == 0) return;
             }
             *B(o + 92) = 1;
         }
@@ -245,10 +240,8 @@ SFA_FUNC(088AB948, director_make_pair_then_run) {
     {
         gaddr fn = *W(0x08A2C748u + *B(o + 17) * 4u);
         ARG(0) = o; ARG(1) = fn;
-        rt_call_indirect(c, fn);
+        run_ptr_at(c, fn, 0x088AB9E8u);
     }
-done:
-    c->r[16] = s16; c->r[17] = s17;
 }
 
 /* ---- 0.75.0 ---- */

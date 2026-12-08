@@ -2758,7 +2758,7 @@ SFA_FUNC(089C9A50, nudge_x_by_76) {
     ARG(0) = (uint32_t)S8(s0 + 75);
     if ((int32_t)ARG(0) < 0) {
         ARG(0) = s0; run_at(c, f_0886469C, 0x089C9AA0u);
- return;
+        return;
     }
     ARG(1) = (uint32_t)S8(s0 + 76);
     if (ARG(1) != 0) {

@@ -628,7 +628,7 @@ SFA_FUNC(08939790, special_29_face_40) {
     s0 = ARG(0); run_at(c, f_08862004, 0x089397A4u);
     if (RESULT != 0) {
         ARG(0) = s0; run_at(c, f_0886469C, 0x089398A0u);
- return;
+        return;
     }
     int go = S8(s0 + 75) < 0;
     ARG(0) = s0;
@@ -639,7 +639,7 @@ SFA_FUNC(08939790, special_29_face_40) {
         ARG(0) = s0;
         *B(s0 + 7) = (uint8_t)ARG(1);
         ARG(1) = 0x3D; run_at(c, f_088616EC, 0x08939880u);
- return;
+        return;
     }
     ARG(1) = (uint32_t)S8(s0 + 373);
     *B(s0 + 7) = 3;

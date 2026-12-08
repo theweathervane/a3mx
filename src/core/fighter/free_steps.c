@@ -524,7 +524,7 @@ SFA_FUNC(0885BA48, idle_checks_3b40_1d5c) {
             *B(s0 + 11) = (uint8_t)ARG(0);
             ARG(0) = s0;
             ARG(1) = 0x16; run_at(c, f_0886163C, 0x0885BAECu);
- return;
+            return;
         }
         ARG(0) = s0; run_at(c, f_08861D5C, 0x0885BAFCu);
         if (RESULT != 0) { ARG(0) = s0; run_at(c, f_08861D78, 0x0885BB0Cu); return; }
@@ -569,7 +569,7 @@ SFA_FUNC(0885BD70, idle_air_checks_3b40_1d5c) {
             *B(s0 + 11) = (uint8_t)ARG(0);
             ARG(0) = s0;
             ARG(1) = 0x19; run_at(c, f_0886163C, 0x0885BE18u);
- return;
+            return;
         }
         ARG(0) = s0; run_at(c, f_08861D5C, 0x0885BE28u);
         if (RESULT != 0) { ARG(0) = s0; run_at(c, f_08861D78, 0x0885BE38u); return; }

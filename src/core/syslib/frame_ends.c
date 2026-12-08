@@ -217,15 +217,11 @@ SFA_FUNC(089FBA78, tail_fba78) {
     c->r[29] += 0x40;
 }
 
-/* The save dialog's state is asked for and kept at 0x08AD7CD0. A 0x10 frame. */
+/* The save dialog's state is asked for and kept at 0x08AD7CD0. */
 SFA_FUNC(089E3E78, save_status_fetch) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = ra;
-    call(c, hle_sceUtilitySavedataGetStatus, 0x089E3E88u);
+    run_at(c, hle_sceUtilitySavedataGetStatus, 0x089E3E88u);
     ARG(0) = 0x08AD0000u;
     *W(0x08AD7CD0u) = RESULT;
-    c->r[31] = ra; c->r[29] += 0x10;
 }
 
 /* 0. */
@@ -250,15 +246,11 @@ SFA_FUNC(089E43FC, word_8ad7ea0_clear) {
     *W(0x08AD7EA0u) = 0;
 }
 
-/* The display's line count is kept at 0x08E65C50. A 0x10 frame. */
+/* The display's line count is kept at 0x08E65C50. */
 SFA_FUNC(089E48F8, hcount_fetch) {
-    uint32_t ra = c->r[31];
-    c->r[29] -= 0x10;
-    *W(c->r[29]) = ra;
-    call(c, hle_sceDisplayGetCurrentHcount, 0x089E4908u);
+    run_at(c, hle_sceDisplayGetCurrentHcount, 0x089E4908u);
     ARG(0) = 0x08E60000u;
     *W(0x08E65C50u) = RESULT;
-    c->r[31] = ra; c->r[29] += 0x10;
 }
 
 /* Waits for the next frame. A 0x10 frame. */

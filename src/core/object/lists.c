@@ -110,20 +110,17 @@ void f_08837950(Cpu *c);   /* (object): +311 counted, then +260 */
 /* (): the list's twelve objects: each in use counts down and, while not done, ticks and runs its step.
    The steps may read the table, GAME and the object from s0 - s2. */
 SFA_FUNC(08837854, run_list_09511090) {
-    uint32_t s[3] = { c->r[16], c->r[17], c->r[18] };
-    c->r[16] = LIST_2_STEPS; c->r[17] = GAME;
     *B(GAME + G_LIST_COUNT) = 12;
     int8_t left;
     gaddr o = LIST_2;
     do {
-        c->r[18] = o;
         if (*B(o) != 0) {
-            ARG(0) = o; f_088378F8(c);
+            ARG(0) = o; run_at(c, f_088378F8, 0x0883789Cu);
             if (RESULT == 0) {
-                ARG(0) = o; f_08837950(c);
+                ARG(0) = o; run_at(c, f_08837950, 0x088378ACu);
                 gaddr step = *W(LIST_2_STEPS + (uint32_t)*B(o + 2) * 4);
                 ARG(0) = o; ARG(1) = step;
-                rt_call_indirect(c, step);
+                run_ptr_at(c, step, 0x088378C4u);
             }
         }
         left = (int8_t)(S8(GAME + G_LIST_COUNT) - 1);
@@ -131,7 +128,6 @@ SFA_FUNC(08837854, run_list_09511090) {
         o += 0x168;
     } while (left != 0);
     ARG(0) = (uint32_t)(int32_t)left;
-    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2];
 }
 
 /* ---- the first list's twelve objects run, then the second's ---- */
@@ -141,30 +137,25 @@ SFA_FUNC(08837854, run_list_09511090) {
 /* (): the first list's twelve objects run as the second's are, then the second list. The steps may
    read the table, GAME and the object from s0 - s2. */
 SFA_FUNC(088377A8, run_lists_0950ffb0) {
-    uint32_t s[3] = { c->r[16], c->r[17], c->r[18] };
-    c->r[16] = LIST_2_STEPS; c->r[17] = GAME;
     *B(GAME + G_LIST_COUNT) = 12;
     int8_t left;
     gaddr o = LIST_1;
     do {
-        c->r[18] = o;
         if (*B(o) != 0) {
-            ARG(0) = o; f_088378F8(c);
+            ARG(0) = o; run_at(c, f_088378F8, 0x088377F0u);
             if (RESULT == 0) {
-                ARG(0) = o; f_08837950(c);
+                ARG(0) = o; run_at(c, f_08837950, 0x08837800u);
                 gaddr step = *W(LIST_2_STEPS + (uint32_t)*B(o + 2) * 4);
                 ARG(0) = o; ARG(1) = step;
-                rt_call_indirect(c, step);
+                run_ptr_at(c, step, 0x08837818u);
             }
         }
         left = (int8_t)(S8(GAME + G_LIST_COUNT) - 1);
         *B(GAME + G_LIST_COUNT) = (uint8_t)left;
         o += 0x168;
     } while (left != 0);
-    c->r[18] = o;
     ARG(0) = (uint32_t)(int32_t)left;
-    f_08837854(c);
-    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2];
+    run_at(c, f_08837854, 0x0883783Cu);
 }
 
 /* ---- an object queued by its layer ---- */

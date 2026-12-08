@@ -777,9 +777,8 @@ SFA_FUNC(08871420, hit_reaction) {
 
 /* (fighter, other, rec): v0 = 1 when its +8 is clear, the two face different ways (+11), the rec's +19
  * is not 2 and its +696 is clear; then the byte at 0x0935843D = 1 and the other's handler (+416's
- * +140 first word) called on it; else v0 = 0 (0x20 frame). */
+ * +140 first word) called on it; else v0 = 0. */
 SFA_FUNC(08870D74, check_then_other_handler) {
-    frame_ra_in(c);
     ARG(3) = *B(ARG(0) + 8);
     if (ARG(3) == 0) {
         ARG(3) = *B(ARG(0) + 11);
@@ -799,23 +798,21 @@ SFA_FUNC(08870D74, check_then_other_handler) {
                     ARG(0) = ARG(1);
                     ARG(1) = *W(ARG(2) + 140);
                     ARG(1) = *W(ARG(1));
-                    rt_call_indirect(c, ARG(1));
+                    run_ptr_at(c, ARG(1), 0x08870DD8u);
                     RETURN(1);
-                    frame_out(c); return;
+                    return;
                 }
             }
         }
     }
     RETURN(0);
-    frame_out(c);
 }
 
 
 /* (fighter, other, rec): v0 = 1 when its +8 is clear, the two face different ways (+11), the rec's +19
  * is not 2 and its +696 is set; then the byte at 0x0935843D = 1 and the other's handler (+416's +140
- * first word) called on it; else v0 = 0 (0x20 frame). */
+ * first word) called on it; else v0 = 0. */
 SFA_FUNC(08870DF8, check_696_then_other_handler) {
-    frame_ra_in(c);
     ARG(3) = *B(ARG(0) + 8);
     if (ARG(3) == 0) {
         ARG(3) = *B(ARG(0) + 11);
@@ -835,15 +832,14 @@ SFA_FUNC(08870DF8, check_696_then_other_handler) {
                     ARG(0) = ARG(1);
                     ARG(1) = *W(ARG(2) + 140);
                     ARG(1) = *W(ARG(1));
-                    rt_call_indirect(c, ARG(1));
+                    run_ptr_at(c, ARG(1), 0x08870E5Cu);
                     RETURN(1);
-                    frame_out(c); return;
+                    return;
                 }
             }
         }
     }
     RETURN(0);
-    frame_out(c);
 }
 
 
@@ -968,7 +964,6 @@ SFA_FUNC(0887115C, face_697_throw_check_bit0_set) { face_697_throw_check_at(c, 1
  * +195 bit 2 and the pad's +21 bit 2, or in the air (+73) with +195 bit 1, not in phases 7 or 8, coming
  * down at least 64 above and within 80 across. */
 SFA_FUNC(08870B30, air_or_ground_hit_check) {
-    frame_ra_in(c);
     ARG(3) = ARG(1);
     ARG(4) = *B(ARG(0) + 8);
     ARG(1) = ARG(0);
@@ -996,12 +991,11 @@ SFA_FUNC(08870B30, air_or_ground_hit_check) {
         ARG(0) = ARG(1);
         ARG(1) = ARG(2);
         ARG(2) = *W(ARG(3));
-        rt_call_indirect(c, ARG(2));
+        run_ptr_at(c, ARG(2), 0x08870BB4u);
         RETURN(1);
     } else {
         RETURN(0);
     }
-    frame_out(c);
 }
 
 

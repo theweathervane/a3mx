@@ -2270,14 +2270,12 @@ SFA_FUNC(088E428C, link_message_pass) {
     gaddr a = ARG(0), msg = ARG(1), body = ARG(2);
     if (*B(msg) != 0xAC) return;
     uint32_t kind = *B(msg + 1) & 0xF, word = *H(msg + 2);
-    ARG(0) = body; ARG(1) = *W(LINK_KEYS + (kind << 2)); f_088E426C(c);
+    ARG(0) = body; ARG(1) = *W(LINK_KEYS + (kind << 2)); run_at(c, f_088E426C, 0x088E42E4u);
     if (word != RESULT) return;
     uint32_t handler = *W(LINK_HANDLERS + (kind << 2));
     if (handler == 0) return;
-    uint32_t back = c->r[31];
     ARG(0) = a; ARG(1) = body;
-    rt_call_indirect(c, handler);
-    c->r[31] = back;
+    run_ptr_at(c, handler, 0x088E4308u);
 }
 
 /* ---- a record opened, names compared, an entry by number ---- */

@@ -2002,7 +2002,7 @@ SFA_FUNC(0897323C, start_move_12_18_or_20_21) {
             ARG(3) = *H(s0 + 290) & 4;
             ARG(0) = s0;
             ARG(1) = special; run_at(c, f_08861674, special == 0x21 ? 0x089732F4u : 0x089732C0u);
- return;
+            return;
         }
     }
     ARG(3) = ARG(2);
@@ -2030,7 +2030,7 @@ SFA_FUNC(089B6FE0, special_34_35_face_1a_1b) {
     s0 = ARG(0);
     if ((int32_t)ARG(1) >= 0) {
         ARG(0) = s0; run_at(c, f_08861848, 0x089B7000u);
- return;
+        return;
     }
     ARG(1) = S8(s0 + 193) != 0 ? 0x35 : 0x34;
     ARG(0) = s0; run_at(c, f_0886A6D4, 0x089B7024u);
@@ -2038,7 +2038,7 @@ SFA_FUNC(089B6FE0, special_34_35_face_1a_1b) {
         *B(s0 + 7) = 3;
         ARG(0) = s0;
         ARG(1) = 0x2E; run_at(c, f_088616EC, 0x089B703Cu);
- return;
+        return;
     }
     ARG(0) = *B(s0 + 7) + 1;
     ARG(1) = (uint32_t)S8(s0 + 373);

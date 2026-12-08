@@ -209,14 +209,10 @@ SFA_FUNC(088E45F0, all_agree_2) {
 SFA_FUNC(088E696C, menu_row_run) {
     gaddr p = ARG(0);
     uint32_t row = *H(p);
-    if (row == 0x64 || row == 0x14) { f_088D56C4(c); return; }
+    if (row == 0x64 || row == 0x14) { run_at(c, f_088D56C4, 0x088E6994u); return; }
     uint32_t fn = *W(MENU_ROW_STEPS + (row << 2));
     if (fn == 0) return;
-    uint32_t back = return_address(c);
-    frame_alloc(c, 0x20);
-    rt_call_indirect(c, fn);
-    frame_free(c, 0x20);
-    set_return_address(c, back);
+    run_ptr_at(c, fn, 0x088E69C0u);
 }
 
 /* ---- joining a room, a kept name drawn again, a packet's record ---- */

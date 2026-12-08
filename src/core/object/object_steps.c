@@ -4005,32 +4005,23 @@ SFA_FUNC(089CEAC0, ride_owner_by_look_blink) {
 }
 
 /* (obj): the five 0x20-byte palettes at 0x08A12E80 loaded by 0x0880AEA8 (2, palette, 0, 0, 1, 2, 0xD and
- * 0xE, 1), then the handler for its +3 at 0x08A12FD4 (s0, s1 kept, 0x30 frame). */
+ * 0xE, 1), then the handler for its +3 at 0x08A12FD4. */
 SFA_FUNC(08844A24, palettes_2e80_handler_by_3) {
     static const uint32_t slot[5] = { 0, 1, 2, 0xD, 0xE };
     static const uint32_t ra[5] = { 0x08844A58u, 0x08844A70u, 0x08844A88u, 0x08844AA0u, 0x08844AB8u };
-    frame_alloc(c, 0x30);
-    frame_keep_s(c, 32, 0);
-    gaddr s0 = set_s(c, 0, ARG(0));
-    frame_keep_s(c, 36, 1);
-    gaddr s1 = set_s(c, 1, 0x08A12E80u);
-    frame_keep_ra(c, 40);
+    gaddr o = ARG(0), table = 0x08A12E80u;
     for (int k = 0; k < 5; k++) {
-        ARG(1) = s1 + 0x20 * k;
+        ARG(1) = table + 0x20 * k;
         ARG(0) = 2;
         ARG(2) = 0;
         ARG(3) = slot[k];
-        ARG(4) = 1; call(c, f_0880AEA8, ra[k]);
+        ARG(4) = 1; run_at(c, f_0880AEA8, ra[k]);
     }
-    ARG(0) = *B(s0 + 3);
+    ARG(0) = *B(o + 3);
     ARG(1) = 0x08A12FD4u;
     ARG(0) = (ARG(0) << 2) + ARG(1);
     ARG(1) = *W(ARG(0));
-    ARG(0) = s0; rt_call_indirect(c, ARG(1));
-    frame_take_s(c, 32, 0);
-    frame_take_s(c, 36, 1);
-    frame_take_ra(c, 40);
-    frame_free(c, 0x30);
+    ARG(0) = o; run_ptr_at(c, ARG(1), 0x08844AD8u);
 }
 
 /* (effect): kind 7 (+55), +56 = 0xA, +2 cleared, +136 = 0xD0, at x 0x70 (+6) and y (+10) the half for
@@ -4412,14 +4403,14 @@ SFA_FUNC(0892F898, step_by_192_da6c_or_air) {
         ARG(1) = *W(ARG(0) + list);
         ARG(0) = s0;
         run_ptr_at(c, ARG(1), list == 0x08A6DA7Cu ? 0x0892F8FCu : 0x0892F8DCu);
- return;
+        return;
     }
     ARG(1) = ARG(0);
     ARG(0) = 1;
     *B(s0 + 696) = 1;
     if (ARG(1) != 0) {
         ARG(0) = s0; run_at(c, f_0886D678, 0x0892F978u);
- return;
+        return;
     }
     *B(s0 + 235) = 1;
     *B(s0 + 7) = 1;
@@ -4758,40 +4749,28 @@ static void window_colours(Cpu *c, uint32_t w, const uint8_t *mid) {
 
 /* (object): the 11-word block of 0x08E75BA0 (0x08E75BCC without bit 1 of +53 of 0x08E75910) kept on the
  * stack; in modes 2 and 6 (+6) with +8 at 1 0x08821B6C (0x09524AE8, the block) and +16 from its second
- * byte; then the +129 handler of 0x08A12D70 (s0..s2 and ra kept at +60, 0x50 frame). */
+ * byte; then the +129 handler of 0x08A12D70. */
 SFA_FUNC(088430B8, mode_block_then_handler) {
-    gaddr s2 = get_s(c, 2);
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    frame_alloc(c, 0x50);
-    frame_keep_s(c, 64, 1);
-    s1 = set_s(c, 1, 0x08E75910u);
-    frame_keep_s(c, 60, 0);
-    s0 = set_s(c, 0, ARG(0));
-    ARG(0) = (uint32_t)S8(s1 + 53);
+    gaddr stack = stack_buffer(c, 0x50);
+    gaddr state = 0x08E75910u, o = ARG(0);
+    ARG(0) = (uint32_t)S8(state + 53);
     ARG(1) = 0x08E75BA0u;
     ARG(2) = ARG(0) & 1;
-    frame_keep_s(c, 68, 2);
-    frame_keep_ra(c, 72);
-    ARG(0) = *H(s1 + 6);
+    ARG(0) = *H(state + 6);
     if (ARG(2) == 0) ARG(1) += 0x2C;
-    for (int k = 0; k < 11; k++) *W(frame_at(c, 16) + 4 * k) = *W(ARG(1) + 4 * k);
+    for (int k = 0; k < 11; k++) *W(stack + 16 + 4 * k) = *W(ARG(1) + 4 * k);
     if (ARG(0) == 2 || ARG(0) == 6) {
         ARG(1) = 6;
-        if (*H(s1 + 8) == 1) {
-            s2 = set_s(c, 2, 0x09524AE8u);
-            ARG(1) = frame_at(c, 0x10);
-            ARG(0) = s2; call(c, f_08821B6C, 0x08843184u);
-            *H(s1 + 16) = (uint16_t)(*B(s2 + 1) & 0xFF);
+        if (*H(state + 8) == 1) {
+            gaddr rec = 0x09524AE8u;
+            ARG(1) = stack + 0x10;
+            ARG(0) = rec; run_at(c, f_08821B6C, 0x08843184u);
+            *H(state + 16) = (uint16_t)(*B(rec + 1) & 0xFF);
         }
     }
-    ARG(1) = *W(((uint32_t)*B(s0 + 129) << 2) + 0x08A12D70u);
-    ARG(0) = s0; rt_call_indirect(c, ARG(1));
-    frame_take_s(c, 60, 0);
-    frame_take_s(c, 64, 1);
-    frame_take_s(c, 68, 2);
-    frame_take_ra(c, 72);
-    frame_free(c, 0x50);
+    ARG(1) = *W(((uint32_t)*B(o + 129) << 2) + 0x08A12D70u);
+    ARG(0) = o; run_ptr_at(c, ARG(1), 0x088431B0u);
+    stack_buffer_free(c, 0x50);
 }
 
 /* (window): set up on the first visit (+128; not while +98): shown, layer 7, the 0x12 frame at

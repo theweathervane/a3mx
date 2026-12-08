@@ -891,17 +891,15 @@ SFA_FUNC(08878930, tail_a10c_s1_s0_frame30) { tail_a10c_frame30(c, c->r[17], c->
 SFA_FUNC(0887BFC4, tail_a10c_s0_s3_frame30) { tail_a10c_frame30(c, c->r[16], c->r[19], 0x0887BFD0u); }
 
 /* (fighter): with its +772 clear, the routine its +416 record names at +124; otherwise 0x0885F050
-   (0x20 frame). */
+. */
 SFA_FUNC(0885EEB8, by_772) {
-    frame_ra_in(c);
     ARG(1) = (uint32_t)S8(ARG(0) + 772);
     if (ARG(1) == 0) {
         ARG(1) = *W(*W(ARG(0) + 416) + 124);
-        rt_call_indirect(c, ARG(1));
+        run_ptr_at(c, ARG(1), 0x0885EEDCu);
     } else {
-        call(c, f_0885F050, 0x0885EEF0u);
+        run_at(c, f_0885F050, 0x0885EEF0u);
     }
-    frame_out(c);
 }
 
 /* (fighter): its +6 one up unless the round state's (0x092E1228) +28 is set, then 0x08861848 (0x20
@@ -975,7 +973,7 @@ SFA_FUNC(0885EF9C, up_6_163c_by_round_76) {
     frame_out(c);
 }
 
-/* (fighter, x): 0x08879C8C (fighter, x) when 0x08821368's low two bits are set, else 0x0887A10C (s0, s1 kept, 0x20 frame). */
+/* (fighter, x): 0x08879C8C (fighter, x) when 0x08821368's low two bits are set, else 0x0887A10C. */
 SFA_FUNC(08879708, a10c_or_c8c_by_random) {
     gaddr o = ARG(1), p = ARG(0);
     frame_s0_s1_in(c, o, p);
@@ -1432,7 +1430,7 @@ SFA_FUNC(088795E8, by_held_2198_a10c_or_9c8c) {
             if (!low) {
                 ARG(0) = ARG(1);
                 ARG(1) = ARG(2); run_at(c, f_0887A10C, 0x08879650u);
- return;
+                return;
             }
             ra = 0x0887969Cu;
         }
@@ -1483,7 +1481,7 @@ SFA_FUNC(08879508, by_held_2198_0_4_a10c_or_9c8c) {
                 if (other) {
                     ARG(0) = ARG(1);
                     ARG(1) = ARG(2); run_at(c, f_08879C8C, 0x088795DCu);
- return;
+                    return;
                 }
                 ra = 0x08879574u;
             }

@@ -2011,17 +2011,16 @@ static void steps_then_aea8(Cpu *c, uint32_t table, uint32_t b1, uint32_t b2) {
 
 SFA_FUNC(088456E4, steps_then_aea8_a) { steps_then_aea8(c, 0x08A13050u, 0x0884570Cu, 0x08845728u); }
 
-/* (obj): the routine for its step (+4) from the table at 0x08A13288, then 0x08821424 when its +1 is set (0x20 frame). */
+/* (obj): the routine for its step (+4) from the table at 0x08A13288, then 0x08821424 when its +1 is set. */
 SFA_FUNC(0884658C, steps_3288_then_1424) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(1) = 0x08A13288u;
     ARG(0) = ((uint32_t)*B(o + 4) << 2) + ARG(1);
     ARG(1) = *W(ARG(0));
     ARG(0) = o;
-    rt_call_indirect(c, ARG(1));
+    run_ptr_at(c, ARG(1), 0x088465BCu);
     ARG(0) = *B(o + 1);
-    if (ARG(0) != 0) { ARG(0) = o; call(c, f_08821424, 0x088465D0u); }
-    frame_s0_out(c);
+    if (ARG(0) != 0) { ARG(0) = o; run_at(c, f_08821424, 0x088465D0u); }
 }
 
 /* The end of a routine with the object in s0 (s0, s1 kept, 0x20 frame): for a1 3, its +1 = 9, +2, +3,

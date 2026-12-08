@@ -4338,7 +4338,7 @@ SFA_FUNC(0892B7EC, spawn_child_c) {
     run_at(c, f_08861848, 0x0892B800u);
     if (S8(s0 + 75) < 0) {
         ARG(0) = s0; run_at(c, f_0886469C, 0x0892B814u);
- return;
+        return;
     }
     ARG(0) = (uint32_t)S8(s0 + 76);
     if (ARG(0) == 0 && S8(s0 + 77) != 0) {

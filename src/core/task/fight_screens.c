@@ -589,16 +589,12 @@ void f_08819144(Cpu *c);   /* (): the VS backdrop drawn */
 /* (screen): its step, the object lists 1, 4 and 3, the frame's end, and the VS backdrop while
    GAME + 4 is set. */
 SFA_FUNC(088BBFA0, screen_step_lists_vs) {
-    uint32_t back = return_address(c);
-    frame_alloc(c, 0x20);
     gaddr screen = ARG(0);
     gaddr step = *W(LIST_SCREEN_STEPS + (uint32_t)*H(screen + 4) * 4);
     ARG(1) = step; ARG(2) = LIST_SCREEN_STEPS;
-    rt_call_indirect(c, step);
-    f_08837690(c); f_0883771C(c); f_08887AFC(c); f_0880B6CC(c);
-    if (*H(0x08E75910u + G_STEP_FS) != 0) f_08819144(c);
-    frame_free(c, 0x20);
-    set_return_address(c, back);
+    run_ptr_at(c, step, 0x088BBFC8u);
+    run_at(c, f_08837690, 0x088BBFD0u); run_at(c, f_0883771C, 0x088BBFD8u); run_at(c, f_08887AFC, 0x088BBFE0u); run_at(c, f_0880B6CC, 0x088BBFE8u);
+    if (*H(0x08E75910u + G_STEP_FS) != 0) run_at(c, f_08819144, 0x088BC004u);
 }
 
 /* ---- a frame by screen ---- */

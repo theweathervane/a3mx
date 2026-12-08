@@ -2473,17 +2473,16 @@ SFA_FUNC(089D38F4, up_8c40_by_owner_123) {
 
 SFA_FUNC(089DA0B8, next_c074_a5dc_a) { next_c074_a5dc(c, 0x089DA0E8u); }
 
-/* (obj): the routine for its step (+4) from the table at 0x08A13368, then 0x08821424 when its +1 is set (0x20 frame). */
+/* (obj): the routine for its step (+4) from the table at 0x08A13368, then 0x08821424 when its +1 is set. */
 SFA_FUNC(08846C5C, steps_3368_then_1424) {
-    gaddr o = frame_x_in(c);
+    gaddr o = ARG(0);
     ARG(1) = 0x08A13368u;
     ARG(0) = ((uint32_t)*B(o + 4) << 2) + ARG(1);
     ARG(1) = *W(ARG(0));
     ARG(0) = o;
-    rt_call_indirect(c, ARG(1));
+    run_ptr_at(c, ARG(1), 0x08846C8Cu);
     ARG(0) = *B(o + 1);
-    if (ARG(0) != 0) { ARG(0) = o; call(c, f_08821424, 0x08846CA0u); }
-    frame_s0_out(c);
+    if (ARG(0) != 0) { ARG(0) = o; run_at(c, f_08821424, 0x08846CA0u); }
 }
 
 /* (obj): the next step and its set-up: +9, +11, +14 cleared, +24 = 6, +12 = 1, +13 = 0x12, +86 = 0x1D,
@@ -2983,11 +2982,10 @@ SFA_FUNC(089D16E0, reached_120_82_1_8c40_1b) { reached_120_set_8c40_at(c, 1, 82,
 SFA_FUNC(089D1A00, reached_120_78_2_8c40_0) { reached_120_set_8c40_at(c, 0, 78, 2, 0, 0x089D1A44u, 0x089D1A58u); }
 
 /* (obj, rec): 0x089CEFC8 (obj, rec); when the rec's +2 has reached the obj's +80, +5 one up and +96 =
- * 0x20000; then 0x08821AA8 (s0, s1 kept, 0x20 frame). */
+ * 0x20000; then 0x08821AA8. */
 SFA_FUNC(089D1BF4, efc8_reached_80_speed_20000) {
     gaddr o = ARG(0), p = ARG(1);
-    frame_s0_s1_in(c, o, p);
-    call(c, f_089CEFC8, 0x089D1C10u);
+    run_at(c, f_089CEFC8, 0x089D1C10u);
     ARG(0) = (uint32_t)S16(p + 2);
     ARG(1) = (uint32_t)S8(o + 80);
     ARG(0) = (int32_t)ARG(0) < (int32_t)ARG(1);
@@ -2998,8 +2996,7 @@ SFA_FUNC(089D1BF4, efc8_reached_80_speed_20000) {
         *B(o + 5) = (uint8_t)ARG(0);
         *W(o + 96) = 0x20000;
     }
-    ARG(0) = o; call(c, f_08821AA8, 0x089D1C40u);
-    tail_s0_s1(c);
+    ARG(0) = o; run_at(c, f_08821AA8, 0x089D1C40u);
 }
 
 /* (obj): x (+16) by +96; when its +123 is set, +5 one up, its speeds set (+96 0xC0000, +100 -0x8000)
@@ -3258,23 +3255,21 @@ static void f1044_land_8c40_0_at(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b_el
 }
 
 /* (obj, rec): 0x089CEFC8 (obj, rec); when the rec's +2 has reached the obj's +80, +5 one up and
- * 0x089D8C40 (obj, 0x1B), else 0x08821AA8 (s0, s1 kept, 0x20 frame). */
+ * 0x089D8C40 (obj, 0x1B), else 0x08821AA8. */
 SFA_FUNC(089CFED0, efc8_reached_80_8c40_1b) {
     gaddr o = ARG(0), p = ARG(1);
-    frame_s0_s1_in(c, o, p);
-    call(c, f_089CEFC8, 0x089CFEECu);
+    run_at(c, f_089CEFC8, 0x089CFEECu);
     ARG(0) = (uint32_t)S16(p + 2);
     ARG(1) = (uint32_t)S8(o + 80);
     ARG(0) = (int32_t)ARG(0) < (int32_t)ARG(1);
-    if (ARG(0) != 0) { ARG(0) = o; call(c, f_08821AA8, 0x089CFF28u); }
+    if (ARG(0) != 0) { ARG(0) = o; run_at(c, f_08821AA8, 0x089CFF28u); }
     else {
         ARG(1) = *B(o + 5);
         ARG(0) = o;
         ARG(1) += 1;
         *B(o + 5) = (uint8_t)ARG(1);
-        ARG(1) = 0x1B; call(c, f_089D8C40, 0x089CFF18u);
+        ARG(1) = 0x1B; run_at(c, f_089D8C40, 0x089CFF18u);
     }
-    tail_s0_s1(c);
 }
 
 /* (obj, rec): when the rec's +2 has reached the obj's +120, +5 one up and +82 from +80; then 0x08821AA8

@@ -1046,12 +1046,11 @@ SFA_FUNC(0891112C, step_3_with_3f98) {
 }
 
 /* (fighter, x): 0x0886A2F4 (fighter, 0); then, unless its owner's (+92) +73 is set, 0x0886AE58 (fighter,
- * owner, x); 0 when it is (s0, s1 kept, 0x20 frame). */
+ * owner, x); 0 when it is. */
 SFA_FUNC(0886B0AC, a2f4_then_ae58) {
     gaddr o = ARG(1), p = ARG(0);
-    frame_s0_s1_in(c, o, p);
     ARG(1) = 0;
-    call(c, f_0886A2F4, 0x0886B0CCu);
+    run_at(c, f_0886A2F4, 0x0886B0CCu);
     ARG(0) = *W(p + 92);
     ARG(1) = (uint32_t)S8(ARG(0) + 73);
     int set = ARG(1) != 0;
@@ -1060,9 +1059,8 @@ SFA_FUNC(0886B0AC, a2f4_then_ae58) {
         ARG(1) = ARG(0);
         ARG(0) = p;
         ARG(2) = o;
-        call(c, f_0886AE58, 0x0886B0ECu);
+        run_at(c, f_0886AE58, 0x0886B0ECu);
     }
-    tail_s0_s1(c);
 }
 
 
@@ -1699,10 +1697,9 @@ void f_0887DD30(Cpu *c);
 void f_08908BD8(Cpu *c);
 
 /* (fighter, obj): its count at +82 one down; once below zero, step 3, 0x0882E138, the obj shown (+1),
- * +10 = 0xFF, +82 = 0x3E and +825 cleared (s0, s1 kept, 0x20 frame). */
+ * +10 = 0xFF, +82 = 0x3E and +825 cleared. */
 SFA_FUNC(088F6328, count_82_step_3_e138_show) {
     gaddr o = ARG(1), p = ARG(0);
-    frame_s0_s1_in(c, o, p);
     ARG(2) = (uint32_t)S16(ARG(0) + 82);
     ARG(2) -= 1;
     ARG(3) = ARG(2) << 16;
@@ -1711,7 +1708,7 @@ SFA_FUNC(088F6328, count_82_step_3_e138_show) {
     if ((int32_t)ARG(0) < 0) {
         ARG(0) = 3;
         *B(p + 7) = 3;
-        ARG(0) = p; call(c, f_0882E138, 0x088F6368u);
+        ARG(0) = p; run_at(c, f_0882E138, 0x088F6368u);
         ARG(0) = 1;
         *B(o + 1) = 1;
         ARG(0) = 0xFF;
@@ -1721,7 +1718,6 @@ SFA_FUNC(088F6328, count_82_step_3_e138_show) {
         ARG(0) = p + 0x334;
         *B(ARG(0) + 5) = 0;
     }
-    tail_s0_s1(c);
 }
 
 /* (fighter): its count at +825 one up, kept below 4; at zero, 0x0887DD30 (fighter, 0x68 when bit 3 of
@@ -2952,7 +2948,7 @@ SFA_FUNC(0885D7D8, by_2004_land_step_1032_163c_11) {
             ARG(0) = s0; run_at(c, f_0887C614, 0x0885D83Cu);
             ARG(0) = s0;
             ARG(1) = 0x11; run_at(c, f_0886163C, 0x0885D848u);
- return;
+            return;
         }
     }
     ARG(0) = (uint32_t)S8(s0 + 75) & 0x80;

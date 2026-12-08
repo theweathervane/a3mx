@@ -8491,7 +8491,7 @@ SFA_FUNC(0890B040, cc44_by_rise_16ec_10_or_b) {
             *B(ARG(1) + 8) = 1;
             ARG(0) = s0;
             ARG(1) = 0x10; run_at(c, f_088616EC, 0x0890B088u);
- return;
+            return;
         }
     }
     if ((int32_t)ARG(0) < 0) {
@@ -9000,7 +9000,7 @@ SFA_FUNC(0898595C, after_7404_land_4740_or_rise_16ec_21) {
             *B(s0 + 73) = 0;
             *H(s0 + 20) = 0;
             ARG(0) = s0; run_at(c, f_08864740, 0x089859ACu);
- return;
+            return;
         }
     } else {
         ARG(0) = (int32_t)ARG(0) < 64;
@@ -10535,7 +10535,7 @@ SFA_FUNC(08948D80, intro_steps_28_29) {
         *B(ARG(0) + 6) = 1;
         *B(ARG(0) + 11) = (uint8_t)ARG(2);
         ARG(1) = 0; run_at(c, f_0886163C, 0x08948DACu);
- return;
+        return;
     }
     ARG(3) = 2;
     if (ARG(2) == ARG(1)) {
@@ -10544,7 +10544,7 @@ SFA_FUNC(08948D80, intro_steps_28_29) {
         ARG(1) = ARG(2) + 1;
         if (!wait) *B(ARG(0) + 6) = (uint8_t)ARG(1);
         run_at(c, f_08861848, 0x08948DE0u);
- return;
+        return;
     }
     if (ARG(2) == ARG(3)) {
         ARG(3) = 3;
@@ -10556,7 +10556,7 @@ SFA_FUNC(08948D80, intro_steps_28_29) {
         ARG(1) = (uint32_t)S8(ARG(1) + 76);
         int alt = ARG(1) != 0;
         ARG(1) = alt ? 0x29 : 0x28; run_at(c, f_0886163C, alt ? 0x08948E34u : 0x08948E20u);
- return;
+        return;
     }
     ARG(3) = 3;
     if (ARG(2) != ARG(3)) { return; }

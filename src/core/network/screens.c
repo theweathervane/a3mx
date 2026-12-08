@@ -856,7 +856,7 @@ SFA_FUNC(08960654, special_55_56_turn_1d_1e) {
     ARG(0) = 0x55;
     if (ARG(1) == 0) {
         ARG(0) = s0; run_at(c, f_08861848, 0x08960678u);
- return;
+        return;
     }
     ARG(1) = (uint32_t)S8(s0 + 193);
     if (ARG(1) != 0) ARG(0) = 0x56;
@@ -867,7 +867,7 @@ SFA_FUNC(08960654, special_55_56_turn_1d_1e) {
         ARG(0) = s0;
         *B(s0 + 7) = (uint8_t)ARG(1);
         run_at(c, f_08861848, 0x089606B4u);
- return;
+        return;
     }
     if (S8(s0 + 373) != 0) {
         ARG(0) = s0; run_at(c, f_08821330, 0x089606CCu);

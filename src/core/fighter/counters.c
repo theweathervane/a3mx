@@ -7326,7 +7326,7 @@ SFA_FUNC(089564F4, special_52_face_33_b) {
     s0 = ARG(0); run_at(c, f_08862004, 0x08956508u);
     if (RESULT != 0) {
         ARG(0) = s0; run_at(c, f_0886469C, 0x08956518u);
- return;
+        return;
     }
     int go = S8(s0 + 75) < 0;
     ARG(0) = s0;
@@ -7337,7 +7337,7 @@ SFA_FUNC(089564F4, special_52_face_33_b) {
         *B(s0 + 7) = (uint8_t)(*B(s0 + 7) + 1);
         ARG(0) = s0;
         ARG(1) = 0x32; run_at(c, f_088616EC, 0x08956564u);
- return;
+        return;
     }
     face_by_1330_or_362_at(c, s0, 0x0895657Cu);
     *B(s0 + 7) = 3;
@@ -8376,7 +8376,7 @@ SFA_FUNC(089AC46C, spawn_child_25) {
     run_at(c, f_08861848, 0x089AC480u);
     if (S8(s0 + 75) < 0) {
         ARG(0) = s0; run_at(c, f_0886469C, 0x089AC494u);
- return;
+        return;
     }
     if (S8(s0 + 77) != 0) {
         *B(s0 + 77) = 0;
@@ -13120,7 +13120,7 @@ void f_08953AEC(Cpu *c);
 void f_08954750(Cpu *c);
 void f_08956840(Cpu *c);
 
-/* (fighter): the command checks in order, each handler ending the frame when it takes it:
+/* (fighter): the command checks in order, a handler that takes the command ending them:
  * 0x0886A1E4 / 0x08953A14, then the input slots (+848..+912) with 0x08868A34 / 0x08867708 and their
  * handlers, then 0x0886A264 / 0x08953660 and 0x0886A2D8 / 0x08953968. */
 SFA_FUNC(08953284, command_checks) {
@@ -13132,33 +13132,26 @@ SFA_FUNC(08953284, command_checks) {
         f_08953564, f_08953AEC, f_08953890, f_0895381C, f_089538FC };
     static const uint16_t arg6[10] = { 0, 0x27, 0x1C, 0x26, 0x28, 1, 6, 0xB, 0xB, 8 };
     static const uint16_t next[10] = { 0x360, 0x368, 0x350, 0x370, 0x358, 0x380, 0x388, 0x378, 0x390, 0 };
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    frame_keep_ra(c, 20);
-    gaddr s0 = set_s(c, 0, ARG(0));
+    gaddr f = ARG(0);
     for (uint32_t i = 0; i < 10; i++) {
         uint32_t ra = 0x08953298u + 0x28 * i;
-        if (i) { ARG(0) = s0; ARG(2) = arg6[i]; }
-        set_return_address(c, ra); chk[i](c);
+        if (i) { ARG(0) = f; ARG(2) = arg6[i]; }
+        run_at(c, chk[i], ra);
         int hit = RESULT != 0;
-        if (next[i]) ARG(1) = s0 + next[i];
+        if (next[i]) ARG(1) = f + next[i];
         if (hit) {
-            ARG(0) = s0; set_return_address(c, ra + 0x10); hdl[i](c);
-            if (RESULT != 0) goto done;
-            if (next[i]) ARG(1) = s0 + next[i];
+            ARG(0) = f; run_at(c, hdl[i], ra + 0x10);
+            if (RESULT != 0) return;
+            if (next[i]) ARG(1) = f + next[i];
         }
     }
-    ARG(0) = s0; call(c, f_0886A264, 0x08953420u);
+    ARG(0) = f; run_at(c, f_0886A264, 0x08953420u);
     if (RESULT != 0) {
-        ARG(0) = s0; call(c, f_08953660, 0x08953430u);
-        if (RESULT != 0) goto done;
+        ARG(0) = f; run_at(c, f_08953660, 0x08953430u);
+        if (RESULT != 0) return;
     }
-    ARG(0) = s0; call(c, f_0886A2D8, 0x08953440u);
-    if (RESULT != 0) { ARG(0) = s0; call(c, f_08953968, 0x08953450u); }
-done:
-    frame_take_s(c, 16, 0);
-    frame_take_ra(c, 20);
-    frame_free(c, 0x20);
+    ARG(0) = f; run_at(c, f_0886A2D8, 0x08953440u);
+    if (RESULT != 0) { ARG(0) = f; run_at(c, f_08953968, 0x08953450u); }
 }
 
 /* (fighter): at +823 0x2F +237 from +81 (1, or -1 clear) and 0x0887FD2C (-2, 0x5C); the +823 count
@@ -13738,8 +13731,7 @@ void f_08958D38(Cpu *c);
  * the seven 0x088694E0 buffers (from +0x378) to 0x08958B50; 0x0886A264 then 0x0895871C;
  * 0x0886A2D8 then 0x089586AC. Each move that starts ends the checks. */
 SFA_FUNC(0895BA74, special_input_checks) {
-    uint32_t s1;
-    uint32_t s0;
+    uint32_t f, longest;
     static const struct { uint16_t off, code; uint32_t ra; void (*move)(Cpu *); } cmds[8] = {
         { 0x388, 0x33, 0x0895BAB4u, f_08958BD8 }, { 0x390, 0x32, 0x0895BADCu, f_08958CA0 },
         { 0x398, 0x31, 0x0895BB04u, f_08958D38 }, { 0x370, 0x2A, 0x0895BB2Cu, f_08958AC0 },
@@ -13750,59 +13742,50 @@ SFA_FUNC(0895BA74, special_input_checks) {
         { 0x3A0, 0x36 }, { 0x3A8, 0x37 }, { 0x3B0, 0x38 }, { 0x380, 0x3D },
         { 0x3B8, 0x3A }, { 0x3C0, 0x3B }, { 0x3C8, 0x3C },
     };
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    frame_keep_s(c, 20, 1);
-    frame_keep_ra(c, 24);
-    s0 = ARG(0); call(c, f_0886A1E4, 0x0895BA8Cu);
-    ARG(1) = s0 + 0x388;
+    f = ARG(0); run_at(c, f_0886A1E4, 0x0895BA8Cu);
+    ARG(1) = f + 0x388;
     if (RESULT != 0) {
-        ARG(0) = s0; call(c, f_089585A4, 0x0895BA9Cu);
-        if (RESULT != 0) goto out;
-        ARG(1) = s0 + 0x388;
+        ARG(0) = f; run_at(c, f_089585A4, 0x0895BA9Cu);
+        if (RESULT != 0) return;
+        ARG(1) = f + 0x388;
     }
     for (int i = 0; i < 8; i++) {
-        uint32_t next = s0 + (i < 7 ? cmds[i + 1].off : 0x378);
-        ARG(0) = s0;
-        ARG(2) = cmds[i].code; call(c, f_08869008, cmds[i].ra);
+        uint32_t next = f + (i < 7 ? cmds[i + 1].off : 0x378);
+        ARG(0) = f;
+        ARG(2) = cmds[i].code; run_at(c, f_08869008, cmds[i].ra);
         ARG(1) = next;
         if (RESULT != 0) {
-            ARG(0) = s0; set_return_address(c, cmds[i].ra + 0x10); cmds[i].move(c);
-            if (RESULT != 0) goto out;
+            ARG(0) = f; run_at(c, cmds[i].move, cmds[i].ra + 0x10);
+            if (RESULT != 0) return;
             ARG(1) = next;
         }
     }
-    ARG(0) = s0;
-    ARG(2) = 0x39; call(c, f_088694E0, 0x0895BBF4u);
-    s1 = RESULT;
+    ARG(0) = f;
+    ARG(2) = 0x39; run_at(c, f_088694E0, 0x0895BBF4u);
+    longest = RESULT;
     for (int i = 0; i < 7; i++) {
-        ARG(1) = s0 + charges[i].off;
-        ARG(0) = s0;
-        ARG(2) = charges[i].code; call(c, f_088694E0, 0x0895BC08u + 0x20 * i);
+        ARG(1) = f + charges[i].off;
+        ARG(0) = f;
+        ARG(2) = charges[i].code; run_at(c, f_088694E0, 0x0895BC08u + 0x20 * i);
         ARG(0) = RESULT;
-        ARG(1) = (int32_t)s1 < (int32_t)ARG(0);
-        if (ARG(1) != 0) s1 = ARG(0);
+        ARG(1) = (int32_t)longest < (int32_t)ARG(0);
+        if (ARG(1) != 0) longest = ARG(0);
     }
     {
-        int none = s1 == 0;
-        ARG(1) = s1 - 1;
+        int none = longest == 0;
+        ARG(1) = longest - 1;
         if (!none) {
-            ARG(0) = s0; call(c, f_08958B50, 0x0895BCE8u);
-            if (RESULT != 0) goto out;
+            ARG(0) = f; run_at(c, f_08958B50, 0x0895BCE8u);
+            if (RESULT != 0) return;
         }
     }
-    ARG(0) = s0; call(c, f_0886A264, 0x0895BCF8u);
+    ARG(0) = f; run_at(c, f_0886A264, 0x0895BCF8u);
     if (RESULT != 0) {
-        ARG(0) = s0; call(c, f_0895871C, 0x0895BD08u);
-        if (RESULT != 0) goto out;
+        ARG(0) = f; run_at(c, f_0895871C, 0x0895BD08u);
+        if (RESULT != 0) return;
     }
-    ARG(0) = s0; call(c, f_0886A2D8, 0x0895BD18u);
-    if (RESULT != 0) { ARG(0) = s0; call(c, f_089586AC, 0x0895BD28u); }
-out:
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
+    ARG(0) = f; run_at(c, f_0886A2D8, 0x0895BD18u);
+    if (RESULT != 0) { ARG(0) = f; run_at(c, f_089586AC, 0x0895BD28u); }
 }
 
 

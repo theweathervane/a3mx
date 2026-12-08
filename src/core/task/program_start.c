@@ -172,12 +172,8 @@ SFA_FUNC(089F2F90, lib_state_reclaim) {
         while (block != own) { gaddr next = *W(block); lib_free(c, r, block); block = next; }
     if (*W(r + 84) != 0) lib_free(c, r, *W(r + 84));
     if (*W(r + 56) == 0) return;
-    uint32_t back = return_address(c);
-    frame_alloc(c, 0x30);
-    ARG(0) = r; ARG(1) = *W(r + 60); rt_call_indirect(c, ARG(1));
-    frame_free(c, 0x30);
-    set_return_address(c, back);
-    if (*W(r + 472) != 0) { ARG(0) = r; ARG(1) = *W(r + 472); f_089F2F44(c); }
+    ARG(0) = r; ARG(1) = *W(r + 60); run_ptr_at(c, ARG(1), 0x089F3070u);
+    if (*W(r + 472) != 0) run_at2(c, r, *W(r + 472), f_089F2F44, 0x089F3084u);
 }
 
 /* (code): the program's last step: the module stops and unloads itself. */
@@ -188,16 +184,13 @@ SFA_FUNC(08804558, program_end) {
 /* (code): exit: the routines noted for the program's end run, the newest first, then the library's
    own clean-up, then the program's last step. */
 SFA_FUNC(089F32C8, lib_exit) {
-    uint32_t code = ARG(0), back = return_address(c);
-    frame_alloc(c, 0x30);
+    uint32_t code = ARG(0);
     for (gaddr block = *W(*W(LIB_STATE) + 328); block != 0; block = *W(block))
-        for (int32_t i = (int32_t)*W(block + 4) - 1; i >= 0; i--) { ARG(0) = *W(block + 8 + (uint32_t)i * 4); rt_call_indirect(c, ARG(0)); }
+        for (int32_t i = (int32_t)*W(block + 4) - 1; i >= 0; i--) { ARG(0) = *W(block + 8 + (uint32_t)i * 4); run_ptr_at(c, ARG(0), 0x089F331Cu); }
     ARG(0) = *W(LIB_STATE);
     ARG(1) = *W(ARG(0) + 60);
-    if (ARG(1) != 0) rt_call_indirect(c, ARG(1));
-    ARG(0) = code; f_08804558(c);
-    frame_free(c, 0x30);
-    set_return_address(c, back);
+    if (ARG(1) != 0) run_ptr_at(c, ARG(1), 0x089F334Cu);
+    ARG(0) = code; run_at(c, f_08804558, 0x089F3354u);
 }
 
 /* ---- the heap's block, the disc, the first load ---- */

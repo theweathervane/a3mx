@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.303.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 90.61% of the code the game runs is plain C (12,644 / 13,955, from 90.30%), and 57 more are plain C but for a guest stack buffer (from 55); never reached 268 / 926 (from 267).
+- 29 routines that call through a pointer (a step or handler from a table) run that call with run_ptr_at() and the return address the original's jalr sets, so their copied PSP frame goes (fifth pass conv17.py, conv13 / conv14's checks with live2.pkl's union over every routine whose address is taken: none reads an s-register the caller sets or may leave a kept one changed). ticker_frame, object_run_two_parts, run_lists_0950ffb0, the hit checks' other-handler calls, director_make_every_8th, fighter_run_script, lib_exit and others.
+- 10 routines with the s0 / s1 frame steps (frame_s0_s1_in / frame_s0_s1_keep / set_s1 ... tail_s0_s1) lose the frame (conv18.py writes the steps out for conv13). a2f4_then_ae58, count_82_step_3_e138_show, spawn_pair_sparks and others.
+- By hand: command_checks, special_input_checks and timer82_pad_pick (calls through a table or a chosen routine, with their return addresses) lose their frame; five routines around HLE system calls (hcount_fetch, save_status_fetch, ge_break, link_message_pass, dump_blocks_file, conv13h / conv14h / conv15h: hle_ calls taken like f_ calls) too. Routines that set v1 are left out on purpose.
+- Names: s-register variables the conversions left that only mirrored a named value are that name (o, table, state, other, second; tidy_s.py and by hand).
+- A lone `return;` the earlier conversions left at the wrong indent (48 places) is indented with the statement before it (whitespace only).
+- Checked: no new routine that reads a caller's s-register (audit), the same 155 as before; the snapshot test of the 150 routines this touches, with the v0 / v1 and other-register counts compared against 0.299.4: game_page_step (other registers differed in 15 of 50 cases) and a10c_or_c8c_by_random (one case of 50 failed) are as before, the rest as on 0.299.4 (one FAIL, one HANG and one CRASH there too); parity 38/38.
+
 ## 0.302.0
 ### For players
 - No change in the game.

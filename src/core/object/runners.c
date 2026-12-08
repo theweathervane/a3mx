@@ -33,12 +33,10 @@ SFA_FUNC(08886F50, object_run_until_82) {
    its clock: +6 counts frames (not while GAME + 89 or + 145), +8 counts every fourth and +9 every third. */
 #define TICKER 0x092E51C0u
 SFA_FUNC(0888D64C, ticker_frame) {
-    gaddr s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = TICKER; c->r[17] = GAME;
     if (S8(BATTLE + 23) == 0 && *B(TICKER) != 0) {
         gaddr fn = *W(0x08A26CB0u + *B(TICKER + 2) * 4u);
         ARG(0) = TICKER; ARG(1) = fn;
-        rt_call_indirect(c, fn);
+        run_ptr_at(c, fn, 0x0888D6A8u);
     }
     if (S8(GAME + 89) == 0 && S8(GAME + 145) == 0) {
         uint16_t t = (uint16_t)(*H(TICKER + 6) + 1);
@@ -46,7 +44,6 @@ SFA_FUNC(0888D64C, ticker_frame) {
         if ((t & 3) == 0) *B(TICKER + 8) = (uint8_t)(*B(TICKER + 8) + 1);
         if (t % 3 == 0) *B(TICKER + 9) = (uint8_t)(*B(TICKER + 9) + 1);
     }
-    c->r[16] = s16; c->r[17] = s17;
 }
 
 /* An object with two parts (at +12 and +32, each starting with a pointer to its fighter and with its
@@ -55,20 +52,18 @@ SFA_FUNC(0888D64C, ticker_frame) {
    part's +4: 0 X-ISM's gauge, 1 A-ISM's, 2 V-ISM's, 3 an entry's: one bar with three levels inside, its
    ISM's kind kept at +5); wrapped by extensions/anthology_select.c for the S-ISMs. */
 SFA_FUNC_WRAPPED(0888DA7C, object_run_two_parts, anthology_hud_gauges) {
-    gaddr o = ARG(0), s16 = c->r[16], s17 = c->r[17];
+    gaddr o = ARG(0);
     gaddr first = *W(o + 12), second = *W(o + 32);
-    c->r[16] = o; c->r[17] = second;
     if (S8(first + 313) == 0) {
         gaddr fn = *W(0x08A26CBCu + (uint32_t)S8(o + 16) * 4u);
         ARG(0) = o + 12; ARG(1) = first; ARG(2) = 0; ARG(3) = fn;
-        rt_call_indirect(c, fn);
+        run_ptr_at(c, fn, 0x0888DAC8u);
     }
-    if (S8(c->r[17] + 313) == 0) {
-        gaddr fn = *W(0x08A26CBCu + (uint32_t)S8(c->r[16] + 36) * 4u);
-        ARG(0) = c->r[16] + 32; ARG(1) = c->r[17]; ARG(2) = 1; ARG(3) = fn;
-        rt_call_indirect(c, fn);
+    if (S8(second + 313) == 0) {
+        gaddr fn = *W(0x08A26CBCu + (uint32_t)S8(o + 36) * 4u);
+        ARG(0) = o + 32; ARG(1) = second; ARG(2) = 1; ARG(3) = fn;
+        run_ptr_at(c, fn, 0x0888DAFCu);
     }
-    c->r[16] = s16; c->r[17] = s17;
 }
 
 /* ---- by stage and by layout ---- */

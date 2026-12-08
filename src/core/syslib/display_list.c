@@ -3882,12 +3882,8 @@ SFA_FUNC(089E731C, list_enqueue_head) {
 /* (mode): the GE broken off, the break parameter at 0x08E692C0. */
 SFA_FUNC(089E7A4C, ge_break) {
     RETURN(0x08E70000u);
-    frame_alloc(c, 0x10);
-    frame_keep_ra(c, 0);
     ARG(1) = 0x08E692C0u;
-    call(c, hle_sceGeBreak, 0x089E7A60u);
-    set_return_address(c, *W(frame_at(c, 0)));
-    frame_free(c, 0x10);
+    run_at(c, hle_sceGeBreak, 0x089E7A60u);
 }
 
 /* The GE continued; 0x089E7A7C finishes with the frame. */
