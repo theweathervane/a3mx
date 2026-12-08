@@ -190,21 +190,14 @@ void f_088059E8(Cpu *c); void f_089E203C(Cpu *c); void f_089E3F00(Cpu *c); void 
    0x08AD3AF8 whose voice has not ended out's +24 is set. Returns 0. A frame keeping s0..s2. */
 SFA_FUNC(089E203C, entry_report) {
     gaddr entry = ARG(0), out = ARG(1);
-    uint32_t s0 = c->r[16], s1 = c->r[17], s2 = c->r[18], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 16) = s0; *W(sp + 20) = s1;
-    c->r[16] = out; c->r[17] = entry;
-    *W(sp + 24) = s2; *W(sp + 28) = ra;
-    ARG(0) = out; ARG(1) = 0; ARG(2) = 0x1C; f_089F3470(c);
+    ARG(0) = out; ARG(1) = 0; ARG(2) = 0x1C; run_at(c, f_089F3470, 0x089E2068u);
     uint32_t i = 0;
     while (i < 16 && 0x08AD3AF8u + i * 0x14 != entry) i++;
-    c->r[18] = i;
     if (i != 16) {
-        f_089ECECC(c);
+        run_at(c, f_089ECECC, 0x089E20A8u);
         if (((~RESULT) >> (i & 31)) & 1) *W(out + 24) = 1;
     }
     RETURN(0);
-    c->r[16] = s0; c->r[17] = s1; c->r[18] = s2; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 

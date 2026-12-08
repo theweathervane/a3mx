@@ -3923,14 +3923,14 @@ SFA_FUNC(088746EC, take_held_ab) { take_held_at(c, 4, 5); }
  * byte at 0x08A3D348 for its +338), 0x088215C4 and with the owner's +338 at 0x29 0x089CCEC0 (s0, s1 kept,
  * 0x20 frame). */
 SFA_FUNC(088D2758, setup_by_owner_338_1a64) {
-    gaddr o = frame_s0_s1_keep(c);
+gaddr o = ARG(0);
     ARG(0) = 1;
     *B(o + 4) = 1;
     *H(o + 38) = 0;
     ARG(1) = *B(o + 3);
     *B(o + 15) = 0;
-    if (ARG(1) == 0) { tail_s0_s1(c); return; }
-    gaddr p = set_s1(c, *W(o + 88));
+    if (ARG(1) == 0) { return; }
+    gaddr p = *W(o + 88);
     *B(o + 121) = 0;
     ARG(1) = 7;
     *B(o + 9) = 1;
@@ -3951,12 +3951,11 @@ SFA_FUNC(088D2758, setup_by_owner_338_1a64) {
     ARG(0) <<= 2;
     ARG(0) = ARG(1) + ARG(0);
     ARG(1) = *W(ARG(0));
-    ARG(0) = o; call(c, f_08821A64, 0x088D27E4u);
-    ARG(0) = o; call(c, f_088215C4, 0x088D27ECu);
+    ARG(0) = o; run_at(c, f_08821A64, 0x088D27E4u);
+    ARG(0) = o; run_at(c, f_088215C4, 0x088D27ECu);
     ARG(0) = (uint32_t)S8(p + 338);
     ARG(1) = 0x29;
-    if (ARG(0) == ARG(1)) { ARG(0) = o; call(c, f_089CCEC0, 0x088D2804u); }
-    tail_s0_s1(c);
+    if (ARG(0) == ARG(1)) { ARG(0) = o; run_at(c, f_089CCEC0, 0x088D2804u); }
 }
 
 
@@ -8320,9 +8319,8 @@ void f_0884095C(Cpu *c);
  * for kind 5); +160 by the 0x08E75910 count (below 4: 0 or 0x10 for kind 6; else 0xE0 or 0xF0 with
  * +5 and the count's +8 set and 0x0884095C); then +82 14 and +9 set. */
 SFA_FUNC(08840624, kind_setup_160) {
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    gaddr s0 = set_s(c, 0, ARG(0));
+    uint32_t s0, s1;
+    s0 = ARG(0);
     ARG(3) = *B(s0 + 3);
     ARG(0) = 3;
     ARG(2) = ARG(3) - 5;
@@ -8334,13 +8332,11 @@ SFA_FUNC(08840624, kind_setup_160) {
     ARG(1) = 0xC0;
     *H(s0 + 84) = (uint16_t)ARG(0);
     *H(s0 + 18) = (uint16_t)ARG(1);
-    frame_keep_s(c, 20, 1);
     ARG(2) = 0x30;
     ARG(4) = 5;
     ARG(0) = 6;
     ARG(1) = 0x08E75910u;
-    gaddr s1 = set_s(c, 1, 1);
-    frame_keep_ra(c, 24);
+    s1 = 1;
     if (ARG(3) == ARG(4)) ARG(2) = 0xD8;
     *H(s0 + 22) = (uint16_t)ARG(2);
     ARG(2) = *H(ARG(1) + 6);
@@ -8356,15 +8352,11 @@ SFA_FUNC(08840624, kind_setup_160) {
         *B(s0 + 160) = (uint8_t)ARG(0);
         *B(s0 + 5) = (uint8_t)s1;
         *H(ARG(1) + 8) = (uint16_t)s1;
-        ARG(0) = s0; call(c, f_0884095C, 0x088406D8u);
+        ARG(0) = s0; run_at(c, f_0884095C, 0x088406D8u);
     }
     ARG(0) = 0xE;
     *H(s0 + 82) = (uint16_t)ARG(0);
     *B(s0 + 9) = (uint8_t)s1;
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
 }
 
 

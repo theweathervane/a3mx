@@ -4185,22 +4185,17 @@ void f_0888CD8C(Cpu *c);
  * a's +2 count on (+4 cleared), b's +105 from 0x08A058E1, a's +56 set and the flags cleared, then
  * 0x08821F9C; else 0x08809FC8 and 0x088325DC (a, b). */
 SFA_FUNC(0882C614, round_start_or_c5dc) {
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    s0 = set_s(c, 0, ARG(1));
-    frame_keep_s(c, 20, 1);
-    frame_keep_ra(c, 24);
-    s1 = set_s(c, 1, ARG(0)); call(c, f_08823304, 0x0882C630u);
-    call(c, f_0880A39C, 0x0882C638u);
+    uint32_t s0, s1;
+    s0 = ARG(1);
+    s1 = ARG(0); run_at(c, f_08823304, 0x0882C630u);
+    run_at(c, f_0880A39C, 0x0882C638u);
     ARG(0) = (uint32_t)S8(s0 + 79);
     ARG(1) = 0x08A10000u;
     if (ARG(0) != 0) {
         ARG(1) = 0x08A0F16Cu;
         ARG(0) += ARG(1);
-        ARG(0) = (uint32_t)S8(ARG(0)); call(c, f_0888CD8C, 0x0882C654u);
-        ARG(0) = 0x12; call(c, f_08812DDC, 0x0882C65Cu);
+        ARG(0) = (uint32_t)S8(ARG(0)); run_at(c, f_0888CD8C, 0x0882C654u);
+        ARG(0) = 0x12; run_at(c, f_08812DDC, 0x0882C65Cu);
         ARG(0) = *H(s1 + 2);
         *H(s1 + 4) = 0;
         ARG(0) += 1;
@@ -4220,16 +4215,12 @@ SFA_FUNC(0882C614, round_start_or_c5dc) {
         *B(0x092E4338u + 1) = 0;
         ARG(0) = 0x092E3EA0u;
         *B(ARG(0) + 1) = 0;
-        call(c, f_08821F9C, 0x0882C6CCu);
+        run_at(c, f_08821F9C, 0x0882C6CCu);
     } else {
-        call(c, f_08809FC8, 0x0882C6DCu);
+        run_at(c, f_08809FC8, 0x0882C6DCu);
         ARG(0) = s1;
-        ARG(1) = s0; call(c, f_088325DC, 0x0882C6E8u);
+        ARG(1) = s0; run_at(c, f_088325DC, 0x0882C6E8u);
     }
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
 }
 
 

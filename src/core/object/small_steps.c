@@ -3662,14 +3662,12 @@ SFA_FUNC(088815D4, move_20_to_800000) {
 /* (object): hidden; drawn if on screen while GAME +16's high byte is 0; +4 moves on once its low byte
    is no longer +32. */
 SFA_FUNC(088AE240, draw_until_16_changes) {
-    gaddr o = ARG(0), s16 = c->r[16], s17 = c->r[17];
-    c->r[16] = o; c->r[17] = GAME;
+    gaddr o = ARG(0);
     *B(o + 1) = 0;
-    if ((S16(GAME + 16) & 0xFF00) == 0) { ARG(0) = o; ARG(1) = (uint32_t)(int32_t)S16(GAME + 16); f_08821424(c); }
+    if ((S16(GAME + 16) & 0xFF00) == 0) run_at2(c, o, (uint32_t)(int32_t)S16(GAME + 16), f_08821424, 0x088AE27Cu);
     uint32_t lo = (uint32_t)(int32_t)S16(GAME + 16) & 0xFF;
     int32_t want = S16(o + 32);
     if ((int32_t)lo != want) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
-    c->r[16] = s16; c->r[17] = s17;
 }
 
 /* (object): kind 11 (+92) moves +128 on while GAME +16's high byte is set, kind 13 while it is clear. */

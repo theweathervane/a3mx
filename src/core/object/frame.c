@@ -251,15 +251,14 @@ SFA_FUNC(08821424, object_draw_if_on_screen) {
 /* (object, margin): 0x08821424 with a margin of its own: drawn while x on the screen plus the margin is
    within 0 - (2 × margin + 0x17F). WIDE NATIVE: the margin 48 more, which takes in 48 more each side. */
 SFA_FUNC(088214E8, object_draw_if_on_screen_margin) {
-    gaddr o = ARG(0), s16 = c->r[16], s17 = c->r[17];
+    gaddr o = ARG(0);
     int16_t margin = (int16_t)(ARG(1) + (rt_widescreen ? WIDE_MORE : 0));
     if (*B(o) == 0) return;
-    c->r[16] = o; c->r[17] = (uint32_t)(int32_t)margin;
     int16_t x;
     if (*B(o + 14) == 0) x = (int16_t)(S16(o + 18) + margin);
     else {
         ARG(0) = o;
-        f_08821330(c);
+        run_at(c, f_08821330, 0x08821520u);
         gaddr camera = RESULT;
         *W(LAST_CAMERA) = camera;
         x = (int16_t)(S16(o + 18) - S16(camera + 18) + margin);
@@ -272,7 +271,6 @@ SFA_FUNC(088214E8, object_draw_if_on_screen_margin) {
     if (x < margin * 2 + 0x180 && x >= 0)
         draw_in_margin_only(c, o, !rt_widescreen || (x >= WIDE_MORE && x < margin * 2 + 0x180 - WIDE_MORE));
     else *B(o + 1) = 0;
-    c->r[16] = s16; c->r[17] = s17;
 }
 
 

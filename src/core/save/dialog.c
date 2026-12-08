@@ -1787,23 +1787,17 @@ static uint32_t frames_until(Cpu *c, uint32_t at, int first, void (*step)(Cpu *)
    answer -245, 6 for any other error. A 0x20 frame keeping s0, s1. With Enhanced saves the save is
    made directly instead (saves_auto_save, src/extensions/saves.c). */
 SFA_FUNC_WRAPPED(0881725C, auto_save, saves_auto_save) {
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    gaddr sp = frame_alloc(c, 0x20);
-    *W(sp + 20) = s1;
-    c->r[17] = 0x08A00000u;
     ARG(0) = *B(AUTOSAVE_ON);
-    *W(sp + 16) = s0; *W(sp + 24) = ra;
     uint32_t answer;
     do {
         if (ARG(0) == 0) { answer = 4; break; }
-        ARG(0) = 0; f_089E3D08(c);
+        ARG(0) = 0; run_at(c, f_089E3D08, 0x08817284u);
         ARG(0) = 0x08A00000u;
         answer = 0xA;
         if (RESULT == 0) break;
-        ARG(0) = CARD_NAMES; f_089E37EC(c);
-        c->r[16] = 0xFFFFFFFFu;
+        ARG(0) = CARD_NAMES; run_at(c, f_089E37EC, 0x08817294u);
         frames_until(c, 0x088172D4u, 0, f_089E32CC);
-        f_089E3838(c);
+        run_at(c, f_089E3838, 0x08817304u);
         int32_t r = (int32_t)RESULT;
         ARG(0) = (uint32_t)r;
         ARG(1) = r < -250;
@@ -1813,13 +1807,13 @@ SFA_FUNC_WRAPPED(0881725C, auto_save, saves_auto_save) {
             break;
         }
         if (r != 0) break;
-        f_089E352C(c);
+        run_at(c, f_089E352C, 0x08817368u);
         frames_until(c, 0x08817370u, 0, f_089E32CC);
-        f_089E358C(c);
+        run_at(c, f_089E358C, 0x088173A0u);
         ARG(0) = 1;
         if ((int32_t)RESULT < 0) break;
-        ARG(0) = 1; ARG(1) = 0; f_08816FBC(c);
-        ARG(0) = 0; ARG(1) = 0; f_088168E0(c);
+        ARG(0) = 1; ARG(1) = 0; run_at(c, f_08816FBC, 0x088173B0u);
+        ARG(0) = 0; ARG(1) = 0; run_at(c, f_088168E0, 0x088173BCu);
         r = (int32_t)frames_until(c, 0x088173E4u, 0, f_08816FC4);
         ARG(0) = (uint32_t)r;
         ARG(1) = r < -244;
@@ -1827,17 +1821,16 @@ SFA_FUNC_WRAPPED(0881725C, auto_save, saves_auto_save) {
             ARG(0) = r < -245;
             if (r == -245) { answer = 0x14; break; }
         } else if (r == 0) {
-            ARG(0) = 2; ARG(1) = 0; f_08816FBC(c);
+            ARG(0) = 2; ARG(1) = 0; run_at(c, f_08816FBC, 0x08817430u);
             ARG(0) = (uint32_t)S8(0x08A058A0u + 79);
             *B(AUTOSAVE_ON) = (uint8_t)ARG(0);
             answer = 5;
             break;
         }
-        ARG(0) = 3; ARG(1) = 0; f_08816FBC(c);
+        ARG(0) = 3; ARG(1) = 0; run_at(c, f_08816FBC, 0x0881745Cu);
         answer = 6;
     } while (0);
     RETURN(answer);
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; frame_free(c, 0x20);
 }
 
 /* The boot's auto-load (src/core/task/title.c). 9 when the dialog cannot start or the free space

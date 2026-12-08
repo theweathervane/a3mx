@@ -21137,9 +21137,9 @@ out:
  * +80); 3.. flies (+4 on at the fighter's floor) with 0x08821384, drawn on alternate frames; drawn by
  * 0x08821424 (s0, s1 and ra kept at +16). */
 SFA_FUNC(08929688, held_prop_throw) {
-    gaddr o = frame_s0_s1_keep(c);
+gaddr o = ARG(0);
     ARG(0) = *B(o + 5);
-    gaddr p = set_s1(c, *W(o + 88));
+    gaddr p = *W(o + 88);
     int draw = 1;
     if (ARG(0) == 0) {
         *B(o + 5) = 1;
@@ -21152,7 +21152,7 @@ SFA_FUNC(08929688, held_prop_throw) {
         ARG(1) = (uint32_t)S16(p + 22);
         *H(o + 22) = (uint16_t)ARG(1);
         ARG(1) = *W(ARG(3) + 76);
-        ARG(0) = o; call(c, f_0882196C, 0x089296ECu);
+        ARG(0) = o; run_at(c, f_0882196C, 0x089296ECu);
     } else if (ARG(0) == 1) {
         ARG(1) = 2;
         ARG(0) = (uint32_t)S8(p + 77) & 1;
@@ -21169,9 +21169,9 @@ SFA_FUNC(08929688, held_prop_throw) {
             ARG(1) = (uint32_t)S16(p + 22) - 3;
             *H(o + 22) = (uint16_t)ARG(1);
             ARG(1) = *W(ARG(0) + 84);
-            ARG(0) = o; call(c, f_0882196C, 0x08929750u);
+            ARG(0) = o; run_at(c, f_0882196C, 0x08929750u);
             ARG(0) = 0x18; ARG(1) = 2;
-            call(c, f_08822EAC, 0x0892975Cu);
+            run_at(c, f_08822EAC, 0x0892975Cu);
             ARG(1) = RESULT;
             if (ARG(1) != 0) *W(ARG(1) + 88) = p;
         }
@@ -21196,7 +21196,7 @@ SFA_FUNC(08929688, held_prop_throw) {
             ARG(1) = (uint32_t)S16(p + 22) + 0x38;
             *H(o + 22) = (uint16_t)ARG(1);
             ARG(1) = *W(ARG(0) + 80);
-            ARG(0) = o; call(c, f_0882196C, 0x089297F0u);
+            ARG(0) = o; run_at(c, f_0882196C, 0x089297F0u);
         }
     } else {
         ARG(0) = *W(o + 16);
@@ -21216,14 +21216,13 @@ SFA_FUNC(08929688, held_prop_throw) {
             ARG(0) = (int32_t)S16(p + 132) < (int32_t)S16(o + 22);
             if (ARG(0) == 0) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
         }
-        ARG(0) = o; call(c, f_08821384, 0x08929858u);
+        ARG(0) = o; run_at(c, f_08821384, 0x08929858u);
         ARG(1) = (uint32_t)S8(0x08E75910u + 66);
         ARG(0) = (uint32_t)S8(0x08E75910u + 59);
         ARG(0) = (ARG(1) + ARG(0)) & 1;
         draw = ARG(0) != 0;
     }
-    if (draw) { ARG(0) = o; call(c, f_08821424, 0x08929880u); }
-    tail_s0_s1(c);
+    if (draw) { ARG(0) = o; run_at(c, f_08821424, 0x08929880u); }
 }
 
 

@@ -544,15 +544,10 @@ void f_088356E8(Cpu *c);
  * 0x08A3CF70 table (row * 17 + the 0x08A3CEC8 entry by row and 0x0950FF44 by +78, less 6), followed
  * once when bit 7 is set, plus 0x18; then 0x088215C4. */
 SFA_FUNC(088D11D8, row_table_84) {
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    s0 = set_s(c, 0, ARG(0));
+    uint32_t s0, s1;
+    s0 = ARG(0);
     ARG(0) = 0x09510000u;
-    frame_keep_s(c, 20, 1);
-    frame_keep_ra(c, 24);
-    s1 = set_s(c, 1, 0x0950FF40u); call(c, f_088356E8, 0x088D11F8u);
+    s1 = 0x0950FF40u; run_at(c, f_088356E8, 0x088D11F8u);
     ARG(0) = (uint32_t)S8(s0 + 78);
     ARG(2) = ARG(0) << 1;
     ARG(2) += ARG(2);
@@ -586,11 +581,7 @@ SFA_FUNC(088D11D8, row_table_84) {
     }
     ARG(0) = ARG(2) + 0x18;
     *H(s0 + 84) = (uint16_t)ARG(0);
-    ARG(0) = s0; call(c, f_088215C4, 0x088D1298u);
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
+    ARG(0) = s0; run_at(c, f_088215C4, 0x088D1298u);
 }
 
 

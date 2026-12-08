@@ -1927,14 +1927,9 @@ void f_08981AE4(Cpu *c);
  * 0x0882196C (obj, the word at 0x08A90F6C) and 0x088215C4; else 0x088219B0 and 0x088215C4 (s0, s1
  * kept, 0x20 frame). */
 SFA_FUNC(08981840, f1ae4_to_owner_floor_196c) {
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    s0 = set_s(c, 0, ARG(0));
-    frame_keep_s(c, 20, 1);
-    frame_keep_ra(c, 24);
-    s1 = set_s(c, 1, *W(s0 + 92)); call(c, f_08981AE4, 0x0898185Cu);
+    uint32_t s0, s1;
+    s0 = ARG(0);
+    s1 = *W(s0 + 92); run_at(c, f_08981AE4, 0x0898185Cu);
     ARG(0) = (uint32_t)S16(s0 + 22);
     ARG(1) = (uint32_t)S16(s1 + 132);
     ARG(0) = (int32_t)ARG(0) < (int32_t)ARG(1);
@@ -1946,13 +1941,12 @@ SFA_FUNC(08981840, f1ae4_to_owner_floor_196c) {
         *W(s0 + 20) = ARG(0);
         ARG(0) = ARG(1) + 0xCF0;
         ARG(1) = *W(ARG(0) + 636);
-        ARG(0) = s0; call(c, f_0882196C, 0x08981894u);
-        ARG(0) = s0; call(c, f_088215C4, 0x0898189Cu);
+        ARG(0) = s0; run_at(c, f_0882196C, 0x08981894u);
+        ARG(0) = s0; run_at(c, f_088215C4, 0x0898189Cu);
     } else {
-        ARG(0) = s0; call(c, f_088219B0, 0x089818ACu);
-        ARG(0) = s0; call(c, f_088215C4, 0x089818B4u);
+        ARG(0) = s0; run_at(c, f_088219B0, 0x089818ACu);
+        ARG(0) = s0; run_at(c, f_088215C4, 0x089818B4u);
     }
-    tail_s0_s1(c);
 }
 
 

@@ -7946,7 +7946,7 @@ SFA_FUNC(0895ABC0, place_by_owner_46_57_back) {
  * is at step 1.0.8 with +76 not negative it counts +0x52 down and follows (0x088219B0, the owner's
  * position, +9 = +77 / 2, 0x088215C4); otherwise +4 one up (s0, s1 kept, 0x20 frame). */
 SFA_FUNC(0895B7B4, follow_owner_count_52) {
-    gaddr o = frame_s0_s1_keep(c);
+gaddr o = ARG(0);
     ARG(2) = (uint32_t)S8(0x092E1228u + 37);
     ARG(1) = (uint32_t)S8(0x092E1228u + 78);
     ARG(0) = ARG(2) | ARG(1);
@@ -7954,10 +7954,10 @@ SFA_FUNC(0895B7B4, follow_owner_count_52) {
         ARG(1) = (uint32_t)((int32_t)S8(o + 77) >> 1);
         ARG(0) = o;
         *B(o + 9) = (uint8_t)ARG(1);
-        call(c, f_088215C4, 0x0895B89Cu);
-        tail_s0_s1(c); return;
+        run_at(c, f_088215C4, 0x0895B89Cu);
+        return;
     }
-    gaddr p = set_s1(c, *W(o + 88));
+    gaddr p = *W(o + 88);
     int follow = 0;
     ARG(0) = (uint32_t)S8(p + 76);
     if ((int32_t)ARG(0) >= 0) {
@@ -7983,17 +7983,16 @@ SFA_FUNC(0895B7B4, follow_owner_count_52) {
     if (!follow) {
         ARG(0) = *B(o + 4) + 1;
         *B(o + 4) = (uint8_t)ARG(0);
-        tail_s0_s1(c); return;
+    return;
     }
-    ARG(0) = o; call(c, f_088219B0, 0x0895B854u);
+    ARG(0) = o; run_at(c, f_088219B0, 0x0895B854u);
     *H(o + 18) = *H(p + 18);
     ARG(1) = (uint32_t)S8(o + 77);
     ARG(0) = (uint32_t)S16(p + 22);
     *H(o + 22) = (uint16_t)ARG(0);
     ARG(1) = (uint32_t)((int32_t)ARG(1) >> 1);
     *B(o + 9) = (uint8_t)ARG(1);
-    ARG(0) = o; call(c, f_088215C4, 0x0895B878u);
-    tail_s0_s1(c);
+    ARG(0) = o; run_at(c, f_088215C4, 0x0895B878u);
 }
 
 /* (fighter): the count +0x339 one down; on 0 0x0886E3CC (9, 4) for its opponent (+92) and itself, +7 one
@@ -12862,11 +12861,8 @@ void f_089AB8F4(Cpu *c);
  * and 128 ahead, other kinds +86/+164 from the parent and 0x0882196C (0x08A79630 word); x 1 (mirrored
  * when facing 0) and +112 its x. */
 SFA_FUNC(089527C8, child_kind_setup) {
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    s0 = set_s(c, 0, ARG(0));
+    uint32_t s0, s1;
+    s0 = ARG(0);
     ARG(0) = *B(s0 + 4);
     ARG(2) = *W(s0 + 88);
     ARG(0) += 1;
@@ -12874,8 +12870,6 @@ SFA_FUNC(089527C8, child_kind_setup) {
     ARG(1) = *B(s0 + 3);
     ARG(0) = ARG(2);
     ARG(2) = 2;
-    frame_keep_s(c, 20, 1);
-    frame_keep_ra(c, 24);
     {
         int two = ARG(1) == ARG(2);
         ARG(2) = 1;
@@ -12903,8 +12897,8 @@ SFA_FUNC(089527C8, child_kind_setup) {
             ARG(0) = ARG(1) - 2;
             *B(s0 + 13) = (uint8_t)ARG(0);
             *B(s0 + 78) = 0;
-            ARG(0) = s0; call(c, f_089529CC, 0x089528FCu);
-            goto done;
+            ARG(0) = s0; run_at(c, f_089529CC, 0x089528FCu);
+            return;
         }
     }
     *B(s0 + 73) = 0;
@@ -12913,17 +12907,17 @@ SFA_FUNC(089527C8, child_kind_setup) {
         ARG(0) = 5;
         *W(s0 + 148) = 0;
         *H(s0 + 86) = (uint16_t)ARG(0);
-        s1 = set_s(c, 1, 0x80);
+        s1 = 0x80;
         ARG(0) = s0;
-        ARG(1) = 0xF; call(c, f_0887DF88, 0x08952828u);
+        ARG(1) = 0xF; run_at(c, f_0887DF88, 0x08952828u);
     } else {
         ARG(1) = *H(ARG(0) + 86);
-        s1 = set_s(c, 1, 0);
+        s1 = 0;
         *H(s0 + 86) = (uint16_t)ARG(1);
         ARG(0) = *W(ARG(0) + 164);
         *W(s0 + 164) = ARG(0);
         ARG(1) = *W(0x08A80000u - 27088);
-        ARG(0) = s0; call(c, f_0882196C, 0x08952858u);
+        ARG(0) = s0; run_at(c, f_0882196C, 0x08952858u);
     }
     ARG(1) = *B(s0 + 11);
     ARG(0) = (uint32_t)S16(s0 + 18);
@@ -12932,7 +12926,7 @@ SFA_FUNC(089527C8, child_kind_setup) {
     if (ARG(1) == 0) {
         ARG(1) = 0 - s1;
         ARG(2) = *W(s0 + 96);
-        s1 = set_s(c, 1, (uint32_t)((int32_t)(ARG(1) << 16) >> 16));
+        s1 = (uint32_t)((int32_t)(ARG(1) << 16) >> 16);
         ARG(1) = 0 - ARG(2);
         *W(s0 + 96) = ARG(1);
     }
@@ -12940,11 +12934,6 @@ SFA_FUNC(089527C8, child_kind_setup) {
     *H(s0 + 18) = (uint16_t)ARG(0);
     ARG(0) = (uint32_t)S16(s0 + 18);
     *H(s0 + 112) = (uint16_t)ARG(0);
-done:
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
 }
 
 /* (fighter): state 0 at its floor, 0x092E124B and +822 10, 0x0886CA2C (7), 0x08837098, facing from

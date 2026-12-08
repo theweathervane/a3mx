@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.306.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 91.67% of the code the game runs is plain C (12,793 / 13,955, from 91.24%), and 61 more are plain C but for a guest stack buffer (as before); never reached 268 / 926 as before.
+- More calls through a pointer are resolved in the liveness data (fifth pass live5.py): a table read with an index that has a bias (object_draw's drawer table, whose first words are not code) and a table whose base a routine holds in an s-register (the object-list loops). With those, the converters show that 60 more routines need no frame and no s-register hand-over: 52 lose their frame (conv13h) and 8 their s-register copies (conv14h). Where the compiler then found s-register locals set but never used, they went too (deadsv.py, 15 routines).
+- Checked: no new routine that reads a caller's s-register (audit, 141 as before). The snapshot test of the 60 routines: all pass as on 0.299.4, with v0 / v1 and other-register counts no higher. Put back: other_77_look (0x089A9078), whose other-register count rose by one. Parity 38/38.
+
 ## 0.305.0
 ### For players
 - No change in the game.

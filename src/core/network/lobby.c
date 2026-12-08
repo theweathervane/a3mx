@@ -1756,25 +1756,15 @@ SFA_FUNC(088E4C80, slots_from_count) {
     uint32_t s2;
     uint32_t s1;
     uint32_t s0;
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    frame_keep_s(c, 20, 1);
-    frame_keep_s(c, 24, 2);
-    frame_keep_ra(c, 28);
     s0 = ARG(0);
-    call(c, f_088DD114, 0x088E4C9Cu);
+    run_at(c, f_088DD114, 0x088E4C9Cu);
     for ((s1 = RESULT + 1); (int32_t)s1 < 8; (s1 = s1 + 1)) {
         s2 = s1 & 0xFF;
         ARG(0) = s0; ARG(1) = s1;
-        call(c, f_088E4B08, 0x088E4CBCu);
+        run_at(c, f_088E4B08, 0x088E4CBCu);
         ARG(0) = s2; ARG(1) = RESULT;
-        call(c, f_088DDDA0, 0x088E4CC8u);
+        run_at(c, f_088DDDA0, 0x088E4CC8u);
     }
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_s(c, 24, 2);
-    frame_take_ra(c, 28);
-    frame_free(c, 0x20);
 }
 
 
