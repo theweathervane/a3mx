@@ -2401,50 +2401,40 @@ void f_088E348C(Cpu *c);
  * available by +73 of 0x08A058A0, as 0x08A2B8E2); then -1 for +431, or (without +80 / +126 / +429) by
  * the frame and +81 from 0x08A2B8E8 (s0..s3 and ra kept at the 0x20 frame). */
 SFA_FUNC(088A2AF4, round_colour_pick) {
-    gaddr s3 = get_s(c, 3);
-    gaddr s2 = get_s(c, 2);
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    uint32_t t0 = get_reg(c, R_T0);
-    frame_alloc(c, 0x20);
-    *W(frame_at(c, 0)) = s0;
-    s0 = set_s(c, 0, ARG(0));
+    uint32_t s0, s1, s2, s3;
+    uint32_t t0;
+    s0 = ARG(0);
     ARG(0) = 0x092E1228u;
     ARG(2) = (uint32_t)S8(s0 + 337);
     ARG(3) = (uint32_t)S16(ARG(0) + 56);
-    t0 = set_reg(c, R_T0, 0x08A2B584u);
+    t0 = 0x08A2B584u;
     ARG(3) = (ARG(3) << 2) + ARG(2);
     RETURN((uint32_t)S8(s0 + 338));
     ARG(3) = (uint32_t)(int32_t)(int8_t)*B(ARG(3) + t0);
-    t0 = set_reg(c, R_T0, (uint32_t)S8(ARG(0) + 105));
-    frame_keep_s(c, 4, 1);
-    s1 = set_s(c, 1, 0x08E75910u);
-    frame_keep_s(c, 8, 2);
-    frame_keep_s(c, 12, 3);
-    frame_keep_ra(c, 16);
+    t0 = (uint32_t)S8(ARG(0) + 105);
+    s1 = 0x08E75910u;
     if (t0 == 0) {
-        t0 = set_reg(c, R_T0, *B(s1 + 32) & 1);
-        if (t0 != ARG(3)) goto out;
+        t0 = *B(s1 + 32) & 1;
+        if (t0 != ARG(3)) return;
     }
     ARG(3) = (uint32_t)S8(s1 + 114);
-    t0 = set_reg(c, R_T0, 8);
+    t0 = 8;
     if (ARG(3) == t0) {
         ARG(0) = (uint32_t)S8(ARG(0) + 145);
         if (ARG(0) != ARG(2)) {
             ARG(0) = (uint32_t)S8(ARG(1) + 386);
             *B(s0 + 386) = (uint8_t)ARG(0);
             RETURN((uint32_t)S8(ARG(1) + 338));
-            goto out;
+            return;
         }
     }
     ARG(0) = (uint32_t)S8(s0 + 429);
-    s2 = set_s(c, 2, 0x08A30000u);
+    s2 = 0x08A30000u;
     if (ARG(0) == 0) {
-        s3 = set_s(c, 3, 0x08A058A0u);
-        s2 = set_s(c, 2, 0x08A2B8BCu);
+        s3 = 0x08A058A0u;
+        s2 = 0x08A2B8BCu;
         for (;;) {
-            call(c, f_08821368, 0x088A2BF0u);
-            t0 = get_reg(c, R_T0);
+            run_at(c, f_08821368, 0x088A2BF0u);
             RESULT &= 0x3F;
             ARG(0) = (int32_t)RESULT < 38;
             int ok = ARG(0) != 0;
@@ -2475,13 +2465,6 @@ SFA_FUNC(088A2AF4, round_colour_pick) {
         ARG(0) = (uint32_t)S8(ARG(0) + ARG(1));
     }
     *B(s0 + 386) = (uint8_t)ARG(0);
-out:
-    s0 = set_s(c, 0, *W(frame_at(c, 0)));
-    frame_take_s(c, 4, 1);
-    frame_take_s(c, 8, 2);
-    frame_take_s(c, 12, 3);
-    frame_take_ra(c, 16);
-    frame_free(c, 0x20);
 }
 
 /* (fighter): for a +337 bit-1-clear side, the round's HUD labels at the places of 0x08A2B51C (round

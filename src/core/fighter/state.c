@@ -4153,15 +4153,9 @@ void f_08822AEC(Cpu *c);
  * 0x08822AEC, and the player's bit (+337) into the game's present (+53) and joined (+41) sets,
  * +58 1. hooks.c switches a late joiner's cursor on. A 0x30 frame keeping s0..s3 and ra. */
 SFA_FUNC_WRAPPED(0883465C, player_joins, hooks_player_joins) {
-    gaddr s3 = get_s(c, 3);
-    gaddr s2 = get_s(c, 2);
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    uint32_t t0 = get_reg(c, R_T0);
-    gaddr sp = frame_alloc(c, 0x30);
-    t0 = get_reg(c, R_T0);
-    *W(sp + 24) = s2;
-    s2 = set_s(c, 2, ARG(0));
+    uint32_t s0, s1, s2, s3;
+    uint32_t t0;
+    s2 = ARG(0);
     uint32_t f = ARG(2);
     ARG(0) = 3;
     *B(f + 340) = 3;
@@ -4171,30 +4165,26 @@ SFA_FUNC_WRAPPED(0883465C, player_joins, hooks_player_joins) {
     *B(f + 356) = 0;
     *B(f + 451) = 0;
     *H(f + 426) = 0;
-    t0 = set_reg(c, R_T0, 0);
+    t0 = 0;
     *B(f + 374) = 0; *B(f + 373) = 0;
     *H(f + 350) = 0; *H(f + 348) = 0; *H(f + 346) = 0; *H(f + 344) = 0;
     *B(f + 342) = 0;
-    t0 = set_reg(c, R_T0, 2);
+    t0 = 2;
     *B(f + 341) = 0;
     *B(f + 336) = 2;
-    *W(sp + 28) = s3;
-    s3 = set_s(c, 3, 1);
+    s3 = 1;
     ARG(3) = (uint32_t)S8(f + 448);
     *B(f + 360) = 1;
-    t0 = set_reg(c, R_T0, (uint32_t)S8(f + 450));
+    t0 = (uint32_t)S8(f + 450);
     *B(f + 338) = (uint8_t)ARG(3);
     ARG(3) = (uint32_t)S8(f + 449);
     *B(f + 386) = (uint8_t)t0;
     *B(f + 376) = (uint8_t)ARG(3);
-    t0 = set_reg(c, R_T0, 0x90);
+    t0 = 0x90;
     ARG(3) = (uint32_t)S8(f + 337);
-    *W(sp + 20) = s1;
     *H(f + 420) = 0x90;
-    s1 = set_s(c, 1, ARG(1));
-    *W(sp + 16) = s0;
-    *W(sp + 32) = return_address(c);
-    s0 = set_s(c, 0, f);
+    s1 = ARG(1);
+    s0 = f;
     ARG(1) = ARG(3) != 0 ? F1 : F2;      /* the other side */
     ARG(2) = (uint32_t)S8(ARG(1) + 336);
     if (ARG(2) != 0) {
@@ -4208,7 +4198,7 @@ SFA_FUNC_WRAPPED(0883465C, player_joins, hooks_player_joins) {
             }
         }
     }
-    ARG(0) = f; call(c, f_08822AEC, 0x08834764u);
+    ARG(0) = f; run_at(c, f_08822AEC, 0x08834764u);
     ARG(0) = (uint32_t)S8(s0 + 337);
     ARG(1) = (uint32_t)S8(s2 + 53);
     ARG(0) = s3 << (ARG(0) & 31);
@@ -4222,12 +4212,6 @@ SFA_FUNC_WRAPPED(0883465C, player_joins, hooks_player_joins) {
     *B(s2 + 58) = (uint8_t)s3;
     *W(s0 + 388) = 0;
     *B(s1 + 67) = 0;
-    s0 = set_s(c, 0, *W(sp + 16));
-    s1 = set_s(c, 1, *W(sp + 20));
-    s2 = set_s(c, 2, *W(sp + 24));
-    s3 = set_s(c, 3, *W(sp + 28));
-    set_return_address(c, *W(sp + 32));
-    frame_free(c, 0x30);
 }
 
 

@@ -4796,16 +4796,13 @@ static uint32_t mul_lo(Cpu *c, uint32_t a, uint32_t b) {
  * black, others black over 0x20 on white) and +93 set while the game runs (+4) with the slot's flag in
  * 0x09524AF0; +93 cleared again by +22657 of 0x09520000; 0x088233BC while it does not run. */
 SFA_FUNC(088CF630, bar_colours_by_slot) {
-    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2);
-    frame_alloc(c, 0x20);
+    uint32_t t0, t1, t2;
     ARG(3) = (uint32_t)S16(ARG(0) + 94);
-    t2 = set_reg(c, R_T2, mul_lo(c, ARG(3), 0x354));
-    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1); t2 = get_reg(c, R_T2);
+    t2 = mul_lo(c, ARG(3), 0x354);
     ARG(1) = 0x08E75910u;
     *B(ARG(0) + 93) = 0;
-    t1 = set_reg(c, R_T1, *H(ARG(1) + 6));
-    t0 = set_reg(c, R_T0, 2);
-    frame_keep_ra(c, 16);
+    t1 = *H(ARG(1) + 6);
+    t0 = 2;
     ARG(2) = t2 + 0x09524AF0u;
     if (t1 == t0) {
         uint32_t top = ARG(3) == 1 ? 0xFF : 0, mid = ARG(3) == 1 ? 0x40 : 0x20, low = ARG(3) == 1 ? 0 : 0xFF;
@@ -4814,17 +4811,14 @@ SFA_FUNC(088CF630, bar_colours_by_slot) {
             *B(ARG(0) + 42 + k) = (uint8_t)mid;
             *B(ARG(0) + 48 + k) = (uint8_t)low;
         }
-        t0 = set_reg(c, R_T0, mid);
+        t0 = mid;
         ARG(3) = *H(ARG(1) + 4);
         if (ARG(3) != 0 && S8(ARG(2)) != 0) *B(ARG(0) + 93) = 1;
     }
     ARG(2) = (uint32_t)S8(0x09520000u + 22657);
     if (ARG(2) != 0) *B(ARG(0) + 93) = 0;
     ARG(1) = *H(ARG(1) + 4);
-    if (ARG(1) == 0) { call(c, f_088233BC, 0x088CF730u); }
-    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1); t2 = get_reg(c, R_T2);
-    frame_out(c);
-    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1); t2 = get_reg(c, R_T2);
+    if (ARG(1) == 0) { run_at(c, f_088233BC, 0x088CF730u); }
 }
 
 

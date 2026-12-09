@@ -3930,31 +3930,25 @@ void f_089F3430(Cpu *c);
  * +45, +47, +77/+76, +46/+116, +48, +118, +119, +156); in modes 2 and 3 of +42, +265/+266 1 and 0x18 when
  * 0x088DD114 gives 2 or more (else clear) (s0, s1 and ra kept at +16). */
 SFA_FUNC(088D6688, store_record_slot) {
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3);
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    s0 = set_s(c, 0, ARG(1));
-    t0 = set_reg(c, R_T0, ARG(0) * 208 + 0x09523438u);
+    uint32_t s0, s1;
+    uint32_t t0, t1, t2, t3;
+    s0 = ARG(1);
+    t0 = ARG(0) * 208 + 0x09523438u;
     ARG(3) = s0 + 8;
-    frame_keep_s(c, 20, 1);
-    frame_keep_ra(c, 24);
     for (ARG(2) = 0, ARG(1) = 0x1A; ARG(1) != 0; ARG(1)--, ARG(2) += 8) {
-        t1 = set_reg(c, R_T1, ARG(3) + ARG(2));
-        t2 = set_reg(c, R_T2, *W(t1));
-        t1 = set_reg(c, R_T1, *W(t1 + 4));
-        t3 = set_reg(c, R_T3, t0 + ARG(2));
+        t1 = ARG(3) + ARG(2);
+        t2 = *W(t1);
+        t1 = *W(t1 + 4);
+        t3 = t0 + ARG(2);
         *W(t3) = t2;
         *W(t3 + 4) = t1;
     }
     if (ARG(0) == 0) {
-        s1 = set_s(c, 1, 0x09523C00u);
+        s1 = 0x09523C00u;
         ARG(1) = s0 + 0xD8;
         ARG(0) = s1; ARG(2) = 9;
-        call(c, f_089F3430, 0x088D6708u);
-        t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1); t2 = get_reg(c, R_T2); t3 = get_reg(c, R_T3);
-        s0 = set_s(c, 0, 0x09523980u);
+        run_at(c, f_089F3430, 0x088D6708u);
+        s0 = 0x09523980u;
         *B(s0 + 45) = (uint8_t)S8(s1);
         ARG(1) = 0x08E75910u;
         ARG(0) = (uint32_t)S8(s1 + 1);
@@ -3976,8 +3970,7 @@ SFA_FUNC(088D6688, store_record_slot) {
         ARG(2) = (uint32_t)S8(s1 + 8);
         *B(ARG(1) + 156) = (uint8_t)ARG(2);
         if (ARG(0) == ARG(3) || ARG(0) == 2) {
-            call(c, f_088DD114, 0x088D678Cu);
-            t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1); t2 = get_reg(c, R_T2); t3 = get_reg(c, R_T3);
+            run_at(c, f_088DD114, 0x088D678Cu);
             ARG(0) = (int32_t)RESULT < 2;
             if (ARG(0) == 0) {
                 ARG(0) = 1; ARG(1) = 0x18;
@@ -3996,10 +3989,6 @@ SFA_FUNC(088D6688, store_record_slot) {
     } else {
         ARG(0) = 0x09520000u;
     }
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_ra(c, 24);
-    frame_free(c, 0x20);
 }
 
 /* (screen): the attract notice by its +0 phase: 0 sets 60 at +4 and goes on; 1 shows it (0x088E3F98 0)
@@ -5122,18 +5111,17 @@ void f_088EA99C(Cpu *c);
  * and +49..+51, and with the flag not 3 +93 set and +10 from the 0x08A3F438 table by
  * 0x0950FF48. */
 SFA_FUNC(088EA834, panel_pulse_step) {
-    frame_alloc(c, 0x20);
+    uint32_t t0;
     ARG(1) = 0x0950FF40u;
     ARG(2) = *B(ARG(1) + 10);
-    frame_keep_ra(c, 16);
-    if (ARG(2) == 0) { call(c, f_088EA99C, 0x088EA858u); goto done; }
+    if (ARG(2) == 0) { run_at(c, f_088EA99C, 0x088EA858u); return; }
     ARG(3) = *B(ARG(0) + 129);
     if (ARG(3) == 0) {
         ARG(1) = 2;
         int other = ARG(2) != ARG(1);
         ARG(1) = ARG(3) + 1;
         if (!other) *B(ARG(0) + 129) = (uint8_t)ARG(1);
-        goto done;
+        return;
     }
     ARG(2) = *B(ARG(0) + 131);
     {
@@ -5141,7 +5129,7 @@ SFA_FUNC(088EA834, panel_pulse_step) {
         ARG(3) = *B(ARG(0) + 48);
         if (!up) {
             ARG(3) -= 2;
-            uint32_t low = set_reg(c, R_T0, (int32_t)ARG(3) < 64);
+            uint32_t low = (t0 = (int32_t)ARG(3) < 64);
             ARG(2) ^= 1;
             if (low != 0) {
                 ARG(3) = 0x40;
@@ -5156,7 +5144,7 @@ SFA_FUNC(088EA834, panel_pulse_step) {
             }
         } else {
             ARG(3) += 2;
-            uint32_t below = set_reg(c, R_T0, (int32_t)ARG(3) < 161);
+            uint32_t below = (t0 = (int32_t)ARG(3) < 161);
             ARG(2) ^= 1;
             if (below == 0) {
                 ARG(3) = 0xA0;
@@ -5184,7 +5172,7 @@ SFA_FUNC(088EA834, panel_pulse_step) {
     {
         int three = ARG(2) == ARG(3);
         ARG(2) = 1;
-        if (three) { *B(ARG(0) + 93) = 0; goto done; }
+        if (three) { *B(ARG(0) + 93) = 0; return; }
     }
     *B(ARG(0) + 93) = (uint8_t)ARG(2);
     ARG(1) = *B(ARG(1) + 8);
@@ -5192,9 +5180,6 @@ SFA_FUNC(088EA834, panel_pulse_step) {
     ARG(1) = ARG(1) + ARG(1) + ARG(2);
     ARG(1) = (uint32_t)S16(ARG(1));
     *H(ARG(0) + 10) = (uint16_t)ARG(1);
-done:
-    frame_take_ra(c, 16);
-    frame_free(c, 0x20);
 }
 
 
@@ -5333,62 +5318,48 @@ static void glow_set(Cpu *c, uint32_t s0, int lit, const uint8_t v[4]) {
  * (0xFF/0x80/0x40/0x60 when a's +98 is k % 6, else 0x80/0x40/0x20/0x30 for the half row) lit
  * when the 0x08A3E850 bit is set in 0x09525DA0's +12. */
 SFA_FUNC_WRAPPED(088EAAD4, cell_glow_set, editmode_cell) {
-    uint32_t t2 = get_reg(c, R_T2), t3 = get_reg(c, R_T3);
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 20, 1);
-    gaddr s1 = set_s(c, 1, 0x09525DA0u);
-    frame_keep_s(c, 16, 0);
-    gaddr s0 = set_s(c, 0, ARG(0));
+    uint32_t s0, s1, s2;
+    uint32_t t2, t3;
+    s1 = 0x09525DA0u;
+    s0 = ARG(0);
     ARG(0) = (uint32_t)S8(s1 + 45);
-    frame_keep_s(c, 24, 2);
-    gaddr s2 = set_s(c, 2, (uint32_t)S8(s1 + 46));
+    s2 = (uint32_t)S8(s1 + 46);
     ARG(1) = ARG(0) + ARG(0);
     ARG(0) += ARG(1);
-    s2 = set_s(c, 2, ARG(0) + s2);
+    s2 = ARG(0) + s2;
     ARG(0) = s0;
     ARG(1) = 0x1A;
-    frame_keep_ra(c, 28);
-    ARG(2) = s2; call(c, f_088EA688, 0x088EAB18u);
-    t2 = get_reg(c, R_T2); t3 = get_reg(c, R_T3);
+    ARG(2) = s2; run_at(c, f_088EA688, 0x088EAB18u);
     ARG(0) = 6;
     DIV(c, s2, ARG(0));
-    t2 = get_reg(c, R_T2); t3 = get_reg(c, R_T3);
     ARG(0) = *H(s0 + 98);
     ARG(2) = 0x08A3E850u;
     ARG(1) = *W(s1 + 12);
     ARG(3) = 1;
-    set_reg(c, R_T0, 0x80);
-    t2 = set_reg(c, R_T2, c->hi);
-    set_reg(c, R_T1, 0x40);
+    t2 = c->hi;
     if (t2 == ARG(0)) {
         ARG(0) = *B(s2 + ARG(2));
-        s2 = set_s(c, 2, 0xFF);
+        s2 = 0xFF;
         ARG(0) = ARG(3) << (ARG(0) & 31);
         ARG(1) &= ARG(0);
         ARG(0) = 0x60;
         static const uint8_t v[4] = { 0xFF, 0x80, 0x40, 0x60 };
         glow_set(c, s0, ARG(1) != 0, v);
-        t2 = get_reg(c, R_T2); t3 = get_reg(c, R_T3);
     } else {
-        t2 = set_reg(c, R_T2, (uint32_t)S8(s1 + 45));
-        t3 = set_reg(c, R_T3, (uint32_t)((int32_t)t2 >> 1) >> 31);
-        t2 = set_reg(c, R_T2, (uint32_t)((int32_t)(t2 + t3) >> 1));
-        t3 = set_reg(c, R_T3, t2 + t2);
-        t2 = set_reg(c, R_T2, t2 + (t3));
-        t2 = set_reg(c, R_T2, t2 + t2);
+        t2 = (uint32_t)S8(s1 + 45);
+        t3 = (uint32_t)((int32_t)t2 >> 1) >> 31;
+        t2 = (uint32_t)((int32_t)(t2 + t3) >> 1);
+        t3 = t2 + t2;
+        t2 = t2 + (t3);
+        t2 = t2 + t2;
         ARG(0) = *B(t2 + ARG(0) + ARG(2));
-        s1 = set_s(c, 1, 0x20);
+        s1 = 0x20;
         ARG(0) = ARG(3) << (ARG(0) & 31);
         ARG(1) &= ARG(0);
         ARG(0) = 0x30;
         static const uint8_t v[4] = { 0x80, 0x40, 0x20, 0x30 };
         glow_set(c, s0, ARG(1) != 0, v);
     }
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_s(c, 24, 2);
-    frame_take_ra(c, 28);
-    frame_free(c, 0x20);
 }
 
 

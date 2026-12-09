@@ -6172,28 +6172,19 @@ void f_08888EE4(Cpu *c);
  * not the context's, or when the context's state is 0. exsetting.c moves the bar onto its own
  * rows. A 0x20 frame keeping s0..s2 and ra. */
 SFA_FUNC_WRAPPED(08888CC0, config_green_bar, exsetting_config_green_bar) {
-    gaddr s2 = get_s(c, 2);
-    gaddr s1 = get_s(c, 1);
-    gaddr s0 = get_s(c, 0);
-    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1), t2 = get_reg(c, R_T2);
-    gaddr sp = frame_alloc(c, 0x20);
-    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1); t2 = get_reg(c, R_T2);
-    *W(sp + 16) = s0;
+    uint32_t s1, s2;
+    uint32_t t0, t1, t2;
     uint32_t o = ARG(0);
-    s0 = set_s(c, 0, o);
-    *W(sp + 20) = s1;
-    s1 = set_s(c, 1, *W(o + 124));
-    uint32_t ctx = get_s(c, 1);
+    s1 = *W(o + 124);
+    uint32_t ctx = s1;
     ARG(0) = (uint32_t)S8(ctx) << 1;
     ARG(1) = (uint32_t)S8(ctx + 1) << 1;
     ARG(2) = (uint32_t)S8(ctx + 2) << 1;
     ARG(3) = (uint32_t)S16(o + 102);
-    t1 = set_reg(c, R_T1, *H(o + 98));
-    t0 = set_reg(c, R_T0, 2);
-    t2 = set_reg(c, R_T2, (uint32_t)S16(o + 94));
-    *W(sp + 24) = s2;
-    *W(sp + 28) = return_address(c);
-    s2 = set_s(c, 2, 0x09510000u);
+    t1 = *H(o + 98);
+    t0 = 2;
+    t2 = (uint32_t)S16(o + 94);
+    s2 = 0x09510000u;
     /* on the group's row */
     if (ARG(3) == 0) {
         ARG(1) = 0x08A2620Cu;
@@ -6243,29 +6234,19 @@ alpha:
             int on = ARG(0) == ARG(1);
             ARG(0) = s2 - 192;
             if (on) {
-                ARG(0) = o; call(c, f_08888EE4, 0x08888E10u);
-                t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1); t2 = get_reg(c, R_T2);
+                ARG(0) = o; run_at(c, f_08888EE4, 0x08888E10u);
                 ARG(0) = s2 - 192;
             }
         }
     }
     ARG(0) = *B(ARG(0) + 10);
     ARG(1) = 3;
-    if (ARG(0) != ARG(1)) { ARG(0) = o; call(c, f_08888EE4, 0x08888E2Cu); }
-    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1); t2 = get_reg(c, R_T2);
+    if (ARG(0) != ARG(1)) { ARG(0) = o; run_at(c, f_08888EE4, 0x08888E2Cu); }
     ARG(0) = (uint32_t)S8(ctx + 4);
     ARG(1) = (uint32_t)S16(o + 102);
-    if (ARG(0) != ARG(1)) { ARG(0) = o; call(c, f_08888EE4, 0x08888E44u); }
-    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1); t2 = get_reg(c, R_T2);
+    if (ARG(0) != ARG(1)) { ARG(0) = o; run_at(c, f_08888EE4, 0x08888E44u); }
     ARG(0) = (uint32_t)S8(ctx + 5);
-    if (ARG(0) == 0) { ARG(0) = o; call(c, f_08888EE4, 0x08888E58u); }
-    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1); t2 = get_reg(c, R_T2);
-    s0 = set_s(c, 0, *W(sp + 16));
-    s1 = set_s(c, 1, *W(sp + 20));
-    s2 = set_s(c, 2, *W(sp + 24));
-    set_return_address(c, *W(sp + 28));
-    frame_free(c, 0x20);
-    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1); t2 = get_reg(c, R_T2);
+    if (ARG(0) == 0) { ARG(0) = o; run_at(c, f_08888EE4, 0x08888E58u); }
 }
 
 

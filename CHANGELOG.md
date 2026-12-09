@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.316.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.19% of the code the game runs is plain C (12,865 / 13,955, from 92.07%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- 16 routines that left t0 - t3 (the PSP ABI's fifth to eighth argument registers) set as scratch are plain C: script_next_175c, follow_parent_piece, grab_check_3bf0_aae8, pick_move_40, home_to_owner, start_triple_3fa8_by_192, dodge_or_jump_back, jump_arc_pick, hop_arc_pick, player_joins, config_green_bar, store_record_slot, panel_pulse_step, cell_glow_set, bar_colours_by_slot, round_colour_pick. The t-registers become locals and the frames that only held the return address go (calls with the original's return addresses, run_at). Nothing reads those t-registers in the original program when calls through pointers whose targets are unknown are read as the ABI has them: a callee reads only the t0 - t3 its caller set for that call, and no caller reads them after a call returns (fifth readable pass live4.py; check6.py).
+- The snapshot test's IGNORED list leaves t0 - t3 out of the comparison for 13 of them (the other three leave them as the original does); everything else is compared as before.
+
 ## 0.315.0
 ### For players
 - No change in the game.

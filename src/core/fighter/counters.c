@@ -2423,23 +2423,19 @@ SFA_FUNC(08951A60, f61848_step_3_573_e950) { f61848_step_3_573_at(c, 77, 0x08A7E
 /* (fighter): its script (+28): at an entry with bit 6 of +1 set, +75 = -1; else the script moves on by
  * 10 x the entry's +6 and 0x0886175C (0x20 frame). */
 SFA_FUNC(08951D28, script_next_175c) {
-    uint32_t t0 = get_reg(c, R_T0);
-    frame_alloc(c, 0x20);
+    uint32_t t0;
     ARG(2) = *W(ARG(0) + 28);
     ARG(1) = (uint32_t)S8(ARG(2) + 1);
-    frame_keep_ra(c, 16);
     ARG(3) = ARG(1) & 0x40;
-    if (ARG(3) != 0) { ARG(1) = 0xFFFFFFFFu; *B(ARG(0) + 75) = 0xFF; frame_out(c); return; }
-    t0 = get_reg(c, R_T0);
+    if (ARG(3) != 0) { ARG(1) = 0xFFFFFFFFu; *B(ARG(0) + 75) = 0xFF; return; }
     ARG(3) = (uint32_t)S16(ARG(2) + 6);
     ARG(1) &= 0x80;
-    t0 = set_reg(c, R_T0, ARG(3) << 3);
-    t0 = set_reg(c, R_T0, ARG(3) + t0);
+    t0 = ARG(3) << 3;
+    t0 = ARG(3) + t0;
     ARG(3) = ARG(3) + t0;
     ARG(2) += ARG(3);
     *W(ARG(0) + 28) = ARG(2);
-    call(c, f_0886175C, ARG(1) == 0 ? 0x08951D8Cu : 0x08951D78u);
-    frame_out(c);
+    run_at(c, f_0886175C, ARG(1) == 0 ? 0x08951D8Cu : 0x08951D78u);
 }
 
 /* (fighter): v0 = 1 after steps 1, 0, 7, 0, +236 cleared, facing (+11) from +697 and 0x0886DB94 when
@@ -11686,26 +11682,23 @@ void f_08956FF4(Cpu *c);
  * (+296) shows piece +10 it sits on the parent (+1 set) and on a new piece 0x0882196C from the
  * 0x08A7EBC0 table (0x08A7EDCC with +386 negative), else 0x088219B0; without a piece +78 cleared. */
 SFA_FUNC(08956F1C, follow_parent_piece) {
-    frame_alloc(c, 0x20);
     ARG(1) = *W(ARG(0) + 88);
     *B(ARG(0) + 1) = 0;
     ARG(2) = *B(ARG(0) + 3);
     ARG(3) = (uint32_t)S8(ARG(1) + 338);
-    frame_keep_ra(c, 16);
-    if (ARG(2) != ARG(3)) { call(c, f_08956FF4, 0x08956F44u); goto done; }
+    if (ARG(2) != ARG(3)) { run_at(c, f_08956FF4, 0x08956F44u); return; }
     ARG(2) = *W(ARG(1) + 296);
     ARG(2) = *B(ARG(2) + 10);
-    if (ARG(2) == 0) { *B(ARG(0) + 78) = 0; goto done; }
+    if (ARG(2) == 0) { *B(ARG(0) + 78) = 0; return; }
     ARG(3) = (uint32_t)S16(ARG(1) + 18);
-    set_reg(c, R_T0, 1);
     *H(ARG(0) + 18) = (uint16_t)ARG(3);
     ARG(3) = (uint32_t)S16(ARG(1) + 22);
     *H(ARG(0) + 22) = (uint16_t)ARG(3);
     ARG(3) = *B(ARG(1) + 11);
-    uint32_t was = set_reg(c, R_T1, (uint32_t)S8(ARG(0) + 78));
+    uint32_t was = (uint32_t)S8(ARG(0) + 78);
     *B(ARG(0) + 11) = (uint8_t)ARG(3);
     *B(ARG(0) + 1) = 1;
-    if (ARG(2) == was) { call(c, f_088219B0, 0x08956FE8u); goto done; }
+    if (ARG(2) == was) { run_at(c, f_088219B0, 0x08956FE8u); return; }
     *B(ARG(0) + 78) = (uint8_t)ARG(2);
     ARG(3) = (uint32_t)S8(ARG(1) + 386);
     ARG(1) = ARG(2) << 2;
@@ -11713,16 +11706,13 @@ SFA_FUNC(08956F1C, follow_parent_piece) {
         ARG(2) = 0x08A7EBC0u;
         ARG(1) += ARG(2);
         ARG(1) = *W(ARG(1));
-        call(c, f_0882196C, 0x08956FB4u);
+        run_at(c, f_0882196C, 0x08956FB4u);
     } else {
         ARG(2) = 0x08A7EDCCu;
         ARG(1) += ARG(2);
         ARG(1) = *W(ARG(1));
-        call(c, f_0882196C, 0x08956FD4u);
+        run_at(c, f_0882196C, 0x08956FD4u);
     }
-done:
-    frame_take_ra(c, 16);
-    frame_free(c, 0x20);
 }
 
 /* (fighter): 0x08956880; landing (at the floor) the state (+7) on, 0x0887DD30 (0x46), 0x0886E3CC

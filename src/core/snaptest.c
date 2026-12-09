@@ -193,6 +193,7 @@ static const int SAVED[] = { 16, 17, 18, 19, 20, 21, 22, 23, 29, 30, 31 };
    function goes on only when the rest of its snapshot (memory, saved registers, results and every
    other register) is unchanged against the build before it. */
 #define IGNORE_V1 (1u << 3)
+#define IGNORE_T0_T3 (0xFu << 8)   /* t0 - t3, r8 - r11 */
 typedef struct { uint32_t addr; uint32_t regs; } Ignored;
 static const Ignored IGNORED[] = {
     /* 0.315.0: v1, the second result register, is left set as scratch by these PSP routines, and
@@ -221,6 +222,24 @@ static const Ignored IGNORED[] = {
     { 0x089FC208u, IGNORE_V1 },   /* tail_float_pack */
     { 0x089FC2A0u, IGNORE_V1 },   /* tail_float_small_round */
     { 0x089FC2B8u, IGNORE_V1 },   /* tail_float_small_exponent */
+    /* 0.316.0: t0 - t3 (r8 - r11, the PSP ABI's fifth to eighth arguments) are left set as scratch by
+       these PSP routines, and nothing reads them: no caller after the return and no callee, with the
+       calls through pointers whose targets are unknown read as the ABI has them (a callee reads only
+       the t-registers its caller set for that call, none after it returns: fifth readable pass
+       live4.py, then check6.py). The C keeps the values in locals, so the t0 - t3 it leaves differ. */
+    { 0x0883465Cu, IGNORE_T0_T3 },   /* player_joins */
+    { 0x08888CC0u, IGNORE_T0_T3 },   /* config_green_bar */
+    { 0x088A2AF4u, IGNORE_T0_T3 },   /* round_colour_pick */
+    { 0x088CF630u, IGNORE_T0_T3 },   /* bar_colours_by_slot */
+    { 0x088D32F4u, IGNORE_T0_T3 },   /* grab_check_3bf0_aae8 */
+    { 0x088D6688u, IGNORE_T0_T3 },   /* store_record_slot */
+    { 0x088EAAD4u, IGNORE_T0_T3 },   /* cell_glow_set */
+    { 0x0893C88Cu, IGNORE_T0_T3 },   /* pick_move_40 */
+    { 0x0894A830u, IGNORE_T0_T3 },   /* dodge_or_jump_back */
+    { 0x0894BC80u, IGNORE_T0_T3 },   /* jump_arc_pick */
+    { 0x0894BED0u, IGNORE_T0_T3 },   /* hop_arc_pick */
+    { 0x08951D28u, IGNORE_T0_T3 },   /* script_next_175c */
+    { 0x08986CE0u, IGNORE_T0_T3 },   /* home_to_owner */
 };
 static uint32_t ignored_regs(uint32_t addr) {
     for (size_t k = 0; k < sizeof IGNORED / sizeof IGNORED[0]; k++) if (IGNORED[k].addr == addr) return IGNORED[k].regs;
@@ -356,7 +375,7 @@ int decomp_snaptest(const char *snap, const char *list, int iterations) {
         tested++;
         if (bad) failed++;
         else rt_log("snaptest ok   %08X %-28s %d cases, %d stopped in the original, %d unsteady; different: %d results (v0 v1 f0), %d other registers, %d stack below sp%s",
-                    addr, name, i, skipped, unsteady, results, scratch, frames, skip ? " (v1 not compared: IGNORED)" : "");
+                    addr, name, i, skipped, unsteady, results, scratch, frames, skip == IGNORE_V1 ? " (v1 not compared: IGNORED)" : skip == IGNORE_T0_T3 ? " (t0 - t3 not compared: IGNORED)" : skip ? " (some registers not compared: IGNORED)" : "");
         rt_log_flush();
     }
     fclose(l);
