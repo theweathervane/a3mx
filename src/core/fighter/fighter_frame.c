@@ -1447,9 +1447,7 @@ void f_08876894(Cpu *c);
 /* (fighter): +74 counts the frame down; at 0 the next record (+28) is +6 records on (ten bytes each),
    or with flag 0x40 +75 = 0xFF and it stays. */
 SFA_FUNC(088768F0, fighter_next_frame) {
-    gaddr f = ARG(0), s16 = get_s(c, 0);
-    c->r[29] -= 0x20;
-    set_s(c, 0, f);
+    gaddr f = ARG(0);
     int32_t n = S8(f + 74) - 1;
     *B(f + 74) = (uint8_t)n;
     if ((int8_t)n == 0) {
@@ -1465,8 +1463,6 @@ SFA_FUNC(088768F0, fighter_next_frame) {
             *W(f + 152) = 1;
         }
     }
-    c->r[29] += 0x20;
-    set_s(c, 0, s16);
 }
 
 

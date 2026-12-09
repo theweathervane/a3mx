@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.330.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.90% of the code the game runs is plain C (12,964 / 13,955, from 92.88%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- By hand, from the leftovers' "other" kind: fighter_next_frame and hit_set_575 no longer set and restore s0 / s1 or bump sp around their calls (2 routines). Each one's snapshot equals build-ref's. Tried and put back: fighter_walk_step (memory differed in one case), hit_effect_step (its comment says the steps may read s0 / s1) and substep_then_wrap_96 (not checkable: snapshot stops in case 0).
+
 ## 0.329.0
 ### For players
 - No change in the game.

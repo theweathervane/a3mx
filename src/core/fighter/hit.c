@@ -153,16 +153,12 @@ SFA_FUNC(088721B8, hit_set_fall_side) {
 
 /* +575: 3 with +637, else 2 with bit 7 of +73, else 1 when 0x088723D4 says so, else 0. */
 SFA_FUNC(08872368, hit_set_575) {
-    gaddr f = ARG(0), s16 = get_s(c, 0), s17 = get_s(c, 1);
+    gaddr f = ARG(0);
     uint32_t v = 0;
-    c->r[29] -= 0x20;
-    set_s(c, 0, f);
     if (S8(f + 637) != 0) v = 3;
     else if (S8(f + 73) & 0x80) v = 2;
-    else { set_s(c, 1, 0); ARG(0) = f; f_088723D4(c); if (RESULT != 0) v = 1; }
+    else { ARG(0) = f; f_088723D4(c); if (RESULT != 0) v = 1; }
     *B(f + 575) = (uint8_t)v;
-    c->r[29] += 0x20;
-    set_s(c, 0, s16); set_s(c, 1, s17);
 }
 
 /* A hit by an object (+8 set): the one hit gets +661; and unless the object is of kind 0x17 or 0x22,
