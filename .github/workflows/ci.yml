@@ -11,7 +11,10 @@
 # makes the GitHub release, and every night for the nightly (below). Not on pushes to main and not on
 # pull requests: committing (or mirroring) often must not mean building and releasing often.
 #
-# The nightly (here only; GitLab's is switched off): at 02:47 UTC, if main has changed since the last
+# The nightly (here only; GitLab's is switched off): asked for at 01:17 UTC (01:17 London in winter, 02:17
+# in summer: main is squash-merged by 22:00). GitHub only queues a scheduled run, and when it is busy
+# it starts it late, sometimes by many hours (it has also skipped nights); the time below is the
+# earliest it can start, not a promise. If main has changed since the last
 # nightly, main is built with VERSION stamped <VERSION>-nightly.<YYYYMMDD>+<commit> and published as
 # the rolling pre-release "nightly", replacing the previous one. It is never marked latest, so the
 # supported release stays the one players are sent to. Run it by hand with Run workflow > nightly.
@@ -37,7 +40,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '47 2 * * *'
+    - cron: '17 1 * * *'             # 01:17 UTC: 01:17 London in winter, 02:17 in summer
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
 # Runs never wait for each other (one stuck on a macOS runner mustn't hold up a release).
@@ -55,7 +58,7 @@ jobs:
       go: ${{ steps.n.outputs.go }}
       version: ${{ steps.n.outputs.version }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
       - id: n
         env:
           GH_TOKEN: ${{ github.token }}
@@ -82,7 +85,7 @@ jobs:
     if: needs.nightly.outputs.go == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
       - name: Every pin agrees everywhere it is used
         run: python3 tools/pins.py --check
       - name: Python tools compile
@@ -131,7 +134,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
           fetch-depth: 0               # the history and every tag: the previous release
       - name: Version
@@ -147,7 +150,7 @@ jobs:
           echo "previous=${PREV#v}" >> "$GITHUB_OUTPUT"
           echo "Releasing v$V${PREV:+ (the last release: $PREV)}"
       - name: The downloads (from the build jobs)
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
         with:
           pattern: a3mx-*
           path: dist
@@ -177,7 +180,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
         with:
           name: a3mx-macos-arm64
           path: dist
@@ -198,11 +201,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
           fetch-depth: 0               # the tags: the notes cover what changed since the last release
       - name: The downloads (from the build jobs)
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
         with:
           pattern: a3mx-*
           path: dist
@@ -237,7 +240,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
         with:
           name: a3mx-macos-arm64
           path: dist

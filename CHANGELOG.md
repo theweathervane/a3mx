@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.331.1
+### For players
+- No change in the game.
+
+### Technical
+- CI fixed: the build without the extensions (cmake -DA3MX_EXTENSIONS=OFF, built by every CI run on Windows, Linux and macOS) did not link since 2X DRAMATIC BATTLE's calls went into core code directly (twox_on, twox_hud_*, twox_bars_*, twox_effect_bank, twox_fourth_*, twox_next_stage). src/platform/extensions_off.c now gives them the game's own answers (no 2X fight), as it does for the other extensions.
+- The nightly is asked for at 01:17 UTC (01:17 London in winter, 02:17 in summer) instead of 02:47 UTC. GitHub starts a scheduled run late when it is busy (lately by 2 to 13 hours, and 3 Dec not at all); the workflow can't change that, so the comments and docs/BUILDING.md now say so.
+- GitHub Actions moved off Node.js 20 (deprecated, forced onto Node.js 24 with a warning): actions/checkout v7.0.1, actions/setup-python v7.1.0, actions/cache v6.1.0, actions/upload-artifact v7.0.2, actions/download-artifact v8.0.2, all on Node.js 24 and still pinned to commit SHAs. Their inputs as used here are unchanged.
+
 ## 0.331.0
 ### For players
 - No change in the game.

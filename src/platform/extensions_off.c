@@ -70,6 +70,18 @@ int widescreen_column_copies(uint32_t sp, int dx[2]) { (void)sp; (void)dx; retur
 int widescreen_bar_ends(uint32_t sp) { (void)sp; return 0; }
 int widescreen_piece_shift(uint32_t sp, int dx) { (void)sp; (void)dx; return 0; }
 int widescreen_linked_shift(uint32_t sp) { (void)sp; return 0; }
+struct Cpu;                              /* 2X DRAMATIC BATTLE (extensions/twox.c): never on, so the game's own HUD, */
+int twox_on(void) { return 0; }          /* loader, effects banks and stage order (hud/health_bars.c, task/mode_menu.c) */
+int twox_bars_separated(void) { return 0; }
+int twox_bars_cut(void) { return 0; }    /* object/hud.c */
+void twox_hud_portrait(struct Cpu *c, uint32_t o, int s) { (void)c; (void)o; (void)s; }
+int twox_hud_picture(struct Cpu *c, uint32_t o, int cut) { (void)c; (void)o; (void)cut; return 0; }
+int twox_hud_guard(struct Cpu *c, uint32_t o) { (void)c; (void)o; return 0; }
+void twox_hud_partners(struct Cpu *c, uint32_t o) { (void)c; (void)o; }
+uint32_t twox_effect_bank(int bank, uint32_t *samples) { (void)bank; (void)samples; return 0; }   /* syslib/tables.c */
+void twox_next_stage(struct Cpu *c, uint32_t g, uint32_t b) { (void)c; (void)g; (void)b; }   /* task/fight_round.c */
+uint32_t twox_fourth_entry(uint32_t type, uint32_t size) { (void)type; (void)size; return 0; }   /* loader/async.c */
+void twox_fourth_finished(uint32_t type, uint32_t at) { (void)type; (void)at; }
 #else
 typedef int extensions_off_unused;       /* the extensions are built: nothing here */
 #endif

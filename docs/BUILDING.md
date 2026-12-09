@@ -334,7 +334,8 @@ Tags are made only by the maintainer, only on `main`. To preview a release's not
 
 ### Nightly (GitHub)
 
-GitHub makes a nightly; GitLab's is switched off. Every night at 02:47 UTC, if `main` has
+GitHub makes a nightly; GitLab's is switched off. Every night at 01:17 UTC (01:17 London time in
+winter, 02:17 in summer; GitHub can start a scheduled run hours late when it is busy), if `main` has
 changed since the last nightly, GitHub Actions builds it exactly as for a release, with `VERSION`
 stamped `<VERSION>-nightly.<YYYYMMDD>+<commit>` (for example `0.64.0-nightly.20261113+0ebcb8b1`), and
 publishes it as the pre-release **nightly**, replacing the previous one. It is never marked latest, so
