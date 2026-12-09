@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.319.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.49% of the code the game runs is plain C (12,907 / 13,955, from 92.35%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- Helpers by hand, second batch: start_with_partner, text_line_step, bottom_text_then_step (two copies), step_while_parent (two copies), setup_falling, screen_step_by_kind, run_character_routine, flag_then_step_by_3 and step_by_4_after_owner_38 drop their frames and saved registers; the calls they make, pointer calls included, have no reader of those registers and no callee working in its caller's frame. Each user's snapshot counts equal build-ref's. arrive_x_then_show and step_or_free were tried and put back: each differed in 1 register.
+
 ## 0.318.0
 ### For players
 - No change in the game.

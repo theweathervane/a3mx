@@ -1169,9 +1169,7 @@ void f_088231C8(Cpu *c);
 /* (object): while its parent (+88) lives, its step (+4) from the table and drawn if on screen;
    otherwise freed. */
 static void step_while_parent(Cpu *c, gaddr table, int clear_92) {
-    gaddr o = ARG(0), s16 = c->r[16], p = *W(o + 88);
-    c->r[29] -= 0x20;
-    c->r[16] = o;
+    gaddr o = ARG(0), p = *W(o + 88);
     if (*B(p) == 0) {
         if (clear_92) *W(o + 92) = 0;
         ARG(0) = o; ARG(1) = p;
@@ -1183,8 +1181,6 @@ static void step_while_parent(Cpu *c, gaddr table, int clear_92) {
         ARG(0) = o;
         f_08821424(c);
     }
-    c->r[29] += 0x20;
-    c->r[16] = s16;
 }
 
 SFA_FUNC(088BC4B8, step_while_parent_a) { step_while_parent(c, 0x08A3AF28u, 1); }

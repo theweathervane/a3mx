@@ -1827,9 +1827,7 @@ SFA_FUNC(088BB93C, start_at_right) { start_at_x(c, 0x180); }
    +13 = 0x30, +86 = 0x15, +84 = n, +148 = 3; a list-3 object of type 9 made with `b`, its +124
    pointing back. */
 static void start_with_partner(Cpu *c, uint16_t y, uint16_t n, uint32_t b) {
-    gaddr o = ARG(0), saved = c->r[16];
-    c->r[29] -= 0x20;
-    c->r[16] = o;
+    gaddr o = ARG(0);
     *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
     *B(o + 9) = 0; *H(o + 24) = 7; *B(o + 14) = 0; *B(o + 11) = 0;
     *H(o + 18) = 0; *H(o + 22) = y;
@@ -1837,8 +1835,6 @@ static void start_with_partner(Cpu *c, uint16_t y, uint16_t n, uint32_t b) {
     *W(o + 148) = 3;
     gaddr p = CALL2(f_08823338, 9, b);
     if (p != 0) *W(p + 124) = o;
-    c->r[29] += 0x20;
-    c->r[16] = saved;
 }
 SFA_FUNC(088BB510, start_with_partner_low)  { start_with_partner(c, 0x120, 3, 0); }
 SFA_FUNC(088BB61C, start_with_partner_high) { start_with_partner(c, 0x10, 2, 1); }
@@ -2053,9 +2049,7 @@ SFA_FUNC(088AF91C, setup_from_bottom) {
    then its line of text (18 bytes a line, from the list at 0x08A05834 + 16, plus `offset`; font 3) at
    its place in the stage's colour from `colours` (by BATTLE + 102), the text's +3 set to 6. */
 static void text_line_step(Cpu *c, gaddr steps, gaddr colours, uint32_t offset) {
-    gaddr o = ARG(0), saved = c->r[16];
-    c->r[29] -= 0x30;
-    c->r[16] = o;
+    gaddr o = ARG(0);
     if (S8(GAME + 39) != 0 || S16(GAME + 18) == 0) {
         ARG(0) = o; f_088231C8(c);
     } else {
@@ -2067,8 +2061,6 @@ static void text_line_step(Cpu *c, gaddr steps, gaddr colours, uint32_t offset) 
                            (uint32_t)(int32_t)S16(o + 22), *B(colours + (uint32_t)(int32_t)S16(BATTLE + 102)));
         *B(text + 3) = 6;
     }
-    c->r[29] += 0x30;
-    c->r[16] = saved;
 }
 SFA_FUNC(088BBA24, text_line_step_a) { text_line_step(c, 0x08A38198u, 0x08A381B0u, 0); }
 SFA_FUNC(088BBC54, text_line_step_b) { text_line_step(c, 0x08A381B8u, 0x08A381D0u, 0x48); }
@@ -2773,10 +2765,8 @@ SFA_FUNC(088ADB28, scroll_y_wrapped_by_game_22) {
    2 × side, falling at -2.0 (+100); with +10 set instead 0x092E3E9C = 0x08A27FFC, +148 = 2, entry + 1,
    -1.0, animation 0xD + 2 × side and the row for the character; without it animation `still`. */
 static void setup_falling(Cpu *c, uint16_t flag, uint32_t entry, uint32_t still) {
-    gaddr o = ARG(0), f = ARG(1), s[5] = { c->r[16], c->r[17], c->r[18], c->r[19], c->r[20] };
+    gaddr o = ARG(0), f = ARG(1);
     if (S16(f + 424) & flag) { *B(o + 5) = (uint8_t)(*B(o + 5) + 1); return; }
-    c->r[29] -= 0x30;
-    c->r[16] = f; c->r[17] = o; c->r[20] = 0x092E0000u;
     next_part(o);
     *W(0x092E3E98u) = 0x08A28418u;
     *W(o + 148) = 1; *H(o + 86) = 8; *W(o + 20) = 0;
@@ -2789,7 +2779,6 @@ static void setup_falling(Cpu *c, uint16_t flag, uint32_t entry, uint32_t still)
         index = side2 + 1;
         speed = 0xFFFF0000u;
     }
-    c->r[18] = speed; c->r[19] = side2;
     ARG(0) = o; ARG(1) = (index + entry) & 0xFFFF; f_0889CEE4(c);
     *W(o + 100) = speed;
     if (*B(o + 10) == 0) { ARG(0) = o; ARG(1) = still; f_0889CE34(c); }
@@ -2798,8 +2787,6 @@ static void setup_falling(Cpu *c, uint16_t flag, uint32_t entry, uint32_t still)
         ARG(0) = o; ARG(1) = f; f_08899FD0(c);
     }
     (void)row;
-    c->r[29] += 0x30;
-    c->r[16] = s[0]; c->r[17] = s[1]; c->r[18] = s[2]; c->r[19] = s[3]; c->r[20] = s[4];
 }
 SFA_FUNC(08899EB0, setup_falling_unless_flag_2) { setup_falling(c, 2, 2, 0x11); }
 SFA_FUNC(0889A288, setup_falling_unless_flag_4) { setup_falling(c, 4, 0x47, 0x17); }

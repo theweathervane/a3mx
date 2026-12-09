@@ -596,10 +596,8 @@ static void flag_then_step_by_3(Cpu *c, gaddr flag, gaddr table) {
     gaddr o = ARG(0);
     *B(flag) = 1;
     uint32_t fn = *W(table + (uint32_t)*B(o + 3) * 4);
-    c->r[29] -= 0x20;
     ARG(1) = fn; ARG(2) = table;
     rt_call_indirect(c, fn);
-    c->r[29] += 0x20;
 }
 SFA_FUNC(088B0248, step_by_3_f21c) { flag_then_step_by_3(c, 0x08B02848u, 0x08A2F21Cu); }
 SFA_FUNC(088B3DDC, step_by_3_731c) { flag_then_step_by_3(c, 0x08B02E08u, 0x08A3731Cu); }
@@ -642,10 +640,8 @@ static void step_by_4_after_owner_38(Cpu *c, gaddr table) {
     gaddr o = ARG(0);
     *H(o + 38) = *H(*W(o + 88) + 38);
     uint32_t fn = *W(table + (uint32_t)*B(o + 4) * 4);
-    c->r[29] -= 0x20;
     ARG(1) = fn; ARG(2) = (uint32_t)*B(o + 4) << 2;
     rt_call_indirect(c, fn);
-    c->r[29] += 0x20;
 }
 SFA_FUNC(089879F0, step_by_4_477c) { step_by_4_after_owner_38(c, 0x08A9477Cu); }
 SFA_FUNC(08987DC8, step_by_4_47c4) { step_by_4_after_owner_38(c, 0x08A947C4u); }

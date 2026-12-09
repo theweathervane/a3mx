@@ -6930,9 +6930,7 @@ void f_088BAC18(Cpu *c);
 /* (object): while its parent (+88) lives, its step (+4) from the table and drawn if on screen;
    otherwise freed. */
 static void step_while_parent(Cpu *c, gaddr table, int clear_92) {
-    gaddr o = ARG(0), s16 = c->r[16], p = *W(o + 88);
-    c->r[29] -= 0x20;
-    c->r[16] = o;
+    gaddr o = ARG(0), p = *W(o + 88);
     if (*B(p) == 0) {
         if (clear_92) *W(o + 92) = 0;
         ARG(0) = o; ARG(1) = p;
@@ -6944,8 +6942,6 @@ static void step_while_parent(Cpu *c, gaddr table, int clear_92) {
         ARG(0) = o;
         f_08821424(c);
     }
-    c->r[29] += 0x20;
-    c->r[16] = s16;
 }
 
 /* (object): the trail. +36 moves on by two (in sixteen); unless +72 is negative, the point (+18, +22)
@@ -7049,9 +7045,7 @@ void f_088AB1D8(Cpu *c);
 
 /* (object): when GAME + 20 is 4, the bottom text (0x0888BB24, all three lines); then the step by +3. */
 static void bottom_text_then_step(Cpu *c, gaddr table) {
-    gaddr o = ARG(0), s16 = c->r[16];
-    c->r[29] -= 0x20;
-    c->r[16] = o;
+    gaddr o = ARG(0);
     ARG(1) = 4; ARG(2) = (uint32_t)(int32_t)S16(GAME + 20);
     if (S16(GAME + 20) == 4) {
         ARG(0) = 0;
@@ -7060,8 +7054,6 @@ static void bottom_text_then_step(Cpu *c, gaddr table) {
     uint32_t fn = *W(table + (uint32_t)*B(o + 3) * 4);
     ARG(0) = o; ARG(1) = fn;
     rt_call_indirect(c, fn);
-    c->r[29] += 0x20;
-    c->r[16] = s16;
 }
 
 /* (object): +9 moves on, +13 = 0x2E, and 0x088AB1D8 with entry 0. */

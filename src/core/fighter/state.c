@@ -367,10 +367,8 @@ SFA_FUNC(08833C58, fighter_count_340) {
 
 static void run_character_routine(Cpu *c, gaddr f, uint32_t which) {
     gaddr fn = *W(*W(f + 416) + which);
-    c->r[29] -= 0x20;
     ARG(1) = fn;
     rt_call_indirect(c, fn);
-    c->r[29] += 0x20;
 }
 
 SFA_FUNC(0885F838, fighter_character_routine_76) { run_character_routine(c, ARG(0), 76); }

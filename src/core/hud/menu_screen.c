@@ -1633,16 +1633,11 @@ static void menu_eight_palettes(Cpu *c, gaddr base) {
     for (uint32_t k = 0; k < 3; k++) palette_set_2(c, MENU_SHARED_3 + 0x20u * (k + 1), 0xF + k);
 }
 
-/* A screen's step by its kind, called as the PSP code calls it: (screen, step), s0 the screen. */
+/* A screen's step by its kind, given (screen, step). */
 static void screen_step_by_kind(Cpu *c, gaddr o, gaddr steps) {
     gaddr step = *W(steps + (uint32_t)*B(o + 3) * 4);
-    uint32_t back = c->r[31], s16 = c->r[16];
-    c->r[29] -= 0x30;
-    c->r[16] = o;
     ARG(0) = o; ARG(1) = step;
     rt_call_indirect(c, step);
-    c->r[29] += 0x30;
-    c->r[16] = s16; c->r[31] = back;
 }
 
 /* (screen): OPTION MODE's screen: its palettes (kind 6 one more into slot 0x12), then its step by kind. */
@@ -6294,9 +6289,7 @@ void f_0888BB24(Cpu *c);
 
 /* (object): when GAME + 20 is 4, the bottom text (0x0888BB24, all three lines); then the step by +3. */
 static void bottom_text_then_step(Cpu *c, gaddr table) {
-    gaddr o = ARG(0), s16 = c->r[16];
-    c->r[29] -= 0x20;
-    c->r[16] = o;
+    gaddr o = ARG(0);
     ARG(1) = 4; ARG(2) = (uint32_t)(int32_t)S16(GAME + 20);
     if (S16(GAME + 20) == 4) {
         ARG(0) = 0;
@@ -6305,8 +6298,6 @@ static void bottom_text_then_step(Cpu *c, gaddr table) {
     uint32_t fn = *W(table + (uint32_t)*B(o + 3) * 4);
     ARG(0) = o; ARG(1) = fn;
     rt_call_indirect(c, fn);
-    c->r[29] += 0x20;
-    c->r[16] = s16;
 }
 
 SFA_FUNC(088B376C, bottom_text_step_6f40) { bottom_text_then_step(c, 0x08A36F40u); }
