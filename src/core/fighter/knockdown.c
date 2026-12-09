@@ -426,15 +426,12 @@ void f_0885C374(Cpu *c);
    (+655 = 0x16, +117 = 12, 0x0885C350); else +631 cleared and the landing (0x0885C374). */
 static void knockdown(Cpu *c, uint8_t k, uint32_t b_heavy, uint32_t b_land) {
     gaddr o = ARG(0);
-    uint32_t ra;
     int32_t hp = S16(o + 112);
-    frame_in(c, &ra);
     *B(o + 116) = k;
     if (hp >= 0 && S8(o + 538) != 0 && S8(o + 698) == 0) {
         *B(o + 655) = 0x16; *B(o + 117) = 0xC;
-        call1(c, o, f_0885C350, b_heavy);
-    } else { *B(o + 631) = 0; call1(c, o, f_0885C374, b_land); }
-    frame_out_ra(c, ra);
+        run_at1(c, o, f_0885C350, b_heavy);
+    } else { *B(o + 631) = 0; run_at1(c, o, f_0885C374, b_land); }
 }
 
 SFA_FUNC(0885C454, move_knockdown_4) { knockdown(c, 4, 0x0885C494u, 0x0885C4A8u); }

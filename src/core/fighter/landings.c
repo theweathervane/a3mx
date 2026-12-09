@@ -6313,11 +6313,9 @@ static void crouch_or_db2c(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b3) {
 
 /* (fighter): ended: crouching; else ticked. */
 static void crouch_or_tick(Cpu *c, uint32_t b1, uint32_t b2) {
-    gaddr o = ARG(0); uint32_t ra;
-    frame_in(c, &ra);
-    if (ended(o)) call1(c, o, f_08864740, b1);
-    else call1(c, o, f_08861848, b2);
-    frame_out_ra(c, ra);
+    gaddr o = ARG(0);
+    if (ended(o)) run_at1(c, o, f_08864740, b1);
+    else run_at1(c, o, f_08861848, b2);
 }
 
 SFA_FUNC(0892B66C, move_crouch_or_db2c_b66c) { crouch_or_db2c(c, 0x0892B68Cu, 0x0892B69Cu, 0x0892B6A4u); }
@@ -6560,11 +6558,8 @@ static void release_opponent_round158(gaddr o) { *B(*W(o + 92) + 543) = 5; }
 /* (fighter): ended_round158: the opponent released and standing; else ticked. */
 static void end_release(Cpu *c, uint32_t b_end, uint32_t b_tick) {
     gaddr o = ARG(0);
-    uint32_t ra;
-    frame_in(c, &ra);
-    if (ended_round158(o)) { release_opponent_round158(o); call1(c, o, f_0886469C, b_end); }
-    else call1(c, o, f_08861848, b_tick);
-    frame_out_ra(c, ra);
+    if (ended_round158(o)) { release_opponent_round158(o); run_at1(c, o, f_0886469C, b_end); }
+    else run_at1(c, o, f_08861848, b_tick);
 }
 
 /* (fighter): 0x0886DB2C; not ended_round158: ticked; else 0x0886A530 and standing. */

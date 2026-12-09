@@ -14652,11 +14652,9 @@ static int ended(gaddr o) { return S8(o + 75) < 0; }
 
 /* (fighter): ended: crouching; else ticked. */
 static void crouch_or_tick(Cpu *c, uint32_t b1, uint32_t b2) {
-    gaddr o = ARG(0); uint32_t ra;
-    frame_in(c, &ra);
-    if (ended(o)) call1(c, o, f_08864740, b1);
-    else call1(c, o, f_08861848, b2);
-    frame_out_ra(c, ra);
+    gaddr o = ARG(0);
+    if (ended(o)) run_at1(c, o, f_08864740, b1);
+    else run_at1(c, o, f_08861848, b2);
 }
 
 SFA_FUNC(089A2E6C, move_crouch_or_tick_2e6c) { crouch_or_tick(c, 0x089A2E88u, 0x089A2E9Cu); }

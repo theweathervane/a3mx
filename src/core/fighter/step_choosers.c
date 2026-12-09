@@ -3254,15 +3254,12 @@ void f_08861848(Cpu *c);
 /* (fighter): step 0 picks move 0x22 (step 1); later, back to standing when the animation ends, else ticked. */
 static void start_22_or_end(Cpu *c, uint32_t b_start, uint32_t b_stand, uint32_t b_tick) {
     gaddr o = ARG(0);
-    uint32_t ra;
     uint32_t st = *B(o + 7);
-    frame_in(c, &ra);
-    if (st == 0) { *B(o + 7) = 1; call2(c, o, 0x22, f_0886163C, b_start); }
+    if (st == 0) { *B(o + 7) = 1; run_at2(c, o, 0x22, f_0886163C, b_start); }
     else if (S8(o + 75) < 0) {
         *B(o + 4) = 1; *B(o + 5) = 0; *B(o + 6) = 0; *B(o + 7) = 0;
-        call2(c, o, 0, f_0886163C, b_stand);
-    } else call1(c, o, f_08861848, b_tick);
-    frame_out_ra(c, ra);
+        run_at2(c, o, 0, f_0886163C, b_stand);
+    } else run_at1(c, o, f_08861848, b_tick);
 }
 
 SFA_FUNC(0899DE6C, move_start_22_or_end) { start_22_or_end(c, 0x0899DE8Cu, 0x0899DEBCu, 0x0899DED0u); }

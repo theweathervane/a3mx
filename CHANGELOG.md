@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.322.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.65% of the code the game runs is plain C (12,930 / 13,955, from 92.59%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- Helpers by hand, fifth batch: knockdown, crouch_or_tick (three copies), end_release (two copies) and start_22_or_end (two copies) drop the frame that only kept the return address and call with run_at1 / run_at2 at the original's return addresses (9 routines). Each user's snapshot counts equal build-ref's except the stack below sp the dropped frame leaves.
+
 ## 0.321.0
 ### For players
 - No change in the game.
