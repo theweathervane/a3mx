@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.329.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.88% of the code the game runs is plain C (12,962 / 13,955, from 92.87%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- By hand, from the leftovers' "other" kind: call_3df50_0 (its frame only kept the return address) and step_76d8_then_frame (only an sp bump) drop their frames (2 routines). Each one's snapshot counts equal build-ref's except the stack below sp the dropped frame leaves. Tried and put back: call_cbf44 (1 register differed), record_setup_from_tables (not checkable: stack overflow on build-ref too), and stage_palette_slots, fighters_palettes, fighter_palettes: these fail the snapshot on build-ref already (they return with ra still set to their last call's return address, which the original puts back), and the run_at form would fix that; a change in behaviour against build-ref, so left for a decision.
+
 ## 0.328.0
 ### For players
 - No change in the game.

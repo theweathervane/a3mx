@@ -9478,7 +9478,7 @@ SFA_FUNC(0883F160, frame_call_then_on) {
 
 void f_0883DF50(Cpu *c);
 
-SFA_FUNC(0883C30C, call_3df50_0) { ARG(0) = 0; framed_call(c, 0x20, 16, f_0883DF50, 0x0883C31Cu); }
+SFA_FUNC(0883C30C, call_3df50_0) { ARG(0) = 0; run_at(c, f_0883DF50, 0x0883C31Cu); }
 
 
 
@@ -10897,14 +10897,12 @@ void f_08887AFC(Cpu *c);
 SFA_FUNC(089DEF3C, step_76d8_then_frame) {
     gaddr r = ARG(0);
     uint32_t fn = *W(0x08AB76D8u + (uint32_t)*H(r + 4) * 4);
-    c->r[29] -= 0x20;
     ARG(2) = fn; ARG(3) = 0x08AB76D8u;
     rt_call_indirect(c, fn);
     f_08837690(c);
     f_088379B8(c);
     f_08887AFC(c);
     f_0880B6CC(c);
-    c->r[29] += 0x20;
 }
 
 /* (object, kind, x, y): set up: +9 the kind, +24 = 7, +86 = 8, x / y (+16 / +20) in whole pixels,
