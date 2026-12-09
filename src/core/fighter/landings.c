@@ -5930,66 +5930,56 @@ void f_08999428(Cpu *c);
  * +123 cleared; then 0x08861848. */
 static void grab_start(Cpu *c, uint32_t base, void (*f1)(Cpu *), void (*f2)(Cpu *), void (*f3)(Cpu *),
                        void (*f4)(Cpu *)) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 20) = c->r[17];
-    c->r[17] = *W(ARG(0) + 600);
-    ARG(1) = (uint32_t)S8(ARG(0) + 77);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 24) = c->r[31];
-    c->r[16] = ARG(0);
-    if (ARG(1) != 0) { ARG(0) = c->r[16]; c->r[31] = base + 0x28; f1(c); }
-    ARG(0) = (uint32_t)S8(c->r[16] + 75);
-    if ((int32_t)ARG(0) < 0) { ARG(0) = c->r[16]; c->r[31] = base + 0x3C; f_0886469C(c); goto done; }
-    ARG(0) = (uint32_t)S8(c->r[16] + 123);
+    gaddr f = ARG(0), partner = *W(f + 600);
+    ARG(1) = (uint32_t)S8(f + 77);
+    if (ARG(1) != 0) { ARG(0) = f; run_at(c, f1, base + 0x28); }
+    ARG(0) = (uint32_t)S8(f + 75);
+    if ((int32_t)ARG(0) < 0) { ARG(0) = f; run_at(c, f_0886469C, base + 0x3C); return; }
+    ARG(0) = (uint32_t)S8(f + 123);
     ARG(1) = 1;
-    if (ARG(0) != ARG(1)) { ARG(0) = c->r[16]; c->r[31] = base + 0x58; f_08861848(c); goto done; }
-    ARG(0) = c->r[16]; c->r[31] = base + 0x68; f2(c);
+    if (ARG(0) != ARG(1)) { ARG(0) = f; run_at(c, f_08861848, base + 0x58); return; }
+    ARG(0) = f; run_at(c, f2, base + 0x68);
     {
         int ok = RESULT != 0;
-        ARG(0) = c->r[16];
+        ARG(0) = f;
         if (ok) {
-            ARG(1) = 0x6D; c->r[31] = base + 0x78; f_0886A66C(c);
+            ARG(1) = 0x6D; run_at(c, f_0886A66C, base + 0x78);
             ok = RESULT != 0;
         }
         if (!ok) {
-            *B(c->r[16] + 123) = 0;
-            ARG(0) = c->r[16]; c->r[31] = base + 0x8C; f_08861848(c);
-            goto done;
+            *B(f + 123) = 0;
+            ARG(0) = f; run_at(c, f_08861848, base + 0x8C);
+            return;
         }
     }
-    ARG(0) = *B(c->r[16] + 7);
-    *B(c->r[16] + 199) = 0;
+    ARG(0) = *B(f + 7);
+    *B(f + 199) = 0;
     ARG(0) += 1;
-    *B(c->r[16] + 7) = (uint8_t)ARG(0);
-    *B(c->r[16] + 198) = 0;
-    *B(c->r[16] + 197) = 0;
-    *B(c->r[16] + 196) = 0;
+    *B(f + 7) = (uint8_t)ARG(0);
+    *B(f + 198) = 0;
+    *B(f + 197) = 0;
+    *B(f + 196) = 0;
     ARG(0) = 1;
-    *B(c->r[17] + 4) = (uint8_t)ARG(0);
+    *B(partner + 4) = (uint8_t)ARG(0);
     ARG(0) = 8;
-    *B(c->r[17] + 5) = 0;
-    *B(c->r[17] + 6) = (uint8_t)ARG(0);
+    *B(partner + 5) = 0;
+    *B(partner + 6) = (uint8_t)ARG(0);
     ARG(1) = 0xE;
-    *B(c->r[17] + 7) = (uint8_t)ARG(0);
+    *B(partner + 7) = (uint8_t)ARG(0);
     ARG(0) = 2;
-    *B(c->r[17] + 236) = (uint8_t)ARG(1);
-    *B(c->r[17] + 552) = (uint8_t)ARG(0);
-    *B(c->r[17] + 194) = (uint8_t)ARG(0);
-    *B(c->r[17] + 199) = 0;
-    *B(c->r[17] + 198) = 0;
-    *B(c->r[17] + 197) = 0;
-    *B(c->r[17] + 196) = 0;
-    ARG(0) = c->r[16];
-    ARG(1) = 0x500; c->r[31] = base + 0xF4; f3(c);
-    ARG(0) = c->r[16];
-    ARG(1) = 0x63; c->r[31] = base + 0x100; f_088616EC(c);
-    ARG(0) = c->r[16]; c->r[31] = base + 0x108; f_0886DDCC(c);
-    ARG(0) = c->r[16]; c->r[31] = base + 0x110; f4(c);
-done:
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[17] = *W(c->r[29] + 20);
-    c->r[31] = *W(c->r[29] + 24);
-    c->r[29] += 0x20;
+    *B(partner + 236) = (uint8_t)ARG(1);
+    *B(partner + 552) = (uint8_t)ARG(0);
+    *B(partner + 194) = (uint8_t)ARG(0);
+    *B(partner + 199) = 0;
+    *B(partner + 198) = 0;
+    *B(partner + 197) = 0;
+    *B(partner + 196) = 0;
+    ARG(0) = f;
+    ARG(1) = 0x500; run_at(c, f3, base + 0xF4);
+    ARG(0) = f;
+    ARG(1) = 0x63; run_at(c, f_088616EC, base + 0x100);
+    ARG(0) = f; run_at(c, f_0886DDCC, base + 0x108);
+    ARG(0) = f; run_at(c, f4, base + 0x110);
 }
 
 SFA_FUNC(08990C6C, grab_start_a) { grab_start(c, 0x08990C6Cu, f_089930FC, f_0899311C, f_0899302C, f_0899102C); }

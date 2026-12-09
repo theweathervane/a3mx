@@ -21634,49 +21634,41 @@ static uint32_t spawn_child_2b(Cpu *c, uint32_t ra_spawn, uint32_t ra_setup) {
  * end too): 0x088219B0, then placed at the owner plus the pair for +77 / 2 of the table (x turned, facing
  * from +76, flipped when the owner faces left) and 0x088215C4. */
 static void ride_owner_at(Cpu *c, uint32_t table, const uint32_t *b) {
-    c->r[29] -= 0x20;
+    gaddr o = ARG(0);
     ARG(2) = (uint32_t)S8(0x092E1228u + 37);
     ARG(1) = (uint32_t)S8(0x092E1228u + 78);
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
     ARG(0) = ARG(2) | ARG(1);
-    *W(c->r[29] + 20) = c->r[17];
-    *W(c->r[29] + 24) = c->r[31];
     if (ARG(0) != 0) {
-        ARG(0) = c->r[16]; c->r[31] = b[2]; f_088215C4(c);
-        tail_s0_s1(c);
+        ARG(0) = o; run_at(c, f_088215C4, b[2]);
         return;
     }
-    c->r[17] = *W(c->r[16] + 88);
-    int ride = S8(c->r[17] + 76) >= 0 && *B(c->r[17] + 4) == 1 && *B(c->r[17] + 5) == 0 && *B(c->r[17] + 6) == 8;
+    gaddr owner = *W(o + 88);
+    int ride = S8(owner + 76) >= 0 && *B(owner + 4) == 1 && *B(owner + 5) == 0 && *B(owner + 6) == 8;
     if (ride) {
-        ARG(0) = c->r[16] + 0x52;
+        ARG(0) = o + 0x52;
         ARG(1) = (uint32_t)S8(ARG(0)) - 1;
         *B(ARG(0)) = (uint8_t)ARG(1);
         ride = (int8_t)ARG(1) >= 0;
     }
     if (!ride) {
-        *B(c->r[16] + 4) = (uint8_t)(*B(c->r[16] + 4) + 1);
-        tail_s0_s1(c);
+        *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
         return;
     }
-    ARG(0) = c->r[16]; c->r[31] = b[0]; f_088219B0(c);
-    ARG(0) = (uint32_t)(int32_t)(int8_t)((int32_t)S8(c->r[16] + 77) >> 1);
+    ARG(0) = o; run_at(c, f_088219B0, b[0]);
+    ARG(0) = (uint32_t)(int32_t)(int8_t)((int32_t)S8(o + 77) >> 1);
     ARG(3) = table;
-    ARG(2) = *B(c->r[17] + 11);
+    ARG(2) = *B(owner + 11);
     ARG(0) = ARG(0) + ARG(0) + ARG(3);
-    ARG(1) = (uint32_t)S8(c->r[16] + 76);
+    ARG(1) = (uint32_t)S8(o + 76);
     if (ARG(2) != 0) {
-        *B(c->r[16] + 11) = (uint8_t)(ARG(1) ^ 1);
-        *H(c->r[16] + 18) = (uint16_t)((uint32_t)S16(c->r[17] + 18) - (uint32_t)S16(ARG(0)));
+        *B(o + 11) = (uint8_t)(ARG(1) ^ 1);
+        *H(o + 18) = (uint16_t)((uint32_t)S16(owner + 18) - (uint32_t)S16(ARG(0)));
     } else {
-        *B(c->r[16] + 11) = (uint8_t)ARG(1);
-        *H(c->r[16] + 18) = (uint16_t)((uint32_t)S16(c->r[17] + 18) + (uint32_t)S16(ARG(0)));
+        *B(o + 11) = (uint8_t)ARG(1);
+        *H(o + 18) = (uint16_t)((uint32_t)S16(owner + 18) + (uint32_t)S16(ARG(0)));
     }
-    c->r[17] = (uint32_t)S16(c->r[17] + 22) + (uint32_t)S16(ARG(0) + 2);
-    *H(c->r[16] + 22) = (uint16_t)c->r[17];
-    ARG(0) = c->r[16]; c->r[31] = b[1]; f_088215C4(c);
-    tail_s0_s1(c);
+    *H(o + 22) = (uint16_t)((uint32_t)S16(owner + 22) + (uint32_t)S16(ARG(0) + 2));
+    ARG(0) = o; run_at(c, f_088215C4, b[1]);
 }
 
 /* (fighter): the +197 count on, +696 and +543 clear, airborne; with a pad direction (+362 & 3) step

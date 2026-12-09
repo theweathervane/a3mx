@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.327.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.82% of the code the game runs is plain C (12,953 / 13,955, from 92.79%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- Helpers by hand, tenth batch: ride_owner_at (two copies; the owner a local instead of s1) and grab_start (the fighter and its partner locals instead of s0 / s1) drop their frames and call with the original's return addresses (4 routines). Each user's snapshot counts equal build-ref's except the stack below sp the dropped frame leaves.
+
 ## 0.326.0
 ### For players
 - No change in the game.
