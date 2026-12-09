@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.320.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.55% of the code the game runs is plain C (12,916 / 13,955, from 92.49%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- Helpers by hand, third batch: move_2b_or_2f (seven copies) with state1_move_2b and step7_move_2b keep the fighter in a local and call with the original's return addresses (run_at); the frame and saved s0 go (9 routines). Their callees read no s-register and work in no caller's frame. Each user's snapshot counts equal build-ref's except the stack below sp the dropped frame leaves. step_7_by_192_at was tried and put back: one copy differed in 1 register, and one could not be checked (stack overflow on build-ref too).
+
 ## 0.319.0
 ### For players
 - No change in the game.

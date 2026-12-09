@@ -21637,26 +21637,18 @@ void f_089992CC(Cpu *c);
 
 /* A fighter's step that runs 0x0886D440 and 0x088370D8 and then move 0x2B (0x2F with +73). */
 static void move_2b_or_2f(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b3, int mask) {
-    c->r[31] = b1; f_0886D440(c);
-    ARG(0) = c->r[16]; c->r[31] = b2; f_088370D8(c);
-    ARG(1) = (uint32_t)S8(c->r[16] + 73);
+    gaddr f = ARG(0);
+    run_at(c, f_0886D440, b1);
+    ARG(0) = f; run_at(c, f_088370D8, b2);
+    ARG(1) = (uint32_t)S8(f + 73);
     ARG(0) = ARG(1) != 0 ? 0x2F : 0x2B;
     ARG(1) = mask ? ARG(0) & 0xFFFF : ARG(0);
-    ARG(0) = c->r[16]; c->r[31] = b3; f_0886163C(c);
-    c->r[16] = *W(c->r[29] + 16);
-    c->r[31] = *W(c->r[29] + 20);
-    c->r[29] += 0x20;
+    ARG(0) = f; run_at(c, f_0886163C, b3);
 }
 
 /* State 1 (+7), then move 0x2B / 0x2F. */
 static void state1_move_2b(Cpu *c, uint32_t b1, uint32_t b2, uint32_t b3) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(0) = 1;
-    *B(c->r[16] + 7) = (uint8_t)ARG(0);
-    *W(c->r[29] + 20) = c->r[31];
-    ARG(0) = c->r[16];
+    *B(ARG(0) + 7) = 1;
     move_2b_or_2f(c, b1, b2, b3, 1);
 }
 
