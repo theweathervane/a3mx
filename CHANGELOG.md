@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.328.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.87% of the code the game runs is plain C (12,960 / 13,955, from 92.82%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- By hand, from the leftovers' "other" kind: fighter_stand_or_step, flash_white, net_state_12, link_send_a, link_send_b, name_rows and reset_then_palette_08A03C00 lose the frame (and s0 kept) that only stood around their calls, which now run at the original's return addresses (7 routines). Each one's snapshot counts equal build-ref's except the stack below sp the dropped frame leaves. call_089E141C was tried and put back: its callee writes in the caller's frame (the snapshot showed ra differing), which frm.pkl had not caught.
+
 ## 0.327.0
 ### For players
 - No change in the game.

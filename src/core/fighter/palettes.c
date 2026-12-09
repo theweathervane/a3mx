@@ -4096,11 +4096,9 @@ void f_08870140(Cpu *c);
 SFA_FUNC(0886F194, flash_white) {
     gaddr f = ARG(0);
     int8_t n = (int8_t)ARG(1);
-    WITH_S0(f);
-    if (S8(f + 657) != n) { ARG(0) = f; ARG(1) = 0; ARG(2) = 0xFFFF; call(c, f_08870140, 0x0886F1C4u); }
+    if (S8(f + 657) != n) { ARG(0) = f; ARG(1) = 0; ARG(2) = 0xFFFF; run_at(c, f_08870140, 0x0886F1C4u); }
     ARG(2) = 0xFFFF;
     ARG(0) = S8(f + 593) < 2;
-    if (!ARG(0)) { ARG(0) = f; ARG(1) = 1; call(c, f_08870140, 0x0886F1E0u); }
-    END_S0();
+    if (!ARG(0)) { ARG(0) = f; ARG(1) = 1; run_at(c, f_08870140, 0x0886F1E0u); }
 }
 

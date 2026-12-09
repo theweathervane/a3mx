@@ -33548,7 +33548,7 @@ SFA_FUNC(08832024, reset_then_palette_08A03C00) {
     *B(o + 82) = 0; *H(o + 18) = 0; *B(o + 66) = 0;
     *H(r + 22) = 0; *H(r + 10) = 0;
     ARG(1) = 0; ARG(2) = 0; ARG(3) = 0;
-    wrap(c, 0x10, 0, 0x08832060u, f_0880AEE4);
+    run_at(c, f_0880AEE4, 0x08832060u);
 }
 
 /* (object): 0x0899CF0C then 0x0899CF4C (x the way it faces, then y). */

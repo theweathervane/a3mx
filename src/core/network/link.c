@@ -1020,13 +1020,11 @@ void f_088D59A0(Cpu *c);
 SFA_FUNC(088E0C6C, net_state_12) {
     uint32_t flag = ARG(0) & 0xFF;
     gaddr r = 0x095236C0u;
-    WITH_S0(r);
     if (flag == 0) { ARG(0) = 1; *B(r + 12) = 1; }
     else {
         ARG(0) = 0x09523980u;
-        call(c, f_088D59A0, 0x088E0C94u);
+        run_at(c, f_088D59A0, 0x088E0C94u);
         ARG(0) = RESULT ? 3 : 2;
         *B(r + 12) = (uint8_t)ARG(0);
     }
-    END_S0();
 }

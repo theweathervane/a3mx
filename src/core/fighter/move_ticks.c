@@ -30870,21 +30870,19 @@ SFA_FUNC(089B5C78, part_land_9) {
 /* (fighter): standing once the match is decided (MATCH +14 clear with +79 below 7, or the game's +137
    set with +79 clear); else the step from 0x08A193A0 by +771. */
 SFA_FUNC(0885F79C, fighter_stand_or_step) {
-    gaddr o = ARG(0); uint32_t ra;
-    frame_in(c, &ra);
+    gaddr o = ARG(0);
     int stand;
     if (S8(MATCH + 14) == 0 && S8(MATCH + 79) < 7) stand = 1;
     else stand = S8(GAME + 137) != 0 && S8(MATCH + 79) == 0;
     if (stand) {
         *B(o + 4) = 1; *B(o + 5) = 0; *B(o + 6) = 0; *B(o + 7) = 0;
-        call2(c, o, 0, f_0886163C, 0x0885F804u);
+        run_at2(c, o, 0, f_0886163C, 0x0885F804u);
     } else {
         gaddr base = 0x08A193A0u;
         uint32_t fn = *W(base + ((uint32_t)(int32_t)S8(o + 771) << 2));
         ARG(1) = fn; ARG(2) = base;
-        c->r[31] = 0x0885F82Cu; rt_call_indirect(c, fn);
+        run_ptr_at(c, fn, 0x0885F82Cu);
     }
-    frame_out_ra(c, ra);
 }
 
 /* (fighter): held at the x of 0x08821330's object (384 ahead when facing left); without a frame flag +7

@@ -4481,14 +4481,14 @@ void f_088DE4BC(Cpu *c);
 void f_088E52A4(Cpu *c);
 void f_088EA1CC(Cpu *c);
 
-/* (kind): a link message sent (0x088DE4BC) from a 0x30 frame. */
-SFA_FUNC(088DE664, link_send_a) { framed_call(c, 0x30, 32, f_088DE4BC, 0x088DE674u); }
+/* (kind): a link message sent (0x088DE4BC). */
+SFA_FUNC(088DE664, link_send_a) { run_at(c, f_088DE4BC, 0x088DE674u); }
 
 /* (kind): a link message sent (0x088DE4BC), the second caller. */
-SFA_FUNC(088DE680, link_send_b) { framed_call(c, 0x30, 32, f_088DE4BC, 0x088DE690u); }
+SFA_FUNC(088DE680, link_send_b) { run_at(c, f_088DE4BC, 0x088DE690u); }
 
 /* (): the name rows filled (0x088E52A4). */
-SFA_FUNC(088E4250, name_rows) { framed_call(c, 0x20, 16, f_088E52A4, 0x088E4260u); }
+SFA_FUNC(088E4250, name_rows) { run_at(c, f_088E52A4, 0x088E4260u); }
 
 /* (link): 0x088D7DAC when the link's +42 is 2. */
 SFA_FUNC(088D7D9C, link_if_state_2) {
