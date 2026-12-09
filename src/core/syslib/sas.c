@@ -369,7 +369,6 @@ SFA_FUNC(089EB67C, output_channels_release) {
 /* The sound core's started flag is cleared: 0, or 0x80420100 when it was not started. */
 SFA_FUNC(089ED080, sound_core_stop) {
     ARG(1) = 0x08E70000u;
-    c->r[3] = 0x80420000u;
     ARG(2) = 1;
     ARG(0) = 0x80420100u;
     if (*W(0x08E73000u) == 1) {
@@ -452,13 +451,13 @@ SFA_FUNC(089ECA14, sound_core_start_rest) {
 
 
 /* Tails of the channel release: 0. */
-SFA_FUNC(089EAF58, channel_release_zero_a) { c->r[3] = 0; RETURN(0); }
+SFA_FUNC(089EAF58, channel_release_zero_a) { RETURN(0); }
 
 SFA_FUNC(089EB208, channel_release_zero_b) { ARG(3) = 0; RETURN(0); }
 
 SFA_FUNC(089EB328, channel_release_zero_c) { ARG(3) = 0; RETURN(0); }
 
-SFA_FUNC(089EB3C4, channel_release_zero_d) { c->r[3] = 0; RETURN(0); }
+SFA_FUNC(089EB3C4, channel_release_zero_d) { RETURN(0); }
 
 /* Tails of the channel rest. */
 SFA_FUNC(089EBE28, channel_rest_end) {
@@ -686,14 +685,12 @@ void f_089EB208(Cpu *c);
 /* Tail of the channel release (a0 the channel, t3 the table base): the channel's +12 in
  * 32-step units (rounded toward 0, 0 for none) into *a2, then 0 (0x089EAF58). */
 SFA_FUNC(089EAF18, channel_steps_get) {
-    c->r[3] = 0x4C;
     int64_t m = (int64_t)(int32_t)ARG(0) * 0x4C;
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
     RETURN(ARG(3) + 0x2AE4);
     ARG(1) = c->lo;
     ARG(0) = ARG(1) + RESULT;
     int32_t v = (int32_t)*W(ARG(0) + 12);
-    c->r[3] = (uint32_t)v;
     ARG(3) = v < 128;
     if (v <= 0) *W(ARG(2)) = 0;
     else if (v < 128) *W(ARG(2)) = (uint32_t)((v + (int32_t)((uint32_t)(v >> 31) >> 27)) >> 5);

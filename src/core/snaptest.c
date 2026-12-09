@@ -27,6 +27,10 @@
  *
  * What it cannot see: writes outside the areas, and paths no random start takes. It is a
  * check by sampling, next to reading the code against the original.
+ *
+ * IGNORED below names the few functions for which one scratch register is left out of the
+ * comparison (results and other registers), each with its reason; for every other function, and
+ * for every other register of these, the test is as strict as above. Their "ok" line says so.
  */
 #include "decomp.h"
 #include "rt.h"
@@ -185,6 +189,44 @@ static LONG WINAPI on_crash(EXCEPTION_POINTERS *e) {
 
 static const int SAVED[] = { 16, 17, 18, 19, 20, 21, 22, 23, 29, 30, 31 };
 
+/* Scratch registers not compared for these functions (the readability pass). Each group says why; a
+   function goes on only when the rest of its snapshot (memory, saved registers, results and every
+   other register) is unchanged against the build before it. */
+#define IGNORE_V1 (1u << 3)
+typedef struct { uint32_t addr; uint32_t regs; } Ignored;
+static const Ignored IGNORED[] = {
+    /* 0.315.0: v1, the second result register, is left set as scratch by these PSP routines, and
+       nothing reads it: no caller after the return, no callee or tail (liveness over the whole
+       original program, fifth readable pass check6.py with live9.pkl). The C keeps that value in a
+       local or drops it, so the v1 it leaves differs from the original's. */
+    { 0x0882EBB0u, IGNORE_V1 },   /* opponents_list */
+    { 0x0883296Cu, IGNORE_V1 },   /* time_text */
+    { 0x089E8290u, IGNORE_V1 },   /* record_72_set_24 */
+    { 0x089EA17Cu, IGNORE_V1 },   /* list_material */
+    { 0x089EAB00u, IGNORE_V1 },   /* word_8e69c38_flip */
+    { 0x089EAB14u, IGNORE_V1 },   /* three_words_1c48 */
+    { 0x089EAB30u, IGNORE_V1 },   /* two_words_1c4c */
+    { 0x089EAF18u, IGNORE_V1 },   /* channel_steps_get */
+    { 0x089EAF58u, IGNORE_V1 },   /* channel_release_zero_a */
+    { 0x089EB3C4u, IGNORE_V1 },   /* channel_release_zero_d */
+    { 0x089ED080u, IGNORE_V1 },   /* sound_core_stop */
+    { 0x089EDC04u, IGNORE_V1 },   /* table_4084_set */
+    { 0x089EDC1Cu, IGNORE_V1 },   /* channel_value_get */
+    { 0x089F1910u, IGNORE_V1 },   /* tail_copy_two_words */
+    { 0x089F1974u, IGNORE_V1 },   /* tail_f1974 */
+    { 0x089F2898u, IGNORE_V1 },   /* voice_reset */
+    { 0x089FBBC8u, IGNORE_V1 },   /* float_unpack */
+    { 0x089FBF64u, IGNORE_V1 },   /* double_unpack */
+    { 0x089FC1E4u, IGNORE_V1 },   /* float_pack */
+    { 0x089FC208u, IGNORE_V1 },   /* tail_float_pack */
+    { 0x089FC2A0u, IGNORE_V1 },   /* tail_float_small_round */
+    { 0x089FC2B8u, IGNORE_V1 },   /* tail_float_small_exponent */
+};
+static uint32_t ignored_regs(uint32_t addr) {
+    for (size_t k = 0; k < sizeof IGNORED / sizeof IGNORED[0]; k++) if (IGNORED[k].addr == addr) return IGNORED[k].regs;
+    return 0;
+}
+
 /* One run from `start`: 0 when it came back, 1 when it stopped (rt_fatal or the OS). */
 static int run(GuestFn fn, const Cpu *start, Cpu *out) {
     jmp_buf jb; jmp_buf *volatile was = rt_fatal_trap;
@@ -239,6 +281,7 @@ int decomp_snaptest(const char *snap, const char *list, int iterations) {
         GuestFn fn = find_fn(addr);
         if (!name || !fn) { rt_log("snaptest skip %08X: not a decompiled function", addr); continue; }
         Rng r = { 0x2545F491u ^ addr };
+        const uint32_t skip = ignored_regs(addr);   /* scratch registers not compared (IGNORED) */
         int skipped = 0, scratch = 0, frames = 0, results = 0, bad = 0, unsteady = 0, i;
         clock_t t0 = clock();   /* a slow function gets the cases 5 seconds allow */
         for (i = 0; i < iterations && !bad && (clock() - t0) < 5 * CLOCKS_PER_SEC; i++) {
@@ -303,17 +346,17 @@ int decomp_snaptest(const char *snap, const char *list, int iterations) {
                 continue;
             }
             if (stack) frames++;
-            if (a.r[2] != b.r[2] || a.r[3] != b.r[3] || a.f[0] != b.f[0]) {
+            if (a.r[2] != b.r[2] || (a.r[3] != b.r[3] && !(skip & IGNORE_V1)) || a.f[0] != b.f[0]) {
                 if (!results) rt_log("snaptest note %08X case %d: v0 v1 f0 %08X %08X %08X vs %08X %08X %08X", addr, i,
                                      a.r[2], a.r[3], a.f[0], b.r[2], b.r[3], b.f[0]);
                 results++;
             }
-            for (int k = 1; k < 32; k++) if (a.r[k] != b.r[k]) { scratch++; break; }
+            for (int k = 1; k < 32; k++) if (!(skip >> k & 1) && a.r[k] != b.r[k]) { scratch++; break; }
         }
         tested++;
         if (bad) failed++;
-        else rt_log("snaptest ok   %08X %-28s %d cases, %d stopped in the original, %d unsteady; different: %d results (v0 v1 f0), %d other registers, %d stack below sp",
-                    addr, name, i, skipped, unsteady, results, scratch, frames);
+        else rt_log("snaptest ok   %08X %-28s %d cases, %d stopped in the original, %d unsteady; different: %d results (v0 v1 f0), %d other registers, %d stack below sp%s",
+                    addr, name, i, skipped, unsteady, results, scratch, frames, skip ? " (v1 not compared: IGNORED)" : "");
         rt_log_flush();
     }
     fclose(l);

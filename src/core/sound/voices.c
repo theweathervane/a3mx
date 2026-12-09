@@ -101,8 +101,7 @@ SFA_FUNC(089ED9B0, voices_call_checked) {
 SFA_FUNC(089EDC1C, channel_value_get) {
     ARG(1) = ARG(0) << 2;
     ARG(2) = 0x08E74084u;
-    c->r[3] = ARG(1) + 0x08E74084u;
-    RETURN(*W(c->r[3]));
+    RETURN(*W(ARG(1) + 0x08E74084u));
 }
 
 /* Three ends of the sequence's event routine. */
@@ -123,9 +122,9 @@ SFA_FUNC(089F0CB0, tail_f0cb0) {
 /* A part of a voice's start: two words copied from where r6 points to where r8 does. */
 SFA_FUNC(089F1974, tail_f1974) {
     RETURN(*W(ARG(2)));
-    c->r[3] = *W(ARG(2) + 4);
+    uint32_t second = *W(ARG(2) + 4);
     *W(ARG(4)) = RESULT;
-    *W(ARG(4) + 4) = c->r[3];
+    *W(ARG(4) + 4) = second;
     ARG(2) = 0;
     f_089F1898(c);
 }
@@ -692,9 +691,9 @@ SFA_FUNC(089F092C, tail_f092c) {
 /* The end of a routine: two words copied from the place in r6 to the one in r7, and 0 returned. */
 SFA_FUNC(089F1910, tail_copy_two_words) {
     RETURN(*W(ARG(2)));
-    c->r[3] = *W(ARG(2) + 4);
+    uint32_t second = *W(ARG(2) + 4);
     *W(ARG(3)) = RESULT;
-    *W(ARG(3) + 4) = c->r[3];
+    *W(ARG(3) + 4) = second;
     ARG(2) = 0;
     f_089F1898(c);
 }
@@ -2228,7 +2227,7 @@ SFA_FUNC(089ED490, bank_enter) {
    +88 and the byte +92, 0x40 at the bytes +9, +11, +56, +64, +97 and +99, and the rest 0. */
 SFA_FUNC(089F2898, voice_reset) {
     gaddr v = ARG(0);
-    ARG(2) = 0x40; ARG(1) = 0xFFFFFFFFu; c->r[3] = 1;
+    ARG(2) = 0x40; ARG(1) = 0xFFFFFFFFu;
     *W(v + 28) = 1;
     *B(v + 92) = 0xFF;
     *B(v + 99) = 0x40;

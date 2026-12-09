@@ -2141,7 +2141,7 @@ SFA_FUNC(0882F9D0, random_opponent) {
 }
 
 /* (text, minutes, seconds, frames): a time as nine bytes: two digits of minutes, 0x27, two of seconds,
-   0x22, two of hundredths (frames x 5 / 3), then 0. It leaves text + 4 and text + 5 in v0 and v1. */
+   0x22, two of hundredths (frames x 5 / 3), then 0. It returns text + 4. */
 SFA_FUNC(0883296C, time_text) {
     gaddr text = ARG(0);
     int32_t minutes = (int8_t)ARG(1), seconds = (int8_t)ARG(2), frames = (int8_t)ARG(3);
@@ -2156,7 +2156,7 @@ SFA_FUNC(0883296C, time_text) {
     *B(text + 6) = (uint8_t)(c->lo + 0x30);
     *B(text + 7) = (uint8_t)(c->hi + 0x30);
     *B(text + 8) = 0;
-    RETURN(text + 4); c->r[3] = text + 5;
+    RETURN(text + 4);
 }
 
 /* ---- the next opponents out of the list ---- */

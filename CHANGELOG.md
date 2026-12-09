@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.315.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.07% of the code the game runs is plain C (12,849 / 13,955, from 91.92%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- 22 routines that left v1 (the second result register) set as scratch are plain C: opponents_list, time_text, the soft-float unpack / pack routines and their tails (float_unpack, double_unpack, float_pack, tail_float_pack, tail_float_small_round, tail_float_small_exponent), the sound routines channel_value_get, tail_copy_two_words, tail_f1974, voice_reset, sound_core_stop, channel_steps_get, channel_release_zero_a / _d, and the display / frame-end setters list_material, record_72_set_24, word_8e69c38_flip, three_words_1c48, two_words_1c4c, table_4084_set. Nothing reads that v1 in the original program (no caller after the return, no callee or tail: liveness over the whole program), so the C keeps the value in a local or drops it.
+- The snapshot test (snaptest.c) has a named list, IGNORED, of the functions for which a scratch register is not compared, with the reason: v1 for exactly these 22. Everything else (memory, saved registers, v0, f0 and every other register) is compared as strictly as before, and for every other function nothing changes; their "ok" line says "v1 not compared".
+- The other 21 routines of the "v1" leftovers also leave t-registers set (t0 - t9) or read one, or call the system: not converted.
+
 ## 0.314.0
 ### For players
 - No change in the game.

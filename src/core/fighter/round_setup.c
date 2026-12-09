@@ -525,7 +525,7 @@ SFA_FUNC(0882EBB0, opponents_list) {
     int32_t more = S8(OPPONENT_COUNTS + (uint32_t)kind);
     gaddr list = OPPONENT_LISTS + (uint32_t)(int32_t)S16(OPPONENT_STARTS + (uint32_t)(kind * 2));
     *H(battle + B_72) = (uint16_t)more;
-    if (more + 1 > 0) { RETURN(OPPONENTS); c->r[3] = 6; }
+    if (more + 1 > 0) RETURN(OPPONENTS);
     for (int32_t i = 0; i < more + 1; i = (int16_t)(i + 1)) {
         uint32_t character = *B(list++), choice = 0;
         if (S8(NO_CHOICE + character) == 0) {

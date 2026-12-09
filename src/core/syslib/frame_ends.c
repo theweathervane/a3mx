@@ -281,8 +281,7 @@ SFA_FUNC(089E8290, record_72_set_24) {
     ARG(2) = *W(0x08E69348u);
     ARG(3) = 0x00FF0000u;
     ARG(1) = 0x00FFFFFFu;
-    c->r[3] = ARG(0) & 0x00FFFFFFu;
-    *W(ARG(2) + 72) = c->r[3];
+    *W(ARG(2) + 72) = ARG(0) & 0x00FFFFFFu;
 }
 
 /* The end of a routine that adds a word to a list: r6 | r2 goes to the place in r3 and the
@@ -305,22 +304,19 @@ SFA_FUNC(089EA538, tail_list_word) {
 SFA_FUNC(089EAB00, word_8e69c38_flip) {
     ARG(0) = 0x08E70000u;
     ARG(1) = *W(0x08E69C38u);
-    c->r[3] = ARG(1) < 1;
-    *W(0x08E69C38u) = c->r[3];
+    *W(0x08E69C38u) = ARG(1) < 1;
 }
 
 /* (a, b, d): the words at 0x08E71C48, 0x08E71C54 and 0x08E71C58. */
 SFA_FUNC(089EAB14, three_words_1c48) {
     *W(0x08E71C48u) = ARG(0);
     RETURN(0x08E70000u);
-    c->r[3] = 0x08E70000u;
     *W(0x08E71C54u) = ARG(1);
     *W(0x08E71C58u) = ARG(2);
 }
 
 /* (.., b, d): the words at 0x08E71C4C and 0x08E71C50. */
 SFA_FUNC(089EAB30, two_words_1c4c) {
-    c->r[3] = 0x08E70000u;
     RETURN(0x08E70000u);
     *W(0x08E71C4Cu) = ARG(1);
     *W(0x08E71C50u) = ARG(2);
@@ -335,8 +331,7 @@ SFA_FUNC(089ED51C, tail_return_r7) {
 SFA_FUNC(089EDC04, table_4084_set) {
     ARG(2) = ARG(0) << 2;
     ARG(3) = 0x08E74084u;
-    c->r[3] = ARG(2) + ARG(3);
-    *W(c->r[3]) = ARG(1);
+    *W(ARG(2) + ARG(3)) = ARG(1);
 }
 
 /* The answer cut to sixteen bits. */

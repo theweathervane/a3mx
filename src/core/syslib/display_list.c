@@ -2008,7 +2008,6 @@ SFA_FUNC(089EA17C, list_material) {
     *W(p + 8) = (ARG(2) & 0xFFFFFF) | 0x55000000u;
     *W(p + 12) = (ARG(2) >> 24) | 0x58000000u;
     *W(p + 16) = (ARG(4) & 0xFFFFFF) | 0x57000000u;
-    c->r[3] = p + 0x14;
     RETURN(0x57000000u);
 }
 
