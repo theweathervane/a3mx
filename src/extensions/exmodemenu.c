@@ -21,7 +21,9 @@
  *     is ours in every language: EX. DISPLAY's ORIGINAL TILES doesn't touch it (there is no game tile);
  *   - the bottom bar's two lines are the tile's description (mode_menu.<name>_1 / _2), drawn by
  *     translations_menu.c as the MODE MENU's are, in the box a row taller (exmodemenu_description);
- *   - the cursor moves over our tiles as the MODE MENU's over its own (column * 5 + row); Cross / START
+ *   - the cursor moves over our tiles as the MODE MENU's over its own (a tile's place is column * 5 + row,
+ *     ExTile.place: FREE BATTLE+ is in the second column, beside 2X DRAMATIC BATTLE; left and right turn
+ *     the page only past the tiles); Cross / START
  *     on a greyed tile is the game's no (its sound 0x2F), nothing starts; on another, the tile's mode
  *     (ExTile.mode) is put in GAME + 0x72 that same frame, so the MODE MENU's own Cross / START starts it
  *     (until then GAME + 0x72 holds the mode of the cursor's place, which is what lights our tile piece and
@@ -87,14 +89,24 @@ typedef struct {
     int greyed;                             /* not ready: greyed, can't be chosen */
     int mode;                               /* the game's mode Cross / START starts (GAME + 0x72) */
     void (*begin)(void);                    /* ours, set up before the game starts it */
+    int place;                              /* where it sits, as the MODE MENU's cursor counts: column * 5 + row */
 } ExTile;
 void twox_begin(void); void twox_end(void);  /* twox.c: 2X DRAMATIC BATTLE */
+void freeplus_begin(void); void freeplus_end(void);   /* freeplus.c: FREE BATTLE+ */
 #define MODE_DRAMATIC 8
+#define MODE_FREE_BATTLE 16
+#define ROWS 5
+#define PLACE(column, row) ((column) * ROWS + (row))
 static const ExTile ex_tiles[] = {
-    { "two_x_dramatic", "2X DRAMATIC BATTLE", 0, MODE_DRAMATIC, twox_begin },
+    { "two_x_dramatic", "2X DRAMATIC BATTLE", 0, MODE_DRAMATIC, twox_begin, PLACE(0, 0) },
+    { "free_battle_plus", "FREE BATTLE+", 0, MODE_FREE_BATTLE, freeplus_begin, PLACE(1, 0) },
 };
 #define N_TILES ((int)(sizeof ex_tiles / sizeof *ex_tiles))
-#define ROWS 5
+/* the tile at a place, or -1 */
+static int tile_at(int place) {
+    for (int k = 0; k < N_TILES; k++) if (ex_tiles[k].place == place) return k;
+    return -1;
+}
 
 static int page;                            /* 0 the MODE MENU, 1 the EX. MODE MENU */
 static int at;                              /* our cursor: an index into ex_tiles */
@@ -233,7 +245,7 @@ static void game_pictures(int hide) {
         uint32_t o = PIECES + 0x94u * i;
         if (!RB(o + 90) || RB(o + 91) != 6) continue;
         int t = RB(o + 92);
-        if ((t < PIECE_TILES && !(hide && t < N_TILES)) || t == 15 || t == 26) away(o + 10, hide);
+        if ((t < PIECE_TILES && !(hide && tile_at(t) >= 0)) || t == 15 || t == 26) away(o + 10, hide);
     }
     for (uint32_t i = 0; i < 32; i++) {
         uint32_t o = SPRITES + 0xC0u * i;
@@ -259,8 +271,9 @@ static int tiles_on(void) {
     }
     for (uint32_t i = 0; i < 32; i++) {
         uint32_t o = PIECES + 0x94u * i;
-        if (!RB(o + 90) || RB(o + 91) != 6 || RB(o + 92) >= (uint32_t)N_TILES) continue;
-        int k = RB(o + 92);
+        if (!RB(o + 90) || RB(o + 91) != 6) continue;
+        int k = tile_at((int)RB(o + 92));
+        if (k < 0) continue;
         WW(o + 60, TILE_PAGE_IX);
         WH(o + 64, 0); WH(o + 66, TILE_W); WH(o + 76, (uint32_t)(TILE_V + TILE_H * k)); WH(o + 78, (uint32_t)(TILE_V + TILE_H * k + TILE_H));
     }
@@ -269,7 +282,7 @@ static int tiles_on(void) {
 static void tiles_off(void) {
     for (uint32_t i = 0; i < 32; i++) {
         uint32_t o = PIECES + 0x94u * i;
-        if (!RB(o + 90) || RB(o + 91) != 6 || RB(o + 92) >= (uint32_t)N_TILES || RW(o + 60) != TILE_PAGE_IX) continue;
+        if (!RB(o + 90) || RB(o + 91) != 6 || RB(o + 92) >= PIECE_TILES || RW(o + 60) != TILE_PAGE_IX) continue;
         uint32_t d = TILE_DESCS + 16u * RB(o + 92);
         WW(o + 60, RW(d + 4)); WH(o + 64, RH(d + 8)); WH(o + 76, RH(d + 10)); WH(o + 66, RH(d + 12)); WH(o + 78, RH(d + 14));
     }
@@ -303,26 +316,33 @@ static void to_page(Cpu *c, int p, uint32_t by) {
     }
     if (c) sound(c, SND_PAGE);
 }
-static void move(Cpu *c, int dir) {          /* as the MODE MENU's: wrap round the column or the row */
-    int n = N_TILES, cols = (n + ROWS - 1) / ROWS, col = at / ROWS, row = at % ROWS, to = at;
+/* the tile one step from ours in a direction, or -1: up and down wrap round the column's tiles, left and
+   right go to the next column that has a tile on our row (past the last one the page turns instead) */
+static int neighbour(int dir) {
+    int col = ex_tiles[at].place / ROWS, row = ex_tiles[at].place % ROWS;
     if (dir == B_DOWN || dir == B_UP) {
-        int in_col = col == cols - 1 ? n - col * ROWS : ROWS;
-        row = (row + (dir == B_DOWN ? 1 : in_col - 1)) % in_col;
-        to = col * ROWS + row;
-    } else {
-        for (int k = 0; k < cols; k++) {
-            col = (col + (dir == B_RIGHT ? 1 : cols - 1)) % cols;
-            if (col * ROWS + row < n) { to = col * ROWS + row; break; }
+        for (int k = 1; k < ROWS; k++) {
+            int to = tile_at(PLACE(col, (row + (dir == B_DOWN ? k : ROWS - k)) % ROWS));
+            if (to >= 0) return to;
         }
+        return -1;
     }
-    if (to != at) { at = to; sound(c, SND_CURSOR); }
+    for (col += dir == B_RIGHT ? 1 : -1; col >= 0 && col < MENU_COLS; col += dir == B_RIGHT ? 1 : -1) {
+        int to = tile_at(PLACE(col, row));
+        if (to >= 0) return to;
+    }
+    return -1;
+}
+static void move(Cpu *c, int dir) {
+    int to = neighbour(dir);
+    if (to >= 0 && to != at) { at = to; sound(c, SND_CURSOR); }
 }
 
 /* padicons.c, before the MODE MENU's running state each frame */
 void exmodemenu_menu_running(Cpu *c, uint32_t g) {
     (void)g;
     uint64_t now = rt_vblank_count();
-    if (last_frame == ~0ull || now - last_frame > 2) { page = 0; twox_end(); }   /* the menu has just opened: its own page, no mode of ours on */
+    if (last_frame == ~0ull || now - last_frame > 2) { page = 0; twox_end(); freeplus_end(); }   /* the menu has just opened: its own page, no mode of ours on */
     last_frame = now;
     uint32_t pressed = (pad_word(0, 12) | pad_word(1, 12)) & ~swallow;
     uint32_t held = pad_word(0, 4) | pad_word(1, 4);
@@ -339,7 +359,7 @@ void exmodemenu_menu_running(Cpu *c, uint32_t g) {
             to_page(c, 1, lr);
             return;
         }
-        if (page == 1) {                    /* back: to the column on that side, on the row it left */
+        if (page == 1 && neighbour((int)lr) < 0) {   /* past our tiles: back, to the column on that side, on the row it left */
             int8_t was = cursor_left_at >= 0 ? cursor_left_at : 0;
             int8_t to = (int8_t)((lr == B_LEFT ? MENU_COLS - 1 : 0) * MENU_ROWS + was % MENU_ROWS);
             if (!RB(MODE_ON + RB(MENU_MODES + (uint32_t)to))) to = was;    /* a mode that is off there */
@@ -355,7 +375,7 @@ void exmodemenu_menu_running(Cpu *c, uint32_t g) {
     for (int i = 0; i < 4; i++) if (pressed & dirs[i]) { move(c, (int)dirs[i]); break; }
     pads_clear(B_DIRS);
     /* the game lights the tile piece of the mode in GAME + 0x72: the mode at our cursor's place */
-    WB(GAME + G_MODE, RB(MENU_MODES + (uint32_t)at));
+    WB(GAME + G_MODE, RB(MENU_MODES + (uint32_t)ex_tiles[at].place));
     if ((pad_word(0, 12) | pad_word(1, 12)) & B_CONFIRM) {
         if (ex_tiles[at].greyed) { pads_clear(B_CONFIRM); swallow |= B_CONFIRM; sound(c, SND_NO); }   /* not ready: no, and the game doesn't see it */
         else {                              /* the game's own Cross / START, this frame, starts the tile's mode */
@@ -386,6 +406,8 @@ const char *exmodemenu_description(void) {
     if (!FEATURE(EXTRA_MODES) || page != 1 || last_frame == ~0ull || rt_vblank_count() - last_frame > 1) return NULL;
     return ex_tiles[at].name;
 }
+
+int exmodemenu_description_key(void) { return at; }   /* (which tile: its description is made afresh when the cursor moves) */
 
 /* ---------------------------------------------------------------- drawing, after the text pass */
 static uint32_t fbits(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }

@@ -118,7 +118,8 @@ SFA_FUNC(088288B8, count_36_then_tempo) {
    list 0x12 freed, x's +2 on with +4 cleared, y's +105 from 0x08A058E1, the fight's flags and the four
    fighters' +1 cleared, and 0x08821F9C. Without it the sound thread's bit 8 and back to the mode
    menu. */
-SFA_FUNC(088307A0, fight_to_next_screen) {
+/* wrapped: FREE BATTLE MODE+'s choice becomes its fight's kind (src/extensions/freeplus.c) */
+SFA_FUNC_WRAPPED(088307A0, fight_to_next_screen, freeplus_menu_leaves) {
     gaddr x = ARG(0), y = ARG(1);
     f_08823304(c);
     f_0880A39C(c);
@@ -1613,7 +1614,8 @@ SFA_FUNC(08826424, round_end_by_record) {
 /* (): with 17 free in the pool of 32, the 17 pieces of kind 0x47 made, each following one of the three
    fighters the line-up (BATTLE +56) puts on screen; then a list-3 object of kind 0xA. The three live
    on the stack, as the PSP code keeps them. */
-SFA_FUNC(088A4B30, objects_17_by_layout) {
+/* wrapped: FREE BATTLE+'s select screen has a fourth box (src/extensions/freeplus.c) */
+SFA_FUNC_WRAPPED(088A4B30, objects_17_by_layout, freeplus_select_tasks) {
     gaddr stack = stack_buffer(c, 0x30);
     gaddr three = stack + 16;
     switch (S16(BATTLE + Y_LAYOUT)) {
@@ -2579,7 +2581,8 @@ static void menu6_move(Cpu *c, int by) {
    +154 cleared or 2 with +154 = 1), +155 = 1 for item 2, the menu on a step and the cue 0x39; on cancel
    (bit 8) +159 cleared, on a step and the cue 0x2F. Then the title and 0x08887AFC, 0x0880B6CC,
    0x088D2B5C. */
-SFA_FUNC(088304FC, menu6_cursor) {
+/* wrapped: FREE BATTLE MODE+ has two items, 2X DRAMATIC BATTLE and EXIT (src/extensions/freeplus.c) */
+SFA_FUNC_WRAPPED(088304FC, menu6_cursor, freeplus_menu_cursor) {
     gaddr o = ARG(0), ch = ARG(1);
     gaddr pad = (S8(o + 53) & 1) ? GRID_PAD_1 : GRID_PAD_2;
     uint32_t pressed = *W(pad + 12), held = *W(pad + 4);

@@ -67,8 +67,10 @@ int hooks_taken_slot(uint32_t f) {
  * as the boxes' labels say (2P, 3P ...). A box's turn starts in state 1 (character), in Team in state 0
  * (team size). The pad keeps that fighter until a mode is chosen again on the MODE MENU. */
 enum { JK_NONE, JK_SURVIVAL, JK_ARCADE, JK_TEAM, JK_VARIABLE, JK_DRAMATIC, JK_RDRAMATIC };
+int freeplus_two_on_two(void);                  /* freeplus.c: FREE BATTLE+'s four boxes, which have their own joining */
 int hooks_join_kind(void) {
     uint32_t mode = RB(0x08E75910u + 0x72);
+    if (freeplus_two_on_two()) return JK_NONE;
     if (mode == 7) { uint32_t k = RB(SURVIVAL_CTX + 0x4F); return k == 4 || k == 5 ? JK_SURVIVAL : JK_NONE; }   /* Dramatic, Variable */
     if (mode != 16) return JK_NONE;
     switch (RB(SURVIVAL_CTX + 0x9F)) {
@@ -166,6 +168,24 @@ static int pad4_plugged(void) { return hooks_slot_plugged(3); }   /* (2X's fourt
 static int twox_pad_may(int n) { return n == 0 ? rt_join_in[2] && hooks_slot_plugged(2) : rt_join_in[3] && pad4_plugged(); }
 /* fighter object f is 2X's fighter 3 played by pad 4 (playercfg.c) */
 int hooks_pad4_fighter(uint32_t f) { return offline_now && f == FIGHTER(3) && pad_of[3] == 3; }
+/* FREE BATTLE+ (freeplus.c) hands any of the four fighters to any of the four pads. Pads 1 - 3 on fighters
+ * 0 - 2 go as everywhere (give_to: the fighter takes the pad's slot as its number). Pad 4 has no slot, and
+ * 2X's fighter 3 keeps its number 3 (twox.c goes by it): those are read as 2X's fighter 3 under pad 4 is,
+ * the pad's word and config put in place for the read only (playercfg.c asks here which pad). -1: none. */
+int hooks_direct_pad(uint32_t f) {
+    if (!offline_now || !freeplus_two_on_two()) return -1;
+    for (int i = 0; i < N_FIGHTERS; i++) if (FIGHTER(i) == f) return pad_of[i] >= 0 && (pad_of[i] == 3 || i == 3) ? pad_of[i] : -1;
+    return -1;
+}
+static int pad4_plays(void) {                   /* pad 4 plays one of the fighters */
+    for (int i = 0; i < N_FIGHTERS; i++) if (pad_of[i] == 3) return offline_now;
+    return 0;
+}
+int hooks_pad_plugged(int p) { return p == 3 ? pad4_plugged() : hooks_slot_plugged(p); }   /* pad 1 - 4 (0 - 3) can be played */
+int hooks_pad_priority(int p) { return p >= 0 && p < 4 && rt_join_in[p]; }                  /* its PRIORITY is PLAYER */
+uint32_t hooks_pad_host_buttons(int p) { return rt_pad_buttons[p == 3 ? 3 : hooks_slot_host(p)]; }   /* its buttons as the host has them (Start 0x8) */
+int freeplus_fighter_pad(int i);                /* freeplus.c: the pad that plays fighter i there, -1 the computer */
+void freeplus_pads_frame(int fight);
 uint32_t hooks_pad4_held(void) { return pad4_held; }
 uint32_t hooks_pad4_new(void) { return pad4_new; }
 static int starter_box(void) {                  /* fighter 0 or 1: the one whose player started */
@@ -218,14 +238,27 @@ static int joinable_box(int i) {                /* fighter i's box can be joined
     for (int b = 0; b < n; b++) if (box[b] == i) return 1;
     return 0;
 }
+/* a pad joined with Start: the game's confirm sound (Dan, 9 Dec: on every JOIN), played from the text pass
+   (selectscreen.c), where there is a Cpu to call the game with */
+static int join_sound;
+void f_0887C4CC(Cpu *c);                        /* sound effect: channel, id, 0xC0 */
+void hooks_join_sound(Cpu *c) {
+    if (!join_sound) return;
+    join_sound = 0;
+    uint32_t keep[32]; memcpy(keep, c->r, sizeof keep);
+    c->r[4] = 0; c->r[5] = 0x39; c->r[6] = 0xC0; c->r[31] = 0x0888C5B0u; f_0887C4CC(c);
+    memcpy(c->r, keep, sizeof keep);
+}
 static void apply_local_players(void) {
     static uint32_t prev[3];
     /* Start joins only on the select screen (0x08E75910 + 2 == 1) of the Survival / Free Battle Dramatic
        kinds; elsewhere the game has its own join (Arcade's new challenger, Dramatic Battle's 0x0883465C),
        and Start in a fight is the pause */
     int select_join = RB(0x08E75910u + 2) == 1 && dramatic_select();
-    int twox = twox_on();
+    int free2 = freeplus_two_on_two();           /* (2X's rules with FREE BATTLE+'s own pads: below) */
+    int twox = twox_on() && !free2;
     if (!twox) twox_took[0] = twox_took[1] = 0;
+    if (free2) freeplus_pads_frame(twox_in_fight());
     for (int k = 0; k < 3; k++) {
         uint32_t b = rt_pad_buttons[hooks_slot_host(k)];   /* (slot k's own pad: on the 2P side not host pad k) */
         if (k == 2 && twox && ((b & ~prev[k]) & 0x8u) && !twox_took[0] && twox_in_fight() && twox_pad_may(0)) {
@@ -237,6 +270,7 @@ static void apply_local_players(void) {
             int t = hooks_join_target(k);
             if (t >= 0 && RB(FIGHTER(t) + 4) == (uint32_t)hooks_join_first_state()) {   /* (only while that box has not chosen) */
                 join_to[k] = (int8_t)t;
+                join_sound = 1;
                 rt_log("select: pad %d joined (Start), box %d", k + 1, t);
             }
         }
@@ -263,6 +297,16 @@ static void apply_local_players(void) {
         int joined = -1;
         for (int k = 0; k < 3; k++) if (join_to[k] == i) joined = k;
         if (joined >= 0) { owned |= 1 << joined; give_to(i, joined); continue; }
+        if (free2) {                                /* FREE BATTLE+: the pad its box has, whatever the fighter */
+            int p = freeplus_fighter_pad(i);
+            if (p < 0) { if (take[i].slot >= 0 || take[i].freed) give_back(i, 1); continue; }
+            if (p == 3 || i == 3) {                 /* read in place (hooks_direct_pad): its number stays */
+                if (take[i].slot >= 0) give_back(i, 0);
+                if (RB(F + 0x175) != 0) { WB(F + 0x175, 0); take[i].freed = 1; }
+                pad_of[i] = (int8_t)p;
+            } else give_to(i, p);
+            continue;
+        }
         if (twox && i >= 2) {                       /* 2X's enemy pair: only by Start (above) */
             int human = twox_took[i - 2] && twox_pad_may(i - 2);
             if (i == 2) { if (human) give_to(2, 2); else if (take[2].slot >= 0 || take[2].freed) give_back(2, 1); continue; }
@@ -374,7 +418,7 @@ int hooks_input_records(Cpu *c, uint32_t a0, int after) {
           if (RB(GAME_HALT) & 4) { pad4_pause = 1; rt_log("2x: pad 4 paused"); }
           else pad4_pause = 0;
       } else if (pad4_pause == 1 && !(RB(GAME_HALT) & 4)) pad4_pause = 0;   /* the pause is over */
-      if (!pad4_pause && ((b4 & ~prev4) & 0x8u) && !RB(GAME_HALT) && hooks_pad4_fighter(FIGHTER(3))) pad4_pause = 2;
+      if (!pad4_pause && ((b4 & ~prev4) & 0x8u) && !RB(GAME_HALT) && pad4_plays()) pad4_pause = 2;
       prev4 = b4; }
     pause_cfg_frame(net);
     int menu = !net && menu_on();

@@ -690,7 +690,8 @@ static int colour_clash(gaddr x, gaddr y) {
 
 /* (a, b, d): the three fighters' colours picked again (a / b, b / d, a / d) while two of the same
    character share a colour, at most 15 more times. */
-SFA_FUNC(088A1BA4, colours_differ) {
+/* wrapped: FREE BATTLE+'s fourth fighter's colours too (src/extensions/freeplus.c) */
+SFA_FUNC_WRAPPED(088A1BA4, colours_differ, freeplus_select_colours) {
     gaddr a = ARG(0), b = ARG(1), d = ARG(2);
     for (int tries = 0; ; tries++) {
         ARG(0) = a; ARG(1) = b; f_088A1ED8(c);

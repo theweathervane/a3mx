@@ -558,6 +558,8 @@ net_dramatic_1               = "Piu' dramma con questa"
 net_dramatic_2               = "Dramatic Battle solo in rete."
 two_x_dramatic_1             = "Fai squadra contro 2 nemici"
 two_x_dramatic_2             = "in un drammatico 2 contro 2!"
+free_battle_plus_1           = "Gioca le nuove battaglie"
+free_battle_plus_2           = "contro rivali scelti da te!"
 
 # The ENTRY MODE's help lines and questions: pictures in English, drawn as text when translated (a box
 # about 29 letters wide; translations_menu.c's captions).
@@ -683,6 +685,14 @@ survival_r_dramatic          = "R.DRAM-\nMATICA"
 survival_r_dramatic_ox       = "R.DRAM-\nMATICA"
 survival_exit                = "ESCI"
 two_x_dramatic               = "2X DRAMMATICA"
+free_battle_plus             = "LOTTA LIBERA+"
+
+[free_battle_plus]
+side_select                  = "SCELTA DEL LATO"
+side                         = "LATO"
+side_choose                  = "SCEGLI IL LATO"
+side_confirm                 = "CONFERMA"
+side_change                  = "CAMBIA"
 
 # EDIT MODE's ISM PLUS descriptions (pictures in English): up to three lines of 26 letters.
 [ism_plus]

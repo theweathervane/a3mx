@@ -1581,8 +1581,9 @@ SFA_FUNC_WRAPPED(088A1548, game_bselect_speed, selectscreen_speed) { SELECT_FRAM
 SFA_FUNC(088A160C, game_bselect_stage_line)  { SELECT_FRAME(0x30, stage_line(c, ARG(0))); }
 /* (EDIT MODE shows the entries too with Enhanced saves, to edit one and save it back: saves_edit_entries_shown) */
 SFA_FUNC_WRAPPED(088A06D8, game_bselect_names_shown, saves_edit_entries_shown) { RETURN(names_shown()); }
-SFA_FUNC(088A167C, game_bselect_entry_names) { SELECT_FRAME(0x40, entry_names(c)); }
-SFA_FUNC(088A1D30, game_bselect_expected) {
+/* (wrapped below, with 0x088A1D30, 0x088A5600 and 0x088A4EB4: FREE BATTLE+'s four boxes, src/extensions/freeplus.c) */
+SFA_FUNC_WRAPPED(088A167C, game_bselect_entry_names, freeplus_select_frame) { SELECT_FRAME(0x40, entry_names(c)); }
+SFA_FUNC_WRAPPED(088A1D30, game_bselect_expected, freeplus_select_expected) {
     int32_t r;
     SELECT_FRAME(0x10, r = expected_done(c, ARG(0), ARG(1)));
     if (r >= 0) RETURN(r);
@@ -1596,7 +1597,7 @@ SFA_FUNC(088A2578, game_bselect_difficulty)  { SELECT_FRAME(0x30, box_difficulty
 SFA_FUNC_WRAPPED(088A4D30, game_bselect_style_line, anthology_bselect_style_line) { SELECT_FRAME(0x40, box_style(c, ARG(0), ARG(1) & 0xFFFF)); }
 SFA_FUNC_WRAPPED(088A6A10, game_bselect_grid, i_ism_select_bselect_grid) { SELECT_FRAME(0x30, bselect_grid(c, ARG(0), ARG(1), ARG(2))); }
 SFA_FUNC(088A2480, game_bselect_team_lines)  { SELECT_FRAME(0x40, box_team(c, ARG(0))); }
-SFA_FUNC(088A5600, game_bselect_free_turn)  { SELECT_FRAME(0x30, free_battle_turn(c, ARG(0), ARG(1), ARG(2))); }
+SFA_FUNC_WRAPPED(088A5600, game_bselect_free_turn, freeplus_select_turn)  { SELECT_FRAME(0x30, free_battle_turn(c, ARG(0), ARG(1), ARG(2))); }
 SFA_FUNC(088A1AB8, game_bselect_cursors_on)  { SELECT_FRAME(0x20, cursors_on(c, ARG(0), ARG(1), ARG(2))); }
 SFA_FUNC(088A1F38, game_bselect_x_ism)       { x_ism(ARG(0)); }
 SFA_FUNC(088A1ED8, game_bselect_next_colours) { next_colours(ARG(0), ARG(1)); }
@@ -1614,10 +1615,11 @@ SFA_FUNC(088A4874, game_bselect_make_tasks) { SELECT_FRAME(0x40, make_tasks(c));
 SFA_FUNC(088A2808, game_bselect_state_1)    { SELECT_FRAME(0x20, state_step(c, STEPS_1)); }
 SFA_FUNC(088A3414, game_bselect_state_2)    { SELECT_FRAME(0x20, state_2_step(c)); }
 SFA_FUNC(088A37F8, game_bselect_state_3)    { SELECT_FRAME(0x20, state_step(c, STEPS_3)); }
-SFA_FUNC(088A507C, game_bselect_pad_pressed) { uint32_t r; SELECT_FRAME(0x30, r = driving_pad(c, ARG(0), 1)); RETURN(r); }
-SFA_FUNC(088A5100, game_bselect_pad_held)   { uint32_t r; SELECT_FRAME(0x30, r = driving_pad(c, ARG(0), 0)); RETURN(r); }
+/* (the next two wrapped: FREE BATTLE+'s boxes read the pad that joined them, src/extensions/freeplus.c) */
+SFA_FUNC_WRAPPED(088A507C, game_bselect_pad_pressed, freeplus_select_pressed) { uint32_t r; SELECT_FRAME(0x30, r = driving_pad(c, ARG(0), 1)); RETURN(r); }
+SFA_FUNC_WRAPPED(088A5100, game_bselect_pad_held, freeplus_select_held)   { uint32_t r; SELECT_FRAME(0x30, r = driving_pad(c, ARG(0), 0)); RETURN(r); }
 SFA_FUNC(088A4E90, game_bselect_sound_choose) { SELECT_FRAME(0x20, sound_choose(c)); }
-SFA_FUNC(088A4EB4, game_bselect_box_right)  { RETURN(box_on_right(ARG(0))); }
+SFA_FUNC_WRAPPED(088A4EB4, game_bselect_box_right, freeplus_select_box_right)  { RETURN(box_on_right(ARG(0))); }
 /* (anthology_select.c: TYPE, MODE with the S-ISMs, MANUAL / AUTO in Survival and Training) */
 SFA_FUNC_WRAPPED(088A2870, game_bselect_char_enter, anthology_bselect_character) { SELECT_FRAME(0x20, character_enter(c, ARG(0), ARG(1), ARG(2))); }
 SFA_FUNC(088A29B4, game_bselect_char_move)  { SELECT_FRAME(0x20, character_move(c, ARG(0), ARG(1), ARG(2))); }

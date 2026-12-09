@@ -73,6 +73,7 @@ static int frame_wait(Cpu *c) {
             requested = 0; quitkey_nosave = 1;
             rt_log("F2: back to the MODE MENU (no save)%s", net ? ", leaving NETWORK" : "");
             if (net) leave_network(c);
+            { void freeplus_quit(void); freeplus_quit(); }   /* freeplus.c: its menu's page out before the reset frees the pages */
             call(c, f_08814320, 0);
             c->r[5] = 0x092E1228u; call(c, f_088325DC, GAME);   /* restarts task 0: does not come back */
             return 1;

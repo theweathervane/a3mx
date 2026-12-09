@@ -67,7 +67,8 @@ static void end_of_frame(Cpu *c) {
 /* wrapped: on the boot screen's message steps the project's version is drawn (src/extensions/bootmsg.c) */
 SFA_FUNC_WRAPPED(08837690, game_objects_1, bootmsg_objects) { FRAME(0x20, run_list(c, &LIST_1)); }
 SFA_FUNC(088379B8, game_objects_2)    { FRAME(0x20, run_list(c, &LIST_2)); }
-SFA_FUNC(08887AFC, game_objects_3)    { FRAME(0x20, run_list(c, &LIST_3)); }
+/* wrapped: FREE BATTLE MODE+ shows its own tile on FREE BATTLE MODE's pieces (src/extensions/freeplus.c) */
+SFA_FUNC_WRAPPED(08887AFC, game_objects_3, freeplus_objects_3) { FRAME(0x20, run_list(c, &LIST_3)); }
 SFA_FUNC(0883771C, game_objects_4)    { FRAME(0x20, run_list(c, &LIST_4)); }
 SFA_FUNC(08854C10, game_objects_5)    { FRAME(0x20, run_list(c, &LIST_5)); }
 SFA_FUNC(08886E18, game_objects_6)    { FRAME(0x20, run_list(c, &LIST_6)); }

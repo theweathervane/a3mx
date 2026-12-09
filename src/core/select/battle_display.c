@@ -562,9 +562,10 @@ SFA_FUNC(088A76CC, game_bdisp_portrait_start) { SELECT_FRAME(0x20, portrait_star
 SFA_FUNC(088A781C, game_bdisp_portrait_run)   { SELECT_FRAME(0x20, portrait_run(c, ARG(0), ARG(1))); }
 SFA_FUNC(088A7918, game_bdisp_member_start)   { SELECT_FRAME(0x30, member_start(c, ARG(0), ARG(1))); }
 SFA_FUNC(088A7A4C, game_bdisp_member_run)     { SELECT_FRAME(0x40, member_run(c, ARG(0), ARG(1))); }
-SFA_FUNC(088A8070, game_bdisp_dportrait_start) { SELECT_FRAME(0x20, dportrait_start(c, ARG(0), ARG(1))); }
+/* (the next two wrapped: FREE BATTLE+'s fourth box, src/extensions/freeplus.c) */
+SFA_FUNC_WRAPPED(088A8070, game_bdisp_dportrait_start, freeplus_box_start) { SELECT_FRAME(0x20, dportrait_start(c, ARG(0), ARG(1))); }
 SFA_FUNC(088A8174, game_bdisp_dportrait_run)   { SELECT_FRAME(0x20, dportrait_run(c, ARG(0), ARG(1))); }
-SFA_FUNC(088A8254, game_bdisp_dmarker_start)   { SELECT_FRAME(0x20, dmarker_start(c, ARG(0), ARG(1))); }
+SFA_FUNC_WRAPPED(088A8254, game_bdisp_dmarker_start, freeplus_box_start)   { SELECT_FRAME(0x20, dmarker_start(c, ARG(0), ARG(1))); }
 SFA_FUNC(088A8388, game_bdisp_dmarker_run)     { SELECT_FRAME(0x20, dmarker_run(c, ARG(0), ARG(1))); }
 SFA_FUNC(088A8648, game_bdisp_8648)            { SELECT_FRAME(0x20, f_088231C8(c)); }
 SFA_FUNC(088A8698, game_bdisp_panel_by_state)  { SELECT_FRAME(0x20, by_table(c, ARG(0), P_STATE, 0x08A2BD94u)); }

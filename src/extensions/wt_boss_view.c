@@ -338,7 +338,9 @@ static uint32_t labels_copy(uint32_t list, uint32_t pic, int all) {
 }
 int anthology_draw_picture(Cpu *c, uint32_t ds, int after);   /* anthology.c */
 /* 0x0880E150 (a0 draw state, a1 sprite, a2 picture, a3 its list): ours, then Anthology's */
+int freeplus_picture(Cpu *c, uint32_t ds, int after);    /* freeplus.c: its select screen's labels */
 int ism_presentation_draw_picture(Cpu *c, uint32_t ds, int after) {
+    if (FEATURE(EXTRA_MODES) && freeplus_picture(c, ds, after)) return 1;   /* (a box SIDE SELECT shows itself) */
     uint32_t list = c->r[7], pic = c->r[6];
     if (!after && list && list == RW(MENU_SPRITES + 4u * LABELS_SET) && pic == list + 12u * LABELS_PIC && (boss_screen() || sism_screen())) {
         uint32_t copy = boss_screen() ? labels_without_x(list, pic) : labels_copy(list, pic, 1);

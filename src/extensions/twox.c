@@ -27,6 +27,10 @@
  *   - a side is down only when both of its fighters are (the first knock-out's slow finish is held back
  *     while its partner stands), and the round's win poses and end wait for the whole pair.
  *
+ * The fight is a template for two against two (Dan, 8 Dec): FREE BATTLE+ (freeplus.c) runs it too, on FREE
+ * BATTLE's DRAMATIC kind for one match, with its own pads and the fourth fighter its fourth box chose
+ * (twox_fourth_is). What belongs to 2X alone, R.DRAMATIC's ladder and DRAMATIC's ending, goes by ladder().
+ *
  * Every hook here returns at once unless a 2X fight is on (twox_on), so the game's own modes run their
  * PSP paths untouched. The hooks are SFA_FUNC_WRAPPED on the game's functions (the files are named at each).
  * Its voices are its own (a seventh effects bank, twox_effect_bank) and the VS screen shows its portrait
@@ -92,12 +96,19 @@ static int wanted;                          /* this round's line-up is DRAMATIC'
 static void fighter_3_out(void);
 
 static int clear_noted;
-void twox_begin(void) { fighter_3_out(); clear_noted = 0; on = 1; joined = 0; wanted = 0; rt_log("2x: 2X DRAMATIC BATTLE starts (DRAMATIC BATTLE with a fourth fighter)"); }
+static int own_ism, own_colour;
+void twox_begin(void) { fighter_3_out(); clear_noted = 0; own_ism = -100; own_colour = -1; on = 1; joined = 0; wanted = 0; rt_log("2x: 2X DRAMATIC BATTLE starts (DRAMATIC BATTLE with a fourth fighter)"); }
 /* the MODE MENU again (exmodemenu.c), also after F2 in the middle of a fight: fighter 3 must not stay in
    with fighter 2's pointers into a character heap the next mode loads again (Dan, 4 Dec: the next 2X
    crashed, Ken and Ryu against Ryu) */
 void twox_end(void)   { fighter_3_out(); if (on) rt_log("2x: back on the MODE MENU"); on = 0; joined = 0; wanted = 0; }
-int twox_on(void)     { return on && FEATURE(EXTRA_MODES) && (int8_t)RB(GAME + G_MODE) == MODE_DRAMATIC; }
+/* The two-against-two fight below is a template: 2X DRAMATIC BATTLE runs it over R.DRAMATIC's ladder, and
+   FREE BATTLE+ (freeplus.c) for one match with its own four pads and the fourth character its fourth box
+   chose (Dan, 8 Dec: the same tables and logic, the HEALTH BARS setting too; only the pads and the single
+   match differ). twox_on: the fight's rules are on, for either; ladder: 2X's own ladder and ending. */
+int freeplus_on(void), freeplus_two_on_two(void);
+static int ladder(void) { return on && FEATURE(EXTRA_MODES) && (int8_t)RB(GAME + G_MODE) == MODE_DRAMATIC; }
+int twox_on(void)     { return ladder() || freeplus_two_on_two(); }
 static int in_fight(void) { return twox_on() && joined; }
 int twox_in_fight(void) { return in_fight(); }
 /* EX. MODES > HEALTH BARS (Dan, 6 Dec, named 7 Dec; settings.c, NORMAL by default; SEPARATED BARS OFF / ON
@@ -265,6 +276,13 @@ void f_08821368(Cpu *c);                    /* game_random, task/fight.c */
 void f_0882FC2C(Cpu *c);                    /* game_round_pick (game, battle, fighter, character): the stage */
 
 static int pair_second = -1;                /* the stage's second enemy, for fighter 3 */
+static int own_ism = -100, own_colour = -1;   /* its own ISM and colour (FREE BATTLE+'s fourth box), or fighter 2's */
+
+/* FREE BATTLE+ (freeplus.c): the fourth fighter is the one its box chose */
+void twox_fourth_is(int character, int ism, int colour) {
+    pair_second = character; own_ism = ism; own_colour = colour;
+    rt_log("2x: the fourth fighter is character %d, ISM %d, colour %d", character, ism, colour);
+}
 static int fourth_colours = -1;             /* the character << 8 | colour its palette line has, -1 none */
 
 static int shadow_form(int ch) { return ch == 4 ? 0x12 : ch == 6 ? 0x14 : ch; }
@@ -304,13 +322,13 @@ static void stage_pair(Cpu *c, uint32_t g, uint32_t b) {
 /* battle_setup (0x0882E380, task/fight_screens.c), after (from hooks_battle_setup): the first fight; DRAMATIC
    picked its one enemy, the ladder's pair instead. */
 void twox_battle_setup(Cpu *c, uint32_t g, uint32_t b) {
-    if (twox_on()) stage_pair(c, g, b);
+    if (ladder()) stage_pair(c, g, b);
 }
 
 /* next_cpu_in_list (0x088300B0, task/fight_round.c), at its end: the fights after the first. DRAMATIC took
    the first enemy of its list that the player has not beaten; the ladder's pair instead. */
 void twox_next_stage(Cpu *c, uint32_t g, uint32_t b) {
-    if (twox_on()) stage_pair(c, g, b);
+    if (ladder()) stage_pair(c, g, b);
 }
 
 /* ---------------------------------------------------------------- the fourth character's own heap */
@@ -796,7 +814,7 @@ static void clear_note(void) {
 
 /* game_text (0x0880A6CC), before (from translations_text): 1 when it has put the 2X name in */
 int twox_clear_text(Cpu *c, uint32_t s) {
-    if (s != CLEAR_NAME || c->r[31] != CLEAR_NAME_AT || !twox_on()) return 0;
+    if (s != CLEAR_NAME || c->r[31] != CLEAR_NAME_AT || !ladder()) return 0;
     const char *t = translations_id("records.two_x_dramatic_battle");
     if (!t) t = "2X DRAMATIC BATTLE";
     if (!clear_name) clear_name = rt_alloc_ext(64, 4, "2x all clear name");
@@ -833,6 +851,8 @@ static void fighter_3_in(void) {
            for that character as it does every fighter */
         for (int t = 0; t < 3; t++) WW(SPRITE_LISTS[t] + 12, fourth_lists[t]);
         WB(f3 + F_CHARACTER, pair_second);
+        if (own_ism != -100) WB(f3 + F_ISM, (uint32_t)own_ism);
+        if (own_colour >= 0) WB(f3 + F_COLOUR, (uint32_t)own_colour);
         WH(f3 + F_DRAW_LIST, 3);                            /* its own sprite lists: the VS screen sets this for the */
         WW(f3 + F_COMPANION, 0); WW(f3 + F_COMPANION_2, 0); /* line-up's three; and not fighter 2's companions */
         WW(f3 + F_ROUTINES, RECORDS + 3 * RECORD_SIZE);
@@ -859,7 +879,7 @@ static void fighter_3_in(void) {
 /* game_fight_screen_1 (0x08823A34, task/fight.c), before: the select, VS and continue screens: fighter 3 out */
 int twox_fight_screen_1(Cpu *c, uint32_t g, int after) {
     (void)c; (void)g;
-    if (!after && on) { fighter_3_out(); wanted = 0; }
+    if (!after && (on || freeplus_on())) { fighter_3_out(); wanted = 0; }
     return 0;
 }
 
@@ -992,7 +1012,7 @@ static void fourth_palettes(Cpu *c, uint32_t f) {
    0's palettes and back (Dan, 4 Dec: Ryu and Ken in Cammy's colours). Fighter 3 shares fighter 2's slot. */
 int twox_palette_slot(Cpu *c, uint32_t f, int after) {
     if (!after || !in_fight() || (int8_t)RB(f + F_ID) != 3) return 0;
-    if (RB(f + F_CHARACTER) == RB(FIGHTER(2) + F_CHARACTER)) { WB(f + F_PALETTE, RB(FIGHTER(2) + F_PALETTE)); return 0; }
+    if (RB(f + F_CHARACTER) == RB(FIGHTER(2) + F_CHARACTER) && RB(f + F_COLOUR) == RB(FIGHTER(2) + F_COLOUR)) { WB(f + F_PALETTE, RB(FIGHTER(2) + F_PALETTE)); return 0; }
     WB(f + F_PALETTE, FOURTH_PALETTE);
     int colours = RB(f + F_CHARACTER) << 8 | RB(f + F_COLOUR);
     if (colours != fourth_colours) { fourth_colours = colours; fourth_palettes(c, f); }
@@ -1154,7 +1174,7 @@ static void vs_fourth(Cpu *c) {
         int ch = pair_second;
         uint32_t pc = ch == 0x25 ? 0x15 : (uint32_t)ch;            /* as select_fighter_picture */
         WB(f3 + 337, 3); WB(f3 + F_CHARACTER, (uint32_t)ch); WB(f3 + 373, 1);
-        WB(f3 + 376, RB(f2 + 376)); WB(f3 + 386, RB(f2 + 386));
+        WB(f3 + 376, own_colour >= 0 ? (uint32_t)own_colour : RB(f2 + 376)); WB(f3 + 386, own_ism != -100 ? (uint32_t)own_ism : RB(f2 + 386));
         uint32_t ism = (uint32_t)(int32_t)(int8_t)RB(f3 + 386);
         memcpy(HOST(b), HOST(a), 0xC0);
         WW(b + 92, f3);

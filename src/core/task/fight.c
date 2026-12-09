@@ -1365,7 +1365,8 @@ SFA_FUNC(088E3FF0, game_network_step)     { FRAME(0x20, network_step(c, ARG(0)))
 SFA_FUNC(088859C8, game_stage_effect)     { FRAME(0x20, stage_effect(c)); }
 SFA_FUNC(08820C94, game_fighters_step)    { FRAME(0x20, fighters_step(c)); }
 SFA_FUNC(088347DC, game_cpu_step)         { FRAME(0x20, cpu_step(c)); }
-SFA_FUNC(08820DE8, game_fighters_pads)    { fighters_pads(ARG(0), ARG(1), ARG(2), ARG(3)); }
+/* (wrapped: FREE BATTLE+'s select screen, where each box shows the pad it has: src/extensions/freeplus.c) */
+SFA_FUNC_WRAPPED(08820DE8, game_fighters_pads, freeplus_fighters_pads) { fighters_pads(ARG(0), ARG(1), ARG(2), ARG(3)); }
 SFA_FUNC(088D7FF4, game_network_input)    { FRAME(0x20, network_input(c, ARG(0), ARG(1))); }
 SFA_FUNC(08828C40, game_fight_setup)      { FRAME(0x40, fight_setup(c, ARG(0), ARG(1))); }
 SFA_FUNC(088238B4, game_fight_screen)     { FRAME(0x20, fight_screen(c, ARG(0), ARG(1))); }

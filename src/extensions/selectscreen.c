@@ -181,8 +181,8 @@ void padicons_draw(Cpu *c);                 /* padicons.c: the MODE MENU's pad i
 void pause_frame(void);                     /* exsetting.c: the pause BUTTON CONFIG closing */
 /* the two text passes carry three features' drawing: each only while its feature is on (ext_features.h) */
 static void after_text(Cpu *c) {
-    if (FEATURE(MULTIPLAYER)) draw_words(c);
-    if (FEATURE(EXTRA_MODES)) { void exmodemenu_draw(Cpu *c); void twox_vs_frame(Cpu *c); twox_vs_frame(c); exmodemenu_draw(c); }   /* the MODE MENU's pages: arrows, EX. MODE MENU */
+    if (FEATURE(MULTIPLAYER)) { void hooks_join_sound(Cpu *c); hooks_join_sound(c); draw_words(c); }
+    if (FEATURE(EXTRA_MODES)) { void exmodemenu_draw(Cpu *c); void twox_vs_frame(Cpu *c); twox_vs_frame(c); exmodemenu_draw(c); void freeplus_draw(Cpu *c); freeplus_draw(c); }   /* the MODE MENU's pages: arrows, EX. MODE MENU */
     if (FEATURE(SAVES) && !FEATURE(TRANSLATIONS)) { void translations_memory_stick_hide(void); translations_memory_stick_hide(); }   /* (no memory stick text: translations_menu.c) */
     if (FEATURE(TRANSLATIONS)) { void translations_mode_menu_draw(Cpu *c); translations_mode_menu_draw(c); void translations_captions_draw(Cpu *c); translations_captions_draw(c); void translations_tabs_draw(Cpu *c); translations_tabs_draw(c); }   /* the MODE MENU's descriptions and the ENTRY screen's words as text */
     if (FEATURE(MODE_MENU_ICONS) || FEATURE(MENUS)) padicons_draw(c);

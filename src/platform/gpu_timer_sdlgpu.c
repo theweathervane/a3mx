@@ -52,6 +52,7 @@ static Slot slots[NFRAME];
 static uint64_t frame;          /* this ring's own frame count */
 static SDL_GPUCommandBuffer *open_cb;   /* the command buffer with a begin and no end yet */
 static int open_pair;
+static int waiting;             /* the next slot's frame is still with the GPU: frames go untimed until it is done */
 static double ns_per_tick;
 
 /* Vulkan */
@@ -162,7 +163,7 @@ void gpu_timer_init(SDL_GPUDevice *device, const char *driver) {
 /* ge_sdlgpu.c, when it acquires a command buffer (nothing recorded in it yet) */
 void gpu_timer_begin(SDL_GPUCommandBuffer *cmd) {
     open_cb = NULL;
-    if (!api || !cmd) return;
+    if (!api || !cmd || waiting) return;
     Slot *s = &slots[frame % NFRAME];
     if (s->pairs >= NPAIR) return;
     void *n = native_cb(cmd);
@@ -228,11 +229,19 @@ static uint64_t covered(uint64_t t[][2], int n) {
 /* ge_sdlgpu.c, at the frame's end (its command buffers submitted): the next slot's frame, NFRAME - 1 ago, is read */
 void gpu_timer_frame(void) {
     open_cb = NULL;
-    frame++;
-    if (!api) return;
-    int k = (int)(frame % NFRAME);
+    if (!api) { frame++; return; }
+    int k = (int)((frame + 1) % NFRAME);
     Slot *s = &slots[k];
     int n = s->pairs;
+    /* The slot's frame, NFRAME - 1 ago, not done yet: its queries are left alone and the frames from here go
+       untimed until it is. Frames can be sent far faster than the GPU draws them: a load off screen runs
+       its frames at full speed (rt_hold_display), some 200 in a few milliseconds on the way back to the MODE
+       MENU from a VS screen (F2). Until 0.333.0 the slot was taken over regardless, its queries written again
+       while the earlier frame's were still to run, and Direct3D 12 and Vulkan both lost the device
+       ("Failed to map buffer pool", 0x887A0006: Dan, 9 Dec). */
+    waiting = n > 0 && s->fence && !SDL_QueryGPUFence(dev, s->fence);
+    if (waiting) return;
+    frame++;
     if (n > 0 && s->fence && SDL_QueryGPUFence(dev, s->fence)) {
         uint64_t t[NPAIR][2];
         int ok = 0;

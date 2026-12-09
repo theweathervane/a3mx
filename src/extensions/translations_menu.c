@@ -293,7 +293,7 @@ void translations_mode_menu_draw(Cpu *c) {
     /* on the EX. MODE MENU (exmodemenu.c), its tile's description instead (the game's picture is out of
        sight there already), in the same box */
     const char *exmodemenu_description(void), *ex = exmodemenu_description(), *name = ex ? ex : desc_name[n];
-    if (ex) n = N_DESC;                     /* (a key of its own for `shown`) */
+    if (ex) { int exmodemenu_description_key(void); n = N_DESC + exmodemenu_description_key(); }   /* (a key of its own for `shown`, by tile) */
     if (!name) { away(o + 22, 0); box_taller(0); return; }
     if (n != shown || gen != shown_generation) {
         shown_generation = gen;

@@ -421,6 +421,7 @@ static uint32_t pause_4p(uint32_t t) {
 /* game_text(string, font, x, y, colour), 0x0880A6CC (text/queue.c): the string is a0 */
 int translations_text(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
+    { int freeplus_title_text(Cpu *c, uint32_t s); if (freeplus_title_text(c, a0)) return 0; }   /* freeplus.c: FREE BATTLE MODE+ */
     { int twox_clear_text(Cpu *c, uint32_t s); if (twox_clear_text(c, a0)) return 0; }   /* twox.c: 2X DRAMATIC BATTLE's ALL CLEAR */
     { int ism_presentation_wt_results_text(Cpu *c, uint32_t s); if (ism_presentation_wt_results_text(c, a0)) return 0; }   /* wt_boss_view.c: BOSS EXP, BOSS LEVEL */
     text_log("game_text", a0, c->r[31], (int)c->r[5], (int16_t)c->r[6]);

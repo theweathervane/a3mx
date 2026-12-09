@@ -50,8 +50,8 @@ that pad (PLAYER) or the computer (COM). Before 0.86.0 they were called JOIN-IN,
 |---|---|---|
 | 1P PRIORITY | COM / PLAYER | Pad 1 (and the keyboard) takes over a computer fighter when it **didn't** start the mode (player 2 started it) |
 | 2P PRIORITY | COM / PLAYER | Pad 2 takes over a computer fighter when it didn't start or join |
-| 3P PRIORITY | COM / PLAYER | Pad 3 takes over a computer fighter when it didn't join. In 2X DRAMATIC BATTLE only by pressing Start in a fight: it then plays the first enemy |
-| 4P PRIORITY | COM / PLAYER | 2X DRAMATIC BATTLE only: pad 4 presses Start in a fight to play the second enemy (the fourth fighter), with P4 CONFIG's buttons. Its Start pauses (titled 4P PAUSE) and pad 4 has the pause menu; its BUTTON CONFIG there is P4 CONFIG |
+| 3P PRIORITY | COM / PLAYER | Pad 3 takes over a computer fighter when it didn't join. In 2X DRAMATIC BATTLE only by pressing Start in a fight: it then plays the first enemy. In FREE BATTLE+ every pad that didn't join takes its own box's fighter the same way, by pressing Start in the fight |
+| 4P PRIORITY | COM / PLAYER | 2X DRAMATIC BATTLE and FREE BATTLE+ only. 2X DRAMATIC BATTLE: pad 4 presses Start in a fight to play the second enemy (the fourth fighter), with P4 CONFIG's buttons. Its Start pauses (titled 4P PAUSE) and pad 4 has the pause menu; its BUTTON CONFIG there is P4 CONFIG. FREE BATTLE+: pad 4 joins on the select screen like the others, or takes its box's fighter with Start in the fight |
 | VIRTUAL PSPS | ON / OFF | The network modes: ON, NETWORK finds pads 2 and 3 (or the computer) as other PSPs on its wireless link, all on this PC; OFF leaves the network stubbed, as if no other PSP were found. Called COUCH CO-OP before 0.127.0 (`a3mx.cfg`: `virtual_psps`; the old `couch_coop` line is no longer read) |
 
 A pad set to PLAYER that isn't plugged in changes nothing: the computer keeps the fighter. DEFAULT puts
@@ -93,8 +93,8 @@ OFF always goes back to what you really earned. All ON by default.
 other versions, Free Battle's DRAMATIC and R.DRAMATIC, and World Tour's matches laid out the same way) 1P
 and 2P are the first fighter on each side and 3P is the pair's second: 1P against a computer pair, 2P is
 the pair's first fighter and 3P its partner; in Dramatic Battle 2P is the boss and 3P the partner. Every
-other mode (VARIABLE, Survival, the team modes) keeps the game's fighter slots: 1P, 2P, 3P in order. 4P is 2X DRAMATIC BATTLE's fourth fighter
-(the enemy pair's second); the game's own modes have none, so there it does nothing. They act while a round is on, in every mode but the network battles, and never in
+other mode (VARIABLE, Survival, the team modes) keeps the game's fighter slots: 1P, 2P, 3P in order. 4P is 2X DRAMATIC BATTLE's and FREE BATTLE+'s fourth fighter
+(the enemy pair's second; in FREE BATTLE+ the rows go by the fighters, 1P and 2P the starter's pair and 3P and 4P the other, whichever pads play them); the game's own modes have none, so there it does nothing. They act while a round is on, in every mode but the network battles, and never in
 the attract mode's demos.
 
 | Row | Values (default first) | What it does |
@@ -155,6 +155,7 @@ roadmap checks them.
 | **Dramatic Battle** | You and a computer partner against a boss | **Yes**, player 2, on the select screen (an empty box says JOIN). Its box says WAIT until the starter has chosen, then player 2 picks the partner on pad 2 and plays it; the cursors take turns as on the PSP | Partner to the first free pad, boss to the second |
 | **R.Dramatic Battle** | One player against two computer opponents at once | **No**. Another pad's Start pauses the fight instead (the game would otherwise have made it the opponent) | The two opponents go to the free pads, in order |
 | **2X Dramatic Battle** (EX. MODE MENU, EX. SETTING > EX. MODES > EXTRA MODES) | New: you and a partner against an enemy pair on R.DRAMATIC's ladder; the computer plays the pair | **Yes**, player 2, on the select screen, as in Dramatic Battle. In a fight, pad 3 (3P PRIORITY PLAYER) and pad 4 (4P PRIORITY PLAYER) press Start to take the first and second enemy | Only by Start in a fight, as in the previous column |
+| **Free Battle+:** 2X Dramatic Battle (EX. MODE MENU, EX. SETTING > EX. MODES > EXTRA MODES) | New: one match of two against two for up to four pads, on 2X DRAMATIC BATTLE's rules and HEALTH BARS setting. The select screen has four boxes: two under SIDE 1P and two under SIDE 2P (4P's square is yellow) | **Yes**, every pad, on SIDE SELECT, the see-through panel the select screen opens with: a square whose pad is plugged in says JOIN. Start joins; a square in the middle says GO!; left and right move it to SIDE 1P or SIDE 2P (two a side at most), Cross locks it (OK), Circle unlocks it. When every pad that joined has locked, everyone chooses their characters at once. A box nobody joined is the computer's: its character is chosen by the person on its side, or by the starter if there is none. A pad that missed SIDE SELECT can still join with Start while its box says JOIN | A pad that didn't join takes its box's fighter by pressing Start in the fight |
 | **Variable Battle** | A tag team (you and a computer partner) against computer opponents | **Yes**, player 2, on the select screen, as in Dramatic Battle (JOIN, then WAIT, then picks the partner on pad 2) | Partner to the first free pad, next opponent to the second |
 | **VS 100 Kumite** | One player against 100 computer opponents | Not offered by the project (not checked) | The opponent goes to the first free pad |
 | **Final Battle** | One player against the final boss | Not offered by the project (not checked) | The opponent goes to the first free pad |

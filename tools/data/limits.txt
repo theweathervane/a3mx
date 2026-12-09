@@ -69,8 +69,20 @@
 # second. By id: their English is drawn elsewhere too. Longer is cut short with a full stop.
 [tile_square] width 7 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./- "
 ids mode_menu_tiles.survival_
-[tile_row] width 14 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./- "
+[tile_row] width 14 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./-+ "
 ids mode_menu_tiles.
+
+# FREE BATTLE+'s SIDE SELECT (freeplus.c): the title in the menu titles' font, 16 letters across its texture;
+# a side's name before " 1P", 5 letters
+[side_select_title] width 16 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 "
+"SIDE SELECT"
+[side_name] width 5 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ "
+"SIDE"
+[side_help_words] width 15 letters "*"
+"CONFIRM"
+"CHANGE"
+[side_choose] width 20 letters "*"
+"CHOOSE A SIDE"
 
 # the ENTRY screen's tabs (translations_tabs.c): about 7 letters fit between their neighbours
 [entry_tabs] width 7 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ. "

@@ -84,6 +84,7 @@ static int variable_slot(void) {               /* the slot every fighter reads i
 void inner_f_08864DFC(Cpu *c);   /* the pad read itself (decompiled, src/core/object) */
 int twox_on(void);
 int hooks_pad4_fighter(uint32_t f);            /* hooks.c: 2X's fighter 3, played by pad 4 */
+int hooks_direct_pad(uint32_t f);              /* hooks.c: FREE BATTLE+'s fighters read in place, their pad (-1: not one) */
 uint32_t hooks_pad4_held(void), hooks_pad4_new(void);
 #define TWOX_FOURTH 0x092E4C68u                /* fighter object 3: 2X's fourth fighter (player number 3) */
 int hooks_slot_pad(int k);                     /* hooks.c: the pad feeding slot k (3: 2X's fourth fighter) */
@@ -134,11 +135,17 @@ int playercfg_read_pad(Cpu *c, uint32_t f, int after) {
        0x08B0267E) and no config: it is read as player 2, from slot 1 (any number but 0 reads slot 1). Played
        by pad 4 (hooks.c), pad 4's word goes in slot 1's place and P4 CONFIG in player 3's config place, its
        L2 / R2 in START's as for the others */
-    uint8_t keep_p3cfg[CFG_SZ]; int fourth = twox_on() && f == TWOX_FOURTH && RB(f + 2) == 3;
+    /* FREE BATTLE+ (hooks_direct_pad): any fighter under pad 4, and fighter 3 under any pad, are read the
+       same way, the pad's own word and config in those places */
+    int direct = hooks_direct_pad(f);
+    uint8_t keep_p3cfg[CFG_SZ], keep_number = (uint8_t)RB(f + 2); int fourth = (twox_on() && f == TWOX_FOURTH && RB(f + 2) == 3) || direct >= 0;
     if (fourth) {
         WB(f + 2, 2);
         memcpy(keep_p3cfg, pcfg_block(2), CFG_SZ);
-        if (hooks_pad4_fighter(f)) {
+        if (direct >= 0 && direct < 3) {
+            if (direct != 2) memcpy(pcfg_block(2), pcfg_block(direct), CFG_SZ);
+            WW(SLOTS + 0x2Cu + 4, RW(SLOTS + 0x2Cu * (uint32_t)direct + 4));
+        } else if (direct == 3 || hooks_pad4_fighter(f)) {
             uint32_t w = hooks_pad4_held();
             int q = pad_of_slot[3];               /* (pad 4, unless the starter moved it) */
             uint8_t cfg4[CFG_SZ]; memcpy(cfg4, q < 3 && (moved & (1 << q)) ? keep_place[q] : pcfg_block(q), CFG_SZ);
@@ -148,7 +155,7 @@ int playercfg_read_pad(Cpu *c, uint32_t f, int after) {
         }
     }
     inner_f_08864DFC(c);
-    if (fourth) { WB(f + 2, 3); memcpy(pcfg_block(2), keep_p3cfg, CFG_SZ); }
+    if (fourth) { WB(f + 2, keep_number); memcpy(pcfg_block(2), keep_p3cfg, CFG_SZ); }
     for (int p = 0; p < 3; p++) {
         WW(SLOTS + 0x2Cu * (uint32_t)p + 4, keep_slot[p]);
         WH(CONFIGS + CFG_SZ * (uint32_t)p + START_CFG, keep_cfg[p]); WH(ALT_CONFIG + 0xD0u * (uint32_t)p + START_CFG, keep_alt[p]);
@@ -172,6 +179,8 @@ int playercfg_new_presses(Cpu *c, uint32_t f, int after) {
     int taken = hooks_taken_slot(f);
     if (taken < 0 && variable_slot() >= 0) taken = hooks_pad_of(f);   /* (Variable modes: its own pad, not the starter's) */
     int pad4 = hooks_pad4_fighter(f);             /* (2X's fighter 3 played by pad 4: pad 4's, hooks.c) */
+    int direct = hooks_direct_pad(f);             /* (FREE BATTLE+: its pad's, whichever) */
+    if (direct == 3) pad4 = 1; else if (direct >= 0) { taken = direct; pad4 = 0; }
     if (taken >= 0 || pad4) {                     /* it reads the new presses of the pad it was given */
         uint32_t b = (pad4 ? hooks_pad4_new() : RW(SLOTS + 0x2Cu * (uint32_t)taken + 0xC)) & 0xFFFF, r = 0;
         static const uint16_t bit[8] = { 0x10, 0x20, 0x40, 0x80, 0x100, 0x200, 0x4000, 0x8000 };

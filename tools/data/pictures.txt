@@ -48,6 +48,8 @@ net_dramatic_1  = "Heighten the drama with this"
 net_dramatic_2  = "network-only Dramatic Battle."
 two_x_dramatic_1 = "Team up to take on 2 enemies in"
 two_x_dramatic_2 = "this dramatic 2-on-2 battle !"
+free_battle_plus_1 = "Play the new battle modes"
+free_battle_plus_2 = "against rivals you choose !"
 
 # The ENTRY MODE's help lines and questions: pictures of the menus' sprite set (18), pictures 9 - 15 and
 # 21 - 23, shown by kind-0x85 objects (translations_menu.c's captions). A translation's lines are drawn
@@ -110,7 +112,18 @@ survival_variable   = "VARIABLE"
 survival_r_dramatic = "R.DRAMATIC"
 survival_r_dramatic_ox = "R.DRAMATIC"
 two_x_dramatic  = "2X DRAMATIC BATTLE"
+free_battle_plus = "FREE BATTLE+"
 survival_exit       = "EXIT"
+
+# FREE BATTLE+'s select screen (src/extensions/freeplus.c): SIDE SELECT's title, a side's name (with 1P or
+# 2P after it, and over each side's boxes in place of PLAYER and ENEMY), and its help (CONFIRM after the Cross button's picture, CHANGE after
+# the Circle button's). The boxes' words (JOIN, GO!, OK, ALL) are the same in every language.
+[free_battle_plus]
+side_select     = "SIDE SELECT"
+side            = "SIDE"
+side_choose     = "CHOOSE A SIDE"
+side_confirm    = "CONFIRM"
+side_change     = "CHANGE"
 
 # WORLD TOUR's LOAD DATA (the START MENU's LOAD GAME): its help line, sprite set 33, picture 87.
 [world_tour_load]
