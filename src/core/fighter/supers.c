@@ -352,33 +352,24 @@ SFA_FUNC(089B0F2C, super_9_or_b) {
    number and sets strength 2 (+194 / +552) when +430 is set */
 static void super_430(Cpu *c, int s1one, gaddr tab, uint32_t num, int d3e0, const uint32_t b[3]) {
     gaddr o = ARG(0);
-    uint32_t s0 = c->r[16], s1 = c->r[17], ra = c->r[31];
-    c->r[29] -= 0x20;
-    gaddr sp = c->r[29];
-    *W(sp + 16) = s0; *W(sp + 20) = s1; *W(sp + 24) = ra;
-    if (s1one) c->r[17] = 1;
-    c->r[16] = o;
     uint32_t ret = 0;
     int32_t ch = S8(o + 386);
     if (s1one ? ch != 1 : ch == 0) {
         int32_t lim = *H(tab + (uint32_t)(S8(o + 430) * 2));
         if (!((int32_t)*H(o + 366) < lim)) {
-            ARG(0) = o; c->r[31] = b[0]; f_0886C6EC(c);
+            ARG(0) = o; run_at(c, f_0886C6EC, b[0]);
             if (RESULT != 0) {
                 *B(o + 4) = 1; *B(o + 5) = 0; *B(o + 6) = 8; *B(o + 7) = 0;
                 *B(o + 236) = (uint8_t)num;
-                ARG(0) = o; c->r[31] = b[1]; f_089238A0(c);
-                c->r[17] = 1;
+                ARG(0) = o; run_at(c, f_089238A0, b[1]);
                 *B(o + 235) = 1; *B(o + 11) = *B(o + 697);
-                ARG(0) = o; c->r[31] = b[2];
-                if (d3e0) f_0886D3E0(c); else f_0886D2EC(c);
+                ARG(0) = o; run_at(c, d3e0 ? f_0886D3E0 : f_0886D2EC, b[2]);
                 if (S8(o + 430) != 0) { *B(o + 194) = 2; *B(o + 552) = 2; }
-                ret = c->r[17];
+                ret = 1;
             }
         }
     }
     RETURN(ret);
-    c->r[16] = s0; c->r[17] = s1; c->r[31] = ra; c->r[29] += 0x20;
 }
 SFA_FUNC(08920BB4, super_4_430) {
     static const uint32_t b[3] = { 0x08920C04u, 0x08920C30u, 0x08920C48u };

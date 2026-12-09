@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.325.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.78% of the code the game runs is plain C (12,947 / 13,955, from 92.76%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- Helpers by hand, eighth batch: super_430 drops its frame and saved s0 / s1 (its answer, 1 after the start, a local rather than s1) and calls with the original's return addresses (2 routines). Each user's snapshot counts equal build-ref's except the stack below sp the dropped frame leaves. by_119_two_calls_handler_at was tried and put back: one user differed in 1 register.
+
 ## 0.324.0
 ### For players
 - No change in the game.
