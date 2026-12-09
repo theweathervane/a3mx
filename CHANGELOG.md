@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.314.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: the 106 routines that wait (a task waiting for frames, a thread waiting on the system, or a step routine entered again later) stay as the PSP code has them, by decision: they keep their PSP frame and / or the caller's return address so every wait, resume and return is the original's. They are listed by address in the new tools/data/kept_waits.txt, with the reason and a kind for each (14 task, 15 thread, 77 step), and tools/progress.py counts them on a line of their own, "kept as the PSP code has them (waits)": 106 / 13,955 (README and docs/ROADMAP.md). Plain C stays 91.92% (12,827 / 13,955).
+- No game code changes.
+
 ## 0.313.0
 ### For players
 - **The frame log has the GPU's own time on Vulkan, Direct3D 12 and Metal** too ([GitHub issue 24](https://github.com/theweathervane/a3mx/issues/24)), not only on OpenGL: `--perf-log`'s gpu_us column, gpu_ms in `logs/last_run.txt` (the launcher's bug report shows it as "GPU ... ms") and the summary every 600 frames. It is the time the graphics card spends on a frame's drawing, FILTER and the draw into the window, without the wait for vsync. Metal's is built but not yet tried on a Mac. Nothing changes in how the game looks or plays.

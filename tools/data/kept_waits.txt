@@ -1,0 +1,126 @@
+# Routines kept as the PSP code has them (tools/progress.py: "kept as the PSP code has them (waits)").
+#
+# Dan, 9 Dec 2026: these 106 routines the game runs keep their PSP stack frame and / or the caller's return
+# address (frames.h steps, c->r[29] / c->r[31]) on purpose and are not converted to plain C. Each one waits:
+# a task that waits for frames (0x088054F0, task_wait_frames), a thread that sleeps or blocks in the system
+# (sceKernelDelayThread, thread exits, blocking audio / file calls), or a step routine of an object, a fighter,
+# a menu or a screen whose comment describes a wait (for a counter, a press, a load, another routine) or says
+# the frame and the caller's return address stay as the PSP code leaves them. The converters (fifth readable
+# pass, conv11 - conv15) refused these from their comments; keeping them register-level keeps every wait,
+# resume and return exactly as the original's. The "step" ones were kept as a group by that decision, not
+# re-examined one by one: a later look may still find some that can be plain C.
+#
+# progress.py counts the ones on this list that are not plain C on a line of their own (a routine that becomes
+# plain C later counts as plain C). The list is fixed by address: add to it only by decision, never by reading
+# comments at count time.
+#
+# Columns: address, name (at 0.314.0), file under src/core, kind:
+#   task    calls the task frame wait (0x088054F0) itself
+#   thread  sleeps or blocks in the system (a thread, a blocking audio / file call)
+#   step    a step routine whose comment describes a wait or keeps its frame and / or return address
+089188CC lunge_steps                      fighter/arrivals.c                 step
+089AFC34 script_sprite_step               fighter/counters.c                 step
+0884A4B4 practice_fighter_frame           fighter/fighter_frame.c            step
+08865DDC fighter_timers                   fighter/fighter_frame.c            step
+0886625C dizzy_wait                       fighter/fighter_frame.c            step
+0885D164 fighter_kind_step                fighter/move_ticks.c               step
+08929894 thrown_piece                     fighter/move_ticks.c               step
+0894ABA0 throw_follow_up                  fighter/move_ticks.c               step
+088711F0 fighter_start                    fighter/state.c                    step
+08877A38 fighter_cpu_wait_or_read         fighter/state.c                    step
+08877BC4 fighter_cpu_wait_then_read       fighter/state.c                    step
+0887B48C fighter_cpu_set_wait             fighter/state.c                    step
+0881515C select_page_buffers              gfx/textures.c                     task
+08815478 select_screen_buffers            gfx/textures.c                     task
+0889783C fight_name_plates                hud/fighter_labels.c               step
+088A9FD4 menu_reset_3                     hud/menu_screen.c                  step
+088AAED8 menu_reset_4                     hud/menu_screen.c                  step
+088AB4B8 menu_page_reset                  hud/menu_screen.c                  step
+088ACBB4 menu_reset_5                     hud/menu_screen.c                  step
+088B2F2C mode_frame_284c                  hud/menu_screen.c                  step
+088B38F8 menu_screen_countdown            hud/menu_screen.c                  step
+088E02C0 link_connect_step                network/link.c                     step
+088E1BC8 link_worker_start                network/link.c                     thread
+088E1D88 link_worker_stop                 network/link.c                     thread
+088E2D78 link_handshake_wait              network/link.c                     step
+088E3798 link_handshake_step              network/link.c                     step
+088D7520 lobby_leave_screen               network/lobby.c                    step
+088D821C link_game_ready                  network/lobby.c                    task
+088D9CD0 lobby_match_screen               network/lobby.c                    step
+088D5704 lobby_setup                      network/menu.c                     task
+088D715C room_make_steps                  network/room.c                     step
+088D7614 net_disconnect_step              network/room.c                     step
+088DA414 room_wait_steps                  network/room.c                     step
+088E8EB8 vs_result_steps                  network/room.c                     step
+088D7AC4 attract_notice_steps             network/state.c                    step
+088DE924 net_thread_loop                  network/state.c                    step
+088DF5B4 net_scan_results                 network/state.c                    step
+088DFC34 link_up_thread                   network/state.c                    thread
+088E1B3C net_link_thread                  network/state.c                    thread
+088E2694 link_all_agree                   network/state.c                    step
+088E2E9C link_handshake_send              network/state.c                    step
+088E61D4 ending_scene_steps_c             network/state.c                    step
+088E657C timed_screen_steps               network/state.c                    step
+08978F94 bird_fly_across                  object/effect_steps.c              step
+08979B5C thrown_effect_step               object/effect_steps.c              step
+08995918 slam_4e_steps                    object/effect_steps.c              step
+08999B34 fall_to_ref_floor                object/effect_steps.c              step
+089DAE60 spawn_4d_random_point            object/effect_steps.c              step
+089DBA94 spark_pair_from_parent           object/effect_steps.c              step
+088441AC option_box_step                  object/object_steps.c              step
+088B5BB0 background_flier                 object/screen_pieces.c             step
+08886864 parts_wait_step                  object/screen_steps.c              step
+089D88A4 step_handler_6934                object/small_steps.c               step
+08830C78 versus_menu_step                 object/steps.c                     step
+088D4B3C yes_no_screen                    object/steps.c                     step
+08839810 team_order_screen                reset.c                            step
+0881749C save_screen_loop                 save/dialog.c                      task
+08817D68 save_screen_wait_check           save/dialog.c                      step
+08817EC4 save_screen_wait_space           save/dialog.c                      step
+08817FEC load_step_screen                 save/dialog.c                      task
+0881856C load_step_fade                   save/dialog.c                      task
+089E32CC save_dialog_step                 save/dialog.c                      step
+088965E4 vs_start                         select/battle_display.c            step
+08813818 vs_stage_load                    select/screen.c                    step
+08813D04 select_background_load           select/screen.c                    task
+08814260 select_leave                     select/screen.c                    task
+08814D94 select_leave_for_fighter         select/screen.c                    task
+08814ED8 select_list18_load               select/screen.c                    step
+0882B260 select_after_pick                select/screen.c                    step
+089E5BEC sound_thread                     sound/engine.c                     thread
+089F1280 voices_update                    sound/sequencer.c                  step
+089F1808 voice_note_set                   sound/voices.c                     step
+0881D79C scroll_rows_93bc                 stage/camera_frame.c               step
+0884C8A4 stage_object_random_wait         stage/objects.c                    step
+0884EBB4 stage_object_short_wait          stage/objects.c                    step
+088162FC stage_load                       stage/stage_load111.c              task
+089E4110 display_setup                    syslib/display_list.c              step
+089E48D8 draw_sync_all                    syslib/display_list.c              step
+089E6BB8 draw_hardware_start              syslib/display_list.c              step
+089E4924 vblank_wait                      syslib/frame_ends.c                step
+089EB528 channel_output                   syslib/sas.c                       step
+089EB8B4 sound_thread_start               syslib/sas.c                       thread
+089EB958 sound_thread_pass                syslib/sas.c                       thread
+089EBA0C sound_thread_loop                syslib/sas.c                       thread
+089E5F54 sound_thread_stop                syslib/sound_calls.c               thread
+089E600C loader_thread_end                syslib/sound_calls.c               thread
+089E6244 sound_wait_167                   syslib/sound_calls.c               thread
+089E6458 sound_thread_restart             syslib/sound_calls.c               step
+089E68A4 music_stream_thread              syslib/sound_calls.c               thread
+089E5B68 event_flag_poll                  syslib/system.c                    thread
+089E5D04 file_read_blocking               syslib/system.c                    thread
+08809934 load_and_wait                    task/boot.c                        task
+0882565C round_start_when_ready           task/fight_round.c                 step
+08833DDC player_presses_start             task/fight_round.c                 step
+0883BF38 select_prompt_step               task/fight_round.c                 step
+0883E2AC card_load_steps                  task/fight_round.c                 step
+088944AC screen_wait_then_fight           task/fight_round.c                 step
+088BDDE8 fight_b_step                     task/fight_round.c                 step
+08814B88 vs_screen_start                  task/fight_screens.c               task
+08893F38 mode_first_screen                task/fight_screens.c               step
+088961DC fight_frame                      task/fight_screens.c               step
+088E9DD8 frame_by_screen                  task/fight_screens.c               step
+088CD120 menu_value_repeat                task/option_mode.c                 step
+08807380 disc_wait_ready                  task/program_start.c               thread
+08813C04 first_load_wait                  task/program_start.c               task
+088A93B0 attract_whole_frame              task/title.c                       step

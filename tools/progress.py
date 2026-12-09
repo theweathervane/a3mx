@@ -19,7 +19,8 @@ longer lives in a numbered `src/core/object/batch_*.c` file. The plain-C bar cou
 runs: the functions the PSP analysis found only by sweeping the code (analysis.json `why` "unreached":
 no call, jump or table reaches them, and none runs in the parity scenarios) are counted on a line of
 their own, as are the functions that are plain C but for a guest stack buffer (frames.h's stack_buffer: data
-handed to callees by address, which the PSP code keeps in its stack frame).
+handed to callees by address, which the PSP code keeps in its stack frame), and the routines kept as the PSP
+code has them on purpose (tools/data/kept_waits.txt: they wait, so their frame and return address stay).
 """
 import argparse, glob, json, os, re, sys
 
@@ -65,6 +66,16 @@ REGISTER_STEPS = {
 # address must be in the PSP's memory, where the PSP code keeps it in its stack frame. A routine that is plain C but
 # for that is not counted as plain C; it is counted on a line of its own.
 STACK_STEPS = {'stack_buffer', 'stack_buffer_free'}
+# Routines kept register-level on purpose (Dan, 9 Dec 2026): they wait (a task frame wait, a thread wait, a step
+# entered again later) and keep their PSP frame and / or the caller's return address. A fixed list by address,
+# with the reason in the file; those on it that are not plain C are counted on a line of their own.
+KEPT_LIST = os.path.join(ROOT, 'tools', 'data', 'kept_waits.txt')
+
+
+def kept_on_purpose():
+    """the addresses on tools/data/kept_waits.txt"""
+    if not os.path.exists(KEPT_LIST): return set()
+    return {int(l.split()[0], 16) for l in open(KEPT_LIST, encoding='utf-8') if l.strip() and not l.startswith('#')}
 
 
 def readability(core, allow=frozenset()):
@@ -129,9 +140,11 @@ def progress_block(funcs, done, size):
     readable, named = readability(os.path.join(ROOT, 'src', 'core'))
     never = unreached(funcs); run = set(fs) - never
     buffered = readability(os.path.join(ROOT, 'src', 'core'), STACK_STEPS)[0] - readable
+    kept = kept_on_purpose() - readable - buffered
     lines += ['', 'Readable pass (functions):',
               row('  plain C (no register or frame code)', len(readable & run), len(run), ''),
               row('  plain C but for a guest stack buffer', len(buffered & run), len(run), ''),
+              row('  kept as the PSP code has them (waits)', len(kept & run), len(run), ''),
               row('  never reached in the original, plain C', len(readable & never), len(never), ''),
               row('  in named files (not object/batch_*)', len(named & set(fs)), len(fs), '')]
     return '```\n' + '\n'.join(l.rstrip() for l in lines) + '\n```'
@@ -176,8 +189,9 @@ def main():
     fs = set(f['addr'] for f in funcs)
     never = unreached(funcs); run = fs - never
     buffered = readability(os.path.join(ROOT, 'src', 'core'), STACK_STEPS)[0] - readable
-    print(('**Readable:** ' if a.markdown else 'readable:   ') + '%d / %d functions in plain C (%.2f%%; %d more but for a guest stack buffer; %d / %d never reached), %d in named files (%.2f%%)' % (
-        len(readable & run), len(run), 100.0 * len(readable & run) / len(run), len(buffered & run), len(readable & never), len(never),
+    kept = kept_on_purpose() - readable - buffered
+    print(('**Readable:** ' if a.markdown else 'readable:   ') + '%d / %d functions in plain C (%.2f%%; %d more but for a guest stack buffer; %d kept as the PSP code has them, waits; %d / %d never reached), %d in named files (%.2f%%)' % (
+        len(readable & run), len(run), 100.0 * len(readable & run) / len(run), len(buffered & run), len(kept & run), len(readable & never), len(never),
         len(named & fs), 100.0 * len(named & fs) / len(fs)))
     if a.update_docs:
         update_docs(progress_block(funcs, done, size))
