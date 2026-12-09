@@ -344,7 +344,7 @@ static uint32_t menu_pads(Cpu *c, uint32_t pad1) {
             if (rt_pad_buttons[h]) { c->r[4] = rt_pad_buttons[h]; c->r[31] = 0x088052F4; f_088E3660(c); b = c->r[2]; }
             all |= b;
         }
-        if (b & ~prev[h] & GAME_CONFIRM) { confirm_pad = h; confirm_at = rt_vblank_count(); }
+        if (game_bits(b) & ~game_bits(prev[h]) & GAME_CONFIRM) { confirm_pad = h; confirm_at = rt_vblank_count(); }   /* (b is in PSP bits here: the game's bits by its button masks) */
         prev[h] = b;
     }
     return all;

@@ -42,6 +42,7 @@ void f_089E1618(Cpu *c);
 #define EDGE       2                        /* from the bar's ends */
 #define BAR_Y      13                       /* the menu bar is 12 - 28: centred in it */
 #define STEP       SMALL                    /* the small bubbles side by side (their outlines touch the shadows) */
+#define ROW_STEP   11                       /* two rows of four (Dan, 9 Dec: eight in a row ran into MODE): 1 - 4, 5 - 8 */
 
 /* capitals, 7 high, for ORIGINAL and SMOOTH */
 static const struct { char ch; const char *row[7]; } letters[] = {
@@ -244,10 +245,10 @@ void padicons_draw(Cpu *c) {
         quad(c, (int)(bubble_x * sx + ox + 0.5f), (int)(bubble_y * sy + oy + 0.5f), BUB * bubble_pad, 0, BUB, BUB);
     else {
         float mid = BAR_Y * sy + oy - 0.5f; /* the bar's middle, on screen (as the old 15-high pad icons) */
-        /* 0.50.1: the bar fills screen rows 5 - 23 (middle 14); a bubble's disc (texture rows 1 - 9 of the
-           small ones, 0.332.0) and a badge's box (rows 1 - 11) are centred on it. */
+        /* 0.50.1: the bar fills screen rows 5 - 23 (middle 14); the bubbles' two rows of discs (texture rows
+           1 - 9 of the small ones, 0.332.0) and a badge's box (rows 1 - 11) are centred on it. */
         for (int k = 0; k < PADICON_PLAYERS; k++)   /* the bubbles from the bar's left end, each in its own place */
-            if (plugged(k)) quad(c, (int)(EDGE * sx + ox + 0.5f) + STEP * k, (int)(mid - 7.0f + 0.5f), SMALL * k, SMALL_V, SMALL, SMALL);
+            if (plugged(k)) quad(c, (int)(EDGE * sx + ox + 0.5f) + STEP * (k % 4), (int)(mid - 12.5f + 0.5f) + ROW_STEP * (k / 4), SMALL * k, SMALL_V, SMALL, SMALL);
         int t = pacing_given() ? 1 : 0;     /* the timing badge at the bar's right end */
         if (badge_generation != translations_generation()) badges(tex);   /* (the language changed) */
         quad(c, (int)((384 - EDGE) * sx + ox + 0.5f) - badge_w[t], (int)(mid - 7.5f + 0.5f), 64 * t, BADGE_V, badge_w[t], BADGE_H);

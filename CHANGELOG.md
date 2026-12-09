@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.332.1
+### For players
+- MODE MENU: the pad that chooses a mode now really plays PLAYER SIDE. In 0.332.0 the choice was never noticed, so pad 1 always played it.
+- MODE MENU ICONS: the eight bubbles are in two rows of four (1 - 4 above 5 - 8). Eight in a row covered the M of MODE.
+
+### Technical
+- hooks.c menu_pads: the confirm is read through the game's button masks (game_bits): the pads are still PSP bits there, so the game's 0x8080 never matched. padicons.c: ROW_STEP 11, four a row.
+
 ## 0.332.0
 ### For players
 - Eight pads (Dan, 9 Dec). The game now reads up to eight controllers. The launcher's Inputs tab has players 1 to 8 (two rows of four), and an inputs.cfg from before has players 5 to 8 set to None. OPTION MODE > PLAYER CONFIG > CONTROLS has P1 CONFIG to P8 CONFIG, one page per pad (CONFIG. P5 - P8 in ITALIANO).
