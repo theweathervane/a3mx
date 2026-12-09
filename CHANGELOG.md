@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.321.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.59% of the code the game runs is plain C (12,921 / 13,955, from 92.55%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- Helpers by hand, fourth batch: step_4_show_by_player_at (two copies; the player's record a local), up_16ec_by_flag (the move_starts copy, as the effect_steps copy already was), step_with_second and hit_check_box (enter3 / leave3 gone) drop their frames and saved registers and call with the original's return addresses (5 routines). Each user's snapshot counts equal build-ref's except the stack below sp the dropped frame leaves. menu_item_select was tried and put back: its snapshot failed on memory in one case.
+
 ## 0.320.0
 ### For players
 - No change in the game.

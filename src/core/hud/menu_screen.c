@@ -2212,17 +2212,13 @@ SFA_FUNC(0882C81C, set_56_154_by_159) {
 void f_08821424(Cpu *c);
 
 /* (obj): the handler a table holds for its step (+4), called; then 0x08821424 while its player's
- * record (+78, 0x354 bytes each from 0x09524AF0) is in use (s0, s1 kept, 0x20 frame). Two copies. */
+ * record (+78, 0x354 bytes each from 0x09524AF0) is in use. Two copies. */
 static void step_4_show_by_player_at(Cpu *c, uint32_t table, uint32_t b1, uint32_t b2) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16]; *W(c->r[29] + 20) = c->r[17]; *W(c->r[29] + 24) = c->r[31];
     gaddr obj = ARG(0);
-    c->r[16] = obj;
-    c->r[17] = 0x09524AF0u + (uint32_t)((int32_t)S8(obj + 78) * 0x354);   /* its player's record */
+    gaddr record = 0x09524AF0u + (uint32_t)((int32_t)S8(obj + 78) * 0x354);   /* its player's record */
     uint32_t handler = *W(table + ((uint32_t)*B(obj + 4) << 2));
-    ARG(0) = obj; c->r[31] = b1; rt_call_indirect(c, handler);
-    if (S8(c->r[17]) != 0) { ARG(0) = obj; c->r[31] = b2; f_08821424(c); }
-    tail_s0_s1(c);
+    ARG(0) = obj; run_ptr_at(c, handler, b1);
+    if (S8(record) != 0) { ARG(0) = obj; run_at(c, f_08821424, b2); }
 }
 
 /* (rec, x): +4..+22 cleared (all but +12), x's +15 and +81 cleared, +72 and +69 cleared, +43 = 1, and

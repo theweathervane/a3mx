@@ -362,13 +362,8 @@ SFA_FUNC(089A5490, step_089A5490) { run_step(c, *B(ARG(0) + 5), 0x08A9D77Cu, 5, 
    is left in a2 (the table is not kept). */
 static void step_with_second(Cpu *c, gaddr table, uint32_t index, uint32_t second, uint32_t back) {
     gaddr handler = *W(table + index * 4u);
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[31];
     ARG(1) = second; ARG(2) = handler;
-    c->r[31] = back;
-    rt_call_indirect(c, handler);
-    c->r[31] = *W(c->r[29] + 16);
-    c->r[29] += 0x20;
+    run_ptr_at(c, handler, back);
 }
 SFA_FUNC(089CF384, step_089CF384) { step_with_second(c, 0x08AB632Cu, *B(ARG(0) + 4), 0x09358BE0u, 0x089CF3B0u); }
 SFA_FUNC(089CF674, step_089CF674) { run_step(c, *B(ARG(0) + 3), 0x08AB6358u, 6, 0x089CF69Cu); }

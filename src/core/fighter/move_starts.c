@@ -5670,21 +5670,17 @@ void f_0887D144(Cpu *c);
 void f_089A5AEC(Cpu *c);
 
 /* (fighter): when bit 7 of its +75 is set, +7 one up and 0x088616EC (fighter, kB when its flag is set,
- * else kA); else 0x08861848 (0x20 frame). The flag is the byte +193 or the word +820. */
+ * else kA); else 0x08861848. The flag is the byte +193 or the word +820. */
 static void up_16ec_by_flag(Cpu *c, int word_820, uint32_t kA, uint32_t kB, uint32_t b_else, uint32_t bA, uint32_t bB) {
-    c->r[29] -= 0x20;
     ARG(1) = (uint32_t)S8(ARG(0) + 75);
-    *W(c->r[29] + 16) = c->r[31];
     ARG(1) &= 0x80;
-    if (ARG(1) == 0) { c->r[31] = b_else; f_08861848(c); frame_out(c); return; }
+    if (ARG(1) == 0) { run_at(c, f_08861848, b_else); return; }
     ARG(1) = *B(ARG(0) + 7);
     ARG(2) = word_820 ? *W(ARG(0) + 820) : (uint32_t)S8(ARG(0) + 193);
     ARG(1) += 1;
     *B(ARG(0) + 7) = (uint8_t)ARG(1);
-    if (ARG(2) != 0) { ARG(1) = kB; c->r[31] = bB; }
-    else { ARG(1) = kA; c->r[31] = bA; }
-    f_088616EC(c);
-    frame_out(c);
+    if (ARG(2) != 0) { ARG(1) = kB; run_at(c, f_088616EC, bB); }
+    else { ARG(1) = kA; run_at(c, f_088616EC, bA); }
 }
 
 /* (fighter): when 0x0886AE04 (fighter, k) says so, +7 = 2 and 0x088616EC (fighter, kB); else +7 one
@@ -14351,29 +14347,13 @@ static void hit_test(Cpu *c, gaddr a, gaddr f, uint32_t k, uint32_t ix, uint32_t
     RETURN(1);
 }
 
-static void enter3(Cpu *c, gaddr a, gaddr f, uint32_t sv[4]) {
-    sv[0] = c->r[16]; sv[1] = c->r[17]; sv[2] = c->r[18]; sv[3] = c->r[31];
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = sv[0]; *W(c->r[29] + 20) = sv[1];
-    c->r[17] = a; c->r[16] = f;
-    *W(c->r[29] + 24) = sv[2]; *W(c->r[29] + 28) = sv[3];
-    c->r[18] = ARG(2);
-}
-
-static void leave3(Cpu *c, const uint32_t sv[4]) {
-    c->r[16] = sv[0]; c->r[17] = sv[1]; c->r[18] = sv[2]; c->r[31] = sv[3];
-    c->r[29] += 0x20;
-}
-
 /* (attacker, fighter, k): unless the fighter is out of reach (+135), the hit test against the
    fighter's current frame's box set (+256 +3). */
 SFA_FUNC(0886AFB0, hit_check_box) {
     gaddr a = ARG(0), f = ARG(1);
-    uint32_t k = ARG(2), sv[4];
-    enter3(c, a, f, sv);
+    uint32_t k = ARG(2);
     RETURN(0);
     if (S8(f + 135) == 0) hit_test(c, a, f, k, *B(*W(f + 256) + 3), 0x0886B00Cu, 0x0886B020u);
-    leave3(c, sv);
 }
 
 
