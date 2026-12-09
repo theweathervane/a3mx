@@ -5295,32 +5295,32 @@ struct jump_attack {
  * `after`), with 0x08861848; step 2 the +82 timer, at 0 the landing (+73) and 0x0886DC78, else
  * 0x08861848. */
 static void jump_attack_run(Cpu *c, const struct jump_attack *j) {
-    uint32_t x = frame_x_in(c);
+    uint32_t x = ARG(0);
     uint32_t s = *B(x + 7);
     ARG(1) = 1;
     if (s == 0) {
         *B(x + 7) = 1;
         if (j->clear696) *B(x + 696) = 0;
-        call1(c, x, f_0886D440, j->ra_d440);
-        call1(c, x, f_088370D8, j->ra_370d8);
-        if (S8(x + 73) != 0) { ARG(1) = 0x2F; call1(c, x, f_0886163C, j->ra_act_air); }
-        else { ARG(1) = 0x2B; call1(c, x, f_0886163C, j->ra_act_gnd); }
+        run_at1(c, x, f_0886D440, j->ra_d440);
+        run_at1(c, x, f_088370D8, j->ra_370d8);
+        if (S8(x + 73) != 0) { ARG(1) = 0x2F; run_at1(c, x, f_0886163C, j->ra_act_air); }
+        else { ARG(1) = 0x2B; run_at1(c, x, f_0886163C, j->ra_act_gnd); }
     } else if (s == 1) {
         ARG(1) = (uint32_t)S8(x + 76);
         if (ARG(1) != 0) {
             *B(x + 7) = 2;
             *B(x + 237) = 0xFF;
             *H(x + 82) = 0x1E;
-            if (S8(x + 73) != 0) { ARG(1) = j->dxa; ARG(2) = j->dya; call1(c, x, f_088823E0, j->ra_push_a); }
-            else { ARG(1) = j->dxg; ARG(2) = j->dyg; call1(c, x, f_088823E0, j->ra_push_g); }
-            call1(c, x, j->after, j->ra_after);
+            if (S8(x + 73) != 0) { ARG(1) = j->dxa; ARG(2) = j->dya; run_at1(c, x, f_088823E0, j->ra_push_a); }
+            else { ARG(1) = j->dxg; ARG(2) = j->dyg; run_at1(c, x, f_088823E0, j->ra_push_g); }
+            run_at1(c, x, j->after, j->ra_after);
         }
-        call1(c, x, f_08861848, j->ra_run1);
+        run_at1(c, x, f_08861848, j->ra_run1);
     } else if (s == 2) {
         int32_t t = S16(x + 82) - 1;
         ARG(1) = (uint32_t)t << 16;
         *H(x + 82) = (uint16_t)t;
-        if ((int16_t)t != 0) call1(c, x, f_08861848, j->ra_run2);
+        if ((int16_t)t != 0) run_at1(c, x, f_08861848, j->ra_run2);
         else {
             if (S8(x + 73) != 0) {
                 *B(x + 4) = 1;
@@ -5329,10 +5329,9 @@ static void jump_attack_run(Cpu *c, const struct jump_attack *j) {
                 *B(x + 6) = 3;
                 *B(x + 7) = 1;
             }
-            call1(c, x, f_0886DC78, j->ra_land);
+            run_at1(c, x, f_0886DC78, j->ra_land);
         }
     }
-    frame_s0_out(c);
 }
 
 SFA_FUNC(0898F518, jump_attack_steps_f) {
@@ -6948,19 +6947,17 @@ static uint32_t s2(gaddr o, int32_t base) { return (uint32_t)(S8(o + 194) * 2 + 
 
 /* +7 on, +696 cleared, +543 = 2, 0x0887D144 first and move_moves233 strength + 0x21. */
 static void start_696_543_21(Cpu *c, const uint32_t b[4]) {
-    gaddr o = ARG(0); uint32_t sv[2]; enter(c, o, sv);
+    gaddr o = ARG(0);
     step_on_moves233(o); *B(o + 696) = 0; *B(o + 543) = 2;
     gain3(c, o, K_FIRST, b); move_moves233(c, o, s1(o, 0x21), b[3]);
-    leave(c, sv);
 }
 
 /* step 1, +543 = 2, x 8.0 with brake -0.5, 0x0887D144 first and move_moves233 strength + `base`. */
 static void start_dash8(Cpu *c, int32_t base, const uint32_t b[4]) {
-    gaddr o = ARG(0); uint32_t sv[2]; enter(c, o, sv);
+    gaddr o = ARG(0);
     *B(o + 7) = 1; *B(o + 543) = 2;
     *W(o + 96) = 0x80000; *W(o + 104) = 0xFFFF8000u;
     gain3(c, o, K_FIRST, b); move_moves233(c, o, s1(o, base), b[3]);
-    leave(c, sv);
 }
 
 /* +7 on, +543 = 2, then 0x0887D144 first and move_moves233 0x1D. */

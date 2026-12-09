@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.323.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.72% of the code the game runs is plain C (12,939 / 13,955, from 92.65%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- Helpers by hand, sixth batch: jump_attack_run (three copies) and special_chain_run (two copies) take the fighter from a0 instead of a frame that kept s0, and start_dash8 / start_696_543_21 lose their enter / leave frame; calls with run_at1 at the original's return addresses (9 routines). Each user's snapshot counts equal build-ref's except the stack below sp the dropped frame leaves.
+
 ## 0.322.0
 ### For players
 - No change in the game.

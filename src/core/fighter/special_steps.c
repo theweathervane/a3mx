@@ -2800,35 +2800,35 @@ struct special_set {
 };
 
 static void special_chain_run(Cpu *c, const struct special_set *k) {
-    uint32_t x = frame_x_in(c);
+    uint32_t x = ARG(0);
     const struct special *t = k->t;
-    call1(c, x, f_0886A1E4, k->ra_a1e4);
+    run_at1(c, x, f_0886A1E4, k->ra_a1e4);
     ARG(1) = x + t[0].slot;
     if (RESULT != 0) {
-        call1(c, x, k->first, k->ra_first);
+        run_at1(c, x, k->first, k->ra_first);
         if (RESULT != 0) goto out;
         ARG(1) = x + t[0].slot;
     }
     for (int i = 0; i < k->n; i++) {
         int more = i + 1 < k->n;
         ARG(2) = t[i].code;
-        call1(c, x, t[i].check, t[i].ra_check);
+        run_at1(c, x, t[i].check, t[i].ra_check);
         if (more) ARG(1) = x + t[i + 1].slot;
         if (RESULT != 0) {
-            call1(c, x, t[i].move, t[i].ra_move);
+            run_at1(c, x, t[i].move, t[i].ra_move);
             if (RESULT != 0) goto out;
             if (more) ARG(1) = x + t[i + 1].slot;
         }
     }
-    call1(c, x, f_0886A264, k->ra_a264);
+    run_at1(c, x, f_0886A264, k->ra_a264);
     if (RESULT != 0) {
-        call1(c, x, k->after264, k->ra_after264);
+        run_at1(c, x, k->after264, k->ra_after264);
         if (RESULT != 0) goto out;
     }
-    call1(c, x, f_0886A2D8, k->ra_a2d8);
-    if (RESULT != 0) call1(c, x, k->after2d8, k->ra_after2d8);
+    run_at1(c, x, f_0886A2D8, k->ra_a2d8);
+    if (RESULT != 0) run_at1(c, x, k->after2d8, k->ra_after2d8);
 out:
-    frame_s0_out(c);
+    return;
 }
 
 SFA_FUNC(0894F3F8, special_checks_f) {
