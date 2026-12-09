@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.317.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.23% of the code the game runs is plain C (12,871 / 13,955, from 92.19%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- The 0.316.0 reading of t0 - t3 (a callee reads only the t0 - t3 its caller set for that call, no caller reads them after a call returns), now over the liveness with the pointer tables resolved in 0.306.0 - 0.308.0, frees 6 more routines: child_launch_start, child_shot_start, launch_steps, effect_on_parent_frame, move_in_bounds, order_four_sides. Their t-registers become locals and their frames go (calls with the original's return addresses). The snapshot test's IGNORED list has them as the 9 Dec extension, t0 - t3 only.
+- Comments of the converted routines (0.316.0 and these) no longer describe the PSP frame they no longer have.
+
 ## 0.316.0
 ### For players
 - No change in the game.

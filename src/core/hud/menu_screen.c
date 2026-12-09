@@ -6170,7 +6170,7 @@ void f_08888EE4(Cpu *c);
  * flash, the flash going down for 50 frames and up for 50 (a 101-frame cycle); it goes
  * (0x08888EE4) in TRAINING once 0x0950FF40 is 1, when 0x0950FF4A is not 3, when its group is
  * not the context's, or when the context's state is 0. exsetting.c moves the bar onto its own
- * rows. A 0x20 frame keeping s0..s2 and ra. */
+ * rows. */
 SFA_FUNC_WRAPPED(08888CC0, config_green_bar, exsetting_config_green_bar) {
     uint32_t s1, s2;
     uint32_t t0, t1, t2;

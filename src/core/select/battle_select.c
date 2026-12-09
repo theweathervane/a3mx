@@ -2399,7 +2399,7 @@ void f_088E348C(Cpu *c);
  * 0x092E1228 in 0x08A2B584) is the one being set up (+105, or the frame parity +32 of 0x08E75910):
  * in mode 8 the rival's colour for the +145 side; with +429 a free random character (0x08A2B8BC,
  * available by +73 of 0x08A058A0, as 0x08A2B8E2); then -1 for +431, or (without +80 / +126 / +429) by
- * the frame and +81 from 0x08A2B8E8 (s0..s3 and ra kept at the 0x20 frame). */
+ * the frame and +81 from 0x08A2B8E8. */
 SFA_FUNC(088A2AF4, round_colour_pick) {
     uint32_t s0, s1, s2, s3;
     uint32_t t0;

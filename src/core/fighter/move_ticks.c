@@ -19420,8 +19420,7 @@ SFA_FUNC(089347E4, start_move_by_070c_290) {
 
 /* (fighter): +7 one up, +11 = +697, +235 = 1, 0x08863114, 0x0886CA2C (fighter, +194) and +696 cleared;
  * on the ground the triple (3, 0x57, 0) into 0x08B03FA8 and to 0x0897B4FC with the move base 0x23, in the
- * air (+696 = 1) (0xC, 0x3D, 0) and 0x26; then the move base + side by 0x08861674 (s0..s2 kept, 0x20
- * frame). */
+ * air (+696 = 1) (0xC, 0x3D, 0) and 0x26; then the move base + side by 0x08861674. */
 SFA_FUNC(0897B3F4, start_triple_3fa8_by_192) {
     uint32_t s0, s1;
     uint32_t t0;
@@ -21015,7 +21014,7 @@ SFA_FUNC(0894C730, grab_steps_b2) {
  * player by +752 bit 4: +7 7, a quarter of +96 back, 1 up, -0x6000, action 0x43) or the next step's
  * dodge: by the pad (+752's low bits) or, for a CPU, toward / away from the rival (within 0x10 none):
  * none the 0x3E + 2 * +194 action standing (+78 1), else a 0x28000 hop (by facing and bit 1 / 2,
- * turned for bit 1) with action 0x3E + 2 * +194; otherwise 0x08861848 (s0, s1 and ra kept at +16). */
+ * turned for bit 1) with action 0x3E + 2 * +194; otherwise 0x08861848. */
 SFA_FUNC(0894A830, dodge_or_jump_back) {
     uint32_t t0, t1, t2, t3;
     uint32_t s1;

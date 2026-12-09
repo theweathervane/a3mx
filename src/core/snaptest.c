@@ -240,6 +240,14 @@ static const Ignored IGNORED[] = {
     { 0x0894BED0u, IGNORE_T0_T3 },   /* hop_arc_pick */
     { 0x08951D28u, IGNORE_T0_T3 },   /* script_next_175c */
     { 0x08986CE0u, IGNORE_T0_T3 },   /* home_to_owner */
+    /* 0.317.0, the 9 Dec extension: the same reading of t0 - t3, with the pointer tables resolved since
+       (live9.pkl: object_draw's table, the object-list loops, the fighter routine table), frees these. */
+    { 0x08923F70u, IGNORE_T0_T3 },   /* order_four_sides */
+    { 0x08928D8Cu, IGNORE_T0_T3 },   /* launch_steps */
+    { 0x0893B830u, IGNORE_T0_T3 },   /* child_shot_start */
+    { 0x089AF268u, IGNORE_T0_T3 },   /* child_launch_start */
+    { 0x089D8D40u, IGNORE_T0_T3 },   /* effect_on_parent_frame */
+    { 0x089DB494u, IGNORE_T0_T3 },   /* move_in_bounds */
 };
 static uint32_t ignored_regs(uint32_t addr) {
     for (size_t k = 0; k < sizeof IGNORED / sizeof IGNORED[0]; k++) if (IGNORED[k].addr == addr) return IGNORED[k].regs;

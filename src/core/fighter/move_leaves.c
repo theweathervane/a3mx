@@ -4342,12 +4342,10 @@ void f_08928EEC(Cpu *c);
  * 10 .. -0x3800), then 0x08821424; later moved until 256 above its floor (then +4 on), 0x088219B0
  * and 0x08821424. */
 SFA_FUNC(08928D8C, launch_steps) {
-    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
-    frame_alloc(c, 0x20);
-    frame_keep_s(c, 16, 0);
-    gaddr s0 = set_s(c, 0, ARG(0));
+    uint32_t s0;
+    uint32_t t0, t1;
+    s0 = ARG(0);
     ARG(0) = *B(s0 + 5);
-    frame_keep_ra(c, 20);
     ARG(1) = *W(s0 + 88);
     if (ARG(0) == 0) {
         ARG(0) = *B(s0 + 11);
@@ -4357,13 +4355,10 @@ SFA_FUNC(08928D8C, launch_steps) {
         *B(s0 + 11) = (uint8_t)ARG(0);
         ARG(0) = 0x08A679B8u;
         ARG(1) = *W(ARG(0) + 88);
-        ARG(0) = s0; call(c, f_0882196C, 0x08928DD0u);
-        t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
-        ARG(0) = s0; call(c, f_08821424, 0x08928DD8u);
-        t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
-        ARG(0) = s0; call(c, f_08928EEC, 0x08928DE0u);
-        t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
-        goto done;
+        ARG(0) = s0; run_at(c, f_0882196C, 0x08928DD0u);
+        ARG(0) = s0; run_at(c, f_08821424, 0x08928DD8u);
+        ARG(0) = s0; run_at(c, f_08928EEC, 0x08928DE0u);
+        return;
     }
     ARG(2) = 1;
     ARG(3) = ARG(0);
@@ -4377,17 +4372,15 @@ SFA_FUNC(08928D8C, launch_steps) {
             *W(s0 + 100) = 0;
             *W(s0 + 108) = ARG(0);
         }
-        ARG(0) = s0; call(c, f_08821424, 0x08928E18u);
-        t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
-        ARG(0) = s0; call(c, f_08928EEC, 0x08928E20u);
-        t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
-        goto done;
+        ARG(0) = s0; run_at(c, f_08821424, 0x08928E18u);
+        ARG(0) = s0; run_at(c, f_08928EEC, 0x08928E20u);
+        return;
     }
     ARG(2) = *W(s0 + 100);
     ARG(0) = *W(s0 + 108);
-    t1 = set_reg(c, R_T1, *W(s0 + 20));
+    t1 = *W(s0 + 20);
     ARG(0) = ARG(2) + ARG(0);
-    t0 = set_reg(c, R_T0, 2);
+    t0 = 2;
     {
         int later = ARG(3) != t0;
         ARG(2) = t1 + ARG(2);
@@ -4409,9 +4402,8 @@ SFA_FUNC(08928D8C, launch_steps) {
                 *W(s0 + 100) = ARG(0);
                 *W(s0 + 108) = ARG(1);
             }
-            ARG(0) = s0; call(c, f_08821424, 0x08928E90u);
-            t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
-            goto done;
+            ARG(0) = s0; run_at(c, f_08821424, 0x08928E90u);
+            return;
         }
     }
     ARG(1) = *W(s0 + 16);
@@ -4426,14 +4418,8 @@ SFA_FUNC(08928D8C, launch_steps) {
         ARG(0) = *B(s0 + 4) + 1;
         *B(s0 + 4) = (uint8_t)ARG(0);
     }
-    ARG(0) = s0; call(c, f_088219B0, 0x08928ED4u);
-    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
-    ARG(0) = s0; call(c, f_08821424, 0x08928EDCu);
-    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
-done:
-    frame_take_s(c, 16, 0);
-    frame_take_ra(c, 20);
-    frame_free(c, 0x20);
+    ARG(0) = s0; run_at(c, f_088219B0, 0x08928ED4u);
+    ARG(0) = s0; run_at(c, f_08821424, 0x08928EDCu);
 }
 
 

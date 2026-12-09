@@ -4151,7 +4151,7 @@ void f_08822AEC(Cpu *c);
  * choices cleared, +336 2, +360 1, its pad's +448..+450 into +338 / +386 / +376, +420 0x90),
  * the side's play count (+352) one more if the other side is a ready machine player below 99,
  * 0x08822AEC, and the player's bit (+337) into the game's present (+53) and joined (+41) sets,
- * +58 1. hooks.c switches a late joiner's cursor on. A 0x30 frame keeping s0..s3 and ra. */
+ * +58 1. hooks.c switches a late joiner's cursor on. */
 SFA_FUNC_WRAPPED(0883465C, player_joins, hooks_player_joins) {
     uint32_t s0, s1, s2, s3;
     uint32_t t0;

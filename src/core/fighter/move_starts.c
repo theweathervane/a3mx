@@ -10037,8 +10037,7 @@ static uint32_t half_abs_below(uint32_t d, int32_t lim) {
 /* (fighter, target, slot): with the target on the ground (+73), not busy (+135) and no pause (+14 of
  * 0x092E1228), and its +256 entry with any of its first three bytes set and a fourth (n), the hit check
  * 0x08873BF0 (fighter, target, the fighter's +224 row for the slot (0x20 bytes), the target's +220 box n
- * (8 bytes)) and on a hit 0x0886AAE8 (fighter, target, that row) with r2 = 1; else r2 = 0 (s0..s2 kept,
- * 0x20 frame). */
+ * (8 bytes)) and on a hit 0x0886AAE8 (fighter, target, that row) with r2 = 1; else r2 = 0. */
 SFA_FUNC(088D32F4, grab_check_3bf0_aae8) {
     uint32_t s0, s1, s2;
     uint32_t t0, t1;

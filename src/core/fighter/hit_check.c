@@ -1425,10 +1425,9 @@ void f_08939DAC(Cpu *c);
  * from the 0x08A70C84 bytes (0x08E75952 bit 1), the 0x08A70C9C speeds to +96/+104/+100/+108
  * (negated unless +11), the 0x08A70C6C offsets by +3 to +18/+22, then 0x08939DAC. */
 SFA_FUNC(0893B830, child_shot_start) {
-    uint32_t t0 = get_reg(c, R_T0), t1 = get_reg(c, R_T1);
-    frame_alloc(c, 0x30);
-    frame_keep_s(c, 16, 0);
-    gaddr s0 = set_s(c, 0, ARG(0));
+    uint32_t s0, s1, s2, s3;
+    uint32_t t0, t1;
+    s0 = ARG(0);
     ARG(0) = *B(s0 + 4) + 1;
     ARG(1) = *W(s0 + 88);
     *B(s0 + 4) = (uint8_t)ARG(0);
@@ -1445,14 +1444,10 @@ SFA_FUNC(0893B830, child_shot_start) {
     *W(s0 + 356) = ARG(0);
     ARG(0) = *W(ARG(1) + 92);
     ARG(2) = *B(s0 + 11);
-    frame_keep_s(c, 20, 1);
     ARG(0) = *W(ARG(0) + 16);
-    frame_keep_s(c, 24, 2);
     ARG(1) = *W(s0 + 96);
-    gaddr s1 = set_s(c, 1, 0x08A70C9Cu);
-    frame_keep_s(c, 28, 3);
-    frame_keep_ra(c, 32);
-    gaddr s2 = set_s(c, 2, 0x08A70C6Cu);
+    s1 = 0x08A70C9Cu;
+    s2 = 0x08A70C6Cu;
     ARG(0) = ARG(2) != 0 ? ARG(0) - ARG(1) : ARG(0) + ARG(1);
     ARG(0) = (uint32_t)((int32_t)ARG(0) >> 16);
     ARG(1) = s0 + 0x150;
@@ -1463,15 +1458,14 @@ SFA_FUNC(0893B830, child_shot_start) {
     *W(s0 + 128) = 0x08A6DF70u;
     ARG(0) = 0x08A6DDB8u;
     *W(s0 + 200) = ARG(0);
-    ARG(0) = s0; call(c, f_08876998, 0x0893B8FCu);
-    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
+    ARG(0) = s0; run_at(c, f_08876998, 0x0893B8FCu);
     ARG(0) = (uint32_t)S8(s0 + 346);
     *B(s0 + 123) = 0;
     *B(s0 + 73) = 0;
     ARG(1) = (uint32_t)S8(s0 + 347);
     if (ARG(1) != 0) ARG(0) = (uint32_t)(int32_t)(int8_t)(ARG(0) + 3);
     ARG(0) <<= 2;
-    gaddr s3 = set_s(c, 3, (uint32_t)(int32_t)(int8_t)ARG(0));
+    s3 = (uint32_t)(int32_t)(int8_t)ARG(0);
     ARG(0) = (uint32_t)S8(0x08E75910u + 66) & 0x2;
     ARG(1) = 0x08A70C84u;
     ARG(0) = (uint32_t)S8(s3 + ARG(0) + ARG(1));
@@ -1479,21 +1473,20 @@ SFA_FUNC(0893B830, child_shot_start) {
     *B(s0 + 344) = (uint8_t)ARG(0);
     ARG(1) = (uint32_t)S8(ARG(1) + 1);
     ARG(0) = s0;
-    ARG(1) &= 0xFFFF; call(c, f_0887684C, 0x0893B970u);
-    t0 = get_reg(c, R_T0); t1 = get_reg(c, R_T1);
+    ARG(1) &= 0xFFFF; run_at(c, f_0887684C, 0x0893B970u);
     ARG(0) = (s3 << 2) + s1;
     ARG(1) = *W(ARG(0) + 4);
     ARG(2) = *B(s0 + 3);
     *W(s0 + 100) = ARG(1);
     ARG(1) = *W(ARG(0) + 12);
-    t1 = set_reg(c, R_T1, *B(s0 + 11));
+    t1 = *B(s0 + 11);
     ARG(2) <<= 1;
     *W(s0 + 108) = ARG(1);
     ARG(2) += ARG(2);
     ARG(1) = (uint32_t)S16(s0 + 18);
     ARG(2) += s2;
     ARG(3) = (uint32_t)S16(ARG(2));
-    t0 = set_reg(c, R_T0, (uint32_t)S16(s0 + 22));
+    t0 = (uint32_t)S16(s0 + 22);
     if (t1 == 0) {
         ARG(1) -= ARG(3);
         *H(s0 + 18) = (uint16_t)ARG(1);
@@ -1511,13 +1504,7 @@ SFA_FUNC(0893B830, child_shot_start) {
     }
     ARG(0) = t0 + (uint32_t)S16(ARG(2) + 2);
     *H(s0 + 22) = (uint16_t)ARG(0);
-    ARG(0) = s0; call(c, f_08939DAC, 0x0893BA04u);
-    frame_take_s(c, 16, 0);
-    frame_take_s(c, 20, 1);
-    frame_take_s(c, 24, 2);
-    frame_take_s(c, 28, 3);
-    frame_take_ra(c, 32);
-    frame_free(c, 0x30);
+    ARG(0) = s0; run_at(c, f_08939DAC, 0x0893BA04u);
 }
 
 

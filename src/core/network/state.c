@@ -3928,7 +3928,7 @@ void f_089F3430(Cpu *c);
 /* (slot, record): the record's 208 bytes from +8 into slot's place at 0x09523438; for slot 0 also its 9
  * settings (+0xD8) into 0x09523C00 by 0x089F3430 and spread into 0x09523980's +45 and 0x08E75910 (+73/
  * +45, +47, +77/+76, +46/+116, +48, +118, +119, +156); in modes 2 and 3 of +42, +265/+266 1 and 0x18 when
- * 0x088DD114 gives 2 or more (else clear) (s0, s1 and ra kept at +16). */
+ * 0x088DD114 gives 2 or more (else clear). */
 SFA_FUNC(088D6688, store_record_slot) {
     uint32_t s0, s1;
     uint32_t t0, t1, t2, t3;
