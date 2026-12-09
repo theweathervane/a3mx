@@ -2117,42 +2117,24 @@ SFA_FUNC(0886FD90, draw_two_aea8_0_3) {
 void f_0880AEA8(Cpu *c);
 
 /* (fighter, look): unless its +657 is look, 0x0880AEA8 (0, its sheet (+416 +132) + off, 0, +13, 1) and
- * (.., +13 + 1, 1), then (0, the sheet, 0, +13 + 2, 1) (s0..s2 kept, 0x30 frame). Two copies. */
+ * (.., +13 + 1, 1), then (0, the sheet, 0, +13 + 2, 1). Two copies. */
 static void draw_three_aea8_at(Cpu *c, uint32_t off, const uint32_t *b) {
-    c->r[29] -= 0x30;
-    ARG(2) = *W(ARG(0) + 416);
-    *W(c->r[29] + 36) = c->r[17];
-    c->r[17] = *W(ARG(2) + 132);
-    ARG(1) <<= 24;
-    ARG(2) = (uint32_t)S8(ARG(0) + 657);
-    ARG(1) = (uint32_t)((int32_t)ARG(1) >> 24);
-    *W(c->r[29] + 32) = c->r[16];
-    *W(c->r[29] + 40) = c->r[18];
-    *W(c->r[29] + 44) = c->r[31];
-    c->r[16] = ARG(0);
+    gaddr f = ARG(0);
+    gaddr sheet = *W(*W(f + 416) + 132);
+    ARG(2) = (uint32_t)S8(f + 657);
+    ARG(1) = (uint32_t)(int32_t)(int8_t)ARG(1);
     if (ARG(2) != ARG(1)) {
-        c->r[18] = c->r[17] + off;
-        ARG(3) = *B(c->r[16] + 13);
-        ARG(0) = 0;
-        ARG(1) = c->r[18];
-        ARG(2) = 0;
-        ARG(4) = 1; c->r[31] = b[0]; f_0880AEA8(c);
-        ARG(3) = *B(c->r[16] + 13);
-        ARG(0) = 0;
-        ARG(3) += 1;
-        ARG(1) = c->r[18];
-        ARG(2) = 0;
-        ARG(4) = 1; c->r[31] = b[1]; f_0880AEA8(c);
-        ARG(3) = *B(c->r[16] + 13);
-        ARG(0) = 0;
-        ARG(3) += 2;
-        ARG(1) = c->r[17];
-        ARG(2) = 0;
-        ARG(4) = 1; c->r[31] = b[2]; f_0880AEA8(c);
+        gaddr part = sheet + off;
+        ARG(3) = *B(f + 13);
+        ARG(0) = 0; ARG(1) = part; ARG(2) = 0; ARG(4) = 1;
+        run_at(c, f_0880AEA8, b[0]);
+        ARG(3) = *B(f + 13) + 1u;
+        ARG(0) = 0; ARG(1) = part; ARG(2) = 0; ARG(4) = 1;
+        run_at(c, f_0880AEA8, b[1]);
+        ARG(3) = *B(f + 13) + 2u;
+        ARG(0) = 0; ARG(1) = sheet; ARG(2) = 0; ARG(4) = 1;
+        run_at(c, f_0880AEA8, b[2]);
     }
-    for (int k = 0; k < 3; k++) c->r[16 + k] = *W(c->r[29] + 32 + 4 * k);
-    c->r[31] = *W(c->r[29] + 44);
-    c->r[29] += 0x30;
 }
 
 SFA_FUNC(0886FFC8, draw_three_aea8_520) {

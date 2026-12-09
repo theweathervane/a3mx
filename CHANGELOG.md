@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.326.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.79% of the code the game runs is plain C (12,949 / 13,955, from 92.78%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- Helpers by hand, ninth batch: draw_three_aea8_at keeps the fighter and its sheet in locals instead of s0 - s2 and calls with the original's return addresses (2 routines). Each user's snapshot counts equal build-ref's except the stack below sp the dropped frame leaves.
+
 ## 0.325.0
 ### For players
 - No change in the game.
