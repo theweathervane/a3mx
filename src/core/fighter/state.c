@@ -1042,9 +1042,7 @@ SFA_FUNC(08863A50, fighter_keep_button) {
 /* The CPU's first frame: a script picked (by level, or at random), then the first command run from
    the script kept for the nesting (+512 or +516); then 0x0887A400. */
 static void cpu_first_frame(Cpu *c, GuestFunc pick, uint32_t kept) {
-    gaddr f = ARG(0), saved = c->r[16];
-    c->r[29] -= 0x20;
-    c->r[16] = f;
+    gaddr f = ARG(0);
     if (*B(f + 480) == 0) { *B(f + 480) = 1; ARG(0) = f; pick(c); }
     if (*B(f + 481) == 0) {
         *B(f + 481) = 1;
@@ -1052,8 +1050,6 @@ static void cpu_first_frame(Cpu *c, GuestFunc pick, uint32_t kept) {
         ARG(0) = f; f_088774A8(c);
     }
     ARG(0) = f; f_0887A400(c);
-    c->r[29] += 0x20;
-    c->r[16] = saved;
 }
 SFA_FUNC(08877328, fighter_cpu_frame_by_level)  { cpu_first_frame(c, f_0887B1B8, 512); }
 SFA_FUNC(08877388, fighter_cpu_frame_at_random) { cpu_first_frame(c, f_0887C25C, 516); }
@@ -1141,15 +1137,11 @@ void f_0887E254(Cpu *c);   /* jittered_copy_17 */
 
 /* (fighter): a jittered copy (+78 = 17 or 16) moved by the character's offset when one is made. */
 static void offset_jittered_copy(Cpu *c, GuestFunc copy) {
-    gaddr f = ARG(0), saved = c->r[16];
-    c->r[29] -= 0x20;
-    c->r[16] = f;
+    gaddr f = ARG(0);
     ARG(0) = f; copy(c);
     gaddr o = RESULT;
     ARG(1) = o;
     if (o != 0) { ARG(0) = f; f_08864D98(c); }
-    c->r[29] += 0x20;
-    c->r[16] = saved;
 }
 SFA_FUNC(088638A8, fighter_jittered_copy_17) { offset_jittered_copy(c, f_0887E254); }
 SFA_FUNC(088638E0, fighter_jittered_copy_16) { offset_jittered_copy(c, f_0887E230); }

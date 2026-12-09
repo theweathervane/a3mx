@@ -197,14 +197,10 @@ void f_089E272C(Cpu *c);   /* table_c_take */
 /* (n): the record in the queues' word n (from QUEUES, or QUEUES + 64), taken from the table the first
    time; 0 when the table has none to give. */
 static void queue_record(Cpu *c, gaddr row, GuestFunc take) {
-    gaddr slot = row + ((uint32_t)(int32_t)(int16_t)ARG(0) << 2), saved = c->r[16];
+    gaddr slot = row + ((uint32_t)(int32_t)(int16_t)ARG(0) << 2);
     uint32_t r = *W(slot);
     if (r != 0) { RETURN(r); return; }
-    c->r[29] -= 0x20;
-    c->r[16] = slot;
     uint32_t err = CALL1(take, slot);
-    c->r[29] += 0x20;
-    c->r[16] = saved;
     RETURN(err != 0 ? 0 : *W(slot));
 }
 SFA_FUNC(08809EF0, queue_record_b) { queue_record(c, QUEUES, f_089E26D0); }

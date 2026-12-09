@@ -979,9 +979,7 @@ void f_08885950(Cpu *c);   /* part_animate */
 /* The x kept in +36 moved to its target (the first also stops on it), the next part on arriving; then
    lit and drawn. */
 static void slide_kept_x(Cpu *c, int snap) {
-    gaddr o = ARG(0), f = ARG(1), s16 = c->r[16], s17 = c->r[17];
-    c->r[29] -= 0x20;
-    c->r[16] = f; c->r[17] = o;
+    gaddr o = ARG(0), f = ARG(1);
     *H(o + 18) = *H(o + 36);
     ARG(0) = o; f_0889CE64(c);
     if (RESULT != 0) {
@@ -990,8 +988,6 @@ static void slide_kept_x(Cpu *c, int snap) {
     }
     *H(o + 36) = (uint16_t)S16(o + 18);
     ARG(0) = o; ARG(1) = f; f_0889A754(c);
-    c->r[29] += 0x20;
-    c->r[16] = s16; c->r[17] = s17;
 }
 SFA_FUNC(0889A600, slide_kept_x_and_stop) { slide_kept_x(c, 1); }
 SFA_FUNC(0889A6C4, slide_kept_x_on)       { slide_kept_x(c, 0); }
@@ -1124,15 +1120,11 @@ static gaddr make_0x71(Cpu *c, gaddr o, uint32_t type, uint8_t number) {
 /* Counts +82 down; then the next step, having made the next of its row (+78 one more) unless it is
    the last. */
 static void count_then_make_next(Cpu *c, uint32_t type, int last) {
-    gaddr o = ARG(0), saved = c->r[16];
+    gaddr o = ARG(0);
     *H(o + 82) = (uint16_t)(S16(o + 82) - 1);
     if (S16(o + 82) != 0) return;
-    c->r[29] -= 0x20;
-    c->r[16] = o;
     if (S8(o + 78) != last) make_0x71(c, o, type, (uint8_t)(S8(o + 78) + 1));
     *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
-    c->r[29] += 0x20;
-    c->r[16] = saved;
 }
 SFA_FUNC(088BBB14, count_then_make_next_5) { count_then_make_next(c, 5, 3); }
 SFA_FUNC(088BBD54, count_then_make_next_6) { count_then_make_next(c, 6, 4); }
@@ -1759,14 +1751,10 @@ SFA_FUNC(0887E254, jittered_copy_17) { jittered_copy(c, 0x11); }
    instead); then +82 counted down and drawn while on the screen. With `follow`, the object first
    takes its owner's place by the owner's character's offsets (routine table + 24). */
 static void animate_then_count_82(Cpu *c, int follow) {
-    gaddr o = ARG(0), saved = c->r[16];
-    c->r[29] -= 0x20;
-    c->r[16] = o;
+    gaddr o = ARG(0);
     if (S8(BATTLE + 78) == 0) {
         if (S8(o + 75) < 0) {
             ARG(0) = o; f_0887DCCC(c);
-            c->r[29] += 0x20;
-            c->r[16] = saved;
             return;
         }
         if (follow) {
@@ -1776,8 +1764,6 @@ static void animate_then_count_82(Cpu *c, int follow) {
         ARG(0) = o; f_088219B0(c);
     }
     ARG(0) = o; f_0887DD04(c);
-    c->r[29] += 0x20;
-    c->r[16] = saved;
 }
 SFA_FUNC(0887DAFC, animate_then_count_82_a)        { animate_then_count_82(c, 0); }
 SFA_FUNC(0887DC54, follow_animate_then_count_82)   { animate_then_count_82(c, 1); }
@@ -1785,14 +1771,10 @@ SFA_FUNC(0887DC54, follow_animate_then_count_82)   { animate_then_count_82(c, 1)
 /* (object): +1 cleared; drawn while on the screen when GAME + 16's high byte is 0; +4 counts on
    while GAME + 16's low byte is not +32. Four objects share it. */
 static void draw_until_game_16(Cpu *c) {
-    gaddr o = ARG(0), s16 = c->r[16], s17 = c->r[17];
-    c->r[29] -= 0x20;
-    c->r[16] = o; c->r[17] = GAME;
+    gaddr o = ARG(0);
     *B(o + 1) = 0;
     if ((*H(GAME + 16) >> 8) == 0) { ARG(0) = o; f_08821424(c); }
     if ((S16(GAME + 16) & 0xFF) != S16(o + 32)) *B(o + 4) = (uint8_t)(*B(o + 4) + 1);
-    c->r[29] += 0x20;
-    c->r[16] = s16; c->r[17] = s17;
 }
 SFA_FUNC(088AD538, draw_until_game_16_a) { draw_until_game_16(c); }
 SFA_FUNC(088ADC44, draw_until_game_16_b) { draw_until_game_16(c); }

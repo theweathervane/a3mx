@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.318.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.35% of the code the game runs is plain C (12,887 / 13,955, from 92.23%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- Helpers by hand, first batch: draw_until_game_16, animate_then_count_82, slide_kept_x, cpu_first_frame, offset_jittered_copy, queue_record and count_then_make_next (16 routines) keep their values in locals instead of saved registers, and their frames go. None of their callees reads those registers or the caller's frame. Each one's snapshot counts equal build-ref's. effect_setup was tried and put back: its snapshot differed in 2 registers.
+
 ## 0.317.0
 ### For players
 - No change in the game.
