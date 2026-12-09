@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.331.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.90% of the code the game runs is plain C (12,964 / 13,955), unchanged; 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- Helpers that read a caller's s-register take it as an argument (argpass.py, as in 0.297.0, now over the newer liveness live10.pkl): voice_pitch_update (s2) and send_block (s3, s4; its last call now runs at the original's return address with run_at). Their users (voices_update_rest, music_stream_thread) are still register-level, so the count does not move. Snapshots of both users equal build-ref's. argpass's 64 refusals are kept as they were (the helper writes the register, a callee may change it, or a register is set for the caller); the 84 routines listed as "sN read before it is set: an input" are PSP entry points whose callers hand them that register, not static helpers, and stay as they are.
+
 ## 0.330.0
 ### For players
 - No change in the game.

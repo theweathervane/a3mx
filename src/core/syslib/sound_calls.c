@@ -592,16 +592,16 @@ static int requested(Cpu *c, gaddr stream, uint32_t bits, uint32_t back) {
 /* The block at `from` (in samples from the buffer in s4) goes to the stream's output channel
    (+8 of the stream), n samples of it, at the stream's volume times the music volume (the byte
    at 0x08AD80C1) over 15, the same on both sides. */
-static void send_block(Cpu *c, gaddr stream, uint32_t n, uint32_t divisor, uint32_t back, uint32_t back2) {
+static void send_block(Cpu *c, uint32_t s3, uint32_t s4, gaddr stream, uint32_t n, uint32_t divisor, uint32_t back, uint32_t back2) {
     ARG(0) = *W(stream + 8); ARG(1) = n; f_089EB3E8(c);
     int64_t m = (int64_t)(int32_t)*W(SOUND + 156) * (int32_t)*B(0x08AD80C1u);
     c->lo = (uint32_t)m; c->hi = (uint32_t)(m >> 32);
     DIV(c, c->lo, divisor);
-    ARG(3) = c->r[20] + (c->r[19] << 2);
+    ARG(3) = s4 + (s3 << 2);
     ARG(0) = *W(stream + 8);
     ARG(1) = c->lo;
     ARG(2) = ARG(1);
-    c->r[31] = back2; f_089EB528(c);
+    run_at(c, f_089EB528, back2);
 }
 
 /* (stream): the thread that plays a music stream (+0 its decoder, +4 its requests, +8 its
@@ -672,7 +672,7 @@ SFA_FUNC(089E68A4, music_stream_thread) {
             if (waiting >= 0x800) {
                 *W(sp + 32) = get_reg(c, R_S8);
                 set_reg(c, R_S8, waiting & 0xFFFFFFC0u);
-                send_block(c, stream, get_reg(c, R_S8), 0xF, 0x089E6A30u, 0x089E6A6Cu);
+                send_block(c, get_s(c, 3), get_s(c, 4), stream, get_reg(c, R_S8), 0xF, 0x089E6A30u, 0x089E6A6Cu);
                 set_s(c, 3, get_s(c, 3) + (get_reg(c, R_S8)));
                 set_reg(c, R_S8, *W(sp + 32));
             }
@@ -700,7 +700,7 @@ SFA_FUNC(089E68A4, music_stream_thread) {
         ARG(2) = (0x800 - waiting) << 2;
         ARG(1) = 0;
         f_089F3470(c);
-        send_block(c, stream, 0x800, get_s(c, 5), 0x089E6B1Cu, 0x089E6B54u);
+        send_block(c, get_s(c, 3), get_s(c, 4), stream, 0x800, get_s(c, 5), 0x089E6B1Cu, 0x089E6B54u);
     }
     for (;;) {
         ARG(0) = *W(stream + 8);

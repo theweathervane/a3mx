@@ -1306,9 +1306,9 @@ void f_089E6BB8(Cpu *c); void f_089E7894(Cpu *c); void f_089ED7D4(Cpu *c); void 
 
 /* A voice's pitch when its bend (+100) has changed since it was last set (+12): worked out as at
    a note's start and set, and the bend remembered. */
-static void voice_pitch_update(Cpu *c, gaddr v) {
+static void voice_pitch_update(Cpu *c, uint32_t s2, gaddr v) {
     int32_t b = S8(v + 78) * 127, a = S8(v + 76) * 127;
-    int64_t mb = (int64_t)b * (int32_t)c->r[18], ma = (int64_t)a * (int32_t)c->r[18];
+    int64_t mb = (int64_t)b * (int32_t)s2, ma = (int64_t)a * (int32_t)s2;
     c->lo = (uint32_t)ma; c->hi = (uint32_t)(ma >> 32);
     ARG(0) = *B(v + 77);
     ARG(2) = *B(v + 93);
@@ -1477,7 +1477,7 @@ SFA_FUNC(089F2CA8, voices_update_rest) {
     gaddr sp = c->r[29];
     for (;;) {
         gaddr v = c->r[16];
-        if (ARG(0) != *W(v + 100)) voice_pitch_update(c, v);
+        if (ARG(0) != *W(v + 100)) voice_pitch_update(c, get_s(c, 2), v);
         for (;;) {
             c->r[17] = c->r[17] + 1;
             int more = c->r[17] < *W(c->r[19] + 17672);
