@@ -1199,21 +1199,14 @@ static void reached_or_8c40(Cpu *c, int o, uint32_t b1, uint32_t b2) {
     run_at(c, f_089D8C40, b1);
 }
 
-/* (obj, x): the next step, 0x089DC074 (obj, its +116), then 0x089DA5DC (obj, x) (s0, s1 kept, 0x20 frame). */
+/* (obj, x): the next step, 0x089DC074 (obj, its +116), then 0x089DA5DC (obj, x). */
 static void next_c074_a5dc(Cpu *c, uint32_t back) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(0) = *B(c->r[16] + 4);
-    *W(c->r[29] + 20) = c->r[17];
-    c->r[17] = ARG(1);
-    ARG(0) += 1;
-    ARG(1) = *B(c->r[16] + 116);
-    *B(c->r[16] + 4) = (uint8_t)ARG(0);
-    *W(c->r[29] + 24) = c->r[31];
-    ARG(0) = c->r[16]; c->r[31] = back; f_089DC074(c);
-    ARG(0) = c->r[16]; ARG(1) = c->r[17]; c->r[31] = back + 0xC; f_089DA5DC(c);
-    tail_s0_s1(c);
+    gaddr obj = ARG(0), x = ARG(1);
+    ARG(0) = *B(obj + 4) + 1u;
+    ARG(1) = *B(obj + 116);
+    *B(obj + 4) = (uint8_t)ARG(0);
+    ARG(0) = obj; run_at(c, f_089DC074, back);
+    ARG(0) = obj; ARG(1) = x; run_at(c, f_089DA5DC, back + 0xC);
 }
 
 SFA_FUNC(089D526C, reached_80_8c40_b) { reached_or_8c40(c, 80, 0x089D529Cu, 0x089D52B0u); }
@@ -1302,23 +1295,15 @@ static void reached_80_82_4(Cpu *c, uint32_t b1, uint32_t b2) {
     run_at(c, f_089D8C40, b1);
 }
 
-/* (obj, x): the next step, 0x089DBF60, 0x089DC074 (obj, its +116), then 0x089DA5DC (obj, x) (s0, s1
- * kept, 0x20 frame). Two copies. */
+/* (obj, x): the next step, 0x089DBF60, 0x089DC074 (obj, its +116), then 0x089DA5DC (obj, x). Two copies. */
 static void next_bf60_c074_a5dc(Cpu *c, uint32_t b) {
-    c->r[29] -= 0x20;
-    *W(c->r[29] + 16) = c->r[16];
-    c->r[16] = ARG(0);
-    ARG(0) = *B(c->r[16] + 4);
-    *W(c->r[29] + 20) = c->r[17];
-    ARG(0) += 1;
-    c->r[17] = ARG(1);
-    *B(c->r[16] + 4) = (uint8_t)ARG(0);
-    *W(c->r[29] + 24) = c->r[31];
-    ARG(0) = c->r[16]; c->r[31] = b; f_089DBF60(c);
-    ARG(1) = *B(c->r[16] + 116);
-    ARG(0) = c->r[16]; c->r[31] = b + 0xC; f_089DC074(c);
-    ARG(0) = c->r[16]; ARG(1) = c->r[17]; c->r[31] = b + 0x18; f_089DA5DC(c);
-    tail_s0_s1(c);
+    gaddr obj = ARG(0), x = ARG(1);
+    ARG(0) = *B(obj + 4) + 1u;
+    *B(obj + 4) = (uint8_t)ARG(0);
+    ARG(0) = obj; run_at(c, f_089DBF60, b);
+    ARG(1) = *B(obj + 116);
+    ARG(0) = obj; run_at(c, f_089DC074, b + 0xC);
+    ARG(0) = obj; ARG(1) = x; run_at(c, f_089DA5DC, b + 0x18);
 }
 
 SFA_FUNC(089D5758, reached_80_82_4_a) { reached_80_82_4(c, 0x089D5790u, 0x089D57A4u); }

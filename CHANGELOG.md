@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.324.0
+### For players
+- No change in the game.
+
+### Technical
+- Readable pass: 92.76% of the code the game runs is plain C (12,945 / 13,955, from 92.72%); 61 more plain C but for a guest stack buffer and 106 kept as the PSP code has them (waits), as before; never reached 268 / 926 as before.
+- Helpers by hand, seventh batch: by_119_handler_1424_at, next_c074_a5dc and next_bf60_c074_a5dc (two copies each, object/screen_pieces.c and task/ending.c) keep the object and its partner in locals instead of s0 / s1 and call with the original's return addresses (6 routines). Each user's snapshot counts equal build-ref's except the stack below sp the dropped frame leaves. e1ec_then_a754 stays: 0x0883A754 may leave s1 changed, which only its frame puts back.
+
 ## 0.323.0
 ### For players
 - No change in the game.

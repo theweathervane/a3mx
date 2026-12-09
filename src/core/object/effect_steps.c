@@ -14980,34 +14980,21 @@ void f_0891E914(Cpu *c);
 void f_08939A98(Cpu *c);
 
 /* (obj, rec): once the rec's +2 reaches the obj's +119, +4 one up; before that the handler for its +5 at
- * table called with (obj, rec) and 0x08821424 (obj, rec) (s0, s1 kept, 0x20 frame). Two copies. */
+ * table called with (obj, rec) and 0x08821424 (obj, rec). Two copies. */
 static void by_119_handler_1424_at(Cpu *c, uint32_t table, const uint32_t *b) {
-    c->r[29] -= 0x20;
-    ARG(2) = *B(ARG(0) + 119) & 0xFF;
-    ARG(3) = (uint32_t)S16(ARG(1) + 2);
-    ARG(2) <<= 16;
-    ARG(2) = (uint32_t)((int32_t)ARG(2) >> 16);
-    *W(c->r[29] + 20) = c->r[17];
-    ARG(2) = (int32_t)ARG(3) < (int32_t)ARG(2);
-    c->r[17] = ARG(0);
-    *W(c->r[29] + 16) = c->r[16];
-    *W(c->r[29] + 24) = c->r[31];
-    c->r[16] = ARG(1);
+    gaddr obj = ARG(0), rec = ARG(1);
+    ARG(3) = (uint32_t)S16(rec + 2);
+    ARG(2) = (int32_t)ARG(3) < (int32_t)*B(obj + 119);
     if (ARG(2) == 0) {
-        ARG(0) = *B(c->r[17] + 4) + 1u;
-        *B(c->r[17] + 4) = (uint8_t)ARG(0);
-        tail_s0_s1(c);
+        ARG(0) = *B(obj + 4) + 1u;
+        *B(obj + 4) = (uint8_t)ARG(0);
         return;
     }
-    ARG(0) = *B(c->r[17] + 5);
     ARG(1) = table;
-    ARG(0) <<= 2;
-    ARG(0) += ARG(1);
+    ARG(0) = table + ((uint32_t)*B(obj + 5) << 2);
     ARG(2) = *W(ARG(0));
-    ARG(0) = c->r[17];
-    ARG(1) = c->r[16]; c->r[31] = b[0]; rt_call_indirect(c, ARG(2));
-    ARG(0) = c->r[17]; ARG(1) = c->r[16]; c->r[31] = b[1]; f_08821424(c);
-    tail_s0_s1(c);
+    ARG(0) = obj; ARG(1) = rec; run_ptr_at(c, ARG(2), b[0]);
+    ARG(0) = obj; ARG(1) = rec; run_at(c, f_08821424, b[1]);
 }
 
 /* (obj): +4 = 2 when the byte at 0x092E1252 is set or its +3 is not its owner's (+88) +338; else unless
