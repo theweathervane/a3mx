@@ -84,6 +84,7 @@ int bootmenu_title_first(Cpu *c, uint32_t g, int after) {
 
 /* After the MODE MENU's screen 1 (0x0888C3A0, a0 = the game state): Start, once, when it would count */
 int bootmenu_press_start(Cpu *c, uint32_t g, int after) {
+    { void hooks_menu_frame(void); if (!after) hooks_menu_frame(); }   /* hooks.c: every pad presses Start here (0.332.0) */
     if (!after || start_pending != 1) return 0;
     if (RH(g + 0) != 1) { start_pending = -1; rt_hold_display_set(0); return 0; }   /* (left some other way) */
     if ((int8_t)RB(g + G_FADE_TASK) != 0) return 0;          /* still fading in */

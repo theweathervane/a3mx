@@ -56,10 +56,10 @@ static uint32_t mem;                        /* our block: two page textures (256
 #define DESC2     (mem + 0x40080u)
 #define LIST      (mem + 0x40100u)          /* our texture list for the buttons' layer: 8 + 6 x 12 bytes */
 #define STR(i)    (mem + 0x40180u + 0x20u * (uint32_t)(i))   /* our strings, 32 bytes each */
-enum { S_TITLE, S_P1, S_P2, S_P3, S_COOP, S_EXIT, S_ON, S_OFF, S_PLAY, S_COM, S_PLAYER, S_P1C, S_P2C, S_P3C, S_P4C, S_TAUNT,
+enum { S_TITLE, S_P1, S_P2, S_P3, S_COOP, S_EXIT, S_ON, S_OFF, S_PLAY, S_COM, S_PLAYER, S_P1C, S_P2C, S_P3C, S_P4C, S_P5C, S_P6C, S_P7C, S_P8C, S_TAUNT,
        S_COMMAND, S_TYPE, S_RAPID, S_DEFAULT, S_EXIT2, S_VERSION, S_COUNT };
 static const char *const strings[S_COUNT] = { "EX. SETTING", "1P PRIORITY", "2P PRIORITY", "3P PRIORITY", "VIRTUAL PSPS", "EXIT", "ON", "OFF", "PLAYER", "COM",
-    "PLAYER CONFIG", "P1 CONFIG", "P2 CONFIG", "P3 CONFIG", "P4 CONFIG", "TAUNT", "COMMAND", "TYPE", "RAPID", "DEFAULT", "EXIT", A3MX_VERSION_SCREEN };
+    "PLAYER CONFIG", "P1 CONFIG", "P2 CONFIG", "P3 CONFIG", "P4 CONFIG", "P5 CONFIG", "P6 CONFIG", "P7 CONFIG", "P8 CONFIG", "TAUNT", "COMMAND", "TYPE", "RAPID", "DEFAULT", "EXIT", A3MX_VERSION_SCREEN };
 static int clone = -1, item_v, sub_from, built;
 static int starting;                        /* the option menu just started, not laid out yet (f_088B5FB8) */
 static long seen = -1;
@@ -172,7 +172,7 @@ static void clone_off(void) {
  * (0x088B88F4): names in font 1, a row cursor in the option context's +7, colour 0xB on its row and 0xA
  * elsewhere, and GAME OPTION's green bar (object kind 0xC, type 4; once a frame 0x088BA8F4) under it.
  * (PLAYER CONFIG reused the menu's buttons as five tiles until 0.183.0.) */
-extern int rt_join_in[4], rt_virtual_psps, rt_l2[4], rt_r2[4], rt_health_gradient, rt_original_tiles, rt_fps_counter;
+extern int rt_join_in[4], rt_virtual_psps, rt_l2[8], rt_r2[8], rt_health_gradient, rt_original_tiles, rt_fps_counter;
 extern const uint8_t pcfg_default[20];
 uint8_t *pcfg_block(int p);
 void settings_save(void);
@@ -825,7 +825,7 @@ void exsetting_mode_menu(Cpu *c, uint32_t g) {
 }
 
 /* PLAYER CONFIG (0.183.0): a list as EX. SETTING's, three rows centred as SCREEN SETTING centres its own:
- *   CONTROLS (Cross)  the CONTROLS pages, P1 - P4 CONFIG (below), one a pad
+ *   CONTROLS (Cross)  the CONTROLS pages, P1 - P8 CONFIG (below), one a pad
  *   PREVIEW (Cross)   a fight to play test them (preview.c): the pad that pressed Cross (or START) plays,
  *                     with its own config, on GAME OPTION's PLAYER SIDE; back here on PREVIEW from the
  *                     pause menu's PLAYER CONFIG
@@ -836,7 +836,7 @@ void exsetting_mode_menu(Cpu *c, uint32_t g) {
 enum { PL_CONTROLS, PL_PREVIEW, PL_EXIT, N_PL };
 static const char *const pl_label[N_PL] = { "CONTROLS", "PREVIEW", "EXIT" };
 static const char *const pl_what[N_PL][2] = {
-    { "EACH PAD'S BUTTONS, P1 TO P4.", "L AND R TURN THE PAGE." },
+    { "EACH PAD'S BUTTONS, P1 TO P8.", "L AND R TURN THE PAGE." },
     { "PLAY TEST YOUR BUTTONS. THE PAD", "THAT PRESSES CROSS PLAYS." },
     { "SAVE AND BACK TO OPTION MODE.", "" } };
 static int pl_row;
@@ -879,12 +879,12 @@ static void players_screen(Cpu *c) {
     /* (no version here since 0.250.0: EX. SETTING's pages only; Dan, 2026-12-01) */
 }
 
-/* CONTROLS: a page a pad, P1 - P4 CONFIG (0.183.0: pages as EX. SETTING's), each the game's BUTTON CONFIG
+/* CONTROLS: a page a pad, P1 - P8 CONFIG (0.183.0: pages as EX. SETTING's; P5 - P8 since 0.332.0), each the game's BUTTON CONFIG
  * rows, with L2 and R2, for that pad. The page's banner is its name; the pad's numbered bubble (the MODE
  * MENU bar's, padicons.c) before it, whether MODE MENU ICONS is on or not; the side arrows and the page
  * number as on EX. SETTING. L / R turn the page, and so do left / right on DEFAULT and EXIT. EXIT or
  * Circle: back to PLAYER CONFIG, on CONTROLS. A page more is a pad more in control_pads. */
-static const int control_pads[] = { 0, 1, 2, 3 };
+static const int control_pads[] = { 0, 1, 2, 3, 4, 5, 6, 7 };
 #define N_CONTROL_PAGES ((int)(sizeof control_pads / sizeof *control_pads))
 void padicons_bubble(int pad, int x, int y);   /* padicons.c: a pad's bubble, this frame */
 enum { E_SQ, E_TR, E_L, E_CR, E_CI, E_R, E_SEL, E_L2, E_R2, E_CMD, E_TYPE, E_RAPID, E_DEFAULT, E_EXIT, N_EROWS };

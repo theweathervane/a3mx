@@ -21,7 +21,7 @@
 #include <string.h>
 #include <stdio.h>
 
-extern uint32_t rt_pad_buttons[4];
+extern uint32_t rt_pad_buttons[8];
 extern int rt_human[4];                    /* hooks.c: 1 human, 0 CPU, -1 auto (human if the pad is there) */
 int host_pad_connected(int i);
 void vpeer_start(int players, int as_children);

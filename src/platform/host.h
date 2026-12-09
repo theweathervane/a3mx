@@ -19,10 +19,11 @@ int  host_vsync_available(void);                               /* 0: the display
 void host_window_size(int *w, int *h);                         /* drawable size in pixels */
 int  host_display_height(void);                                /* the monitor's height in pixels (0 if unknown) */
 void host_present(const uint8_t *rgba, int w, int h);          /* one finished frame (RGBA8) */
-void host_poll(uint32_t pads[4], uint8_t sticks[4][2]);        /* PSP button bits per player */
+#define HOST_PADS 8                                            /* pads 1 - 8 (0.332.0; 4 before) */
+void host_poll(uint32_t pads[HOST_PADS], uint8_t sticks[HOST_PADS][2]);   /* PSP button bits per player */
 int  host_quit_requested(void);
 int  host_menu_requested(void);                 /* F2 pressed since the last call: back to the MODE MENU */
-int  host_pad_connected(int i);                                /* gamepad i (0-3) present */
+int  host_pad_connected(int i);                                /* gamepad i (0-7) present */
 void host_audio(int ch, const int16_t *samples, int frames, int stereo, int lvol, int rvol);
 void host_shutdown(void);
 

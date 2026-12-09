@@ -26,7 +26,7 @@ static SDL_Renderer *ren;
 static SDL_Texture *tex;
 static SDL_AudioDeviceID adev;
 static SDL_AudioStream *astream[8];
-static SDL_Gamepad *pads_sdl[4];
+static SDL_Gamepad *pads_sdl[HOST_PADS];
 static int headless_mode, quit_req, fullscreen, menu_req;
 static int gpu_window;                         /* the window is SDL GPU's (no OpenGL context) */
 static int headless_video;                     /* headless SDL GPU: SDL's video started offscreen (no window), for the Vulkan loader */
@@ -321,20 +321,20 @@ void host_present(const uint8_t *rgba, int w, int h) {
 /* Pads are ordered by the player number each controller reports (its XInput slot / lit LED), then by
    when it was connected, with no gaps: a first pad that reports player 2 (slot 1 taken by a device that
    is not a gamepad, say) is still pad 1. */
-static int pad_rank[4], pads_seen;
+static int pad_rank[HOST_PADS], pads_seen;
 static void order_pads(void) {
-    for (int i = 0; i < 4; i++) for (int j = i + 1; j < 4; j++) {
+    for (int i = 0; i < HOST_PADS; i++) for (int j = i + 1; j < HOST_PADS; j++) {
         int ri = pads_sdl[i] ? pad_rank[i] : 1 << 30, rj = pads_sdl[j] ? pad_rank[j] : 1 << 30;
         if (rj < ri) { SDL_Gamepad *g = pads_sdl[i]; pads_sdl[i] = pads_sdl[j]; pads_sdl[j] = g; int r = pad_rank[i]; pad_rank[i] = pad_rank[j]; pad_rank[j] = r; }
     }
-    for (int i = 0; i < 4 && pads_sdl[i]; i++) rt_log("gamepad: pad %d is %s", i + 1, SDL_GetGamepadName(pads_sdl[i]) ? SDL_GetGamepadName(pads_sdl[i]) : "?");
+    for (int i = 0; i < HOST_PADS && pads_sdl[i]; i++) rt_log("gamepad: pad %d is %s", i + 1, SDL_GetGamepadName(pads_sdl[i]) ? SDL_GetGamepadName(pads_sdl[i]) : "?");
 }
 static void open_pad(SDL_JoystickID id) {
     SDL_Gamepad *g = SDL_OpenGamepad(id);
     if (!g) return;
     int want = SDL_GetGamepadPlayerIndex(g);
     rt_log("gamepad: %s (id %u), player index %d", SDL_GetGamepadName(g) ? SDL_GetGamepadName(g) : "?", (unsigned)id, want);
-    for (int i = 0; i < 4; i++) if (!pads_sdl[i]) { pads_sdl[i] = g; pad_rank[i] = (want >= 0 ? want : 8) * 100 + pads_seen++; order_pads(); return; }
+    for (int i = 0; i < HOST_PADS; i++) if (!pads_sdl[i]) { pads_sdl[i] = g; pad_rank[i] = (want >= 0 ? want : 8) * 100 + pads_seen++; order_pads(); return; }
     SDL_CloseGamepad(g);
 }
 
@@ -358,7 +358,7 @@ static void byod_assign(void) {               /* which open controller is each p
         byod_dev[k] = NULL;
         if (!controls_uses_pad(&ctl.p[k]) || !ctl.p[k].pad_guid[0]) continue;
         int seen = 0;
-        for (int i = 0; i < 4 && !byod_dev[k]; i++) {
+        for (int i = 0; i < HOST_PADS && !byod_dev[k]; i++) {
             if (!pads_sdl[i]) continue;
             char guid[40];
             SDL_GUIDToString(SDL_GetGamepadGUIDForID(SDL_GetGamepadID(pads_sdl[i])), guid, sizeof guid);
@@ -375,11 +375,11 @@ static void byod_assign(void) {               /* which open controller is each p
        controller it was given while it stays plugged in. */
     for (int k = 0; k < CONTROLS_PLAYERS; k++) {
         int still = 0;
-        for (int i = 0; i < 4; i++) if (pads_sdl[i] && pads_sdl[i] == byod_auto[k]) still = 1;
+        for (int i = 0; i < HOST_PADS; i++) if (pads_sdl[i] && pads_sdl[i] == byod_auto[k]) still = 1;
         for (int j = 0; j < CONTROLS_PLAYERS; j++) if (byod_dev[j] && byod_dev[j] == byod_auto[k]) still = 0;   /* now named by someone */
         if (!still || !controls_takes_free_pad(&ctl.p[k])) byod_auto[k] = NULL;
     }
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < HOST_PADS; i++) {
         SDL_Gamepad *g = pads_sdl[i];
         if (!g) continue;
         int taken = 0;
@@ -400,7 +400,7 @@ static void byod_load(void) {
     snprintf(path, sizeof path, "%s/inputs.cfg", rt_config_dir);
     if (!controls_load(&ctl, path)) {             /* none yet: player 1 the keyboard, the rest None */
         controls_defaults(&ctl);
-        rt_log("controls: no %s: player 1 Keyboard (the usual keys), players 2 to 4 None", path);
+        rt_log("controls: no %s: player 1 Keyboard (the usual keys), players 2 to 8 None", path);
     }
     byod = 1;
     for (int k = 0; k < CONTROLS_PLAYERS; k++) {
@@ -480,7 +480,7 @@ static uint32_t pad_bits(SDL_Gamepad *g, uint8_t stick[2]) {
     return b;
 }
 
-void host_poll(uint32_t pads[4], uint8_t sticks[4][2]) {
+void host_poll(uint32_t pads[HOST_PADS], uint8_t sticks[HOST_PADS][2]) {
     if (headless_mode) return;
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
@@ -494,7 +494,7 @@ void host_poll(uint32_t pads[4], uint8_t sticks[4][2]) {
             break;
         case SDL_EVENT_GAMEPAD_ADDED: open_pad(e.gdevice.which); if (byod) byod_assign(); break;
         case SDL_EVENT_GAMEPAD_REMOVED:
-            for (int i = 0; i < 4; i++) if (pads_sdl[i] && SDL_GetGamepadID(pads_sdl[i]) == e.gdevice.which) { SDL_CloseGamepad(pads_sdl[i]); pads_sdl[i] = NULL; }
+            for (int i = 0; i < HOST_PADS; i++) if (pads_sdl[i] && SDL_GetGamepadID(pads_sdl[i]) == e.gdevice.which) { SDL_CloseGamepad(pads_sdl[i]); pads_sdl[i] = NULL; }
             order_pads();
             if (byod) byod_assign();
             break;
@@ -515,7 +515,7 @@ void host_poll(uint32_t pads[4], uint8_t sticks[4][2]) {
     }
     const bool *k = SDL_GetKeyboardState(NULL);
     if (byod) {                               /* each player's own keys and controller (inputs.cfg) */
-        for (int i = 0; i < 4; i++) { sticks[i][0] = sticks[i][1] = 128; pads[i] = byod_bits(i, k, sticks[i]); }
+        for (int i = 0; i < HOST_PADS; i++) { sticks[i][0] = sticks[i][1] = 128; pads[i] = byod_bits(i, k, sticks[i]); }
         return;
     }
     uint32_t kb = 0;
@@ -533,7 +533,7 @@ void host_poll(uint32_t pads[4], uint8_t sticks[4][2]) {
     if (k[SDL_SCANCODE_R]) kb |= PAD_R2;
     if (k[SDL_SCANCODE_RETURN] && !(SDL_GetModState() & SDL_KMOD_ALT)) kb |= PSP_START;
     if (k[SDL_SCANCODE_BACKSPACE]) kb |= PSP_SELECT;
-    for (int i = 0; i < 4; i++) { sticks[i][0] = sticks[i][1] = 128; pads[i] = pad_bits(pads_sdl[i], sticks[i]); }
+    for (int i = 0; i < HOST_PADS; i++) { sticks[i][0] = sticks[i][1] = 128; pads[i] = pad_bits(pads_sdl[i], sticks[i]); }
     pads[0] |= kb;
 }
 
@@ -544,7 +544,7 @@ int host_menu_requested(void) { int r = menu_req; menu_req = 0; return r; }   /*
    unnamed controller was given to it (byod_assign). This is what the MODE MENU's bubbles show. */
 extern int rt_pads_replay;                 /* record.c: the pads plugged in, from a replay (-1: ask SDL) */
 int host_pad_connected(int i) {
-    if (i < 0 || i >= 4) return 0;
+    if (i < 0 || i >= HOST_PADS) return 0;
     if (rt_pads_replay >= 0) return (rt_pads_replay >> i) & 1;
     if (!byod) return pads_sdl[i] != NULL;
     if (byod_dev[i] || byod_auto[i]) return 1;

@@ -3,9 +3,9 @@
 ## Bring your own device (0.60.0)
 
 The launcher's **Inputs** tab sets, outside the game, which keys and which controller play each
-of the four players. The game reads it when it starts.
+of the eight players (four before 0.332.0). The game reads it when it starts.
 
-- Pick a player (1 to 4) and its **Control Type**:
+- Pick a player (1 to 8) and its **Control Type**:
 
   | Control Type | The player plays with |
   |---|---|
@@ -13,7 +13,7 @@ of the four players. The game reads it when it starts.
   | **Keyboard** (player 1's default) | only the keys set here |
   | **Controller** | only the controller chosen here, with the buttons set here; with **Any** chosen, the first controller no other player names |
   | **Keyboard/Controller** | both: the keys set here and the controller chosen here (or, with **Any**, the first one no other player names) |
-  | **None** (players 2 to 4's default) | nothing: the player can't play |
+  | **None** (players 2 to 8's default) | nothing: the player can't play |
 
 - **Controller:** choose one of the controllers plugged in, or **Any (the first free one)**: the first
   controller plugged in that no player has chosen, with the buttons set here. A controller belongs to
@@ -24,7 +24,7 @@ of the four players. The game reads it when it starts.
   can be a button too. The left stick always works as the d-pad as well. Under each column,
   **Default All** puts the usual layout back and **Unset All** clears it (keys under Keyboard, buttons
   under Controller).
-- **Current**, at the top of the tab, shows the four bubbles the MODE MENU would show now, with the
+- **Current**, at the top of the tab, shows the eight bubbles the MODE MENU would show now, with the
   controllers plugged in now (a faded one would not show).
 - **Pad icon**, under **Configuration**, shows the chosen player's numbered bubble, as on the MODE
   MENU's bar; a player set to None shows a greyed-out **0** instead.
@@ -33,14 +33,15 @@ of the four players. The game reads it when it starts.
   While it runs, keys don't work the window (the arrows, Enter, Esc are the player's): stop it with the mouse.
   Nothing is sent to the game.
 
-**The default (0.100.0):** player 1 is Keyboard with the usual keys, players 2 to 4 None. Nothing
+**The default (0.100.0):** player 1 is Keyboard with the usual keys, players 2 to 8 None. Nothing
 is assumed about controllers: set up each player yourself (keyboard, controller or both), so input
 mappers and overlays (reWASD, Steam Input) get only what you chose. Changing a player to Controller or
 Keyboard/Controller gives it the usual buttons to start from. (From 0.72.1 to 0.99.x player 1 was
 Keyboard/Controller with **Any** controller and players 2 to 4 Automatic.)
 
-All four players Automatic is the arrangement the game always had: the keyboard and the first
-controller are player 1, the next controllers players 2 to 4. Mixing works too: player 1 on the
+All players Automatic is the arrangement the game always had: the keyboard and the first
+controller are player 1, the next controllers players 2 to 8. An inputs.cfg from before 0.332.0 has
+no players 5 to 8: they are None. Mixing works too: player 1 on the
 keyboard, player 3 on a chosen controller, 2 and 4 Automatic, and the next controller plugged in is
 player 2, then player 4. Players may share a key if they want to: nothing stops it.
 
@@ -113,11 +114,12 @@ button. (Esc used to quit, and was too easy to press by mistake.)
 - **Pause:** a player who plays a fighter pauses with their own Start, and the pause menu's BUTTON
   CONFIG then edits that player's buttons.
 
-## Player 4
+## Players 4 to 8
 
-The game has three player slots, so gamepad 4 does not play yet: it shows its 4 bubble, and its buttons
-can be set in OPTION MODE > PLAYER CONFIG > P4 CONFIG, ready for a 2v2 / X.Dramatic mode. It cannot
-pause a fight ([KNOWN_ISSUES.md](KNOWN_ISSUES.md), E7).
+The game has three player slots. Since 0.332.0 any of pads 1 to 8 can choose a mode on the MODE MENU and
+then plays GAME OPTION's PLAYER SIDE; the other slots go to the other pads, lowest first
+([PLAYERS.md](PLAYERS.md)). 2X DRAMATIC BATTLE's fourth fighter is the next pad again (pad 4 when pad 1
+chose the mode). Each pad's buttons are its own P*n* CONFIG (OPTION MODE > PLAYER CONFIG).
 
 ## Tests
 

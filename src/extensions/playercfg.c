@@ -5,8 +5,13 @@
  * Select and Start (NO USE), then COMMAND (+0x10), TYPE (+0x11) and RAPID (+0x12). An attack is 0-0x36:
  *   0-5 L/M/H punch, L/M/H kick   6 PPP   7 KKK   8 PP   9 KK   10 LP+LK   11 MP+MK   12 HP+HK
  *   13 no use   14 taunt   15-38 SPECIAL1-8 L/M/H   39-53 S.COMBO1-5 LV1-3   54 VARIABLE 1
- * Player 4 is not in the game; its config and every player's L2 and R2 are kept in a3mx.cfg
+ * Players 4 - 8 are not in the game; their configs and every player's L2 and R2 are kept in a3mx.cfg
  * (settings.c).
+ *
+ * P1 - P8 CONFIG are pads 1 - 8's (0.332.0). The game reads a slot's config by its player number, so
+ * while a fighter's buttons are read, each slot's place holds the config of the pad feeding it
+ * (hooks_slot_host: the starter on PLAYER SIDE's slot, the others in pad order), put back straight after.
+ * Pad 1 starting on the 1P side: slot k is pad k, nothing moves, as it always was.
  *
  * How a fighter's buttons are read, once a frame, by 0x08864DFC (a0 = fighter): the held game bits of
  * its slot (0x08E75BA0 + 0x2C * slot + 4; in TRAINING the fighter's +362) go into a held flag per
@@ -30,17 +35,18 @@
 
 #define CONFIGS 0x08A058A0u
 #define CFG_SZ  20u
-uint8_t rt_p4_config[CFG_SZ] = { 0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 14, 0, 13, 0, 1, 1, 0, 0 };
-const uint8_t pcfg_default[CFG_SZ] = { 0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 14, 0, 13, 0, 1, 1, 0, 0 };
-int rt_l2[4] = { 6, 6, 6, 6 }, rt_r2[4] = { 7, 7, 7, 7 };   /* PPP, KKK */
+#define DEFAULT_CFG { 0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 14, 0, 13, 0, 1, 1, 0, 0 }
+uint8_t rt_pad_config[HOST_PADS - 3][CFG_SZ] = { DEFAULT_CFG, DEFAULT_CFG, DEFAULT_CFG, DEFAULT_CFG, DEFAULT_CFG };   /* P4 - P8 CONFIG */
+const uint8_t pcfg_default[CFG_SZ] = DEFAULT_CFG;
+int rt_l2[HOST_PADS] = { 6, 6, 6, 6, 6, 6, 6, 6 }, rt_r2[HOST_PADS] = { 7, 7, 7, 7, 7, 7, 7, 7 };   /* PPP, KKK */
 
-/* the config of player p (0-3), in host memory */
-uint8_t *pcfg_block(int p) { return p < 3 ? HOST(CONFIGS + CFG_SZ * (uint32_t)p) : rt_p4_config; }
+/* the config of player p (0-7), in host memory */
+uint8_t *pcfg_block(int p) { return p < 3 ? HOST(CONFIGS + CFG_SZ * (uint32_t)p) : rt_pad_config[p < HOST_PADS ? p - 3 : 0]; }
 
 /* the pads: L2 / R2 are taken off (the PSP has no such buttons) and kept here, per pad */
-static uint32_t held_l2r2[4];
+static uint32_t held_l2r2[HOST_PADS];
 uint32_t pcfg_pad_to_psp(int pad, uint32_t raw) {
-    if (pad >= 0 && pad < 4) held_l2r2[pad] = raw & (PAD_L2 | PAD_R2);
+    if (pad >= 0 && pad < HOST_PADS) held_l2r2[pad] = raw & (PAD_L2 | PAD_R2);
     return raw & ~(PAD_L2 | PAD_R2);
 }
 
@@ -80,22 +86,32 @@ int twox_on(void);
 int hooks_pad4_fighter(uint32_t f);            /* hooks.c: 2X's fighter 3, played by pad 4 */
 uint32_t hooks_pad4_held(void), hooks_pad4_new(void);
 #define TWOX_FOURTH 0x092E4C68u                /* fighter object 3: 2X's fourth fighter (player number 3) */
+int hooks_slot_pad(int k);                     /* hooks.c: the pad feeding slot k (3: 2X's fourth fighter) */
+static struct { int on, pad, slot; uint8_t cfg[CFG_SZ]; int l2[HOST_PADS], r2[HOST_PADS]; } swap;
 int playercfg_read_pad(Cpu *c, uint32_t f, int after) {
     if (after) return 0;
-    { int k = fighter_slot(f), p = fighter_player(f); uint32_t h = p >= 0 ? held_l2r2[p] : 0;
+    int pad_of_slot[4];                           /* (PLAYER CONFIG's PREVIEW: its pad already has its slot's place, pcfg_swap_in) */
+    for (int p = 0; p < 4; p++) pad_of_slot[p] = swap.on ? p : hooks_slot_pad(p);
+    { int k = fighter_slot(f), p = fighter_player(f); uint32_t h = p >= 0 && p < 3 ? held_l2r2[pad_of_slot[p]] : p >= 0 ? held_l2r2[p] : 0;
       seen[k].fresh = h & ~seen[k].prev; seen[k].prev = h; }
+    /* each slot's place holds its pad's config for this call (0.332.0): taken from where they all are
+       before any is moved, as one pad's place may be another slot's */
+    uint8_t keep_place[3][CFG_SZ], from_pad[3][CFG_SZ]; int moved = 0;
+    for (int p = 0; p < 3; p++) if (pad_of_slot[p] != p) memcpy(from_pad[p], pcfg_block(pad_of_slot[p]), CFG_SZ);
+    for (int p = 0; p < 3; p++) if (pad_of_slot[p] != p) { memcpy(keep_place[p], pcfg_block(p), CFG_SZ); memcpy(pcfg_block(p), from_pad[p], CFG_SZ); moved |= 1 << p; }
     uint32_t keep_slot[3]; uint16_t keep_cfg[3], keep_alt[3], keep_own = (uint16_t)RH(f + 362);
     int extra[3] = { -1, -1, -1 };
     for (int p = 0; p < 3; p++) {
         uint32_t sl = SLOTS + 0x2Cu * (uint32_t)p + 4, cf = CONFIGS + CFG_SZ * (uint32_t)p + START_CFG, al = ALT_CONFIG + 0xD0u * (uint32_t)p + START_CFG;
         keep_slot[p] = RW(sl); keep_cfg[p] = (uint16_t)RH(cf); keep_alt[p] = (uint16_t)RH(al);
-        if (!held_l2r2[p]) continue;
-        int a = (held_l2r2[p] & PAD_L2) ? rt_l2[p] : rt_r2[p];
-        if ((held_l2r2[p] & PAD_L2) && (held_l2r2[p] & PAD_R2)) extra[p] = rt_r2[p];
+        int q = pad_of_slot[p];
+        if (!held_l2r2[q]) continue;
+        int a = (held_l2r2[q] & PAD_L2) ? rt_l2[q] : rt_r2[q];
+        if ((held_l2r2[q] & PAD_L2) && (held_l2r2[q] & PAD_R2)) extra[p] = rt_r2[q];
         WW(sl, keep_slot[p] | BIT_START); WH(cf, (uint32_t)a); WH(al, (uint32_t)a);
     }
     int own = (int8_t)RB(f + 2);                  /* TRAINING reads the fighter's own held word */
-    if (RB(MODE) == 2 && own >= 0 && own < 3 && held_l2r2[own]) WH(f + 362, keep_own | BIT_START);
+    if (RB(MODE) == 2 && own >= 0 && own < 3 && held_l2r2[pad_of_slot[own]]) WH(f + 362, keep_own | BIT_START);
     /* a fighter handed to pad 3 (hooks.c): offline the game reads slot 0 for player number 0 and slot 1
        for any other, so pad 3's word goes in slot 1's place for this call */
     int taken = hooks_taken_slot(f), m = RB(MODE);
@@ -124,8 +140,10 @@ int playercfg_read_pad(Cpu *c, uint32_t f, int after) {
         memcpy(keep_p3cfg, pcfg_block(2), CFG_SZ);
         if (hooks_pad4_fighter(f)) {
             uint32_t w = hooks_pad4_held();
-            memcpy(pcfg_block(2), rt_p4_config, CFG_SZ);
-            if (held_l2r2[3]) { w |= BIT_START; WH(CONFIGS + CFG_SZ * 2 + START_CFG, (uint32_t)((held_l2r2[3] & PAD_L2) ? rt_l2[3] : rt_r2[3])); }
+            int q = pad_of_slot[3];               /* (pad 4, unless the starter moved it) */
+            uint8_t cfg4[CFG_SZ]; memcpy(cfg4, q < 3 && (moved & (1 << q)) ? keep_place[q] : pcfg_block(q), CFG_SZ);
+            memcpy(pcfg_block(2), cfg4, CFG_SZ);
+            if (held_l2r2[q]) { w |= BIT_START; WH(CONFIGS + CFG_SZ * 2 + START_CFG, (uint32_t)((held_l2r2[q] & PAD_L2) ? rt_l2[q] : rt_r2[q])); }
             WW(SLOTS + 0x2Cu + 4, w);
         }
     }
@@ -135,9 +153,10 @@ int playercfg_read_pad(Cpu *c, uint32_t f, int after) {
         WW(SLOTS + 0x2Cu * (uint32_t)p + 4, keep_slot[p]);
         WH(CONFIGS + CFG_SZ * (uint32_t)p + START_CFG, keep_cfg[p]); WH(ALT_CONFIG + 0xD0u * (uint32_t)p + START_CFG, keep_alt[p]);
     }
+    for (int p = 0; p < 3; p++) if (moved & (1 << p)) memcpy(pcfg_block(p), keep_place[p], CFG_SZ);
     WH(f + 362, keep_own);
     for (int p = 0; p < 3; p++)                   /* L2 and R2 together: R2's bits too, on the fighter that took L2 */
-        if (extra[p] >= 0 && extra[p] < 15 && RH(HELD + 16u * (uint32_t)p + 14) && RH(f + 1150 + 14) == (uint32_t)rt_l2[p]) {
+        if (extra[p] >= 0 && extra[p] < 15 && RH(HELD + 16u * (uint32_t)p + 14) && RH(f + 1150 + 14) == (uint32_t)rt_l2[pad_of_slot[p]]) {
             uint32_t bits = RH(BASIC_BITS + 2u * (uint32_t)extra[p]);
             WH(f + 752, RH(f + 752) | bits); WH(f + 764, RH(f + 764) | bits);
         }
@@ -171,9 +190,8 @@ int playercfg_new_presses(Cpu *c, uint32_t f, int after) {
  * R2 in both places, the slot's own kept here; at the end the slot's (edited there by the pause's BUTTON
  * CONFIG, which edits the pausing player's) go back to the pad, and the slot's own are put back.
  * settings_save writes the configs as they live (pcfg_swap_hold around it). */
-static struct { int on, pad, slot; uint8_t cfg[CFG_SZ]; int l2[4], r2[4]; } swap;
 void pcfg_swap_in(int pad, int slot) {
-    if (swap.on || pad < 0 || pad > 3 || slot < 0 || slot > 2) return;
+    if (swap.on || pad < 0 || pad >= HOST_PADS || slot < 0 || slot > 2) return;
     swap.on = 1; swap.pad = pad; swap.slot = slot;
     memcpy(swap.cfg, pcfg_block(slot), CFG_SZ); memcpy(swap.l2, rt_l2, sizeof rt_l2); memcpy(swap.r2, rt_r2, sizeof rt_r2);
     if (pad != slot) memcpy(pcfg_block(slot), pcfg_block(pad), CFG_SZ);

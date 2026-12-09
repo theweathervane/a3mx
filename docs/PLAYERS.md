@@ -5,6 +5,19 @@ How a second or third pad gets into a game, mode by mode. Code: `src/extensions/
 `src/extensions/playercfg.c` (whose buttons a fighter reads), `src/extensions/netplay.c` (network
 modes).
 
+## Who chose the mode (0.332.0)
+
+Any pad, 1 to 8, can press Start, move the cursor and choose on the MODE MENU and its EX. MODE MENU page
+(Dan, 9 Dec). The pad that chose the mode plays GAME OPTION's PLAYER SIDE (1P or 2P); the game's other
+player slots go to the other pads, lowest number first, skipping that pad, and 2X DRAMATIC BATTLE's
+fourth fighter to the next one. So with PLAYER SIDE 1P, pad 8 choosing Arcade plays 1P, pad 1 is 2P
+(Start for a new challenger), pad 2 is 3P, and pad 3 the 2X fourth fighter. This holds until a mode is
+chosen again. When pad 1 chooses, everything is as before. (Until 0.332.0 only pads 1 and 2 had the menu,
+and pad 2 choosing played the side opposite PLAYER SIDE.) PRIORITY and joining with Start below work on
+these slots as before; 1P - 4P PRIORITY are the fighter slots, not the pads, since only four fighters
+are ever on screen. Each pad keeps its own buttons (P1 - P8 CONFIG,
+[PLAYER_CONFIG.md](PLAYER_CONFIG.md)).
+
 ## In short
 
 There are two separate ways a pad gets a fighter, and they don't depend on each other:

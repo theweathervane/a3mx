@@ -42,8 +42,8 @@ extern int rt_wt_final_bison;              /* wt_boss.c: EX. WORLD TOUR > FINAL 
 extern int rt_edit_final_bison;            /* wt_boss.c: EX. EDIT MODE > FINAL M.BISON */
 extern int rt_hawk_walkback;              /* anthology.c: EX. SETTING > T.HAWK WALKBACK */
 extern int rt_alpha_select, rt_sism_select, rt_sism_presentation, rt_alpha_presentation;   /* anthology_select.c: ALPHA SELECT, S-ISM SELECT, S-ISM / ALPHA PRESENTATION */
-extern int rt_l2[4], rt_r2[4];
-extern uint8_t rt_p4_config[20];
+extern int rt_l2[8], rt_r2[8];
+extern uint8_t rt_pad_config[5][20];         /* playercfg.c: P4 - P8 CONFIG */
 extern int rt_cheat_health[4], rt_cheat_guard[4], rt_cheat_super[4], rt_cheat_mash[4], rt_cheat_wt[5], rt_cheat_edit[5];   /* cheats_unlocks.c */
 #include "unlocks.h"
 extern int rt_unlock[UNLOCK_COUNT];
@@ -175,17 +175,17 @@ static void trim(char *s) {
 }
 static int is_on(const char *v) { int i = lookup(v, off_on, 2); return i < 0 ? atoi(v) != 0 : i; }
 
-static void set_button(int p, int b, int v) {             /* player p (0-3), button b (0-8), attack v */
+static void set_button(int p, int b, int v) {             /* pad p (0-7), button b (0-8), attack v */
     if (v < 0) return;
     if (b == 7) { rt_l2[p] = v; return; }
     if (b == 8) { rt_r2[p] = v; return; }
-    if (p == 3) { rt_p4_config[2 * b] = (uint8_t)v; rt_p4_config[2 * b + 1] = 0; return; }
+    if (p >= 3) { rt_pad_config[p - 3][2 * b] = (uint8_t)v; rt_pad_config[p - 3][2 * b + 1] = 0; return; }
     uint8_t *o = store_options();
     if (o) { o[20 * p + 2 * b] = (uint8_t)v; o[20 * p + 2 * b + 1] = 0; } else { pend.btn[p][b] = v; pending = 1; }
 }
 static void set_cmd(int p, int k, int v) {                /* COMMAND / TYPE / RAPID */
     if (v < 0) return;
-    if (p == 3) { rt_p4_config[0x10 + k] = (uint8_t)v; return; }
+    if (p >= 3) { rt_pad_config[p - 3][0x10 + k] = (uint8_t)v; return; }
     uint8_t *o = store_options();
     if (o) o[20 * p + 0x10 + k] = (uint8_t)v; else { pend.cmd[p][k] = v; pending = 1; }
 }
@@ -292,12 +292,12 @@ void settings_load(void) {
                 rt_frame_timing = !strcmp(val, "ORIGINAL") ? 0 : !strcmp(val, "SMOOTH") && !old_smooth_note ? 1 : 2;
                 continue;
             }
-            if ((!strncmp(key, "l2_p", 4) || !strncmp(key, "r2_p", 4)) && key[4] >= '1' && key[4] <= '4' && !key[5]) {
+            if ((!strncmp(key, "l2_p", 4) || !strncmp(key, "r2_p", 4)) && key[4] >= '1' && key[4] <= '8' && !key[5]) {
                 int v = atoi(val); if (v >= 0 && v < N_ATTACKS) set_button(key[4] - '1', key[0] == 'l' ? 7 : 8, v);
                 continue;
             }
             if (!strcmp(key, "p4_config")) {
-                for (int i = 0; i < 20 && val[2 * i] && val[2 * i + 1]; i++) { char h[3] = { val[2 * i], val[2 * i + 1], 0 }; rt_p4_config[i] = (uint8_t)strtol(h, NULL, 16); }
+                for (int i = 0; i < 20 && val[2 * i] && val[2 * i + 1]; i++) { char h[3] = { val[2 * i], val[2 * i + 1], 0 }; rt_pad_config[0][i] = (uint8_t)strtol(h, NULL, 16); }
                 continue;
             }
             /* the game's settings */
@@ -309,7 +309,7 @@ void settings_load(void) {
                 if (o) field_set(o, &fields[i], v); else { pend.field_v[i] = v; pending = 1; }
             }
             if (done) continue;
-            if (strlen(section) == 9 && section[0] == 'p' && section[1] >= '1' && section[1] <= '4' && !strcmp(section + 2, " config")) {
+            if (strlen(section) == 9 && section[0] == 'p' && section[1] >= '1' && section[1] <= '8' && !strcmp(section + 2, " config")) {
                 int p = section[1] - '1';
                 for (int b = 0; b < 9 && !done; b++) if (!strcmp(key, button_key[b])) {
                     const char *names[N_ATTACKS + 1]; for (int i = 0; i < N_ATTACKS; i++) names[i] = attack_name[i]; names[N_ATTACKS] = NULL;
@@ -404,8 +404,8 @@ static void cfg_body(FILE *f) {
     if (!filter_favourites_each(write_favourite, f)) fprintf(f, "favourites=NONE\n");
     { char l[48]; snprintf(l, sizeof l, "hud_messages=%s", rt_hud_edges ? "EDGES" : "4:3");
       fprintf(f, "%-24s # WIDE NATIVE: EDGES puts the fight's messages (combo, COUNTER HIT ...) and Survival's timer at the 16:9 edges; 4:3 as the game\n", l); }
-    for (int p = 0; p < 4; p++) {
-        const uint8_t *c = p == 3 ? rt_p4_config : o ? o + 20 * p : NULL;
+    for (int p = 0; p < 8; p++) {                 /* P1 - P8 CONFIG (5 - 8 since 0.332.0) */
+        const uint8_t *c = p >= 3 ? rt_pad_config[p - 3] : o ? o + 20 * p : NULL;
         fprintf(f, "\n[p%d config]\n", p + 1);
         for (int b = 0; b < 9; b++) {
             int a = b == 7 ? rt_l2[p] : b == 8 ? rt_r2[p] : c ? c[2 * b] : pend.btn[p][b];

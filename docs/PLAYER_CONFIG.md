@@ -5,18 +5,18 @@ player. It is a list (0.183.0; before, four tiles):
 
 | Row | |
 |---|---|
-| CONTROLS (Cross) | the button pages, one a pad: P1 CONFIG, P2 CONFIG, P3 CONFIG, P4 CONFIG |
+| CONTROLS (Cross) | the button pages, one a pad: P1 CONFIG to P8 CONFIG (P5 - P8 since 0.332.0) |
 | PREVIEW (Cross) | a fight to play test them (below) |
 | EXIT | saves and goes back to OPTION MODE, as Circle does |
 
 On a CONTROLS page, move to a row with up / down and change it with left / right (or Cross, which steps
-forward). L / R turn the page, and so do left / right on DEFAULT and EXIT; the page number (1/4 ...) is
-bottom right, with an arrow at each side, and the pad's numbered bubble (as on the MODE MENU bar, whether
+forward). L / R turn the page, and so do left / right on DEFAULT and EXIT; the page number is
+bottom right (1/8 ...), with an arrow at each side, and the pad's numbered bubble (as on the MODE MENU bar, whether
 MODE MENU ICONS is on or not) is before the page's name. DEFAULT puts that pad back to the defaults; EXIT
 or Circle goes back to PLAYER CONFIG and saves.
 
 **PREVIEW** plays the preview fight of SCREEN SETTING > PREVIEW ([DISPLAY.md](DISPLAY.md)) with the pad
-that pressed Cross (or START) on it, any of the four: that pad plays at once, with its own P1 - P4 CONFIG
+that pressed Cross (or START) on it, any of the eight: that pad plays at once, with its own P1 - P8 CONFIG
 (L2 and R2 too), on GAME OPTION's PLAYER SIDE, against the computer, one random fight after another.
 START pauses it with the game's pause menu, its last row reading PLAYER CONFIG: BUTTON CONFIG there
 edits that pad's buttons (kept when you leave), FILTER chooses a filter (with the filters on), and QUIT
@@ -43,7 +43,13 @@ A PSP has no L2 or R2; the project adds them. Attacks are shown as the game's pi
 or a foot, Taunt, PPP / KKK) and the longer ones by name, as on the original BUTTON CONFIG.
 
 The BUTTON CONFIG in the pause menu has the same rows, L2 and R2 included, for the player who paused
-(players 1 - 3); what is set there is kept and saved like P1 - P4 CONFIG.
+(players 1 - 3); what is set there is kept and saved like P1 - P8 CONFIG.
+
+**A pad's buttons go with the pad (0.332.0).** P1 CONFIG is pad 1's, P8 CONFIG pad 8's, whichever side
+or player slot the pad plays: the pad that chose the mode on the MODE MENU plays GAME OPTION's PLAYER
+SIDE with its own config, and the pause menu's BUTTON CONFIG edits the pausing pad's own P*n* CONFIG
+([PLAYERS.md](PLAYERS.md)). Before 0.332.0 the game's slots kept their own configs, so pad 1 on PLAYER
+SIDE 2P used P2 CONFIG.
 
 ## What a button can do
 

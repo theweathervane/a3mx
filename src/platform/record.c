@@ -44,7 +44,7 @@ int rt_pads_replay = -1;             /* host_*.c: the pads plugged in, from the 
 
 /* ---------------------------------------------------------------- recording */
 static FILE *rec;
-static uint32_t rec_pads[4];
+static uint32_t rec_pads[8];
 static unsigned rec_plugged = ~0u;
 static int rec_started;
 
@@ -76,10 +76,13 @@ int record_open(const char *path, const char *version, const char *disc, const c
 }
 int record_active(void) { return rec != NULL; }
 
-void record_frame(uint64_t f, const uint32_t pads[4], unsigned plugged, int menu) {
+void record_frame(uint64_t f, const uint32_t pads[8], unsigned plugged, int menu) {
     if (!rec) return;
     if (!rec_started || memcmp(pads, rec_pads, sizeof rec_pads)) {
-        fprintf(rec, "pads %llu %x %x %x %x\n", (unsigned long long)f, pads[0], pads[1], pads[2], pads[3]);
+        /* pads 5 - 8 (0.332.0) only when one of them has a button: older recordings read the same */
+        if (pads[4] | pads[5] | pads[6] | pads[7])
+            fprintf(rec, "pads %llu %x %x %x %x %x %x %x %x\n", (unsigned long long)f, pads[0], pads[1], pads[2], pads[3], pads[4], pads[5], pads[6], pads[7]);
+        else fprintf(rec, "pads %llu %x %x %x %x\n", (unsigned long long)f, pads[0], pads[1], pads[2], pads[3]);
         memcpy(rec_pads, pads, sizeof rec_pads);
     }
     if (!rec_started || plugged != rec_plugged) { fprintf(rec, "plugged %llu %x\n", (unsigned long long)f, plugged); rec_plugged = plugged; }
@@ -99,7 +102,7 @@ void record_close(uint64_t frames) {
 }
 
 /* ---------------------------------------------------------------- replay */
-typedef struct { uint64_t f; uint32_t v[4]; } Ev;
+typedef struct { uint64_t f; uint32_t v[8]; } Ev;
 static Ev *ev_pads, *ev_plugged, *ev_checks;     /* checks: v[0] / v[1] the hash's low / high half */
 static uint64_t *ev_menu;
 static int n_pads, n_plugged, n_checks, n_menu, cap_pads, cap_plugged, cap_checks, cap_menu;
@@ -133,7 +136,7 @@ int replay_load(const char *path, char *err, size_t errn) {
         char key[24] = { 0 }; int k = 0;
         while (line[k] && line[k] != ' ' && k < 23) { key[k] = line[k]; k++; }
         const char *v = line[k] ? line + k + 1 : "";
-        unsigned long long fr; unsigned a, b, c, d;
+        unsigned long long fr; unsigned a, b, c, d, e4, e5, e6, e7;
         if (!strcmp(key, "a3mx-recording")) format = atoi(v);
         else if (!strcmp(key, "version")) snprintf(hdr_version, sizeof hdr_version, "%s", v);
         else if (!strcmp(key, "disc")) snprintf(hdr_disc, sizeof hdr_disc, "%s", v);
@@ -148,8 +151,8 @@ int replay_load(const char *path, char *err, size_t errn) {
             int which = !strncmp(v, "a3mx.cfg ", 9) ? 0 : !strncmp(v, "a3mx.dat ", 9) ? 1 : -1;
             if (which >= 0 && strcmp(v + 9, "-")) { free(file_hex[which]); file_hex[which] = strdup(v + 9); }
         }
-        else if (!strcmp(key, "pads") && sscanf(v, "%llu %x %x %x %x", &fr, &a, &b, &c, &d) == 5) {
-            Ev e = { fr, { a, b, c, d } }; push(&ev_pads, &n_pads, &cap_pads, e);
+        else if (!strcmp(key, "pads") && (e4 = e5 = e6 = e7 = 0, sscanf(v, "%llu %x %x %x %x %x %x %x %x", &fr, &a, &b, &c, &d, &e4, &e5, &e6, &e7)) >= 5) {
+            Ev e = { fr, { a, b, c, d, e4, e5, e6, e7 } }; push(&ev_pads, &n_pads, &cap_pads, e);
         }
         else if (!strcmp(key, "plugged") && sscanf(v, "%llu %x", &fr, &a) == 2) {
             Ev e = { fr, { a, 0, 0, 0 } }; push(&ev_plugged, &n_plugged, &cap_plugged, e);
@@ -206,8 +209,8 @@ int replay_write_files(const char *dir) {
 }
 
 /* This frame's input, as recorded: the pads' buttons, the pads plugged in (rt_pads_replay), F2 */
-void replay_frame(uint64_t f, uint32_t pads[4], int *menu) {
-    static uint32_t cur[4];
+void replay_frame(uint64_t f, uint32_t pads[8], int *menu) {
+    static uint32_t cur[8];
     while (i_pads < n_pads && ev_pads[i_pads].f <= f) { memcpy(cur, ev_pads[i_pads].v, sizeof cur); i_pads++; }
     while (i_plugged < n_plugged && ev_plugged[i_plugged].f <= f) { rt_pads_replay = (int)ev_plugged[i_plugged].v[0]; i_plugged++; }
     if (rt_pads_replay < 0) rt_pads_replay = 1;

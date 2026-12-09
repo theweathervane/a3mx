@@ -1,5 +1,5 @@
-/* Bring your own device (0.60.0): which keyboard keys and which controller play each of the four
- * players, set outside the game (the launcher's Inputs tab) and read when the game starts.
+/* Bring your own device (0.60.0): which keyboard keys and which controller play each of the eight
+ * players (four before 0.332.0), set outside the game (the launcher's Inputs tab) and read when the game starts.
  *
  *   configs/inputs.cfg in the player's folder (userdir.h):
  *
@@ -33,7 +33,7 @@
  *   the player's bubble.
  *
  * With no file at all (the launcher's Inputs tab never changed) player 1 is Keyboard with the usual
- * keys and players 2 to 4 None (controls_defaults; host_sdl.c; 0.100.0: before, player 1 was
+ * keys and players 2 to 8 None (controls_defaults; host_sdl.c; 0.100.0: before, player 1 was
  * Keyboard/Controller and the rest automatic). Started with --save-dir (the tests) no file is read and the arrangement the game always had is used
  * (every player automatic: the keyboard and the first controller are player 1). A file from before the control types (no type= lines) is read as
  * keyboard / controller / both from what it sets, and automatic for a player with nothing set.
@@ -44,7 +44,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define CONTROLS_PLAYERS 4
+#define CONTROLS_PLAYERS 8
 enum { CB_UP, CB_DOWN, CB_LEFT, CB_RIGHT, CB_CROSS, CB_CIRCLE, CB_SQUARE, CB_TRIANGLE,
        CB_L, CB_R, CB_L2, CB_R2, CB_START, CB_SELECT, CB_COUNT };
 
@@ -79,7 +79,7 @@ static inline int controls_uses_keys(const ControlsPlayer *p) { return p->type =
 static inline int controls_uses_pad(const ControlsPlayer *p) { return p->type == CT_CONTROLLER || p->type == CT_BOTH; }
 /* waits for a controller no player names: automatic, or a controller type with none named */
 static inline int controls_takes_free_pad(const ControlsPlayer *p) { return p->type == CT_AUTO || (controls_uses_pad(p) && !p->pad_guid[0]); }
-/* player 1 Keyboard with the usual keys, players 2 to 4 None (0.100.0): nothing is assumed about
+/* player 1 Keyboard with the usual keys, players 2 to 8 None (0.100.0): nothing is assumed about
  * controllers, so a mapper or overlay (reWASD, Steam Input) gets only what the player set up. Player 1
  * also keeps the usual buttons, for when it is given a controller. */
 static inline void controls_defaults(Controls *c) {
@@ -108,12 +108,12 @@ static inline int controls_load(Controls *c, const char *path) {
     if (!f) return 0;
     memset(c, 0, sizeof *c);
     char line[512];
-    int player = -1, typed[CONTROLS_PLAYERS] = { 0 };
+    int player = -1, typed[CONTROLS_PLAYERS] = { 0 }, seen[CONTROLS_PLAYERS] = { 0 };
     while (fgets(line, sizeof line, f)) {
         size_t n = strlen(line);
         while (n && (line[n - 1] == '\n' || line[n - 1] == '\r' || line[n - 1] == ' ')) line[--n] = 0;
         if (!line[0] || line[0] == '#') continue;
-        if (line[0] == '[') { int k = 0; player = sscanf(line, "[player%d]", &k) == 1 && k >= 1 && k <= CONTROLS_PLAYERS ? k - 1 : -1; continue; }
+        if (line[0] == '[') { int k = 0; player = sscanf(line, "[player%d]", &k) == 1 && k >= 1 && k <= CONTROLS_PLAYERS ? k - 1 : -1; if (player >= 0) seen[player] = 1; continue; }
         char *eq = strchr(line, '=');
         if (!eq || player < 0) continue;
         *eq = 0;
@@ -142,6 +142,7 @@ static inline int controls_load(Controls *c, const char *path) {
     for (int k = 0; k < CONTROLS_PLAYERS; k++) {        /* a file from before the types: what it sets says which */
         if (typed[k]) continue;
         ControlsPlayer *p = &c->p[k];
+        if (!seen[k]) { p->type = CT_NONE; continue; }   /* (players 5 - 8 in a file from before 0.332.0: None, as a fresh file's) */
         int keys = 0;
         for (int b = 0; b < CB_COUNT; b++) if (p->key[b][0]) keys = 1;
         p->type = keys && p->pad_guid[0] ? CT_BOTH : keys ? CT_KEYBOARD : p->pad_guid[0] ? CT_CONTROLLER : CT_AUTO;
@@ -155,7 +156,7 @@ static inline int controls_save(const Controls *c, const char *path) {
     fprintf(f, "# a3mx: which keys and which controller play each player (the launcher's Inputs tab).\n"
                "# Read when the game starts. key.* are key names, pad.* are b:<button> or a:<axis>+ / a:<axis>-;\n"
                "# empty means not set. type: auto, keyboard, controller, both or none. Every player auto is the\n"
-               "# arrangement the game always had (keyboard and first controller: player 1; the next: players 2 to 4).\n");
+               "# arrangement the game always had (keyboard and first controller: player 1; the next: players 2 to 8).\n");
     for (int k = 0; k < CONTROLS_PLAYERS; k++) {
         const ControlsPlayer *p = &c->p[k];
         fprintf(f, "\n[player%d]\ntype=%s\n", k + 1, CONTROL_TYPE_IDS[p->type >= 0 && p->type < CT_COUNT ? p->type : CT_AUTO]);

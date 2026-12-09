@@ -136,7 +136,7 @@ static uint8_t present;                     /* GAME + 0x35 (the players present)
    them up (the player's) or as they are for a player (the other fighter: not the computer's, its slot) */
 static int jumped[N_JOIN], to_player[N_JOIN], to_computer[N_JOIN], handing[N_JOIN], landing[N_JOIN];
 static uint8_t play_cpu[N_JOIN], play_pad[N_JOIN], cpu_pad[N_JOIN];
-static long cross_at[4] = { -100, -100, -100, -100 };   /* when each pad last pressed Cross (any screen) */
+static long cross_at[HOST_PADS] = { -100, -100, -100, -100, -100, -100, -100, -100 };   /* when each pad last pressed Cross (any screen) */
 static long ended_at = -1000;               /* when the last preview ended (back on its screen) */
 static unsigned held_confirm;               /* pads holding Cross or START (bit a pad) */
 static int wait_release;                    /* a preview ended: Cross and START to be let go on every pad first */
@@ -155,7 +155,7 @@ const char *preview_return_name(void) { return origin == PREVIEW_PLAYER_CONFIG ?
 int preview_ready(void) { return phase == P_OFF && (long)rt_vblank_count() - ended_at > COOL_DOWN && !wait_release; }
 int preview_cross_pad(void) {               /* the pad that has just pressed Cross or START (the latest), or -1 */
     long now = (long)rt_vblank_count(); int best = -1;
-    for (int i = 0; i < 4; i++) if (now - cross_at[i] <= 2 && (best < 0 || cross_at[i] > cross_at[best])) best = i;
+    for (int i = 0; i < HOST_PADS; i++) if (now - cross_at[i] <= 2 && (best < 0 || cross_at[i] > cross_at[best])) best = i;
     return best;
 }
 static uint32_t fighter_of(int k) { return FIGHTER(k ? 1 - side : side); }   /* pad k's fighter */
@@ -185,7 +185,7 @@ void preview_start(Cpu *c, int from, int pad) {
     if (from == PREVIEW_SCREEN_SETTING && !FEATURE(SHADERS)) return;
     seed ^= (uint32_t)time(NULL) * 2654435761u ^ (uint32_t)rt_vblank_count() * 40503u;   /* a new pick each time */
     present = (uint8_t)RB(GAME + 0x35);
-    origin = from; player_pad = pad >= 0 && pad < 4 ? pad : 0;
+    origin = from; player_pad = pad >= 0 && pad < HOST_PADS ? pad : 0;
     phase = P_ASKED; unfading = 0;
     memset(jumped, 0, sizeof jumped); memset(to_player, 0, sizeof to_player); memset(to_computer, 0, sizeof to_computer);
     memset(handing, 0, sizeof handing);
@@ -197,10 +197,10 @@ void preview_start(Cpu *c, int from, int pad) {
 
 /* main.c, each frame, before the pads are read (raw host bits): PLAYER CONFIG's pad gives its buttons as
    pad 1's, and the other pads nothing, while the preview runs */
-void preview_route(uint32_t raw[4]) {
+void preview_route(uint32_t raw[HOST_PADS]) {
     if (phase == P_OFF || origin != PREVIEW_PLAYER_CONFIG) return;
     raw[0] = raw[player_pad];
-    for (int i = 1; i < 4; i++) raw[i] = 0;
+    for (int i = 1; i < HOST_PADS; i++) raw[i] = 0;
 }
 
 /* main.c, each frame, each pad (PSP bits): while the preview runs the game gets nothing but START from
@@ -211,9 +211,9 @@ void preview_route(uint32_t raw[4]) {
    fighter back to the computer. Cross and START are noted on any screen, for PLAYER CONFIG > PREVIEW
    (whichever pad pressed one: preview_cross_pad). */
 uint32_t preview_pad(int i, uint32_t raw) {
-    static uint32_t prev[4];
+    static uint32_t prev[HOST_PADS];
     static int select_held[N_JOIN], select_spoilt[N_JOIN];
-    if (i < 0 || i > 3) return raw;
+    if (i < 0 || i >= HOST_PADS) return raw;
     uint32_t now = raw & ~prev[i];
     prev[i] = raw;
     if (now & (PSP_CROSS | PSP_START)) cross_at[i] = (long)rt_vblank_count();

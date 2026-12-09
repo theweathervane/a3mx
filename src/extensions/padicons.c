@@ -1,6 +1,7 @@
 /* The MODE MENU bar's two ends (0.49.0):
- *   - on the left, a numbered bubble for each gamepad plugged in: 1 - 4 in that player's colours, red,
- *     blue and green as the game's own 1P / 2P / 3P boxes, yellow for 4 (ours). Gamepad k is player k
+ *   - on the left, a numbered bubble for each gamepad plugged in: 1 - 8 in that player's colours, red,
+ *     blue and green as the game's own 1P / 2P / 3P boxes, then ours: yellow, orange, purple, pink and
+ *     silver (0.332.0: eight pads, the bubbles smaller to fit, padicon_small). Gamepad k is player k
  *     (host_sdl.c); one that is not plugged in has no bubble, and the others keep their places;
  *   - on the right, where 3P and 4P's pad icons used to be, the frame timing the player is actually
  *     getting (pacing.c, pacing_given): ORIGINAL in a red box, SMOOTH in a blue one, white capitals
@@ -29,8 +30,10 @@ void f_089E1618(Cpu *c);
 #define OUR_PAGE   0x3D
 #define LAYER      22
 #define TEX_W      128
-#define TEX_H      32
-#define BUB        16                       /* a bubble: 13 across, its outline and shadow (u = BUB * k, v 0) */
+#define TEX_H      64                       /* (a power of two: at 48 the bubbles were read at 3/4 of their place) */
+#define BUB        16                       /* a bubble: 13 across, its outline and shadow (u = BUB * k, v 0): PLAYER CONFIG */
+#define SMALL      PADICON_SMALL            /* a small bubble: 9 across, its outline and shadow (u = SMALL * k, v SMALL_V): the MODE MENU */
+#define SMALL_V    32
 #define BADGE_W    50                       /* a timing badge: the box, its frame and shadow (v 16; u 0 ORIGINAL, 64 SMOOTH) */
 #define BADGE_H    14
 #define BADGE_V    16
@@ -38,7 +41,7 @@ void f_089E1618(Cpu *c);
  * one texel a screen pixel like the rest of the menu. */
 #define EDGE       2                        /* from the bar's ends */
 #define BAR_Y      13                       /* the menu bar is 12 - 28: centred in it */
-#define STEP       17                       /* a pixel between two bubbles */
+#define STEP       SMALL                    /* the small bubbles side by side (their outlines touch the shadows) */
 
 /* capitals, 7 high, for ORIGINAL and SMOOTH */
 static const struct { char ch; const char *row[7]; } letters[] = {
@@ -158,12 +161,16 @@ static int build(void) {
     uint32_t m = rt_alloc_ext(TEX_W * TEX_H * 2 + 0x100, 256, "pad icons");
     if (!m) return 0;
     memset(HOST(m), 0, TEX_W * TEX_H * 2);
-    for (int k = 0; k < 4; k++) {           /* the bubbles (padicon_art.h: the number one right of centre since 0.50.1, the maintainer's eye) */
+    for (int k = 0; k < PADICON_PLAYERS; k++) {   /* the bubbles (padicon_art.h: the number one right of centre since 0.50.1, the maintainer's eye) */
         uint32_t b[PADICON_SIZE][PADICON_SIZE];
         padicon_bubble(k, b);
         Pic p; memset(&p, 0, sizeof p);
         for (int y = 0; y < BUB; y++) for (int x = 0; x < BUB; x++) p.px[y][x] = b[y][x];
         put(m, &p, BUB * k, 0, BUB, BUB);
+        padicon_small(k, b);
+        memset(&p, 0, sizeof p);
+        for (int y = 0; y < SMALL; y++) for (int x = 0; x < SMALL; x++) p.px[y][x] = b[y][x];
+        put(m, &p, SMALL * k, SMALL_V, SMALL, SMALL);
     }
     badges(m);
     tex = m;
@@ -179,7 +186,7 @@ static int build(void) {
 
 static int plugged(int k) {
     if (rt_pads_forced >= 0) return (rt_pads_forced >> k) & 1;
-    if (k >= 1 && k <= 2 && rt_human[k] >= 0) return rt_human[k];
+    if (k >= 1 && k <= 3 && rt_human[k] >= 0) return rt_human[k];
     return host_pad_connected(k);
 }
 
@@ -188,6 +195,7 @@ static uint64_t menu_frame = ~0ull;
 void pacing_decide(const char *where);      /* pacing.c: FRAME TIMING AUTO chooses only here and on leaving SCREEN SETTING */
 int padicons_mode_menu(Cpu *c, uint32_t a0, int after) {
     if (after) return 0;
+    { void hooks_menu_frame(void); hooks_menu_frame(); }   /* hooks.c: every pad has the menu (0.332.0) */
     { void exsetting_mode_menu(Cpu *c, uint32_t g); if (FEATURE(MENUS)) exsetting_mode_menu(c, a0); }   /* VIRTUAL PSPS off: NETWORK greyed, not chosen */
     { void exmodemenu_menu_running(Cpu *c, uint32_t g); if (FEATURE(EXTRA_MODES)) exmodemenu_menu_running(c, a0); }   /* the EX. MODE MENU page (left / right past the tiles) */
     uint64_t now = rt_vblank_count();
@@ -215,7 +223,7 @@ static void quad(Cpu *c, int x0, int y0, int u0, int v0, int w, int h) {
 static int bubble_pad = -1, bubble_x, bubble_y;
 static uint64_t bubble_frame = ~0ull;
 void padicons_bubble(int pad, int x, int y) {
-    if (pad < 0 || pad > 3) return;
+    if (pad < 0 || pad >= PADICON_PLAYERS) return;
     bubble_pad = pad; bubble_x = x; bubble_y = y; bubble_frame = rt_vblank_count();
 }
 int pacing_given(void);                     /* pacing.c: 1 SMOOTH, 0 ORIGINAL */
@@ -236,10 +244,10 @@ void padicons_draw(Cpu *c) {
         quad(c, (int)(bubble_x * sx + ox + 0.5f), (int)(bubble_y * sy + oy + 0.5f), BUB * bubble_pad, 0, BUB, BUB);
     else {
         float mid = BAR_Y * sy + oy - 0.5f; /* the bar's middle, on screen (as the old 15-high pad icons) */
-        /* 0.50.1: the bar fills screen rows 5 - 23 (middle 14); a bubble's disc (texture rows 1 - 13) and a
-           badge's box (rows 1 - 11) are centred on it. Before, the discs were 2 rows low, the badges 1. */
-        for (int k = 0; k < 4; k++)         /* the bubbles from the bar's left end, each in its own place */
-            if (plugged(k)) quad(c, (int)(EDGE * sx + ox + 0.5f) + STEP * k, (int)(mid - 9.0f + 0.5f), BUB * k, 0, BUB, BUB);
+        /* 0.50.1: the bar fills screen rows 5 - 23 (middle 14); a bubble's disc (texture rows 1 - 9 of the
+           small ones, 0.332.0) and a badge's box (rows 1 - 11) are centred on it. */
+        for (int k = 0; k < PADICON_PLAYERS; k++)   /* the bubbles from the bar's left end, each in its own place */
+            if (plugged(k)) quad(c, (int)(EDGE * sx + ox + 0.5f) + STEP * k, (int)(mid - 7.0f + 0.5f), SMALL * k, SMALL_V, SMALL, SMALL);
         int t = pacing_given() ? 1 : 0;     /* the timing badge at the bar's right end */
         if (badge_generation != translations_generation()) badges(tex);   /* (the language changed) */
         quad(c, (int)((384 - EDGE) * sx + ox + 0.5f) - badge_w[t], (int)(mid - 7.5f + 0.5f), 64 * t, BADGE_V, badge_w[t], BADGE_H);

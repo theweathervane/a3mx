@@ -12,7 +12,7 @@
  *   --scale N    GPU internal resolution, N x 480x272 (1-8; default: covers the monitor)
  *   --p2 / --p3 / --p4 human|cpu|auto   who controls fighters 2 and 3 (auto: human if gamepad 2/3 is connected);
  *                --p4: pad 4 taken as plugged in or not (2X DRAMATIC BATTLE's fourth fighter)
- *   --pads LIST                  the gamepads (1-4) shown as plugged in on the MODE MENU's pad icons (tests)
+ *   --pads LIST                  the gamepads (1-8) shown as plugged in on the MODE MENU's pad icons (tests)
  *   --watch LO-HI  log loads/stores to that range by game address (build with -DA3MX_WATCH=ON)
  *   --watch-from N start watching at frame N
  *   --watch-pc PC  only report accesses made by the instruction at PC (repeatable, up to 16)
@@ -207,7 +207,7 @@ static const char *record_path, *replay_path;   /* --record / --replay */
 int record_open(const char *path, const char *version, const char *disc, const char *region, const char *features,
                 int assets, const int human[2], int frame_timing, const char *cfg_path, const char *dat_path);
 int record_active(void);
-void record_frame(uint64_t f, const uint32_t pads[4], unsigned plugged, int menu);
+void record_frame(uint64_t f, const uint32_t pads[8], unsigned plugged, int menu);
 void record_check(uint64_t f, uint64_t state);
 void record_close(uint64_t frames);
 int replay_load(const char *path, char *err, size_t errn);
@@ -216,7 +216,7 @@ uint64_t replay_frames(void);
 const char *replay_version(void), *replay_disc(void), *replay_features(void);
 int replay_assets(void), replay_human(int k), replay_frame_timing(void);
 int replay_write_files(const char *dir);
-void replay_frame(uint64_t f, uint32_t pads[4], int *menu);
+void replay_frame(uint64_t f, uint32_t pads[8], int *menu);
 void replay_check(uint64_t f, uint64_t state);
 void replay_report(void);
 int json_file_string(const char *path, const char *key, char *out, size_t outn);   /* asset_pac.c */
@@ -344,7 +344,7 @@ static void on_denied(void) { if (net_node > 0) auto_request_at = (long)rt_vblan
 extern void (*rt_net_on_denied)(void);
 static int renderer_gl_ready, want_soft, render_scale;
 /* scripted input: "FRAME=BUTTONS;FRAME=BUTTONS..." e.g. "200=cross;206=;300=start;306=" */
-extern uint32_t rt_pad_buttons[4];
+extern uint32_t rt_pad_buttons[8];
 static struct { long frame; int player; uint32_t buttons; } script[512];
 static int nscript, script_pos;
 static uint32_t button_bits(const char *s) {
@@ -369,7 +369,7 @@ static void parse_script(const char *s) {
         char *eq = strchr(item, '='); if (!eq) continue;
         *eq = 0;
         const char *v = eq + 1; int pl = 0;
-        if (v[0] == 'p' && v[1] >= '1' && v[1] <= '4' && v[2] == ':') { pl = v[1] - '1'; v += 3; }
+        if (v[0] == 'p' && v[1] >= '1' && v[1] <= '8' && v[2] == ':') { pl = v[1] - '1'; v += 3; }
         script[nscript].frame = atol(item); script[nscript].player = pl; script[nscript].buttons = button_bits(v); nscript++;
     }
 }
@@ -507,20 +507,20 @@ void rt_display_vblank(void) {
         uint64_t state = hash_mem(0x08804000u, image_end - 0x08804000u);
         record_check(f, state); replay_check(f, state);
     }
-    static uint32_t scripted[4];
+    static uint32_t scripted[HOST_PADS];
     while (script_pos < nscript && script[script_pos].frame <= (long)f) { scripted[script[script_pos].player] = script[script_pos].buttons; script_pos++; }
     while (stick_pos < nstick && stick_script[stick_pos].frame <= (long)f) {
         extern uint8_t rt_pad_lx, rt_pad_ly;
         rt_pad_lx = stick_script[stick_pos].lx; rt_pad_ly = stick_script[stick_pos].ly; stick_pos++;
     }
     {
-        uint32_t pads[4] = { 0 }; uint8_t sticks[4][2];
+        uint32_t pads[HOST_PADS] = { 0 }; uint8_t sticks[HOST_PADS][2];
         host_poll(pads, sticks);
         int menu_host = host_menu_requested();            /* F2 */
         if (replay_active()) replay_frame(f, pads, &menu_host);  /* the recording's, in place of this PC's */
         else if (record_active()) {
             unsigned plugged = 0;
-            for (int k = 0; k < 4; k++) plugged |= (unsigned)(host_pad_connected(k) != 0) << k;
+            for (int k = 0; k < HOST_PADS; k++) plugged |= (unsigned)(host_pad_connected(k) != 0) << k;
             record_frame(f, pads, plugged, menu_host);
         }
         uint32_t pcfg_pad_to_psp(int player, uint32_t raw);   /* playercfg.c: L2 / R2 by the player's config */
@@ -528,10 +528,10 @@ void rt_display_vblank(void) {
         int menu_now = (scripted[0] & 0x20000000u) != 0;
         if (FEATURE(QUITKEY) && (menu_host || (menu_now && !menu_prev))) quitkey_request();
         menu_prev = menu_now;
-        uint32_t raws[4];
-        for (int i = 0; i < 4; i++) raws[i] = pads[i] | (scripted[i] & ~0x20000000u);
-        if (rt_extensions) { void preview_route(uint32_t raw[4]); preview_route(raws); }   /* PLAYER CONFIG > PREVIEW: its pad as pad 1 */
-        for (int i = 0; i < 4; i++) {
+        uint32_t raws[HOST_PADS];
+        for (int i = 0; i < HOST_PADS; i++) raws[i] = pads[i] | (scripted[i] & ~0x20000000u);
+        if (rt_extensions) { void preview_route(uint32_t raw[HOST_PADS]); preview_route(raws); }   /* PLAYER CONFIG > PREVIEW: its pad as pad 1 */
+        for (int i = 0; i < HOST_PADS; i++) {
             uint32_t raw = raws[i];
             if (i == 0 && FEATURE(QUITKEY)) {
                 /* player 1 holding SELECT and pressing START: as F2 (quitkey.c). That START is kept from
@@ -877,7 +877,7 @@ int main(int argc, char **argv) {
         }
         else if (!strcmp(argv[i], "--pads") && i + 1 < argc) {       /* e.g. 124: gamepads taken as plugged in for the pad icons */
             extern int rt_pads_forced; rt_pads_forced = 0;
-            for (const char *p = argv[++i]; *p; p++) if (*p >= '1' && *p <= '4') rt_pads_forced |= 1 << (*p - '1');
+            for (const char *p = argv[++i]; *p; p++) if (*p >= '1' && *p <= '8') rt_pads_forced |= 1 << (*p - '1');
         }
         else if (!strcmp(argv[i], "--watch") && i + 1 < argc) {      /* LO-HI (hex), A3MX_WATCH builds only */
             const char *w = argv[++i]; watch_asked = 1;                  /* repeatable: up to 16 ranges */

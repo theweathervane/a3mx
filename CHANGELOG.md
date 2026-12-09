@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.332.0
+### For players
+- Eight pads (Dan, 9 Dec). The game now reads up to eight controllers. The launcher's Inputs tab has players 1 to 8 (two rows of four), and an inputs.cfg from before has players 5 to 8 set to None. OPTION MODE > PLAYER CONFIG > CONTROLS has P1 CONFIG to P8 CONFIG, one page per pad (CONFIG. P5 - P8 in ITALIANO).
+- MODE MENU: any pad, 1 to 8, can press Start, move the cursor, choose a mode and go to the EX. MODE MENU page. The pad that chooses plays GAME OPTION's PLAYER SIDE. The game's other player slots go to the other pads, lowest number first, skipping that pad (the 2X DRAMATIC BATTLE fourth fighter goes to the next pad). With PLAYER SIDE 1P, pad 8 choosing Arcade plays 1P and pad 1 is 2P. When pad 1 chooses, nothing changes. Before, only pads 1 and 2 had the menu, and pad 2 choosing played the side opposite PLAYER SIDE.
+- Each pad keeps its own buttons on whichever side it plays: P1 CONFIG is pad 1's on PLAYER SIDE 2P too (before, pad 1 used P2 CONFIG there). The pause menu's BUTTON CONFIG edits the pausing pad's own CONFIG.
+- MODE MENU ICONS: the pad bubbles are smaller (9 across, from 13) so all eight fit in one row where four were. 5 is orange, 6 purple, 7 pink and 8 silver; 1 to 4 keep red, blue, green and yellow. PLAYER CONFIG's pages and the launcher show the same eight colours at the old size.
+
+### Technical
+- host.h HOST_PADS 8: host_sdl.c opens eight gamepads, rt_pad_buttons[8], controls.h CONTROLS_PLAYERS 8 (inputs.cfg [player5] - [player8]), scripted input p1: - p8:, recordings write eight pads only when pads 5 - 8 have a button (older recordings read as before).
+- hooks.c: hooks_slot_host follows the starter (the pad that confirmed on the MODE MENU, hooks_mode_chosen) instead of always pad 1; on the MODE MENU every pad's buttons go to PLAYER SIDE's slot (menu_pads; the running state and the Press Start screen mark the frames). The pause's config swap for 2X's pad 4 is now general (pause_cfg). playercfg.c puts each slot's pad config in its place for the fighter's pad read only, so the saved configs never move. a3mx.cfg has [p5 config] - [p8 config] and l2_p5 - r2_p8.
+- padicon_art.h: padicon_small (12 x 12) and the colours for 5 - 8; padicons.c draws the small ones on the MODE MENU bar (texture 128 x 48).
+
 ## 0.331.1
 ### For players
 - No change in the game.

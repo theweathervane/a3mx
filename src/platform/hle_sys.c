@@ -94,7 +94,7 @@ uint32_t rt_fb_width(void) { return fb_width; }
 uint32_t rt_fb_format(void) { return fb_format; }
 
 /* ---------------------------------------------------------------- controller */
-uint32_t rt_pad_buttons[4];          /* filled by the host input layer; [0] = player 1 */
+uint32_t rt_pad_buttons[8];          /* filled by the host input layer; [0] = player 1 */
 uint8_t  rt_pad_lx = 128, rt_pad_ly = 128;
 static uint32_t ctrl_mode;
 void hle_sceCtrlSetSamplingMode(Cpu *c) { uint32_t o = ctrl_mode; ctrl_mode = ARG(0); RET(o); }

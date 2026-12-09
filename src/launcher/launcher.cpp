@@ -485,7 +485,7 @@ struct App {
     std::string user_root;          /* your a3mx folder (userdir.h): saves/, configs/, logs/, launcher/ */
     int user_kind = 0;              /* 1 the system's folder, 2 beside the game (the system's can't be written), 0 neither */
     SDL_Texture *logo = NULL; int logo_w = 0, logo_h = 0;
-    SDL_Texture *bubble[5] = {};    /* the MODE MENU's player bubbles, the game's own pixels (padicon_art.h), and the grey (0) for None */
+    SDL_Texture *bubble[PADICON_NONE + 1] = {};    /* the MODE MENU's player bubbles, the game's own pixels (padicon_art.h), and the grey (0) for None */
     /* Dependencies */
     std::vector<Dep> deps; std::string deps_err; bool deps_checked = false;
     enum { RUN_GAME, RUN_TOOLS } running = RUN_GAME;   /* what the child is: a build / the game, or the tools download */
@@ -2263,7 +2263,7 @@ struct App {
         ImGui::Spacing();
         ImGui::TextDisabled(tr("The numbers are the players the game will have, as its MODE MENU shows them: a lit one has its keyboard "
                             "or controller ready now, a faded one hasn't. A controller counts only if it is still connected when the game starts. "
-                            "Set each player up below: the keyboard, a controller, both, or None (players 2 to 4 to start with)."));
+                            "Set each player up below: the keyboard, a controller, both, or None (players 2 to 8 to start with)."));
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
         ImGui::SeparatorText(tr("Configuration"));
@@ -2276,8 +2276,8 @@ struct App {
                                        : tr("This player's icon on the MODE MENU (every type but None)"));
         }
 
-        for (int k = 0; k < CONTROLS_PLAYERS; k++) {           /* which player is shown */
-            if (k) ImGui::SameLine();
+        for (int k = 0; k < CONTROLS_PLAYERS; k++) {           /* which player is shown: two rows of four (0.332.0: eight) */
+            if (k % 4) ImGui::SameLine();
             char lbl[48]; snprintf(lbl, sizeof lbl, "Player %d", k + 1);
             if (ImGui::RadioButton(lbl, ctl_player == k)) { ctl_player = k; cap_player = -1; }
             ImGui::SetItemTooltip(tr("Shows and sets player %d's inputs"), k + 1);
@@ -2307,7 +2307,7 @@ struct App {
             ImGui::EndCombo();
         }
         ImGui::SetItemTooltip(tr("Keyboard: the keys below (player 1's default).  Controller: the controller and buttons below.\n"
-                              "Keyboard/Controller: both.  None: this player can't play (players 2 to 4's default).\n"
+                              "Keyboard/Controller: both.  None: this player can't play (players 2 to 8's default).\n"
                               "Automatic: a controller no player names, in the order they're plugged in (player 1 also has the usual keys)."));
 
         /* the player's controller (Controller, Keyboard/Controller): one of those plugged in (one that isn't any more keeps its name) */

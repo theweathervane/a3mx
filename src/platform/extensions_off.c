@@ -20,7 +20,7 @@ int hud_guard_off(int side) { (void)side; return 0; }   /* object/hud.c: the gua
 int anthology_guard_off(int side) { (void)side; return 0; }   /* object/hud.c: no older ALPHA versions */
 int fight_mash_defense_off(uint32_t f) { (void)f; return 0; }   /* fighter/hit.c, guard.c: mashing cuts hits, as the game has it */
 uint32_t preview_pad(int i, uint32_t raw) { (void)i; return raw; }   /* main.c: no PREVIEW fights */
-void preview_route(uint32_t raw[4]) { (void)raw; }
+void preview_route(uint32_t raw[8]) { (void)raw; }
 int rt_unlock_blocked;                   /* unlocks.h: nothing barred beyond the save */
 int wt_final_bison_allowed(void) { return 0; }   /* unlocks.h: World Tour as the game has it */
 int edit_final_bison_allowed(void) { return 0; } /* unlocks.h: EDIT MODE as the game has it */
