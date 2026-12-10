@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.335.1
+### For players
+- **2X DRAMATIC BATTLE in SCREEN SIZE NORMAL: the WALLPAPER border no longer turns to noise** once the fight starts (Dan, 10 Dec). The fourth fighter's colours went into the palette lines that hold the wallpaper's colours, so the border stayed broken until the wallpaper was chosen again in OPTIONS.
+- **FREE BATTLE+ SIDE SELECT: the see-through overlay stays inside the 4:3 picture** in NORMAL and WIDE, never over the wallpaper beside it; in WIDE NATIVE it still covers the whole 16:9 screen (Dan, 10 Dec). Each box now shows **the pad's bubble at the top and its word under it** (JOIN, GO!, the Cross button, OK, COM), the box's label still at the bottom (they were the other way round).
+- **PAD ICONS on the Dramatic kinds' select** (Free Battle DRAMATIC, R.DRAMATIC, FREE BATTLE+): the bubble under a box sits one line lower, a little clear of the box's underline (Dan, 10 Dec).
+
+### Technical
+- twox.c: FOURTH_PALETTE is 0x78 (lines 0x78 - 0x7F), was 80 (0x50): lines 0x50 - 0x5F are the wallpaper's 256 colours (select_portrait_colours 0x088155C0, gfx/textures.c), loaded only when one is chosen. 0x78 - 0x7F were empty in palette RAM and in no texture record's palette in 38 fight / stage runs and on the select and VS screens (probe of 10 Dec); still below 0x80 for FADE_BY_SLOT.
+- freeplus.c side_select_draw: the panel, banner and foot band span x 0 - 384 (SS_PICTURE_W) in NORMAL and WIDE, -48 - 432 in WIDE NATIVE (rt_widescreen); the pad's bubble at the box's top (WORD_UP), its word in the middle (WORD_DOWN).
+
 ## 0.335.0
 ### For players
 - **PAD ICONS** (EX. DISPLAY, was MODE MENU ICONS; on by default, Dan 9 Dec): on the select screens, the small numbered bubble of the pad that has to choose sits just left of the choice it is making, and moves on as each choice is made. It is still, not blinking, and never on the character grid. Only on the selects with boxes and highlighted rows (Survival, Free Battle, Training, World Tour, EDIT MODE), in NORMAL and WIDE NATIVE alike: TYPE (ALPHA SELECT), MODE, ISM (or MANUAL / AUTO), TEAM BATTLE's GAUGE RESET, Free Battle's difficulty (before DIFF), SPEED and the stage, each 3 - 4 pixels clear of its highlight. On the same selects a bubble sits centred **under each player's box** (the portrait of the character that player chooses; in TEAM BATTLE under its column of team-size pictures): the starter's always, another player's only once a pad has joined it (also while it says WAIT), never a computer's and never while it says JOIN (Dan, 10 Dec). Not on the Arcade-style select (Arcade, Dramatic, Variable, Final Battle and the like), which has its own arrows. An a3mx.cfg from before keeps its old MODE MENU ICONS setting for it.

@@ -327,7 +327,7 @@ static void battle_select_marks(Cpu *c) {
 #define T_Y         22
 #define BOX_TOP     240                       /* a task's y to the text pass's: 240 - y, the box's centre */
 #define BOX_HALF    11                        /* the box's bottom edge below its centre */
-#define DBOX_HALF   15                        /* the Dramatic kinds' taller boxes (Dramatic, FREE BATTLE+ 2X DRAMATIC): 4 lower (Dan, 10 Dec) */
+#define DBOX_HALF   16                        /* the Dramatic kinds' taller boxes (Dramatic, FREE BATTLE+ 2X DRAMATIC): 4 lower, then 1 more (Dan, 10 Dec) */
 #define UNDER_DX    (-5)                      /* the tile's left to its disc's centre */
 #define UNDER_DY    2                         /* the disc's outline 2 below the box's frame */
 extern uint64_t decomp_calls_088215C4;      /* (object_draw, src/core/object/frame.c: counted) */

@@ -1018,16 +1018,23 @@ static void ss_put(Cpu *c, int u, int v, int w, int h, float x, float y) {
 #define SS_PANEL_2P 0xA0501410u             /* its 2P half (right), a dark red; red in the low byte's place is blue here (seen, 10 Dec) */
 #define SS_FOOT     0xD0100C0Cu             /* the help's band */
 #define SS_BANNER   0xE88C5C5Fu             /* and its BUTTON CONFIG's banner behind the title */
-#define WORD_UP     9                       /* a box's word above its middle (5 before its pad's bubble went under it) */
+#define SS_PICTURE_W  384.0f              /* the 4:3 picture across, in the 2D library's units */
+#define SS_WIDE_LEFT  -48.0f              /* WIDE NATIVE: the 16:9 screen's sides */
+#define SS_WIDE_RIGHT 432.0f
+extern int rt_widescreen;                   /* WIDE NATIVE (widescreen.c; extensions_off.c: 0) */
+#define WORD_UP     8                       /* the top of a box: its pad's bubble's middle above the box's middle, clear of its outline */
+#define WORD_DOWN   3                       /* a box's word: its middle under the box's, just over its label, clear of the bubble (Dan, 10 Dec) */
+#define BUBBLE_MID  5                       /* the small bubble's disc middle, down from its tile's top */
 void padicons_mark(int pad, int x, int y);
 static void side_select_draw(Cpu *c) {
-    /* as the pause menu's BUTTON CONFIG (Dan, 9 Dec): its see-through panel, over the whole screen at any
-       SCREEN SIZE (the 2D library's 384 across are the middle of the screen: far past both ends), and its
-       banner behind the title */
-    solid(c, -400, -40, 400 + SS_MID_X, 320, SS_PANEL_1P);   /* split at the screen's middle (the boxes' column) */
-    solid(c, SS_MID_X, -40, 784 - SS_MID_X, 320, SS_PANEL_2P);
-    solid(c, -400, 4, 1184, 15, SS_BANNER);
-    solid(c, -400, 207, 1184, 17, SS_FOOT);               /* and a band under the help, at the bottom */
+    /* as the pause menu's BUTTON CONFIG (Dan, 9 Dec): its see-through panel over the picture, and its
+       banner behind the title. Only over the picture itself (Dan, 10 Dec): NORMAL and WIDE, the 4:3
+       picture (x 0 - 384), never the wallpaper's bars beside it; WIDE NATIVE, the 16:9 screen (x -48 - 432) */
+    float left = rt_widescreen ? SS_WIDE_LEFT : 0.0f, right = rt_widescreen ? SS_WIDE_RIGHT : SS_PICTURE_W;
+    solid(c, left, -40, SS_MID_X - left, 320, SS_PANEL_1P);   /* split at the screen's middle (the boxes' column) */
+    solid(c, SS_MID_X, -40, right - SS_MID_X, 320, SS_PANEL_2P);
+    solid(c, left, 4, right - left, 15, SS_BANNER);
+    solid(c, left, 207, right - left, 17, SS_FOOT);        /* and a band under the help, at the bottom */
     if (!ss_make()) return;
     ss_put(c, 0, SS_TITLE_V, ss_title_w, 16, SS_MID_X, 12);
     ss_put(c, 0, SS_SIDES_V, ss_side_w[0], 16, SS_LEFT_X, 30);
@@ -1054,20 +1061,21 @@ static void side_select_draw(Cpu *c) {
         float x = side_of[p] < 0 || state[p] == OUT ? SS_MID_X : side_of[p] ? SS_RIGHT_X : SS_LEFT_X, y = (float)(top + step * p);
         if (p < 4) {
             ss_box(c, p, (int)x, (int)y);
-            /* between its word and its label, the small bubble of the pad in its seat (Dan, 10 Dec), none on
-               a free seat; its 9-across disc centred (the tile's left 5 left of the middle) */
-            if (seat[p] >= 0) padicons_mark(seat[p], (int)x - 5, (int)y - 4);
+            /* at its top, the small bubble of the pad in its seat, its word under it (Dan, 10 Dec: the pad
+               first, then what it does; they were the other way round), none on a free seat; its 9-across
+               disc centred (the tile's left 5 left of the middle) */
+            if (seat[p] >= 0) padicons_mark(seat[p], (int)x - 5, (int)y - WORD_UP - BUBBLE_MID);
         }
-        /* its word, as the boxes': JOIN (Start), GO! in the middle, the Cross button on a side, each on and
-           off; OK once it is locked. The ways it can go beside it. */
+        /* its word, as the boxes', in the middle under the pad's bubble: JOIN (Start), GO! in the middle, the
+           Cross button on a side, each on and off; OK once it is locked. The ways it can go beside it. */
         if (state[p] == OUT) {               /* a free seat: JOIN on as many as there are pads to join, the rest COM */
             int rank = 0;
             for (int q = 0; q < p; q++) rank += state[q] == OUT;
-            if (rank >= can) put(P_COM, x, y - WORD_UP); else if (blink_on()) put(P_JOIN, x, y - WORD_UP);
+            if (rank >= can) put(P_COM, x, y + WORD_DOWN); else if (blink_on()) put(P_JOIN, x, y + WORD_DOWN);
         }
-        else if (locked[p]) put(P_OK, x, y - WORD_UP);
+        else if (locked[p]) put(P_OK, x, y + WORD_DOWN);
         else {
-            if (blink_on()) { if (side_of[p] < 0) put(P_GO, x, y - WORD_UP); else ss_put(c, 0, SS_BUTTON_V, 16, 16, x, y - WORD_UP); }
+            if (blink_on()) { if (side_of[p] < 0) put(P_GO, x, y + WORD_DOWN); else ss_put(c, 0, SS_BUTTON_V, 16, 16, x, y + WORD_DOWN); }
             if (side_of[p] != 0) put(P_LEFT, x - 22.5f, y);      /* (their inner edges 19.5 from the middle, as before they grew) */
             if (side_of[p] != 1) put(P_RIGHT, x + 22.5f, y);
         }

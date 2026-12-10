@@ -13,7 +13,7 @@
  * see a fourth fighter.
  *
  * Rules while fighter 3 is in:
- *   - palettes: fighter 3 draws with palette line 80 of its own (fighter 2's when the two are one
+ *   - palettes: fighter 3 draws with palette lines 0x78 - 0x7F of its own (fighter 2's when the two are one
  *     character), its colours loaded into it as it comes in; the game's slot table by line-up gives layout
  *     3's fighter 3 slot 0, fighter 0's, and swapped their colours;
  *   - its place: fighter 2's partner, the players' pair mirrored; its sounds: side 2's sound numbers;
@@ -344,7 +344,11 @@ void twox_next_stage(Cpu *c, uint32_t g, uint32_t b) {
 #define FOURTH_HEAP        3                      /* the request's fighter heap: async.c's TWOX_FOURTH_HEAP */
 #define FOURTH_HEAP_SIZE   0x170C00u              /* as the game's own (FIGHTER_HEAP_SIZE) */
 #define DROPPED_SIZE       0x100000u              /* room for the largest entry it drops */
-#define FOURTH_PALETTE     80                     /* palette line of its own (the game's three: 0, 64, 72) */
+#define FOURTH_PALETTE     0x78                   /* 8 palette lines of its own (the game's three: 0, 0x40, 0x48). Not 0x50
+   (0.296.0 - 0.335.0): 0x50 - 0x5F are the WALLPAPER's 256 colours (select_portrait_colours, gfx/textures.c),
+   loaded only when one is chosen, so in NORMAL the border turned to noise once fighter 3 came in (Dan, 10 Dec).
+   0x78 - 0x7F: empty in palette RAM and in no texture's palette in fights, stages, select and VS screens
+   (probe of 10 Dec); below 0x80 for FADE_BY_SLOT */
 
 void f_088075F8(Cpu *c);                    /* game_queue_load (name, kind, dest), loader/file.c */
 
@@ -989,7 +993,7 @@ int twox_round_end_wait(Cpu *c, uint32_t x, int after) {
 /* ---------------------------------------------------------------- palettes and bodies */
 /* Its own palette line's colours. The game loads the line-up's three fighters' colours with the line-up
    (fighter 3, a copy of fighter 2, says it has them: its shade, +657, is fighter 2's), and a fighter's own
-   reloads them only when its shade changes (a hit, a super's flash), so line 80 stayed empty and fighter 3
+   reloads them only when its shade changes (a hit, a super's flash), so its line stayed empty and fighter 3
    drew see-through, its shadow and hit sparks alone showing (Dan, 4 Dec). Its colour's palettes from its
    side's list (palette_by_side 0x0886EE28) and its effect rows (palettes_effect_and_side 0x0886F5D8),
    each asked with a shade it does not have, once a round and again if its character or colour changes. */
