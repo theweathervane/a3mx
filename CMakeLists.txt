@@ -178,6 +178,8 @@ endforeach()
 
 # ---------------------------------------------------------------- the game
 file(GLOB PLATFORM_SRC CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/platform/*.c" "${CMAKE_SOURCE_DIR}/src/platform/*.cpp")
+# disc_image.c (.iso / .chd reader) belongs to the launcher and a3mx-chd, which link libchdr; the game never reads an image
+list(REMOVE_ITEM PLATFORM_SRC "${CMAKE_SOURCE_DIR}/src/platform/disc_image.c")
 # FILTER on the SDL GPU renderer (shader_sdlgpu.c): librashader.h's <vulkan/vulkan.h> is the few declarations
 # in src/platform/vk_min/ (no Vulkan SDK needed)
 set_source_files_properties("${CMAKE_SOURCE_DIR}/src/platform/shader_sdlgpu.c" PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/src/platform/vk_min")

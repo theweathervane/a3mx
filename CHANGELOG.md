@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.334.1
+### For players
+- No change in the game.
+
+### Technical
+- Builds again: 0.334.0's src/platform/disc_image.c (the .iso / .chd reader) was picked up by the game's src/platform/*.c glob, and the game target has no libchdr, so every build stopped at 'libchdr/chd.h' file not found (CI's ci preset and the no-extensions build too). The game's list now leaves it out; the launcher and a3mx-chd still build it with libchdr, as before. The game never reads a disc image (it reads work/iso/).
+
 ## 0.334.0
 ### For players
 - **Your disc can be a .chd** (GitHub issue 28; Dan, 9 Dec): MAME's compressed disc images, as PPSSPP and PCSX2 read them, work everywhere an ISO does: in `imports/psp/` (and `A3MX_IMPORTS_DIR`'s), with `--iso`, and in the launcher's **PSP ISO** field and **Browse...**, whose disc check shows the flag as for an ISO. The same for the Street Fighter Alpha Anthology disc (`imports/ps2/`, `--anthology-iso`, the **PS2 ISO** field). A .chd gives exactly the bytes of the ISO it was made from (Dan's US, Japanese and European PSP CHDs and his Anthology CHD, a createcd one, give exactly their ISOs' bytes), so what is extracted, the asset pack and the game are the same either way. Any chdman codecs (zstd, lzma, zlib, huff, flac); made with `createdvd`, or `createcd` from the ISO. A CHD that needs a parent CHD is not read.
