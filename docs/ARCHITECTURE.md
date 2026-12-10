@@ -84,7 +84,7 @@ typed interfaces here instead.
 
 The static recomp's extensions, and the project's own since: EX. SETTING (its pages, and the Cheats and
 Unlocks pages: cheats_unlocks.c), PLAYER CONFIG and L2 / R2, join-in and JOIN / WAIT on select screens,
-network modes on one PC (VIRTUAL PSPS), MODE MENU icons, silent saves and IMPORT / EXPORT, WIDE NATIVE,
+network modes on one PC (VIRTUAL PSPS), pad icons, silent saves and IMPORT / EXPORT, WIDE NATIVE,
 F2 back to the MODE MENU, the I-ISM extras, widescreen endings. Each belongs to one feature that the
 launcher's Extensions tab switches (`src/platform/ext_features.h`). Each is wrapped around the
 decompiled game functions it changes (`SFA_FUNC_WRAPPED` in `src/core/`, [DECOMPILING.md](DECOMPILING.md)):

@@ -1,5 +1,6 @@
 /* Native replacements for game functions (listed in tools/data/hooks.txt). */
 #include "rt.h"
+#include "ext_features.h"
 #include "host.h"
 #include <string.h>
 #include <stdio.h>
@@ -41,6 +42,24 @@ int hooks_pad_of(uint32_t f) {            /* the pad playing fighter object f (o
     if (!offline_now || f < FIGHTER(0) || (f - FIGHTER(0)) % 0x498u) return -1;
     uint32_t i = (f - FIGHTER(0)) / 0x498u;
     return i < N_FIGHTERS ? pad_of[i] : -1;
+}
+/* padicons.c (PAD ICONS, 0.335.0): the host pad choosing for a select box (fighter object f, Survival /
+   Free Battle's select): the pad of the slot its driver reads (+820, battle_select.c's box_driver; the
+   Dramatic kinds by the pad playing it, selectscreen_box_driver; FREE BATTLE+ by its own); -1 none */
+int dramatic_select(void);
+int freeplus_box_pad(uint32_t f);
+int hooks_box_decider(uint32_t f) {
+    if (f < FIGHTER(0) || (f - FIGHTER(0)) % 0x498u || (f - FIGHTER(0)) / 0x498u > 3) return -1;
+    int fp = FEATURE(EXTRA_MODES) ? freeplus_box_pad(f) : -2, slot;
+    if (fp != -2) slot = fp;
+    else if (dramatic_select() && hooks_pad_of(f) >= 0) slot = hooks_pad_of(f);
+    else {
+        int d = (int)RW(f + 820);
+        if (d < 0 || d > 3) return -1;
+        slot = (int8_t)RB(FIGHTER(d) + 775);
+    }
+    if (slot < 0 || slot > 3) return -1;
+    return slot == 3 ? hooks_slot_host(3) : hooks_slot_pad(slot);
 }
 /* Let fighter i go: its own player number back, and the computer flag back on if it goes back to the
  * computer (to_cpu). Not when its own player has just joined (issue #17): the game's join cleared the
@@ -94,16 +113,25 @@ int preview_on(void);                           /* preview.c: its pad comes in a
 static int starter_now(void) { return preview_on() ? 0 : chose; }
 #define starter starter_now()
 int hooks_starter_pad(void) { return starter; }
+static int8_t challenger_slot = -1, challenger_host = -1;   /* Arcade's challenger (arcade_challenger below) */
+int freeplus_seat_host(int k);                  /* freeplus.c: FREE BATTLE+'s seats, by the order pads joined (10 Dec) */
 int hooks_slot_host(int k) {
+    int fs = freeplus_seat_host(k);
+    if (fs != -2) return fs;
     int local = (int)RB(0x08AD8FE4);
+    if (k == challenger_slot && challenger_host >= 0 && challenger_host != starter) return challenger_host;
     if (k == local) return starter;
     int n = k < local ? k : k - 1;              /* the slot's place among the others: 0, 1, 2 */
     for (int h = 0; h < HOST_PADS; h++) if (h != starter && n-- == 0) return h;
     return HOST_PADS - 1;
 }
-static int host_plugged(int h) {                /* (--p2 - --p4 for tests: pads 2 - 4) */
-    return h < 4 && rt_human[h] >= 0 ? rt_human[h] : host_pad_connected(h);
+extern int rt_pads_forced;                      /* (padicons.c: --pads, tests) */
+static int host_plugged(int h) {                /* (--p2 - --p4 for tests: pads 2 - 4; --pads: any of 1 - 8) */
+    if (h < 4 && rt_human[h] >= 0) return rt_human[h];
+    if (rt_pads_forced >= 0) return (rt_pads_forced >> h) & 1;
+    return host_pad_connected(h);
 }
+int hooks_host_plugged(int h) { return h == 0 || h == starter || host_plugged(h); }   /* (as below, by host pad) */
 /* whether someone can play slot k: its host pad is plugged in (host pad 0 always: it has the keyboard; the
    starter always: it chose the mode) */
 int hooks_slot_plugged(int k) {
@@ -130,7 +158,6 @@ static uint32_t pad4_held, pad4_new;            /* pad 4's game bits this frame,
 static int pad4_pause;                          /* 2 pad 4 pressed Start this frame, 1 its pause is on, 0 none */
 uint8_t *pcfg_block(int p);                     /* playercfg.c: P1 - P8 CONFIG */
 #define GAME_HALT 0x08E75969u                   /* GAME + 0x59: who paused (a bit each slot) */
-int hooks_pad4_paused(void) { return pad4_pause != 0; }   /* (translations.c: the title 4P PAUSE) */
 /* The pause's BUTTON CONFIG edits the pausing slot's config (the game's, by player number). P1 - P8 CONFIG
  * are the pads' (0.332.0), so while a slot fed by another pad is paused (the starter, the others in pad
  * order: hooks_slot_host; 2X's pad 4 in slot 2) that pad's config has the slot's place, and what was
@@ -151,6 +178,16 @@ static void pause_cfg_frame(int net) {
     memcpy(pcfg_block(k), pcfg_block(h), 20);
     pause_cfg.on = 1; pause_cfg.slot = k; pause_cfg.pad = h;
     rt_log("pause: pad %d's config in player %d's place for the pause", h + 1, k + 1);
+}
+/* translations.c, the pause's title (0.335.0): the number of the pad that paused slot k, as P1 - P8 CONFIG
+   and the pause's BUTTON CONFIG go by pads: PLAYER CONFIG's preview's pad (it plays as pad 1:
+   preview_route), 2X's pad 4, or the slot's own pad (hooks_slot_host: the starter on its PLAYER SIDE) */
+int hooks_pause_pad(int k) {
+    int preview_player_pad(void), p = preview_player_pad();
+    if (p >= 0) return p;
+    if (k == 2 && pad4_pause) return hooks_slot_host(3);
+    if (pause_cfg.on && pause_cfg.slot == k) return pause_cfg.pad;
+    return k;
 }
 /* the configs as they live while the settings are written (pcfg_swap_hold): each back in its own place */
 void hooks_pad4_pause_hold(int hold) {
@@ -183,7 +220,7 @@ static int pad4_plays(void) {                   /* pad 4 plays one of the fighte
 }
 int hooks_pad_plugged(int p) { return p == 3 ? pad4_plugged() : hooks_slot_plugged(p); }   /* pad 1 - 4 (0 - 3) can be played */
 int hooks_pad_priority(int p) { return p >= 0 && p < 4 && rt_join_in[p]; }                  /* its PRIORITY is PLAYER */
-uint32_t hooks_pad_host_buttons(int p) { return rt_pad_buttons[p == 3 ? 3 : hooks_slot_host(p)]; }   /* its buttons as the host has them (Start 0x8) */
+uint32_t hooks_pad_host_buttons(int p) { int fs = freeplus_seat_host(p); return rt_pad_buttons[fs >= 0 ? fs : p == 3 ? 3 : hooks_slot_host(p)]; }   /* its buttons as the host has them (Start 0x8) */
 int freeplus_fighter_pad(int i);                /* freeplus.c: the pad that plays fighter i there, -1 the computer */
 void freeplus_pads_frame(int fight);
 uint32_t hooks_pad4_held(void) { return pad4_held; }
@@ -249,12 +286,48 @@ void hooks_join_sound(Cpu *c) {
     c->r[4] = 0; c->r[5] = 0x39; c->r[6] = 0xC0; c->r[31] = 0x0888C5B0u; f_0887C4CC(c);
     memcpy(c->r, keep, sizeof keep);
 }
+/* Arcade's new challenger (0.335.0, Dan 10 Dec). In an Arcade fight against the computer, the game reads
+ * Start on the computer's side's slot (side_pressed_start, 0x08834604: pad 1 for side 0, pad 2 for side 1)
+ * and brings in HERE COMES A NEW CHALLENGER (0x08833C8C, 0x08833DDC); but the computer's fighter's pause
+ * check (0x08828AF4) reads that same slot through its +775, and on the PSP, where that slot is never fed
+ * offline, the two never met. With local pads the pause came first: the other pad's Start paused. Now:
+ *   - in an Arcade fight only the player's fighter has a pause check (hooks_pause): the computer's slot's Start
+ *     is the challenger's, and slot 3's (pad 3, which plays nothing there) no longer pauses as 3P;
+ *   - any other plugged-in pad that plays no fighter (pad 3 - 8, or the one the starter moved out) pressing
+ *     Start feeds the computer's side's slot from then on (hooks_slot_host), so its Start, still held next
+ *     frame, comes in as the challenger and it plays that side; until a mode is chosen again.
+ * Pad 1 starting with pad 2 challenging is the game's own path, unchanged. */
+static int arcade_fight_cpu_side(void) {        /* the computer's side (its slot) in an Arcade fight, or -1 */
+    if (!offline_now || RB(0x08E75910u + 0x72) != 0 || RB(0x08E75910u + 2) == 1) return -1;
+    uint32_t present = RB(0x08E75910u + 0x35) & 3;
+    if (present != 1 && present != 2) return -1;
+    for (int i = 0; i < 2; i++) {
+        uint32_t F = FIGHTER(i);
+        if (RB(F) == 1 && RB(F + 0x175) != 0 && pad_of[i] < 0) return (int)(RB(F + 337) & 1);
+    }
+    return -1;
+}
+static void arcade_challenger(void) {
+    static uint32_t prev[HOST_PADS];
+    int side = arcade_fight_cpu_side();
+    for (int h = 0; h < HOST_PADS; h++) {
+        uint32_t b = rt_pad_buttons[h], pressed = b & ~prev[h];
+        prev[h] = b;
+        if (side < 0 || !(pressed & 0x8u) || challenger_host == h) continue;
+        int human = side ^ 1;
+        if (h == hooks_slot_host(human) || h == hooks_slot_host(side)) continue;   /* (the player's pause; the slot's own pad) */
+        if (h != 0 && !host_plugged(h)) continue;
+        challenger_slot = (int8_t)side; challenger_host = (int8_t)h;
+        rt_log("arcade: pad %d comes in as the challenger on side %d", h + 1, side + 1);
+    }
+}
 static void apply_local_players(void) {
     static uint32_t prev[3];
     /* Start joins only on the select screen (0x08E75910 + 2 == 1) of the Survival / Free Battle Dramatic
        kinds; elsewhere the game has its own join (Arcade's new challenger, Dramatic Battle's 0x0883465C),
        and Start in a fight is the pause */
     int select_join = RB(0x08E75910u + 2) == 1 && dramatic_select();
+    arcade_challenger();
     int free2 = freeplus_two_on_two();           /* (2X's rules with FREE BATTLE+'s own pads: below) */
     int twox = twox_on() && !free2;
     if (!twox) twox_took[0] = twox_took[1] = 0;
@@ -483,6 +556,7 @@ int hooks_mode_chosen(Cpu *c, uint32_t a0, int after) {
     (void)a0;
     if (!after) {
         memset(join_to, -1, sizeof join_to); twox_took[0] = twox_took[1] = 0;
+        challenger_slot = challenger_host = -1;
         if ((int32_t)c->r[6] >= 0) {            /* (a mode chosen, not a cancel): who chose it */
             int was = chose;
             chose = confirm_pad >= 0 && rt_vblank_count() - confirm_at <= 4 ? confirm_pad : 0;
@@ -516,6 +590,8 @@ int hooks_pause(Cpu *c, uint32_t a0, int after) {
     uint32_t game = c->r[4], f = c->r[5];
     uint32_t keep[3] = { c->r[4], c->r[5], c->r[6] };
     int pad = hooks_pad_of(f);
+    { int cpu = arcade_fight_cpu_side();         /* Arcade: only the player's fighter pauses; the others' slots' Start is a challenger (arcade_challenger) */
+      if (cpu >= 0 && pad < 0 && (RB(f + 0x175) != 0 || (int)(RB(f + 337) & 1) == cpu || (f != FIGHTER(0) && f != FIGHTER(1)))) return 1; }
     if (pad > 2) pad = pad4_pause == 2 ? 2 : -1;   /* (pad 4, 2X: its Start is in slot 2 this frame) */
     if (pad >= 0 && pad != (int8_t)RB(f + 775)) pause_from(c, f, pad); else inner_f_08828AF4(c);
     if (RB(game + 0x72) == MODE_RDRAMATIC && pad >= 0 && !RB(game + 0x59)) {   /* R.DRAMATIC: a pad playing no fighter pauses too */

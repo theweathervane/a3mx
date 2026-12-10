@@ -147,6 +147,7 @@ static uint32_t seed = 0x9E3779B9u;         /* our own random numbers (xorshift)
 static int pick(int n) { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; if (!seed) seed = 1; return n > 0 ? (int)(seed % (uint32_t)n) : 0; }
 int preview_on(void) { return phase != P_OFF; }
 int preview_origin(void) { return phase != P_OFF ? origin : -1; }
+int preview_player_pad(void) { return phase != P_OFF && origin == PREVIEW_PLAYER_CONFIG ? player_pad : -1; }   /* (hooks.c: its pause title) */
 int preview_back(int from) { if (!back || from != origin) return 0; back = 0; return 1; }
 const char *preview_return_name(void) { return origin == PREVIEW_PLAYER_CONFIG ? "PLAYER CONFIG" : "SCREEN SETTING"; }
 /* PREVIEW can be chosen: a second after the last preview ended, and with Cross and START let go on every

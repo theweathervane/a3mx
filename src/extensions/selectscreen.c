@@ -177,7 +177,7 @@ void selectscreen_two(int x, int y) {
     if (nqueue < 12) { queue[nqueue].w = W_TWO; queue[nqueue].x = x; queue[nqueue].y = y; nqueue++; }
 }
 /* the text passes (two of them, both drawing the queue at 0x092DF240 with the texture list 0x08A05080) */
-void padicons_draw(Cpu *c);                 /* padicons.c: the MODE MENU's pad icons */
+void padicons_draw(Cpu *c);                 /* padicons.c: the timing badge, the pad bubbles asked for */
 void pause_frame(void);                     /* exsetting.c: the pause BUTTON CONFIG closing */
 /* the two text passes carry three features' drawing: each only while its feature is on (ext_features.h) */
 static void after_text(Cpu *c) {
@@ -185,7 +185,7 @@ static void after_text(Cpu *c) {
     if (FEATURE(EXTRA_MODES)) { void exmodemenu_draw(Cpu *c); void twox_vs_frame(Cpu *c); twox_vs_frame(c); exmodemenu_draw(c); void freeplus_draw(Cpu *c); freeplus_draw(c); }   /* the MODE MENU's pages: arrows, EX. MODE MENU */
     if (FEATURE(SAVES) && !FEATURE(TRANSLATIONS)) { void translations_memory_stick_hide(void); translations_memory_stick_hide(); }   /* (no memory stick text: translations_menu.c) */
     if (FEATURE(TRANSLATIONS)) { void translations_mode_menu_draw(Cpu *c); translations_mode_menu_draw(c); void translations_captions_draw(Cpu *c); translations_captions_draw(c); void translations_tabs_draw(Cpu *c); translations_tabs_draw(c); }   /* the MODE MENU's descriptions and the ENTRY screen's words as text */
-    if (FEATURE(MODE_MENU_ICONS) || FEATURE(MENUS)) padicons_draw(c);
+    if (FEATURE(PAD_ICONS) || FEATURE(MENUS)) padicons_draw(c);   /* (MENUS: the timing badge and PLAYER CONFIG's bubbles) */
     if (FEATURE(MENUS)) { void editmode_draw(Cpu *c); editmode_draw(c); }   /* EDIT MODE's chart dot */   /* (MENUS: PLAYER CONFIG's pad bubbles) */
     if (FEATURE(MENUS)) pause_frame();
     if (FEATURE(ANTHOLOGY)) { void anthology_select_draw(Cpu *c); anthology_select_draw(c); }
@@ -225,17 +225,27 @@ int selectscreen_box_driver(Cpu *c, uint32_t obj, int after) {
  * 2P 429.5 on the right (player 2 started), the opponent (fighter 2) on the other side at 379.5 or 99.5,
  * all at 72; R.Dramatic's opponents (fighters 2, 3) 379.5 and 429.5, or 49.5 and 99.5 when player 2
  * started; Arcade's and Team's boxes 1P 99.5 and 2P 379.5 at 43, whoever started. Arcade's empty box is
- * grey like Survival's; on Team's (the team-size icons) the word goes on an empty box of ours. */
-static int box_xy(int i, int *x, int *y) {         /* returns 1 if the word needs our empty box under it */
+ * grey like Survival's; on Team's the word is drawn straight over the game's box and its team-size
+ * picture (Dan, 10 Dec: no box of ours under it, which hid the picture, 0.335.0). */
+static int box_xy(int i, int *x, int *y) {         /* returns 1 if the word needs our empty box under it (none now) */
     int left = RB(GAME + 0x35) & 1, kind = hooks_join_kind();
     *y = 2 * 72;
-    if (kind == JK_ARCADE || kind == JK_TEAM) { *y = 2 * 43; *x = i == 0 ? 199 : 759; return kind == JK_TEAM; }
+    if (kind == JK_ARCADE || kind == JK_TEAM) { *y = 2 * 43; *x = i == 0 ? 199 : 759; return 0; }
     if (kind == JK_RDRAMATIC) { *x = left ? (i == 2 ? 759 : 859) : (i == 2 ? 99 : 199); return 0; }
     if (i == 2) { *x = left ? 759 : 199; return 0; }
     int side = RB(FIGHTER(i) + 0x151) & 1;
     if (left) *x = side ? 199 : 99;
     else *x = side ? 859 : 759;
     return 0;
+}
+/* padicons.c (PAD ICONS): the centre of fighter i's box in the text pass's units (384 x 224), on the
+   selects with joining, for a joined box the game draws no portrait in yet (WAIT); 0 elsewhere */
+int selectscreen_box_place(int i, int *x, int *y) {
+    if (!dramatic_select() || i < 0 || i > 3) return 0;
+    int x2, y2;
+    box_xy(i, &x2, &y2);
+    *x = (int)((float)x2 * 0.4f + 0.5f); *y = (int)((float)y2 * 0.5f * 224.0f / 272.0f + 0.5f);
+    return 1;
 }
 static int box_waits(uint32_t o) { return RB(o + 4) == (uint32_t)hooks_join_first_state() && RB(o + 5) == 0 && RW(o + 0x338) == 0; }
 /* After the SPEED: line, once a frame on that select screen (src/core/select/battle_select.c, a0 =

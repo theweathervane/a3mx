@@ -18,7 +18,7 @@
  *
  *   --features LIST     the features that are on, by name, comma-separated; "all", "none", or
  *                       "default" (every feature that is on by default) can stand in the list, and
- *                       -name takes one out: --features default,-mode_menu_icons.
+ *                       -name takes one out: --features default,-pad_icons.
  *                       "settings": every feature that isn't the launcher's starts at its default and
  *                       then follows a3mx.cfg (EX. SETTING); one named in the list stays as named for
  *                       this run (tests). No --features at all is "default,settings"; the launcher
@@ -46,7 +46,7 @@ enum {
     FEAT_I_ISM_SELECT,   /* i_ism_select.c */
     FEAT_EXTRA_MODES,    /* exmodemenu.c: the EX. MODE MENU */
     /* EX. DISPLAY */
-    FEAT_MODE_MENU_ICONS,/* padicons.c */
+    FEAT_PAD_ICONS,      /* padicons.c: the pad that has to choose, by the choice (selectscreen.c and the select screens ask) */
     FEAT_I_ISM_DISPLAY,  /* i_ism_display.c */
     FEAT_SCALED_ENDINGS, /* scaled_endings.c */
     FEAT_STAGE_EXT,      /* stagestrips.c */
@@ -96,7 +96,7 @@ static const Feature FEATURES[FEAT_COUNT] = {
       "Off: the title and attract mode first, as on the PSP.", 0, FEAT_MENUS, WHERE_EX_GAME, "boot_to_mode_menu" },
     { "quit_key", "Mode Menu Shortcut",
       "F2 on the keyboard, or player 1 holding SELECT and pressing START, goes straight back to the\n"
-      "MODE MENU without saving.", 1, FEAT_MENUS, WHERE_EX_GAME, "mode_menu_shortcut" },
+      "MODE MENU without saving. EX. GAME's row: OFF, P1 ONLY or ALL PLAYERS (any pad's SELECT + START).", 1, FEAT_MENUS, WHERE_EX_GAME, "mode_menu_shortcut" },
     { "i_ism_select", "Shared Entry Pool",
       "Entry characters (I-ISM) can be picked for the other side too, where a mode allows it: in Free\n"
       "Battle, Survival, Training and the like, a second player, or player 1 choosing for the computer,\n"
@@ -106,9 +106,11 @@ static const Feature FEATURES[FEAT_COUNT] = {
       "The EX. MODE MENU: L or R on the MODE MENU turns to a second page with the project's own modes\n"
       "(2X DRAMATIC BATTLE: your pair against an enemy pair, in the making). On by default from 0.311.0. Needs Extra menus.", 1, FEAT_MENUS, WHERE_EX_MODES, "extra_modes" },
     /* ---- EX. DISPLAY ---- */
-    { "mode_menu_icons", "MODE MENU icons",
-      "The numbered bubble for each player's controller and the FRAME TIMING badge (SMOOTH / ORIGINAL)\n"
-      "on the MODE MENU's bar.", 1, -1, WHERE_EX_DISPLAY, "mode_menu_icons" },
+    { "pad_icons", "PAD ICONS",
+      "On the select screens with boxes and highlighted rows (Survival, Free Battle, Training, World\n"
+      "Tour), the numbered bubble of the controller that has to choose, left of the highlighted choice\n"
+      "(TYPE, MODE, ISM, SPEED and the like), moving on as each is made. Not on the character grid, nor\n"
+      "on the Arcade-style select. (Before 0.335.0: MODE MENU icons, the bubbles on the MODE MENU's bar.)", 1, -1, WHERE_EX_DISPLAY, "pad_icons" },
     { "i_ism_display", "I-ISM Presentation",
       "The I-ISM's own wipe into the fight for entry characters (a yellow I, a gold logo), and the\n"
       "I-ISM score ranking in the attract mode. (The S-ISMs' wipes are EX. ANTHOLOGY's S-ISM\n"

@@ -252,6 +252,8 @@ void settings_load(void) {
             if (!strcmp(key, "original_tiles")) { rt_original_tiles = is_on(val); continue; }
             { int done_feat = 0;                          /* EX. GAME / EX. DISPLAY: the extensions (ext_features.h) */
               for (int k = 0; k < FEAT_COUNT; k++) if (FEATURES[k].key && !strcmp(key, FEATURES[k].key)) { rt_feature_setting[k] = is_on(val); done_feat = 1; }
+              if (!strcmp(key, "mode_menu_shortcut") && !strcmp(val, "ALL")) rt_feature_setting[FEAT_QUITKEY] = 2;   /* (0.335.0: ON is P1 ONLY, ALL any pad) */
+              if (!strcmp(key, "mode_menu_icons")) { rt_feature_setting[FEAT_PAD_ICONS] = is_on(val); done_feat = 1; }   /* (its name before 0.335.0) */
               if (done_feat) continue; }
             if (key[0] == 'p' && key[1] >= '1' && key[1] <= '4' && key[2] == '_') {    /* cheats: p1_health ... p4_super (p4 from 0.311.0), p1_mash ... p4_mash (0.312.0) */
                 int k = key[1] - '1', *v = !strcmp(key + 3, "health") ? &rt_cheat_health[k] : !strcmp(key + 3, "guard") ? &rt_cheat_guard[k] :
@@ -367,9 +369,9 @@ static void cfg_body(FILE *f) {
     { extern char rt_language[32];              /* translations.c: written only once a language is chosen */
       if (rt_language[0]) { char l[48]; snprintf(l, sizeof l, "language=%s", rt_language); fprintf(f, "%-24s # the game's text from assets/translations/<language>.txt (docs/TRANSLATIONS.md); ENGLISH: the game's own\n", l); } }
     for (int k = 0; k < FEAT_COUNT; k++) if (FEATURES[k].key) {   /* EX. GAME / EX. DISPLAY */
-        char l[48]; snprintf(l, sizeof l, "%s=%s", FEATURES[k].key, off_on[!!rt_feature_setting[k]]);
+        char l[48]; snprintf(l, sizeof l, "%s=%s", FEATURES[k].key, k == FEAT_QUITKEY && rt_feature_setting[k] == 2 ? "ALL" : off_on[!!rt_feature_setting[k]]);
         fprintf(f, "%-24s # %s: %s%s\n", l, FEATURES[k].where == WHERE_EX_GAME ? "EX. GAME" : FEATURES[k].where == WHERE_EX_ANTHOLOGY ? "EX. ANTHOLOGY" : FEATURES[k].where == WHERE_EX_MODES ? "EX. MODES" : "EX. DISPLAY", FEATURES[k].title,
-                k == FEAT_BOOTMENU ? " (from the next start)" : "");
+                k == FEAT_BOOTMENU ? " (from the next start)" : k == FEAT_QUITKEY ? " (ON: pad 1's SELECT + START; ALL: any pad's)" : "");
     }
     { extern int rt_save_notice_seen; char l[48]; snprintf(l, sizeof l, "save_notice_seen=%s", off_on[!!rt_save_notice_seen]); fprintf(f, "%-24s # ON once the first start has shown what SAVING... / LOADING... in the corner means\n", l); }
     { char l[48]; snprintf(l, sizeof l, "hawk_walkback=%s", off_on[!!rt_hawk_walkback]); fprintf(f, "%-24s # EX. ANTHOLOGY. ON: T. Hawk walks back as in Hyper Street Fighter Alpha (once the Anthology disc is imported); OFF: as on the PSP\n", l); }

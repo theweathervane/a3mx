@@ -682,6 +682,10 @@ static void box_text(Cpu *c, uint32_t s, int x, int y, int colour) {
     c->r[4] = s; c->r[5] = 3; c->r[6] = (uint32_t)x; c->r[7] = (uint32_t)y; c->r[8] = (uint32_t)colour; f_0880A6CC(c);
     memcpy(&c->r[4], keep, sizeof keep); c->r[31] = ra;
 }
+/* padicons.c (PAD ICONS, 0.335.0): box object me's TYPE being chosen; its ISM row showing MANUAL / AUTO
+   (where the values start, not the ISM's place) */
+int anthology_bselect_type_choosing(uint32_t me) { Boxed *b = box_of(me); return b && bmode_ok() && rt_alpha_select && b->phase == P_VERSION; }
+int anthology_bselect_guard_row(uint32_t me) { Boxed *b = box_of(me); return b && bmode_ok() && b->version != V_ALPHA3; }
 static const int style_colour[4] = { TC_GREEN, TC_BLUE, 7, 1 };   /* NORMAL green, MAZI blue, SAIKYO pink, CLASSIC red */
 int anthology_bselect_style_line(Cpu *c, uint32_t me, int after) {
     Boxed *b = box_of(me);

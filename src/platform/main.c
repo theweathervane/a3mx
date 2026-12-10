@@ -64,9 +64,9 @@
  *   --assets DIR         load each archive that DIR/index.json gives an unpacked folder from it (default:
  *                        assets/<region> beside the work folder, when it exists; docs/ASSET_LOADING.md)
  *   --features LIST      which extensions are on, by name (ext_features.h): saves, menus, local_multiplayer,
- *                        boot_to_menu, quit_key, i_ism_select, mode_menu_icons, i_ism_display, scaled_endings,
+ *                        boot_to_menu, quit_key, i_ism_select, pad_icons, i_ism_display, scaled_endings,
  *                        stage_extensions, widescreen, shaders, cheats_unlocks; also all, none, default, -name to
- *                        take one out ("default,-mode_menu_icons"), and settings: the ones EX. SETTING switches as
+ *                        take one out ("default,-pad_icons"), and settings: the ones EX. SETTING switches as
  *                        a3mx.cfg has them (a name in the list wins for this run). None given: default,settings.
  *                        The launcher passes its three and settings
  *   --no-extensions      none of them: the PSP program alone
@@ -533,15 +533,16 @@ void rt_display_vblank(void) {
         if (rt_extensions) { void preview_route(uint32_t raw[HOST_PADS]); preview_route(raws); }   /* PLAYER CONFIG > PREVIEW: its pad as pad 1 */
         for (int i = 0; i < HOST_PADS; i++) {
             uint32_t raw = raws[i];
-            if (i == 0 && FEATURE(QUITKEY)) {
-                /* player 1 holding SELECT and pressing START: as F2 (quitkey.c). That START is kept from
-                   the game until it is let go, so it doesn't pause the fight on its way out. */
-                static int start_prev, combo;
+            if ((i == 0 || rt_feature_setting[FEAT_QUITKEY] == 2) && FEATURE(QUITKEY)) {
+                /* player 1 (MODE MENU SHORTCUT P1 ONLY), or any pad (ALL PLAYERS, 0.335.0), holding SELECT
+                   and pressing START: as F2 (quitkey.c). That START is kept from the game until it is let
+                   go, so it doesn't pause the fight on its way out. */
+                static int start_prev[HOST_PADS], combo[HOST_PADS];
                 int start = (raw & PSP_START) != 0;
-                if (start && !start_prev && (raw & PSP_SELECT)) { combo = 1; quitkey_request(); }
-                start_prev = start;
-                if (!start) combo = 0;
-                if (combo) raw &= ~PSP_START;
+                if (start && !start_prev[i] && (raw & PSP_SELECT)) { combo[i] = 1; quitkey_request(); }
+                start_prev[i] = start;
+                if (!start) combo[i] = 0;
+                if (combo[i]) raw &= ~PSP_START;
             }
             rt_pad_buttons[i] = FEATURE(MENUS) ? pcfg_pad_to_psp(i, raw) : raw & ~0xC0000000u;   /* no L2 / R2 on a PSP */
             if (rt_extensions) { uint32_t preview_pad(int i, uint32_t raw); rt_pad_buttons[i] = preview_pad(i, rt_pad_buttons[i]); }   /* the PREVIEW fights */

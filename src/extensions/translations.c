@@ -403,18 +403,25 @@ static void start_menu_highlight(void) {
     }
 }
 
-/* 2X's pad 4 pauses as 3P (hooks.c, the game's pause knows three slots): its title says 4P, the 3P title
-   (as the language has it) with its 3 made a 4 (Dan, 5 Dec) */
-#define PAUSE_3P 0x089FE378u                  /* "3P PAUSE", menu_screen.c's pause titles */
-int hooks_pad4_paused(void);
-static uint32_t pause_4p(uint32_t t) {
+/* The pause's title says the number of the pad that paused (hooks.c, hooks_pause_pad): 2X's pad 4 pauses
+   as 3P (the game's pause knows three slots) and says 4P (Dan, 5 Dec); a pad that plays another's slot
+   (PLAYER CONFIG's preview, pad 3 playing as pad 1: Dan, 9 Dec) says its own. The slot's title (as the
+   language has it) with its number made the pad's. */
+static const uint32_t pause_titles[3] = { 0x089FE360u, 0x089FE36Cu, 0x089FE378u };   /* "1P PAUSE" - "3P PAUSE", menu_screen.c's */
+int hooks_pause_pad(int k);
+static uint32_t pause_title(uint32_t a0, uint32_t t) {
+    int k = 0;
+    while (k < 3 && pause_titles[k] != a0) k++;
+    if (k == 3) return t;
+    int pad = hooks_pause_pad(k);
+    if (pad == k || pad < 0 || pad > 8) return t;
     static uint32_t buf;
-    if (!buf) buf = rt_alloc_ext(32, 4, "4P pause title");
+    if (!buf) buf = rt_alloc_ext(32, 4, "pause title");
     if (!buf) return t;
     size_t n = strnlen((const char *)HOST(t), 31);
     memcpy(HOST(buf), HOST(t), n); WB(buf + (uint32_t)n, 0);
-    char *three = memchr(HOST(buf), '3', n);
-    if (three) *three = '4';
+    char *digit = memchr(HOST(buf), '1' + k, n);
+    if (digit) *digit = (char)('1' + pad);
     return buf;
 }
 
@@ -436,7 +443,7 @@ int translations_text(Cpu *c, uint32_t a0, int after) {
        into DATA's place, Dan 2026-12-03) */
     if ((c->r[31] == 0x0884715Cu || c->r[31] == 0x08845020u) && FEATURE(SAVES)) { c->r[6] -= 26; return 0; }
     uint32_t t = translations_string(a0);
-    if (a0 == PAUSE_3P && hooks_pad4_paused()) t = pause_4p(t);
+    if (FEATURE(MULTIPLAYER) || FEATURE(MENUS)) t = pause_title(a0, t);
     /* ENTRY MODE's list title, CHARACTER DATA with Enhanced saves (saves.c, in place of the 15 letters of
        WORLD TOUR DATA): centred by its own length in English too */
     if (t == a0 && a0 == 0x08A00084u && c->r[5] == 2) {

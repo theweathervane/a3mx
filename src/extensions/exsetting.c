@@ -256,7 +256,7 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
  *                 PRIORITY and VIRTUAL PSPS
  *   EX. MODES     EXTRA MODES (the EX. MODE MENU: exmodemenu.c; on by default from 0.311.0, off from 0.276.0) and HEALTH BARS
  *                 (NORMAL, MULTI, MULTI NARROW: 2X DRAMATIC BATTLE's health bars, twox.c; MULTI NARROW by default from 0.311.0)
- *   EX. DISPLAY   LANGUAGE, ORIGINAL TILES, MODE MENU ICONS, WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), HEALTH GRADIENT, then the
+ *   EX. DISPLAY   LANGUAGE, ORIGINAL TILES, PAD ICONS (MODE MENU ICONS before 0.335.0), WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), HEALTH GRADIENT, then the
  *                 rows OFF by default (Dan, 0.311.0): I-ISM PRESENTATION (ISM PRESENTATION before 0.311.0), STAGE EXTENSIONS, FPS COUNTER (a
  *                 setting, not an extension: rt_health_gradient, object/hud.c's hud_health_solid)
  *                 LANGUAGE (0.242.0): ENGLISH and each assets/translations/ file, translations.c; greyed without one)
@@ -303,6 +303,7 @@ int cheats_unlocks_final_bison(void);   /* cheats_unlocks.c: both FINAL M.BISON 
 static int final_bison_available(void) { return cheats_unlocks_final_bison(); }
 static const char *const v_priority[] = { "COM", "PLAYER", NULL };
 static const char *const v_off_on[] = { "OFF", "ON", NULL };
+static const char *const v_shortcut[] = { "OFF", "P1 ONLY", "ALL PLAYERS", NULL };   /* MODE MENU SHORTCUT: rt_feature_setting 0, 1 (on), 2 */
 extern const char *translations_language_list[];   /* translations.c: ENGLISH and assets/translations/'s files */
 const char *const *translations_languages(void);
 int translations_index(void);
@@ -399,7 +400,8 @@ static const Row page_edit_mode[] = {
 #define FEAT_ROW(label, f, w1, w2) { label, &rt_feature_setting[f], v_off_on, { w1, w2 }, 0 }
 static const Row page_game[] = {
     FEAT_ROW("BOOT TO MODE MENU", FEAT_BOOTMENU, "START ON THE MODE MENU - NO", "TITLE. FROM THE NEXT START."),
-    FEAT_ROW("MODE MENU SHORTCUT", FEAT_QUITKEY, "F2 OR SELECT AND START - BACK", "TO THE MODE MENU. NO SAVING."),
+    /* (0.335.0, Dan: OFF, P1 ONLY or ALL PLAYERS: whose SELECT + START; F2 with either) */
+    { "MODE MENU SHORTCUT", &rt_feature_setting[FEAT_QUITKEY], v_shortcut, { "F2 OR SELECT AND START - BACK", "TO THE MODE MENU. NO SAVING." }, 0 },
     FEAT_ROW("SHARED ENTRY POOL", FEAT_I_ISM_SELECT, "ENTRY CHARACTERS CAN BE PICKED", "FOR THE OTHER SIDE TOO."),
     { "1P PRIORITY", &rt_join_in[0], v_priority, { "PLAYER - PAD 1 PLAYS A FIGHTER", "NOBODY STARTED. COM - THE CPU." }, 0 },
     { "2P PRIORITY", &rt_join_in[1], v_priority, { "PLAYER - PAD 2 PLAYS A FIGHTER", "NOBODY STARTED. COM - THE CPU." }, 0 },
@@ -429,7 +431,7 @@ static const Row page_display[] = {
     /* LANGUAGE and ORIGINAL TILES first ; a3mx.cfg keeps every row by its key, not its place */
     { "LANGUAGE", &language_index, translations_language_list, { "THE GAME'S TEXT. MORE LANGUAGES", "IN ASSETS/TRANSLATIONS." }, 0, language_available },
     { "ORIGINAL TILES", &rt_original_tiles, v_off_on, { "ON - THE GAME'S OWN MENU TILES.", "OFF - OURS, IN THE LANGUAGE." }, 0, language_available },
-    FEAT_ROW("MODE MENU ICONS", FEAT_MODE_MENU_ICONS, "PAD BUBBLES AND FRAME TIMING", "BADGE ON THE MODE MENU BAR."),
+    FEAT_ROW("PAD ICONS", FEAT_PAD_ICONS, "THE CHOOSING PAD'S BUBBLE BY", "EACH CHOICE ON SELECT SCREENS."),
     FEAT_ROW("WIDESCREEN ENDINGS", FEAT_SCALED_ENDINGS, "ENDINGS FILL THE WIDE SCREEN.", "WITH WIDE NATIVE."),
     { "HEALTH GRADIENT", &rt_health_gradient, v_off_on, { "ON - THE PSP SHADED HEALTH BARS.", "OFF - SOLID YELLOW, AS ARCADE." }, 0 },
     /* the rows OFF by default last (Dan, 8 Dec) */
@@ -824,8 +826,11 @@ void exsetting_mode_menu(Cpu *c, uint32_t g) {
     }
 }
 
-/* PLAYER CONFIG (0.183.0): a list as EX. SETTING's, three rows centred as SCREEN SETTING centres its own:
- *   CONTROLS (Cross)  the CONTROLS pages, P1 - P8 CONFIG (below), one a pad
+/* PLAYER CONFIG (0.183.0): a list as EX. SETTING's, three rows centred as SCREEN SETTING centres its own,
+ * under a first row of the eight pads' bubbles (0.335.0, as standard: those plugged in lit, the others
+ * dimmed; not a row the cursor goes to):
+ *   CONTROLS (Cross)  the CONTROLS pages, P1 - P8 CONFIG (below), one a pad: the page of the pad that
+ *                     pressed Cross (or START), whichever it is (0.335.0)
  *   PREVIEW (Cross)   a fight to play test them (preview.c): the pad that pressed Cross (or START) plays,
  *                     with its own config, on GAME OPTION's PLAYER SIDE; back here on PREVIEW from the
  *                     pause menu's PLAYER CONFIG
@@ -836,13 +841,16 @@ void exsetting_mode_menu(Cpu *c, uint32_t g) {
 enum { PL_CONTROLS, PL_PREVIEW, PL_EXIT, N_PL };
 static const char *const pl_label[N_PL] = { "CONTROLS", "PREVIEW", "EXIT" };
 static const char *const pl_what[N_PL][2] = {
-    { "EACH PAD'S BUTTONS, P1 TO P8.", "L AND R TURN THE PAGE." },
+    { "EACH PAD'S BUTTONS. THE PAD THAT", "PRESSES CROSS GETS ITS OWN PAGE." },
     { "PLAY TEST YOUR BUTTONS. THE PAD", "THAT PRESSES CROSS PLAYS." },
     { "SAVE AND BACK TO OPTION MODE.", "" } };
 static int pl_row;
+#define PL_PADS_ROW 1                       /* the rows drawn: the pads' bubbles, then the three (pl_row + PL_PADS_ROW) */
+#define PL_SHOWN    (N_PL + PL_PADS_ROW)
+static long pl_since;                       /* the frame the list came up: a Cross from before is not a pad's choice */
 static void players_show(Cpu *c, int at) {
-    mode = M_PLAYERS; pl_row = at; WB(OPT + 5, EX_ITEM + 1); WB(OPT + 7, (uint32_t)at);
-    bar_y = menu_bar_y(at, N_PL); bar_on(c); grey_font_on();
+    mode = M_PLAYERS; pl_row = at; pl_since = (long)rt_vblank_count(); WB(OPT + 5, EX_ITEM + 1); WB(OPT + 7, (uint32_t)(at + PL_PADS_ROW));
+    bar_y = menu_bar_y(at + PL_PADS_ROW, PL_SHOWN); bar_on(c); grey_font_on();
 }
 static void players_open(Cpu *c, int at) { players_show(c, at); sound(c, 0x39); }
 static void players_close(Cpu *c, int snd) { mode = M_MENU; WB(OPT + 5, 0); WB(OPT + 7, 0); bar_off(); bar_y = -1; settings_save(); sound(c, snd); }
@@ -856,36 +864,41 @@ void exsetting_players_reopen(Cpu *c) {
     seen = (long)rt_vblank_count();
 }
 static void pedit_open(Cpu *c, int page);
+void padicons_row(int x, int y);            /* padicons.c: the eight pads' bubbles, this frame */
+#define PADS_ROW_UP 4                       /* the bubbles (16 high) on the row's letters (font 1, 8 high: centred) */
+static const int control_pads[] = { 0, 1, 2, 3, 4, 5, 6, 7 };   /* the CONTROLS pages' pads (below) */
+#define N_CONTROL_PAGES ((int)(sizeof control_pads / sizeof *control_pads))
 
 static void players_screen(Cpu *c) {
     uint32_t p = pressed();
-    int pad = preview_cross_pad();                            /* any of the four pads (pad 4 feeds no slot) */
+    int pad = preview_cross_pad();                            /* any of the eight pads */
+    if ((long)rt_vblank_count() - pl_since <= 4) pad = -1;    /* (the Cross that opened the list, or left a page) */
     if (preview_back(PREVIEW_PLAYER_CONFIG)) pl_row = PL_PREVIEW;
     else if (preview_on()) { }                                /* (on its way to the fight) */
     else if (p & 8) { pl_row = (pl_row + N_PL - 1) % N_PL; sound(c, 0x38); }
     else if (p & 4) { pl_row = (pl_row + 1) % N_PL; sound(c, 0x38); }
     else if (pl_row == PL_PREVIEW && ((p & B_CONFIRM) || pad >= 0)) { if (preview_ready()) preview_start(c, PREVIEW_PLAYER_CONFIG, pad >= 0 ? pad : 0); }
-    else if ((p & B_CONFIRM) && pl_row == PL_CONTROLS) { pedit_open(c, 0); return; }
+    else if (pl_row == PL_CONTROLS && ((p & B_CONFIRM) || pad >= 0)) { pedit_open(c, pad >= 0 && pad < N_CONTROL_PAGES ? pad : 0); return; }   /* that pad's own page */
     else if ((p & B_CONFIRM) && pl_row == PL_EXIT) { players_close(c, 0x39); return; }
     else if (p & B_BACK) { players_close(c, 0x2F); return; }
-    WB(OPT + 7, (uint32_t)pl_row); bar_y = menu_bar_y(pl_row, N_PL);
+    WB(OPT + 7, (uint32_t)(pl_row + PL_PADS_ROW)); bar_y = menu_bar_y(pl_row + PL_PADS_ROW, PL_SHOWN);
     title(c, S_PLAYER);
-    MenuRow mr[N_PL];
+    MenuRow mr[PL_SHOWN];
     memset(mr, 0, sizeof mr);
-    for (int r = 0; r < N_PL; r++) { mr[r].label = pl_label[r]; mr[r].cross = r != PL_EXIT; }
-    mr[PL_PREVIEW].greyed = !preview_ready();                 /* just back from one: greyed for a second, until Cross is let go */
-    menu_rows(c, mr, N_PL, pl_row, -1);
+    mr[0].label = "";                                         /* the pads' row: its bubbles, drawn by padicons.c */
+    for (int r = 0; r < N_PL; r++) { mr[r + PL_PADS_ROW].label = pl_label[r]; mr[r + PL_PADS_ROW].cross = r != PL_EXIT; }
+    mr[PL_PREVIEW + PL_PADS_ROW].greyed = !preview_ready();   /* just back from one: greyed for a second, until Cross is let go */
+    menu_rows(c, mr, PL_SHOWN, pl_row + PL_PADS_ROW, -1);
+    padicons_row(MENU_X, menu_row_y(0, PL_SHOWN) - PADS_ROW_UP);
     menu_description(c, pl_what[pl_row][0][0] ? pl_what[pl_row][0] : NULL, pl_what[pl_row][1][0] ? pl_what[pl_row][1] : NULL);
     /* (no version here since 0.250.0: EX. SETTING's pages only; Dan, 2026-12-01) */
 }
 
 /* CONTROLS: a page a pad, P1 - P8 CONFIG (0.183.0: pages as EX. SETTING's; P5 - P8 since 0.332.0), each the game's BUTTON CONFIG
- * rows, with L2 and R2, for that pad. The page's banner is its name; the pad's numbered bubble (the MODE
- * MENU bar's, padicons.c) before it, whether MODE MENU ICONS is on or not; the side arrows and the page
+ * rows, with L2 and R2, for that pad. The page's banner is its name; the pad's numbered bubble
+ * (padicons.c) before it, as standard; the side arrows and the page
  * number as on EX. SETTING. L / R turn the page, and so do left / right on DEFAULT and EXIT. EXIT or
- * Circle: back to PLAYER CONFIG, on CONTROLS. A page more is a pad more in control_pads. */
-static const int control_pads[] = { 0, 1, 2, 3, 4, 5, 6, 7 };
-#define N_CONTROL_PAGES ((int)(sizeof control_pads / sizeof *control_pads))
+ * Circle: back to PLAYER CONFIG, on CONTROLS. A page more is a pad more in control_pads (above). */
 void padicons_bubble(int pad, int x, int y);   /* padicons.c: a pad's bubble, this frame */
 enum { E_SQ, E_TR, E_L, E_CR, E_CI, E_R, E_SEL, E_L2, E_R2, E_CMD, E_TYPE, E_RAPID, E_DEFAULT, E_EXIT, N_EROWS };
 #define N_ATTACKS 0x37                      /* 0x088B7D08 limit */

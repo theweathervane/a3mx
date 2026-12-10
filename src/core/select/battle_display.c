@@ -559,12 +559,14 @@ SFA_FUNC(088A7F00, game_bdisp_dframe_step2) { SELECT_FRAME(0x20, dframe_step2(c,
 SFA_FUNC(088A7F74, game_bdisp_dframe_step3) { SELECT_FRAME(0x20, dframe_step3(c, ARG(0), ARG(1))); }
 SFA_FUNC(088A7FD0, game_bdisp_dframe_anim)  { SELECT_FRAME(0x20, dframe_anim(c, ARG(0), ARG(2))); }
 SFA_FUNC(088A76CC, game_bdisp_portrait_start) { SELECT_FRAME(0x20, portrait_start(c, ARG(0), ARG(1))); }
-SFA_FUNC(088A781C, game_bdisp_portrait_run)   { SELECT_FRAME(0x20, portrait_run(c, ARG(0), ARG(1))); }
+/* (the portraits' and the team column's runs wrapped: PAD ICONS's bubble under each player's box,
+   src/extensions/padicons.c, reads where the game put them) */
+SFA_FUNC_WRAPPED(088A781C, game_bdisp_portrait_run, padicons_portrait) { SELECT_FRAME(0x20, portrait_run(c, ARG(0), ARG(1))); }
 SFA_FUNC(088A7918, game_bdisp_member_start)   { SELECT_FRAME(0x30, member_start(c, ARG(0), ARG(1))); }
-SFA_FUNC(088A7A4C, game_bdisp_member_run)     { SELECT_FRAME(0x40, member_run(c, ARG(0), ARG(1))); }
+SFA_FUNC_WRAPPED(088A7A4C, game_bdisp_member_run, padicons_member) { SELECT_FRAME(0x40, member_run(c, ARG(0), ARG(1))); }
 /* (the next two wrapped: FREE BATTLE+'s fourth box, src/extensions/freeplus.c) */
 SFA_FUNC_WRAPPED(088A8070, game_bdisp_dportrait_start, freeplus_box_start) { SELECT_FRAME(0x20, dportrait_start(c, ARG(0), ARG(1))); }
-SFA_FUNC(088A8174, game_bdisp_dportrait_run)   { SELECT_FRAME(0x20, dportrait_run(c, ARG(0), ARG(1))); }
+SFA_FUNC_WRAPPED(088A8174, game_bdisp_dportrait_run, padicons_dportrait) { SELECT_FRAME(0x20, dportrait_run(c, ARG(0), ARG(1))); }
 SFA_FUNC_WRAPPED(088A8254, game_bdisp_dmarker_start, freeplus_box_start)   { SELECT_FRAME(0x20, dmarker_start(c, ARG(0), ARG(1))); }
 SFA_FUNC(088A8388, game_bdisp_dmarker_run)     { SELECT_FRAME(0x20, dmarker_run(c, ARG(0), ARG(1))); }
 SFA_FUNC(088A8648, game_bdisp_8648)            { SELECT_FRAME(0x20, f_088231C8(c)); }

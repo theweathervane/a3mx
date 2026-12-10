@@ -26,6 +26,7 @@
  * Every hook returns at once unless FREE BATTLE+ is on (freeplus_on). */
 #include "rt.h"
 #include "ext_features.h"
+#include "host.h"                           /* (HOST_PADS) */
 #include <string.h>
 #include <stdio.h>
 
@@ -322,7 +323,7 @@ static float ffrom(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
    selectscreen.c's JOIN and WAIT */
 enum { P_JOIN, P_OK, P_GO, P_LEFT, P_RIGHT, P_COM, P_CROSS, P_CIRCLE, P_COUNT };
 static struct { int u, v, w, h; } piece[P_COUNT];
-static const char *const glyphs[] = {       /* 5 x 7, I and the arrows 3 wide */
+static const char *const glyphs[] = {       /* 5 x 7, I 3 wide, the arrows 4 (Dan, 10 Dec: bigger) */
     "J", "..###", "...#.", "...#.", "...#.", "#..#.", "#..#.", ".##..",
     "O", ".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###.",
     "I", "###", ".#.", ".#.", ".#.", ".#.", ".#.", "###",
@@ -340,8 +341,8 @@ static const char *const glyphs[] = {       /* 5 x 7, I and the arrows 3 wide */
     "!", "#", "#", "#", "#", "#", ".", "#",
     "x", "#.....#", ".#...#.", "..#.#..", "...#...", "..#.#..", ".#...#.", "#.....#",     /* the Cross and Circle buttons */
     "o", "..###..", ".#...#.", "#.....#", "#.....#", "#.....#", ".#...#.", "..###..",
-    "<", "...", "..#", ".##", "###", ".##", "..#", "...",
-    ">", "...", "#..", "##.", "###", "##.", "#..", "...",
+    "<", "...#", "..##", ".###", "####", ".###", "..##", "...#",
+    ">", "#...", "##..", "###.", "####", "###.", "##..", "#...",
 };
 #define WORDS_V 32
 static void make_words(void) {
@@ -516,7 +517,7 @@ void f_08822EAC(Cpu *c);                    /* (kind, type): a display task made
 void f_088A225C(Cpu *c);                    /* (fighter, other, list, 0): a box's cursor, select/battle_select.c */
 void f_088A1F38(Cpu *c);                    /* (fighter): the X-ISM character for the ISM chosen */
 void f_088A1ED8(Cpu *c);                    /* (a, b): b takes the next colours if it is a's character in a's */
-int hooks_pad_plugged(int p), hooks_pad_priority(int p);
+int hooks_pad_plugged(int p), hooks_pad_priority(int p), hooks_starter_pad(void);
 uint32_t hooks_pad_host_buttons(int p), hooks_pad4_held(void);
 void twox_fourth_is(int character, int ism, int colour);
 
@@ -528,10 +529,49 @@ static int8_t owner[4] = { 0, 1, 2, 3 };    /* the pad whose label box n carries
 #define SS_PADS_MAX 8                       /* SIDE SELECT takes up to eight pads (Dan, 9 Dec: TEAM's four a side, VARIABLE's three) */
 static int ss_pads = 4, ss_a_side = 2;      /* this mode's: four pads, two a side */
 static int8_t state[SS_PADS_MAX];           /* each pad: OUT, picking its SIDE, or IN */
-static void nobody_joined(void) { memset(state, OUT, sizeof state); for (int i = 0; i < 4; i++) owner[i] = (int8_t)i; }
+static uint32_t host_now[SS_PADS_MAX], host_before[SS_PADS_MAX];   /* and as the host has them */
+extern uint32_t rt_pad_buttons[8];
+/* The seats (Dan, 10 Dec): "pad" p here (state[p], owner[], the game's slot p, the label pP) is seat p, not
+   host pad p. Whoever started the mode (any of pads 1 - 8) has the starter's seat (1P, or 2P when it started
+   on the 2P side), and the seats fill in the order other pads press Start, whichever pads they are: pad 6
+   joining next is 2P. seat[p] is the host pad in seat p, -1 a free seat (the computer's). hooks.c feeds the
+   game's slots by it (hooks_slot_host), so the fight's buttons, the pause's title and P<n> CONFIG all go by
+   the pad in the seat. Pad 1 starting and pad 2 joining: seat k is pad k, as before. */
+static int8_t seat[4] = { -1, -1, -1, -1 };
+static int seats_on;                        /* from the first SIDE SELECT until FREE BATTLE+ is left */
+static int free_start = -1;                 /* this frame: a host pad in no seat, plugged in, that pressed Start */
+static void nobody_joined(void) {
+    memset(state, OUT, sizeof state);
+    for (int i = 0; i < 4; i++) { owner[i] = (int8_t)i; seat[i] = -1; }
+    seats_on = 0;
+}
+static int seated(int h) { for (int k = 0; k < 4; k++) if (seat[k] == h) return 1; return 0; }
+static int seat_next_free(void) { for (int k = 0; k < 4; k++) if (seat[k] < 0) return k; return -1; }
+/* how many host pads in no seat are plugged in (that many free seats say JOIN, the rest COM) */
+int hooks_host_plugged(int h);
+static int joinable(void) { int n = 0; for (int h = 0; h < HOST_PADS; h++) n += !seated(h) && hooks_host_plugged(h); return n; }
+/* hooks.c (hooks_slot_host): the host pad feeding the game's slot k (3 the fourth fighter) on FREE BATTLE+,
+   -2 none of ours. A free seat is fed by a pad in no seat (the n-th free seat by the n-th such pad), as the
+   slots of the pads that aren't playing always were. */
+int freeplus_seat_host(int k) {
+    if (!seats_on || !freeplus_on() || k < 0 || k > 3) return -2;
+    if (seat[k] >= 0) return seat[k];
+    int n = 0;
+    for (int j = 0; j < k; j++) n += seat[j] < 0;
+    for (int h = 0; h < HOST_PADS; h++) if (!seated(h) && n-- == 0) return h;
+    return HOST_PADS - 1;
+}
+/* a host pad in no seat takes the next free seat: its number logged, -1 none free */
+static int take_seat(int h, const char *how) {
+    int k = seat_next_free();
+    if (k < 0) return -1;
+    seat[k] = (int8_t)h;
+    host_now[k] = host_before[k] = rt_pad_buttons[h];   /* (its Start is spent) */
+    rt_log("free+: pad %d joined (%s), seat %dP", h + 1, how, k + 1);
+    return k;
+}
 static int8_t side_of[SS_PADS_MAX], locked[SS_PADS_MAX];        /* SIDE SELECT: each pad's side (-1 the middle, 0 left, 1 right), and locked there */
 static uint32_t held[4], before[4];         /* each pad's buttons as the game has them, this frame and the last */
-static uint32_t host_now[SS_PADS_MAX], host_before[SS_PADS_MAX];   /* and as the host has them */
 static int box_x[4], box_y[4];              /* each box's middle, as its marker has it */
 
 static int starter_pad(void) { return starter_right() ? 1 : 0; }
@@ -542,22 +582,46 @@ static int driver(int i) {
     int p = owner[i], q = owner[i ^ 1];
     return state[p] != OUT ? p : state[q] != OUT ? q : starter_pad();
 }
+/* padicons.c (PAD ICONS): on FREE BATTLE+'s select, the game pad (0 - 3, 3 the fourth) choosing for box
+   object f; -1 none; -2 not this select */
+int freeplus_box_pad(uint32_t f) {
+    if (!select_up()) return -2;
+    int i = f >= FIGHTER(0) ? (int)((f - FIGHTER(0)) / 0x498u) : 4;
+    if (i > 3) return -1;
+    int p = driver(i);
+    return state[p] == IN ? p : -1;
+}
+/* padicons.c (PAD ICONS): on FREE BATTLE+'s select, whether box object f is a joined pad's own (1), not (a
+   computer's box another pad chooses for, 0), or -2 not this select: only a joined box has a bubble under it */
+int freeplus_box_joined(uint32_t f) {
+    if (!select_up()) return -2;
+    int i = f >= FIGHTER(0) ? (int)((f - FIGHTER(0)) / 0x498u) : 4;
+    return i <= 3 && state[owner[i]] == IN;
+}
 /* hooks.c: the pad that plays fighter i in the fight, -1 the computer */
 int freeplus_fighter_pad(int i) { return i >= 0 && i < 4 && state[owner[i]] != OUT ? owner[i] : -1; }
 
-/* hooks.c, once a frame after the pads are read: each pad's buttons; and in a fight, a pad that never joined
-   takes its box's fighter with Start when its PRIORITY is PLAYER */
+/* hooks.c, once a frame after the pads are read: each seat's buttons, and a pad in no seat pressing Start;
+   in a fight such a pad takes the next free seat's fighter with Start when its PRIORITY is PLAYER */
 #define PADS 0x08E75BA0u                    /* the game's three slots, 0x2C bytes each: +12 and +20 the new presses */
 void freeplus_pads_frame(int fight) {
+    static uint32_t was[HOST_PADS];
+    free_start = -1;
+    for (int h = 0; h < HOST_PADS; h++) {
+        if (seats_on && free_start < 0 && (rt_pad_buttons[h] & ~was[h] & HOST_START) && !seated(h) && hooks_host_plugged(h)) free_start = h;
+        was[h] = rt_pad_buttons[h];
+    }
     for (int p = 0; p < 4; p++) {
         host_before[p] = host_now[p]; host_now[p] = hooks_pad_host_buttons(p);
         before[p] = held[p]; held[p] = (p == 3 ? hooks_pad4_held() : RW(RW(PAD_HELD + 4u * (uint32_t)p))) & 0xFFFF;
-        if (!fight || state[p] != OUT || !(host_now[p] & ~host_before[p] & HOST_START)) continue;
-        if (!hooks_pad_plugged(p) || !hooks_pad_priority(p)) continue;
-        state[p] = IN;
-        if (p < 3) { WW(PADS + 0x2Cu * (uint32_t)p + 12, 0); WW(PADS + 0x2Cu * (uint32_t)p + 20, 0); }   /* (that Start doesn't pause too) */
-        rt_log("free+: pad %d takes over fighter %d (Start)", p + 1, box_of(p) + 1);
     }
+    if (!fight || free_start < 0 || !(free_start < 4 && hooks_pad_priority(free_start))) return;   /* (PRIORITY: pads 1 - 4 have one) */
+    int p = take_seat(free_start, "Start, in the fight");
+    if (p < 0) return;
+    state[p] = IN;
+    if (p < 3) { WW(PADS + 0x2Cu * (uint32_t)p + 12, 0); WW(PADS + 0x2Cu * (uint32_t)p + 20, 0); }   /* (that Start doesn't pause too) */
+    rt_log("free+: it takes over fighter %d", box_of(p) + 1);
+    free_start = -1;
 }
 
 static uint32_t call(Cpu *c, void (*fn)(Cpu *), uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3) {
@@ -578,6 +642,7 @@ int freeplus_select_tasks(Cpu *c, uint32_t a0, int after) {
     if (!after || !freeplus_two_on_two()) return 0;
     static const uint8_t pieces[5][2] = { { TYPE_FRAME, 0 }, { TYPE_FRAME, 1 }, { TYPE_MARKER, 0 }, { TYPE_PORTRAIT, 0 }, { TYPE_MARKER, 1 } };
     for (int p = 0; p < 4; p++) { owner[p] = (int8_t)p; box_x[p] = 0; if (state[p] == IN) state[p] = SIDE; side_of[p] = -1; locked[p] = 0; }
+    if (!seats_on) { seats_on = 1; seat[starter_pad()] = (int8_t)hooks_starter_pad(); }   /* (the seats kept from one fight to the next) */
     state[starter_pad()] = SIDE;
     siding = 1;
     WB(FIGHTER(3) + F_PAD_SLOT, 2);
@@ -761,11 +826,15 @@ static int unpicked(int i) { return RB(FIGHTER(i) + F_STATE) <= 1 && !(RH(FIGHTE
 /* After SIDE SELECT (Dan, 9 Dec): a pad that missed it, or was plugged in since, can still join. Its label's
    box says JOIN until the box's character is chosen, and Start takes the box. */
 static void late_joins(Cpu *c) {
-    for (int i = 0; i < 4; i++) {
+    int can = joinable();
+    for (int i = 0; i < 4 && can > 0; i++) {   /* (the boxes in order: as many say JOIN as there are pads to join) */
         int p = owner[i];
-        if (state[p] != OUT || !hooks_pad_plugged(p) || !unpicked(i) || !box_x[i]) continue;
-        if (host_now[p] & ~host_before[p] & HOST_START) { state[p] = IN; sound(c, SND_CONFIRM); rt_log("free+: pad %d joined late (Start), box %d", p + 1, i + 1); }
-        else if (blink_on()) put(P_JOIN, (float)box_x[i], (float)box_y[i] - 5);
+        if (state[p] != OUT || seat[p] >= 0 || !unpicked(i) || !box_x[i]) continue;
+        can--;
+        if (free_start >= 0 && seat_next_free() == p) {   /* (the free seats fill in order) */
+            take_seat(free_start, "Start, late"); free_start = -1;
+            state[p] = IN; sound(c, SND_CONFIRM);
+        } else if (blink_on()) put(P_JOIN, (float)box_x[i], (float)box_y[i] - 5);
     }
 }
 
@@ -776,7 +845,7 @@ static void sides_settled(void) {
         if (state[p] != SIDE) continue;
         int b = (side_of[p] ? 2 - left : left) + n[side_of[p]]++;
         owner[b] = (int8_t)p; taken[b] = 1; state[p] = IN;
-        rt_log("free+: pad %d is on the %s side, box %d", p + 1, side_of[p] ? "right" : "left", b + 1);
+        rt_log("free+: seat %dP (pad %d) is on the %s side, box %d", p + 1, seat[p] + 1, side_of[p] ? "right" : "left", b + 1);
     }
     for (int p = 0, b = 0; p < 4; p++) {
         if (state[p] == IN) continue;
@@ -796,7 +865,10 @@ static void pads_step(Cpu *c) {
     for (int p = 0; p < ss_pads; p++) {
         uint32_t pressed = host_now[p] & ~host_before[p];
         if (state[p] == OUT) {
-            if ((pressed & HOST_START) && hooks_pad_plugged(p)) { state[p] = SIDE; side_of[p] = -1; locked[p] = 0; sound(c, SND_CONFIRM); rt_log("free+: pad %d joined (Start)", p + 1); }
+            if (p < 4 && free_start >= 0 && seat_next_free() == p) {   /* the next free seat taken by whoever pressed Start */
+                take_seat(free_start, "Start"); free_start = -1;
+                state[p] = SIDE; side_of[p] = -1; locked[p] = 0; sound(c, SND_CONFIRM);
+            }
         } else if (locked[p]) {
             if (pressed & HOST_CIRCLE) { locked[p] = 0; sound(c, SND_CANCEL); }
         } else {
@@ -942,14 +1014,18 @@ static void ss_put(Cpu *c, int u, int v, int w, int h, float x, float y) {
 #define SS_LEFT_X   72
 #define SS_MID_X    192
 #define SS_RIGHT_X  312
-#define SS_PANEL    0xA0201C1Cu             /* ABGR: a dark grey, the screen showing through (Dan, 9 Dec) */
+#define SS_PANEL_1P 0xA0101850u             /* the see-through panel's 1P half (left), a dark navy (Dan, 10 Dec; was a dark grey): */
+#define SS_PANEL_2P 0xA0501410u             /* its 2P half (right), a dark red; red in the low byte's place is blue here (seen, 10 Dec) */
 #define SS_FOOT     0xD0100C0Cu             /* the help's band */
 #define SS_BANNER   0xE88C5C5Fu             /* and its BUTTON CONFIG's banner behind the title */
+#define WORD_UP     9                       /* a box's word above its middle (5 before its pad's bubble went under it) */
+void padicons_mark(int pad, int x, int y);
 static void side_select_draw(Cpu *c) {
     /* as the pause menu's BUTTON CONFIG (Dan, 9 Dec): its see-through panel, over the whole screen at any
        SCREEN SIZE (the 2D library's 384 across are the middle of the screen: far past both ends), and its
        banner behind the title */
-    solid(c, -400, -40, 1184, 320, SS_PANEL);
+    solid(c, -400, -40, 400 + SS_MID_X, 320, SS_PANEL_1P);   /* split at the screen's middle (the boxes' column) */
+    solid(c, SS_MID_X, -40, 784 - SS_MID_X, 320, SS_PANEL_2P);
     solid(c, -400, 4, 1184, 15, SS_BANNER);
     solid(c, -400, 207, 1184, 17, SS_FOOT);               /* and a band under the help, at the bottom */
     if (!ss_make()) return;
@@ -969,20 +1045,31 @@ static void side_select_draw(Cpu *c) {
     }
     /* The rows. A box is drawn by the game's drawer on the screen's own pixels, 17 to 14 of these units
        down and 5 to 4 across: only at a place a whole 14 down and 4 across from the game's own boxes' (y 60,
-       x 40) does it fall on the pixels as theirs do, line for line (Dan, 9 Dec). So rows 42 apart from 60;
-       past four pads, 14 or 28 apart, the boxes overlapping. */
-    int step = ss_pads > 4 ? 14 * (126 / (ss_pads - 1) / 14 > 0 ? 126 / (ss_pads - 1) / 14 : 1) : 42;
+       x 40) does it fall on the pixels as theirs do, line for line (Dan, 9 Dec). Past four pads, 14 or 28
+       apart from 60, the boxes overlapping. Four pads: 34 apart, about 4 lines between the boxes, the first box's
+       top 4 lines under the SIDE headings (Dan, 10 Dec, from his mockups). */
+    int step = ss_pads > 4 ? 14 * (126 / (ss_pads - 1) / 14 > 0 ? 126 / (ss_pads - 1) / 14 : 1) : 34;
+    int top = ss_pads > 4 ? 60 : 54, can = joinable();
     for (int p = 0; p < ss_pads; p++) {
-        float x = side_of[p] < 0 || state[p] == OUT ? SS_MID_X : side_of[p] ? SS_RIGHT_X : SS_LEFT_X, y = (float)(60 + step * p);
-        if (p < 4) ss_box(c, p, (int)x, (int)y);
+        float x = side_of[p] < 0 || state[p] == OUT ? SS_MID_X : side_of[p] ? SS_RIGHT_X : SS_LEFT_X, y = (float)(top + step * p);
+        if (p < 4) {
+            ss_box(c, p, (int)x, (int)y);
+            /* between its word and its label, the small bubble of the pad in its seat (Dan, 10 Dec), none on
+               a free seat; its 9-across disc centred (the tile's left 5 left of the middle) */
+            if (seat[p] >= 0) padicons_mark(seat[p], (int)x - 5, (int)y - 4);
+        }
         /* its word, as the boxes': JOIN (Start), GO! in the middle, the Cross button on a side, each on and
            off; OK once it is locked. The ways it can go beside it. */
-        if (state[p] == OUT) { if (!hooks_pad_plugged(p)) put(P_COM, x, y - 5); else if (blink_on()) put(P_JOIN, x, y - 5); }
-        else if (locked[p]) put(P_OK, x, y - 5);
+        if (state[p] == OUT) {               /* a free seat: JOIN on as many as there are pads to join, the rest COM */
+            int rank = 0;
+            for (int q = 0; q < p; q++) rank += state[q] == OUT;
+            if (rank >= can) put(P_COM, x, y - WORD_UP); else if (blink_on()) put(P_JOIN, x, y - WORD_UP);
+        }
+        else if (locked[p]) put(P_OK, x, y - WORD_UP);
         else {
-            if (blink_on()) { if (side_of[p] < 0) put(P_GO, x, y - 5); else ss_put(c, 0, SS_BUTTON_V, 16, 16, x, y - 5); }
-            if (side_of[p] != 0) put(P_LEFT, x - 22, y);
-            if (side_of[p] != 1) put(P_RIGHT, x + 22, y);
+            if (blink_on()) { if (side_of[p] < 0) put(P_GO, x, y - WORD_UP); else ss_put(c, 0, SS_BUTTON_V, 16, 16, x, y - WORD_UP); }
+            if (side_of[p] != 0) put(P_LEFT, x - 22.5f, y);      /* (their inner edges 19.5 from the middle, as before they grew) */
+            if (side_of[p] != 1) put(P_RIGHT, x + 22.5f, y);
         }
     }
 }

@@ -108,8 +108,8 @@ static const struct { const char *prefix; int feature; } BY_PREFIX[] = {
     { "exsetting_", FEAT_MENUS }, { "screensetting_", FEAT_MENUS }, { "gameoption_", FEAT_MENUS },
     { "hooks_", FEAT_MULTIPLAYER }, { "selectscreen_", FEAT_MULTIPLAYER }, { "netplay_", FEAT_MULTIPLAYER },
     { "playercfg_", FEAT_MENUS }, { "exmodemenu_", FEAT_EXTRA_MODES }, { "twox_", FEAT_EXTRA_MODES }, { "freeplus_", FEAT_EXTRA_MODES },
-    { "padicons_mode_menu", FEAT_ANY },      /* also tells pacing.c the MODE MENU has opened; its drawing goes by FEAT_MODE_MENU_ICONS */
-    { "padicons_", FEAT_MODE_MENU_ICONS },
+    { "padicons_mode_menu", FEAT_ANY },      /* also tells pacing.c the MODE MENU has opened (and the timing badge, with any) */
+    { "padicons_", FEAT_PAD_ICONS },
     { "quitkey_task_wait", FEAT_ANY },      /* F2 (quit_key) and the FILTER preview (shaders): it asks each */
     { "pausefilter_", FEAT_MENUS }, { "preview_", FEAT_MENUS },
     { "quitkey_", FEAT_QUITKEY },
