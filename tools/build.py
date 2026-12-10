@@ -13,8 +13,9 @@ Steps, stopping at the first that fails:
                 tools, which it asks macOS to install if they're missing (xcode-select --install).
        Linux:   yours (it says what to install if one is missing), and SDL3's development libraries
                 for the window and sound, checked with pkg-config before CMake runs (issue #2).
-  2. your disc: python tools/extract_assets.py, the first time (or with --extract): checks the ISO
-     in imports/psp/ (A3MX_IMPORTS_DIR's psp/ first; or --iso) and extracts it into work/ and assets/.
+  2. your disc: python tools/extract_assets.py, the first time (or with --extract): checks the disc
+     image (.iso, or .chd: tools/disc_image.py) in imports/psp/ (A3MX_IMPORTS_DIR's psp/ first; or --iso)
+     and extracts it into work/ and assets/.
   3. cmake --preset <preset>, then cmake --build --preset <preset> (CMakePresets.json).
   4. with --test, the tests (ctest); with --run, the game.
 
@@ -25,8 +26,8 @@ Options:
   --preset release|player|debug|watch|headless   which build (default release: build/; watch: build-watch/,
                       with memory watchpoints for --watch / --watch-pc; player: build-player/, the game from
                       src/ alone with no translation step and no parity tools, docs/BUILDING.md)
-  --iso PATH          your ISO, if it is not in imports/psp/ (extracted again only if it is not the
-                      one already in work/)
+  --iso PATH          your disc image (.iso or .chd), if it is not in imports/psp/ (extracted again
+                      only if it is not the one already in work/)
   --extract           extract the disc again (after changing the analysis tools)
   --no-extensions     build without the extensions carried over from the static recomp: the PSP
                       program alone (its own menus and saves, one pad), into <preset dir>-noext/
@@ -55,6 +56,7 @@ Standard library only.
 import argparse, hashlib, json, os, platform, shutil, subprocess, sys, time, zipfile
 import fetch                     # tools/fetch.py: downloads that work with any Python (issue #52)
 import pins                      # tools/pins.py: every pinned download's URL and SHA-256 (tools/data/pins.json)
+import disc_image                # tools/disc_image.py: .iso or .chd disc images (0.334.0)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # the build tools' folder: .tools/ here, or wherever A3MX_TOOLS_DIR says (the launcher's Paths tab)
@@ -262,6 +264,24 @@ def future_dates():
 
 
 # ---------------------------------------------------------------- the build
+def chd_tool(a, env, cmake):
+    """A .chd disc image (--iso, --anthology-iso, or one in imports/psp/ or ps2/) is read through a3mx-chd
+    (tools/disc_image.py): built here, before the disc is read, if no build has made it yet."""
+    images = [p for p in (a.iso, a.anthology_iso) if p]
+    for kind in ('psp', 'ps2'):
+        for d in disc_image_dirs(kind):
+            if os.path.isdir(d): images += [os.path.join(d, n) for n in os.listdir(d) if n.lower().endswith('.chd')]
+    if not any(disc_image.is_chd(p) for p in images) or disc_image.find_tool(): return
+    step('a3mx-chd, to read your .chd disc image (preset chd: build-chd/)')
+    disc_image.build_tool(cmake, env)
+
+
+def disc_image_dirs(kind):
+    """imports/<kind>/ folders, as tools/extract_assets.py looks in them: A3MX_IMPORTS_DIR's first."""
+    shared = os.environ.get('A3MX_IMPORTS_DIR')
+    return ([os.path.join(shared, kind)] if shared else []) + [os.path.join(ROOT, 'imports', kind)]
+
+
 def extract_reason(a, work):
     """Why the disc must be extracted (again), or None if work/ already holds what was asked for."""
     if a.extract: return 'asked for (--extract)'
@@ -269,14 +289,14 @@ def extract_reason(a, work):
     try: disc = json.load(open(os.path.join(work, 'disc.json')))
     except (OSError, ValueError): return 'work/disc.json is missing'
     if a.iso:
-        if not os.path.isfile(a.iso): fail('no ISO at %s' % a.iso)
+        if not os.path.isfile(a.iso): fail('no disc image at %s' % a.iso)
         same = (disc.get('iso_path') == os.path.abspath(a.iso) and disc.get('iso_size') == os.path.getsize(a.iso)
                 and disc.get('iso_mtime') == int(os.path.getmtime(a.iso)))
         if not same:
             h = hashlib.sha1()
-            with open(a.iso, 'rb') as f:
+            with disc_image.open_disc(a.iso) as f:          # a .chd: its data, the ISO's bytes
                 for block in iter(lambda: f.read(1 << 20), b''): h.update(block)
-            if h.hexdigest() != disc.get('iso_sha1'): return 'a different ISO (%s)' % os.path.basename(a.iso)
+            if h.hexdigest() != disc.get('iso_sha1'): return 'a different disc image (%s)' % os.path.basename(a.iso)
             disc.update(iso_path=os.path.abspath(a.iso), iso_size=os.path.getsize(a.iso), iso_mtime=int(os.path.getmtime(a.iso)))
             json.dump(disc, open(os.path.join(work, 'disc.json'), 'w'), indent=1)    # the same disc: no hashing next time
     assets = os.path.join(ROOT, 'assets', disc.get('region', 'us'))
@@ -483,6 +503,7 @@ def main():
         return
 
     work = os.path.join(ROOT, 'work')
+    chd_tool(a, env, cmake)
     reason = extract_reason(a, work)
     if reason:
         step('Your disc: check and extract (tools/extract_assets.py): %s' % reason)

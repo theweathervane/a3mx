@@ -20,6 +20,7 @@ keeps its own notices.
 - PSP save data and PARAM.SFO code (`src/extensions/psp_savecrypt.c`): Ported from PPSSPP (`Core/HLE/sceChnnlsv.cpp`, `Core/Dialog/SavedataParam.cpp`, `Core/ELF/ParamSFO.cpp`) (GPL 2.0 or later) — used for IMPORT / EXPORT
 - SAS sound mixing: Written in C following PPSSPP (this project's licence) — used for sound effects and voices
 - [Dear ImGui](third_party/imgui/VENDORED.md): From [Omar Cornut and contributors](https://github.com/ocornut/imgui) (MIT) — used for the launcher's interface
+- [libchdr](third_party/libchdr/VENDORED.md): From [Romain Tisserand and contributors](https://github.com/rtissera/libchdr), after MAME's CHD code by Aaron Giles (BSD-3-Clause), with the LZMA SDK (Igor Pavlov, public domain), miniz (MIT), zstd's decompressor (Meta, BSD) and dr_flac (David Reid, public domain / MIT-0) — used to read your disc from a .chd image (the launcher and a3mx-chd)
 
 PPSSPP is also what much of the PSP knowledge here was checked against.
 

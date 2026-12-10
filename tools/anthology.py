@@ -30,6 +30,9 @@ import struct
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from disc_image import open_disc, is_disc_name  # noqa: E402  .iso or .chd (0.334.0)
+
 SECTOR = 2048
 DEFAULT_ISO_DIR = os.path.join("imports", "ps2")   # the checkout's own, after A3MX_IMPORTS_DIR's ps2/ (iso_dirs)
 KNOWN_SHA1 = {"906b23e96a591d0bdc87201dacdef1ff7c875494": "Street Fighter Alpha Anthology (US) SLUS-21317 v1.01"}
@@ -48,16 +51,17 @@ def find_iso(path):
     for d in iso_dirs():
         if os.path.isdir(d):
             for name in sorted(os.listdir(d)):
-                if name.lower().endswith(".iso"):
+                if is_disc_name(name):
                     return os.path.join(d, name)
-    sys.exit("no .iso in %s; pass --iso" % " or ".join(iso_dirs()))
+    sys.exit("no .iso or .chd in %s; pass --iso" % " or ".join(iso_dirs()))
 
 
 class Iso:
-    """Just enough ISO 9660 to list the root directory (the Anthology keeps everything there)."""
+    """Just enough ISO 9660 to list the root directory (the Anthology keeps everything there). From an
+    .iso, or the data of a .chd (tools/disc_image.py)."""
 
     def __init__(self, path):
-        self.f = open(path, "rb")
+        self.f = open_disc(path)
         pvd = self.read(16 * SECTOR, SECTOR)
         if pvd[1:6] != b"CD001":
             sys.exit(f"{path}: not an ISO 9660 image")
@@ -161,7 +165,7 @@ def survey(args):
            "root": {k: v[1] for k, v in sorted(iso.files.items())}, "archives": {}}
     if args.hash:
         h = hashlib.sha1()
-        with open(path, "rb") as f:
+        with open_disc(path) as f:                  # a .chd: its data's SHA-1, the ISO's
             for block in iter(lambda: f.read(1 << 24), b""):
                 h.update(block)
         out["sha1"] = h.hexdigest()

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.334.0
+### For players
+- **Your disc can be a .chd** (GitHub issue 28; Dan, 9 Dec): MAME's compressed disc images, as PPSSPP and PCSX2 read them, work everywhere an ISO does: in `imports/psp/` (and `A3MX_IMPORTS_DIR`'s), with `--iso`, and in the launcher's **PSP ISO** field and **Browse...**, whose disc check shows the flag as for an ISO. The same for the Street Fighter Alpha Anthology disc (`imports/ps2/`, `--anthology-iso`, the **PS2 ISO** field). A .chd gives exactly the bytes of the ISO it was made from (Dan's US, Japanese and European PSP CHDs and his Anthology CHD, a createcd one, give exactly their ISOs' bytes), so what is extracted, the asset pack and the game are the same either way. Any chdman codecs (zstd, lzma, zlib, huff, flac); made with `createdvd`, or `createcd` from the ISO. A CHD that needs a parent CHD is not read.
+
+### Technical
+- third_party/libchdr (new, vendored at 72db197, BSD-3-Clause; with its decoders: LZMA SDK public domain, miniz MIT, zstd BSD, dr_flac public domain / MIT-0), built by cmake/libchdr.cmake from a fixed list of files (nothing fetched, no assembly). docs/DEPENDENCIES.md, ACKNOWLEDGMENTS.md, tools/data/pins.json.
+- src/platform/disc_image.c (new): an .iso or a .chd as the disc's data (2048-byte sectors from 0, the ISO's size); a CD CHD gives its first track's data from each frame (MODE1, MODE1_RAW, MODE2_FORM1, MODE2_RAW). Told apart by the first bytes, not the name. Never linked into the game.
+- tools/a3mx_chd.c (new, a3mx-chd: info / serve / extract), built by every preset and alone by the new chd preset (build-chd/). tools/disc_image.py (new): `open_disc()`, a file object over either kind (a .chd through `a3mx-chd serve`, as Python has no zstd before 3.14 and no FLAC); builds a3mx-chd when none is there. tools/build.py builds it first when a .chd is given or in imports/.
+- tools/extract_assets.py, tools/anthology.py (and so anthology_hawk / hud / numbers / d06), tools/build.py's same-disc check: read through `open_disc()`, and look for *.chd beside *.iso. The ISO SHA-1 they print and keep in work/disc.json is of the data, so a CHD of the known dump matches it.
+- src/launcher/disc_check.cpp reads through disc_image.c (and hashes the data for the exact-dump check); launcher.cpp scans imports/psp/ for *.chd too and Browse... offers .chd (the two tooltips in italiano.txt).
+- docs/BUILDING.md: "Your disc image: .iso or .chd".
+
 ## 0.333.0
 ### For players
 - **FREE BATTLE+, a new tile on the EX. MODE MENU** (Dan), to the right of 2X DRAMATIC BATTLE (EX. SETTING > EX. MODES > EXTRA MODES ON): free battles for up to four pads on one PC. It opens FREE BATTLE MODE+, which for now has one tile, **2X DRAMATIC BATTLE**, and EXIT: one match of two against two, all four fighting at once, on 2X DRAMATIC BATTLE's rules and with the HEALTH BARS setting of EX. MODES.

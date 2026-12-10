@@ -1,5 +1,6 @@
 /* The launcher's disc check (disc_check.h). */
 #include "disc_check.h"
+#include "disc_image.h"          /* .iso or .chd (src/platform/disc_image.h; 0.334.0) */
 #include <SDL3/SDL.h>
 #include <cstdint>
 #include <cstring>
@@ -94,20 +95,22 @@ struct Sha1 {
 /* ================================================================ ISO 9660 */
 static const int SECTOR = 2048;
 
+/* the disc's data from an .iso or a .chd: the same bytes either way */
 struct Iso {
-    SDL_IOStream *io = NULL;
+    DiscImage *img = NULL;
     Sint64 size = 0;
-    ~Iso() { if (io) SDL_CloseIO(io); }
+    std::string error;           /* why open() failed: a CHD it cannot read says why */
+    ~Iso() { if (img) disc_image_close(img); }
 
     bool open(const std::string &path) {
-        io = SDL_IOFromFile(path.c_str(), "rb");
-        if (!io) return false;
-        size = SDL_GetIOSize(io);
+        char err[512] = "";
+        img = disc_image_open(path.c_str(), err, sizeof err);
+        if (!img) { error = err; return false; }
+        size = (Sint64)disc_image_size(img);
         return size > 17 * SECTOR;
     }
     bool read(Sint64 at, void *out, size_t n) {
-        if (SDL_SeekIO(io, at, SDL_IO_SEEK_SET) < 0) return false;
-        return SDL_ReadIO(io, out, n) == n;
+        return at >= 0 && disc_image_read(img, (uint64_t)at, out, n) == 0;
     }
     /* the directory record of PATH ("PSP_GAME/SYSDIR/BOOT.BIN"): its sector and size */
     bool find(const char *path, uint32_t &lba, uint32_t &len) {
@@ -154,7 +157,7 @@ DiscResult DiscCheck::check_now(const std::string &path) {
     r.path = path;
     r.verdict = DISC_BAD;
     Iso iso;
-    if (!iso.open(path)) { r.message = "Cannot read this file as a disc image."; return r; }
+    if (!iso.open(path)) { r.message = "Cannot read this file as a disc image" + (iso.error.empty() ? std::string(".") : ": " + iso.error + "."); return r; }
     std::vector<uint8_t> umd, boot;
     if (!iso.file("UMD_DATA.BIN", umd, 4096) || !iso.file("PSP_GAME/SYSDIR/BOOT.BIN", boot, 64u << 20)) {
         r.message = "Not a PSP disc image (ISO 9660 with PSP_GAME/SYSDIR/BOOT.BIN).";
@@ -195,7 +198,7 @@ DiscResult DiscCheck::check_anthology_now(const std::string &path) {
     r.path = path;
     r.verdict = DISC_BAD;
     Iso iso;
-    if (!iso.open(path)) { r.message = "Cannot read this file as a disc image."; return r; }
+    if (!iso.open(path)) { r.message = "Cannot read this file as a disc image" + (iso.error.empty() ? std::string(".") : ": " + iso.error + "."); return r; }
     std::vector<uint8_t> cnf, prog;
     if (!iso.file("SYSTEM.CNF", cnf, 4096)) { r.message = "Not a PS2 disc image (ISO 9660 with SYSTEM.CNF)."; return r; }
     std::string text(cnf.begin(), cnf.end()), name;
@@ -260,24 +263,27 @@ void DiscCheck::start(const std::string &path) {
             const char *want = NULL;
             if (anthology_) { for (const KnownDisc &d : ANTHOLOGY_DISCS) if (r.serial == d.serial) want = d.iso_sha1; }
             else for (const KnownDisc &d : DISCS) if (r.serial == d.serial) want = d.iso_sha1;
-            SDL_IOStream *io = SDL_IOFromFile(path.c_str(), "rb");
-            if (io && want) {
-                Sint64 total = SDL_GetIOSize(io), done = 0;
+            /* (a .chd: its data, which is the ISO's, so the same known SHA-1s apply) */
+            DiscImage *img = want ? disc_image_open(path.c_str(), NULL, 0) : NULL;
+            if (img) {
+                uint64_t total = disc_image_size(img), done = 0;
                 std::vector<uint8_t> buf(1 << 20);
                 Sha1 h;
-                size_t n;
-                while (!cancel_ && (n = SDL_ReadIO(io, buf.data(), buf.size())) > 0) {
+                bool ok = true;
+                while (!cancel_ && done < total) {
+                    size_t n = total - done < buf.size() ? (size_t)(total - done) : buf.size();
+                    if (disc_image_read(img, done, buf.data(), n)) { ok = false; break; }
                     h.update(buf.data(), n);
-                    done += (Sint64)n;
+                    done += n;
                     progress_ = total > 0 ? (float)done / (float)total : 0;
                 }
                 if (!cancel_) {
                     std::lock_guard<std::mutex> lock(mutex_);
-                    result_.exact = h.hex() == want;
+                    result_.exact = ok && h.hex() == want;
                     result_.whole_done = true;
                 }
+                disc_image_close(img);
             }
-            if (io) SDL_CloseIO(io);
         }
         running_ = false;
     });

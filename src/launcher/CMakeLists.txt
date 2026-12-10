@@ -20,9 +20,10 @@ file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/logo_png.h"
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${LOGO_PNG}")
 
 add_executable(a3mx-launcher WIN32 launcher.cpp process.cpp disc_check.cpp icons.cpp gpu.cpp deps.cpp shortcut.cpp report.cpp lang.cpp
-               "${CMAKE_SOURCE_DIR}/src/platform/png_decode.c")   # WIN32: no console window of its own on Windows
+               "${CMAKE_SOURCE_DIR}/src/platform/png_decode.c"
+               "${CMAKE_SOURCE_DIR}/src/platform/disc_image.c")   # WIN32: no console window of its own on Windows
 target_include_directories(a3mx-launcher PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated" "${CMAKE_SOURCE_DIR}/src/platform")
-target_link_libraries(a3mx-launcher PRIVATE imgui SDL3::SDL3-static)
+target_link_libraries(a3mx-launcher PRIVATE imgui SDL3::SDL3-static chdr)   # chdr: .chd disc images (disc_check.cpp)
 set_target_properties(a3mx-launcher PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")   # beside a3mx
 target_compile_definitions(a3mx-launcher PRIVATE "A3MX_VERSION=\"v${A3MX_VER}\"")
 target_compile_options(a3mx-launcher PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-format-security)   # lang.h: tr() gives the formats

@@ -3,10 +3,14 @@
 
 Usage:  python tools/extract_assets.py [--region us|jp] [--iso PATH] [--work DIR] [--verify-only]
 
+Your disc image can be an .iso or a .chd (MAME's compressed format: chdman createdvd, or createcd; read
+through a3mx-chd, tools/disc_image.py, built the first time it is needed). The files extracted from a
+.chd are the same bytes as from the .iso it was made from.
+
   --region us   A3MX, ULUS-10062 (the default, and the one that builds today)
   --region jp   Street Fighter Zero 3 Double Upper, ULJM-05082 (extracted and verified; not buildable yet)
 
-Without --iso, every *.iso in imports/psp/ is checked and the one for the region is used, whatever its
+Without --iso, every *.iso and *.chd in imports/psp/ is checked and the one for the region is used, whatever its
 file name. A3MX_IMPORTS_DIR names a folder of discs shared by several checkouts (its psp/ is looked in
 first, then the checkout's own imports/psp/; docs/BUILDING.md). The disc and its program are checked against the known SHA-1s below; an unknown disc stops
 here, because the analysis, the hooks and the decompiled code are all written for one exact program.
@@ -36,6 +40,8 @@ CMake then translates the program (tools/recomp/psp_recomp.py) as part of the bu
 Needs Python 3.9+ only.
 """
 import argparse, glob, hashlib, json, os, shutil, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from disc_image import open_disc, disc_size, describe, DISC_EXTENSIONS   # .iso or .chd (0.334.0)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, 'tools', 'recomp')
@@ -95,9 +101,9 @@ class Progress:
 
 def sha1_file(path, label=None):
     h = hashlib.sha1()
-    bar = Progress(label, os.path.getsize(path), 'MB') if label else None
+    bar = Progress(label, disc_size(path), 'MB') if label else None
     done = 0
-    with open(path, 'rb') as f:
+    with open_disc(path) as f:                           # a .chd: the SHA-1 of its data, the ISO's
         for chunk in iter(lambda: f.read(1 << 20), b''):
             h.update(chunk); done += len(chunk)
             if bar: bar.update(done)
@@ -106,9 +112,9 @@ def sha1_file(path, label=None):
 
 
 class Iso:
-    """A plain ISO 9660 image, as a UMD dump is."""
+    """A plain ISO 9660 image, as a UMD dump is (from an .iso, or the data of a .chd: tools/disc_image.py)."""
     def __init__(self, path):
-        self.f = open(path, 'rb')
+        self.f = open_disc(path)
         pvd = self.sector(16)
         if pvd[1:6] != b'CD001': raise SystemExit('extract_assets.py: %s is not an ISO 9660 disc image' % path)
         root = pvd[156:190]
@@ -167,15 +173,20 @@ def find_iso(region):
     want = DISCS[region]['boot_sha1']
     seen = []
     places = imports_dirs('psp')
-    for path in [p for d in places for p in sorted(glob.glob(os.path.join(d, '*.iso')))]:
-        try: boot = Iso(path).read('PSP_GAME/SYSDIR/BOOT.BIN')
-        except (SystemExit, KeyError): continue
+    images = [p for d in places for p in sorted(os.path.join(d, n) for n in (os.listdir(d) if os.path.isdir(d) else [])
+                                                if n.lower().endswith(DISC_EXTENSIONS))]
+    for path in images:
+        try:
+            image = Iso(path)
+            try: boot = image.read('PSP_GAME/SYSDIR/BOOT.BIN')
+            finally: image.f.close()
+        except (SystemExit, KeyError, OSError): continue
         sha = hashlib.sha1(boot).hexdigest(); seen.append((os.path.basename(path), sha))
         if sha == want: return path
     msg = 'extract_assets.py: no %s disc (%s) in %s.' % (DISCS[region]['title'], DISCS[region]['serial'],
                                                         ' or '.join(places))
     if seen: msg += ' Found: ' + ', '.join('%s (program %s)' % s for s in seen)
-    raise SystemExit(msg + ' Copy your ISO there, or pass --iso.')
+    raise SystemExit(msg + ' Copy your ISO (or CHD) there, or pass --iso.')
 
 
 def run(*args):
@@ -319,7 +330,7 @@ def export_assets(region, disc_root, unpack_pacs=True, sprites=False):
 def main():
     ap = argparse.ArgumentParser(description='Extract and verify A3MX from your own ISO.')
     ap.add_argument('--region', choices=sorted(DISCS), default='us')
-    ap.add_argument('--iso', help="the ISO (default: the matching one in imports/psp/, A3MX_IMPORTS_DIR's first)")
+    ap.add_argument('--iso', help="the disc image, .iso or .chd (default: the matching one in imports/psp/, A3MX_IMPORTS_DIR's first)")
     ap.add_argument('--work', help='output folder (default work/, or work-jp/ for --region jp)')
     ap.add_argument('--verify-only', action='store_true', help='check the disc and stop')
     ap.add_argument('--no-pac', action='store_true', help='do not unpack the .pac archives into assets/')
@@ -330,6 +341,7 @@ def main():
     work = os.path.abspath(a.work or os.path.join(ROOT, 'work' if a.region == 'us' else 'work-' + a.region))
 
     print('disc', iso)
+    if describe(iso): print('  a compressed image: %s (read through a3mx-chd)' % describe(iso))
     image = Iso(iso)
     boot_bytes = image.read('PSP_GAME/SYSDIR/BOOT.BIN')
     boot_sha = hashlib.sha1(boot_bytes).hexdigest()
@@ -344,6 +356,7 @@ def main():
     os.makedirs(work, exist_ok=True)
     print('extracting to', os.path.relpath(work, ROOT))
     print('  %d files' % image.extract(os.path.join(work, 'iso')))
+    image.f.close()
     elf = os.path.join(work, 'boot.elf')
     open(elf, 'wb').write(boot_bytes)
     # before 0.99.1: Rickow's 16:9 patch, downloaded and kept as an overlay (WIDE NATIVE is native now)

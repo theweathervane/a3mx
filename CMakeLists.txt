@@ -77,6 +77,18 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_D
 # no game code, so it needs neither the disc nor Python to build: cmake --preset launcher.
 option(A3MX_LAUNCHER "Build the launcher (a3mx-launcher) beside the game" ON)
 option(A3MX_LAUNCHER_ONLY "Build only the launcher: no disc, no Python (preset launcher)" OFF)
+
+# CHD disc images (0.334.0, GitHub issue 28): libchdr for the launcher's disc check, and a3mx-chd, which the
+# Python tools read a .chd through (tools/disc_image.py). Every preset builds both; the game never uses them.
+# A3MX_CHD_ONLY (preset chd: build-chd/): a3mx-chd alone, for tools/disc_image.py when a .chd is read before
+# any build has made it (the first build reads the disc before CMake builds anything else). No SDL, no disc.
+option(A3MX_CHD_ONLY "Build only a3mx-chd (preset chd)" OFF)
+include("${CMAKE_SOURCE_DIR}/cmake/libchdr.cmake")
+include("${CMAKE_SOURCE_DIR}/cmake/a3mx_chd.cmake")
+if(A3MX_CHD_ONLY)
+  return()
+endif()
+
 if(A3MX_LAUNCHER_ONLY)
   include("${CMAKE_SOURCE_DIR}/cmake/SDL3.cmake")
   add_subdirectory(src/launcher)

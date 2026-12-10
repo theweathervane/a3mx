@@ -55,6 +55,7 @@ folder, then `tools/pins.py --write`.
 | ATRAC3 / ATRAC3+ decoder (the music) | `third_party/at3_standalone/` | https://github.com/hrydgard/ppsspp ext/at3_standalone, commit 53a71276186f63cf1605823099be728eef982a59 | `71b1cb7a4fde31d1f1aa297248267bff5f52dd5debf1b8bb2d75aa0c049f44ad` |
 | libkirk (PSP save encryption, for IMPORT / EXPORT) | `third_party/libkirk/` | https://github.com/hrydgard/ppsspp ext/libkirk, commit aa9dfa85f6d69479527980e038971ebf6d2682e5 | `b616ea11c4567f8dced454392fcc1bb3bbb7890ec553acdbd7c8143f4612cc99` |
 | librashader C headers (MIT; the library is not included) | `third_party/librashader/` | https://github.com/SnowflakePowered/librashader at librashader-v0.12.1 (07ac790cdb9826f37cf8e1daf5011f03e3c4daa7) | `d1ea1e2f3d4fdb943abab5704b8770eafedd78bec3003eca855fff018371a85f` |
+| libchdr (reads .chd disc images: the launcher and a3mx-chd; BSD-3-Clause, with the LZMA SDK, miniz, zstd and dr_flac decoders) | `third_party/libchdr/` | https://github.com/rtissera/libchdr, commit 72db197125ab29f1ef3bec4066884ec0e10851c8 | `60a9ab2ef0ac90c0e846fd307efcd970b72733f787f827c4c4bf263429c2f667` |
 
 ## Patches to dependencies
 

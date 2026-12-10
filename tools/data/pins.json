@@ -144,6 +144,13 @@
       "path": "third_party/librashader",
       "upstream": "https://github.com/SnowflakePowered/librashader at librashader-v0.12.1 (07ac790cdb9826f37cf8e1daf5011f03e3c4daa7)",
       "tree_sha256": "d1ea1e2f3d4fdb943abab5704b8770eafedd78bec3003eca855fff018371a85f"
+    },
+    {
+      "id": "libchdr",
+      "name": "libchdr (reads .chd disc images: the launcher and a3mx-chd; BSD-3-Clause, with the LZMA SDK, miniz, zstd and dr_flac decoders)",
+      "path": "third_party/libchdr",
+      "upstream": "https://github.com/rtissera/libchdr, commit 72db197125ab29f1ef3bec4066884ec0e10851c8",
+      "tree_sha256": "60a9ab2ef0ac90c0e846fd307efcd970b72733f787f827c4c4bf263429c2f667"
     }
   ],
   "patches": [

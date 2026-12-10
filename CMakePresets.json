@@ -58,6 +58,13 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "A3MX_LAUNCHER_ONLY": "ON" }
     },
     {
+      "name": "chd",
+      "displayName": "a3mx-chd only: reads .chd disc images for the Python tools (tools/disc_image.py builds it when needed)",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build-chd",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "A3MX_CHD_ONLY": "ON" }
+    },
+    {
       "name": "ci",
       "displayName": "CI: no disc; the player build (the whole game linked from src/), and the tests that need no game data",
       "inherits": "base",
@@ -72,6 +79,7 @@
     { "name": "watch", "configurePreset": "watch" },
     { "name": "headless", "configurePreset": "headless" },
     { "name": "launcher", "configurePreset": "launcher" },
+    { "name": "chd", "configurePreset": "chd" },
     { "name": "ci", "configurePreset": "ci" }
   ],
   "testPresets": [

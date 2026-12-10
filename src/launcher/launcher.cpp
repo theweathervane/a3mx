@@ -654,10 +654,12 @@ struct App {
             std::vector<std::string> isos;
             std::string key;
             for (const std::string &dir : imports_dirs("psp")) {
-                int n = 0;
-                char **found = is_dir(dir) ? SDL_GlobDirectory(dir.c_str(), "*.iso", SDL_GLOB_CASEINSENSITIVE, &n) : NULL;
-                for (int i = 0; found && i < n; i++) { isos.push_back(join(dir, found[i])); key += isos.back() + "=" + stamp(isos.back()) + ";"; }
-                if (found) SDL_free(found);
+                for (const char *pattern : { "*.iso", "*.chd" }) {      /* .chd: MAME's compressed images (0.334.0) */
+                    int n = 0;
+                    char **found = is_dir(dir) ? SDL_GlobDirectory(dir.c_str(), pattern, SDL_GLOB_CASEINSENSITIVE, &n) : NULL;
+                    for (int i = 0; found && i < n; i++) { isos.push_back(join(dir, found[i])); key += isos.back() + "=" + stamp(isos.back()) + ";"; }
+                    if (found) SDL_free(found);
+                }
             }
             if (key != imports_key) {                 /* the folder changed: pick again (reads each program) */
                 imports_key = key;
@@ -667,8 +669,8 @@ struct App {
             }
             want = imports_pick;
             imports = !want.empty();
-            if (want.empty()) imports_note = env_imports.empty() ? "No ISO in imports/psp/: choose yours with Browse..."
-                                                                : "No ISO in " + join(env_imports, "psp") + " (A3MX_IMPORTS_DIR) or imports/psp/: choose yours with Browse...";
+            if (want.empty()) imports_note = env_imports.empty() ? "No disc image (.iso or .chd) in imports/psp/: choose yours with Browse..."
+                                                                : "No disc image (.iso or .chd) in " + join(env_imports, "psp") + " (A3MX_IMPORTS_DIR) or imports/psp/: choose yours with Browse...";
         }
         std::string st = stamp(want);
         if (want != disc_path || st != disc_stamp) {
@@ -1126,13 +1128,13 @@ struct App {
         SDL_ShowOpenFileDialog(on_dialog, this, window, filters, 2, where.c_str(), false);
     }
     void browse_anthology() {
-        static const SDL_DialogFileFilter filters[] = { { "PS2 disc image (*.iso)", "iso" }, { "All files", "*" } };
+        static const SDL_DialogFileFilter filters[] = { { "PS2 disc image (*.iso, *.chd)", "iso;chd" }, { "All files", "*" } };
         dialog_for = 2;
         std::string where = set.anthology_iso.empty() ? (imports_dirs("ps2").empty() ? base : imports_dirs("ps2")[0] + "/") : parent(set.anthology_iso);
         SDL_ShowOpenFileDialog(on_dialog, this, window, filters, 2, where.empty() ? NULL : where.c_str(), false);
     }
     void browse() {
-        static const SDL_DialogFileFilter filters[] = { { "PSP disc image (*.iso)", "iso" }, { "All files", "*" } };
+        static const SDL_DialogFileFilter filters[] = { { "PSP disc image (*.iso, *.chd)", "iso;chd" }, { "All files", "*" } };
         dialog_for = 0;
         std::string where = set.iso.empty() ? (imports_dirs("psp").empty() ? base : imports_dirs("psp")[0] + "/") : parent(set.iso);
         SDL_ShowOpenFileDialog(on_dialog, this, window, filters, 2, where.empty() ? NULL : where.c_str(), false);
@@ -1514,7 +1516,7 @@ struct App {
         if (ImGui::IsItemHovered() && !r.message.empty()) ImGui::SetTooltip(tr("%s"), r.message.c_str());
         ImGui::SameLine();
         if (ImGui::Button(tr("Browse..."), ImVec2(-1, 0))) browse();
-        ImGui::SetItemTooltip(tr("Choose your disc image (.iso) from a folder"));
+        ImGui::SetItemTooltip(tr("Choose your disc image (.iso or .chd) from a folder"));
         ImGui::EndDisabled();
 
         /* the line underneath: the check, then what work/ holds */
@@ -1577,7 +1579,7 @@ struct App {
         if (ImGui::IsItemHovered() && !r.message.empty()) ImGui::SetTooltip(tr("%s"), r.message.c_str());
         ImGui::SameLine();
         if (ImGui::Button(tr("Browse...##anthology"), ImVec2(-1, 0))) browse_anthology();
-        ImGui::SetItemTooltip(tr("Choose your Street Fighter Alpha Anthology disc image (.iso)"));
+        ImGui::SetItemTooltip(tr("Choose your Street Fighter Alpha Anthology disc image (.iso or .chd)"));
         ImGui::EndDisabled();
 
         ImGui::SetCursorPosX(lw);

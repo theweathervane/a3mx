@@ -61,7 +61,7 @@ def versions():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--iso', help='your Street Fighter Alpha Anthology (US) disc image (default: the .iso in imports/ps2/, the one in A3MX_IMPORTS_DIR first)')
+    ap.add_argument('--iso', help='your Street Fighter Alpha Anthology (US) disc image (.iso or .chd; default: the one in imports/ps2/, the one in A3MX_IMPORTS_DIR first)')
     ap.add_argument('--out', default=os.path.join(ROOT, 'assets', 'us', 'anthology', 'versions'))
     ap.add_argument('--assets', default=os.path.join(ROOT, 'assets', 'us'), help="this game's assets (for how many records each character has)")
     a = ap.parse_args()

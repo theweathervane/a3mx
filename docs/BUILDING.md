@@ -33,9 +33,28 @@ CMake 3.25+, Ninja and Clang, and Python 3.9+, on every system. No Visual Studio
 ```
 git clone https://github.com/theweathervane/a3mx.git   # or a mirror: gitlab.com/theweathervane-group/a3mx, gitea.com/theweathervane/a3mx
 cd a3mx
-# copy your ISO(s) into imports/psp/ (any name: discs are recognised by checksum)
+# copy your ISO(s) into imports/psp/ (any name: discs are recognised by checksum; .iso or .chd)
 ./build.sh --run                          # build.cmd --run on Windows
 ```
+
+### Your disc image: .iso or .chd
+
+Your disc can be a plain `.iso` or a `.chd` (MAME's compressed format, as PPSSPP and PCSX2 read it; GitHub
+issue 28), wherever an ISO is asked for: `imports/psp/` and `imports/ps2/` (and `A3MX_IMPORTS_DIR`'s),
+`--iso` / `--anthology-iso`, and the launcher's **PSP ISO** and **PS2 ISO** fields and **Browse...**.
+A `.chd` gives exactly the bytes of the `.iso` it was made from, so everything after (`work/`, `assets/`,
+the asset pack, the game, the tests) is the same either way.
+
+- Made with `chdman createdvd` (any codecs: zstd, lzma, zlib, huff, flac), or `chdman createcd` from the ISO.
+  A CHD that needs a parent CHD (a diff image) is not read.
+- The tools read it through **a3mx-chd** (`tools/a3mx_chd.c`, `tools/disc_image.py`), which every preset
+  builds; the first time a `.chd` is read before any build, `tools/build.py` builds it on its own
+  (`cmake --preset chd`: `build-chd/`, a few seconds). The launcher reads it itself. Both use
+  [libchdr](../third_party/libchdr/VENDORED.md) (BSD-3-Clause), which checks every block's CRC as it reads:
+  a damaged `.chd` stops with a message, it never gives wrong data.
+- To check a `.chd` against your `.iso`: `python tools/disc_image.py your.iso your.chd` prints the SHA-1 of
+  each one's data (the same for the same disc). `a3mx-chd extract your.chd out.iso` writes the ISO back.
+- Only the disc reading changes: the game itself reads the files extracted into `work/iso/`, never the image.
 
 Or open **the launcher** (below) and press Run.
 
@@ -61,7 +80,7 @@ Two environment variables name folders they all share; with neither set, each ch
 
 | Variable | The folder | Read by |
 |---|---|---|
-| `A3MX_IMPORTS_DIR` | holds `psp/` (your PSP ISOs) and `ps2/` (the Anthology disc), as `imports/` does. Looked in first, then the checkout's own `imports/` | `tools/extract_assets.py` (and so `build.cmd` / `build.sh`), `tools/anthology*.py`, the launcher's ISO field and **Browse...** |
+| `A3MX_IMPORTS_DIR` | holds `psp/` (your PSP ISOs or CHDs) and `ps2/` (the Anthology disc), as `imports/` does. Looked in first, then the checkout's own `imports/` | `tools/extract_assets.py` (and so `build.cmd` / `build.sh`), `tools/anthology*.py`, the launcher's ISO field and **Browse...** |
 | `A3MX_TOOLS_DIR` | the tools folder, in place of `.tools/`: LLVM-MinGW, CMake, Ninja, SDL3, librashader and FILTER's `slang-shaders/` | `tools/build.py` and the other tools scripts, CMake (SDL3), the launcher (its **Build tools** folder when that is empty) and the game (librashader and the shaders, before `.tools/` beside the work folder) |
 
 On Windows, set them once for your account (new terminals and the launcher pick them up; a terminal
@@ -205,7 +224,7 @@ python tests/parity.py --exe build/a3mx --player build-player/a3mx --work work -
 |---|---|
 | `--run` | start the game after building |
 | `--preset release\|player\|debug\|watch\|headless` | which build (default `release`; `player`: [the player build](#the-player-build)) |
-| `--iso PATH` | your ISO, if it is not in `imports/psp/` (or `A3MX_IMPORTS_DIR`'s `psp/`, [above](#several-checkouts-shared-discs-and-tools)); extracted again only if it is not the disc already in `work/` |
+| `--iso PATH` | your ISO (or CHD: [above](#your-disc-image-iso-or-chd)), if it is not in `imports/psp/` (or `A3MX_IMPORTS_DIR`'s `psp/`, [above](#several-checkouts-shared-discs-and-tools)); extracted again only if it is not the disc already in `work/` |
 | `--extract` | extract the disc again (after changing the analysis tools) |
 | `--no-extensions` | build without the extensions (the PSP program alone) into `<preset folder>-noext/`, e.g. `build-noext/` ([below](#without-the-extensions)) |
 | `--test` | run the tests after building |
@@ -375,7 +394,7 @@ How to decompile a function, and what to do when parity fails: [DECOMPILING.md](
 | Option | |
 |---|---|
 | `--region us` / `--region jp` | which disc (default `us`). JP goes to `work-jp/` and is not buildable yet. |
-| `--iso PATH` | the ISO, instead of searching `A3MX_IMPORTS_DIR`'s `psp/` and `imports/psp/` (also `A3MX_ISO`) |
+| `--iso PATH` | the ISO or CHD, instead of searching `A3MX_IMPORTS_DIR`'s `psp/` and `imports/psp/` (also `A3MX_ISO`) |
 | `--work DIR` | output folder |
 | `--verify-only` | check the disc and stop |
 | `--no-pac` | do not unpack the `.pac` archives into `assets/` |
