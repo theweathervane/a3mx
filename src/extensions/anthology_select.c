@@ -62,7 +62,20 @@ int wt_boss_fighter_sism_d(uint32_t fighter);   /* wt_boss.c: a saved S-ISM D pl
 
 int rt_alpha_select = 0, rt_sism_select = 0;   /* EX. SETTING > EX. ANTHOLOGY (settings.c keeps them; off by default: experimental) */
 int rt_alpha_presentation = 0;                 /* EX. ANTHOLOGY > ALPHA PRESENTATION: the ALPHA versions' finish colours (anthology_rules.c); OFF by default from 0.311.0, as the page's other rows */
-int rt_sism_presentation = 0;                  /* EX. ANTHOLOGY > S-ISM PRESENTATION: the S-ISMs' wipes, S-ISM D's pink (i_ism_display.c, below) */
+/* The S-ISMs' look (their wipes, finish colours, S-ISM D's pink): EX. DISPLAY's ISM PRESENTATION with S-ISM SELECT on
+   (one switch for the I-ISM's and the S-ISMs', Dan, 2026-12-11: EX. ANTHOLOGY's S-ISM PRESENTATION row is gone) */
+int sism_presentation(void) { return FEATURE(I_ISM_DISPLAY) && rt_sism_select; }
+/* ... and in World Tour always (with S-ISM SELECT): there the S-ISM characters' wipes and bars are what they are
+   (Dan, 2026-12-11) */
+int sism_looks(void) { return sism_presentation() || ((int8_t)RB(0x08E75910u + 0x72) == 3 && rt_sism_select); }
+/* a fighter playing a saved character (an ENTRY: EDIT MODE or World Tour made) outside World Tour, its side's
+   record in use: it is shown as I-ISM, whatever it was made as (an S-ISM, Final Bison); the S-ISMs' looks
+   outside World Tour are only for those chosen on MODE SELECT (Dan, 2026-12-11) */
+int plays_saved_entry(uint32_t f) {
+    if ((int8_t)RB(0x08E75910u + 0x72) == 3) return 0;
+    int side = (int8_t)RB(f + 337);
+    return side >= 0 && side < 2 && RB(0x09358528u + 0x354u * (uint32_t)side) != 0;
+}
 int anthology_select_available(void) { return FEATURE(ANTHOLOGY) && anthology_hawk_available(); }
 
 #define GAME        0x08E75910u
@@ -1429,6 +1442,7 @@ static int label_for(uint32_t fighter, int *lc) {
     if (fighter < FIGHTER(0) || (fighter - FIGHTER(0)) % 0x498u || (fighter - FIGHTER(0)) / 0x498u > 3) return -1;
     if ((int8_t)RB(GAME + G_MODE) == 16) return -1;     /* Free Battle and the PREVIEW fights: nobody chose (anthology_fighter_choice) */
     if ((int8_t)RB(GAME + G_MODE) == 3) return -1;      /* World Tour: the game's own I-ISM, S-ISM characters too (the maintainer, 2026-12-08) */
+    if (plays_saved_entry(fighter)) return -1;           /* an ENTRY: the game's own I-ISM, an S-ISM one too (Dan, 2026-12-11) */
     int version = V_ALPHA3, sism = 0;
     Boxed *b = &bx[(fighter - FIGHTER(0)) / 0x498u];
     int slot = (int8_t)RB(fighter + F_SLOT);
@@ -1519,8 +1533,9 @@ AnthologyChoice anthology_fighter_choice(uint32_t me) {
 /* the S-ISM a side's HUD shows: in World Tour S-ISM A, B and C keep the game's own gauge, the I-ISM one
    every World Tour character has (Dan, 2026-12-08); S-ISM D never has a gauge (gauge_draw: none) */
 static int hud_sism(uint32_t f) {
-    int s = anthology_fighter_choice(f).sism;
-    return s && s != S_PINK_D && (int8_t)RB(GAME + G_MODE) == 3 ? 0 : s;
+    if (plays_saved_entry(f)) return 0;                  /* an S-ISM D ENTRY: an entry's I-ISM gauge, not the pink (Dan, 2026-12-11) */
+    if ((int8_t)RB(GAME + G_MODE) == 3) return 0;      /* World Tour: the game's own yellow I-ISM gauge and health bars, S-ISM D too (Dan, 2026-12-11) */
+    return anthology_fighter_choice(f).sism;
 }
 static const int8_t SWOOSH_KIND[5] = { 0, 1, 2, 0, 0 };
 void f_0880AEA8(Cpu *c);   /* (a0, colours, a2, palette, count): a palette loaded */
@@ -1591,19 +1606,19 @@ int anthology_hud_gauges(Cpu *c, uint32_t o, int after) {
         uint32_t part = o + 12 + 20 * k, f = RW(part);
         if (f != FIGHTER(0) && f != FIGHTER(1) && f != FIGHTER(2) && f != FIGHTER(3)) return 0;   /* not the gauges */
         int s = hud_sism(f);
-        if (!after && swoosh_pinked[k] && !(s == S_PINK_D && rt_sism_presentation)) {
+        if (!after && swoosh_pinked[k] && !(s == S_PINK_D && sism_looks())) {
             swoosh_palette(c, (int8_t)RB(part + 4), k);
             swoosh_pinked[k] = 0;
         }
         if (!s) continue;
-        if (after) { if (s == S_PINK_D && rt_sism_presentation) health_pink(o, k); continue; }
+        if (after) { if (s == S_PINK_D && sism_looks()) health_pink(o, k); continue; }
         /* (S-ISM D's no meter and no supers are rules in the decompiled meter code: anthology_rules.c) */
         int want = SWOOSH_KIND[s];
         if ((int8_t)RB(part + 4) != want) {                        /* (the HUD set up again: its kind by the ISM) */
             WB(part + 4, (uint32_t)want);
             swoosh_palette(c, want, k);
         }
-        if (s == S_PINK_D && rt_sism_presentation) { swoosh_pink(k); swoosh_pinked[k] = 1; }
+        if (s == S_PINK_D && sism_looks()) { swoosh_pink(k); swoosh_pinked[k] = 1; }
     }
     return 0;
 }

@@ -103,16 +103,17 @@ static uint16_t rgb555(const uint8_t c[3]) {
  * The maintainer's scheme (2026-11-25): an S-ISM's wipe has a giant S, open like the X, A, V and I
  * (no outline), in another ISM's colours, and that ISM's logo: S-ISM A (red) X-ISM's, S-ISM B (blue)
  * V-ISM's, S-ISM C (green) A-ISM's, S-ISM D (pink) X-ISM's turned pink, its logo a pink gradient.
- * Two transitions, two switches (the maintainer, 2026-11-27): the I-ISM's (an entry's I and gold logo)
- * with Extra ISM Presentation (FEAT_I_ISM_DISPLAY, EX. DISPLAY), the S-ISMs' (not in the PSP game) with
- * EX. ANTHOLOGY's S-ISM PRESENTATION (rt_sism_presentation, with ANTHOLOGY on and an S-ISM chosen),
- * neither depending on the other. Without S-ISM PRESENTATION an S-ISM gets the wipe of the ISM it plays
- * as, as the game draws it. The wrappers below are on FEAT_ANY ("ism_presentation_") and check each
+ * One switch for both (Dan, 2026-12-11; two from 0.172.0 to 0.336): EX. DISPLAY's ISM PRESENTATION
+ * (FEAT_I_ISM_DISPLAY). On, an entry's wipe is the I whatever ISM it plays as (Dan: "regardless of underlying
+ * ISM"), except in World Tour; and with S-ISM SELECT (and ANTHOLOGY) an S-ISM's, chosen on MODE SELECT or
+ * an ENTRY made as one, is its S, World Tour too. Off, each gets the wipe of the ISM it plays as, as the
+ * game draws it. A Final Bison in World Tour gets X-ISM's either way. The wrappers below are on FEAT_ANY ("ism_presentation_") and check each
  * part's own switch. */
 typedef struct { int version, sism, guard; } AnthologyChoice;
 AnthologyChoice anthology_fighter_choice(uint32_t me);         /* anthology_select.c */
 int anthology_select_available(void);
-extern int rt_sism_presentation;                                /* anthology_select.c */
+int sism_looks(void);                                           /* anthology_select.c: ISM PRESENTATION with S-ISM SELECT; World Tour always */
+int plays_saved_entry(uint32_t f);                              /* anthology_select.c: an ENTRY outside World Tour */
 enum { S_NONE, S_GREEN, S_BLUE, S_PINK, S_RED };
 static const int8_t SISM_SCHEME[5] = { 0, 0, 1, -1, -1 };       /* the ISM whose wipe it borrows: C A, B V, D X, A X */
 #define S_PINK_RGB 0xE749BEu                                    /* (as I_YELLOW: 0xRRGGBB) the hot pink of the logo's H (the maintainer's sample, 2026-11-26) */
@@ -122,10 +123,13 @@ static const uint8_t PINK[16][3] = {
     { 0x73, 0x18, 0x5E }, { 0x8C, 0x20, 0x73 }, { 0xA5, 0x29, 0x88 }, { 0xBD, 0x31, 0x9C },
     { 0xCE, 0x3A, 0xA8 }, { 0xD6, 0x40, 0xB0 }, { 0xDE, 0x44, 0xB4 }, { 0xE0, 0x48, 0xB8 },
 };
-static int wipe_sism(void) {    /* the S-ISM transition's switch: S-ISM PRESENTATION, ANTHOLOGY on (and its files), an S-ISM chosen
-                                   (in World Tour an S-ISM character's own: anthology_fighter_choice asks wt_boss.c; Dan, 2026-12-08) */
-    if (!rt_sism_presentation || !FEATURE(ANTHOLOGY) || !anthology_select_available()) return S_NONE;
-    int s = anthology_fighter_choice(wipe_fighter()).sism;
+static int wipe_sism(void) {    /* the S-ISM transition: ISM PRESENTATION with S-ISM SELECT (World Tour: always), ANTHOLOGY on
+                                   (and its files), an S-ISM chosen on MODE SELECT (in World Tour an S-ISM character's own:
+                                   anthology_fighter_choice asks wt_boss.c; Dan, 2026-12-08 / 12-11) */
+    if (!sism_looks() || !FEATURE(ANTHOLOGY) || !anthology_select_available()) return S_NONE;
+    uint32_t f = wipe_fighter();
+    if (plays_saved_entry(f)) return S_NONE;             /* an ENTRY made as an S-ISM: the I (ISM PRESENTATION) */
+    int s = anthology_fighter_choice(f).sism;
     return s >= S_GREEN && s <= S_RED ? s : S_NONE;
 }
 
@@ -217,10 +221,20 @@ int ism_presentation_logo_start(Cpu *c, uint32_t a0, int after) {
     int s = wipe_sism();
     if (!after) {
         kept_at = 0;
-        /* a Final Bison in World Tour: X-ISM's wipe and logo, with or without ISM PRESENTATION (Dan, 2026-12-08) */
+        /* a Final Bison in World Tour: X-ISM's wipe and logo, with or without ISM PRESENTATION (Dan, 2026-12-08); a
+           Final Bison ENTRY elsewhere the I with ISM PRESENTATION, as any entry (Dan, 2026-12-11), else X-ISM's */
         { int wt_boss_fighter(uint32_t f);   /* wt_boss_view.c */
           uint32_t f = wipe_fighter();
-          if (s == S_NONE && wt_boss_fighter(f)) { kept_at = f + 386; kept_ism = (int8_t)RB(kept_at); WB(kept_at, 0xFFu); return 0; } }
+          if (s == S_NONE && wt_boss_fighter(f) && !(FEATURE(I_ISM_DISPLAY) && wipe_is_entry())) { kept_at = f + 386; kept_ism = (int8_t)RB(kept_at); WB(kept_at, 0xFFu); return 0; } }
+        /* an entry (I-ISM PRESENTATION): A-ISM's rolling columns whatever ISM it plays as, since the I
+           replaces A's shapes (3 - 5); an X- or V-ISM entry kept its own X or V under the gold logo
+           (Dan, 2026-12-11) */
+        if (s == S_NONE && FEATURE(I_ISM_DISPLAY) && wipe_is_entry()) {
+            uint32_t f = wipe_fighter();
+            kept_at = f + 386; kept_ism = (int8_t)RB(kept_at);
+            WB(kept_at, 0u);
+            return 0;
+        }
         if (s == S_NONE) return 0;
         uint32_t f = wipe_fighter();
         kept_at = f + 386; kept_ism = (int8_t)RB(kept_at);

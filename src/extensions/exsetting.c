@@ -257,15 +257,15 @@ static void symbol(Cpu *c, int sel, int id, int x, int y) {
  *   EX. MODES     EXTRA MODES (the EX. MODE MENU: exmodemenu.c; on by default from 0.311.0, off from 0.276.0) and HEALTH BARS
  *                 (NORMAL, MULTI, MULTI NARROW: 2X DRAMATIC BATTLE's health bars, twox.c; MULTI NARROW by default from 0.311.0)
  *   EX. DISPLAY   LANGUAGE, ORIGINAL TILES, PAD ICONS (MODE MENU ICONS before 0.335.0), WIDESCREEN ENDINGS (SCALED ENDINGS before 0.242.0), HEALTH GRADIENT, then the
- *                 rows OFF by default (Dan, 0.311.0): I-ISM PRESENTATION (ISM PRESENTATION before 0.311.0), STAGE EXTENSIONS, FPS COUNTER (a
+ *                 rows OFF by default (Dan, 0.311.0): ISM PRESENTATION (I-ISM PRESENTATION 0.311.0 - 0.336; from 0.337 also the S-ISMs'), STAGE EXTENSIONS, FPS COUNTER (a
  *                 setting, not an extension: rt_health_gradient, object/hud.c's hud_health_solid)
  *                 LANGUAGE (0.242.0): ENGLISH and each assets/translations/ file, translations.c; greyed without one)
  *   EX. ANTHOLOGY (the last page from 0.311.0: experimental, and needs the Street Fighter Alpha Anthology disc)
  *                 ANTHOLOGY (the Hyper Street Fighter Alpha imports, anthology.c, as a whole: the launcher's
  *                 checkbox before 0.167.0; at once, as EX. DISPLAY's), greyed and shown NOT FOUND while the
  *                 launcher hasn't imported the disc (a read-only ANTHOLOGY DATA row said so until 0.311.0); T.HAWK
- *                 WALKBACK, ALPHA SELECT, S-ISM SELECT, ALPHA PRESENTATION and S-ISM PRESENTATION (the S-ISMs'
- *                 wipes and S-ISM D's pink). All OFF by default (experimental; ALPHA PRESENTATION ON before
+ *                 WALKBACK, ALPHA SELECT, S-ISM SELECT, and ALPHA PRESENTATION (S-ISM PRESENTATION
+ *                 until 0.336: now EX. DISPLAY's ISM PRESENTATION with S-ISM SELECT). All OFF by default (experimental; ALPHA PRESENTATION ON before
  *                 0.311.0). Each is greyed and shown OFF while it can't apply (not imported, ANTHOLOGY OFF;
  *                 S-ISM SELECT also without GAME OPTION > MODE SELECT), its saved value kept for when it can.
  * The extensions on these two were the launcher's checkboxes before 0.165.0: they are kept in a3mx.cfg
@@ -312,7 +312,7 @@ static int language_index;          /* LANGUAGE: an index into translations_lang
 static int language_available(void) { return FEATURE(TRANSLATIONS) && translations_languages()[1] != NULL; }
 extern int rt_hawk_walkback;        /* anthology.c */
 int anthology_files_present(void);
-extern int rt_alpha_select, rt_sism_select, rt_sism_presentation, rt_alpha_presentation;     /* anthology_select.c */
+extern int rt_alpha_select, rt_sism_select, rt_alpha_presentation;     /* anthology_select.c */
 /* The rows go by whether the files are there, never loading them: the page drawn with ANTHOLOGY off leaves
    the game's memory as it was (they are loaded when the extension is used, anthology.c) */
 static int hawk_walkback_available(void) { return FEATURE(ANTHOLOGY) && anthology_files_present(); }
@@ -424,7 +424,6 @@ static const Row page_anthology[] = {
     { "ALPHA SELECT", &rt_alpha_select, v_off_on, { "PICK ALPHA - ALPHA3 VERSIONS.", "NEEDS THE ANTHOLOGY DISC." }, 0, hawk_walkback_available },
     { "S-ISM SELECT", &rt_sism_select, v_off_on, { "S-ISM MODES IN MODE SELECT.", "NEEDS THE DISC, MODE SELECT ON." }, 0, sism_select_available },
     { "ALPHA PRESENTATION", &rt_alpha_presentation, v_off_on, { "ALPHA VERSIONS' SUPER FINISH IN", "HYPER'S COLOURS. NEEDS THE DISC." }, 0, hawk_walkback_available },
-    { "S-ISM PRESENTATION", &rt_sism_presentation, v_off_on, { "S-ISM WIPES, FINISH COLOURS AND", "S-ISM D PINK. NEEDS THE DISC." }, 0, hawk_walkback_available },
     R_DEFAULT_ROW("ALL OFF."), R_EXIT_ROW,
 };
 static const Row page_display[] = {
@@ -435,7 +434,7 @@ static const Row page_display[] = {
     FEAT_ROW("WIDESCREEN ENDINGS", FEAT_SCALED_ENDINGS, "ENDINGS FILL THE WIDE SCREEN.", "WITH WIDE NATIVE."),
     { "HEALTH GRADIENT", &rt_health_gradient, v_off_on, { "ON - THE PSP SHADED HEALTH BARS.", "OFF - SOLID YELLOW, AS ARCADE." }, 0 },
     /* the rows OFF by default last (Dan, 8 Dec) */
-    FEAT_ROW("I-ISM PRESENTATION", FEAT_I_ISM_DISPLAY, "I-ISM WIPE INTO THE FIGHT AND", "I-ISM RANKING IN THE ATTRACT."),
+    FEAT_ROW("ISM PRESENTATION", FEAT_I_ISM_DISPLAY, "I-ISM AND S-ISM WIPES, I-ISM", "RANKING. S-ISM NEEDS ITS SELECT."),
     FEAT_ROW("STAGE EXTENSIONS", FEAT_STAGE_EXT, "NEW ART FOR THE STAGE EDGES IN", "WIDE NATIVE. EXPERIMENTAL."),
     { "FPS COUNTER", &rt_fps_counter, v_off_on, { "FRAMES SHOWN EACH SECOND,", "ABOVE THE CLOCK." }, 0 },
     R_DEFAULT_ROW("ICONS, ENDINGS, GRADIENT, TILES."), R_EXIT_ROW,
@@ -474,7 +473,7 @@ static void page_defaults(int pg) {
     else if (pg >= PG_FIGHTERS1 && pg <= PG_FIGHTERS4) cheats_unlocks_default_fighters(pg - PG_FIGHTERS1, pg - PG_FIGHTERS1);
     else if (pg == PG_WORLD_TOUR) { cheats_unlocks_default_wt(); rt_wt_final_bison = 1; }
     else if (pg == PG_EDIT_MODE) { cheats_unlocks_default_edit(); rt_edit_final_bison = 1; }
-    else if (pg == PG_ANTHOLOGY) { page_features_default(pg); rt_hawk_walkback = rt_alpha_select = rt_sism_select = rt_sism_presentation = rt_alpha_presentation = 0; }
+    else if (pg == PG_ANTHOLOGY) { page_features_default(pg); rt_hawk_walkback = rt_alpha_select = rt_sism_select = rt_alpha_presentation = 0; }
     else if (pg == PG_MODES) { page_features_default(pg); rt_health_bars = 2; }
     else if (pg == PG_DISPLAY) { page_features_default(pg); rt_health_gradient = 1; rt_original_tiles = 1; rt_fps_counter = 0; }
     else { page_features_default(pg); rt_join_in[0] = rt_join_in[1] = rt_join_in[2] = rt_join_in[3] = 0; rt_virtual_psps = 1; }

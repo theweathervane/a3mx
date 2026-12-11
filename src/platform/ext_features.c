@@ -117,7 +117,7 @@ static const struct { const char *prefix; int feature; } BY_PREFIX[] = {
     { "widescreen_", FEAT_WIDESCREEN },
     { "stagestrips_", FEAT_STAGE_EXT },
     { "textpass_", FEAT_ANY },              /* the text passes: selectscreen.c draws for three features after them, asking each */
-    { "ism_presentation_", FEAT_ANY },       /* i_ism_display.c: the wipe into the fight, I-ISM (I_ISM_DISPLAY) and S-ISM (ANTHOLOGY) parts each checking its own */
+    { "ism_presentation_", FEAT_ANY },       /* i_ism_display.c: the wipe into the fight, I-ISM (I_ISM_DISPLAY) and S-ISM (I_ISM_DISPLAY with S-ISM SELECT and ANTHOLOGY) parts */
     { "round_rules_", FEAT_ANY },            /* 0x08831558: World Tour's Final Bison (CHEATS_UNLOCKS, wt_boss.c) and the S-ISMs' rules (ANTHOLOGY), each checking its own */
     { "i_ism_display_", FEAT_I_ISM_DISPLAY },
     { "i_ism_select_", FEAT_I_ISM_SELECT },

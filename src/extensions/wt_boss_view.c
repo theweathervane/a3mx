@@ -435,9 +435,10 @@ int ism_presentation_wt_edit_colours(Cpu *c, uint32_t a0, int after) {
    such a fighter as a boss: no ISM label under his name on the VS screen (0x08898F5C marks him out), and
    in the fight the boss's gauge frame (0x0888DB10: 0x1D8 / 0x1DF) without the "I-ISM Lv" over it that
    every World Tour character has (Dan, 2026-12-08). Around those two the fighter's +371 is the ISM's
-   (+386), as for any World Tour character, and put back after: the gauge always, the VS label with ISM
-   PRESENTATION (without it he keeps the game's blank). The wipe into the fight is X-ISM's
-   (i_ism_display.c, by wt_boss_fighter). ---- */
+   (+386), as for any World Tour character, and put back after: the gauge always, the VS label always
+   too (I-ISM, as any made character: Dan, 2026-12-11; with ISM PRESENTATION only before). The wipe into the
+   fight is X-ISM's in World Tour, an ENTRY's I elsewhere with ISM PRESENTATION (i_ism_display.c, by
+   wt_boss_fighter). ---- */
 #define F_RULES       371                   /* s8: 2 the boss's rules */
 #define F_ISM         386
 #define BOSS_RULES    2
@@ -473,7 +474,8 @@ int ism_presentation_vs_banner(Cpu *c, uint32_t o, int after) {
     static int held;
     if (!after) {
         held = 0;
-        if (RB(o + 5) == 0 && FEATURE(I_ISM_DISPLAY)) { held_n = 0; rules_as_ism(RW(o + 92)); held = held_n; }
+        if (RB(o + 5) == 0) { held_n = 0;   /* (I-ISM under a made Final Bison whatever ISM PRESENTATION is: Dan, 2026-12-11) */
+                              rules_as_ism(RW(o + 92)); held = held_n; }
         return FEATURE(ANTHOLOGY) ? anthology_vs_banner(c, o, 0) : 0;
     }
     if (FEATURE(ANTHOLOGY)) anthology_vs_banner(c, o, 1);

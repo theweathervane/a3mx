@@ -241,7 +241,7 @@ static uint8_t auto_blocks[4];
    - ALPHA, ALPHA2, ALPHA2G with ALPHA PRESENTATION on: a super in Hyper's yellow, white and orange; an
      ALPHA2 / ALPHA2G custom combo in Hyper's blue. Off: a super in A-ISM's green, a custom combo in
      V-ISM's purple.
-   - S-ISM PRESENTATION on: S-ISM A in X-ISM's red, B in Hyper's blue, C in A-ISM's green (D has no supers;
+   - ISM PRESENTATION on (with S-ISM SELECT): S-ISM A in X-ISM's red, B in Hyper's blue, C in A-ISM's green (D has no supers;
      its cherry blossom cycle is made for later). Off: A-ISM's green.
    - I-ISM (an entry) with ISM PRESENTATION on: a gold and yellow to white sandstorm. Off: A-ISM's green.
    Our own cycles are super_finish.bin's (tools/anthology_hud.py: yellow, blue, sandstorm, blossom, 28 rows
@@ -249,7 +249,7 @@ static uint8_t auto_blocks[4];
    way (+135). A game cycle is started at its row instead (the object's +132), and the game runs it. */
 void f_0880AEA8(Cpu *c);   /* (0, colours, 0, line, lines) */
 extern char rt_assets_root[1024];
-extern int rt_sism_presentation, rt_alpha_presentation;   /* anthology_select.c: EX. ANTHOLOGY */
+extern int rt_alpha_presentation; int sism_looks(void);   /* anthology_select.c: EX. ANTHOLOGY */
 #define F_LIFE      0x70
 #define FINISH_CYCLE 28
 enum { OWN_YELLOW, OWN_BLUE, OWN_SAND, OWN_BLOSSOM, OWN_COUNT };
@@ -310,10 +310,10 @@ static int finish_choice(uint32_t obj, int *combo) {
         return rt_alpha_presentation ? FIN_OWN(OWN_YELLOW) : ROW_GREEN;
     }
     switch (ch.sism) {
-    case SISM_A: return rt_sism_presentation ? ROW_RED : ROW_GREEN;
-    case SISM_B: return rt_sism_presentation ? FIN_OWN(OWN_BLUE) : ROW_GREEN;
+    case SISM_A: return sism_looks() ? ROW_RED : ROW_GREEN;
+    case SISM_B: return sism_looks() ? FIN_OWN(OWN_BLUE) : ROW_GREEN;
     case SISM_C: return ROW_GREEN;
-    case SISM_D: return rt_sism_presentation ? FIN_OWN(OWN_BLOSSOM) : ROW_GREEN;
+    case SISM_D: return sism_looks() ? FIN_OWN(OWN_BLOSSOM) : ROW_GREEN;
     }
     return FIN_NONE;
 }

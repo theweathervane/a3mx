@@ -7,7 +7,8 @@ into A3MX as an **experimental** extension. What Hyper is and what is on the Ant
 > **Status: experimental, in the game.** What is built is switched in OPTION MODE > EX. SETTING >
 > EX. ANTHOLOGY (the last page): ANTHOLOGY (greyed and shown NOT FOUND until the launcher has imported
 > your Anthology disc: Paths tab, Show optional images), T.HAWK WALKBACK, ALPHA SELECT, S-ISM SELECT,
-> ALPHA PRESENTATION and S-ISM PRESENTATION, all OFF by default and greyed while they can't apply
+> and ALPHA PRESENTATION (the S-ISMs' wipes and colours are EX. DISPLAY's ISM PRESENTATION with S-ISM
+> SELECT, from 0.337.0), all OFF by default and greyed while they can't apply
 > (their saved values kept). It
 > is experimental: the versions are chosen and shown, but they play as Alpha 3 until the rules they
 > need are decompiled, and S-ISM D keeps its supers for now. With ANTHOLOGY off, or no disc

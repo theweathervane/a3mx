@@ -8,7 +8,7 @@ project as an optional extension.
 
 > **Status: experimental, in the game** (EX. SETTING > EX. ANTHOLOGY, once the launcher has imported
 > your disc; every setting OFF by default): T. Hawk's walk back, ALPHA SELECT, S-ISM SELECT with the S-ISM
-> gauge, and S-ISM PRESENTATION (the S-ISMs' wipes). The
+> gauge, and the S-ISMs' wipes (EX. DISPLAY's ISM PRESENTATION with S-ISM SELECT, from 0.337.0). The
 > versions and S-ISMs play by Alpha 3's rules until the rules they need are decompiled. See
 > [ANTHOLOGY_EXTENSION.md](ANTHOLOGY_EXTENSION.md).
 
@@ -38,8 +38,8 @@ python tools/anthology.py music    # the 588 tracks, with loop points -> assets/
   decompile the functions each rule touches first, then add the rule as an extension around them.
 - **No rules ahead of the decomp (the maintainer, 2026-11-27).** Every S-ISM rule goes around the
   game's own decompiled code (`src/extensions/anthology_rules.c`), never a per-frame write. The S-ISMs'
-  wipes into the fight are EX. ANTHOLOGY's S-ISM PRESENTATION (an S-ISM chosen); the I-ISM's stay with
-  I-ISM Presentation, each without the other. EX. ANTHOLOGY's rows only look for the imported files: nothing is loaded or taken
+  wipes into the fight are ISM PRESENTATION's with S-ISM SELECT (an S-ISM chosen on MODE SELECT;
+  World Tour's S-ISM characters always; an ENTRY made as an S-ISM gets the I-ISM's, Dan, 2026-12-11). EX. ANTHOLOGY's rows only look for the imported files: nothing is loaded or taken
   from the game's memory until the extension is used.
 
 ## The S-ISM rules in the fight
@@ -128,8 +128,8 @@ it runs, by the level, so those are kept in the tool, taken from the states.
 - The super (and custom combo) finish's colours, the maintainer's choices (2026-12-01): ALPHA PRESENTATION (ON by
   default): an ALPHA / ALPHA2 / ALPHA2G super in Hyper's yellow (zero9's colour records 0x11B - 0x136), an
   ALPHA2 / ALPHA2G custom combo in Hyper's blue (0x137 - 0x152; Hyper's own use, the maintainer's footage); OFF:
-  A-ISM's green, V-ISM's purple. S-ISM PRESENTATION: A in X-ISM's red, B in Hyper's blue, C in A-ISM's green, D a
-  cherry blossom of ours (no supers); OFF: green. An I-ISM entry with I-ISM PRESENTATION: a sandstorm of ours; OFF:
+  A-ISM's green, V-ISM's purple. ISM PRESENTATION with S-ISM SELECT: A in X-ISM's red, B in Hyper's blue, C in A-ISM's green, D a
+  cherry blossom of ours (no supers); OFF: green. An I-ISM entry with ISM PRESENTATION: a sandstorm of ours; OFF:
   green. The game's own cycles are its stage colour rows (green from 0x54, red 0x38, purple 0xA8), a row every
   2 frames (0x0887EF10), 28 rows; ours keep that timing.
 - Free Battle (and so the PREVIEW fights, which are Free Battle) offers no ALPHA SELECT: its fighters

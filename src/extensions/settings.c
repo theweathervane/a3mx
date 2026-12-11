@@ -41,7 +41,7 @@ int rt_join_in[4] = { 0, 0, 0, 0 }, rt_virtual_psps = 1;   /* EX. SETTING: 1P - 
 extern int rt_wt_final_bison;              /* wt_boss.c: EX. WORLD TOUR > FINAL M.BISON */
 extern int rt_edit_final_bison;            /* wt_boss.c: EX. EDIT MODE > FINAL M.BISON */
 extern int rt_hawk_walkback;              /* anthology.c: EX. SETTING > T.HAWK WALKBACK */
-extern int rt_alpha_select, rt_sism_select, rt_sism_presentation, rt_alpha_presentation;   /* anthology_select.c: ALPHA SELECT, S-ISM SELECT, S-ISM / ALPHA PRESENTATION */
+extern int rt_alpha_select, rt_sism_select, rt_alpha_presentation;   /* anthology_select.c: ALPHA SELECT, S-ISM SELECT, S-ISM / ALPHA PRESENTATION */
 extern int rt_l2[8], rt_r2[8];
 extern uint8_t rt_pad_config[5][20];         /* playercfg.c: P4 - P8 CONFIG */
 extern int rt_cheat_health[4], rt_cheat_guard[4], rt_cheat_super[4], rt_cheat_mash[4], rt_cheat_wt[5], rt_cheat_edit[5];   /* cheats_unlocks.c */
@@ -243,7 +243,7 @@ void settings_load(void) {
             if (!strcmp(key, "save_notice_seen")) { extern int rt_save_notice_seen; rt_save_notice_seen = is_on(val); continue; }   /* saves.c / bootmsg.c */
             if (!strcmp(key, "alpha_select")) { rt_alpha_select = is_on(val); continue; }
             if (!strcmp(key, "sism_select")) { rt_sism_select = is_on(val); continue; }
-            if (!strcmp(key, "sism_presentation")) { rt_sism_presentation = is_on(val); continue; }
+            if (!strcmp(key, "sism_presentation")) continue;   /* (EX. ANTHOLOGY's S-ISM PRESENTATION until 0.337: now ism_presentation's) */
             if (!strcmp(key, "alpha_presentation")) { rt_alpha_presentation = is_on(val); continue; }
             if (!strcmp(key, "health_gradient")) { rt_health_gradient = is_on(val); continue; }
             if (!strcmp(key, "fps_counter")) { rt_fps_counter = is_on(val); continue; }
@@ -378,7 +378,6 @@ static void cfg_body(FILE *f) {
     { char l[48]; snprintf(l, sizeof l, "alpha_select=%s", off_on[!!rt_alpha_select]); fprintf(f, "%-24s # EX. ANTHOLOGY. ON: pick ALPHA, ALPHA2, ALPHA2G, ALPHA2GC or ALPHA3 after the character (once the Anthology disc is imported)\n", l); }
     { char l[48]; snprintf(l, sizeof l, "sism_select=%s", off_on[!!rt_sism_select]); fprintf(f, "%-24s # EX. ANTHOLOGY. ON: MODE SELECT also offers the four S-ISMs (once the Anthology disc is imported)\n", l); }
     { char l[48]; snprintf(l, sizeof l, "alpha_presentation=%s", off_on[!!rt_alpha_presentation]); fprintf(f, "%-24s # EX. ANTHOLOGY. ON: an ALPHA version's super finish in Hyper's yellow (an ALPHA2 / ALPHA2G custom combo's in Hyper's blue); OFF: A-ISM's green (V-ISM's purple)\n", l); }
-    { char l[48]; snprintf(l, sizeof l, "sism_presentation=%s", off_on[!!rt_sism_presentation]); fprintf(f, "%-24s # EX. ANTHOLOGY. ON: the S-ISMs' own wipes into the fight, their super finish colours (A red, B blue, C green) and S-ISM D's pink (once the Anthology disc is imported); OFF: the wipe of the ISM they play as, A-ISM's green finish\n", l); }
     fprintf(f, "\n[cheats and unlocks]      # EX. SETTING's UNLOCKS, FIGHTERS and EXP pages (Extra menus). Unlocks: ON forced, OFF as your save earned them (forced ones are never saved)\n");
     for (int i = 0; i < UNLOCK_COUNT; i++) { char l[48]; snprintf(l, sizeof l, "%s=%s", unlock_keys[i], off_on[!!rt_unlock[i]]); fprintf(f, "%-24s # %s\n", l, unlock_notes[i]); }
     fprintf(f, "%-24s # the fighter slots 1 - 3, every mode but network battles; 4: 2X DRAMATIC BATTLE's fourth fighter\n", "");

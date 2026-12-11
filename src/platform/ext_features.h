@@ -111,11 +111,11 @@ static const Feature FEATURES[FEAT_COUNT] = {
       "Tour), the numbered bubble of the controller that has to choose, left of the highlighted choice\n"
       "(TYPE, MODE, ISM, SPEED and the like), moving on as each is made. Not on the character grid, nor\n"
       "on the Arcade-style select. (Before 0.335.0: MODE MENU icons, the bubbles on the MODE MENU's bar.)", 1, -1, WHERE_EX_DISPLAY, "pad_icons" },
-    { "i_ism_display", "I-ISM Presentation",
-      "The I-ISM's own wipe into the fight for entry characters (a yellow I, a gold logo), and the\n"
-      "I-ISM score ranking in the attract mode. (The S-ISMs' wipes are EX. ANTHOLOGY's S-ISM\n"
-      "PRESENTATION, whatever this is.)\n"
-      "Off: an entry gets its ISM's wipe, as on the PSP, and no I-ISM ranking.", 0, -1, WHERE_EX_DISPLAY, "ism_presentation" },
+    { "i_ism_display", "ISM Presentation",
+      "The I-ISM's own wipe into the fight for entry characters, whatever ISM they play (a yellow I,\n"
+      "a gold logo), and the I-ISM score ranking in the attract mode. With EX. ANTHOLOGY's S-ISM\n"
+      "SELECT, the S-ISMs' own wipes too (an S in their colours), their finish colours and S-ISM D's pink.\n"
+      "Off: each gets the wipe of the ISM it plays, as on the PSP, and no I-ISM ranking.", 0, -1, WHERE_EX_DISPLAY, "ism_presentation" },
     { "scaled_endings", "Widescreen endings (WIDE NATIVE)",
       "The endings fill the 16:9 screen: a scene that has more of its picture shows it, the others are\n"
       "drawn 1.25 times larger, and the profile pictures move out to the screen's edges.\n"

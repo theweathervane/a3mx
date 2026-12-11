@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.337.0
+### For players
+- **One ISM PRESENTATION switch** (EX. DISPLAY; was I-ISM PRESENTATION; Dan, 11 Dec): it now covers the I-ISM's and the S-ISMs' looks. EX. ANTHOLOGY's S-ISM PRESENTATION row is gone: with S-ISM SELECT on, ISM PRESENTATION brings the S-ISMs' wipes, finish colours and S-ISM D's pink. Your old `sism_presentation` setting is no longer read.
+- **Every ENTRY gets the I-ISM wipe** with ISM PRESENTATION on, whatever it plays underneath: an X-ISM or V-ISM entry rolled into its own X or V with the gold logo on top (Dan's screenshot), and S-ISM and Final M.Bison entries got their own wipes. Outside World Tour an ENTRY is I-ISM throughout: the I wipe, the yellow I-ISM gauge and health bars (no S-ISM D pink), I-ISM on the VS screen. With it off, each gets its own ISM's wipe, as on the PSP.
+- **S-ISM looks outside World Tour are for MODE SELECT's S-ISMs only** (ALPHA3 > MODE SELECT > S-ISM A / B / C / D): their S wipe, finish colours, S-ISM writing on the VS screen and S-ISM D's pink.
+- **World Tour:** an S-ISM character always gets its S wipe (with S-ISM SELECT, whatever ISM PRESENTATION is), and keeps the game's yellow I-ISM gauge and health bars, S-ISM D too. Final M.Bison keeps X-ISM's wipe there.
+- **A made Final M.Bison** (an ENTRY, or World Tour's) always shows I-ISM under his name on the VS screen; picked from the character select he shows none, as the game does.
+
+### Technical
+- `anthology_select.c`: `sism_presentation()` (FEAT_I_ISM_DISPLAY && rt_sism_select) replaces `rt_sism_presentation`; `sism_looks()` adds World Tour; `plays_saved_entry()` (the side's record in use, outside World Tour) keeps entries off the S-ISM labels (`label_for`) and the S-ISM HUD (`hud_sism`, which also returns 0 in World Tour).
+- `i_ism_display.c`: `ism_presentation_logo_start` sets an I-ISM entry's +386 to A-ISM (0) for the logo's start, so the I replaces A's shapes for any ISM (put back after), as an S-ISM borrows its ISM's; a Final Bison ENTRY gets it too; `wipe_sism` skips entries outside World Tour.
+- `wt_boss_view.c`: the VS banner's boss rules swap (I-ISM label for a made Final Bison) no longer needs ISM PRESENTATION.
+- `exsetting.c` / `settings.c` / `ext_features.h`: the rows and a3mx.cfg (`ism_presentation` kept; `sism_presentation` ignored on load). `assets/translations/italiano.txt`: PRESENTAZ. ISM and its description.
+- Drawing and presentation only: no parity run (Dan checked the build, 11 Dec).
+
 ## 0.336.2
 ### For players
 - **A Final M.Bison ENTRY stays Final Bison in every mode** (GitHub issue 5): a Final Bison made in WORLD TOUR or EDIT MODE and played from ENTRY in another mode (ARCADE, VERSUS and the rest) fought as an ordinary A-ISM M.Bison, while ENTRY still showed BOSS. He now gets the same boss rules he has in WORLD TOUR (the bosses' rule set and the Final Bison flag), on either side. His gauge keeps the "I-ISM Lv" every ENTRY shows there, as in WORLD TOUR.
