@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.336.2
+### For players
+- **A Final M.Bison ENTRY stays Final Bison in every mode** (GitHub issue 5): a Final Bison made in WORLD TOUR or EDIT MODE and played from ENTRY in another mode (ARCADE, VERSUS and the rest) fought as an ordinary A-ISM M.Bison, while ENTRY still showed BOSS. He now gets the same boss rules he has in WORLD TOUR (the bosses' rule set and the Final Bison flag), on either side. His gauge keeps the "I-ISM Lv" every ENTRY shows there, as in WORLD TOUR.
+
 ## 0.336.1
 ### For players
 - **FREE BATTLE+ 2XVARIABLE BATTLE: no stuck 3P PAUSE** (Dan's video, 11 Dec): with a pad in the 4P seat on the starter's side (e.g. pad 1 as 1P and pad 3 as 4P against pad 2), the game paused as the round began and nothing could carry on. Fighters 0 and 1 also pause from their tagged-out partner's pad, and the 4P seat's pad was read as a fourth game slot the game doesn't have, whose memory looked like a Start press. That pad's Start now reaches the pause through slot 2 on the frame it is pressed, as 2X DRAMATIC's pad 4 does; every pad still pauses with its own Start and its pause says its own number.

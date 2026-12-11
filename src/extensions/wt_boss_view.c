@@ -441,11 +441,13 @@ int ism_presentation_wt_edit_colours(Cpu *c, uint32_t a0, int after) {
 #define F_RULES       371                   /* s8: 2 the boss's rules */
 #define F_ISM         386
 #define BOSS_RULES    2
-/* the fighter is a Final Bison in World Tour (his record +784) */
+/* the fighter is a Final Bison: in World Tour by his record (+784); in the other modes a Final Bison ENTRY
+   (wt_boss.c, GitHub issue 5), so his gauge keeps the "I-ISM Lv" an ENTRY shows there too */
+int wt_boss_fighter_kind(uint32_t fighter);     /* wt_boss.c */
 int wt_boss_fighter(uint32_t f) {
+    if ((int8_t)RB(GAME + G_MODE) != MODE_WORLD_TOUR) return wt_boss_fighter_kind(f) == WT_FINAL_BISON;
     uint32_t rec = RW(f + F_RECORD);
-    return (int8_t)RB(GAME + G_MODE) == MODE_WORLD_TOUR && rec >= 0x08800000u && rec < 0x0A000000u
-        && RB(rec) && wt_boss_record_kind(rec) == WT_FINAL_BISON;
+    return rec >= 0x08800000u && rec < 0x0A000000u && RB(rec) && wt_boss_record_kind(rec) == WT_FINAL_BISON;
 }
 static uint32_t held_at[3]; static uint8_t held_rules[3]; static int held_n;
 static void rules_as_ism(uint32_t f) {

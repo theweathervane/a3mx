@@ -99,10 +99,19 @@ static void bind_loaded(void) {
     if (r >= 0) { playing = store_wt_variants[r]; bound = 1; rt_log("wt_boss: playing World Tour slot %d, kind %d", r + 1, playing); }
 }
 /* 0x08831558's end, for each fighter (anthology_rules.c's wrapper calls it first) */
+int wt_boss_fighter_kind(uint32_t fighter);   /* below: a saved character's kind outside World Tour */
 void wt_boss_round(uint32_t fighter) {
-    if (!in_world_tour() || fighter != player_fighter()) return;
-    bind_loaded();
-    if (playing == WT_FINAL_BISON && (int8_t)RB(fighter + F_CHARACTER) == CH_BISON) {
+    int final_bison;
+    if (in_world_tour()) {
+        if (fighter != player_fighter()) return;
+        bind_loaded();
+        final_bison = playing == WT_FINAL_BISON;
+    } else {
+        /* (GitHub issue 5) a Final Bison ENTRY played in any other mode: the same boss rules, else he
+           fights as the X-ISM M. Bison the skipped MODE SELECT leaves, while ENTRY still shows BOSS */
+        final_bison = wt_boss_fighter_kind(fighter) == WT_FINAL_BISON;
+    }
+    if (final_bison && (int8_t)RB(fighter + F_CHARACTER) == CH_BISON) {
         WB(fighter + F_RULES, 2);
         WB(fighter + F_FINAL, 1);
     }
@@ -163,21 +172,23 @@ void wt_boss_entry_chosen(int side, int entry) {
     if (side < 0 || side > 3) return;
     entry_kind[side] = (int8_t)(entry >= 1 && entry <= 6 && !RB(GAME + 146) ? wt_boss_record_kind(ENTRY_SLOTS + (uint32_t)(entry - 1) * REC_SIZE) : WT_NORMAL);
 }
-int wt_boss_fighter_sism_d(uint32_t fighter) {
+/* a fighter's saved character's kind (WT_*) outside World Tour and EDIT MODE, WT_NORMAL otherwise */
+int wt_boss_fighter_kind(uint32_t fighter) {
     static uint32_t seen_at[4], seen_frame[4]; static int8_t seen[4];
     uint32_t k = (fighter - FIGHTER(0)) / 0x498u;
-    if (fighter < FIGHTER(0) || k > 3 || (fighter - FIGHTER(0)) % 0x498u || in_world_tour() || in_edit_mode()) return 0;
+    if (fighter < FIGHTER(0) || k > 3 || (fighter - FIGHTER(0)) % 0x498u || in_world_tour() || in_edit_mode()) return WT_NORMAL;
     int sd = (int8_t)RB(fighter + 337);                  /* (its side's record, as the round's set-up gives +784: also
                                                             before it, for the wipe into the first fight) */
     uint32_t rec = sd == 0 || sd == 1 ? SIDE_RECORDS + (uint32_t)sd * REC_SIZE : RW(fighter + F_RECORD), now = (uint32_t)rt_vblank_count();
     if (seen_at[k] == rec && seen_frame[k] == now) return seen[k];
     seen_at[k] = rec; seen_frame[k] = now;
     int side = rec >= SIDE_RECORDS && (rec - SIDE_RECORDS) % REC_SIZE == 0 ? (int)((rec - SIDE_RECORDS) / REC_SIZE) : -1;
-    if (!(rec >= 0x08800000u && rec < 0x0A000000u && RB(rec + REC_IN_USE))) seen[k] = 0;
-    else if (side >= 0 && side < 4 && entry_kind[side] >= 0) seen[k] = entry_kind[side] == WT_SISM_D;
-    else seen[k] = wt_boss_record_kind(rec) == WT_SISM_D;
+    if (!(rec >= 0x08800000u && rec < 0x0A000000u && RB(rec + REC_IN_USE))) seen[k] = WT_NORMAL;
+    else if (side >= 0 && side < 4 && entry_kind[side] >= 0) seen[k] = entry_kind[side];
+    else seen[k] = (int8_t)wt_boss_record_kind(rec);
     return seen[k];
 }
+int wt_boss_fighter_sism_d(uint32_t fighter) { return wt_boss_fighter_kind(fighter) == WT_SISM_D; }
 
 /* ---- Final Bison's levels (Dan, 2026-12-08): he earns on A-ISM's EXP (+0x10) as the game has it, but
    each level needs 1.05 x A-ISM's EXP for that level, MASTER at 3,675,000 ---- */
