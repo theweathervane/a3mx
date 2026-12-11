@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.337.2
+### For players
+- **EDIT MODE: no stray letters or button icons after the Lv number** (Dan's screenshot, 11 Dec): after the language was changed (ITALIANO back to ENGLISH, say), the first EDIT MODE of that run could draw a line of leftover text in the level's yellow font after "Lv 1", across the ISM PLUS EDIT panel and past the screen's edge. In that font lowercase letters are the PSP buttons and arrows, hence the "icons". It stayed for the rest of that run and was gone after a restart, which is why it looked random. Reproduced (ITALIANO, then ENGLISH, then EDIT MODE: "Lv 1 POTENZA") and gone with the fix.
+
+### Technical
+- src/extensions/chartags.c saves_tag_edit_level: 0x08842014 (number_to_text) writes no 0 byte after a number other than 0 (record_info_draw's buffer has one after its places). Ours, a 16-byte rt_alloc_ext block, got the byte after the two places from whatever was there before: the translations' text block (translations.c unload frees it on a language change) when the level's block landed in its place. The level's text now ends at its third byte.
+- src/platform/mem.c rt_alloc_ext: each block handed out is cleared to 0, so no extension's buffer starts with a freed block's bytes (only our memory past 0x0A000000; the game's allocator, rt_alloc, is unchanged).
+
 ## 0.337.1
 ### For players
 - **2X DRAMATIC BATTLE's L+R ladder: no boss fought twice over** (Dan, 11 Dec): its last two stages are R.DRAMATIC's own rows, M.Bison with M.Bison and then Shin Akuma with Shin Akuma. 2X's pairs are two characters, so those two now bring their 2XVARIABLE BATTLE partner: **M.Bison and Vega**, then **Shin Akuma and Evil Ryu**. Every other stage of both 2X DRAMATIC ladders is unchanged (none of them repeats a character), and 2XVARIABLE BATTLE's ladders were already free of repeats.

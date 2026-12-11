@@ -356,6 +356,8 @@ int saves_tag_edit_level(Cpu *c, uint32_t a0, int after) {       /* 0x08885328 *
     if (!text && !(text = rt_alloc_ext(16, 16, "character tags level"))) return 0;
     uint32_t keep[32]; memcpy(keep, c->r, sizeof keep);
     c->r[4] = text; c->r[5] = (uint32_t)level; c->r[6] = 2; c->r[31] = 0x0880B0E8; f_08842014(c);
+    WB(text + 2, 0);   /* (0x08842014 ends a number other than 0 with no 0 byte: record_info_draw's buffer has one
+                          after it, ours had what was there before, drawn on after the level: 0.337.2) */
     c->r[4] = text; c->r[5] = LEVEL_FONT; c->r[6] = (uint32_t)PX(EDIT_BOX_X + LEVEL_DX);
     c->r[7] = (uint32_t)(int)(PY(EDIT_BOX_Y + LEVEL_DY) + 0.5f); c->r[8] = LEVEL_COLOUR;
     c->r[31] = 0x0880B0E8; f_0880A6CC(c);
