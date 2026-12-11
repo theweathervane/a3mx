@@ -219,7 +219,20 @@ void cheats_unlocks_unforce(uint8_t *o) {
 }
 
 /* ---------------------------------------------------------------- the fighters */
-static void fighter(uint32_t f, int k) {
+/* a SUPER row's meter, -1 for NORMAL */
+static int super_want(int k) {
+    switch (rt_cheat_super[k]) {
+    case SU_INFINITE: return SUPER_FULL;
+    case SU_LV1: case SU_LV2: case SU_LV3: return SUPER_LEVEL * (rt_cheat_super[k] - SU_LV1 + 1);
+    case SU_NONE: return 0;
+    }
+    return -1;
+}
+static void super_set(uint32_t f, int want) {
+    if (want >= 0 && (int16_t)RH(f + F_SUPER) != want) WH(f + F_SUPER, (uint16_t)want);
+}
+/* a row's HEALTH and GUARD, and its SUPER unless the fighter's meter is its pair's (pair_super) */
+static void fighter(uint32_t f, int k, int own_meter) {
     int16_t full = (int16_t)RH(f + F_FULL), hp = (int16_t)RH(f + F_HEALTH);
     if (hp < 0) return;                                     /* knocked out: left alone */
     switch (rt_cheat_health[k]) {
@@ -233,13 +246,21 @@ static void fighter(uint32_t f, int k) {
     case HP_HALF: if (size > 1 && dmg < size / 2) WB(f + F_GUARD_DAMAGE, (uint8_t)(size / 2)); break;
     case HP_NONE: if (size > 1 && dmg < size - 1) WB(f + F_GUARD_DAMAGE, (uint8_t)(size - 1)); break;
     }
-    int want = -1;
-    switch (rt_cheat_super[k]) {
-    case SU_INFINITE: want = SUPER_FULL; break;
-    case SU_LV1: case SU_LV2: case SU_LV3: want = SUPER_LEVEL * (rt_cheat_super[k] - SU_LV1 + 1); break;
-    case SU_NONE: want = 0; break;
-    }
-    if (want >= 0 && (int16_t)RH(f + F_SUPER) != want) WH(f + F_SUPER, (uint16_t)want);
+    if (own_meter) super_set(f, super_want(k));
+}
+
+/* The 2X modes' pairs have one super meter each (the game's for the players' pair, twox.c share_enemy_meter
+   for the enemy's): two SUPER rows can't both hold it. The pair's meter takes the row of the one on the
+   stage (+1 set; in 2X DRAMATIC both are, so the first slot's), or, set to NORMAL, its partner's: so 1P /
+   2P for the players, 3P / 4P for the enemies, as on screen. */
+#define F_SHOWN       1                     /* u8: 0 while standing by off the stage (VARIABLE's tag) */
+static void pair_super(int a) {
+    uint32_t fa = FIGHTER(a), fb = FIGHTER(a + 1);
+    int first = RB(fa + F_SHOWN) || !RB(fb + F_SHOWN) ? a : a + 1;
+    int want = super_want(first);
+    if (want < 0) want = super_want(first == a ? a + 1 : a);
+    if ((int16_t)RH(fa + F_HEALTH) >= 0) super_set(fa, want);
+    if (RB(fb) == 1 && (int16_t)RH(fb + F_HEALTH) >= 0) super_set(fb, want);
 }
 
 /* ---------------------------------------------------------------- World Tour and EDIT MODE */
@@ -309,6 +330,17 @@ static int row_slot(int k, int mode) {
     }
 }
 
+/* The fighter a 1P - 4P row acts on. In the 2X modes (2X DRAMATIC BATTLE, twox.c; 2XVARIABLE BATTLE,
+   twovar.c) the rows keep to the slots, as Dan has it (10 Dec): 1P fighter 0 (player 1), 2P fighter 1 (the
+   players' second: pad 2 when joined), 3P fighter 2 (the first enemy), 4P fighter 3 (the second); before
+   0.336.0 2X DRAMATIC's went by DRAMATIC's line-up (2P the first enemy, 3P the players' second) and
+   2XVARIABLE's 4P acted on nothing. Elsewhere row_slot, 4P nothing (the PSP's modes have no fourth). */
+int twovar_on(void);                        /* twovar.c: a 2XVARIABLE BATTLE fight */
+static int fighter_of_row(int k, int mode) {
+    if (twox_on() || twovar_on()) return k;
+    return k < 3 ? row_slot(k, mode) : -1;
+}
+
 /* object/hud.c: whether side SIDE's guard gauge is off (GUARD OFF on that fighter slot, where the cheats
    act: not in the network battles) */
 int hud_guard_off(int side) {
@@ -329,7 +361,7 @@ int fight_mash_defense_off(uint32_t f) {
     if (mode == MODE_NETWORK_BATTLE || mode == MODE_NETWORK) return 0;
     for (int k = 0; k < 4; k++) {
         if (!rt_cheat_mash[k]) continue;
-        int slot = k < 3 ? row_slot(k, mode) : twox_on() ? 3 : -1;
+        int slot = fighter_of_row(k, mode);
         if (slot >= 0 && FIGHTER(slot) == f) return 1;
     }
     return 0;
@@ -341,9 +373,10 @@ void cheats_unlocks_frame(int ready) {
     if (mode == MODE_NETWORK_BATTLE || mode == MODE_NETWORK) return;
     if ((int16_t)RH(GAME + 2) == 2 && (int16_t)RH(GAME + 6) == 3)
         for (int k = 0; k < 4; k++) {
-            int slot = k < 3 ? row_slot(k, mode) : twox_on() ? 3 : -1;   /* 4P: 2X's fighter 3 (in only during its fights) */
-            if (slot >= 0 && RB(FIGHTER(slot)) == 1) fighter(FIGHTER(slot), k);
+            int slot = fighter_of_row(k, mode);   /* (4P: the 2X modes' fighter 3, in only during their fights) */
+            if (slot >= 0 && RB(FIGHTER(slot)) == 1) fighter(FIGHTER(slot), k, !(twox_on() || twovar_on()));
         }
+    if ((int16_t)RH(GAME + 2) == 2 && (int16_t)RH(GAME + 6) == 3 && (twox_on() || twovar_on())) { pair_super(0); pair_super(2); }
     for (uint32_t n = 0; n < 2; n++) {
         uint32_t e = ENTRIES + ENTRY_SIZE * n;
         if (mode == MODE_WORLD_TOUR && RB(e) == 1) entry_max(e, rt_cheat_wt, 1, wt_boss_solo(wt_boss_record_kind(e)));

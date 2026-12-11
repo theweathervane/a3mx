@@ -30,6 +30,9 @@
  * The fight is a template for two against two (Dan, 8 Dec): FREE BATTLE+ (freeplus.c) runs it too, on FREE
  * BATTLE's DRAMATIC kind for one match, with its own pads and the fourth fighter its fourth box chose
  * (twox_fourth_is). What belongs to 2X alone, R.DRAMATIC's ladder and DRAMATIC's ending, goes by ladder().
+ * 2XVARIABLE BATTLE (twovar.c, 0.336.0) uses the fourth fighter too, as the enemy's tag partner: there
+ * (tagging()) fighter 3 waits on standby as Variable's partner does, and twovar.c's rules replace the
+ * all-four-at-once ones above for targets, sides and knock-outs (fourth_on covers both modes).
  *
  * Every hook here returns at once unless a 2X fight is on (twox_on), so the game's own modes run their
  * PSP paths untouched. The hooks are SFA_FUNC_WRAPPED on the game's functions (the files are named at each).
@@ -94,10 +97,19 @@ static int joined;                          /* fighter 3 is in this round */
 static int wanted;                          /* this round's line-up is DRAMATIC's: fighter 3 joins at the fight */
 
 static void fighter_3_out(void);
+void twovar_fourth_in(void);                /* twovar.c: fighter 3 in as fighter 2's partner, standing by */
+void twovar_frame(int after);
+void twovar_targets(Cpu *c);
+uint32_t twovar_sides(uint32_t sides);
+uint32_t twovar_both_down(uint32_t f, uint32_t won);
+void twovar_pair_frame(void);
+void twovar_round_start(void);
 
 static int clear_noted;
 static int own_ism, own_colour;
 void twox_begin(void) { fighter_3_out(); clear_noted = 0; own_ism = -100; own_colour = -1; on = 1; joined = 0; wanted = 0; rt_log("2x: 2X DRAMATIC BATTLE starts (DRAMATIC BATTLE with a fourth fighter)"); }
+/* (twovar.c: 2XVARIABLE BATTLE starts: no fourth fighter yet, 2X off) */
+void twox_fourth_reset(void) { fighter_3_out(); clear_noted = 0; own_ism = -100; own_colour = -1; on = 0; joined = 0; wanted = 0; }
 /* the MODE MENU again (exmodemenu.c), also after F2 in the middle of a fight: fighter 3 must not stay in
    with fighter 2's pointers into a character heap the next mode loads again (Dan, 4 Dec: the next 2X
    crashed, Ken and Ryu against Ryu) */
@@ -108,9 +120,18 @@ void twox_end(void)   { fighter_3_out(); if (on) rt_log("2x: back on the MODE ME
    match differ). twox_on: the fight's rules are on, for either; ladder: 2X's own ladder and ending. */
 int freeplus_on(void), freeplus_two_on_two(void);
 static int ladder(void) { return on && FEATURE(EXTRA_MODES) && (int8_t)RB(GAME + G_MODE) == MODE_DRAMATIC; }
-int twox_on(void)     { return ladder() || freeplus_two_on_two(); }
-static int in_fight(void) { return twox_on() && joined; }
-int twox_in_fight(void) { return in_fight(); }
+int freeplus_tags(void);
+/* (FREE BATTLE+'s 2XVARIABLE BATTLE kind is tagging's, below, not this) */
+int twox_on(void)     { return ladder() || (freeplus_two_on_two() && !freeplus_tags()); }
+/* 2XVARIABLE BATTLE (twovar.c) has a fourth fighter too, fighter 2's tag partner standing by: the
+   fourth fighter's loading, palettes, hits, VS portrait and health bars are shared (fourth_on); who faces
+   whom and when a side is down are its own (tagging) */
+int twovar_on(void), twovar_chosen(void);
+static int tagging(void) { return twovar_on(); }
+static int fourth_on(void) { return twox_on() || tagging(); }
+static int in_fight(void) { return fourth_on() && joined; }
+int twox_in_fight(void) { return twox_on() && joined; }   /* (hooks.c: pads 3 and 4 take 2X's enemy pair over) */
+int twox_fourth_joined(void) { return in_fight(); }
 /* EX. MODES > HEALTH BARS (Dan, 6 Dec, named 7 Dec; settings.c, NORMAL by default; SEPARATED BARS OFF / ON
    before): MULTI, each pair's partner has its bar and portrait under the first's (twox_hud_partners,
    twox_hud_portrait); MULTI NARROW, the same with every bar thinner (twox_bars_cut); NORMAL, one bar a side that
@@ -342,7 +363,16 @@ void twox_next_stage(Cpu *c, uint32_t g, uint32_t b) {
 #define LOAD_REQUESTS      0x08E76088u            /* 16 x 216 bytes (loader/loader.h LoadRequest) */
 #define LOAD_REQUEST_NEXT  0x08E76084u            /* u8 */
 #define FOURTH_HEAP        3                      /* the request's fighter heap: async.c's TWOX_FOURTH_HEAP */
-#define FOURTH_HEAP_SIZE   0x170C00u              /* as the game's own (FIGHTER_HEAP_SIZE) */
+/* What 2X keeps of a fighter archive (the three fighter kinds and the 0x11 lists, each on 64 bytes) is
+   0x68480 (Dan) to 0x17A340 (INGRID, pl29_u.pac): INGRID's is past the game's own fighter heap size
+   (FIGHTER_HEAP_SIZE, 0x170C00; the game keeps the lists elsewhere, so its own heaps fit her with 244 bytes
+   spare). The fourth heap is 4 MB in the extensions' memory (rt_alloc_ext, past the PSP's 32 MB), room for
+   modded characters with bigger data too. Until 0.336.0 it was the game's size,
+   and INGRID as the fourth fighter (2XVARIABLE's Cammy and Ingrid) ran 0x9740 bytes over into the
+   dropped entries' room, which the rest of her archive then wrote over: the fight froze before round 1
+   (Dan, 10 Dec). An entry that would still not fit is dropped and the character left unloaded, so fighter
+   3 stays a copy of fighter 2 rather than run on broken data. */
+#define FOURTH_HEAP_SIZE   0x400000u
 #define DROPPED_SIZE       0x100000u              /* room for the largest entry it drops */
 #define FOURTH_PALETTE     0x78                   /* 8 palette lines of its own (the game's three: 0, 0x40, 0x48). Not 0x50
    (0.296.0 - 0.335.0): 0x50 - 0x5F are the WALLPAPER's 256 colours (select_portrait_colours, gfx/textures.c),
@@ -353,6 +383,7 @@ void twox_next_stage(Cpu *c, uint32_t g, uint32_t b) {
 void f_088075F8(Cpu *c);                    /* game_queue_load (name, kind, dest), loader/file.c */
 
 static uint32_t fourth_heap, fourth_dropped, fourth_used;
+static int fourth_full;                     /* an entry did not fit: the character is not usable */
 static int fourth_char = -1;                /* the character in the fourth heap, or being loaded */
 static uint32_t fourth_lists[3];            /* its pictures, sprite tiles, palettes */
 static uint32_t fourth_data;                /* its lists (data entry 0x11) */
@@ -400,9 +431,13 @@ uint32_t twox_fourth_entry(uint32_t type, uint32_t size) {
         return fourth_dropped;
     }
     uint32_t at = fourth_heap + fourth_used;
+    if (size > FOURTH_HEAP_SIZE - fourth_used) {
+        rt_warn("2x: character %d's entry %08X (%u bytes) does not fit the fourth fighter's heap: not loaded", fourth_char, type, size);
+        fourth_full = 1;
+        return size <= DROPPED_SIZE ? fourth_dropped : fourth_heap;    /* its own room, unused now (every entry fits one) */
+    }
     if (lists) fourth_data = at; else fourth_lists[k] = at;
     fourth_used = (fourth_used + size + 63) & ~63u;
-    if (fourth_used > FOURTH_HEAP_SIZE) rt_warn("2x: fourth fighter's heap overflows (%u bytes)", fourth_used);
     return at;
 }
 
@@ -430,7 +465,7 @@ uint32_t twox_effect_bank(int bank, uint32_t *samples) {
 }
 
 static int fourth_ready(void) {
-    return fourth_char >= 0 && fourth_char == pair_second && fourth_lists[0] && fourth_lists[1] && fourth_lists[2] && fourth_data;
+    return fourth_char >= 0 && fourth_char == pair_second && !fourth_full && fourth_lists[0] && fourth_lists[1] && fourth_lists[2] && fourth_data;
 }
 
 static void fourth_load(Cpu *c, int ch) {
@@ -443,7 +478,7 @@ static void fourth_load(Cpu *c, int ch) {
         if (!fourth_heap || !fourth_dropped || !fourth_effects || !fourth_effects_data || !fourth_cues) { rt_warn("2x: no room for the fourth fighter's heap"); fourth_heap = 0; return; }
     }
     if (ch == fourth_char) return;                          /* already there (or on its way) */
-    fourth_char = ch; fourth_used = 0; fourth_data = 0; fourth_voices = 0;
+    fourth_char = ch; fourth_used = 0; fourth_data = 0; fourth_voices = 0; fourth_full = 0;
     memset(fourth_lists, 0, sizeof fourth_lists);
     uint32_t rec = LOAD_REQUESTS + RB(LOAD_REQUEST_NEXT) * 216u;
     WB(rec + 200, 3); WB(rec + 201, FOURTH_HEAP);           /* fighter list 3, the fourth heap */
@@ -460,7 +495,8 @@ static void fourth_load(Cpu *c, int ch) {
    three characters; 2X's fourth is asked for with them, so the VS screen's wait for the loader covers it */
 int twox_select_slots(Cpu *c, uint32_t a0, int after) {
     (void)a0;
-    if (!after || !twox_on() || pair_second < 0) return 0;
+    if (after && tagging()) twovar_pair_frame();
+    if (!after || !fourth_on() || pair_second < 0) return 0;
     if ((int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return 0;
     fourth_load(c, pair_second);
     return 0;
@@ -557,7 +593,7 @@ static uint32_t piece(int slot, uint32_t from, uint32_t m, int s, int dx, int w,
 
 /* MULTI NARROW: rows taken out of each bar (0: none) */
 int twox_bars_cut(void) {
-    return twox_on() && rt_health_bars == 2 && (int16_t)RH(BATTLE + B_LAYOUT) == LAYOUT_PAIR_VS_ONE ? NARROW_CUT : 0;
+    return fourth_on() && rt_health_bars == 2 && (int16_t)RH(BATTLE + B_LAYOUT) == LAYOUT_PAIR_VS_ONE ? NARROW_CUT : 0;
 }
 
 /* side s's main bar frame: its columns lo - hi and the bar's top row (m: its empty part) */
@@ -585,12 +621,14 @@ static void frame_cut(Cpu *c, uint32_t e, int lo, int hi, int top, int down, int
     hud_element_boxed(c, copy, lo_edge, hi_edge, y1 - 1 - cut, y1 - cut);
 }
 
-/* side s has a partner's bar under its main one (the HUD's +12 / +32: the side's fighter) */
-static int partner_of(uint32_t o, int s) {
-    uint32_t main = RW(o + (s ? 32 : 12));
-    return main == FIGHTER(0) ? 1 : main == FIGHTER(2) ? 3 : -1;
+/* side s has a partner's bar under its main one (the HUD's +12 / +32: the side's fighter): in 2X the
+   main ones are fighters 0 and 2; in 2XVARIABLE whichever of each pair is on the stage, as VARIABLE's
+   players' bar follows it (hud/health_bars.c), the one standing by under it */
+static int partner_index(uint32_t main) {
+    return main == FIGHTER(0) ? 1 : main == FIGHTER(2) ? 3 : !tagging() ? -1 : main == FIGHTER(1) ? 0 : main == FIGHTER(3) ? 2 : -1;
 }
-static int partners_shown(void) { return twox_on() && rt_health_bars && (int16_t)RH(BATTLE + B_LAYOUT) == LAYOUT_PAIR_VS_ONE; }
+static int partner_of(uint32_t o, int s) { return partner_index(RW(o + (s ? 32 : 12))); }
+static int partners_shown(void) { return fourth_on() && rt_health_bars && (int16_t)RH(BATTLE + B_LAYOUT) == LAYOUT_PAIR_VS_ONE; }
 
 /* object/hud.c hud_guard, MULTI and MULTI NARROW: the guard graphics, but not inside a partner's bar. Its empty
    part is see-through, as the main bar's is, and the guard graphics lie under it: they showed through the bar
@@ -648,7 +686,7 @@ int twox_hud_picture(Cpu *c, uint32_t o, int cut) {
 }
 
 void twox_hud_partners(Cpu *c, uint32_t o) {
-    if (!twox_on() || !rt_health_bars || (int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return;
+    if (!fourth_on() || !rt_health_bars || (int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return;
     if (!hud_scratch && !(hud_scratch = rt_alloc_ext(6 * 0x40, 64, "2x partners' health bars"))) return;
     int halted = (int8_t)RB(GAME + 89) != 0 || (int8_t)RB(GAME + 145) != 0;
     int bright = !((int8_t)RB(BATTLE + 37) != 0 || halted);
@@ -662,6 +700,8 @@ void twox_hud_partners(Cpu *c, uint32_t o) {
         if (hp < 0) hp = 0;
         if (hp > BAR_FULL) hp = BAR_FULL;
         int *red = &partner_red[s];
+        static int bar_of[2] = { -1, -1 };              /* whose bar it was: in 2XVARIABLE a tag swaps the two */
+        if (bar_of[s] != n) { bar_of[s] = n; *red = hp; }   /* a new fighter's bar: its true value at once, no red drain (Dan, 10 Dec) */
         uint32_t main_fill = o + HUD_SIDE[s].fill;
         int sliding_in = (int16_t)RH(main_fill + E_LENGTH) == 0 && (int16_t)RH(main + F_HEALTH) > 0;
         if (sliding_in) *red = hp = 0;                      /* the main bar is only its empty part yet */
@@ -699,10 +739,9 @@ void twox_hud_partners(Cpu *c, uint32_t o) {
 #define PORTRAIT_DX   12                    /* in from the main portrait, towards the middle */
 #define PORTRAITS     0x08A26D76u           /* the portrait picture by character: added to the side's base */
 void twox_hud_portrait(Cpu *c, uint32_t o, int s) {
-    if (!twox_on() || !rt_health_bars || (int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return;
+    if (!fourth_on() || !rt_health_bars || (int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return;
     if (!hud_scratch && !(hud_scratch = rt_alloc_ext(6 * 0x40, 64, "2x partners' health bars"))) return;
-    uint32_t main = RW(o + (s ? 32 : 12));
-    int n = main == FIGHTER(0) ? 1 : main == FIGHTER(2) ? 3 : -1;
+    int n = partner_of(o, s);
     if (n < 0) return;
     uint32_t p = FIGHTER(n);
     if (n == 3 && !RB(p + F_IN)) return;
@@ -723,7 +762,7 @@ void twox_hud_portrait(Cpu *c, uint32_t o, int s) {
    Ken against Chun-Li). It is only noted that this round wants it; it joins once the fight proper runs. */
 int twox_round_lineup(Cpu *c, uint32_t g, int after) {
     (void)c; (void)g;
-    if (!after || !twox_on()) return 0;
+    if (!after || !fourth_on()) return 0;
     fighter_3_out();                        /* last round's: out, and what it borrowed back */
     wanted = (int16_t)RH(BATTLE + B_LAYOUT) == LAYOUT_PAIR_VS_ONE;
     if (!wanted) rt_warn("2x: line-up %d, not DRAMATIC's: no fourth fighter", (int16_t)RH(BATTLE + B_LAYOUT));
@@ -748,7 +787,9 @@ static void start_place(uint32_t f) {
 /* fighter_start_place (0x08864BC8, fighter/state.c), after: each round's start, fighter 3 too */
 int twox_start_place(Cpu *c, uint32_t f, int after) {
     (void)c;
-    if (after && in_fight() && (int8_t)RB(f + F_ID) == 3) start_place(f);
+    if (!after || !in_fight() || (int8_t)RB(f + F_ID) != 3) return 0;
+    start_place(f);
+    if (tagging()) twovar_round_start();    /* 2XVARIABLE: beside fighter 2, then out as the players' partner goes */
     return 0;
 }
 
@@ -796,7 +837,7 @@ int twox_fade_slots(Cpu *c, uint32_t first, int after) {
 static uint32_t clear_name;
 const char *translations_id(const char *id);
 
-static void clear_note(void) {
+static void clear_note(const char *mode, const char *cleared) {
     if (clear_noted) return;
     clear_noted = 1;
     int side = (int8_t)RB(GAME + G_PLAYER_SIDE) == 2;
@@ -810,24 +851,46 @@ static void clear_note(void) {
     if (!f) { rt_warn("2x: can't write %s", path); return; }
     time_t now = time(NULL);
     char when[32]; strftime(when, sizeof when, "%Y-%m-%d %H:%M", localtime(&now));
-    fprintf(f, "%s\t2X DRAMATIC BATTLE ALL CLEAR\tscore %u\tcharacter %d\tpartner %d\tset %d\n", when,
-            RW(player + F_SCORE), (int8_t)RB(player + F_CHARACTER), (int8_t)RB(partner + F_CHARACTER), RB(GAME + G_SECOND_SET) ? 2 : 1);
+    fprintf(f, "%s\t%s %s\tscore %u\tcharacter %d\tpartner %d\tset %d\n", when,
+            mode, cleared, RW(player + F_SCORE), (int8_t)RB(player + F_CHARACTER), (int8_t)RB(partner + F_CHARACTER), RB(GAME + G_SECOND_SET) ? 2 : 1);
     fclose(f);
-    rt_log("2x: ALL CLEAR, score %u noted in %s", RW(player + F_SCORE), path);
+    rt_log("2x: %s %s, score %u noted in %s", mode, cleared, RW(player + F_SCORE), path);
 }
 
 /* game_text (0x0880A6CC), before (from translations_text): 1 when it has put the 2X name in */
+/* 2XVARIABLE BATTLE (twovar.c) ends as VARIABLE does, its name VARIABLE BATTLE's (VARIABLE_NAME at its call):
+   2X VARIABLE BATTLE instead, styled as 2X DRAMATIC BATTLE's (Dan, 10 Dec; records.two_x_variable_battle),
+   the same way, and its clear noted in the same file under that name; its second line (ALL_CLEAR at its
+   call) COMPLETE (Dan, 10 Dec: "2X VARIABLE BATTLE COMPLETE"; records.complete) */
+#define VARIABLE_NAME     0x08A00144u         /* "VARIABLE BATTLE" */
+#define VARIABLE_NAME_AT  0x088D17BCu
+#define ALL_CLEAR         0x08A00154u         /* "ALL CLEAR" */
+#define VARIABLE_CLEAR_AT 0x088D17D4u
+static uint32_t clear_line;
 int twox_clear_text(Cpu *c, uint32_t s) {
-    if (s != CLEAR_NAME || c->r[31] != CLEAR_NAME_AT || !ladder()) return 0;
-    const char *t = translations_id("records.two_x_dramatic_battle");
-    if (!t) t = "2X DRAMATIC BATTLE";
+    const char *t, *english;
+    if (s == CLEAR_NAME && c->r[31] == CLEAR_NAME_AT && ladder()) { english = "2X DRAMATIC BATTLE"; t = translations_id("records.two_x_dramatic_battle"); }
+    else if (s == VARIABLE_NAME && c->r[31] == VARIABLE_NAME_AT && tagging()) { english = "2X VARIABLE BATTLE"; t = translations_id("records.two_x_variable_battle"); }
+    else if (s == ALL_CLEAR && c->r[31] == VARIABLE_CLEAR_AT && tagging()) {
+        t = translations_id("records.complete");
+        if (!t) t = "COMPLETE";
+        if (!clear_line) clear_line = rt_alloc_ext(64, 4, "2x complete line");
+        if (!clear_line) return 0;
+        size_t n = strnlen(t, 63), en = strlen((const char *)HOST(s));
+        memcpy(HOST(clear_line), t, n); WB(clear_line + (uint32_t)n, 0);
+        c->r[4] = clear_line;
+        c->r[6] = (uint32_t)((int32_t)(int16_t)c->r[6] + CLEAR_LETTER * ((int)en - (int)n) / 2);
+        return 1;
+    }
+    else return 0;
+    if (!t) t = english;
     if (!clear_name) clear_name = rt_alloc_ext(64, 4, "2x all clear name");
     if (!clear_name) return 0;
-    size_t n = strnlen(t, 63), en = strlen((const char *)HOST(CLEAR_NAME));
+    size_t n = strnlen(t, 63), en = strlen((const char *)HOST(s));
     memcpy(HOST(clear_name), t, n); WB(clear_name + (uint32_t)n, 0);
     c->r[4] = clear_name;
     c->r[6] = (uint32_t)((int32_t)(int16_t)c->r[6] + CLEAR_LETTER * ((int)en - (int)n) / 2);
-    clear_note();
+    clear_note(english, tagging() ? "COMPLETE" : "ALL CLEAR");
     return 1;
 }
 
@@ -869,11 +932,14 @@ static void fighter_3_in(void) {
     } else {
         memcpy(HOST(RECORDS + 3 * RECORD_SIZE), HOST(RECORDS + 2 * RECORD_SIZE), RECORD_SIZE);
     }
-    start_place(f3);
     WB(f3 + F_SIDE, 1); WB(f3 + F_SIDE_B, 1); WB(f3 + F_TARGETS, 0x03);   /* its own place: not fighter 2's 0 */ WB(FIGHTER(2) + F_TARGETS, 0x03);
     WB(FIGHTER(0) + F_TARGETS, 0x0C); WB(FIGHTER(1) + F_TARGETS, 0x0C);
-    WW(FIGHTER(0) + F_OPPONENT, f2); WW(FIGHTER(1) + F_OPPONENT, f3);
-    WW(f2 + F_OPPONENT, FIGHTER(0)); WW(f3 + F_OPPONENT, FIGHTER(1));
+    start_place(f3);
+    if (tagging()) twovar_fourth_in();      /* 2XVARIABLE: fighter 2's partner, out as the players' partner goes; the players face fighter 2 */
+    else {
+        WW(FIGHTER(0) + F_OPPONENT, f2); WW(FIGHTER(1) + F_OPPONENT, f3);
+        WW(f2 + F_OPPONENT, FIGHTER(0)); WW(f3 + F_OPPONENT, FIGHTER(1));
+    }
     joined = 1;
     fourth_colours = -1;                    /* its palette line loaded afresh this round (twox_palette_slot) */
     if (own) rt_log("2x: fighter 4 in at the fight's start, its own character %d", pair_second);
@@ -883,7 +949,7 @@ static void fighter_3_in(void) {
 /* game_fight_screen_1 (0x08823A34, task/fight.c), before: the select, VS and continue screens: fighter 3 out */
 int twox_fight_screen_1(Cpu *c, uint32_t g, int after) {
     (void)c; (void)g;
-    if (!after && (on || freeplus_on())) { fighter_3_out(); wanted = 0; }
+    if (!after && (on || freeplus_on() || twovar_chosen())) { fighter_3_out(); wanted = 0; }
     return 0;
 }
 
@@ -929,7 +995,9 @@ static void share_enemy_meter(void) {
 
 int twox_fighters_frame(Cpu *c, uint32_t a0, int after) {
     (void)c; (void)a0;
-    if (after || !twox_on()) return 0;
+    if (!fourth_on()) return 0;
+    if (tagging()) twovar_frame(after);
+    if (after) return 0;
     if (wanted && !joined && fight_proper() && RB(FIGHTER(2) + F_IN) && RW(FIGHTER(2) + F_TABLES_SET)) fighter_3_in();
     if (!in_fight() || !RB(FIGHTER(3) + F_IN)) { enemy_meter = -1; return 0; }
     share_enemy_meter();
@@ -942,7 +1010,7 @@ int twox_fighters_frame(Cpu *c, uint32_t a0, int after) {
 int twox_targets(Cpu *c, uint32_t a0, int after) {
     (void)a0;
     if (after || !in_fight() || !RB(FIGHTER(3) + F_IN)) return 0;
-    retarget(c);
+    if (tagging()) twovar_targets(c); else retarget(c);
     return 1;
 }
 
@@ -952,6 +1020,7 @@ int twox_targets(Cpu *c, uint32_t a0, int after) {
 int twox_hit_sides(Cpu *c, uint32_t g, int after) {
     (void)g;
     if (!after || !in_fight()) return 0;
+    if (tagging()) { if (RB(FIGHTER(3) + F_IN)) c->r[2] = twovar_sides(c->r[2]); return 0; }
     uint32_t now = 0;
     if (down(2) && down(3)) now |= 1;
     if (down(0) && down(1)) now |= 2;
@@ -965,6 +1034,11 @@ int twox_first_ko(Cpu *c, uint32_t f, int after) {
     if (after || !in_fight()) return 0;
     int n = (int)RB(f + F_ID);
     if (n < 0 || n > 3 || down(n ^ 1)) return 0;
+    if (tagging()) {                        /* 2XVARIABLE: the players' pair is VARIABLE's own */
+        if (n < 2 || !RB(FIGHTER(3) + F_IN) || (int8_t)RB(GAME + 137)) return 0;   /* (+137: either down ends it) */
+        rt_log("2xvar: fighter %d down, its partner comes in", n + 1);
+        return 1;
+    }
     rt_log("2x: fighter %d down, its partner fights on", n + 1);
     retarget(c);
     return 1;
@@ -975,6 +1049,7 @@ int twox_first_ko(Cpu *c, uint32_t f, int after) {
 int twox_both_down(Cpu *c, uint32_t a0, int after) {
     (void)a0;
     if (!after || !in_fight() || !c->r[2]) return 0;
+    if (tagging()) { if (RB(FIGHTER(3) + F_IN)) c->r[2] = twovar_both_down(a0, c->r[2]); return 0; }
     if (!((knocked_out(0) && knocked_out(1)) || (knocked_out(2) && knocked_out(3)))) c->r[2] = 0;
     return 0;
 }
@@ -1001,6 +1076,9 @@ int twox_round_end_wait(Cpu *c, uint32_t x, int after) {
 #define NO_SHADE      0x80                  /* a shade no fighter has */
 void f_0886EE28(Cpu *c);                    /* palette_by_side (fighter, shade), fighter/palettes.c */
 void f_0886F5D8(Cpu *c);                    /* palettes_effect_and_side (fighter, shade) */
+void f_0886EFEC(Cpu *c);                    /* fighter_mode_palette (fighter, shade): Ingrid's effect lines */
+#define INGRID        0x29
+void f_0880AEA8(Cpu *c);                    /* palette_load (-, colours, -, line, lines), gfx/palettes.c */
 
 static void fourth_palettes(Cpu *c, uint32_t f) {
     uint8_t shade = (uint8_t)RB(f + F_SHADE);
@@ -1008,6 +1086,16 @@ static void fourth_palettes(Cpu *c, uint32_t f) {
     memcpy(keep, c->r, sizeof keep);
     WB(f + F_SHADE, NO_SHADE); c->r[4] = f; c->r[5] = 0; f_0886F5D8(c);
     WB(f + F_SHADE, NO_SHADE); c->r[4] = f; c->r[5] = 0; f_0886EE28(c);
+    /* Ingrid's colours are 256-byte rows of eight lines: her effects (her specials' fire) in lines 4 - 7 of
+       her slot, which the game loads for her by fighter_mode_palette; the two above left them empty or in
+       the effects table's colours, so fighter 3's specials drew in the wrong colours (Dan, 10 Dec: 4 x Ingrid,
+       one Ingrid's specials green) */
+    if (RB(f + F_CHARACTER) == INGRID) {
+        WB(f + F_SHADE, NO_SHADE); c->r[4] = f; c->r[5] = 0; f_0886EFEC(c);
+        /* and line 3 of her row, which the effects table's row had taken */
+        c->r[4] = 0; c->r[5] = RW(0x092D9E00u + 4u * (uint32_t)(int8_t)RB(f + F_ID)) + ((uint32_t)RB(f + F_COLOUR) << 8) + 0x60;
+        c->r[6] = 0; c->r[7] = RB(f + F_PALETTE) + 3u; c->r[8] = 1; f_0880AEA8(c);
+    }
     WB(f + F_SHADE, shade);
     memcpy(c->r, keep, sizeof keep);
 }
@@ -1227,7 +1315,7 @@ static void vs_fourth(Cpu *c) {
    takes the highest free slot): on Dan's PC both enemy strips at times went behind the portraits (7 Dec). */
 int twox_draw_layer(Cpu *c, uint32_t layer, int after) {
     (void)c;
-    if (after || layer != 0 || !twox_on() || !vs_made) return 0;
+    if (after || layer != 0 || !fourth_on() || !vs_made) return 0;
     for (int t = VS_STRIP; t <= VS_NAME; t++)                      /* every fighter's strips, then the names */
         for (uint32_t i = 0; i < LIST1_SIZE; i++) {
             uint32_t o = LIST1 + 0xC0u * i;
@@ -1239,6 +1327,7 @@ int twox_draw_layer(Cpu *c, uint32_t layer, int after) {
 
 /* selectscreen.c's text pass, every frame while EXTRA_MODES is on */
 void twox_vs_frame(Cpu *c) {
-    if (!twox_on()) { vs_made = 0; return; }
+    twovar_pair_frame();
+    if (!fourth_on()) { vs_made = 0; return; }
     vs_fourth(c);
 }

@@ -23,6 +23,8 @@
 
 int twox_on(void);   /* extensions/twox.c: a 2X DRAMATIC BATTLE fight */
 int twox_bars_separated(void);   /* extensions/twox.c: EX. MODES > HEALTH BARS, MULTI or MULTI NARROW */
+int twovar_on(void);             /* extensions/twovar.c: a 2XVARIABLE BATTLE fight (an enemy tag pair) */
+gaddr twovar_enemy_lead(void);   /*   and its enemy on the stage (fighter 2 or 3) */
 
 static int32_t set16(gaddr a, int32_t v) { *H(a) = (uint16_t)v; return S16(a); }
 
@@ -113,15 +115,31 @@ SFA_FUNC(0888F0EC, hud_health_bars) {
             *B(o + 2294) = enemy_first ? pp : ep;
         } else if (order == 3) {
             gaddr lead = *W(BATTLE + 136);
+            /* the enemy: fighter 2; in 2XVARIABLE BATTLE (extensions/twovar.c) whichever of its tag pair is on
+               the stage, as the players' bar follows theirs, its red part starting afresh when it changes
+               and its own palette (+13) for the portrait */
+            /* The players' bar: VARIABLE puts its red part at the health every frame (no red damage); in
+               2XVARIABLE the red part shows the damage as the enemy's does, starting afresh only when the bar
+               changes fighter (a tag: the true value at once, Dan 10 Dec) */
+            gaddr enemy = fighter_at(2);
+            uint8_t ep = 0x48;
+            int tags = twovar_on();
+            static gaddr shown_players;
+            if (tags) {
+                static gaddr shown;
+                enemy = twovar_enemy_lead();
+                if (enemy != fighter_at(2)) ep = *B(enemy + 13);
+                if (shown != enemy) { shown = enemy; *H(o + (S8(lead + 337) == 2 ? 22 : 42)) = *H(enemy + 112); }
+            }
             if (S8(lead + 337) == 2) {
-                f1 = fighter_at(2); f2 = partner(fighter_at(2), fighter_at(0));
-                *B(o + 694) = 0x48;
-                *H(o + 42) = *H(f2 + 112);
+                f1 = enemy; f2 = partner(enemy, fighter_at(0));
+                *B(o + 694) = ep;
+                if (!tags || shown_players != f2) { shown_players = f2; *H(o + 42) = *H(f2 + 112); }
                 *B(o + 2294) = (uint8_t)*W(MARKS + (uint32_t)(int32_t)S8(f2 + 337) * 4);
             } else {
-                f2 = fighter_at(2); f1 = partner(fighter_at(2), fighter_at(0));
-                *H(o + 22) = *H(f1 + 112);
-                *B(o + 2294) = 0x48;
+                f2 = enemy; f1 = partner(enemy, fighter_at(0));
+                if (!tags || shown_players != f1) { shown_players = f1; *H(o + 22) = *H(f1 + 112); }
+                *B(o + 2294) = ep;
                 *B(o + 694) = (uint8_t)*W(MARKS + (uint32_t)(int32_t)S8(f1 + 337) * 4);
             }
         } else {

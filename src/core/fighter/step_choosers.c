@@ -925,7 +925,8 @@ static int partner_called(Cpu *c, gaddr fighter) {
 /* (fighter): standing. While a side is held 0x088629CC. Else two checks; then 0x08864284 or BATTLE
    + 14 keeps it ticking; one more check; the computer ticks; a person may call in the partner and has
    six more checks before it ticks. */
-SFA_FUNC(08859E80, next_move_a) {
+/* extensions/twovar.c: in 2XVARIABLE BATTLE the computer's enemy standing free may call its partner in */
+SFA_FUNC_WRAPPED(08859E80, next_move_a, twovar_standing) {
     static const Try first[2] = { { f_088632C4, f_08863504 }, { f_08862B84, f_08862C48 } };
     static const Try third[1] = { { f_088622CC, f_088622E8 } };
     static const Try rest[6] = { { f_08863B40, f_08863D4C }, { f_088639C0, f_088639CC }, { f_088623BC, f_088623E4 },

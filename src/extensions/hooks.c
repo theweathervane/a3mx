@@ -152,7 +152,7 @@ int hooks_slot_plugged(int k) {
  * check reads slot 2; the pause is then 3P's (GAME + 0x59 bit 4), titled 4P PAUSE (translations.c), and slot
  * 2 keeps reading pad 4 until it ends, so pad 4 has the pause menu. Its BUTTON CONFIG is P4 CONFIG: put in player 3's config place for
  * the pause, what was edited going back to P4 CONFIG at the end (pause_cfg below, for every pad since 0.332.0). */
-int twox_on(void), twox_in_fight(void);
+int twox_on(void), twox_in_fight(void), twox_fourth_joined(void);
 static int8_t twox_took[2];                     /* pad 3 has taken fighter 2, pad 4 fighter 3 */
 static uint32_t pad4_held, pad4_new;            /* pad 4's game bits this frame, and those newly pressed */
 static int pad4_pause;                          /* 2 pad 4 pressed Start this frame, 1 its pause is on, 0 none */
@@ -331,7 +331,7 @@ static void apply_local_players(void) {
     int free2 = freeplus_two_on_two();           /* (2X's rules with FREE BATTLE+'s own pads: below) */
     int twox = twox_on() && !free2;
     if (!twox) twox_took[0] = twox_took[1] = 0;
-    if (free2) freeplus_pads_frame(twox_in_fight());
+    if (free2) freeplus_pads_frame(twox_fourth_joined());   /* (either kind: 2X DRAMATIC's or 2XVARIABLE's fourth fighter in) */
     for (int k = 0; k < 3; k++) {
         uint32_t b = rt_pad_buttons[hooks_slot_host(k)];   /* (slot k's own pad: on the 2P side not host pad k) */
         if (k == 2 && twox && ((b & ~prev[k]) & 0x8u) && !twox_took[0] && twox_in_fight() && twox_pad_may(0)) {

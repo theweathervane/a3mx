@@ -3430,7 +3430,8 @@ void f_089CCEC0(Cpu *c);
  * the camera (0x092E88A0, +0x1800000 facing left) less the fall's rise, the fall look of 0x08A18F6C by
  * +338 (0x088616EC), +78 / +1 / +235 set, +6 on, 0x08863114 and +373 clear (s0, s1 and ra kept at
  * +16). */
-SFA_FUNC(088613C8, knockback_fall_start) {
+/* extensions/twovar.c: in 2XVARIABLE BATTLE the enemy pair stays the computer's */
+SFA_FUNC_WRAPPED(088613C8, knockback_fall_start, twovar_coming_in) {
     uint32_t s1;
     uint32_t s0;
     frame_alloc(c, 0x20);
@@ -3969,7 +3970,8 @@ void f_08866824(Cpu *c);
  * facing (+11 & 1), the partner's +373 set, its own cleared and +6 on; else 0x08866824 (1) set goes
  * to 0x08862210, otherwise +1 cleared and 0x088629CC (round stopped) or 0x08863504 (0x088632C4 set)
  * with +772 9. */
-SFA_FUNC(08861300, partner_or_2210) {
+/* extensions/twovar.c: in 2XVARIABLE BATTLE the enemy pair stays the computer's */
+SFA_FUNC_WRAPPED(08861300, partner_or_2210, twovar_takes_over) {
     gaddr s0 = ARG(0);
     ARG(0) = *W(s0 + 1168);
     ARG(1) = 0xFD000000u;

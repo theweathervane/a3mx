@@ -1,7 +1,7 @@
 /* FREE BATTLE+ (EX. MODE MENU's second tile, exmodemenu.c; feature EXTRA_MODES): FREE BATTLE for four pads.
  *
  * The tile starts FREE BATTLE (mode 16) with this file's flag on. While it is on, FREE BATTLE MODE's menu
- * is FREE BATTLE MODE+ (2X DRAMATIC BATTLE at the top, EXIT at the bottom) and its select screen has four
+ * is FREE BATTLE MODE+ (2X DRAMATIC BATTLE and 2XVARIABLE BATTLE at the top, EXIT at the bottom) and its select screen has four
  * boxes: 1P and 2P on the player's side, 3P and 4P on the enemy's, 4P's label in a yellow square. Always
  * two against two (Dan, 8 Dec). A box whose pad is plugged in says JOIN; a pad that presses Start picks
  * its side, then its character. A box nobody joined is the computer's: 1P picks its character, as FREE
@@ -21,7 +21,10 @@
  *     pieces are out of sight (freeplus_objects_3); EXIT stays where the game has it, at the bottom;
  *   - the cursor goes between item 1 and EXIT only (freeplus_menu_cursor);
  *   - choosing item 1 starts FREE BATTLE's DRAMATIC kind (4: the pair's line-up, fighters 0 and 1 against
- *     fighter 2) with two_on_two set, which the select screen and the fight go by (freeplus_menu_leaves).
+ *     fighter 2) with two_on_two set, which the select screen and the fight go by (freeplus_menu_leaves);
+ *   - item 2 (0.336.0, Dan 10 Dec) is 2XVARIABLE BATTLE (mode_menu_tiles.two_x_variable, the texture's
+ *     TILE2_V rows): the same select screen, pads and fourth fighter, the fight FREE BATTLE's VARIABLE kind
+ *     (3: the same line-up, the players a tag pair) with tags set, so twovar.c's rules run it (freeplus_tags).
  *
  * Every hook returns at once unless FREE BATTLE+ is on (freeplus_on). */
 #include "rt.h"
@@ -36,21 +39,24 @@
 #define BATTLE           0x092E1228u
 #define B_LAYOUT         56                 /* s16: the line-up */
 #define B_FREE_KIND      159                /* s8: FREE BATTLE's kind, the menu's item (0 EXIT, 1 ARCADE-MODE ... 5 R.DRAMATIC) */
+#define KIND_VARIABLE    3
 #define KIND_DRAMATIC    4
 #define LAYOUT_PAIR_VS_ONE 3
 #define ITEM_EXIT        0
-#define ITEM_TWO_X       1                  /* our tile: the menu's first item */
+#define ITEM_TWO_X       1                  /* our tiles: the menu's first item, 2X DRAMATIC BATTLE */
+#define ITEM_TWO_X_VAR   2                  /*   and its second, 2XVARIABLE BATTLE (0.336.0) */
 
 static int on;                              /* chosen on the EX. MODE MENU, until the MODE MENU is back */
-static int two_on_two;                      /* 2X DRAMATIC BATTLE chosen on FREE BATTLE MODE+ */
+static int two_on_two;                      /* 2X DRAMATIC BATTLE or 2XVARIABLE BATTLE chosen on FREE BATTLE MODE+: four boxes */
+static int tags;                            /*   2XVARIABLE BATTLE: two tag pairs (twovar.c's rules) */
 static uint64_t menu_frame = ~0ull;         /* the last frame FREE BATTLE MODE+'s cursor ran */
 
 static void page_off(void);
 
 static void nobody_joined(void);
-void freeplus_begin(void) { on = 1; two_on_two = 0; nobody_joined(); rt_log("free+: FREE BATTLE+ starts"); }
+void freeplus_begin(void) { on = 1; two_on_two = tags = 0; nobody_joined(); rt_log("free+: FREE BATTLE+ starts"); }
 static int siding;                          /* the select screen's SIDE SELECT box is up */
-void freeplus_end(void)   { siding = 0; page_off(); if (on) rt_log("free+: back on the MODE MENU"); on = 0; two_on_two = 0; }
+void freeplus_end(void)   { siding = 0; page_off(); if (on) rt_log("free+: back on the MODE MENU"); on = 0; two_on_two = tags = 0; }
 /* quitkey.c, before F2 has the game reset itself: it frees the menus' pages, and ours must be out of the
    list first (page_off's care), or our texture goes to the game's heap and the next screen crashes (Dan, 9 Dec:
    F2 on FREE BATTLE MODE+) */
@@ -58,6 +64,8 @@ void freeplus_quit(void)  { siding = 0; page_off(); menu_frame = ~0ull; }
 int freeplus_on(void)     { return on && FEATURE(EXTRA_MODES) && (int8_t)RB(GAME + G_MODE) == MODE_FREE_BATTLE; }
 /* the fight (and its select screen) is FREE BATTLE+'s two against two */
 int freeplus_two_on_two(void) { return freeplus_on() && two_on_two; }
+/* and its kind: 2XVARIABLE BATTLE's two tag pairs (twovar.c), not 2X DRAMATIC's four at once (twox.c) */
+int freeplus_tags(void) { return freeplus_two_on_two() && tags; }
 static int menu_up(void) { return freeplus_on() && menu_frame != ~0ull && rt_vblank_count() - menu_frame <= 1; }
 
 /* ---------------------------------------------------------------- our tile's picture */
@@ -66,6 +74,7 @@ static int menu_up(void) { return freeplus_on() && menu_frame != ~0ull && rt_vbl
 void tiles_make(uint16_t out[RT_H][RT_W], int w, int h, uint16_t from, uint16_t to, const char *text,
                 uint16_t fill, int style, uint16_t icons[RT_H][RT_W], int icons_h);
 int tiles_font(void);
+void exmodemenu_gradient(const char *mode, uint16_t *from, uint16_t *to);   /* exmodemenu.c: a mode's tile's colours */
 const char *translations_id(const char *id);
 const char *translations_text_of(const char *english);
 int translations_generation(void);
@@ -77,6 +86,7 @@ int translations_generation(void);
 #define TEX_H 256                           /* the tile and the title's + in the top 32 rows, the select screen's words under them, then SIDE SELECT's */
 #define TILE_W 176
 #define TILE_H 32
+#define TILE2_V 160                         /* the second tile, 2XVARIABLE BATTLE's, below SIDE SELECT's */
 static uint32_t tex, page_desc;
 static int plus_made;                       /* the title's + is in the texture too */
 static int built = -1;                      /* the language the tile was made in */
@@ -104,12 +114,21 @@ static int build(void) {
         t[y][x] = corner ? 0 : edge ? white : 0;
     }
     t[1][1] = t[1][TILE_W - 2] = t[TILE_H - 2][1] = t[TILE_H - 2][TILE_W - 2] = white;
+    static uint16_t frame[RT_H][RT_W];
+    memcpy(frame, t, sizeof frame);
     const char *name = translations_id("mode_menu_tiles.two_x_dramatic");
-    tiles_make(t, TILE_W, TILE_H, rgb(0x98, 0x38, 0xD8), rgb(0x18, 0x18, 0x78), name ? name : "2X DRAMATIC BATTLE",
+    uint16_t from, to; exmodemenu_gradient("two_x_dramatic", &from, &to);
+    tiles_make(t, TILE_W, TILE_H, from, to, name ? name : "2X DRAMATIC BATTLE",
                rgb(72, 248, 16), 0 /* TILE_ROW */, NULL, 0);
     memset(HOST(tex), 0, TEX_W * TEX_H * 2);
     plus_made = 0;
     for (int y = 0; y < TILE_H; y++) for (int x = 0; x < TILE_W; x++) WH(tex + (uint32_t)((y * TEX_W + x) * 2), t[y][x]);
+    memcpy(t, frame, sizeof frame);
+    name = translations_id("mode_menu_tiles.two_x_variable");
+    exmodemenu_gradient("two_x_variable", &from, &to);
+    tiles_make(t, TILE_W, TILE_H, from, to, name ? name : "2XVARIABLE BATTLE",
+               rgb(72, 248, 16), 0 /* TILE_ROW */, NULL, 0);
+    for (int y = 0; y < TILE_H; y++) for (int x = 0; x < TILE_W; x++) WH(tex + (uint32_t)(((TILE2_V + y) * TEX_W + x) * 2), t[y][x]);
     make_words();
     built = gen;
     return 1;
@@ -155,10 +174,10 @@ int freeplus_objects_3(Cpu *c, uint32_t a0, int after) {
         uint32_t o = PIECES + 0x94u * i;
         if (!RB(o + 90) || RB(o + 91) != PIECE_ITEM) continue;
         int item = RB(o + 92);
-        if (item > ITEM_TWO_X) { if ((int16_t)RH(o + 10) < AWAY / 2) WH(o + 10, (uint32_t)(uint16_t)((int16_t)RH(o + 10) + AWAY)); }
-        else if (item == ITEM_TWO_X && ours) {
+        if (item > ITEM_TWO_X_VAR) { if ((int16_t)RH(o + 10) < AWAY / 2) WH(o + 10, (uint32_t)(uint16_t)((int16_t)RH(o + 10) + AWAY)); }
+        else if ((item == ITEM_TWO_X || item == ITEM_TWO_X_VAR) && ours) {
             WW(o + 60, TILE_PAGE_IX);
-            WH(o + 64, 0); WH(o + 66, TILE_W); WH(o + 76, 0); WH(o + 78, TILE_H);
+            WH(o + 64, 0); WH(o + 66, TILE_W); { int v = item == ITEM_TWO_X ? 0 : TILE2_V; WH(o + 76, (uint32_t)v); WH(o + 78, (uint32_t)(v + TILE_H)); }   /* (u, v from - to) */
         }
     }
     return 0;
@@ -172,17 +191,16 @@ int freeplus_menu_cursor(Cpu *c, uint32_t a0, int after) {
     (void)c; (void)a0;
     if (!freeplus_on()) return 0;
     if (!after) {
-        if (menu_frame == ~0ull || rt_vblank_count() - menu_frame > 1) two_on_two = 0;   /* the menu has just opened */
+        if (menu_frame == ~0ull || rt_vblank_count() - menu_frame > 1) two_on_two = tags = 0;   /* the menu has just opened */
         menu_frame = rt_vblank_count();
         return 0;
     }
     int at = (int8_t)RB(MENU6_CURSOR);
-    if (at == ITEM_EXIT || at == ITEM_TWO_X) return 0;
-    int to = at == 2 ? ITEM_EXIT : ITEM_TWO_X;
+    if (at == ITEM_EXIT || at == ITEM_TWO_X || at == ITEM_TWO_X_VAR) return 0;
+    int to = at == 3 ? ITEM_EXIT : ITEM_TWO_X_VAR;   /* down from item 2 (to 3): EXIT; up from EXIT (to 5): item 2 */
     WB(MENU6_CURSOR, (uint32_t)to);
     if ((int8_t)RB(BATTLE + B_FREE_KIND) == at) {   /* (a cancel has already put 0 there) */
         WB(BATTLE + B_FREE_KIND, (uint32_t)to);
-        if (at == 2) WB(BATTLE + B_TEAM_FLAG, 0);   /* a pick of item 2 on that frame */
     }
     return 0;
 }
@@ -199,8 +217,16 @@ int freeplus_menu_leaves(Cpu *c, uint32_t a0, int after) {
     if ((int8_t)RB(BATTLE + B_FREE_KIND) == ITEM_TWO_X) {
         WB(BATTLE + B_FREE_KIND, KIND_DRAMATIC);
         WH(BATTLE + B_LAYOUT, LAYOUT_PAIR_VS_ONE);
-        two_on_two = 1;
+        two_on_two = 1; tags = 0;
         rt_log("free+: 2X DRAMATIC BATTLE chosen (FREE BATTLE's DRAMATIC kind, two against two)");
+    } else if ((int8_t)RB(BATTLE + B_FREE_KIND) == ITEM_TWO_X_VAR) {
+        /* FREE BATTLE's VARIABLE kind (3: the same line-up, fighters 0 and 1 a tag pair against fighter 2),
+           its item TEAM BATTLE's on the game's menu: that item's flag off */
+        WB(BATTLE + B_FREE_KIND, KIND_VARIABLE);
+        WB(BATTLE + B_TEAM_FLAG, 0);
+        WH(BATTLE + B_LAYOUT, LAYOUT_PAIR_VS_ONE);
+        two_on_two = 1; tags = 1;
+        rt_log("free+: 2XVARIABLE BATTLE chosen (FREE BATTLE's VARIABLE kind, two tag pairs)");
     }
     return 0;
 }
@@ -546,7 +572,16 @@ static void nobody_joined(void) {
     seats_on = 0;
 }
 static int seated(int h) { for (int k = 0; k < 4; k++) if (seat[k] == h) return 1; return 0; }
-static int seat_next_free(void) { for (int k = 0; k < 4; k++) if (seat[k] < 0) return k; return -1; }
+static int starter_pad(void);
+/* The seats fill in JOIN order. 2XVARIABLE BATTLE and 2X DRAMATIC BATTLE (Dan, 10 Dec): the starter's pair
+   first (1P, its 2P coming along with it), the next pad the other pair (3P, 4P with it), then the pairs'
+   second seats (2XVARIABLE's third pad takes over 3P instead: third_takes_3p) */
+static int seat_next_free(void) {
+    int s = starter_pad(), order[4] = { 0, 1, 2, 3 };
+    if (two_on_two) { order[0] = s; order[1] = s < 2 ? 2 : 0; order[2] = s ^ 1; order[3] = s < 2 ? 3 : 1; }
+    for (int j = 0; j < 4; j++) if (seat[order[j]] < 0) return order[j];
+    return -1;
+}
 /* how many host pads in no seat are plugged in (that many free seats say JOIN, the rest COM) */
 int hooks_host_plugged(int h);
 static int joinable(void) { int n = 0; for (int h = 0; h < HOST_PADS; h++) n += !seated(h) && hooks_host_plugged(h); return n; }
@@ -596,10 +631,50 @@ int freeplus_box_pad(uint32_t f) {
 int freeplus_box_joined(uint32_t f) {
     if (!select_up()) return -2;
     int i = f >= FIGHTER(0) ? (int)((f - FIGHTER(0)) / 0x498u) : 4;
-    return i <= 3 && state[owner[i]] == IN;
+    if (i > 3) return 0;
+    if (state[owner[i]] == IN) return 1;
+    return tags && state[owner[i ^ 1]] == IN;   /* 2XVARIABLE BATTLE: a person alone on a side has both its boxes */
 }
 /* hooks.c: the pad that plays fighter i in the fight, -1 the computer */
-int freeplus_fighter_pad(int i) { return i >= 0 && i < 4 && state[owner[i]] != OUT ? owner[i] : -1; }
+static int own_pad(int i) { return i >= 0 && i < 4 && state[owner[i]] != OUT ? owner[i] : -1; }
+/* In 2XVARIABLE BATTLE a person alone on a side plays whichever of its pair is on the stage, as VARIABLE
+   BATTLE's one player does: the players' side has that from the game (its pair shares the pad); the enemy
+   pair's partner takes its mate's pad here */
+int freeplus_fighter_pad(int i) {
+    int p = own_pad(i);
+    if (p < 0 && tags && i >= 2) p = own_pad(i ^ 1);
+    return p;
+}
+/* 2XVARIABLE BATTLE's SIDE SELECT: a seat nobody has joined goes along with its pair's first seat (2P with
+   1P, 4P with 3P) while that one's person is in and its side has room: the side it is shown on, -1 none */
+static int companion_side(int p) {
+    if (!two_on_two || p >= 4 || state[p] != OUT) return -1;   /* (2X DRAMATIC's SIDE SELECT too, Dan 10 Dec) */
+    int q = p ^ 1;
+    if (state[q] == OUT || side_of[q] < 0) return -1;
+    int there = 0;
+    for (int k = 0; k < 4; k++) there += k != q && state[k] != OUT && side_of[k] == side_of[q];
+    return there ? -1 : side_of[q];
+}
+static int unjoined_side(int p);
+/* 2XVARIABLE BATTLE (Dan, 10 Dec): a pair is all people or all computer, never a person with a computer
+   partner (it couldn't know when to tag). A seat nobody has joined on SIDE SELECT is the person's on the side
+   it is shown on, or in the middle its pair's: the seat of that person, -1 none (then it says COM) */
+static int person_of(int p) {
+    if (!tags || p >= 4 || state[p] != OUT) return -1;
+    int s = unjoined_side(p);
+    if (s < 0) return state[p ^ 1] != OUT ? p ^ 1 : -1;
+    for (int k = 0; k < 4; k++) if (state[k] != OUT && side_of[k] == s) return k;
+    return -1;
+}
+/* 2XVARIABLE BATTLE (Dan, 10 Dec): a seat nobody has joined, once two people are on one side, can only be on
+   the other: it jumps across there. Else its pair's side (companion_side), else -1 the middle */
+static int unjoined_side(int p) {
+    int cs = companion_side(p);
+    if (cs >= 0 || p >= 4 || state[p] != OUT) return cs;   /* (2X DRAMATIC too: the same one assignment left) */
+    int n[2] = { 0, 0 };
+    for (int k = 0; k < 4; k++) if (state[k] != OUT && side_of[k] >= 0) n[side_of[k]]++;
+    return n[0] >= 2 ? 1 : n[1] >= 2 ? 0 : -1;
+}
 
 /* hooks.c, once a frame after the pads are read: each seat's buttons, and a pad in no seat pressing Start;
    in a fight such a pad takes the next free seat's fighter with Start when its PRIORITY is PLAYER */
@@ -847,8 +922,19 @@ static void sides_settled(void) {
         owner[b] = (int8_t)p; taken[b] = 1; state[p] = IN;
         rt_log("free+: seat %dP (pad %d) is on the %s side, box %d", p + 1, seat[p] + 1, side_of[p] ? "right" : "left", b + 1);
     }
+    for (int p = 0; p < 4; p++) {              /* 2XVARIABLE BATTLE: an unjoined seat with its pair's person */
+        int s = companion_side(p);
+        if (s < 0 || state[p] == IN) continue;
+        int b = (s ? 2 - left : left) + n[s];
+        if (n[s] >= 2 || taken[b]) continue;
+        n[s]++; owner[b] = (int8_t)p; taken[b] = -1;
+    }
+    for (int b = 0; b < 4; b++) if (taken[b] < 0) taken[b] = 2;   /* (placed: not to be dealt again) */
     for (int p = 0, b = 0; p < 4; p++) {
         if (state[p] == IN) continue;
+        int placed = 0;
+        for (int k = 0; k < 4; k++) placed |= taken[k] == 2 && owner[k] == p;
+        if (placed) continue;
         while (taken[b]) b++;
         owner[b] = (int8_t)p; taken[b] = 1;
     }
@@ -860,8 +946,19 @@ static void sides_settled(void) {
 #define SS_SETTLE   40                      /* frames */
 #define HOST_CIRCLE 0x2000u
 #define HOST_CROSS  0x4000u
+/* 2XVARIABLE BATTLE (Dan, 10 Dec): the third pad to press Start takes over the second pair's 3P, which
+   snaps back to the middle with GO! for it to choose its side; the pair's person keeps 4P, where it was */
+static void third_takes_3p(void) {
+    int q1 = starter_pad() < 2 ? 2 : 0, q2 = q1 + 1;
+    if (!tags || free_start < 0 || seat[q1] < 0 || seat[q2] >= 0 || state[q1] == OUT) return;
+    seat[q2] = seat[q1]; state[q2] = state[q1]; side_of[q2] = side_of[q1]; locked[q2] = locked[q1];
+    host_now[q2] = host_now[q1]; host_before[q2] = host_before[q1];
+    seat[q1] = -1; state[q1] = OUT; side_of[q1] = -1; locked[q1] = 0;
+    rt_log("free+: pad %d moves to seat %dP, for the pad joining", seat[q2] + 1, q2 + 1);
+}
 static void pads_step(Cpu *c) {
     int in = 0, all = 1;
+    third_takes_3p();
     for (int p = 0; p < ss_pads; p++) {
         uint32_t pressed = host_now[p] & ~host_before[p];
         if (state[p] == OUT) {
@@ -993,7 +1090,7 @@ static int ss_make(void) {
     char name[2][24];
     const char *side = translations_text_of("SIDE");
     snprintf(name[0], sizeof name[0], "%.5s 1P", side); snprintf(name[1], sizeof name[1], "%.5s 2P", side);
-    for (int v = SS_TITLE_V; v < TEX_H; v++) for (int u = 0; u < TEX_W; u++) ss_texel(u, v, 0);
+    for (int v = SS_TITLE_V; v < TILE2_V; v++) for (int u = 0; u < TEX_W; u++) ss_texel(u, v, 0);   /* (not the second tile) */
     ss_title_w = ss_big(translations_text_of("SIDE SELECT"), 0, SS_TITLE_V, 16, -1, 0, 0);
     ss_side_w[0] = ss_big(name[0], 0, SS_SIDES_V, 8, 10, 18, 31);
     ss_side_w[1] = ss_big(name[1], 128, SS_SIDES_V, 8, 31, 8, 10);
@@ -1058,20 +1155,23 @@ static void side_select_draw(Cpu *c) {
     int step = ss_pads > 4 ? 14 * (126 / (ss_pads - 1) / 14 > 0 ? 126 / (ss_pads - 1) / 14 : 1) : 34;
     int top = ss_pads > 4 ? 60 : 54, can = joinable();
     for (int p = 0; p < ss_pads; p++) {
-        float x = side_of[p] < 0 || state[p] == OUT ? SS_MID_X : side_of[p] ? SS_RIGHT_X : SS_LEFT_X, y = (float)(top + step * p);
+        int cs = unjoined_side(p);
+        float x = cs >= 0 ? (cs ? SS_RIGHT_X : SS_LEFT_X) : side_of[p] < 0 || state[p] == OUT ? SS_MID_X : side_of[p] ? SS_RIGHT_X : SS_LEFT_X, y = (float)(top + step * p);
         if (p < 4) {
             ss_box(c, p, (int)x, (int)y);
             /* at its top, the small bubble of the pad in its seat, its word under it (Dan, 10 Dec: the pad
                first, then what it does; they were the other way round), none on a free seat; its 9-across
                disc centred (the tile's left 5 left of the middle) */
             if (seat[p] >= 0) padicons_mark(seat[p], (int)x - 5, (int)y - WORD_UP - BUBBLE_MID);
+            else if (person_of(p) >= 0) padicons_mark(seat[person_of(p)], (int)x - 5, (int)y - WORD_UP - BUBBLE_MID);
         }
         /* its word, as the boxes', in the middle under the pad's bubble: JOIN (Start), GO! in the middle, the
            Cross button on a side, each on and off; OK once it is locked. The ways it can go beside it. */
         if (state[p] == OUT) {               /* a free seat: JOIN on as many as there are pads to join, the rest COM */
             int rank = 0;
             for (int q = 0; q < p; q++) rank += state[q] == OUT;
-            if (rank >= can) put(P_COM, x, y + WORD_DOWN); else if (blink_on()) put(P_JOIN, x, y + WORD_DOWN);
+            if (rank < can) { if (blink_on()) put(P_JOIN, x, y + WORD_DOWN); }
+            else if (person_of(p) < 0) put(P_COM, x, y + WORD_DOWN);   /* (2XVARIABLE: a person's pair's box is theirs) */
         }
         else if (locked[p]) put(P_OK, x, y + WORD_DOWN);
         else {

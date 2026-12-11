@@ -22,7 +22,8 @@
  *   - the bottom bar's two lines are the tile's description (mode_menu.<name>_1 / _2), drawn by
  *     translations_menu.c as the MODE MENU's are, in the box a row taller (exmodemenu_description);
  *   - the cursor moves over our tiles as the MODE MENU's over its own (a tile's place is column * 5 + row,
- *     ExTile.place: FREE BATTLE+ is in the second column, beside 2X DRAMATIC BATTLE; left and right turn
+ *     ExTile.place: FREE BATTLE+ is in the second column, beside 2X DRAMATIC BATTLE, 2XVARIABLE BATTLE under
+ *     2X DRAMATIC BATTLE; left and right turn
  *     the page only past the tiles); Cross / START
  *     on a greyed tile is the game's no (its sound 0x2F), nothing starts; on another, the tile's mode
  *     (ExTile.mode) is put in GAME + 0x72 that same frame, so the MODE MENU's own Cross / START starts it
@@ -93,13 +94,16 @@ typedef struct {
 } ExTile;
 void twox_begin(void); void twox_end(void);  /* twox.c: 2X DRAMATIC BATTLE */
 void freeplus_begin(void); void freeplus_end(void);   /* freeplus.c: FREE BATTLE+ */
+void twovar_begin(void); void twovar_end(void);       /* twovar.c: 2XVARIABLE BATTLE */
 #define MODE_DRAMATIC 8
 #define MODE_FREE_BATTLE 16
+#define MODE_VARIABLE 15
 #define ROWS 5
 #define PLACE(column, row) ((column) * ROWS + (row))
 static const ExTile ex_tiles[] = {
     { "two_x_dramatic", "2X DRAMATIC BATTLE", 0, MODE_DRAMATIC, twox_begin, PLACE(0, 0) },
     { "free_battle_plus", "FREE BATTLE+", 0, MODE_FREE_BATTLE, freeplus_begin, PLACE(1, 0) },
+    { "two_x_variable", "2XVARIABLE BATTLE", 0, MODE_VARIABLE, twovar_begin, PLACE(0, 1) },
 };
 #define N_TILES ((int)(sizeof ex_tiles / sizeof *ex_tiles))
 /* the tile at a place, or -1 */
@@ -120,7 +124,7 @@ static int8_t cursor_left_at = -1;          /* the MODE MENU's cursor when its p
 
 /* ---------------------------------------------------------------- the pictures */
 #define TEX_W 256
-#define TEX_H 128
+#define TEX_H 256                           /* (three tiles and the arrows go past 128 rows) */
 #define EX_V      0                         /* EX. (ex_w x 12) */
 #define MODE_V    16                        /* MODE, then MENU, the right way up (174 x 12) */
 #define MENU_V    32
@@ -182,7 +186,14 @@ static void make_ex(void) {
     ex_w = at0 + X_W + GAP + DOT_W;
 }
 
-/* tile k: the white frame of the game's tiles (rounded corners) round a purple-to-dark-blue gradient, the
+/* Each mode's tile its own gradient, top to bottom (Dan, 10 Dec: no two alike; the same in every language,
+   and FREE BATTLE MODE+'s tiles for 2X DRAMATIC and 2XVARIABLE use their EX. MODE MENU tile's) */
+void exmodemenu_gradient(const char *mode, uint16_t *from, uint16_t *to) {
+    if (!strcmp(mode, "free_battle_plus"))    { *from = rgb(0x38, 0x80, 0xE8); *to = rgb(0x10, 0x18, 0x68); }   /* blue */
+    else if (!strcmp(mode, "two_x_variable")) { *from = rgb(0xD0, 0x38, 0x48); *to = rgb(0x50, 0x08, 0x20); }   /* crimson */
+    else                                      { *from = rgb(0x98, 0x38, 0xD8); *to = rgb(0x18, 0x18, 0x78); }   /* purple: 2X DRAMATIC */
+}
+/* tile k: the white frame of the game's tiles (rounded corners) round its gradient (exmodemenu_gradient), the
    name in the language in the tiles' green (tiles_make), greyed when the mode isn't ready */
 static int make_tile(int k) {
     static uint16_t t[RT_H][RT_W];
@@ -194,7 +205,8 @@ static int make_tile(int k) {
     t[1][1] = t[1][TILE_W - 2] = t[TILE_H - 2][1] = t[TILE_H - 2][TILE_W - 2] = rgb(0xF8, 0xF8, 0xF8);
     char id[64]; snprintf(id, sizeof id, "mode_menu_tiles.%s", ex_tiles[k].name);
     const char *name = translations_id(id);
-    tiles_make(t, TILE_W, TILE_H, rgb(0x98, 0x38, 0xD8), rgb(0x18, 0x18, 0x78), name ? name : ex_tiles[k].english,
+    uint16_t from, to; exmodemenu_gradient(ex_tiles[k].name, &from, &to);
+    tiles_make(t, TILE_W, TILE_H, from, to, name ? name : ex_tiles[k].english,
                rgb(72, 248, 16), 0 /* TILE_ROW */, NULL, 0);
     for (int y = 0; y < TILE_H; y++) for (int x = 0; x < TILE_W; x++) {
         uint16_t p = t[y][x];
@@ -342,7 +354,7 @@ static void move(Cpu *c, int dir) {
 void exmodemenu_menu_running(Cpu *c, uint32_t g) {
     (void)g;
     uint64_t now = rt_vblank_count();
-    if (last_frame == ~0ull || now - last_frame > 2) { page = 0; twox_end(); freeplus_end(); }   /* the menu has just opened: its own page, no mode of ours on */
+    if (last_frame == ~0ull || now - last_frame > 2) { page = 0; twox_end(); freeplus_end(); twovar_end(); }   /* the menu has just opened: its own page, no mode of ours on */
     last_frame = now;
     uint32_t pressed = (pad_word(0, 12) | pad_word(1, 12)) & ~swallow;
     uint32_t held = pad_word(0, 4) | pad_word(1, 4);
@@ -372,7 +384,9 @@ void exmodemenu_menu_running(Cpu *c, uint32_t g) {
 
     if (pressed & B_CANCEL) { pads_clear(B_DIRS | B_CONFIRM); to_page(c, 0, B_CANCEL); return; }
     static const uint32_t dirs[4] = { B_DOWN, B_RIGHT, B_UP, B_LEFT };
-    for (int i = 0; i < 4; i++) if (pressed & dirs[i]) { move(c, (int)dirs[i]); break; }
+    /* a fresh press moves once (the pads' pressed word stays set while a button is held, which moved the
+       cursor every frame: up and down between 2X DRAMATIC BATTLE and 2XVARIABLE BATTLE went back and forth) */
+    for (int i = 0; i < 4; i++) if (fresh & dirs[i]) { move(c, (int)dirs[i]); break; }
     pads_clear(B_DIRS);
     /* the game lights the tile piece of the mode in GAME + 0x72: the mode at our cursor's place */
     WB(GAME + G_MODE, RB(MENU_MODES + (uint32_t)ex_tiles[at].place));
