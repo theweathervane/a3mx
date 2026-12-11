@@ -266,6 +266,7 @@ void padicons_row(int x, int y) { for (int k = 0; k < PADICON_PLAYERS; k++) ask(
 int hooks_box_decider(uint32_t f);
 int anthology_bselect_type_choosing(uint32_t me);
 int anthology_bselect_guard_row(uint32_t me);
+int freeplus_assist_choosing(uint32_t me, int *x, int *y);   /* freeplus.c: its ASSIST being chosen, the value's place */
 void f_088A4EB4(Cpu *c);                    /* battle_select.c: (fighter) its box is on the right */
 static int box_right(Cpu *c, uint32_t me) {
     uint32_t keep[8], ra = c->r[31], v0 = c->r[2]; memcpy(keep, &c->r[4], sizeof keep);
@@ -290,6 +291,7 @@ static void battle_select_marks(Cpu *c) {
         uint32_t mode_at = BOX_PLACES + (uint32_t)((slot * 2 + 18) * 4);
         if (state == 2 && step == 0 && FEATURE(ANTHOLOGY) && anthology_bselect_type_choosing(me)) {   /* TYPE, over MODE */
             x = place(mode_at + 4); y = place(mode_at + 6) - 24;
+        } else if (state == 3 && step == 0 && FEATURE(EXTRA_MODES) && freeplus_assist_choosing(me, &x, &y)) {   /* FREE BATTLE+'s ASSIST, before the ISM */
         } else if (step != 1) continue;
         else if (state == 2) { x = place(mode_at + 4); y = place(mode_at + 6); }   /* MODE */
         else if (state == 3) {                                                    /* ISM (or MANUAL / AUTO) */

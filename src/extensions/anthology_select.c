@@ -519,8 +519,13 @@ int anthology_bselect_style_choose(Cpu *c, uint32_t me, int after) {
     return 1;
 }
 /* 0x088A382C, state 3's entry: an S-ISM's ISM decided */
-int anthology_bselect_ism_enter(Cpu *c, uint32_t me, int after) {
-    (void)c; Boxed *b = box_of(me);
+/* (its wrapper's name is for any feature, each part its own switch: FREE BATTLE+'s 2XVARIABLE BATTLE has
+   ASSIST chosen first, freeplus.c) */
+int freeplus_assist_row(Cpu *c, uint32_t me);
+int ism_presentation_bselect_ism_enter(Cpu *c, uint32_t me, int after) {
+    if (!after && FEATURE(EXTRA_MODES) && freeplus_assist_row(c, me)) return 1;
+    if (!FEATURE(ANTHOLOGY)) return 0;
+    Boxed *b = box_of(me);
     if (after || !b || !bmode_ok() || !b->sism || (RH(me + F_DONE) & 4)) return 0;
     int ism = sism_ism[b->sism - 1];
     WB(me + F_ISM, (uint32_t)ism); WB(me + F_LAST_ISM, (uint32_t)ism);

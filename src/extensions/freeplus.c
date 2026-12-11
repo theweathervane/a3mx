@@ -372,6 +372,7 @@ static const char *const glyphs[] = {       /* 5 x 7, I 3 wide, the arrows 4 (Da
 };
 #define WORDS_V 32
 static void make_words(void) {
+    for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) WH(tex + (uint32_t)(((43 + y) * TEX_W + x) * 2), 0xFFFF);   /* ASSIST's highlight's block (BLOCK_U, BLOCK_V) */
     static const char *const words[P_COUNT] = { "JOIN", "OK", "GO!", "<", ">", "COM", "x", "o" };
     const uint16_t white = 0xFFFF, dark = (uint16_t)(0x8000 | (2 << 10) | (2 << 5) | 3);
     int u = 0;
@@ -406,8 +407,14 @@ static int nquads;
 static void put(int pc, float cx, float cy) { if (nquads < 32) { quads[nquads].piece = pc; quads[nquads].x = cx; quads[nquads].y = cy; nquads++; } }
 static void side_select_draw(Cpu *c);
 static int select_up(void);
+#define ROW_BAR_LAYER 12.0f                 /* under the text (as anthology_select.c's: a textured quad of a white block) */
+#define BLOCK_U      0                      /* a white block in our texture, 4 x 4, under the words */
+#define BLOCK_V      43
+static int assist_bars(Cpu *c, int draw);
+#define ROW_BAR      0xFF00006Bu            /* the game's row highlight (0, 0, 107), as anthology_select.c's TYPE */
 
 /* a plain quad in one colour (ABGR, its alpha see-through), untextured (as saves.c's) */
+static float solid_layer = (float)LAYER;
 static void solid(Cpu *c, float x, float y, float fw, float fh, uint32_t abgr) {
     uint32_t prim = draw_mem + 0x48 + 0x18;
     float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
@@ -416,10 +423,11 @@ static void solid(Cpu *c, float x, float y, float fw, float fh, uint32_t abgr) {
     WH(xy + 0, x0); WH(xy + 2, y0); WH(xy + 4, x1); WH(xy + 6, y0); WH(xy + 8, x1); WH(xy + 0xA, y1); WH(xy + 0xC, x0); WH(xy + 0xE, y1);
     for (uint32_t i = 0; i < 4; i++) { WW(col + 4 * i, abgr); WW(uv + 4 * i, 0); }
     WW(prim, xy); WW(prim + 4, col); WW(prim + 8, uv); WW(prim + 0xC, 4);
-    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x00000060u; c->f[12] = fbits((float)LAYER);
+    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x00000060u; c->f[12] = fbits(solid_layer);
     c->r[31] = 0x0880B0E8; f_089E1618(c);
 }
 
+static float quad_layer = (float)LAYER;
 static void quad(Cpu *c, int u, int v, int w, int h, float x, float y, float fw, float fh, uint32_t top, uint32_t bottom) {
     uint32_t prim = draw_mem + 0x48 + 0x18;
     float sx = ffrom(RW(0x08E759E8)), sy = ffrom(RW(0x08E759EC)), ox = ffrom(RW(0x08E75A04)), oy = ffrom(RW(0x08E75A0C));
@@ -429,7 +437,7 @@ static void quad(Cpu *c, int u, int v, int w, int h, float x, float y, float fw,
     WW(col + 0, top); WW(col + 4, top); WW(col + 8, bottom); WW(col + 0xC, bottom);
     WH(uv + 0, u); WH(uv + 2, v); WH(uv + 4, u + w); WH(uv + 6, v); WH(uv + 8, u + w); WH(uv + 0xA, v + h); WH(uv + 0xC, u); WH(uv + 0xE, v + h);
     WW(prim, xy); WW(prim + 4, col); WW(prim + 8, uv); WW(prim + 0xC, 4);
-    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x80000060u; c->f[12] = fbits((float)LAYER);
+    c->r[4] = prim; c->r[5] = 4; c->r[6] = 0x80000060u; c->f[12] = fbits(quad_layer);
     c->r[31] = 0x0880B0E8; f_089E1618(c);
 }
 
@@ -437,7 +445,8 @@ void freeplus_draw(Cpu *c) {
     int plus = title_end >= 0 && rt_vblank_count() - title_frame <= 1 && menu_up();
     static uint64_t box_frame = ~0ull;      /* (two text passes a frame: the box in the first only) */
     int box = siding && select_up() && box_frame != rt_vblank_count();
-    if (!plus && !nquads && !box) return;
+    int bars = assist_bars(c, 0);
+    if (!plus && !nquads && !box && !bars) return;
     if (!build()) { nquads = 0; return; }
     if (plus && !plus_made) make_plus();
     if (!draw_mem) {
@@ -458,6 +467,8 @@ void freeplus_draw(Cpu *c) {
         quad(c, PLUS_U, 0, PLUS_SIZE, PLUS_SIZE, (float)title_end, (title_y + 2) * 224.0f / 272.0f, PLUS_SIZE, PLUS_SIZE * 224.0f / 272.0f, 0xFFFFFFFFu, 0xFFFFFFFFu);
     uint32_t top = RW(TEXT_COLOURS + 8u * WORD_COLOUR), bottom = RW(TEXT_COLOURS + 8u * WORD_COLOUR + 4);
     if (box) { box_frame = rt_vblank_count(); side_select_draw(c); }
+    if (bars) assist_bars(c, 1);
+
     for (int q = 0; q < nquads; q++) {
         int k = quads[q].piece;
         float w = (float)piece[k].w, h = (float)piece[k].h;
@@ -566,9 +577,16 @@ extern uint32_t rt_pad_buttons[8];
 static int8_t seat[4] = { -1, -1, -1, -1 };
 static int seats_on;                        /* from the first SIDE SELECT until FREE BATTLE+ is left */
 static int free_start = -1;                 /* this frame: a host pad in no seat, plugged in, that pressed Start */
+/* 2XVARIABLE BATTLE's TAG row (Dan, 11 Dec; first called ASSIST, as the names here still are): a person alone on a side says who plays its partner, PLAYER
+   (itself: it plays whichever of the pair is on the stage, as before) or COM (the computer plays the
+   partner, and tags by its own rule, twovar.c). Asked on the select screen once the sides are dealt, under
+   the side's boxes, before that person's cursors start: left and right change it, Cross confirms. Two people
+   on a side are not asked. Kept by seat from one match to the next. */
+static int8_t assist_com[4], asking[4];
 static void nobody_joined(void) {
     memset(state, OUT, sizeof state);
     for (int i = 0; i < 4; i++) { owner[i] = (int8_t)i; seat[i] = -1; }
+    memset(assist_com, 0, sizeof assist_com); memset(asking, 0, sizeof asking);
     seats_on = 0;
 }
 static int seated(int h) { for (int k = 0; k < 4; k++) if (seat[k] == h) return 1; return 0; }
@@ -633,16 +651,17 @@ int freeplus_box_joined(uint32_t f) {
     int i = f >= FIGHTER(0) ? (int)((f - FIGHTER(0)) / 0x498u) : 4;
     if (i > 3) return 0;
     if (state[owner[i]] == IN) return 1;
-    return tags && state[owner[i ^ 1]] == IN;   /* 2XVARIABLE BATTLE: a person alone on a side has both its boxes */
+    return tags && state[owner[i ^ 1]] == IN && !assist_com[owner[i ^ 1]];   /* 2XVARIABLE BATTLE: a person alone on a side has both its boxes */
 }
 /* hooks.c: the pad that plays fighter i in the fight, -1 the computer */
 static int own_pad(int i) { return i >= 0 && i < 4 && state[owner[i]] != OUT ? owner[i] : -1; }
 /* In 2XVARIABLE BATTLE a person alone on a side plays whichever of its pair is on the stage, as VARIABLE
-   BATTLE's one player does: the players' side has that from the game (its pair shares the pad); the enemy
-   pair's partner takes its mate's pad here */
+   BATTLE's one player does: the partner takes its mate's pad, on both sides. (The game's own sharing, every
+   fighter of the Variable kinds reading the starter's slot, is only right while the starter is that side's
+   person: with the starter on the 3P side, 1P's tag brought 2P in under the starter's pad, Dan 11 Dec) */
 int freeplus_fighter_pad(int i) {
     int p = own_pad(i);
-    if (p < 0 && tags && i >= 2) p = own_pad(i ^ 1);
+    if (p < 0 && tags && i >= 0 && i < 4 && !assist_com[owner[i ^ 1]]) p = own_pad(i ^ 1);
     return p;
 }
 /* 2XVARIABLE BATTLE's SIDE SELECT: a seat nobody has joined goes along with its pair's first seat (2P with
@@ -682,8 +701,12 @@ static int unjoined_side(int p) {
 void freeplus_pads_frame(int fight) {
     static uint32_t was[HOST_PADS];
     free_start = -1;
+    /* A pad in a seat pressing Start again joins nothing (Dan, 11 Dec). Nor does a pad in no seat whose Start
+       comes in the very frame a seated pad's does: one controller the host shows twice, not a second person */
+    int seated_start = 0;
+    for (int h = 0; h < HOST_PADS; h++) seated_start |= two_on_two && seated(h) && (rt_pad_buttons[h] & ~was[h] & HOST_START);
     for (int h = 0; h < HOST_PADS; h++) {
-        if (seats_on && free_start < 0 && (rt_pad_buttons[h] & ~was[h] & HOST_START) && !seated(h) && hooks_host_plugged(h)) free_start = h;
+        if (seats_on && free_start < 0 && !seated_start && (rt_pad_buttons[h] & ~was[h] & HOST_START) && !seated(h) && hooks_host_plugged(h)) free_start = h;
         was[h] = rt_pad_buttons[h];
     }
     for (int p = 0; p < 4; p++) {
@@ -716,9 +739,11 @@ int freeplus_select_tasks(Cpu *c, uint32_t a0, int after) {
     (void)a0;
     if (!after || !freeplus_two_on_two()) return 0;
     static const uint8_t pieces[5][2] = { { TYPE_FRAME, 0 }, { TYPE_FRAME, 1 }, { TYPE_MARKER, 0 }, { TYPE_PORTRAIT, 0 }, { TYPE_MARKER, 1 } };
-    for (int p = 0; p < 4; p++) { owner[p] = (int8_t)p; box_x[p] = 0; if (state[p] == IN) state[p] = SIDE; side_of[p] = -1; locked[p] = 0; }
-    if (!seats_on) { seats_on = 1; seat[starter_pad()] = (int8_t)hooks_starter_pad(); }   /* (the seats kept from one fight to the next) */
-    state[starter_pad()] = SIDE;
+    for (int p = 0; p < 4; p++) { owner[p] = (int8_t)p; box_x[p] = 0; if (state[p] == IN) state[p] = SIDE; side_of[p] = -1; locked[p] = 0; asking[p] = 0; }
+    int anyone = 0;
+    for (int p = 0; p < 4; p++) anyone |= seat[p] >= 0;
+    if (!seats_on || !anyone) { seats_on = 1; seat[starter_pad()] = (int8_t)hooks_starter_pad(); }   /* (the seats kept from one fight to the next) */
+    if (seat[starter_pad()] >= 0) state[starter_pad()] = SIDE;
     siding = 1;
     WB(FIGHTER(3) + F_PAD_SLOT, 2);
     if ((int8_t)RB(TASKS_FREE) < 5) { rt_warn("free+: no room for the fourth box's pieces"); return 0; }
@@ -939,8 +964,10 @@ static void sides_settled(void) {
         owner[b] = (int8_t)p; taken[b] = 1;
     }
     siding = 0;
+    for (int p = 0; p < 4; p++) asking[p] = (int8_t)(tags && state[p] == IN && state[owner[box_of(p) ^ 1]] == OUT);
 }
 
+static void assist_step(Cpu *c);
 /* SIDE SELECT, once a frame after the cursors would have run (so the button that locks the last side is not
    also a box's first choice): joining with Start, a side with left and right, Cross locks, Circle unlocks */
 #define SS_SETTLE   40                      /* frames */
@@ -968,6 +995,11 @@ static void pads_step(Cpu *c) {
             }
         } else if (locked[p]) {
             if (pressed & HOST_CIRCLE) { locked[p] = 0; sound(c, SND_CANCEL); }
+        } else if ((pressed & HOST_CIRCLE) && p < 4 && seat[p] >= 0) {
+            /* Circle with no side locked: the pad bows out, its seat free for another pad's Start (or its own
+               again) (Dan, 11 Dec) */
+            rt_log("free+: pad %d leaves seat %dP", seat[p] + 1, p + 1);
+            seat[p] = -1; state[p] = OUT; side_of[p] = -1; assist_com[p] = 0; sound(c, SND_CANCEL);
         } else {
             int to = side_of[p];
             if (pressed & HOST_LEFT) to = to == 1 ? -1 : 0;
@@ -1182,13 +1214,119 @@ static void side_select_draw(Cpu *c) {
     }
 }
 
+/* ASSIST's lines under a lone person's side, over its ISM's: its word and under it PLAYER or COM, both
+   centred on the side's boxes as ISM and the ISM's name are, in the screen's font (the game's text, so in the
+   language). It is a row of that person's own box, the one before the ISM's (Dan, 11 Dec): when the box's
+   rows reach the ISM (the game's ism_enter, from anthology_select.c's wrapper) ASSIST is chosen first, up and
+   down changing it and an attack button choosing, as the game's rows, with the rows' blue highlight under
+   the value and PAD ICONS' bubble left of it (padicons.c), no sound and nothing blinking. A side with two
+   people, or nobody, has no such row and shows nothing. */
+#define BOX_PLACES   0x08A2B4C4u            /* s16 x, y by side, 36 bytes each: the heading, then the ISM's line (select/battle_select.c) */
+#define TEXT_COLOUR  0x08B02716u            /* u16: the screen's text colour now */
+#define ASSIST_UP    24                     /* its word's height over the ISM's line, its value a line under it (as ISM and the ISM's name) */
+#define ASSIST_LINE  10
+#define BOX_LETTER   12                     /* the box font's letters across, 10 of it the letter */
+#define TC_GREEN     4
+#define TC_RED       1
+#define PAD_UP_DOWN  0xCu                   /* the game's buttons: up and down; the attack buttons */
+#define PAD_ATTACKS  0x3F0u
+void f_0880A6CC(Cpu *c);                    /* text: a0 string, a1 font, a2 x, a3 y, t0 colour */
+void f_088A4E90(Cpu *c);                    /* battle_select.c: the sound of a row's choice */
+static uint64_t assist_seen[4];             /* the frame each seat's ASSIST row last ran */
+static int assist_fresh[4];                 /* its first frame: the button that chose the row before is not its own */
+static void assist_text(Cpu *c, const char *t, int x, int y, int colour) {
+    static uint32_t buf; static int next;
+    if (!buf && !(buf = rt_alloc_ext(8 * 16, 4, "FREE BATTLE+ ASSIST texts"))) return;
+    uint32_t b = buf + 16u * (uint32_t)(next++ & 7), keep[32];
+    snprintf((char *)HOST(b), 16, "%.8s", t);
+    memcpy(keep, c->r, sizeof keep);
+    c->r[4] = b; c->r[5] = 3; c->r[6] = (uint32_t)x; c->r[7] = (uint32_t)y; c->r[8] = (uint32_t)colour; f_0880A6CC(c);
+    memcpy(c->r, keep, sizeof keep);
+}
+static const char *assist_value(int p) { return assist_com[p] ? "COM" : translations_text_of("PLAYER"); }
+static int text_width(const char *t) { return BOX_LETTER * (int)strnlen(t, 8) - 2; }
+/* seat p's ASSIST: where its value starts (x, y) and its side (0 left); 0 when it has none (not alone on its side) */
+static int assist_place(int p, int *x, int *y, int *side) {
+    if (!tags || siding || p < 0 || p > 3 || state[p] != IN) return 0;
+    int b = box_of(p), left = starter_right() ? 2 : 0;
+    if (state[owner[b ^ 1]] != OUT) return 0;
+    *side = (b & 2) == left ? 0 : 1;
+    uint32_t at = BOX_PLACES + (uint32_t)*side * 36u + 4;       /* the ISM's word: three letters, the boxes' middle its middle */
+    *x = (int16_t)RH(at) + (3 * BOX_LETTER - 2) / 2 - text_width(assist_value(p)) / 2;
+    *y = (int16_t)RH(at + 2) - ASSIST_UP + ASSIST_LINE;
+    return 1;
+}
+static int assist_running(int p) { return asking[p] && rt_vblank_count() - assist_seen[p] <= 1; }
+/* anthology_select.c's wrapper of ism_enter (0x088A382C), before: box me's rows have reached the ISM. 1 while
+   its person is choosing ASSIST (the ISM's row not entered yet) */
+int freeplus_assist_row(Cpu *c, uint32_t me) {
+    int i = me >= FIGHTER(0) && (me - FIGHTER(0)) % 0x498u == 0 ? (int)((me - FIGHTER(0)) / 0x498u) : 4, x, y, side;
+    if (i > 3 || !select_up() || !tags) return 0;
+    int p = owner[i];
+    if (!asking[p] || !assist_place(p, &x, &y, &side)) { asking[p] = 0; return 0; }
+    if (rt_vblank_count() - assist_seen[p] > 1) assist_fresh[p] = 1;
+    assist_seen[p] = rt_vblank_count();
+    uint32_t pressed = assist_fresh[p] ? 0 : held[p] & ~before[p];
+    assist_fresh[p] = 0;
+    if (pressed & PAD_ATTACKS) {
+        asking[p] = 0;
+        call(c, f_088A4E90, 0, 0, 0, 0);       /* the rows' own sound of a choice (Dan, 11 Dec) */
+        rt_log("free+: seat %dP (pad %d) has TAG %s", p + 1, seat[p] + 1, assist_com[p] ? "COM" : "PLAYER");
+        return 1;                            /* (the ISM's row from the next frame: this press is not its choice) */
+    }
+    if (pressed & PAD_UP_DOWN) assist_com[p] ^= 1;
+    return 1;
+}
+/* padicons.c (PAD ICONS): box me's ASSIST is being chosen: its value's place, for the pad's bubble left of it */
+int freeplus_assist_choosing(uint32_t me, int *x, int *y) {
+    int i = me >= FIGHTER(0) && (me - FIGHTER(0)) % 0x498u == 0 ? (int)((me - FIGHTER(0)) / 0x498u) : 4, side;
+    if (i > 3 || !select_up() || !tags || !assist_running(owner[i])) return 0;
+    return assist_place(owner[i], x, y, &side);
+}
+/* The lines themselves, on both sides always (Dan, 11 Dec): TAG and under it who plays the side's partner.
+   A side nobody is on says COM, one with two people PLAYER, neither a choice; a person alone has theirs. */
+static void assist_step(Cpu *c) {
+    if (!tags || siding) return;
+    int left = starter_right() ? 2 : 0;
+    const char *word = translations_text_of("TAG");
+    for (int side = 0; side < 2; side++) {
+        int first = side ? 2 - left : left, people = 0, alone = -1, x, y, sd;
+        for (int b = first; b < first + 2; b++) if (state[owner[b]] == IN) { people++; alone = owner[b]; }
+        const char *value = people == 0 ? "COM" : people == 2 ? translations_text_of("PLAYER") : assist_value(alone);
+        if (people == 1 && assist_place(alone, &x, &y, &sd)) ;
+        else {
+            uint32_t at = BOX_PLACES + (uint32_t)side * 36u + 4;
+            x = (int16_t)RH(at) + (3 * BOX_LETTER - 2) / 2 - text_width(value) / 2;
+            y = (int16_t)RH(at + 2) - ASSIST_UP + ASSIST_LINE;
+        }
+        assist_text(c, word, x + text_width(value) / 2 - text_width(word) / 2, y - ASSIST_LINE, (int)(RH(TEXT_COLOUR) & 0xFF));
+        assist_text(c, value, x, y, value[0] == 'C' && !strcmp(value, "COM") ? TC_RED : TC_GREEN);
+    }
+}
+
+/* freeplus_draw: ASSIST's highlight while it is chosen, the rows' blue under the value: how many (draw 0), or drawn */
+static int assist_bars(Cpu *c, int draw) {
+    int n = 0;
+    if (!select_up() || !tags) return 0;
+    for (int p = 0; p < 4; p++) {
+        int x, y, side;
+        if (!assist_running(p) || !assist_place(p, &x, &y, &side)) continue;
+        n++;
+        if (!draw) continue;
+        quad_layer = ROW_BAR_LAYER;
+        quad(c, BLOCK_U + 1, BLOCK_V + 1, 2, 2, (float)(x - 2), (float)(y + 2), (float)(text_width(assist_value(p)) + 4), 10.0f, ROW_BAR, ROW_BAR);
+        quad_layer = (float)LAYER;
+    }
+    return n;
+}
+
 /* entry_names (0x088A167C), before: once a frame of the screen, after the game ran its three boxes'
    cursors: the fourth's, with the opponent's list; then SIDE SELECT's pads, and the labels */
 int freeplus_select_frame(Cpu *c, uint32_t a0, int after) {
     (void)a0;
     if (after || !select_up()) return 0;
     call(c, f_088A225C, FIGHTER(3), FIGHTER(2), starter_right() ? SIDE_LIST_0 : SIDE_LIST_1, 0);
-    if (siding) pads_step(c); else late_joins(c);
+    if (siding) pads_step(c); else { late_joins(c); assist_step(c); }
     labels();
     return 0;
 }

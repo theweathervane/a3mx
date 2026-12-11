@@ -1631,7 +1631,7 @@ SFA_FUNC_WRAPPED(088A34A8, game_bselect_style_enter, anthology_bselect_style_ent
 SFA_FUNC_WRAPPED(088A35E4, game_bselect_style_choose, anthology_bselect_style_choose) { SELECT_FRAME(0x30, style_choose(c, ARG(0))); }
 SFA_FUNC(088A373C, game_bselect_style_wait) { row_wait(ARG(0), 2); }
 SFA_FUNC(088A3AA0, game_bselect_ism_chosen) { SELECT_FRAME(0x10, ism_chosen(c, ARG(0))); }
-SFA_FUNC_WRAPPED(088A382C, game_bselect_ism_enter, anthology_bselect_ism_enter) { SELECT_FRAME(0x20, ism_enter(c, ARG(0), ARG(1), ARG(2))); }
+SFA_FUNC_WRAPPED(088A382C, game_bselect_ism_enter, ism_presentation_bselect_ism_enter) { SELECT_FRAME(0x20, ism_enter(c, ARG(0), ARG(1), ARG(2))); }
 SFA_FUNC_WRAPPED(088A3914, game_bselect_ism_choose, anthology_bselect_ism_choose) { SELECT_FRAME(0x20, ism_choose(c, ARG(0), ARG(1), ARG(2))); }
 SFA_FUNC(088A4C68, game_bselect_ism_character) { ism_character(ARG(0), ARG(1)); }
 SFA_FUNC(088A39CC, game_bselect_shared_ism) { shared_ism(ARG(0), ARG(1)); RETURN(0); }

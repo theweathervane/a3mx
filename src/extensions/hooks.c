@@ -451,6 +451,15 @@ static uint64_t confirm_at;                     /* and when (the dispatch comes 
 void hooks_menu_frame(void) { menu_seen = rt_vblank_count(); }
 static int menu_on(void) { return menu_seen != ~0ull && rt_vblank_count() - menu_seen <= 1; }
 #define GAME_CONFIRM 0x8080u
+/* The menus a mode's tile opens (ENTRY, OPTION MODE and its pages, SCORE RANKING, NETWORK, EDIT MODE): any
+   connected pad moves, confirms and backs out there, as on the MODE MENU (Dan, 11 Dec; before, only the pad
+   that chose the tile and the next one, the two slots those menus read). Not while a PREVIEW's fight is on:
+   its pads play. */
+int preview_on(void);
+static int menu_mode(void) {
+    uint32_t m = RB(0x08E75910u + 0x72);
+    return (m == 4 || m == 5 || m == 11 || m == 12 || m == 14) && !preview_on();
+}
 static uint32_t menu_pads(Cpu *c, uint32_t pad1) {
     static uint32_t prev[HOST_PADS];
     uint32_t all = pad1;
@@ -494,7 +503,7 @@ int hooks_input_records(Cpu *c, uint32_t a0, int after) {
       if (!pad4_pause && ((b4 & ~prev4) & 0x8u) && !RB(GAME_HALT) && pad4_plays()) pad4_pause = 2;
       prev4 = b4; }
     pause_cfg_frame(net);
-    int menu = !net && menu_on();
+    int menu = !net && (menu_on() || menu_mode());
     for (uint32_t k = 0; k < 3; k++) {
         uint32_t b = 0;
         if (menu) { if (k == local) b = menu_pads(c, pad); }   /* the MODE MENU: every pad, as the PLAYER SIDE slot */
@@ -584,6 +593,7 @@ static void pause_from(Cpu *c, uint32_t f, int pad) {
     inner_f_08828AF4(c);
     WB(f + 775, (uint32_t)keep);
 }
+int freeplus_tags(void);
 int hooks_pause(Cpu *c, uint32_t a0, int after) {
     (void)a0;
     if (after) return 0;
@@ -602,8 +612,11 @@ int hooks_pause(Cpu *c, uint32_t a0, int after) {
         }
         c->r[4] = keep[0]; c->r[5] = keep[1]; c->r[6] = keep[2];
     }
-    if (!variable_mode() || RB(game + 0x59) || (f != FIGHTER(0) && f != FIGHTER(1))) return 1;
-    uint32_t mate = f == FIGHTER(0) ? FIGHTER(1) : FIGHTER(0);
+    /* (FREE BATTLE+'s 2XVARIABLE BATTLE: the second pair's too, each of its two a person's: the pad whose
+       fighter 4 stood by could not pause, Dan's videos 11 Dec) */
+    int second_pair = freeplus_tags() && (f == FIGHTER(2) || f == FIGHTER(3));
+    if (!variable_mode() || RB(game + 0x59) || (f != FIGHTER(0) && f != FIGHTER(1) && !second_pair)) return 1;
+    uint32_t mate = f == FIGHTER(0) ? FIGHTER(1) : f == FIGHTER(1) ? FIGHTER(0) : f == FIGHTER(2) ? FIGHTER(3) : FIGHTER(2);
     int mp = hooks_pad_of(mate);
     /* (pad 4, or FREE BATTLE+'s 4P seat, playing the tagged-out mate: the game has three slots, so its Start
        reaches the check through slot 2 on the frame it is pressed, as above. Read as a slot of its own, the

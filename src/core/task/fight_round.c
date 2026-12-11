@@ -2261,7 +2261,7 @@ void f_0883021C(Cpu *c);   /* (character): its value */
 
 /* (a, b): who leads on vitality: mode 0x12 its own way; else the plain way in the first kind, the
    handicapped way otherwise. */
-SFA_FUNC(08828184, vitality_lead_by_mode) {
+SFA_FUNC_WRAPPED(08828184, vitality_lead_by_mode, twox_time_up) {
     gaddr a = ARG(0), b = ARG(1);
     if (S8(a + G_MODE_FR) == 0x12) f_08828308(c);
     else if (S8(b + Y_79) == 0) f_08828200(c);

@@ -115,6 +115,8 @@ static int partner_for(int opponent) {
     for (size_t i = 0; i < sizeof PARTNERS / sizeof *PARTNERS; i++) if (PARTNERS[i].opponent == opponent) return PARTNERS[i].partner;
     return KEN;                             /* (a character the table doesn't know: never seen on the ladders) */
 }
+/* twox.c: 2X DRAMATIC's R.DRAMATIC rows that pair a character with itself take this partner instead */
+int twovar_partner_for(int opponent) { return partner_for(opponent); }
 
 /* The ladder's partners (Dan, 10 Dec). VARIABLE's two ladders (the usual one and L + R's, GAME + 191) are
    rows of ten opponents in 0x08A0F2FA: the first stages rolled by the game at the run's start (5 on the
@@ -188,7 +190,6 @@ static int on_stage(void) { return on_stage_of(1); }
 
 static int to_standby;                      /* fighter 3 goes on standby once the game's round start has set it up */
 static int since_tag[2];                    /* frames since the round's start or the side's last tag (the players' pair's: FREE BATTLE+) */
-static int side_played(int side) { return !computers(side * 2) || !computers(side * 2 + 1); }
 
 /* twox.c, fighter 3 in at the fight's first frame (a copy of fighter 2, its own character's round start
    to come), placed beside fighter 2: it and fighter 2 made partners, the players facing fighter 2. It
@@ -226,7 +227,7 @@ uint32_t twovar_enemy_lead(void) { return twox_fourth_joined() && RB(FIGHTER(3) 
    person, +373 cleared, as it must for the players' pair) */
 void twovar_frame(int after) {
     if (!twovar_on() || !twox_fourth_joined() || !RB(FIGHTER(3) + F_IN)) return;
-    for (int n = freeplus_tags() && !side_played(0) ? 0 : 2; n < 4; n++) if (computers(n)) WB(FIGHTER(n) + F_IS_CPU, 1);
+    for (int n = freeplus_tags() ? 0 : 2; n < 4; n++) if (computers(n)) WB(FIGHTER(n) + F_IS_CPU, 1);
     if (after) return;
     if (to_standby && RB(FIGHTER(3) + F_ROUTINE) != 0) {
         /* the players' partner leaving the stage at the fight's start (VARIABLE: state 1 / 9, part 0 - 1,
@@ -286,6 +287,8 @@ uint32_t twovar_both_down(uint32_t f, uint32_t won) {
 /* ---------------------------------------------------------------- the enemy's tag-in */
 void f_08821368(Cpu *c);                    /* game_random, task/fight.c */
 void f_08862164(Cpu *c);                    /* partner_call_in (fighter), fighter/partners.c */
+void f_088679BC(Cpu *c);                    /* new_press_36_or_37 (fighter), fighter/commands.c: its new press is the tag's button */
+#define F_BUTTON_STATE 760                  /* u16: bits 4 - 9 the buttons held */
 
 /* how likely a call is, one in this many each time the enemy stands free: more likely the lower its health
    against its partner's */
@@ -293,6 +296,25 @@ static uint32_t one_in(int own, int partner) {
     if (own * 2 < partner) return 12;
     if (own < partner) return 32;
     return 128;
+}
+
+/* FREE BATTLE+ with ASSIST COM (Dan, 11 Dec): a person whose fighter stands by while the computer's partner
+   fights calls itself back in with the tag's buttons, as it would call the partner from the stage
+   (partner_may_come's test of the buttons, on the one standing by). The computer's one answers the next
+   time it stands free (twovar_standing), within a second: kept that long. twox.c, after the fighters' frame. */
+#define CALL_KEPT 60
+static int call_wanted[2];
+void twovar_person_calls(Cpu *c) {
+    if (!freeplus_tags() || !twox_fourth_joined()) { call_wanted[0] = call_wanted[1] = 0; return; }
+    for (int n = 0; n < 4; n++) {
+        uint32_t f = FIGHTER(n), keep[32];
+        if (n % 2 == 0 && call_wanted[n / 2] > 0) call_wanted[n / 2]--;
+        if (computers(n) || !computers(n ^ 1) || !standing_by(n) || down(n)) continue;
+        uint32_t buttons = RH(f + F_BUTTON_STATE) & 0x3F0;
+        int asked = buttons == 0x110 || buttons == 0xA0;
+        if (!asked) { memcpy(keep, c->r, sizeof keep); c->r[4] = f; f_088679BC(c); asked = c->r[2] != 0; memcpy(c->r, keep, sizeof keep); }
+        if (asked) call_wanted[n / 2] = CALL_KEPT;
+    }
 }
 
 /* next_move_a (0x08859E80, fighter/step_choosers.c: a fighter standing), around it: the game's standing step
@@ -317,9 +339,23 @@ int twovar_standing(Cpu *c, uint32_t f, int after) {
     if ((int8_t)RB(BATTLE + B_HOLD_36) || (int8_t)RB(BATTLE + B_HOLD_13) || (int8_t)RB(BATTLE + B_HOLD_14) || (int8_t)RB(GAME + G_HOLD)) return 0;
     uint32_t keep[32];
     memcpy(keep, c->r, sizeof keep);
+    int own = (int16_t)RH(f + F_HEALTH), theirs = (int16_t)RH(FIGHTER(mate) + F_HEALTH);
+    if (freeplus_tags() && !computers(mate)) {
+        /* FREE BATTLE+ with ASSIST COM: the partner standing by is a person's, who has asked to come
+           back in (twovar_person_calls) */
+        int asked = call_wanted[n / 2] > 0;
+        if (asked) {
+            call_wanted[n / 2] = 0;
+            c->r[4] = f;
+            f_08862164(c);
+            since_tag[n / 2] = 0;
+            rt_log("2xvar: fighter %d's person calls it in for the computer's fighter %d", mate + 1, n + 1);
+        }
+        memcpy(c->r, keep, sizeof keep);
+        if (asked) return 0;
+    }
     f_08821368(c);
     uint32_t roll = c->r[2];
-    int own = (int16_t)RH(f + F_HEALTH), theirs = (int16_t)RH(FIGHTER(mate) + F_HEALTH);
     if (roll % one_in(own, theirs) != 0) { memcpy(c->r, keep, sizeof keep); return 0; }
     c->r[4] = f;
     f_08862164(c);
@@ -334,7 +370,7 @@ int twovar_standing(Cpu *c, uint32_t f, int after) {
    cleared); the enemy pair stays the computer's */
 static void keep_computer(void) {
     if (!twovar_on() || !twox_fourth_joined()) return;
-    for (int n = freeplus_tags() && !side_played(0) ? 0 : 2; n < 4; n++) if (RB(FIGHTER(n) + F_IN) && computers(n)) WB(FIGHTER(n) + F_IS_CPU, 1);
+    for (int n = freeplus_tags() ? 0 : 2; n < 4; n++) if (RB(FIGHTER(n) + F_IN) && computers(n)) WB(FIGHTER(n) + F_IS_CPU, 1);
 }
 int twovar_coming_in(Cpu *c, uint32_t f, int after) { (void)c; (void)f; if (after) keep_computer(); return 0; }
 int twovar_takes_over(Cpu *c, uint32_t f, int after) { (void)c; (void)f; if (after) keep_computer(); return 0; }

@@ -83,6 +83,9 @@ ids mode_menu_tiles.
 "CHANGE"
 [side_choose] width 20 letters "*"
 "CHOOSE A SIDE"
+# its TAG line, in the select screen's font beside the grid: 8 letters
+[tag] width 8 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ "
+"TAG"
 
 # the ENTRY screen's tabs (translations_tabs.c): about 7 letters fit between their neighbours
 [entry_tabs] width 7 letters "ABCDEFGHIJKLMNOPQRSTUVWXYZ. "

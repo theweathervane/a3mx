@@ -89,6 +89,7 @@ uint32_t hooks_pad4_held(void), hooks_pad4_new(void);
 #define TWOX_FOURTH 0x092E4C68u                /* fighter object 3: 2X's fourth fighter (player number 3) */
 int hooks_slot_pad(int k);                     /* hooks.c: the pad feeding slot k (3: 2X's fourth fighter) */
 static struct { int on, pad, slot; uint8_t cfg[CFG_SZ]; int l2[HOST_PADS], r2[HOST_PADS]; } swap;
+int freeplus_tags(void);
 int playercfg_read_pad(Cpu *c, uint32_t f, int after) {
     if (after) return 0;
     int pad_of_slot[4];                           /* (PLAYER CONFIG's PREVIEW: its pad already has its slot's place, pcfg_swap_in) */
@@ -122,13 +123,16 @@ int playercfg_read_pad(Cpu *c, uint32_t f, int after) {
     int vs = variable_slot();
     if (vs >= 0) {
         int p = hooks_pad_of(f);
-        if (p >= 0 && p != vs) {
+        if (p >= 0 && p < 3 && p != vs) {       /* (the 4P seat's pad has no slot: below) */
             WW(SLOTS + 0x2Cu * (uint32_t)vs + 4, RW(SLOTS + 0x2Cu * (uint32_t)p + 4));
             /* the button config is the starter's place's too: L2 / R2's attack (in START's entry) goes there */
             WH(CONFIGS + CFG_SZ * (uint32_t)vs + START_CFG, RH(CONFIGS + CFG_SZ * (uint32_t)p + START_CFG));
             WH(ALT_CONFIG + 0xD0u * (uint32_t)vs + START_CFG, RH(ALT_CONFIG + 0xD0u * (uint32_t)p + START_CFG));
             extra[vs] = extra[p];
         }
+        /* FREE BATTLE+'s 2XVARIABLE BATTLE: a fighter no pad plays (the computer's) reads nothing, not the
+           starter's buttons */
+        else if (p < 0 && freeplus_tags()) WW(SLOTS + 0x2Cu * (uint32_t)vs + 4, 0);
     }
     else if (taken == 2 && m != 0xD && m != 0x13 && m != 2) WW(SLOTS + 0x2Cu + 4, RW(SLOTS + 0x2Cu * 2 + 4));
     /* 2X's fighter 3 is player number 3, which has no held row (player 3's would be the hit table at
@@ -153,6 +157,15 @@ int playercfg_read_pad(Cpu *c, uint32_t f, int after) {
             if (held_l2r2[q]) { w |= BIT_START; WH(CONFIGS + CFG_SZ * 2 + START_CFG, (uint32_t)((held_l2r2[q] & PAD_L2) ? rt_l2[q] : rt_r2[q])); }
             WW(SLOTS + 0x2Cu + 4, w);
         }
+    }
+    /* FREE BATTLE+'s 2XVARIABLE BATTLE: the Variable kinds read the starter's slot whatever the fighter's
+       number, so the word put in slot 1's place above (the 4P seat's pad's, or fighter 3's pad's) goes in the
+       starter's place too, with START's entry (L2 / R2's attack). Without it a fighter under the 4P seat's
+       pad read a slot the game doesn't have, and stood still (Dan's videos, 11 Dec) */
+    if (direct >= 0 && vs >= 0 && vs != 1) {
+        WW(SLOTS + 0x2Cu * (uint32_t)vs + 4, RW(SLOTS + 0x2Cu + 4));
+        WH(CONFIGS + CFG_SZ * (uint32_t)vs + START_CFG, RH(CONFIGS + CFG_SZ * 2 + START_CFG));
+        WH(ALT_CONFIG + 0xD0u * (uint32_t)vs + START_CFG, RH(CONFIGS + CFG_SZ * 2 + START_CFG));
     }
     inner_f_08864DFC(c);
     if (fourth) { WB(f + 2, keep_number); memcpy(pcfg_block(2), keep_p3cfg, CFG_SZ); }

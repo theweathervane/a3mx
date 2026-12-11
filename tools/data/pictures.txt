@@ -127,6 +127,9 @@ side            = "SIDE"
 side_choose     = "CHOOSE A SIDE"
 side_confirm    = "CONFIRM"
 side_change     = "CHANGE"
+# 2XVARIABLE BATTLE's TAG row, over each side's ISM: who plays its partner, PLAYER (the game's
+# own word) or COM (the same in every language)
+tag             = "TAG"
 
 # WORLD TOUR's LOAD DATA (the START MENU's LOAD GAME): its help line, sprite set 33, picture 87.
 [world_tour_load]

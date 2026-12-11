@@ -696,6 +696,7 @@ side                         = "LATO"
 side_choose                  = "SCEGLI IL LATO"
 side_confirm                 = "CONFERMA"
 side_change                  = "CAMBIA"
+tag                          = "CAMBIO"
 
 # EDIT MODE's ISM PLUS descriptions (pictures in English): up to three lines of 26 letters.
 [ism_plus]

@@ -99,6 +99,7 @@ static int wanted;                          /* this round's line-up is DRAMATIC'
 static void fighter_3_out(void);
 void twovar_fourth_in(void);                /* twovar.c: fighter 3 in as fighter 2's partner, standing by */
 void twovar_frame(int after);
+void twovar_person_calls(Cpu *c);
 void twovar_targets(Cpu *c);
 uint32_t twovar_sides(uint32_t sides);
 uint32_t twovar_both_down(uint32_t f, uint32_t won);
@@ -296,6 +297,7 @@ static void fighter_3_out(void) {
 void f_08821368(Cpu *c);                    /* game_random, task/fight.c */
 void f_0882FC2C(Cpu *c);                    /* game_round_pick (game, battle, fighter, character): the stage */
 
+int twovar_partner_for(int opponent);       /* twovar.c: the partner a character brings */
 static int pair_second = -1;                /* the stage's second enemy, for fighter 3 */
 static int own_ism = -100, own_colour = -1;   /* its own ISM and colour (FREE BATTLE+'s fourth box), or fighter 2's */
 
@@ -325,6 +327,10 @@ static void stage_pair(Cpu *c, uint32_t g, uint32_t b) {
     while (at < length && at < LADDER_LAST && beaten(player, RB(PAIR_ROWS + 3u * (uint32_t)(first + at)))) at++;
     uint32_t row = PAIR_ROWS + 3u * (uint32_t)(first + at);
     int one = RB(row), two = RB(row + 1), ism = (int8_t)RB(row + 2);
+    /* R.DRAMATIC's L + R set ends with M.Bison and M.Bison, then Shin Akuma and Shin Akuma (rows 18 and
+       19: one enemy fought twice over). 2X's pairs are two characters (Dan, 11 Dec): the second is the
+       first one's partner from 2XVARIABLE BATTLE's table, M.Bison with Vega, Shin Akuma with Evil Ryu */
+    if (two == one) two = twovar_partner_for(one);
     uint32_t keep[32];
     memcpy(keep, c->r, sizeof keep);
     if (ism == -2) { f_08821368(c); ism = (int)(c->r[2] % 3u) - 1; }
@@ -994,9 +1000,9 @@ static void share_enemy_meter(void) {
 }
 
 int twox_fighters_frame(Cpu *c, uint32_t a0, int after) {
-    (void)c; (void)a0;
+    (void)a0;
     if (!fourth_on()) return 0;
-    if (tagging()) twovar_frame(after);
+    if (tagging()) { twovar_frame(after); if (after) twovar_person_calls(c); }
     if (after) return 0;
     if (wanted && !joined && fight_proper() && RB(FIGHTER(2) + F_IN) && RW(FIGHTER(2) + F_TABLES_SET)) fighter_3_in();
     if (!in_fight() || !RB(FIGHTER(3) + F_IN)) { enemy_meter = -1; return 0; }
@@ -1051,6 +1057,21 @@ int twox_both_down(Cpu *c, uint32_t a0, int after) {
     if (!after || !in_fight() || !c->r[2]) return 0;
     if (tagging()) { if (RB(FIGHTER(3) + F_IN)) c->r[2] = twovar_both_down(a0, c->r[2]); return 0; }
     if (!((knocked_out(0) && knocked_out(1)) || (knocked_out(2) && knocked_out(3)))) c->r[2] = 0;
+    return 0;
+}
+
+/* vitality_lead_by_mode (0x08828184, task/fight_round.c), after: time is up. The game's line-up 3 weighs
+   fighters 0 and 1 against twice fighter 2, so fighter 3's life counted for nothing (and fighter 2's twice).
+   With the fourth fighter in, each pair's life is added up, a knocked-out fighter's as none, and the pair
+   with more wins the round (BATTLE + 12: 1 the first pair, 2 the second, 3 level) (Dan, 11 Dec) */
+int twox_time_up(Cpu *c, uint32_t a0, int after) {
+    (void)c; (void)a0;
+    if (!after || !in_fight() || (int16_t)RH(BATTLE + B_LAYOUT) != LAYOUT_PAIR_VS_ONE) return 0;
+    int life[4];
+    for (int i = 0; i < 4; i++) { life[i] = (int16_t)RH(FIGHTER(i) + F_HEALTH); if (life[i] < 0) life[i] = 0; }
+    int first = life[0] + life[1], second = life[2] + life[3];
+    WB(BATTLE + 12, (uint8_t)(first == second ? 3 : first > second ? 1 : 2));
+    rt_log("2x: time up, %d + %d against %d + %d", life[0], life[1], life[2], life[3]);
     return 0;
 }
 
