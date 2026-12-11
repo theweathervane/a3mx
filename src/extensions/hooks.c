@@ -605,6 +605,11 @@ int hooks_pause(Cpu *c, uint32_t a0, int after) {
     if (!variable_mode() || RB(game + 0x59) || (f != FIGHTER(0) && f != FIGHTER(1))) return 1;
     uint32_t mate = f == FIGHTER(0) ? FIGHTER(1) : FIGHTER(0);
     int mp = hooks_pad_of(mate);
+    /* (pad 4, or FREE BATTLE+'s 4P seat, playing the tagged-out mate: the game has three slots, so its Start
+       reaches the check through slot 2 on the frame it is pressed, as above. Read as a slot of its own, the
+       "fourth slot" was the input records' memory: a pause of nobody's, bit 3, that nothing could end
+       (0.336.1, Dan's video: pad 3 as 4P beside pad 1 in FREE BATTLE+'s 2XVARIABLE BATTLE)) */
+    if (mp > 2) mp = pad4_pause == 2 ? 2 : -1;
     if (mp < 0 || mp == pad) return 1;
     c->r[4] = keep[0]; c->r[5] = keep[1]; c->r[6] = keep[2];
     pause_from(c, f, mp);

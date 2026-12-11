@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.336.1
+### For players
+- **FREE BATTLE+ 2XVARIABLE BATTLE: no stuck 3P PAUSE** (Dan's video, 11 Dec): with a pad in the 4P seat on the starter's side (e.g. pad 1 as 1P and pad 3 as 4P against pad 2), the game paused as the round began and nothing could carry on. Fighters 0 and 1 also pause from their tagged-out partner's pad, and the 4P seat's pad was read as a fourth game slot the game doesn't have, whose memory looked like a Start press. That pad's Start now reaches the pause through slot 2 on the frame it is pressed, as 2X DRAMATIC's pad 4 does; every pad still pauses with its own Start and its pause says its own number.
+
 ## 0.336.0
 ### For players
 - **2XVARIABLE BATTLE** (new, EX. MODE MENU's third tile; EX. SETTING > EX. MODES > EXTRA MODES; Dan, 10 Dec): VARIABLE BATTLE's ladder, both of its sets (Cross, and L+R held on Cross; their first stages drawn at random as on the PSP, the bosses fixed), where **every opponent brings a partner** and tags in and out as yours does. One enemy is on screen at a time; the side loses when both of its fighters are out, as in Variable. The partners are always the same: Ryu and Ken, Akuma and Evil Ryu, Charlie and Guile, Chun-Li and Gen, Juni and Juli, Cammy and Ingrid, Guy and Maki, Sodom and Rolento, Cody and Eagle, Sagat and Adon, M.Bison and Vega, Balrog and Birdie, Sakura and Karin, Zangief and R.Mika, E.Honda and T.Hawk, Dhalsim and Rose, Dee Jay and Blanka, Yun and Fei Long (both ways round); Dan brings Sakura, Shin Akuma Evil Ryu and Final M.Bison Vega.
