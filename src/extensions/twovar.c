@@ -298,22 +298,29 @@ static uint32_t one_in(int own, int partner) {
     return 128;
 }
 
-/* FREE BATTLE+ with ASSIST COM (Dan, 11 Dec): a person whose fighter stands by while the computer's partner
-   fights calls itself back in with the tag's buttons, as it would call the partner from the stage
-   (partner_may_come's test of the buttons, on the one standing by). The computer's one answers the next
-   time it stands free (twovar_standing), within a second: kept that long. twox.c, after the fighters' frame. */
-#define CALL_KEPT 60
-static int call_wanted[2];
+/* FREE BATTLE+ with TAG COM (Dan, 11 and 12 Dec): a person whose fighter stands by while the computer's
+   partner fights calls itself back in with the tag's buttons, as it would call the partner from the stage
+   (partner_may_come's test of the buttons, on the one standing by). The press lands at once when the
+   computer's fighter is on its feet and free (routine 1, step 0: standing, walking, crouching; not in a move,
+   a jump, a hit or a hold), else it is ignored: nothing is remembered, and the computer never tags by itself.
+   twox.c, after the fighters' frame. */
 void twovar_person_calls(Cpu *c) {
-    if (!freeplus_tags() || !twox_fourth_joined()) { call_wanted[0] = call_wanted[1] = 0; return; }
+    if (!freeplus_tags() || !twox_fourth_joined() || !RB(FIGHTER(3) + F_IN)) return;
+    if ((int8_t)RB(BATTLE + B_HOLD_36) || (int8_t)RB(BATTLE + B_HOLD_13) || (int8_t)RB(BATTLE + B_HOLD_14) || (int8_t)RB(GAME + G_HOLD)) return;
     for (int n = 0; n < 4; n++) {
-        uint32_t f = FIGHTER(n), keep[32];
-        if (n % 2 == 0 && call_wanted[n / 2] > 0) call_wanted[n / 2]--;
+        uint32_t f = FIGHTER(n), m = FIGHTER(n ^ 1), keep[32];
         if (computers(n) || !computers(n ^ 1) || !standing_by(n) || down(n)) continue;
         uint32_t buttons = RH(f + F_BUTTON_STATE) & 0x3F0;
         int asked = buttons == 0x110 || buttons == 0xA0;
         if (!asked) { memcpy(keep, c->r, sizeof keep); c->r[4] = f; f_088679BC(c); asked = c->r[2] != 0; memcpy(c->r, keep, sizeof keep); }
-        if (asked) call_wanted[n / 2] = CALL_KEPT;
+        if (!asked) continue;
+        if (RB(m + F_ROUTINE) != 1 || RB(m + F_STEP) != 0 || RB(m + F_HELD) || down(n ^ 1) || RW(m + F_PARTNER) != f || to_standby) continue;
+        memcpy(keep, c->r, sizeof keep);
+        c->r[4] = m;
+        f_08862164(c);
+        memcpy(c->r, keep, sizeof keep);
+        since_tag[n / 2] = 0;
+        rt_log("2xvar: fighter %d's person calls it in for the computer's fighter %d", n + 1, (n ^ 1) + 1);
     }
 }
 
@@ -341,18 +348,10 @@ int twovar_standing(Cpu *c, uint32_t f, int after) {
     memcpy(keep, c->r, sizeof keep);
     int own = (int16_t)RH(f + F_HEALTH), theirs = (int16_t)RH(FIGHTER(mate) + F_HEALTH);
     if (freeplus_tags() && !computers(mate)) {
-        /* FREE BATTLE+ with ASSIST COM: the partner standing by is a person's, who has asked to come
-           back in (twovar_person_calls) */
-        int asked = call_wanted[n / 2] > 0;
-        if (asked) {
-            call_wanted[n / 2] = 0;
-            c->r[4] = f;
-            f_08862164(c);
-            since_tag[n / 2] = 0;
-            rt_log("2xvar: fighter %d's person calls it in for the computer's fighter %d", mate + 1, n + 1);
-        }
+        /* FREE BATTLE+ with TAG COM: the partner standing by is a person's, who alone decides when to come
+           back in (twovar_person_calls); never by the computer's own rule (Dan, 12 Dec) */
         memcpy(c->r, keep, sizeof keep);
-        if (asked) return 0;
+        return 0;
     }
     f_08821368(c);
     uint32_t roll = c->r[2];

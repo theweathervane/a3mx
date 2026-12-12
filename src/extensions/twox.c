@@ -1232,6 +1232,7 @@ int twox_game_clear(Cpu *c, uint32_t a0, int after) {
 #define PICTURE_ANIMS  0x08A27A4Cu            /* u32 by choice, from +4: 8 bytes by character */
 #define VS_FOURTH_LINE 16
 #define VS_PAIR_APART  48
+#define VS_MIDDLE      192                    /* the screen's middle column */
 void f_0882196C(Cpu *c);                      /* (object, animation) */
 void f_0889697C(Cpu *c);                      /* (character, choice, colour, line): a portrait's palette */
 static uint32_t vs_piece(int type, uint32_t f) {
@@ -1298,7 +1299,10 @@ static void vs_fourth(Cpu *c) {
         rt_log("2x: VS screen: the second enemy's portrait, character %d", ch);
     }
     uint32_t b = vs_piece(VS_PORTRAIT, f3);                         /* kept beside fighter 2's as the game moves it */
-    if (b) { WH(b + 18, (uint32_t)(uint16_t)((int16_t)RH(a + 18) - VS_PAIR_APART)); WH(b + 22, RH(a + 22)); }
+    /* (48 towards the middle: to the left with the enemy pair on the right, to the right when the starter is
+       on the 2P side and the pair is on the left. It was always to the left, so there it sat off behind
+       fighter 2's, a sliver of it showing: Dan, 12 Dec) */
+    if (b) { int in = (int16_t)RH(a + 18) < VS_MIDDLE ? VS_PAIR_APART : -VS_PAIR_APART; WH(b + 18, (uint32_t)(uint16_t)((int16_t)RH(a + 18) + in)); WH(b + 22, RH(a + 22)); }
     /* its name strip: copies of fighter 2's blue strip (type 2) and name (type 3), once the game has set them
        up. The enemy pair's strips and names go exactly where the players' pair has theirs: fighter 2's follow
        fighter 0's, fighter 3's fighter 1's. Each frame the piece takes its partner piece's height, the speed

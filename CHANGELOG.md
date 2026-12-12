@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.338.1
+### For players
+- **FREE BATTLE+ 2XVARIABLE BATTLE, TAG COM: the computer partner never tags you in** (Dan, 12 Dec): the computer's fighter beside a person used to hand the fight back by its own rule (more often the lower its health). Now it stays on the stage and fights until the person standing by calls themselves in with the tag buttons, or it is knocked out. The press lands at once when the computer's fighter is on its feet and free (standing, walking, crouching), as your own tag does; pressed while it is in a move, a jump or being hit it is ignored, and nothing is remembered (the press used to wait up to a second for the computer to stand still). A pair that is all computer tags by its rule as before.
+- **2X modes' VS screen: the second portrait on the left** (Dan's screenshots, 12 Dec): started from the 2P side (PLAYER SIDE 2P), the other pair is on the left of the VS screen and its second fighter's portrait sat hidden behind the first's, a sliver of it showing. It is now beside it towards the middle, as the pair on the right has always been. NORMAL, WIDE and WIDE NATIVE.
+### Technical
+- src/extensions/twovar.c: twovar_person_calls calls partner_call_in (0x08862164) on the computer's fighter itself at the press, when it is in routine 1, step 0 with no hold; the latch (`call_wanted`, CALL_KEPT) is gone. twovar_standing never rolls for a computer whose mate is a person's.
+- src/extensions/twox.c vs_fourth: the fourth portrait is VS_PAIR_APART towards the middle of fighter 2's by the side fighter 2's is on (it was always to the left).
+
 ## 0.338.0
 ### For players
 - **ARCADE MODE+** (new, EX. MODE MENU's first tile; EX. SETTING > EX. MODES > EXTRA MODES; Dan, 12 Dec): ARCADE's ladder at **12 stages**, using the game's unused stage markers 10, 11 and 12. Stages 1 - 4 and 7 - 9 are the ladder's usual random picks, **stages 5 and 10 are two new random opponents** (nobody already on the ladder, no clash with the stages around them), **stage 6 is the rival** (with the rival's dialogue), **stage 11 the second boss and stage 12 the final boss**. Every stage plays exactly as the ARCADE fight it copies: difficulty, ISM, music, stage and dialogue, so the bosses feel exactly as they do in ARCADE. The ladder screen shows all 12 boxes, and comes before stages 11 and 12 as well (ARCADE goes straight from the win to a boss's VS screen). ARCADE itself is unchanged.
