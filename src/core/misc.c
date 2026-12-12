@@ -11,6 +11,8 @@
 #include "guest_mem.h"
 #include "select/slot_tables.h"
 
+int arcadeplus_fight(int fight);         /* extensions/arcadeplus.c: ARCADE MODE+'s fight on the 12-stage ladder as the arcade's 10-fight one (the fight itself outside it) */
+
 /* Four values into the next entry of a 64-entry ring. */
 SFA_FUNC(08809A08, ring_put) {
     uint16_t *e = guest_ptr(RING + *B(RING_NEXT) * 8u);
@@ -246,7 +248,7 @@ SFA_FUNC(08836AA8, growing_value_limit) {
     }
     int16_t v = (int16_t)*H(GROWING);
     if ((int8_t)*B(GAME + 137) != 0) { if (v > 0xF8) *H(GROWING) = 0xF8; return; }
-    int32_t entry = (int16_t)*H(0x092E1228u + 20);
+    int32_t entry = arcadeplus_fight((int16_t)*H(0x092E1228u + 20));
     if ((int8_t)*B(0x092E1228u + 79) != 0) entry = (int8_t)*B(0x08A0F9B8u + (uint32_t)entry);
     int32_t level = (int8_t)*B(GAME + 73);
     int32_t limit = (int32_t)(int8_t)*B(0x08A0FA48u + (uint32_t)(entry + (level << 4))) << 3;

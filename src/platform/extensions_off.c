@@ -73,6 +73,9 @@ int widescreen_linked_shift(uint32_t sp) { (void)sp; return 0; }
 struct Cpu;                              /* 2X DRAMATIC BATTLE (extensions/twox.c): never on, so the game's own HUD, */
 int twox_on(void) { return 0; }          /* loader, effects banks and stage order (hud/health_bars.c, task/mode_menu.c) */
 int twox_bars_separated(void) { return 0; }
+int arcadeplus_fight(int fight) { return fight; }   /* ARCADE MODE+ (extensions/arcadeplus.c): never on, the game's ladder */
+int arcadeplus_last_fight(int last) { return last; }
+int arcadeplus_ladder_before_bosses(void) { return 0; }
 int twovar_on(void) { return 0; }        /* 2XVARIABLE BATTLE (extensions/twovar.c): never on, so VARIABLE's HUD */
 uint32_t twovar_enemy_lead(void) { return 0x092E47D0u; }   /* (hud/health_bars.c): fighter 2, as the game has it */
 int twox_bars_cut(void) { return 0; }    /* object/hud.c */

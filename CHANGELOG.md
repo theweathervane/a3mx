@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.338.0
+### For players
+- **ARCADE MODE+** (new, EX. MODE MENU's first tile; EX. SETTING > EX. MODES > EXTRA MODES; Dan, 12 Dec): ARCADE's ladder at **12 stages**, using the game's unused stage markers 10, 11 and 12. Stages 1 - 4 and 7 - 9 are the ladder's usual random picks, **stages 5 and 10 are two new random opponents** (nobody already on the ladder, no clash with the stages around them), **stage 6 is the rival** (with the rival's dialogue), **stage 11 the second boss and stage 12 the final boss**. Every stage plays exactly as the ARCADE fight it copies: difficulty, ISM, music, stage and dialogue, so the bosses feel exactly as they do in ARCADE. The ladder screen shows all 12 boxes, and comes before stages 11 and 12 as well (ARCADE goes straight from the win to a boss's VS screen). ARCADE itself is unchanged.
+- **Scores to a file:** an ARCADE MODE+ run (ALL CLEAR or GAME OVER) writes its score, character and stage to `arcade_plus_scores.txt` beside the saves, and skips ARCADE's ranking, until SCORE RANKING+.
+- **EX. MODE MENU's new order:** ARCADE MODE+ top left with FREE BATTLE+ under it; 2X DRAMATIC BATTLE top middle with 2XVARIABLE BATTLE under it.
+- **FREE BATTLE+ gets ARCADE MODE+** as its first item (then 2X DRAMATIC BATTLE, 2XVARIABLE BATTLE): for now it is FREE BATTLE's own arcade entry, unchanged, with the select screen titled FREE BATTLE MODE+.
+
+### Technical
+- src/extensions/arcadeplus.c (new; feature EXTRA_MODES, on while GAME + 0x72 is 0 after the tile): `arcadeplus_fight` maps the 12 stages onto the game's ten fights (0,1,2,3,3,4,5,6,7,7,8,9) wherever the game looks the fight up (task/fight.c kind_by_fight and game_round_pick, task/fight_round.c screen_wait_step, special_match_9, cpu_choice_a / _b, fight_tune.c, fighter/handicaps.c, misc.c growing_value_limit); `arcadeplus_last_fight` makes BATTLE + 72 11. `arcadeplus_route` (after arcade_route_make, now wrapped) turns the ten-entry route at 0x09517988 into twelve, the two new picks by the game's random number, refusing characters already on it, a neighbour's kind and the avoid lists at 0x08A0EA24. The ladder screen's icon row (hud/icon_row.c icon_row_start, hud/bar_numbers.c bar_icons_fill, both wrapped) draws from its own 12-entry table. object/ranking.c run_ranking (wrapped): `arcadeplus_ranking` writes the score line and leaves the ranking out.
+- task/fight.c win_screen_sub: BATTLE + 17 (a boss's stage chosen) no longer ends the ladder screen at once in ARCADE MODE+ (`arcadeplus_ladder_before_bosses`; 0 in extensions_off.c).
+- src/extensions/exmodemenu.c: the tiles reordered and ARCADE MODE+'s (amber); src/extensions/freeplus.c: item 1 ARCADE MODE+, items 2 and 3 the 2X kinds; tools/data/pictures.txt and italiano.txt: arcade_plus texts. src/platform/ext_features.c: prefix `arcadeplus_`.
+- Full ctest (-j 4): 101 of 101 passed, parity included.
+
 ## 0.337.2
 ### For players
 - **EDIT MODE: no stray letters or button icons after the Lv number** (Dan's screenshot, 11 Dec): after the language was changed (ITALIANO back to ENGLISH, say), the first EDIT MODE of that run could draw a line of leftover text in the level's yellow font after "Lv 1", across the ISM PLUS EDIT panel and past the screen's edge. In that font lowercase letters are the PSP buttons and arrows, hence the "icons". It stayed for the rest of that run and was gone after a restart, which is why it looked random. Reproduced (ITALIANO, then ENGLISH, then EDIT MODE: "Lv 1 POTENZA") and gone with the fix.

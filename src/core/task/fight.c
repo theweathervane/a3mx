@@ -17,6 +17,10 @@
 #include "../select/slot_tables.h"
 #include "task.h"
 
+int arcadeplus_fight(int fight);         /* extensions/arcadeplus.c: ARCADE MODE+'s fight on the 12-stage ladder as the arcade's 10-fight one (the fight itself outside it) */
+int arcadeplus_last_fight(int last);     /* extensions/arcadeplus.c: the ladder's last fight, 11 in ARCADE MODE+ (`last` outside it) */
+int arcadeplus_ladder_before_bosses(void); /* extensions/arcadeplus.c: 1 in ARCADE MODE+, whose ladder screen comes before the bosses too */
+
 #define GAME           0x08E75910u
 #define BATTLE         0x092E1228u
 #define FIGHTER_1      0x092E3EA0u     /* fighter structs, 0x498 bytes each */
@@ -366,7 +370,7 @@ static void fight_setup(Cpu *c, gaddr g, gaddr battle) {
     *B(g + 73) = (uint8_t)t45;
     *B(battle + 8) = (uint8_t)(t76 + 1);
     *B(battle + 31) = (uint8_t)S8(g + 44);
-    *H(battle + 72) = 9;
+    *H(battle + 72) = (uint16_t)arcadeplus_last_fight(9);
     *B(battle + 33) = (uint8_t)CALL0(f_08821368);
     *B(battle + 34) = (uint8_t)CALL0(f_08821368);
     *B(battle + 80) = (uint8_t)CALL0(f_08821368);
@@ -549,7 +553,7 @@ static void screen_7(Cpu *c, gaddr g, gaddr battle) {
     *B(g + 157) = 0;
     if (mode != MODE_SURVIVAL) {
         *B(battle + 79) = 0;
-        *H(battle + 72) = 9;
+        *H(battle + 72) = (uint16_t)arcadeplus_last_fight(9);
     }
     uint16_t step = *H(g + 4);
     *H(g + 10) = 0;
@@ -940,7 +944,7 @@ static void kind_by_fight(Cpu *c, gaddr g, gaddr battle, gaddr me, gaddr other, 
     int8_t mode = S8(g + G_MODE);
     if (mode == MODE_17) { set_kind(battle, 3, 0); return; }
     if (mode == MODE_18) { set_kind(battle, 0, 0); return; }
-    int16_t idx = (int16_t)*H(battle + B_ROUND_IDX);
+    int16_t idx = (int16_t)arcadeplus_fight((int16_t)*H(battle + B_ROUND_IDX));
     if (idx == 4) {
         set_kind(battle, 4, 1);
         if ((S8(me + 411) & 2) == 0) *B(battle + B_KIND_MARK) = 0xFF;
@@ -1103,7 +1107,10 @@ static void win_screen_sub(Cpu *c, gaddr g, gaddr battle) {
         return;
     }
     int8_t mode = S8(g + G_MODE);
-    int waits = S8(battle + 79) != 0 || S8(battle + 61) != 0 || (S8(battle + 17) | S8(battle + 159)) != 0 ||
+    /* (BATTLE + 17: a boss's stage chosen, game_round_pick: no ladder screen before it, but ARCADE MODE+
+       shows it there too, for its stages 11 and 12; Dan, 12 Dec) */
+    int boss_stage = S8(battle + 17) != 0 && !arcadeplus_ladder_before_bosses();
+    int waits = S8(battle + 79) != 0 || S8(battle + 61) != 0 || boss_stage || S8(battle + 159) != 0 ||
                 mode == MODE_TRAINING || mode == MODE_17 || mode == MODE_18 || S8(g + 146) != 0;
     if (waits) {
         ARG(0) = g; f_08896190(c);
@@ -1552,6 +1559,7 @@ SFA_FUNC(0882FC2C, game_round_pick) {
         if (S8(g + G_MODE) == 9) index = 0x2A;
         else if (S8(g + 57) != 3) {
             int16_t round = (int16_t)*H(b + 20);
+            if (S8(f + 413) == 0) round = (int16_t)arcadeplus_fight(round);
             if (S8(f + 413) != 0) { if (round == 0x1A) *H(b + 100) = 0xA; }
             else if (round == 8) index = S8(f + 338);
             else if (round == 9) index = S8(f + 338) + 0x2A;

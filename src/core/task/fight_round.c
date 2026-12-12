@@ -12,6 +12,9 @@
 #include "../guest_mem.h"
 #include "../select/slot_tables.h"
 
+int arcadeplus_fight(int fight);         /* extensions/arcadeplus.c: ARCADE MODE+'s fight on the 12-stage ladder as the arcade's 10-fight one (the fight itself outside it) */
+int arcadeplus_last_fight(int last);     /* extensions/arcadeplus.c: the ladder's last fight, 11 in ARCADE MODE+ (`last` outside it) */
+
 void rt_call_indirect(Cpu *c, uint32_t addr);
 void f_088249A0(Cpu *c); void f_08826EC4(Cpu *c);
 void f_088D5E44(Cpu *c);   /* (mode, 7): a person's fight */
@@ -736,10 +739,11 @@ static void choice_sum(gaddr out, gaddr fighter, gaddr table) {
    the second grows by six times the pair count and the first is halved. */
 SFA_FUNC(088284DC, cpu_choice_a) {
     gaddr y = ARG(1), out = ARG(2), fighter = ARG(3);
-    int32_t row = S8(0x08A0E2FCu + (uint32_t)(int32_t)S16(y + 20));
+    int32_t fight = arcadeplus_fight(S16(y + 20));
+    int32_t row = S8(0x08A0E2FCu + (uint32_t)fight);
     ARG(0) = (uint32_t)row; ARG(1) = 0x08A0E2FCu; f_08821368(c);
     *B(out + 1) = (uint8_t)S8(0x08A0E324u + ((uint32_t)row << 5) + (RESULT & 0x1F));
-    uint32_t at = (uint32_t)*B(0x08A0E3E4u + (uint32_t)(int32_t)S16(y + 20)) + (uint32_t)(int32_t)S8(y + 9);
+    uint32_t at = (uint32_t)*B(0x08A0E3E4u + (uint32_t)fight) + (uint32_t)(int32_t)S8(y + 9);
     *B(out) = (uint8_t)(*B(out + 1) + S8(0x08A0E405u + at));
     uint32_t fifth = S8(y + 13) != 0 ? 3 : *B(fighter + 248);
     *B(out + 5) = (uint8_t)fifth; *B(CPU_CHOICE + 3) = (uint8_t)fifth;
@@ -757,10 +761,11 @@ SFA_FUNC(088284DC, cpu_choice_a) {
    mode 7. */
 SFA_FUNC(0882872C, cpu_choice_b) {
     gaddr y = ARG(1), out = ARG(2), fighter = ARG(3);
-    int32_t row = S8(0x08A0E529u + (uint32_t)(int32_t)S16(y + 20));
+    int32_t fight = arcadeplus_fight(S16(y + 20));
+    int32_t row = S8(0x08A0E529u + (uint32_t)fight);
     ARG(0) = (uint32_t)row; ARG(1) = 0x08A0E529u; f_08821368(c);
     *B(out + 1) = (uint8_t)S8(0x08A0E549u + ((uint32_t)row << 5) + (RESULT & 0x1F));
-    uint32_t at = (uint32_t)*B(0x08A0E609u + (uint32_t)(int32_t)S16(y + 20)) + (uint32_t)(int32_t)S8(y + 9);
+    uint32_t at = (uint32_t)*B(0x08A0E609u + (uint32_t)fight) + (uint32_t)(int32_t)S8(y + 9);
     uint32_t first = (uint32_t)*B(out + 1) + (uint32_t)(S8(0x08A0E624u + at) / 2);
     *B(out) = (uint8_t)first; *B(CPU_CHOICE) = (uint8_t)first;
     uint32_t fifth = S8(y + 13) != 0 ? 3 : *B(fighter + 248);
@@ -1097,7 +1102,7 @@ SFA_FUNC(0882B394, screen_wait_step) {
     ARG(0) = game; ARG(1) = battle;
     if (S8(game + 69) < 0) { f_0882B558(c); return; }
     if (S8(game + 42) != 0) return;
-    if (S8(game + 114) == 0 && S8(battle + 85) == 0 && S16(battle + 20) == 9 && S16(battle + Y_LAYOUT) == 0 && S8(battle + 61) == 0) {
+    if (S8(game + 114) == 0 && S8(battle + 85) == 0 && arcadeplus_fight(S16(battle + 20)) == 9 && S16(battle + Y_LAYOUT) == 0 && S8(battle + 61) == 0) {
         *B(battle + 69) = 1;
         f_0882AE20(c);
     } else f_0882B578(c);
@@ -1170,8 +1175,8 @@ SFA_FUNC(0882659C, special_match_9) {
     if (S16(battle + 56) != 0 || S8(battle + 79) != 0 || S8(battle + 61) != 0) return;
     if ((S8(game + G_SIDES_FR) & 1) == 0) { first = fighter_at(1); second = fighter_at(0); }
     if (S8(game + G_MODE_FR) != CHARACTER_9_FIGHT) {
-        if (S16(battle + 20) != CHARACTER_9_FIGHT) return;
-        if ((uint32_t)*B(ICON_KINDS_FR + 9) != (uint32_t)(int32_t)S8(second + F_CHARACTER_FR)) return;
+        if (arcadeplus_fight(S16(battle + 20)) != CHARACTER_9_FIGHT) return;
+        if ((uint32_t)*B(ICON_KINDS_FR + (uint32_t)S16(battle + 20)) != (uint32_t)(int32_t)S8(second + F_CHARACTER_FR)) return;   /* (+20 is 9 here outside ARCADE MODE+) */
     }
     int32_t done = S8(battle + 70);
     *B(battle + 69) = 0;
@@ -2487,7 +2492,7 @@ void f_0882134C(Cpu *c);   /* (n, side) */
    then for stages 0 - 9 their kinds noted and their opponents: stage 4 the fighter's rival, 8 and 9 the
    bosses, the others the CPU's pick from its rows, or at random. After opponent 0x29 the next one is
    kept at GAME +192; on stages of kind 0xFF, 4 becomes 0x12 and 6 becomes 0x14. */
-SFA_FUNC(0882ECD0, arcade_route_make) {
+SFA_FUNC_WRAPPED(0882ECD0, arcade_route_make, arcadeplus_route) {
     gaddr s = ARG(1), f = ARG(2);
     *B(s + 48) = (uint8_t)S8(f + 337);
     ARG(0) = ((uint32_t)(int32_t)S8(s + 33) + 0x1C3) & 0xFFFF; ARG(1) = (uint32_t)(int32_t)S8(f + 337); f_0882134C(c);

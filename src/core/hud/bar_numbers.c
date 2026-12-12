@@ -176,7 +176,7 @@ SFA_FUNC(08887168, bar_numbers_show) {
 /* (bar): fills the row's pictures: for each icon, its picture when the player's fighter has the
    icon's flag and the bar still has room (its +82), else the blank. Answers how many more the
    fighter has than the bar shows. */
-SFA_FUNC(0889F35C, bar_icons_fill) {
+SFA_FUNC_WRAPPED(0889F35C, bar_icons_fill, arcadeplus_icons_fill) {
     gaddr bar = ARG(0);
     gaddr fighter = (S8(GAME + G_PLAYERS) & 1) ? FIGHTER(0) : FIGHTER(1);
     uint32_t last = (uint16_t)S16(BATTLE + B_ICONS), has = 0, shown = 0;

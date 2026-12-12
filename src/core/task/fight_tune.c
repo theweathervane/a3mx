@@ -5,6 +5,8 @@
 #include "../decomp.h"
 #include "../guest_mem.h"
 
+int arcadeplus_fight(int fight);         /* extensions/arcadeplus.c: ARCADE MODE+'s fight on the 12-stage ladder as the arcade's 10-fight one (the fight itself outside it) */
+
 void f_08821368(Cpu *c);   /* (): a random number */
 
 #define GAME          0x08E75910u
@@ -96,7 +98,7 @@ SFA_FUNC(0887C724, fight_tune) {
         if (S8(fighter + F_FINAL) != 0) { tune = TUNE_FINAL; break; }
         if (mode == 3 || S8(BATTLE + B_KIND) != 0) break;
         {
-            int fight = S16(BATTLE + B_FIGHT), stage = S16(BATTLE + B_STAGE);
+            int fight = arcadeplus_fight(S16(BATTLE + B_FIGHT)), stage = S16(BATTLE + B_STAGE);
             if (fight == 9 && own == 0) tune = TUNE_ARCADE_NINTH;
             else if (fight == 8 && stage == 10) tune = TUNE_TURNS;
             else if (fight == 8 && stage == 2) tune = TUNE_EIGHTH_2;

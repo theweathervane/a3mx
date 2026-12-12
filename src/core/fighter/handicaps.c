@@ -11,6 +11,8 @@
 #include "../frames.h"
 #include "../guest_mem.h"
 
+int arcadeplus_fight(int fight);         /* extensions/arcadeplus.c: ARCADE MODE+'s fight on the 12-stage ladder as the arcade's 10-fight one (the fight itself outside it) */
+
 void f_08836C80(Cpu *c); void f_08836C3C(Cpu *c); void f_08837300(Cpu *c);
 void f_088D5E44(Cpu *c);   /* (): a network battle */
 void f_08821368(Cpu *c);   /* (): a random number */
@@ -149,7 +151,7 @@ static void lots_set(int lot) {
 SFA_FUNC(08837300, cpu_draw_lots) {
     int lot = 0x40;
     if (S8(FIGHTER(0) + F_432) == 0 && S8(FIGHTER(1) + F_432) == 0) {
-        int round = S16(BATTLE + B_ROUND), fight = S16(BATTLE + B_FIGHT);
+        int round = S16(BATTLE + B_ROUND), fight = arcadeplus_fight(S16(BATTLE + B_FIGHT));
         if (round > 3) round = 3;
         gaddr counts = LOT_COUNTS + ((uint32_t)(uint16_t)(int16_t)S8(GAME + G_73) << 6) + ((uint32_t)round << 4);
         if (S8(GAME + G_MODE) == 0x12) {

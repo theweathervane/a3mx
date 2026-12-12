@@ -1,7 +1,8 @@
 /* FREE BATTLE+ (EX. MODE MENU's second tile, exmodemenu.c; feature EXTRA_MODES): FREE BATTLE for four pads.
  *
  * The tile starts FREE BATTLE (mode 16) with this file's flag on. While it is on, FREE BATTLE MODE's menu
- * is FREE BATTLE MODE+ (2X DRAMATIC BATTLE and 2XVARIABLE BATTLE at the top, EXIT at the bottom) and its select screen has four
+ * is FREE BATTLE MODE+ (ARCADE MODE+, 2X DRAMATIC BATTLE and 2XVARIABLE BATTLE at the top, EXIT at the bottom) and its select
+ * screen (for the two 2X modes) has four
  * boxes: 1P and 2P on the player's side, 3P and 4P on the enemy's, 4P's label in a yellow square. Always
  * two against two (Dan, 8 Dec). A box whose pad is plugged in says JOIN; a pad that presses Start picks
  * its side, then its character. A box nobody joined is the computer's: 1P picks its character, as FREE
@@ -16,13 +17,17 @@
  * FREE BATTLE MODE+ is FREE BATTLE MODE's own menu (task/fight_round.c menu6_cursor: six items, EXIT 0
  * and the five kinds 1 - 5, each a piece of kind 0x1C whose type is the item):
  *   - the title is the game's FREE BATTLE MODE, in the language, with a + (freeplus_title_text);
- *   - item 1's piece shows our tile, 2X DRAMATIC BATTLE (mode_menu_tiles.two_x_dramatic, made by tiles_make
- *     as the EX. MODE MENU's are, on texture page 0x34, which the menu leaves free), and items 2 - 5's
- *     pieces are out of sight (freeplus_objects_3); EXIT stays where the game has it, at the bottom;
- *   - the cursor goes between item 1 and EXIT only (freeplus_menu_cursor);
- *   - choosing item 1 starts FREE BATTLE's DRAMATIC kind (4: the pair's line-up, fighters 0 and 1 against
+ *   - items 1 - 3's pieces show our tiles (0.338.0, Dan 12 Dec: ARCADE MODE+, 2X DRAMATIC BATTLE, 2XVARIABLE
+ *     BATTLE; mode_menu_tiles.<name>, made by tiles_make as the EX. MODE MENU's are, on texture page 0x34,
+ *     which the menu leaves free), and items 4 - 5's pieces are out of sight (freeplus_objects_3); EXIT stays
+ *     where the game has it, at the bottom;
+ *   - the cursor goes over items 1 - 3 and EXIT only (freeplus_menu_cursor);
+ *   - item 1, ARCADE MODE+ (the texture's TILE3_V rows), is FREE BATTLE's own item 1, its ARCADE-MODE kind,
+ *     as the game has it (Dan, 12 Dec: a copy of FREE BATTLE's for now, which may part from it later); only
+ *     its select screen's title has the + (arcade set);
+ *   - choosing item 2 starts FREE BATTLE's DRAMATIC kind (4: the pair's line-up, fighters 0 and 1 against
  *     fighter 2) with two_on_two set, which the select screen and the fight go by (freeplus_menu_leaves);
- *   - item 2 (0.336.0, Dan 10 Dec) is 2XVARIABLE BATTLE (mode_menu_tiles.two_x_variable, the texture's
+ *   - item 3 (0.336.0, Dan 10 Dec) is 2XVARIABLE BATTLE (mode_menu_tiles.two_x_variable, the texture's
  *     TILE2_V rows): the same select screen, pads and fourth fighter, the fight FREE BATTLE's VARIABLE kind
  *     (3: the same line-up, the players a tag pair) with tags set, so twovar.c's rules run it (freeplus_tags).
  *
@@ -43,20 +48,23 @@
 #define KIND_DRAMATIC    4
 #define LAYOUT_PAIR_VS_ONE 3
 #define ITEM_EXIT        0
-#define ITEM_TWO_X       1                  /* our tiles: the menu's first item, 2X DRAMATIC BATTLE */
-#define ITEM_TWO_X_VAR   2                  /*   and its second, 2XVARIABLE BATTLE (0.336.0) */
+#define ITEM_ARCADE      1                  /* our tiles: the menu's first item, ARCADE MODE+ (0.338.0: FREE BATTLE's own ARCADE-MODE) */
+#define ITEM_TWO_X       2                  /*   its second, 2X DRAMATIC BATTLE */
+#define ITEM_TWO_X_VAR   3                  /*   and its third, 2XVARIABLE BATTLE (0.336.0) */
+#define ITEM_LAST        ITEM_TWO_X_VAR
 
 static int on;                              /* chosen on the EX. MODE MENU, until the MODE MENU is back */
 static int two_on_two;                      /* 2X DRAMATIC BATTLE or 2XVARIABLE BATTLE chosen on FREE BATTLE MODE+: four boxes */
 static int tags;                            /*   2XVARIABLE BATTLE: two tag pairs (twovar.c's rules) */
+static int arcade;                          /* ARCADE MODE+ chosen on FREE BATTLE MODE+: FREE BATTLE's ARCADE-MODE, the select title with a + */
 static uint64_t menu_frame = ~0ull;         /* the last frame FREE BATTLE MODE+'s cursor ran */
 
 static void page_off(void);
 
 static void nobody_joined(void);
-void freeplus_begin(void) { on = 1; two_on_two = tags = 0; nobody_joined(); rt_log("free+: FREE BATTLE+ starts"); }
+void freeplus_begin(void) { on = 1; two_on_two = tags = arcade = 0; nobody_joined(); rt_log("free+: FREE BATTLE+ starts"); }
 static int siding;                          /* the select screen's SIDE SELECT box is up */
-void freeplus_end(void)   { siding = 0; page_off(); if (on) rt_log("free+: back on the MODE MENU"); on = 0; two_on_two = tags = 0; }
+void freeplus_end(void)   { siding = 0; page_off(); if (on) rt_log("free+: back on the MODE MENU"); on = 0; two_on_two = tags = arcade = 0; }
 /* quitkey.c, before F2 has the game reset itself: it frees the menus' pages, and ours must be out of the
    list first (page_off's care), or our texture goes to the game's heap and the next screen crashes (Dan, 9 Dec:
    F2 on FREE BATTLE MODE+) */
@@ -87,6 +95,7 @@ int translations_generation(void);
 #define TILE_W 176
 #define TILE_H 32
 #define TILE2_V 160                         /* the second tile, 2XVARIABLE BATTLE's, below SIDE SELECT's */
+#define TILE3_V 208                         /* the third, ARCADE MODE+'s (0.338.0), below it */
 static uint32_t tex, page_desc;
 static int plus_made;                       /* the title's + is in the texture too */
 static int built = -1;                      /* the language the tile was made in */
@@ -129,6 +138,12 @@ static int build(void) {
     tiles_make(t, TILE_W, TILE_H, from, to, name ? name : "2XVARIABLE BATTLE",
                rgb(72, 248, 16), 0 /* TILE_ROW */, NULL, 0);
     for (int y = 0; y < TILE_H; y++) for (int x = 0; x < TILE_W; x++) WH(tex + (uint32_t)(((TILE2_V + y) * TEX_W + x) * 2), t[y][x]);
+    memcpy(t, frame, sizeof frame);
+    name = translations_id("mode_menu_tiles.arcade_plus");
+    exmodemenu_gradient("arcade_plus", &from, &to);
+    tiles_make(t, TILE_W, TILE_H, from, to, name ? name : "ARCADE MODE+",
+               rgb(72, 248, 16), 0 /* TILE_ROW */, NULL, 0);
+    for (int y = 0; y < TILE_H; y++) for (int x = 0; x < TILE_W; x++) WH(tex + (uint32_t)(((TILE3_V + y) * TEX_W + x) * 2), t[y][x]);
     make_words();
     built = gen;
     return 1;
@@ -164,7 +179,7 @@ static void page_off(void) {
 #define B_TEAM_FLAG  155                    /* s8: set by the menu's item 2 */
 
 /* game_objects_3 (0x08887AFC, object/lists.c), after: the menu's pieces have run (an item's piece takes its
-   picture and place from the game's tables every frame). Item 1's shows our tile, items 2 - 5's go out of
+   picture and place from the game's tables every frame). Items 1 - 3 show our tiles, items 4 - 5 go out of
    sight. */
 int freeplus_objects_3(Cpu *c, uint32_t a0, int after) {
     (void)c; (void)a0;
@@ -174,30 +189,30 @@ int freeplus_objects_3(Cpu *c, uint32_t a0, int after) {
         uint32_t o = PIECES + 0x94u * i;
         if (!RB(o + 90) || RB(o + 91) != PIECE_ITEM) continue;
         int item = RB(o + 92);
-        if (item > ITEM_TWO_X_VAR) { if ((int16_t)RH(o + 10) < AWAY / 2) WH(o + 10, (uint32_t)(uint16_t)((int16_t)RH(o + 10) + AWAY)); }
-        else if ((item == ITEM_TWO_X || item == ITEM_TWO_X_VAR) && ours) {
+        if (item > ITEM_LAST) { if ((int16_t)RH(o + 10) < AWAY / 2) WH(o + 10, (uint32_t)(uint16_t)((int16_t)RH(o + 10) + AWAY)); }
+        else if (item != ITEM_EXIT && ours) {
             WW(o + 60, TILE_PAGE_IX);
-            WH(o + 64, 0); WH(o + 66, TILE_W); { int v = item == ITEM_TWO_X ? 0 : TILE2_V; WH(o + 76, (uint32_t)v); WH(o + 78, (uint32_t)(v + TILE_H)); }   /* (u, v from - to) */
+            WH(o + 64, 0); WH(o + 66, TILE_W); { int v = item == ITEM_ARCADE ? TILE3_V : item == ITEM_TWO_X ? 0 : TILE2_V; WH(o + 76, (uint32_t)v); WH(o + 78, (uint32_t)(v + TILE_H)); }   /* (u, v from - to) */
         }
     }
     return 0;
 }
 
 /* menu6_cursor (0x088304FC, task/fight_round.c): FREE BATTLE MODE's cursor, once a frame while the menu is
-   up. After: the game moved it over six items; ours are item 1 and EXIT, so a step down from item 1 (to 2)
-   lands on EXIT and a step up from EXIT (to 5) on item 1. A pick made on the same frame as such a step is
+   up. After: the game moved it over six items; ours are items 1 - 3 and EXIT, so a step down from item 3 (to
+   4) lands on EXIT and a step up from EXIT (to 5) on item 3. A pick made on the same frame as such a step is
    the item's the cursor ends on. */
 int freeplus_menu_cursor(Cpu *c, uint32_t a0, int after) {
     (void)c; (void)a0;
     if (!freeplus_on()) return 0;
     if (!after) {
-        if (menu_frame == ~0ull || rt_vblank_count() - menu_frame > 1) two_on_two = tags = 0;   /* the menu has just opened */
+        if (menu_frame == ~0ull || rt_vblank_count() - menu_frame > 1) two_on_two = tags = arcade = 0;   /* the menu has just opened */
         menu_frame = rt_vblank_count();
         return 0;
     }
     int at = (int8_t)RB(MENU6_CURSOR);
-    if (at == ITEM_EXIT || at == ITEM_TWO_X || at == ITEM_TWO_X_VAR) return 0;
-    int to = at == 3 ? ITEM_EXIT : ITEM_TWO_X_VAR;   /* down from item 2 (to 3): EXIT; up from EXIT (to 5): item 2 */
+    if (at <= ITEM_LAST) return 0;
+    int to = at == ITEM_LAST + 1 ? ITEM_EXIT : ITEM_LAST;   /* down from item 3 (to 4): EXIT; up from EXIT (to 5): item 3 */
     WB(MENU6_CURSOR, (uint32_t)to);
     if ((int8_t)RB(BATTLE + B_FREE_KIND) == at) {   /* (a cancel has already put 0 there) */
         WB(BATTLE + B_FREE_KIND, (uint32_t)to);
@@ -206,24 +221,28 @@ int freeplus_menu_cursor(Cpu *c, uint32_t a0, int after) {
 }
 
 /* fight_to_next_screen (0x088307A0, task/fight_round.c), before: the menu is left, for the select screen
-   (BATTLE + 159 the item chosen) or the MODE MENU (0: EXIT or a cancel). Our item 1 becomes FREE BATTLE's
-   DRAMATIC kind with its line-up, two against two; our page goes out first, as the game frees the layer's
-   pages here. */
+   (BATTLE + 159 the item chosen) or the MODE MENU (0: EXIT or a cancel). Our item 1 stays FREE BATTLE's
+   ARCADE-MODE; item 2 becomes FREE BATTLE's DRAMATIC kind with its line-up, two against two, item 3 its
+   VARIABLE kind; our page goes out first, as the game frees the layer's pages here. */
 int freeplus_menu_leaves(Cpu *c, uint32_t a0, int after) {
     (void)c; (void)a0;
     if (after || !freeplus_on()) return 0;
     page_off();
     menu_frame = ~0ull;
-    if ((int8_t)RB(BATTLE + B_FREE_KIND) == ITEM_TWO_X) {
+    if ((int8_t)RB(BATTLE + B_FREE_KIND) == ITEM_ARCADE) {
+        arcade = 1; two_on_two = tags = 0;   /* (the game's own item 1, untouched) */
+        rt_log("free+: ARCADE MODE+ chosen (FREE BATTLE's ARCADE-MODE)");
+    } else if ((int8_t)RB(BATTLE + B_FREE_KIND) == ITEM_TWO_X) {
+        /* (item 2 is TEAM BATTLE's on the game's menu: its flag off) */
         WB(BATTLE + B_FREE_KIND, KIND_DRAMATIC);
+        WB(BATTLE + B_TEAM_FLAG, 0);
         WH(BATTLE + B_LAYOUT, LAYOUT_PAIR_VS_ONE);
         two_on_two = 1; tags = 0;
         rt_log("free+: 2X DRAMATIC BATTLE chosen (FREE BATTLE's DRAMATIC kind, two against two)");
     } else if ((int8_t)RB(BATTLE + B_FREE_KIND) == ITEM_TWO_X_VAR) {
         /* FREE BATTLE's VARIABLE kind (3: the same line-up, fighters 0 and 1 a tag pair against fighter 2),
-           its item TEAM BATTLE's on the game's menu: that item's flag off */
+           its own item on the game's menu */
         WB(BATTLE + B_FREE_KIND, KIND_VARIABLE);
-        WB(BATTLE + B_TEAM_FLAG, 0);
         WH(BATTLE + B_LAYOUT, LAYOUT_PAIR_VS_ONE);
         two_on_two = 1; tags = 1;
         rt_log("free+: 2XVARIABLE BATTLE chosen (FREE BATTLE's VARIABLE kind, two tag pairs)");
@@ -296,6 +315,16 @@ int freeplus_title_text(Cpu *c, uint32_t s) {
         static uint32_t none;
         if (!none && !(none = rt_alloc_ext(4, 4, "FREE BATTLE+ no text"))) return 0;
         WB(none, 0); c->r[4] = none;
+        return 1;
+    }
+    if (s == SELECT_TITLE && freeplus_on() && arcade) {   /* ARCADE MODE+'s select screen (0.338.0): only its title's + */
+        static uint32_t abuf;
+        if (!abuf && !(abuf = rt_alloc_ext(64, 4, "FREE BATTLE+ arcade title"))) return 0;
+        const char *t = translations_text_of((const char *)HOST(s));
+        size_t n = strnlen(t, 60);
+        while (n && t[n - 1] == ' ') n--;
+        memcpy(HOST(abuf), t, n); memcpy((char *)HOST(abuf) + n, "+ ", 3);
+        c->r[4] = abuf;
         return 1;
     }
     if ((s == SELECT_TITLE || s == SELECT_PLAYER || s == SELECT_ENEMY) && freeplus_two_on_two()) {

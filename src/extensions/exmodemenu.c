@@ -1,6 +1,7 @@
 /* EX. MODE MENU (EX. SETTING > EX. MODES > EXTRA MODES, off by default; 0.276.0): a second page of the MODE
- * MENU for the project's own modes. Its first tile, 2X DRAMATIC BATTLE, starts twox.c's mode (your pair
- * against an enemy pair; the notes in C:\_Notes\feature-2x-dramatic.md). A tile can still be greyed (not
+ * MENU for the project's own modes: ARCADE MODE+ (arcadeplus.c: ARCADE MODE on the arcade's 12-stage ladder),
+ * FREE BATTLE+ (freeplus.c), 2X DRAMATIC BATTLE (twox.c: your pair against an enemy pair; the notes in
+ * C:\_Notes\feature-2x-dramatic.md) and 2XVARIABLE BATTLE (twovar.c). A tile can still be greyed (not
  * ready: can't be chosen, as NETWORK is with VIRTUAL PSPS off).
  *
  * Left / right past the tiles turn the page (Dan, 4 Dec: L and R did, which took L + R + START, the game's
@@ -22,8 +23,8 @@
  *   - the bottom bar's two lines are the tile's description (mode_menu.<name>_1 / _2), drawn by
  *     translations_menu.c as the MODE MENU's are, in the box a row taller (exmodemenu_description);
  *   - the cursor moves over our tiles as the MODE MENU's over its own (a tile's place is column * 5 + row,
- *     ExTile.place: FREE BATTLE+ is in the second column, beside 2X DRAMATIC BATTLE, 2XVARIABLE BATTLE under
- *     2X DRAMATIC BATTLE; left and right turn
+ *     ExTile.place; 0.338.0, Dan 12 Dec: ARCADE MODE+ and FREE BATTLE+ under it in the first column, 2X
+ *     DRAMATIC BATTLE and 2XVARIABLE BATTLE under it in the second; left and right turn
  *     the page only past the tiles); Cross / START
  *     on a greyed tile is the game's no (its sound 0x2F), nothing starts; on another, the tile's mode
  *     (ExTile.mode) is put in GAME + 0x72 that same frame, so the MODE MENU's own Cross / START starts it
@@ -95,15 +96,18 @@ typedef struct {
 void twox_begin(void); void twox_end(void);  /* twox.c: 2X DRAMATIC BATTLE */
 void freeplus_begin(void); void freeplus_end(void);   /* freeplus.c: FREE BATTLE+ */
 void twovar_begin(void); void twovar_end(void);       /* twovar.c: 2XVARIABLE BATTLE */
+void arcadeplus_begin(void); void arcadeplus_end(void); /* arcadeplus.c: ARCADE MODE+ */
+#define MODE_ARCADE 0
 #define MODE_DRAMATIC 8
 #define MODE_FREE_BATTLE 16
 #define MODE_VARIABLE 15
 #define ROWS 5
 #define PLACE(column, row) ((column) * ROWS + (row))
 static const ExTile ex_tiles[] = {
-    { "two_x_dramatic", "2X DRAMATIC BATTLE", 0, MODE_DRAMATIC, twox_begin, PLACE(0, 0) },
-    { "free_battle_plus", "FREE BATTLE+", 0, MODE_FREE_BATTLE, freeplus_begin, PLACE(1, 0) },
-    { "two_x_variable", "2XVARIABLE BATTLE", 0, MODE_VARIABLE, twovar_begin, PLACE(0, 1) },
+    { "arcade_plus", "ARCADE MODE+", 0, MODE_ARCADE, arcadeplus_begin, PLACE(0, 0) },
+    { "free_battle_plus", "FREE BATTLE+", 0, MODE_FREE_BATTLE, freeplus_begin, PLACE(0, 1) },
+    { "two_x_dramatic", "2X DRAMATIC BATTLE", 0, MODE_DRAMATIC, twox_begin, PLACE(1, 0) },
+    { "two_x_variable", "2XVARIABLE BATTLE", 0, MODE_VARIABLE, twovar_begin, PLACE(1, 1) },
 };
 #define N_TILES ((int)(sizeof ex_tiles / sizeof *ex_tiles))
 /* the tile at a place, or -1 */
@@ -124,7 +128,7 @@ static int8_t cursor_left_at = -1;          /* the MODE MENU's cursor when its p
 
 /* ---------------------------------------------------------------- the pictures */
 #define TEX_W 256
-#define TEX_H 256                           /* (three tiles and the arrows go past 128 rows) */
+#define TEX_H 256                           /* (four tiles and the arrows go past 128 rows) */
 #define EX_V      0                         /* EX. (ex_w x 12) */
 #define MODE_V    16                        /* MODE, then MENU, the right way up (174 x 12) */
 #define MENU_V    32
@@ -191,6 +195,7 @@ static void make_ex(void) {
 void exmodemenu_gradient(const char *mode, uint16_t *from, uint16_t *to) {
     if (!strcmp(mode, "free_battle_plus"))    { *from = rgb(0x38, 0x80, 0xE8); *to = rgb(0x10, 0x18, 0x68); }   /* blue */
     else if (!strcmp(mode, "two_x_variable")) { *from = rgb(0xD0, 0x38, 0x48); *to = rgb(0x50, 0x08, 0x20); }   /* crimson */
+    else if (!strcmp(mode, "arcade_plus"))    { *from = rgb(0xE8, 0x90, 0x20); *to = rgb(0x68, 0x18, 0x08); }   /* amber (0.338.0) */
     else                                      { *from = rgb(0x98, 0x38, 0xD8); *to = rgb(0x18, 0x18, 0x78); }   /* purple: 2X DRAMATIC */
 }
 /* tile k: the white frame of the game's tiles (rounded corners) round its gradient (exmodemenu_gradient), the
@@ -354,7 +359,7 @@ static void move(Cpu *c, int dir) {
 void exmodemenu_menu_running(Cpu *c, uint32_t g) {
     (void)g;
     uint64_t now = rt_vblank_count();
-    if (last_frame == ~0ull || now - last_frame > 2) { page = 0; twox_end(); freeplus_end(); twovar_end(); }   /* the menu has just opened: its own page, no mode of ours on */
+    if (last_frame == ~0ull || now - last_frame > 2) { page = 0; twox_end(); freeplus_end(); twovar_end(); arcadeplus_end(); }   /* the menu has just opened: its own page, no mode of ours on */
     last_frame = now;
     uint32_t pressed = (pad_word(0, 12) | pad_word(1, 12)) & ~swallow;
     uint32_t held = pad_word(0, 4) | pad_word(1, 4);

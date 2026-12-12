@@ -119,7 +119,7 @@ void f_088924E8(Cpu *c);
    other's place is 0x27): placed in neither 0x08891FE8, else the better place kept and 0x08892020
    (1). In the other kinds among the ten best, then 0x08891FE8 or 0x08892020 (1) by whether it got
    in. */
-SFA_FUNC(08891E24, run_ranking) {
+SFA_FUNC_WRAPPED(08891E24, run_ranking, arcadeplus_ranking) {
     gaddr entry = ARG(0);
     *B(entry + 463) = 0;
     *B(entry + R_RUNS) = (uint8_t)(S8(entry + R_RUNS) + 1);

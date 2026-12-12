@@ -50,7 +50,7 @@ SFA_FUNC(0889F31C, icon_row_end) {
 /* (bar): the first step: set up, placed by the owner's side, all ten icons blanked (their top bit
    kept), filled, and its animation started. After that: the end while skipping, or the next state
    once the screen moves on. */
-SFA_FUNC(0889F0DC, icon_row_start) {
+SFA_FUNC_WRAPPED(0889F0DC, icon_row_start, arcadeplus_icon_row_start) {
     gaddr bar = ARG(0);
     if (*B(bar + R_STEP) == 0) {
         CALL2(f_0889CFE8, bar, 0);
